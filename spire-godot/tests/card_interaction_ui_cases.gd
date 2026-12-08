@@ -128,10 +128,50 @@ static func run(t) -> void:
  await t.move_mouse(Vector2(10,10),true);await t.mouse_button(Vector2(10,10),MOUSE_BUTTON_LEFT,false)
  t.root.size=window_size;await t.frames()
  await drag_lifecycle(t)
+ await rebound_and_press(t)
  await self_release(t)
  await damage_records(t)
  await equipment_hits(t)
  await failed_cast(t)
+
+static func rebound_and_press(t) -> void:
+ var ui=t.ui
+ for reduced in [false,true]:
+  ui.display_settings.reduced_card_motion=reduced
+  var uid=await setup(t,"strain")
+  ui.game.add_fixture("ankle",100,100);ui.render();await t.frames()
+  var card=ui.card_buttons[uid]
+  var before=ui.game.export_snapshot()
+  await start(t,uid)
+  var release=Vector2(820,340)
+  await t.move_mouse(release,true);await t.mouse_button(release,MOUSE_BUTTON_LEFT,false)
+  card=ui.card_buttons[uid]
+  var away=card.position.distance_to(card.home)
+  if reduced: t.check(away<1 and card.modulate.a==1,"CARD REBOUND reduced motion returns the canceled card to its hand slot at once: away="+str(away))
+  else: t.check(away>60 and card.modulate.a==1,"CARD REBOUND canceled card starts visible from the release point: away="+str(away))
+  await t.create_timer(0.2).timeout;await t.frames(1)
+  card=ui.card_buttons[uid]
+  t.check(card.position.distance_to(card.home)<1 and card.modulate.a==1 and ui.game.export_snapshot()==before,"CARD REBOUND canceled card is home within 0.2 s with no command or state change")
+ ui.display_settings.reduced_card_motion=false
+ var uid=await setup(t,"strain")
+ var before=ui.game.export_snapshot()
+ var point=t.card_point(uid)
+ await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.create_timer(0.08).timeout;await t.frames(1)
+ var pressed=ui.card_buttons[uid].scale.x
+ # Release off the card so the press stays a pure presentation probe and never clicks.
+ await t.mouse_button(Vector2(1520,840),MOUSE_BUTTON_LEFT,false);await t.create_timer(0.08).timeout;await t.frames(1)
+ var released=ui.card_buttons[uid].scale.x
+ point=t.card_point(uid)
+ await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.move_mouse(point+Vector2(0,-50),true);await t.create_timer(0.08).timeout;await t.frames(1)
+ var dragging=ui.card_buttons[uid].scale.x
+ await t.move_mouse(Vector2(1520,840),true);await t.mouse_button(Vector2(1520,840),MOUSE_BUTTON_LEFT,false)
+ var unchanged=ui.game.export_snapshot()==before
+ uid=await setup(t,"sensitive")
+ point=t.card_point(uid)
+ await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.create_timer(0.08).timeout;await t.frames(1)
+ var unplayable=ui.card_buttons[uid].scale.x
+ await t.mouse_button(Vector2(1520,840),MOUSE_BUTTON_LEFT,false)
+ t.check(pressed<1 and unchanged and is_equal_approx(released,1.0) and is_equal_approx(dragging,1.0) and is_equal_approx(unplayable,1.0),"CARD PRESS a draggable card shrinks while held and recovers on release or drag; an unplayable card stays put; no command is sent: "+str([pressed,released,dragging,unplayable]))
 
 static func self_release(t) -> void:
  var ui=t.ui

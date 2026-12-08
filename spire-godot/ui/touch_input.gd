@@ -1,8 +1,11 @@
 extends Node
 
 # Translate one finger into the existing GUI mouse routes. No game-state writes.
-const HOLD_SECONDS=0.5
+const HOLD_SECONDS=0.4
+# Tap slop floor in logical pixels; the density-scaled slop never drops below it.
 const MOVE_THRESHOLD=12.0
+# Android touch slop: 8 dp. dp = px * 160 / dpi.
+const TAP_SLOP_DP=8.0
 const CARD_SWIPE_DISTANCE=42.0
 var host
 var finger=-1
@@ -21,6 +24,19 @@ var pressed_description=false
 var reading_card: WeakRef
 var card_swiping=false
 var press_version=-1
+# Cached result of `tap_slop` for this viewport. Only `_refresh_tap_slop` writes it,
+# on ready and on viewport resize, so touch events never query the display density.
+var tap_threshold=MOVE_THRESHOLD
+
+static func tap_slop(dpi: float, canvas_scale: float) -> float:
+ if dpi<=0 or canvas_scale<=0: return MOVE_THRESHOLD
+ return maxf(MOVE_THRESHOLD,TAP_SLOP_DP*dpi/160.0/canvas_scale)
+
+func _refresh_tap_slop() -> void:
+ # The root viewport can resize while this bridge is detached (restart rebuilds the shell).
+ if not is_inside_tree(): return
+ var viewport=get_viewport()
+ tap_threshold=tap_slop(DisplayServer.screen_get_dpi(),viewport.get_final_transform().get_scale().y)
 
 func card_at(control: Node) -> Control:
  var node=control
@@ -31,6 +47,8 @@ func card_at(control: Node) -> Control:
 
 func _ready() -> void:
  Input.emulate_mouse_from_touch=false
+ _refresh_tap_slop()
+ get_viewport().size_changed.connect(_refresh_tap_slop)
  popup_context=get_viewport() is PopupMenu
  if popup_context:
   get_viewport().popup_hide.connect(cancel)
@@ -108,7 +126,7 @@ func _input(event: InputEvent) -> void:
    motion(point,point-previous,0 if pressed_card!=null else MOUSE_BUTTON_MASK_RIGHT)
   elif dragging:
    move_drag(previous)
-  elif point.distance_to(origin)>MOVE_THRESHOLD:
+  elif point.distance_to(origin)>tap_threshold:
    var displacement=point-origin
    var card=pressed_card.get_ref() if pressed_card!=null else null
    var reading=pressed_description and is_instance_valid(card) and card.description_expanded
@@ -167,7 +185,7 @@ func release(position: Vector2) -> void:
   if not popup_context and not is_instance_valid(scrolling): button(position,MOUSE_BUTTON_LEFT,false)
  elif pressed_description:
   var card=pressed_card.get_ref()
-  if is_instance_valid(card) and card.is_visible_in_tree() and not card.is_queued_for_deletion() and host.view.get("version",-1)==press_version and position.distance_to(origin)<=MOVE_THRESHOLD:
+  if is_instance_valid(card) and card.is_visible_in_tree() and not card.is_queued_for_deletion() and host.view.get("version",-1)==press_version and position.distance_to(origin)<=tap_threshold:
    if reading_card!=null and reading_card.get_ref()==card and card.description_expanded:
     _close_description()
    else:

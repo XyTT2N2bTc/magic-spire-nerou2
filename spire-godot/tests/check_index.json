@@ -991,7 +991,7 @@
       "signals": 2
     }
   },
-  "digest": "76cc3c00c98a40d9e83ee3e367640d179120d7c6dcd3c9ed0a0678a1d5a2104e",
+  "digest": "e58680a000fd7bebb519e062ac31f53024af66230801354676ab47c58b4272fe",
   "domain_words": {
     "ANTI DRONE": [],
     "ART": [
@@ -2063,7 +2063,7 @@
       ]
     }
   },
-  "generated_from": "a4d04970df086a78bc66cc06f0d4b3669761538d21f7f33b2d59c06979de7fab",
+  "generated_from": "528005e10058e81f506da56f42cc77cd4ad58bdc143040d2c84374d1c7a8799f",
   "registries": {
     "rule": [
       "drone_operator",
@@ -4191,6 +4191,7 @@
         "preload"
       ],
       "spire-godot/ui/touch_input.gd": [
+        "preload",
         "symbol_ui"
       ]
     },

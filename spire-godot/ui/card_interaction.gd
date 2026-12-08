@@ -15,6 +15,8 @@ var elapsed=0.0
 var hand_positions: Dictionary={}
 var drag_source: Control
 var drag_alpha=1.0
+# Canceled or rejected drags glide the source back; presentation only, no command.
+const REBOUND_SECONDS=0.16
 
 func _ready() -> void:
  name="CardInteraction";mouse_filter=Control.MOUSE_FILTER_IGNORE;z_index=230
@@ -109,12 +111,33 @@ func _input(event: InputEvent) -> void:
 func clear() -> void:
  close_inspection()
  for card in flips.keys(): stop_flip(card)
- if is_instance_valid(drag_source): drag_source.modulate.a=drag_alpha
+ var source=drag_source
+ if is_instance_valid(source): source.modulate.a=drag_alpha
  drag_source=null
  for card in hand_positions:
   if is_instance_valid(card): card._hover(false)
+ # A refused drop clears from inside the submit path, before its result is known.
+ # Decide at the end of the frame: only a source still in the hand under an unchanged
+ # view version (no committed command) rebounds from the release point.
+ if not drag.is_empty() and is_instance_valid(source): _rebound_if_unplayed.call_deferred(weakref(source),pointer,int(drag.get("version",-1)))
  hand_positions.clear();drag={};accepted=false
  queue_redraw();set_process(false)
+
+func _rebound_if_unplayed(reference: WeakRef, release: Vector2, version: int) -> void:
+ var card=reference.get_ref()
+ if not is_instance_valid(card) or not card.is_inside_tree() or card.is_queued_for_deletion(): return
+ if int(host.view.get("version",-1))!=version or not host.card_buttons.values().has(card): return
+ rebound(card,release)
+
+func rebound(card: Control, release: Vector2) -> void:
+ if is_instance_valid(card.tween): card.tween.kill()
+ if reduced():
+  card.position=card.home;card.rotation=card.resting_angle;return
+ card.position=card.get_parent().get_global_transform_with_canvas().affine_inverse()*release-card.size/2
+ card.tween=card.create_tween().set_parallel(true).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+ card.tween.set_meta("rebound",true)
+ card.tween.tween_property(card,"position",card.home,REBOUND_SECONDS)
+ card.tween.tween_property(card,"rotation",card.resting_angle,REBOUND_SECONDS)
 
 func _process(delta: float) -> void:
  align_layout()
