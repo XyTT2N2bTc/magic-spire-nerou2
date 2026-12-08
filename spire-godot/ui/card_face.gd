@@ -152,6 +152,11 @@ var preview_factory: Callable
 var inspect_requested: Callable
 var drag_grab=Vector2.ZERO
 var drag_grabbed=false
+# Press feedback is presentation only: it scales this face, never submits or reads game state.
+const PRESS_SCALE=0.96
+const PRESS_SECONDS=0.06
+var press_tween: Tween
+var _press_active=false
 var fit_all_copy=false
 var art_bottom=174.0
 # 正文溢出＝`fit_text` 的结果（唯一写入点）；悬停详情读它，不读 `Content.size`：
@@ -651,12 +656,14 @@ func _gui_input(event: InputEvent) -> void:
  if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
   drag_grabbed=event.pressed
   if event.pressed: drag_grab=event.position
+  _press(event.pressed)
  if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_RIGHT and event.pressed:
   accept_event()
   flip_requested.emit()
 
 func _get_drag_data(at_position: Vector2) -> Variant:
  if drag_payload.is_empty(): return null
+ _press(false)
  # Hover motion may continue between press and drag; retain the original card-local grip.
  var grip=drag_grab if drag_grabbed else at_position
  drag_grabbed=false
@@ -719,8 +726,20 @@ func _art_changed(category: String, id: String) -> void:
  if category!="cards" or id!=symbol: return
  _apply_art_texture()
 
+# Only draggable hand faces (non-empty `drag_payload`) shrink; release and drag start restore.
+func _press(down: bool) -> void:
+ if down==_press_active or (down and drag_payload.is_empty()): return
+ _press_active=down
+ if is_instance_valid(press_tween): press_tween.kill()
+ if not down:
+  scale=Vector2.ONE;return
+ press_tween=create_tween()
+ press_tween.tween_property(self,"scale",Vector2.ONE*PRESS_SCALE,PRESS_SECONDS)
+
 func _hover(raised: bool) -> void:
  if not lift_on_hover: return
+ # A drag rebound already heads home; the mouse exit that follows the drop must not cut it short.
+ if not raised and is_instance_valid(tween) and tween.is_running() and tween.has_meta("rebound"): return
  if raised and description_expanded: return
  if inspect_requested.is_valid(): inspect_requested.call(raised)
  if is_instance_valid(tween): tween.kill()

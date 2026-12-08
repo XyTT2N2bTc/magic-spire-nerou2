@@ -91,8 +91,43 @@ static func description_reading(t) -> void:
  await finger(t,point,true);await finger(t,point,false);await t.frames(4)
  t.check(face.description_expanded and (not is_instance_valid(ui.card_interaction) or not is_instance_valid(ui.card_interaction.preview)) and ui.game.export_snapshot()==snapshot,"CARD READ hand text tap opens inline without playing or duplicating the card")
 
+static func tap_slop_and_hold(t) -> void:
+ var ui=t.ui
+ var Bridge=preload("res://ui/touch_input.gd")
+ var phone=Bridge.tap_slop(420,1.2)
+ t.check(is_equal_approx(phone,17.5) and is_equal_approx(Bridge.tap_slop(96,1.0),12.0) and is_equal_approx(Bridge.tap_slop(0,1.2),12.0) and is_equal_approx(Bridge.tap_slop(-1,0.0),12.0),"TOUCH SLOP 8 dp at 420 dpi and 1.2 canvas scale is 17.5; 96 dpi and unknown density keep the 12 floor")
+ var uid=(await preload("res://tests/card_interaction_ui_cases.gd").setup(t,"strain"))
+ var card=ui.card_buttons[uid]
+ var bridge=ui.touch_input
+ var cached=bridge.tap_threshold
+ bridge.tap_threshold=phone
+ var taps=[0];var count=func():taps[0]+=1
+ card.pressed.connect(count)
+ var before=ui.game.export_snapshot()
+ var point=t.card_point(uid)
+ await finger(t,point,true);await move(t,point+Vector2(15,0))
+ var dragged=ui.get_viewport().gui_is_dragging() or bridge.dragging
+ await finger(t,point+Vector2(15,0),false)
+ t.check(not dragged and taps[0]==1 and ui.game.export_snapshot()==before,"TOUCH SLOP a 15 px wobble inside the phone slop is one tap, not a drag")
+ point=t.card_point(uid)
+ await finger(t,point,true);await move(t,point-Vector2(0,phone+1))
+ t.check(bridge.dragging and taps[0]==1,"TOUCH SLOP moving slop+1 starts a drag")
+ await finger(t,point-Vector2(0,phone+1),false,0,true)
+ if is_instance_valid(card) and card.pressed.is_connected(count): card.pressed.disconnect(count)
+ bridge.tap_threshold=cached
+ t.check(ui.game.export_snapshot()==before,"TOUCH SLOP canceled drag leaves the game unchanged")
+ uid=await preload("res://tests/card_interaction_ui_cases.gd").setup(t,"concentration")
+ point=t.card_point(uid);before=ui.game.export_snapshot()
+ await finger(t,point,true);await t.create_timer(0.35).timeout;await finger(t,point,false)
+ t.check(not is_instance_valid(ui.term_popup) and not ui.card_faces[uid],"TOUCH HOLD releasing at 0.35 s shows no details")
+ await t.move_mouse(Vector2(70,300));await t.frames()
+ await finger(t,point,true);await t.create_timer(0.42).timeout;await t.frames(1)
+ t.check(is_instance_valid(ui.term_popup) and not ui.card_faces[uid] and ui.game.export_snapshot()==before,"TOUCH HOLD 0.4 s shows the current face details without flipping")
+ await finger(t,point,false)
+
 static func run(t) -> void:
  var ui=t.ui
+ await tap_slop_and_hold(t)
  await description_reading(t)
  await full_hand_flip(t)
  ui.restart(42);await t.frames();ui.game._discard_end()
