@@ -18,7 +18,7 @@
   被拒／无效分支（只呈现原因）、以及提交成功后的投影与界面落地。
 - 文件域：`ui/main.gd`（唯一允许 `preload` core 的 UI 文件；唯一提交入口与全部节重建函数）、
   `ui/keyboard_input.gd`、`ui/touch_input.gd`、`ui/first_turn_presenter.gd`、`ui/target_queries.gd`、
-  `ui/shell/game_layout.gd`、`ui/shell/body_sidebar.gd`、`ui/shell/header.gd`，
+  `ui/shell/game_layout.gd`、`ui/shell/body_sidebar.gd`、`ui/shell/header.gd`、战斗界面模块 `ui/battle/`（区划与令牌；依赖约束见 `docs/spec/battle-ui-dependencies.md`），
   反馈模块 `card_motion.gd`／`resource_feedback.gd`／`combat_feedback.gd`／`enemy_feedback.gd`／`battle_feed.gd`／
   `impact_feedback.gd`／`equipment_audio.gd`／`hero_voice.gd`、`ui/card_interaction.gd`；
   core 侧被消费的只有 `core/game.gd` 的 `dispatch`／`get_view`／`number`／`restore_snapshot`／

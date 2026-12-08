@@ -48,13 +48,22 @@ const TEXT=Palette.TEXT
 const MUTED=Palette.MUTED
 const RED=Palette.RED
 const INK=Palette.INK
-const ENEMY_STAGE_LEFT=788.0
-const ENEMY_STAGE_WIDTH=780.0
+const BattleMetrics=preload("res://ui/battle/battle_metrics.gd")
+# Region table cache (docs/spec/battle-ui-dependencies.md): written only by
+# _refresh_battle_metrics on _ready and viewport size_changed; clicks and submits only read it.
+var battle_regions: Dictionary={}
+var battle_metrics_recomputes=0
+var ENEMY_STAGE_LEFT: float:
+ get: return battle_regions.enemy_stage_left
+var ENEMY_STAGE_WIDTH: float:
+ get: return battle_regions.enemy_stage_width
 const ENEMY_GROUP_WIDTH=280.0
 const ENEMY_HP_RECT=Rect2((ENEMY_GROUP_WIDTH-226.0)/2.0,461,226,22)
 const ENEMY_STATUS_RECT=Rect2(ENEMY_HP_RECT.position.x,ENEMY_HP_RECT.end.y+2,226,45)
-const HERO_STAGE_RECT=Rect2(442.1,170.5,295.8,331.5)
-const HERO_STATUS_RECT=Rect2(386,196,52,306)
+var HERO_STAGE_RECT: Rect2:
+ get: return battle_regions.hero_stage
+var HERO_STATUS_RECT: Rect2:
+ get: return battle_regions.hero_status
 
 var enemy_feedback: Control
 var battle_feed: Control
@@ -224,7 +233,21 @@ func _speech_visible(id: String) -> bool:
   speech_deadline=Time.get_ticks_msec()+5000
  return speech_deadline>Time.get_ticks_msec()
 
+# The only writer of battle_regions. A size change that leaves the table equal does not render;
+# a changed table re-renders the whole page once (never on a click or submit path).
+func _refresh_battle_metrics() -> void:
+ var screen=DisplayServer.window_get_current_screen()
+ var dp=BattleMetrics.dp_per_logical(float(DisplayServer.screen_get_size(screen).y),float(DisplayServer.screen_get_dpi(screen)))
+ var table=BattleMetrics.regions(get_viewport().get_visible_rect().size,BattleMetrics.tokens(dp))
+ battle_metrics_recomputes+=1
+ if table==battle_regions: return
+ var first=battle_regions.is_empty()
+ battle_regions=table
+ if not first and is_inside_tree(): render(view)
+
 func _ready() -> void:
+ _refresh_battle_metrics()
+ get_viewport().size_changed.connect(_refresh_battle_metrics)
  if OS.has_feature("android"): get_tree().quit_on_go_back=false
  touch_input=preload("res://ui/touch_input.gd").new();touch_input.host=self;add_child(touch_input)
  keyboard_input=preload("res://ui/keyboard_input.gd").new();keyboard_input.host=self;add_child(keyboard_input)
@@ -2553,17 +2576,17 @@ func _hand() -> void:
 
 # 行几何与位置的唯一写入点：顺序／张数／（常量）卡面尺寸未变 ⇒ 调用方连这一步都不走。
 func _hand_place_row(order) -> void:
- var dimensions=CardFace.dimensions(252)
+ var dimensions=CardFace.dimensions(battle_regions.hand_card_height)
  var count=order.size()
- var step=minf(dimensions.x+8,746.0/maxi(1,count-1))
- var start=850.0-(float(count-1)*step+dimensions.x)/2
+ var step=minf(dimensions.x+8,battle_regions.hand_span/maxi(1,count-1))
+ var start=battle_regions.hand_center_x-(float(count-1)*step+dimensions.x)/2
  for index in range(count):
   var button=card_buttons.get(String(order[index]))
   if not is_instance_valid(button): continue
   var mid=float(index)-float(count-1)/2
   var angle=mid*0.018
   if button.size!=dimensions: button.size=dimensions
-  button.position=Vector2(start+index*step,630+absf(mid)*4)
+  button.position=Vector2(start+index*step,battle_regions.hand_row_y+absf(mid)*4)
   button.home=button.position
   button.pivot_offset=Vector2(dimensions.x/2,dimensions.y)
   button.resting_angle=angle

@@ -4,6 +4,8 @@ const Settings=preload("res://ui/display_settings.gd")
 const Portrait=preload("res://ui/equipment_portrait.gd")
 const Art=preload("res://ui/pixel_art.gd")
 const Cases=preload("res://tests/architecture_cases.gd")
+const TargetQueries=preload("res://ui/target_queries.gd")
+const BattleMetrics=preload("res://ui/battle/battle_metrics.gd")
 
 # docs/spec/candidate-removal.md「接口」判据真源（r3_display_points_do_not_read_rows；批 R3 的手牌／行动／姿态／墙面／底栏域）：夹具矩阵 0／12／26／44 件
 # × 战斗／整备／休息（同种子 42）。①每个显示点的可用／原因／风险／费用与唯一判定对同一形状的输出逐字段相等
@@ -2303,6 +2305,69 @@ static func present_hand_slot(index: int, count: int) -> Vector2:
  var mid=float(index)-float(count-1)/2
  return Vector2(start+index*step,630+absf(mid)*4)
 
+# docs/spec/battle-ui-dependencies.md「令牌」: density tokens are a pure function of the physical
+# screen height and dpi; an unknown dpi (<=0) converts at 160 instead of dividing by zero.
+static func battle_metrics_tokens(t) -> void:
+ var metrics=BattleMetrics
+ var phone=metrics.tokens(metrics.dp_per_logical(1080,405))
+ t.check(phone.hit==102 and phone.font_min==24 and phone.font_body==26 and phone.font_title==30 and phone.bar_h==96 and phone.coarse,"METRICS phone density 1080/405 gives HIT 102 and FONT_MIN 24: "+str(phone))
+ t.check([phone.gap_s,phone.gap_m,phone.gap_l]==[6,12,24],"METRICS phone density scales the gaps by 1.5: "+str(phone))
+ var desktop=metrics.tokens(metrics.dp_per_logical(1080,92))
+ t.check(desktop.hit==56 and desktop.font_min==14 and desktop.font_body==16 and desktop.font_title==20 and desktop.bar_h==60 and not desktop.coarse,"METRICS desktop density 1080/92 sits on the HIT and FONT_MIN floors: "+str(desktop))
+ t.check([desktop.gap_s,desktop.gap_m,desktop.gap_l]==[4,8,16],"METRICS desktop gaps stay 4/8/16: "+str(desktop))
+ var unknown=metrics.dp_per_logical(1080,0)
+ t.check(is_equal_approx(unknown,1.2) and is_equal_approx(metrics.dp_per_logical(1080,-3),1.2),"METRICS unknown dpi converts at 160: "+str(unknown))
+ var degenerate=metrics.dp_per_logical(0,0)
+ t.check(is_finite(degenerate) and degenerate>0.0,"METRICS a zero screen height never yields zero, negative or infinite density: "+str(degenerate))
+ var floor_tokens=metrics.tokens(degenerate)
+ t.check(floor_tokens.hit>=56 and floor_tokens.hit<=112 and floor_tokens.font_min>=14,"METRICS degenerate density still clamps HIT into 56..112: "+str(floor_tokens))
+
+# docs/spec/battle-ui-dependencies.md「区划」: the region table reproduces the battle geometry that
+# was literal before it existed, and only viewport size changes recompute it (never a card play).
+static func battle_metrics_geometry(t) -> void:
+ var ui=t.ui
+ ui.restart(42);await t.frames(8)
+ ui.render(ui.view);await t.frames()
+ t.check(String(ui.view.phase)=="battle","METRICS geometry fixture is an ordinary battle page")
+ var hero=ui.find_child("HeroArt",true,false)
+ t.check(is_instance_valid(hero) and hero.get_rect().is_equal_approx(Rect2(442.1,170.5,295.8,331.5)),"METRICS HeroArt keeps its pre-table rect: "+(str(hero.get_rect()) if is_instance_valid(hero) else "missing"))
+ var order=ui._enemy_row()
+ var row_scale=minf(1.0,780.0/(280.0*maxi(1,order.size())))
+ var row_start=788.0+(780.0-order.size()*280.0*row_scale)/2.0
+ var misplaced=[]
+ for i in range(order.size()):
+  var id=String(order[i].get("id",""))
+  var group=ui.find_child("EnemyGroup_"+id,true,false)
+  var want=Vector2(row_start+i*280.0*row_scale,497.0*(1.0-row_scale))
+  if not is_instance_valid(group) or not group.position.is_equal_approx(want) or not group.scale.is_equal_approx(Vector2.ONE*row_scale): misplaced.append(id)
+ t.check(not order.is_empty() and misplaced.is_empty(),"METRICS EnemyGroup_* keep their pre-table positions: "+str(misplaced))
+ t.check(battle_metrics_hand_misplaced(ui).is_empty(),"METRICS hand cards keep their pre-table slots: "+str(battle_metrics_hand_misplaced(ui)))
+ var counter=ui.get("battle_metrics_recomputes")
+ t.check(counter!=null and int(counter)>=1,"METRICS the region table is computed when the page starts: "+str(counter))
+ if counter==null: return
+ ui.game.state.energy=20
+ ui.render(ui.game.get_view());await t.frames()
+ var played=0
+ for n in range(2):
+  var choices=TargetQueries.facts(ui.view,"card").filter(func(c):return c.valid)
+  if choices.is_empty(): break
+  ui.command_router.emit("card",choices[0]);await t.frames(2,false)
+  played+=1
+ t.check(played==2 and int(ui.battle_metrics_recomputes)==int(counter),"METRICS two card plays never recompute the region table: played="+str(played)+" recomputes="+str(ui.battle_metrics_recomputes)+" before="+str(counter))
+ # Draw and discard motion finish before the slots are read; the resting slot is `home`.
+ await t.frames(30)
+ t.check(battle_metrics_hand_misplaced(ui).is_empty(),"METRICS the hand re-laid out after plays still uses the table slots: "+str(battle_metrics_hand_misplaced(ui)))
+ ui.get_viewport().size_changed.emit();await t.frames()
+ t.check(int(ui.battle_metrics_recomputes)==int(counter)+1,"METRICS a viewport size change recomputes the region table exactly once")
+
+static func battle_metrics_hand_misplaced(ui) -> Array:
+ var out=[]
+ var count=ui.view.hand.size()
+ for index in range(count):
+  var button=ui.card_buttons.get(String(ui.view.hand[index].uid))
+  if not is_instance_valid(button) or not button.home.is_equal_approx(present_hand_slot(index,count)) or not button.size.is_equal_approx(preload("res://ui/card_face.gd").dimensions(252)): out.append(String(ui.view.hand[index].uid)+("" if not is_instance_valid(button) else "@"+str(button.home)+"/"+str(present_hand_slot(index,count))+" size="+str(button.size)+" n="+str(count)))
+ return out
+
 static func present_hand_seat(ui, uid: String) -> int:
  for index in range(ui.view.hand.size()):
   if String(ui.view.hand[index].uid)==uid: return index
@@ -3411,6 +3476,7 @@ static func run(t) -> void:
  r4_display_points_do_not_read_rows(t)
  r4_display_facts_match_determination(t)
  r5_display_facts_match_determination(t)
+ battle_metrics_tokens(t)
  await portrait_snapshot_boundary(t)
  await submit_reject_semantics_unchanged(t)
  await submit_presents_local_dirty_or_full(t)
@@ -3437,6 +3503,7 @@ static func run(t) -> void:
  await present_routes_drawers_or_full(t)
  await present_routes_scene_instances_or_full(t)
  await present_syncs_battle_stage_widgets(t)
+ await battle_metrics_geometry(t)
  await portrait_refresh(t)
  var backdrop=ui.find_child("MoonlitGallery",true,false)
  var static_draws=[0]

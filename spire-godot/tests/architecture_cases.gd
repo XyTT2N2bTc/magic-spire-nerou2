@@ -6557,6 +6557,19 @@ static func slice_dependency_directions(t) -> void:
  for path in script_files("res://ui"):
   if source_text(path.trim_prefix("res://")).contains("preload(\"res://core"): core_preloaders.append(path.trim_prefix("res://"))
  t.check(core_preloaders==["ui/main.gd"],"DEP slice_dependency_directions: ui/main.gd is the only ui file that preloads core: "+str(core_preloaders))
+ # docs/spec/battle-ui-dependencies.md: ui/battle/ never references core or data, and the metrics
+ # table is a pure function module (no controls, no View, no tree, no router).
+ var battle_files=script_files("res://ui/battle")
+ var battle_edges=[]
+ for path in battle_files:
+  for token in ["res://core","res://data","res://ui/command_router.gd","game.state"]:
+   if source_text(path.trim_prefix("res://")).contains(token): battle_edges.append(path.trim_prefix("res://")+" references "+token)
+ t.check("res://ui/battle/battle_metrics.gd" in battle_files and battle_edges.is_empty(),"DEP slice_dependency_directions: ui/battle/ exists and never references core, data, the router or game.state: "+str(battle_edges))
+ var metrics_text=source_text("ui/battle/battle_metrics.gd")
+ var impure=[]
+ for token in ["extends Control","extends Node","Control.new","get_tree","view.","get_viewport","DisplayServer","preload("]:
+  if metrics_text.contains(token): impure.append(token)
+ t.check(metrics_text!="" and impure.is_empty(),"DEP slice_dependency_directions: ui/battle/battle_metrics.gd is pure (no controls, View, tree, display server or preloads): "+str(impure))
  # The feedback service runs outside the game: it never references game source paths.
  var service_references=[]
  for path in script_files("res://tools/feedback-service",[".gs",".cjs",".js"]):

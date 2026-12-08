@@ -1,0 +1,47 @@
+extends RefCounted
+# Battle page density tokens and region table (docs/spec/battle-ui-dependencies.md).
+# Pure static functions: no preloads, no controls, no View, no tree. ui/main.gd owns the only
+# cache and recomputes it on _ready and viewport size_changed; clicks and submits only read it.
+
+const CANVAS_HEIGHT=900.0
+const CANVAS_MIN_WIDTH=1600.0
+const CANVAS_MAX_WIDTH=2100.0
+const BASE_DPI=160.0
+const COARSE_HIT=80
+
+# Logical canvas pixels to density-independent points. An unknown dpi (<=0) or a missing
+# screen height converts at the base density so the result is always finite and positive.
+static func dp_per_logical(screen_height: float, dpi: float) -> float:
+ var density=dpi if dpi>0.0 else BASE_DPI
+ var height=screen_height if screen_height>0.0 else CANVAS_HEIGHT
+ return (height/CANVAS_HEIGHT)*BASE_DPI/density
+
+static func tokens(dp: float) -> Dictionary:
+ var unit=dp if dp>0.0 and is_finite(dp) else 1.0
+ var hit=clampi(ceili(48.0/unit),56,112)
+ var font_min=maxi(14,ceili(11.0/unit))
+ var coarse=hit>=COARSE_HIT
+ var gap=func(value: int) -> int: return roundi(value*1.5) if coarse else value
+ return {
+  "dp":unit,"hit":hit,"coarse":coarse,
+  "font_min":font_min,"font_body":font_min+2,"font_title":font_min+6,
+  "gap_s":gap.call(4),"gap_m":gap.call(8),"gap_l":gap.call(16),
+  "bar_h":maxi(60,hit-6),
+ }
+
+# Battle regions for a canvas (height fixed at 900, width clamped to 1600..2100). At 1600 the
+# values equal the battle geometry that used to be literal in ui/main.gd; extra width only
+# widens the enemy stage.
+static func regions(canvas: Vector2, _tokens: Dictionary) -> Dictionary:
+ var width=clampf(canvas.x,CANVAS_MIN_WIDTH,CANVAS_MAX_WIDTH)
+ return {
+  "canvas":Vector2(width,CANVAS_HEIGHT),
+  "hero_stage":Rect2(442.1,170.5,295.8,331.5),
+  "hero_status":Rect2(386,196,52,306),
+  "enemy_stage_left":788.0,
+  "enemy_stage_width":780.0+(width-CANVAS_MIN_WIDTH),
+  "hand_center_x":850.0,
+  "hand_span":746.0,
+  "hand_row_y":630.0,
+  "hand_card_height":252.0,
+ }
