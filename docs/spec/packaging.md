@@ -131,7 +131,7 @@
   `tools/check-package.ps1 -Directory <成品目录>` 复验清单、EXE 启动与成品 PCK；
   压缩前核对本批验证记录，生成最终 ZIP（其 SHA256 不另算，取自更新清单，见下文「生成并签名更新清单」），
   并从 ZIP 重新解压核对所有清单文件。
-- Android：`tools/package-android.ps1` 生成签名 APK（ETC2/ASTC 与兼容渲染器开启，横屏 16:9）；
+- Android：`tools/package-android.ps1` 生成签名 APK（ETC2/ASTC 与兼容渲染器开启，横屏 16:9，两种横向随重力翻转：`spire-godot/project.godot` 的 `window/handheld/orientation=4`）；
   `content/packs` 打进 APK 按开发值经 `res://` 读取；`tools/check-android-package.ps1` 直接取 APK assets
   启动包内游戏并验证主页、内容、动态资源、新游戏、练习和隔离存档；
   触屏行为通过真实 `ScreenTouch`／`ScreenDrag` 输入进入正式 UI，专项入口
