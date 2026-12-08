@@ -4,6 +4,7 @@
 日期：2026-12-09。域：`spire-godot/ui/`、`spire-godot/project.godot` 的显示与输入项、
 `spire-godot/export_presets.cfg` 的安卓屏幕项。现行界面契约仍以 `docs/spec/release-interface.md`、
 `docs/design/input-controls.md` 为准；切片落地后由实现者在同批改写对应契约段落。
+战斗界面不在本方案内：按人的裁定改为重写，设计与切片见 `docs/record/proposals/battle-rewrite.md`。
 
 路径约定：不带 `spire-godot/` 前缀的 `ui/`、`tests/`、`tools/` 路径均相对 `spire-godot/`。
 
@@ -11,8 +12,9 @@
 
 目标：
 
-- **过密**：战斗 HUD 与首页在 1280×720 窗口仍可读；常驻文字不低于 13 逻辑像素，
-  常用按钮短边不低于 44 逻辑像素；首页控件不越出所在面板。
+- **过密**：首页在 1280×720 窗口仍可读；常驻文字不低于 13 逻辑像素，
+  常用按钮短边不低于 44 逻辑像素；首页控件不越出所在面板。战斗界面的密度问题由
+  `docs/record/proposals/battle-rewrite.md` 的重写承接。
 - **手感**：触屏的轻点、拖动与长按符合手机惯例；拖牌取消或被拒后有回弹；按下手牌有即时反馈。
 - **安卓**：横屏可按重力翻转 180°；与桌面共用的显示与输入设置有判据钉住，不被无意改回。
 
@@ -21,7 +23,7 @@
 - 不改 `core/`、`content/`、`data/` 的规则语义，不改卡牌、数值与玩法；不新增运行时依赖或插件。
 - 不改存档 schema 或设置文件格式；不新增持久化键。
 - 不改玩家可见文案的意思（只做换行、排版与按 `docs/guide/action-copy-guide.md` 允许的缩写）。
-- 今晚不做手机专用布局（重排布局体系，见 7.1）；不宣称安卓真机验收。
+- 今晚不切换宽屏伸展与安全区（见 `docs/record/proposals/battle-rewrite.md` 后续切片 F1）；不宣称安卓真机验收。
 
 ## 2. 现状取证
 
@@ -73,6 +75,8 @@
 | P14 | 过密 | 次要 | 全部 | `ui/shell/body_sidebar.gd` | 立绘放大按钮 `ExpandPortrait` 34×38；身体栏区域标题超长时降到 11 号字 |
 | P15 | 安卓 | 次要 | 1080×2400 | `1080x2400-*.png` | 竖屏不支持（预期行为，横屏锁定）；记录以免误报 |
 
+P3、P4、P5、P14 属战斗界面，处理见 `docs/record/proposals/battle-rewrite.md`（行动菜单、坞与顶栏、立绘入口）。
+
 已确认无需修改：返回键（`main.gd::_notification` 处理 `NOTIFICATION_WM_GO_BACK_REQUEST`，按弹出菜单→模态→选人→抽屉→附魔→奖励的顺序关闭，最后打开菜单）；
 单指桥接（`touch_input` 合成鼠标事件，第二指忽略，系统取消走 `cancel()`）；
 投降两次确认（`main.gd::_build_resource_bar` 的 `surrender_version`）；字体启用 MSDF，高 DPI 缩放不糊。
@@ -83,12 +87,12 @@
 
 - **基准分辨率保持 1600×900、`canvas_items`＋`keep`**。理由：全部界面几何与 51 个 UI 套件
   （`tests/ui_smoke.gd::_run` 固定 `root.size=1600×900`，`tests/body_layout_ui_cases.gd` 等断言具体矩形）
-  都以此为准；改基准或改 `expand` 需要先把绝对坐标改成锚点布局，属于 7.1 的手机布局，不是今晚的工作量。
+  都以此为准；改基准或改 `expand` 需要先把绝对坐标改成按画布派生的区划，战斗页由重写方案的区划表承担，
+  切换 `expand` 本身见 `docs/record/proposals/battle-rewrite.md` 后续切片 F1，不是今晚的工作量。
   expand 对照截图证明：只改 aspect 时右侧留出 400 逻辑像素空白，不会自动利用宽屏。
-- **尺度令牌**集中在 `ui/visual_theme.gd`（新增常量，不新增文件）：
-  `FONT_MIN=13`（常驻可读文字下限）、`FONT_BODY=15`、`FONT_TITLE=17`；
-  `TOUCH_MIN=44`（按钮短边下限，逻辑像素）；`GAP_S=4`、`GAP_M=8`、`GAP_L=16`。
-  今晚只在被切片点名的区域使用；全局套用列为后续（7.2），以免一次改动波及全部 UI 套件。
+- **尺度下限**：切片 A 的首页判据使用常驻文字 ≥13、按钮高 ≥44、纵向间距 ≥8（逻辑像素），写在首页判据内，不新增全局常量。
+  战斗界面的令牌（按屏幕密度换算的命中与字号下限）与区划见 `docs/record/proposals/battle-rewrite.md` 第 3 节；
+  非战斗页统一套用列为后续（7.2）。
 - **安全区**：20:9 横屏下 keep 的左右留边覆盖常见挖孔区；今晚不加运行时安全区计算，列入 7.5。
 
 ### 3.2 手感规则
@@ -131,35 +135,30 @@ flowchart TB
     Main --> Header[ui/shell/header.tscn]
     Main --> Body[ui/shell/body_sidebar.tscn]
     Main --> Arena[ui/elements/arena.tscn]
-    Main --> Rail[动作栏 _build_action_rail]
-    Main --> Res[资源栏 _build_resource_bar / _bottom_controls]
     Main --> Hand[手牌 _hand → card_face]
     Main --> Home[ui/home_screen.gd]
-    Theme[ui/visual_theme.gd 尺度令牌] -.-> Header
-    Theme -.-> Rail
-    Theme -.-> Res
-    Theme -.-> Home
   end
 ```
 
-本方案不新增模块、调用通道或状态写入点；所有提交仍经 `command_router`，组件不直接改资源、装备或回合。
+本方案（切片 A、B）不新增模块、调用通道或状态写入点；所有提交仍经 `command_router`，组件不直接改资源、装备或回合。
+战斗页的新场景树、数据流与指令通道见 `docs/record/proposals/battle-rewrite.md` 第 4 节。
 
 ## 4. 待人裁定（越界项，不排进今晚）
 
-1. **手机专用布局（7.1）**：是否为手机做第二套逻辑画布（例如 1280×720）并把绝对坐标改成锚点布局。
-   这是“最大自由度重建前端”的主体，但工作量以天计，且要改写大量 UI 套件的几何断言。
+1. **宽屏伸展与安全区**：战斗界面已按人的裁定改为重写（`docs/record/proposals/battle-rewrite.md`），
+   不再另做第二套逻辑画布；是否切换 `aspect="expand"` 见该文件第 10 节。
 2. **“减弱卡牌动效”扩为“减弱动效”**：让震屏、边框闪烁也服从此开关，需要改设置项文案的意思。
 3. **敌方行动展示速度持久化**：`FeedbackSpeed` 写入 `display-settings.cfg` 属于设置文件新增键。
 4. **1280×720 及更小窗口分辨率的去留**（P12）：移除选项或保留并接受 0.8 倍字号。
 5. **首回合演示可跳过**：`ui/first_turn_presenter.gd` 的每次点击都提交原候选，跳过需定义提交语义。
 
-## 5. 今晚切片（文件不相交，可并行；按收益排序）
+## 5. 今晚切片（文件不相交，可并行）
 
 共同约定：
 
 - 每片在自己的分支上实现，单独合入不留过渡态。
 - **生成物例外**：`tests/check_index.json`（只许 `tools/check-index.ps1 -Write` 写）与
-  `tests/state_readers.json`（只许 `tools/build_state_readers.gd -- --write` 写）三片都会变。
+  `tests/state_readers.json`（只许 `tools/build_state_readers.gd -- --write` 写）两片都会变。
   每片在自己分支重生成并随该片提交；合入时**按序串行合并**，遇冲突不手工合并生成物，
   在集成分支重跑两个生成器后再跑 `runner`＋`architecture`。
 - 门禁命令在 `spire-godot/` 下执行，Godot 串行单引擎。改到 `docs/spec`／`docs/design` 的切片加跑 `tools/check-docs.ps1`。
@@ -293,68 +292,17 @@ Gherkin：
 加固输入域：dpi {0, 72, 96, 420, 640}×画布缩放 {0.8, 1.0, 1.2, 2.0}；移动距离 {slop−1, slop, slop+1}；
 长按 {0.39, 0.40, 0.41} 秒；视图版本在拖动中改变；系统取消（`event.canceled`）。
 
-### 切片 C：战斗 HUD 降密（预计 90 分钟）
+### 切片 C：作废
 
-域：`ui/visual_theme.gd`（新增尺度令牌）、`ui/shell/header.gd`（`configure` 中按钮几何）、
-`ui/main.gd` 的 `_build_action_rail`、`_basic_action_tile`、`_attack_tile_labels`、`_fit_action_line`、
-`_build_resource_bar`、`_bottom_controls`（只限这些函数）。
-
-依赖表：
-
-| 文件 | 允许的改动 |
-| --- | --- |
-| `ui/visual_theme.gd` | 新增 `FONT_MIN`、`FONT_BODY`、`FONT_TITLE`、`TOUCH_MIN`、`GAP_S`、`GAP_M`、`GAP_L` 常量 |
-| `ui/shell/header.gd`（必要时 `header.tscn`） | 导航按钮高 44，间距 ≥8；信息项字号 ≥13 |
-| `ui/main.gd` 上列六个函数 | 动作格最多两行；资源栏按钮高 ≥44；本区文字 ≥13 |
-| `tests/basic_attack_ui_cases.gd` | 动作格行数与字号判据 |
-| `tests/body_layout_ui_cases.gd` | 资源栏与顶栏几何判据（同批更新受影响的既有几何断言并说明理由） |
-| `docs/spec/release-interface.md` | 「场景结构」段改写新尺寸 |
-| `tests/check_index.json`、`tests/state_readers.json` | 仅经生成器 |
-
-做什么：
-
-1. 动作格：首行名称与费用，第二行在可用时显示数值摘要，在禁用时显示禁用原因（`_basic_action_reason`），
-   不再有第三行；两行字号 ≥13。原因文字不改意思，可按文案指南缩写。
-2. 资源栏：`FlaskDeposit` 等按钮高 ≥44，存取点阵与文字 ≥13；左侧三框边界（y=64—595、599—695、699—900）不动。
-3. 顶栏：导航按钮高 44；快捷键提示保持现有位置，字号 ≥12（提示角标例外，令牌注释写明）。
-4. 只改几何与字号，不改展示键（`_action_presentation_key` 等）与增量刷新的失效条件。
-
-Gherkin：
-
-```gherkin
-功能: 动作格两行
-  场景: 可用动作（正例）
-    假如 战斗中“肘击”可用
-    那么 动作格可见文字为两行，第二行为数值摘要，字号不小于 13
-  场景: 禁用动作（边界）
-    假如 快感已降到最低使“深呼吸”禁用
-    那么 第二行显示禁用原因，不出现第三行
-    并且 原因文字在格宽内单行完整显示
-  场景: 最近反例
-    假如 动作格仍以 11 号字渲染第三行
-    那么 判据变红
-
-功能: HUD 命中与字号下限
-  场景: 战斗页
-    当 枚举顶栏、动作栏、资源栏的可见启用按钮与非空文字
-    那么 按钮短边不小于 44（令牌注释列出的图标例外除外）
-    并且 文字字号不小于 13（快捷键角标不小于 12）
-  场景: 增量刷新不退化
-    当 连续两次结束回合
-    那么 顶栏与动作栏只在展示键变化时重建（沿用既有 present 判据）
-```
-
-门禁：`& tools/check.ps1 -Suite runner,architecture -UI -UISuite interface,basic_attacks,body_layout,action_copy,display,status,targeting,hand_assist`；
-`& tools/check-docs.ps1`。
-
-加固输入域：语言 {简体中文, English, 日本語}（文字最长）；动作禁用原因全集（`_basic_action_reason` 的全部返回分支）；
-姿势 {站, 坐}；窗口 {1280×720, 1600×900}。
+原「战斗 HUD 降密」（在现有 1600×900 绝对坐标里放大按钮与字号）已作废：人的裁定指出降密会继续挤压主战斗区，
+改为按现有接口重写战斗界面。设计、切片与验收流程见 `docs/record/proposals/battle-rewrite.md`。
 
 ### 合入后
 
-三片合入后在集成分支：重跑两个生成器并提交；`& tools/check.ps1 -Changed -Since 09faf2e` 作开发期反馈；
+A、B 两片合入后在集成分支：重跑两个生成器并提交；`& tools/check.ps1 -Changed -Since 09faf2e` 作开发期反馈；
 `& tools/check.ps1 -Suite recipe -TimeoutSeconds 1800`（真实输入长配方）。
 是否跑完整回归 `-Suite all -UI -UISuite all` 由协调者按发版需要决定。验收者用验收流程（第 8 节）在三种视口实测。
+战斗重写的切片从该集成分支起步（`docs/record/proposals/battle-rewrite.md` 第 6 节）。
 
 ## 6. 完成定义（每片）
 
@@ -366,14 +314,12 @@ Gherkin：
 
 ## 7. 后续切片（今晚不做）
 
-1. **手机专用布局**（待人裁定 1）：引入布局令牌与锚点，将 `_place(Rect2)` 改为按断点派生的几何表；
-   手机使用 1280×720 逻辑画布（文字与按钮整体放大 1.25 倍），身体栏收入抽屉，行动日志收入按钮。
-   需新增模块（布局几何表）与依赖边，计划须标记 `needs-human-review`。
-2. **全局字号下限**：`main.gd::_label`、`_button` 统一套用 `FONT_MIN`／`TOUCH_MIN`，逐套件修几何断言。
+1. **战斗界面重写**：区划表、身体折叠、行动菜单、扇形手牌与坞，见 `docs/record/proposals/battle-rewrite.md`。
+2. **非战斗页字号与命中下限**：沿用重写方案的令牌（`ui/battle/battle_metrics.gd`），范围见该文件后续切片 F2，逐套件修几何断言。
 3. **动效收口**（待人裁定 2、3、5）。
 4. **触屏就近命中**：轻点未命中时吸附到邻近候选按钮；须满足“高频路径只做增量”，不得随装备数量线性增长。
 5. **安全区与异形屏**：用 `DisplayServer.get_display_safe_area` 校验 keep 留边是否覆盖挖孔；安卓真机验收。
-6. **身体栏与魔瓶区**：`ExpandPortrait` 放大到 44、区域标题字号下限（P14）。
+6. **身体栏与魔瓶区**：由战斗重写承接（立绘入口与详情层取代身体栏与放大按钮，魔瓶移入左下坞），见 `docs/record/proposals/battle-rewrite.md`。
 
 ## 8. 验收流程（验收者，像人一样操作）
 
@@ -381,8 +327,7 @@ Gherkin：
 
 1. 以 1280×720、1600×900、2400×1080 三种窗口各启动一次：
    首页确认右栏所有控件在框内、可逐个点击；开局进战斗。
-2. 战斗页：用真实鼠标点击顶栏“卡组”“状态”“菜单”各一次并关闭；读动作格，确认没有第三行小字；
-   点击魔瓶“存入”“取出”。
+2. 战斗页：只确认切片 B 的手感项可在战斗中触发；战斗界面本身的验收见 `docs/record/proposals/battle-rewrite.md` 第 7.1 节。
 3. 以触屏事件（`tests/ui_smoke.gd` 的真实输入助手同款 `InputEventScreenTouch/Drag`）：
    轻点手牌并带 10 逻辑像素抖动，确认按轻点处理；拖一张需目标的牌到空白处松手，确认回弹且快照不变；
    长按 0.4 秒看说明。
