@@ -69,6 +69,48 @@ static func run(t) -> void:
  await preload("res://tests/witch_character_ui_cases.gd").run(t)
  await seed_entry(t)
  await elite_opening(t)
+ await right_column_geometry(t)
+
+# Homepage right column: every visible control sits inside the drawn panel frame, no two overlap,
+# neighbours keep an 8-pixel gap on one axis and enabled buttons keep a 44-pixel short side.
+# Returns the violations so the nearest counterexample can be asserted in the same method.
+static func right_column_violations(home: Control) -> Array:
+ var frame=home.get("panel_rect")
+ if not frame is Rect2: return ["panel_rect is not declared"]
+ var out=[]
+ if frame.end.y>900 or frame.position.y<0: out.append("panel outside 900 height: "+str(frame))
+ var column=home.get_children().filter(func(n):return n is Control and n.visible and n.position.x>=1000)
+ for node in column:
+  var rect=node.get_rect()
+  if not frame.encloses(rect): out.append(String(node.name)+" outside panel "+str(rect))
+  if node is BaseButton and not node.disabled and rect.size.y<44: out.append(String(node.name)+" height "+str(rect.size.y))
+ for i in range(column.size()):
+  for j in range(i+1,column.size()):
+   var a=column[i].get_rect();var b=column[j].get_rect()
+   var vertical=maxf(b.position.y-a.end.y,a.position.y-b.end.y)
+   var horizontal=maxf(b.position.x-a.end.x,a.position.x-b.end.x)
+   if vertical<8 and horizontal<8: out.append(String(column[i].name)+"/"+String(column[j].name)+" gap")
+ return out
+
+static func right_column_geometry(t) -> void:
+ await boot(t,Store.new("res://build/home-geometry-ui-"+str(Time.get_ticks_usec())))
+ var ui=t.ui
+ var home=ui.find_child("GameHome",true,false)
+ var violations=right_column_violations(home)
+ t.check(violations.is_empty(),"HOME GEOMETRY default right column stays inside the panel with 8-pixel gaps and 44-pixel buttons: "+str(violations))
+ var character=ui.find_child("CharacterSelect",true,false)
+ var placed=character.position
+ character.position.y=home.get("panel_rect").position.y-40 if home.get("panel_rect") is Rect2 else 95
+ t.check(not right_column_violations(home).is_empty(),"HOME GEOMETRY a character selector above the panel frame is reported")
+ character.position=placed
+ ui.display_settings.set_chastity_locks(true)
+ ui.save_failed=true;ui.save_notice="存档写入失败"
+ ui.render();await t.frames()
+ home=ui.find_child("GameHome",true,false)
+ violations=right_column_violations(home)
+ var rows=["HomeCursedPlateStart","HomeCursedPlateMasochist","HomeCursedPlateHint"].map(func(name):return ui.find_child(name,true,false))
+ t.check(violations.is_empty() and rows.all(func(n):return n!=null and n.is_visible_in_tree()) and home.get("panel_rect").end.y<=900,"HOME GEOMETRY pool on with a save failure keeps the plate-lock, masochist and hint rows visible and apart: "+str(violations))
+ ui.save_failed=false;ui.display_settings.persistence_enabled=false
 
 static func elite_opening(t) -> void:
  var store=Store.new("res://build/elite-opening-ui-"+str(Time.get_ticks_usec()))

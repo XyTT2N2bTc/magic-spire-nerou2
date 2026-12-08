@@ -3,6 +3,14 @@ extends Control
 # A presentation screen only; starting/resuming uses the existing controller.
 const Art=preload("res://ui/pixel_art.gd")
 var ui
+# The right column's single geometry declaration: rows stack top-down inside this frame, which
+# _draw paints. Invariant: every row fits the frame and the frame stays within the 900-high canvas.
+const COLUMN_X=1030.0
+const COLUMN_WIDTH=365.0
+const ROW_GAP=8.0
+const PANEL_PAD=Vector2(30,20)
+const PANEL_TOP=40.0
+var panel_rect=Rect2()
 
 func _ready() -> void:
  mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -12,14 +20,12 @@ func _ready() -> void:
  character.add_item(ui._text("ui.home.character.witch","小魔女·测试版"))
  character.select(1 if ui.selected_character=="witch" else 0)
  character.add_theme_font_size_override("font_size",18)
- ui._place(character,Rect2(1030,140,365,36),self)
  character.item_selected.connect(func(index):ui.selected_character="witch" if index==1 else "original")
  var elite=CheckBox.new();elite.name="HomeEliteMagicalGirl"
  elite.text=ui._text("ui.home.elite_magical_girl","精英魔法少女")
  elite.tooltip_text=ui._text("ui.home.elite_magical_girl_hint","新局的初始卡组加入1张 henshin。")
  elite.add_theme_font_size_override("font_size",16)
  elite.add_theme_color_override("font_color",ui.GOLD)
- ui._place(elite,Rect2(1030,95,217,42),self)
  elite.toggled.connect(func(enabled):ui.elite_magical_girl_start=enabled)
  var title=ui._label(ui._text("ui.home.title","紧缚尖塔"),96,ui.GOLD);title.name="HomeTitle"
  ui._place(title,Rect2(145,330,720,140),self)
@@ -44,18 +50,14 @@ func _ready() -> void:
  for i in range(buttons.size()):
   var button=buttons[i];button.name=names[i]
   button.add_theme_font_size_override("font_size",20 if i<2 else 17)
-  ui._place(button,Rect2(1030,185+i*62,365,54),self)
- start.size.x=226
  var seeded=ui._button(ui._text("ui.seed.open","种子开局"),func():ui._open_drawer("show_settings","seed"),ui.CYAN)
  seeded.name="HomeSeedGame";seeded.add_theme_font_size_override("font_size",17)
- ui._place(seeded,Rect2(1266,247,129,54),self)
  var progress=(ui.view.room_name+" · "+("练习进度" if ui.view.practice else "当前进度")) if ui.session_started else entry.text
  if not ui.session_started and not ui.saves.has_files("tower"): progress="首次来到尖塔？从「开始新游戏」出发。"
  if ui.save_failed: progress=ui.save_notice
  elif ui.session_started and ui.view.demo_finished: progress="本次demo已结束。"
- ui._place(ui._label(progress,14,ui.RED if ui.save_failed else ui.MUTED),Rect2(1030,629,365,60),self)
+ var progress_label=ui._label(progress,14,ui.RED if ui.save_failed else ui.MUTED)
  var saved=ui._button(ui._text("ui.home.saves","存档与继续"),ui._open_saves,ui.MUTED);saved.name="HomeSaves"
- ui._place(saved,Rect2(1260,95,165,42),self)
  var save_notice=ui._label(ui.display_settings.save_error,13,ui.RED)
  save_notice.name="HomeSettingsSaveNotice"
  var fixed=ui._button("扶她出去",func():pass,ui.CYAN)
@@ -63,7 +65,6 @@ func _ready() -> void:
  fixed.button_pressed=ui.display_settings.fixed_hero_portrait
  fixed.text="扶她出去 · "+("开" if fixed.button_pressed else "关")
  fixed.tooltip_text="装备与战斗立绘固定为初始站姿。"
- ui._place(fixed,Rect2(1030,697,365,48),self)
  var chastity=ui._button("",func():pass,ui.GOLD);chastity.name="HomeChastityLocks";chastity.toggle_mode=true
  var down=ui._button("▼",func():pass,ui.MUTED);down.name="HomeChastityChanceDown"
  var up=ui._button("▲",func():pass,ui.MUTED);up.name="HomeChastityChanceUp"
@@ -71,14 +72,11 @@ func _ready() -> void:
  custom.text="用「诅咒平板锁」替换初始遗物"
  custom.add_theme_font_size_override("font_size",16)
  custom.add_theme_color_override("font_color",ui.GOLD)
- ui._place(custom,Rect2(1030,805,365,32),self)
  var masochist=CheckBox.new();masochist.name="HomeCursedPlateMasochist"
  masochist.text=ui._text("ui.home.masochist_mode","抖M专用版")
  masochist.add_theme_font_size_override("font_size",16)
  masochist.add_theme_color_override("font_color",ui.RED)
- ui._place(masochist,Rect2(1030,837,365,32),self)
  var custom_hint=ui._label("",13,ui.MUTED);custom_hint.name="HomeCursedPlateHint"
- ui._place(custom_hint,Rect2(1030,869,365,18),self)
  var refresh_opening_options=func():
   var witch=ui.selected_character=="witch"
   elite.disabled=witch
@@ -115,9 +113,23 @@ func _ready() -> void:
  up.pressed.connect(func():ui.display_settings.adjust_chastity_chance(5);refresh_opening_options.call();save_notice.text=ui.display_settings.save_error)
  custom.toggled.connect(func(enabled):ui.display_settings.set_cursed_plate_start(enabled);refresh_opening_options.call();save_notice.text=ui.display_settings.save_error)
  masochist.toggled.connect(func(enabled):ui.display_settings.set_cursed_plate_masochist_mode(enabled);refresh_opening_options.call();save_notice.text=ui.display_settings.save_error)
- ui._place(chastity,Rect2(1030,751,235,48),self)
- ui._place(down,Rect2(1271,751,58,48),self)
- ui._place(up,Rect2(1337,751,58,48),self)
+ # Each row: height, then [node, width] cells laid left to right with ROW_GAP between them.
+ _place_column([
+  [44,[[elite,212],[saved,145]]],
+  [44,[[character,COLUMN_WIDTH]]],
+  [50,[[buttons[0],COLUMN_WIDTH]]],
+  [50,[[start,228],[seeded,129]]],
+  [50,[[buttons[2],COLUMN_WIDTH]]],
+  [50,[[buttons[3],COLUMN_WIDTH]]],
+  [50,[[buttons[4],COLUMN_WIDTH]]],
+  [50,[[buttons[5],COLUMN_WIDTH]]],
+  [50,[[buttons[6],COLUMN_WIDTH]]],
+  [40,[[progress_label,COLUMN_WIDTH]]],
+  [44,[[fixed,COLUMN_WIDTH]]],
+  [44,[[chastity,235],[down,57],[up,57]]],
+  [44,[[custom,COLUMN_WIDTH]]],
+  [44,[[masochist,COLUMN_WIDTH]]],
+  [20,[[custom_hint,COLUMN_WIDTH]]]])
  ui._place(save_notice,Rect2(100,790,850,28),self)
  # docs/spec/update-check.md「主页提示」: the offer notice is placed on the home layout, not
  # under this screen, so the title-area child count stays at four (HOME asserts it).
@@ -130,6 +142,16 @@ func _ready() -> void:
    child.max_lines_visible=4
    child.size.y=child.get_minimum_size().y
 
+func _place_column(rows: Array) -> void:
+ var y=PANEL_TOP+PANEL_PAD.y
+ for row in rows:
+  var x=COLUMN_X
+  for cell in row[1]:
+   ui._place(cell[0],Rect2(x,y,cell[1],row[0]),self)
+   x+=cell[1]+ROW_GAP
+  y+=row[0]+ROW_GAP
+ panel_rect=Rect2(COLUMN_X-PANEL_PAD.x,PANEL_TOP,COLUMN_WIDTH+PANEL_PAD.x*2,y-ROW_GAP+PANEL_PAD.y-PANEL_TOP)
+
 func _draw() -> void:
  draw_texture_rect(Art.BACKGROUND,Rect2(0,0,1600,900),false,Color(0.6,0.68,0.8))
  draw_rect(Rect2(0,0,1600,900),Color(0.02,0.035,0.06,0.34))
@@ -137,7 +159,7 @@ func _draw() -> void:
   var x=i*20.0
   var opacity=0.68+0.20*absf(x-800)/800
   draw_rect(Rect2(x,0,20,900),Color(0.025,0.035,0.055,opacity))
- draw_style_box(ui.Palette.window_frame(),Rect2(1000,164,425,734))
+ draw_style_box(ui.Palette.window_frame(),panel_rect)
  for x in [65,1535]:
   draw_line(Vector2(x,65),Vector2(x,835),Color(0.78,0.66,0.43,0.22),1)
   draw_line(Vector2(x,65),Vector2(x+(35 if x<800 else -35),65),Color(0.78,0.66,0.43,0.5),2)
