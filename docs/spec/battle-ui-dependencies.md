@@ -11,6 +11,10 @@
 | 文件 | 职责 |
 | --- | --- |
 | `ui/battle/battle_metrics.gd` | 纯静态：`ui/battle/battle_metrics.gd::dp_per_logical`（屏幕物理高与 dpi → 每逻辑像素的 dp；dpi ≤ 0 或屏高缺失按基准 160 换算）、`ui/battle/battle_metrics.gd::tokens`（`hit`／`font_min`／`font_body`／`font_title`／`gap_s`／`gap_m`／`gap_l`／`bar_h`／`coarse`）、`ui/battle/battle_metrics.gd::regions`（画布 → 战斗区划；宽 1600 时等于收口前的战斗几何，更宽只伸展敌方舞台） |
+| `ui/battle/hand_fan.gd` | 纯静态：`ui/battle/hand_fan.gd::slots`（张数、手牌带、卡面尺寸 → 每张的位置与倾角；放不下时步距收窄为叠放，不越出手牌带） |
+| `ui/battle/action_menu.gd` | 行动菜单呈现者：面板几何（行、格、页签、挣脱格、姿态格）与收起手势；只调用 `ui/main.gd` 交来的 `dismiss` 回调；`ui/battle/action_menu.gd::icon` 生成图标控件 |
+| `ui/battle/action_icons.gd` | 行动格图标：`ui/battle/action_icons.gd::kind_for`（行动 type 与魔女标志 → kind）与 `TEXTURES` 声明表（含菜单入口 `menu`）；只绘制，不读规则 |
+| `ui/battle/body_overlay.gd` | 身体详情层呈现者：四区页签与当前区部位按钮；行、查询与回调都由 `ui/main.gd` 交入；只在 `ui/battle/body_overlay.gd::presentation_key` 变化时重建 |
 
 ## 令牌
 
@@ -26,7 +30,9 @@
 ## 区划
 
 `ui/main.gd` 的 `ENEMY_STAGE_LEFT`、`ENEMY_STAGE_WIDTH`、`HERO_STAGE_RECT`、`HERO_STATUS_RECT` 保留原名，改为读区划缓存的只读属性；
-`ui/main.gd::_hand_place_row` 的行中心、跨度、行高与卡高读同一缓存。
+`ui/main.gd::_hand_place_row` 读同一缓存的 `hand_band` 与 `hand_card_height`，经 `ui/battle/hand_fan.gd::slots` 排扇形。
+新呈现者读的区划键：`hand_band`（手牌带）、`action_panel` 与 `action_menu_button`（行动菜单）、`side_dock`（立绘坞）、`overlay`（详情层）。
+`overlay` 与 `action_panel` 纵向重叠，由层级保证行动面板在详情层之上（`docs/record/proposals/battle-rewrite.md` 第 4.1 节）。
 
 写入面：区划缓存 `ui/main.gd::battle_regions` 只由 `ui/main.gd::_refresh_battle_metrics` 写入，
 它只在 `ui/main.gd::_ready` 与视口 `size_changed` 时调用；表值不变不重绘，表值改变触发一次全量 `render`。
@@ -39,23 +45,30 @@
 | 从 | 到 | 说明 |
 | --- | --- | --- |
 | `ui/main.gd` | `ui/battle/battle_metrics.gd` | 区划缓存的唯一读写者 |
+| `ui/main.gd` | `ui/battle/body_overlay.gd`、`ui/battle/action_menu.gd`、`ui/battle/action_icons.gd`、`ui/battle/hand_fan.gd` | 节构建器调用呈现者 |
+| `ui/battle/action_menu.gd` | `ui/battle/action_icons.gd`、`ui/visual_theme.gd` | 排版与图标 |
+| `ui/battle/body_overlay.gd` | `ui/visual_theme.gd` | 配色；行与查询由 `ui/main.gd` 交入 |
 | `ui/shell/body_sidebar.gd`、`ui/shell/header.gd` | `ui/battle/battle_metrics.gd` | 读令牌与区划 |
 | `ui/card_face.gd` | 无新增 | 悬停放大只读 host 的显示设置 |
 | `ui/battle/action_icons.gd` | `assets/ui/icons/*.png` | 声明表纹理＋缺图回落程序绘制：`TEXTURES` 是 kind → 图标的唯一来源，只在 `kind` 变化时加载；无表项或加载失败的 kind 回落程序绘制 |
 
-`ui/battle/` 下尚未落地的呈现者（身体详情层 body_overlay、行动菜单 action_menu、手牌扇形 hand_fan）
-的允许边以 `docs/record/proposals/battle-rewrite.md` 第 8 节为准；各自落地时同批把对应行写进上表。
+上表以外的新增边（例如提案第 8 节为 `ui/battle/body_overlay.gd` 预留的查询边）落地时同批写进上表。
 
 ## 禁止的边
 
 - `ui/battle/*` → `core/*`、`data/*`（不 preload）。
 - `ui/battle/*` → `ui/command_router.gd`（提交只经 `ui/main.gd` 交来的回调）。
-- `ui/battle/battle_metrics.gd` 与后续的手牌扇形 hand_fan → 任何控件或 View（纯函数）。
+- `ui/battle/battle_metrics.gd` 与 `ui/battle/hand_fan.gd` → 任何控件或 View（纯函数）。
 - 任何文件读 `game.state`。
 
 判据：`tests/architecture_cases.gd::slice_dependency_directions`（`ui/battle/` 不引用 core、data、路由与 `game.state`；`ui/battle/battle_metrics.gd` 无控件、View、场景树、显示服务器与 preload）。
 
 ## 写入面
 
-详情层模式、页签、行动面板开合与页、魔瓶面板开合只由 `ui/main.gd` 的对应字段持有，各有唯一写入函数；
+详情层模式、页签、行动面板开合与页、魔瓶面板开合只由 `ui/main.gd` 的对应字段持有，各有唯一写入函数：
+- 行动面板开合：字段 `ui/main.gd::action_menu_open`，只经 `ui/main.gd::_set_action_menu` 写入。
+- 详情层：打开经 `ui/main.gd::_open_body_overlay`、`ui/main.gd::_open_body_overlay_for_drag`（混合目标牌经 `ui/main.gd::_dwell_body_overlay` 停留 0.35 秒），
+  收起只经 `ui/main.gd::_close_body_overlay`（含打开抽屉时）；显示同步只经 `ui/main.gd::_body_overlay_sync`。
+- Esc 与安卓返回键只经 `ui/main.gd::_dismiss_top_layer`（调用方 `ui/keyboard_input.gd::cancel`、`ui/main.gd::_notification`），
+  每次只收起最上层：抽屉／模态 → 详情层 → 展开的行动菜单；都没有时走原回退。
 区划缓存只在 `ui/main.gd::_ready` 与视口 `size_changed` 回调写入（见「区划」）。
