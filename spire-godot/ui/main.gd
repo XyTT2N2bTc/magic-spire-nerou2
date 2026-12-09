@@ -2942,6 +2942,20 @@ func _close_body_overlay() -> bool:
  show_body=false;selected_card="";selected_candidate="";_clear_player_picker()
  return true
 
+# The single dismiss entry shared by Esc (keyboard_input.gd::cancel) and the Android back key
+# (_notification): closes the topmost visible layer only, in layer order: an open drawer, then
+# the body overlay, then the expanded action menu. Returns false when none is open, so each
+# caller keeps its own fallback (cancel chain, menu drawer). Popups and modals are handled by
+# the callers before this, since Esc navigates them instead of dismissing.
+func _dismiss_top_layer() -> bool:
+ if DRAWERS.any(func(field):return bool(get(field))):
+  _close_drawers();_refresh_drawers();return true
+ if _close_body_overlay():
+  render(view);return true
+ if action_menu_open:
+  _set_action_menu(false);return true
+ return false
+
 # Dock portrait: opens the overlay on the default region, or closes it when already open.
 func _toggle_body_overlay() -> void:
  if _close_body_overlay():
@@ -4375,10 +4389,7 @@ func _notification(what: int) -> void:
   if modal!=null:
    if modal.has_method("dismiss"): modal.dismiss();return
    modal.find_child("ShopPaymentContinue",true,false).pressed.emit();return
-  if _close_body_overlay():
-   render(view);return
-  if DRAWERS.any(func(field):return bool(get(field))):
-   _close_drawers();_refresh_drawers();return
+  if _dismiss_top_layer(): return
   if show_enchantments:
    if selected_enchantment!="": selected_enchantment=""
    else: show_enchantments=false

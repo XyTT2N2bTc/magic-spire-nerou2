@@ -197,10 +197,10 @@ flowchart LR
 ### 行动菜单（行动页／挣脱页）
 
 - 战斗、整备、休息及监狱探索只常驻一个入口按钮 `ActionMenuButton`（右下，命中区不小于令牌 `hit`）；
-  行动格默认不在页面上。点入口展开面板 `BasicActionRail`，再点入口收起；面板位置与尺寸来自
+  行动格默认不在页面上。入口是图标＋「行动」（图标取自 `ui/battle/action_icons.gd::TEXTURES` 的 `menu`，缺图回落程序绘制）。点入口展开面板 `BasicActionRail`，再点入口收起；面板位置与尺寸来自
   `ui/battle/battle_metrics.gd::regions` 的 `action_panel`（底边贴手牌行上方，两行：下行行动、上行姿态与墙面；上行从人物舞台右缘开始，不遮挡人物资源条与捕缚目标）。
 - 开合态 `ui/main.gd::action_menu_open` 是纯显示态，唯一写入函数 `ui/main.gd::_set_action_menu`，不提交、不进存档，
-  重新开始清零；当前页仍是 `quick_release_open`。提交后面板保持展开；Esc、再点入口、点面板外无按钮的空白、
+  重新开始清零；当前页仍是 `quick_release_open`。提交后面板保持展开；Esc 或安卓返回键（与收起抽屉、详情层共用唯一入口 `ui/main.gd::_dismiss_top_layer`，按 抽屉 → 详情层 → 行动面板 只收起最上一层）、再点入口、点面板外无按钮的空白、
   开始选牌或在行动页开始拖牌时收起（挣脱页格子接收拖牌，拖牌时保持展开），快照不变。
 - 下行首格是切页按钮 `ActionRailToggle`，零回合切换两页。行动页依次为体术（肘击、腿部动作、近身短打）、火球术或魔女行动、深呼吸；
   挣脱页从左到右为头颈、手胸、性器、臀腿四格（`QuickRelease_<区域>`）。上行是向墙移动（`WallMove_toward`，有时占首格）
