@@ -10,7 +10,7 @@ static func battle_preparation(t) -> void:
  t.check(await t.click("event",{"action":"choose","choice":"fight"}),"EVENT UI chooses authored encounter through actual option")
  for enemy in ui.game.state.enemies: enemy.hp=1.0
  ui.render();await t.frames()
- var point=ui.find_child("BasicAttack_kick",true,false).get_global_rect().get_center()
+ var point=t.action_button("BasicAttack_kick","node").get_global_rect().get_center()
  await t.mouse_button(point,MOUSE_BUTTON_RIGHT,true);await t.mouse_button(point,MOUSE_BUTTON_RIGHT,false)
  t.check(await t.click("attack",{"type":"kick","form":1}) and ui.view.phase=="event","EVENT UI winning combat action returns to authored result")
  var leave=Queries.find(ui.view,"event",{"action":"leave"})

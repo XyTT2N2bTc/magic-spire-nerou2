@@ -21,16 +21,16 @@ static func run(t) -> void:
  if choices.is_empty(): return
  for choice in choices:
   var form=choice.payload.form
-  var button=ui.find_child("BasicAttack_kick",true,false)
+  var button=t.action_button("BasicAttack_kick","node")
   t.check(not button.disabled and button.drag_payload.form==form and t.visible_text(button).contains(choice.label),"WAR GODDESS UI each kick form uses its real available candidate")
   var point=button.get_global_rect().get_center()
   await t.mouse_button(point,MOUSE_BUTTON_RIGHT,true);await t.mouse_button(point,MOUSE_BUTTON_RIGHT,false)
  t.check(ui.attack_forms.kick==choices[0].payload.form and ui.game.export_snapshot()==before,"WAR GODDESS UI complete candidate cycle is read only")
- t.check(not ui.find_child("BasicAttack_fireball",true,false).disabled and Queries.find(ui.view,"attack",{"type":"fireball","enemy":ui.selected_enemy}).casting.chance==1,"WAR GODDESS UI fireball stays usable with mouth restraint and high pressure")
+ t.check(not t.action_button("BasicAttack_fireball","node").disabled and Queries.find(ui.view,"attack",{"type":"fireball","enemy":ui.selected_enemy}).casting.chance==1,"WAR GODDESS UI fireball stays usable with mouth restraint and high pressure")
  ui.attack_forms.kick=choices[-1].payload.form
  ui.game._apply_equipment_damage(rope,999,"cut");ui.game._cleanup()
  ui.game._finish_battle();ui.game.RelicEffects.end_combat(ui.game);ui.game._start_battle()
  ui.render();await t.frames()
- t.check(ui.view.posture=="lie" and ui.find_child("BasicAttack_kick",true,false)==null,"WAR GODDESS UI expired freedom hides all kicks while lying in the next battle")
+ t.check(ui.view.posture=="lie" and t.action_button("BasicAttack_kick","node")==null,"WAR GODDESS UI expired freedom hides all kicks while lying in the next battle")
  t.check(await t.click("posture",{"dest":"sit","wall":false}),"WAR GODDESS UI sits up through the actual posture action after freedom expires")
- t.check(ui.attack_forms.kick==0 and ui.find_child("BasicAttack_kick",true,false)!=null,"WAR GODDESS UI expired extra form resets when sitting restores available kicks")
+ t.check(ui.attack_forms.kick==0 and t.action_button("BasicAttack_kick","node")!=null,"WAR GODDESS UI expired extra form resets when sitting restores available kicks")

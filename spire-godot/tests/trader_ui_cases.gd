@@ -22,10 +22,10 @@ static func run(t) -> void:
   var c=Queries.find(ui.view,"attack",{"type":type,"enemy":id})
   t.check(not c.is_empty(),"TRADER base attack candidate remains visible "+type)
   if c.is_empty(): continue
-  var button=ui.candidate_buttons[c.key]
+  var button=t.action_button(type)
   t.check(not c.valid and c.reason.contains("无力化") and button.disabled,"TRADER weakness disables base attack with explicit reason "+type)
   t.check(button.get_theme_color("font_disabled_color").get_luminance()<button.get_theme_color("font_color").get_luminance(),"TRADER disabled attack uses low brightness "+type)
- t.check(t.visible_text(ui.find_child("AttackActions",true,false)).contains("无力化"),"TRADER attack reason is visible beside controls")
+ t.check(t.visible_text(t.action_button("AttackActions","node")).contains("无力化"),"TRADER attack reason is visible beside controls")
  var before=JSON.stringify(ui.game.state)
  await Navigation.press(t,"OpenStatus")
  var status=ui.find_child("Status_weakness",true,false)

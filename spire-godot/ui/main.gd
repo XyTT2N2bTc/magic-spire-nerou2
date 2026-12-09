@@ -49,6 +49,8 @@ const MUTED=Palette.MUTED
 const RED=Palette.RED
 const INK=Palette.INK
 const BattleMetrics=preload("res://ui/battle/battle_metrics.gd")
+const ActionMenu=preload("res://ui/battle/action_menu.gd")
+const ActionIcons=preload("res://ui/battle/action_icons.gd")
 # Region table cache (docs/spec/battle-ui-dependencies.md): written only by
 # _refresh_battle_metrics on _ready and viewport size_changed; clicks and submits only read it.
 var battle_regions: Dictionary={}
@@ -108,6 +110,9 @@ var drawer_layer: Control
 var drawer_base_buttons={}
 var building_drawer=false
 var quick_release_open=false
+# Action menu open flag: display state only (never saved, never in GameState); the only
+# writer is _set_action_menu, cleared on restart. The page stays quick_release_open.
+var action_menu_open=false
 var quick_release_region=""
 var quick_release_parts: Dictionary={}
 var quick_release_targets: Dictionary={}
@@ -1651,6 +1656,18 @@ func _fixed_actions() -> void:
  if view.phase=="prison": _prison_controls()
  _build_action_rail()
 
+# The only writer of action_menu_open. Opening, closing and paging are display state: no
+# command, no snapshot or save change. Rebuilds only the actions and posture sections.
+func _set_action_menu(open: bool) -> void:
+ if action_menu_open==open: return
+ action_menu_open=open
+ _hide_term()
+ if not is_instance_valid(layout) or view.is_empty(): return
+ if view.phase=="battle" and (not view.card_chain.is_empty() or view.reward_panel.active or _selecting_hand()): return
+ _build_action_rail()
+ if not show_route and view.phase in ["battle","prepare","rest","prison"]: _refresh_posture_section()
+ if is_instance_valid(keyboard_input): keyboard_input.refresh_hints.call_deferred()
+
 var _action_key=[]
 
 func _action_presentation_key() -> Array:
@@ -1663,7 +1680,7 @@ func _action_presentation_key() -> Array:
  for c in TargetQueries.facts(view,"pressure"):
   if String(c.payload.get("kind",""))!="calm": continue
   calms.append(_action_fact_slice(c))
- return [localization.locale,String(view.phase),String(selected_enemy),attack_forms.duplicate(true),bool(quick_release_open),attacks,calms]
+ return [localization.locale,String(view.phase),String(selected_enemy),attack_forms.duplicate(true),bool(quick_release_open),bool(action_menu_open),battle_regions.get("action_panel"),battle_regions.get("action_menu_button"),attacks,calms]
 
 func _action_fact_slice(c: Dictionary) -> Array:
  var casting=c.get("casting",{})
@@ -1676,21 +1693,32 @@ func _action_key_hit(key) -> bool:
  return rails.size()==1 and rails[0].is_inside_tree()
 
 func _build_action_rail() -> void:
+ # Choosing a card collapses the menu; the writer rebuilds this section itself.
+ if action_menu_open and selected_card!="":
+  _set_action_menu(false)
+  return
  if _action_key_hit(_action_presentation_key()):
   return
  _remove_local_panel("AttackActions")
  if view.phase in ["battle","prepare","rest","prison"]:
   var container=Control.new();container.name="AttackActions";container.mouse_filter=Control.MOUSE_FILTER_IGNORE
   _place(container,Rect2(0,0,1600,900))
-  var rail=_panel(Rect2(384,550,1195,72),container)
-  rail.name="BasicActionRail";rail.mouse_filter=Control.MOUSE_FILTER_IGNORE
-  rail.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
+  var entry=_button("行动",func():_set_action_menu(not action_menu_open),GOLD)
+  entry.name="ActionMenuButton";entry.toggle_mode=false
+  entry.add_theme_font_size_override("font_size",16)
+  _place(entry,battle_regions.action_menu_button,container)
+  if not action_menu_open:
+   _action_key=_action_presentation_key()
+   return
+  var panel_rect: Rect2=battle_regions.action_panel
+  var rail=ActionMenu.new();rail.setup(panel_rect,entry,func():_set_action_menu(false),quick_release_open)
+  container.add_child(rail)
   var switcher=_button("⇄",func():preload("res://ui/quick_release_bar.gd").toggle(self),CYAN)
   switcher.name="ActionRailToggle"
   switcher.tooltip_text=preload("res://ui/quick_release_bar.gd").message(self,"to_actions","切换至动作栏") if quick_release_open else preload("res://ui/quick_release_bar.gd").message(self,"to_release","切换至快捷挣脱栏")
-  _place(switcher,Rect2(1530,556,39,60),container)
+  _place(switcher,ActionMenu.toggle_rect(panel_rect),container)
   if quick_release_open:
-   preload("res://ui/quick_release_bar.gd").build(self,container,276.0)
+   preload("res://ui/quick_release_bar.gd").build(self,container,ActionMenu.release_rects(panel_rect,4))
    _action_key=_action_presentation_key()
    return
   var attack_choices=TargetQueries.facts(view,"attack").filter(func(c):return String(c.payload.get("kind",""))=="attack" and String(c.payload.get("enemy",""))==selected_enemy and c.get("posture_available",true))
@@ -1710,24 +1738,25 @@ func _build_action_rail() -> void:
    var heavy=offers[heavy_index]
    offers[heavy_index]=offers[kick_index];offers[kick_index]=heavy
   offers.append_array(TargetQueries.facts(view,"pressure").filter(func(c):return String(c.payload.get("kind",""))=="calm"))
-  var width=218.6
+  var empty_fire=view.phase!="battle" and view.character_id!="witch" and not offers.any(func(c):return c.payload.kind=="attack")
+  var cells=offers.size()+(1 if empty_fire else 0)
   if view.phase!="battle":
-   _place(_label(preload("res://ui/quick_release_bar.gd").message(self,"exploration","快捷挣脱"),15,MUTED),Rect2(402,565,650,38),container)
-  if view.phase!="battle" and view.character_id!="witch" and not offers.any(func(c):return c.payload.kind=="attack"):
+   var caption=_label(preload("res://ui/quick_release_bar.gd").message(self,"exploration","快捷挣脱"),15,MUTED)
+   caption.name="ActionMenuCaption"
+   _place(caption,Rect2(panel_rect.position.x+ActionMenu.ROW_GAP,panel_rect.position.y-30,400,26),container)
+  if empty_fire:
    var reason=preload("res://ui/quick_release_bar.gd").message(self,"fire_locked","需要炫火自解。") if not view.equipment_fireball_unlocked else preload("res://ui/quick_release_bar.gd").message(self,"fire_empty","当前可用目标为0。")
-   var empty_fire=_button("",func():pass,CYAN)
-   empty_fire.name="BasicAttack_fireball";empty_fire.disabled=true;empty_fire.tooltip_text=reason
-   empty_fire.clip_contents=true
-   _place(empty_fire,Rect2(394+3*(width+8),556,width,60),container)
-   var title=_label("火球术",16,MUTED)
-   title.name="BasicAttackTitle";title.autowrap_mode=TextServer.AUTOWRAP_OFF;title.clip_text=true
-   title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;title.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
-   _place(title,Rect2(8,2,width-16,24),empty_fire)
-   var explanation=_label(reason,11,MUTED)
-   explanation.name="BasicAttackDetail_fireball";explanation.max_lines_visible=2
-   explanation.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
-   explanation.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;explanation.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
-   _place(explanation,Rect2(8,26,width-16,30),empty_fire)
+   var rect=ActionMenu.action_rect(panel_rect,0,cells)
+   var empty_tile=_button("",func():pass,CYAN)
+   empty_tile.name="BasicAttack_fireball";empty_tile.disabled=true;empty_tile.tooltip_text=reason
+   empty_tile.clip_contents=true
+   _place(empty_tile,rect,container)
+   empty_tile.add_child(ActionMenu.icon("fireball",Rect2(4,(rect.size.y-36)/2.0,36,36),true))
+   var title=_action_line("BasicAttackTitle","火球术",14,MUTED)
+   _place(title,Rect2(44,2,rect.size.x-48,20),empty_tile)
+   var explanation=_action_line("BasicAttackDetail_fireball",reason,11,RED)
+   _place(explanation,Rect2(44,22,rect.size.x-48,rect.size.y-24),empty_tile)
+   explanation.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;explanation.max_lines_visible=2
   for i in range(offers.size()):
    var c=offers[i]
    var attack=c.payload.kind=="attack"
@@ -1736,7 +1765,7 @@ func _build_action_rail() -> void:
    if not c.has("brief"): summary=detail_of(c).trim_suffix("。")
    var tags=c.get("brief_tags","")
    if c.has("casting"): tags+=(" · " if tags!="" else "")+c.casting.percent
-   var btn=_basic_action_tile(c,Rect2(394+(i if view.phase=="battle" else 3 if attack else 4)*(width+8),556,width,60),container,summary,tags,alternatives.size()>1)
+   var btn=_basic_action_tile(c,ActionMenu.action_rect(panel_rect,i+(1 if empty_fire else 0),cells),container,summary,tags,alternatives.size()>1)
    if attack:
     btn.name="BasicAttack_"+c.payload.type
     btn.drag_payload={"action_type":c.payload.type,"form":c.payload.form,"version":view.version}
@@ -1764,6 +1793,10 @@ func _basic_action_tile(c: Dictionary, rect: Rect2, parent: Control, summary: St
  if not c.valid: tooltip+="\n"+c.reason
  if c.risk!="": tooltip+="\n"+c.risk
  if can_flip: tooltip+="\n右键切换招式"
+ # The tile row may trim the resource line to its width; the detail (hover, focus and the
+ # touch long-press, which emits mouse_entered) always carries the untrimmed line.
+ var resources=String(btn.get_node("BasicAttackMeta").text)
+ if resources!="": tooltip+="\n"+resources
  var entry={"label":c.label,"detail":tooltip}
  btn.mouse_entered.connect(func():_show_term(btn,entry));btn.mouse_exited.connect(_hide_term)
  btn.focus_entered.connect(func():_show_term(btn,entry));btn.focus_exited.connect(_hide_term)
@@ -1790,70 +1823,71 @@ func _fit_action_line(label: Label, width: float, preferred: int) -> void:
  label.add_theme_font_size_override("font_size",fs)
 
 func _attack_tile_labels(btn: Button, c: Dictionary, bounds: Vector2, summary: String, tags: String, accent: Color) -> void:
+ # Icon tile: glyph on the left, energy corner badge, body-part corner badges, then three
+ # one-line rows (name, effect or formal reason, resources). Hover/focus/long-press keep the
+ # full explanation through _show_term.
+ var witch=c.payload.get("witch_action",false)
+ var kind=ActionIcons.kind_for(String(c.payload.get("type","")) if c.payload.kind=="attack" else "calm",witch)
+ btn.add_child(ActionMenu.icon(kind,Rect2(4,maxf(22,(bounds.y-36)/2.0+6),36,36),not c.valid))
  var badge=TextureRect.new();badge.name="BasicActionEnergy"
  badge.texture=preload("res://assets/ui/energy-medallion.svg")
  badge.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;badge.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
  badge.mouse_filter=Control.MOUSE_FILTER_IGNORE
  badge.modulate=Color.WHITE if c.valid else Color(0.6,0.6,0.6)
- _place(badge,Rect2(7,1,24,24),btn)
- var energy=_action_line("EnergyCost",str(c.cost),14,TEXT if c.valid else MUTED)
+ _place(badge,Rect2(1,1,22,22),btn)
+ var energy=_action_line("EnergyCost",str(c.cost),13,TEXT if c.valid else MUTED)
  energy.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
  _place(energy,Rect2(Vector2.ZERO,badge.size),badge)
+ if not c.valid:
+  var lock=ActionMenu.icon("lock",Rect2(26,maxf(22,(bounds.y-36)/2.0+6)+20,16,16),false);lock.name="ActionLocked";btn.add_child(lock)
 
  var parts=Game.BasicAttacks.PHYSICAL_PARTS.get(c.payload.get("type",""),[])
  var metadata=[]
  var casting=c.get("casting",{})
- var witch=c.payload.get("witch_action",false)
  if witch:
   metadata.append("%d能量" % c.cost)
  elif c.payload.kind=="calm" or casting.get("source_part",casting.get("part",""))=="mouth":
   parts=["mouth"]
  elif parts.is_empty() and c.body_part!="":
   metadata.append(c.body_part)
- var icons_x=bounds.x-8-parts.size()*24
+ var icons_x=bounds.x-4-parts.size()*20
  for i in range(parts.size()):
   var icon=TextureRect.new();icon.name="BodyIcon_"+parts[i];icon.texture=ACTION_PART_ICONS[parts[i]]
   icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
   icon.mouse_filter=Control.MOUSE_FILTER_IGNORE;icon.modulate=Color.WHITE if c.valid else Color(0.68,0.67,0.7)
-  _place(icon,Rect2(icons_x+i*24,3,22,22),btn)
+  _place(icon,Rect2(icons_x+i*20,2,18,18),btn)
 
  var detail_name="BasicAttackDetail_"+c.payload.type if c.payload.kind=="attack" else "DeepBreathDetail"
  var ink=TEXT if c.valid else MUTED
- var title=_action_line("BasicAttackTitle",c.label,16,ink)
  if c.mana>0:metadata.append("%s魔力" % game.number(c.mana))
  if tags!="":metadata.append(tags)
- var value_fs=15 if c.valid else 12
- var meta_fs=13 if c.valid else 11
- var value=_action_line(detail_name if c.valid else "BasicAttackDamage",summary,value_fs,ink)
- var secondary=_action_line("BasicAttackMeta","",meta_fs,accent if c.valid else MUTED)
+ var text_x=44.0
+ var text_w=maxf(1.0,bounds.x-text_x-4)
+ var row_h=minf(20.0,(bounds.y-4)/3.0)
+ # The name row starts right of the energy corner and runs above the glyph to the part badges.
+ # 13 keeps the line height inside the 20 px row so the name never grows into the effect row.
+ var title=_action_line("BasicAttackTitle",c.label,13,ink)
+ _place(title,Rect2(26,2,maxf(1.0,icons_x-28),row_h),btn)
+ var secondary=_action_line("BasicAttackMeta","",11,accent if c.valid else MUTED)
  secondary.text="  ".join(metadata.map(func(fragment):return localization.display(fragment).replace(" · ","  ")))
- secondary.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
- var right=bounds.x-(22 if c.payload.kind=="attack" and not witch and not OS.has_feature("android") else 8)
- var row_y=30 if c.valid else 25
- var row_h=23 if c.valid else 18
- var header_h=26 if c.valid else 24
- var font=btn.get_theme_font("font")
- var value_width=ceilf(font.get_string_size(value.text,HORIZONTAL_ALIGNMENT_LEFT,-1,value_fs).x)
- var meta_min=ceilf(font.get_string_size(secondary.text,HORIZONTAL_ALIGNMENT_LEFT,-1,11).x)
- var gap=6 if secondary.text!="" else 0
- var title_width=icons_x-40
- var meta_x=10.0
- # Long translations get the full second row, with the effect beside the title.
- if value_width+gap+meta_min>right-meta_x:
-  var title_min=ceilf(font.get_string_size(title.text,HORIZONTAL_ALIGNMENT_LEFT,-1,11).x)
-  value_width=minf(value_width,maxf(1,title_width-title_min-5))
-  title_width-=value_width+5
-  _place(value,Rect2(36+title_width+5,1,value_width,header_h),btn)
+ # The bottom-right corner stays clear for the keyboard hint (keyboard_input.hint).
+ var hint_w=22.0
+ if c.valid:
+  var value=_action_line(detail_name,summary,13,ink)
+  _place(value,Rect2(text_x,2+row_h,text_w,row_h),btn)
+  _place(secondary,Rect2(text_x,2+2*row_h,maxf(1.0,text_w-hint_w),row_h),btn)
+  _fit_action_line(value,text_w,13)
  else:
-  _place(value,Rect2(meta_x,row_y,value_width,row_h),btn)
-  meta_x+=value_width+gap
- _place(title,Rect2(36,1,title_width,header_h),btn)
- _place(secondary,Rect2(meta_x,row_y,right-meta_x,row_h),btn)
- _fit_action_line(title,title_width,16);_fit_action_line(value,value_width,value_fs)
- _fit_action_line(secondary,secondary.size.x,meta_fs)
- if not c.valid:
+  # Unavailable: effect and resources share the middle row, the formal reason sits last.
+  var value=_action_line("BasicAttackDamage",summary,11,ink)
+  _place(value,Rect2(text_x,2+row_h,text_w/2.0,row_h),btn)
+  _place(secondary,Rect2(text_x+text_w/2.0,2+row_h,text_w/2.0,row_h),btn)
+  secondary.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+  _fit_action_line(value,value.size.x,11)
   var reason=_action_line(detail_name,_basic_action_reason(c),11,RED)
-  _place(reason,Rect2(10,43,right-10,16),btn)
+  _place(reason,Rect2(text_x,2+2*row_h,maxf(1.0,text_w-hint_w),row_h),btn)
+ _fit_action_line(title,title.size.x,13)
+ _fit_action_line(secondary,secondary.size.x,11)
 
 # Short display copy only; eligibility and full hover text stay with the candidate.
 func _basic_action_reason(c: Dictionary) -> String:
@@ -1870,11 +1904,14 @@ func _basic_action_reason(c: Dictionary) -> String:
  }
  return short.get(c.reason,c.reason.trim_suffix("。"))
 
-func _posture_layout(count: int) -> Dictionary:
+# Posture and wall tiles live on the action menu's second row: the wall move takes cell 0
+# when offered, posture choices follow in candidate order. Nothing is built while collapsed.
+func _posture_layout(_count: int) -> Dictionary:
  var with_move=view.phase=="battle" and not TargetQueries.facts(view,"wall_move").filter(func(c):return String(c.payload.get("direction",""))=="toward").is_empty()
- var rows=count+(1 if with_move else 0)
- var stride=minf(48.0,100.0/maxi(1,rows)) if with_move else 48.0
- return {"top":725-rows*stride,"stride":stride,"with_move":with_move}
+ # The posture row starts right of the hero stage so the hero's meters and drop targets stay reachable.
+ var panel: Rect2=battle_regions.action_panel
+ var left=maxf(panel.position.x,battle_regions.hero_stage.end.x)
+ return {"panel":Rect2(left,panel.position.y,panel.end.x-left,panel.size.y),"with_move":with_move,"first":1 if with_move else 0}
 
 var _posture_key=[]
 
@@ -1887,13 +1924,13 @@ func _posture_presentation_key() -> Array:
  for c in TargetQueries.facts(view,"wall_move"):
   if String(c.payload.get("direction",""))!="toward": continue
   toward.append([TargetQueries.fact_key(c),bool(c.valid),String(c.reason),c.cost,c.payload.distance])
- return [String(view.posture),bool(view.guard_bind.is_empty()),postures,toward]
+ return [String(view.posture),bool(view.guard_bind.is_empty()),bool(action_menu_open),battle_regions.get("action_panel"),postures,toward]
 
 func _posture_key_hit(key) -> bool:
  if _posture_key!=key: return false
  if not is_instance_valid(layout): return false
- var adjacent=TargetQueries.facts(view,"posture").filter(func(c):return c.payload.adjacent)
- var toward=TargetQueries.facts(view,"wall_move").filter(func(c):return String(c.payload.get("direction",""))=="toward")
+ var adjacent=TargetQueries.facts(view,"posture").filter(func(c):return c.payload.adjacent) if action_menu_open else []
+ var toward=TargetQueries.facts(view,"wall_move").filter(func(c):return String(c.payload.get("direction",""))=="toward") if action_menu_open else []
  var choices=layout.find_children("PostureChoices","",true,false)
  if adjacent.is_empty():
   if not choices.is_empty(): return false
@@ -1932,34 +1969,39 @@ func _refresh_posture_section() -> void:
 
 func _posture_controls() -> void:
  var choices=TargetQueries.facts(view,"posture").filter(func(c):return c.payload.adjacent)
- if choices.is_empty():
+ if choices.is_empty() or not action_menu_open:
   _posture_key=_posture_presentation_key()
   return
- var ordinary=choices.filter(func(c):return not c.payload.wall)
- var placement=_posture_layout(ordinary.size())
- var container=Control.new();container.name="PostureChoices"
- _place(container,Rect2(1330,placement.top+(placement.stride if placement.with_move else 0),249,ordinary.size()*placement.stride))
- for c in choices:
-  var index=ordinary.find(ordinary.filter(func(o):return o.payload.dest==c.payload.dest)[0])
-  var has_wall=choices.any(func(o):return o.payload.dest==c.payload.dest and o.payload.wall)
+ var placement=_posture_layout(0)
+ var first=ActionMenu.posture_rect(placement.panel,placement.first)
+ var last=ActionMenu.posture_rect(placement.panel,placement.first+choices.size()-1)
+ var container=Panel.new();container.name="PostureChoices";container.mouse_filter=Control.MOUSE_FILTER_IGNORE
+ container.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
+ _place(container,Rect2(first.position,last.end-first.position))
+ for i in range(choices.size()):
+  var c=choices[i]
   var name_text=c.label if c.payload.wall else {"stand":"站起","sit":"坐下" if view.posture=="stand" else "坐起","lie":"躺下"}[c.payload.dest]
   var text=name_text+" · "+str(c.cost)+"能量"
-  if not c.valid: text+="\n"+c.reason
-  elif c.payload.wall and placement.stride>=48: text+="\n少耗1能量"
+  if not c.valid: text+="
+"+c.reason
+  elif c.payload.wall: text+="
+少耗1能量"
   var btn=_button(text,func():command_router.emit(String(c.payload.get("kind","")),c),CYAN if c.payload.wall else GOLD,true)
-  btn.custom_minimum_size.y=placement.stride-4
   btn.name="Posture_"+c.payload.dest+("_wall" if c.payload.wall else "")
   # 拖放身份＝显示键（形状）；R5 域的行身份键仍可用（过渡）。
   btn.drag_payload={"self_action_key":display_key(c.payload),"version":view.version}
   btn.drag_label=c.label
-  btn.add_theme_font_size_override("font_size",10 if placement.stride<48 else 12)
+  btn.add_theme_font_size_override("font_size",12)
   btn.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+  btn.clip_contents=true
   for state_name in ["normal","hover","pressed","focus","disabled"]:
    var style=btn.get_theme_stylebox(state_name).duplicate()
-   style.content_margin_top=2;style.content_margin_bottom=2
+   style.content_margin_top=2;style.content_margin_bottom=2;style.content_margin_left=44
    btn.add_theme_stylebox_override(state_name,style)
   btn.disabled=not c.valid;btn.tooltip_text=detail_of(c) if c.valid else c.reason
-  _place(btn,Rect2(128 if c.payload.wall else 0,index*placement.stride,121 if has_wall else 249,placement.stride-4),container)
+  var cell=ActionMenu.posture_rect(placement.panel,placement.first+i)
+  _place(btn,Rect2(cell.position-first.position,cell.size),container)
+  btn.add_child(ActionMenu.icon(ActionIcons.kind_for(String(c.payload.dest),false),Rect2(4,(cell.size.y-36)/2.0,36,36),not c.valid))
   candidate_buttons[display_key(c.payload)]=btn
  _posture_key=_posture_presentation_key()
 
@@ -2778,25 +2820,28 @@ func _resource_meter(id: String, rect: Rect2, value: float, maximum: float, colo
  _place(number_label,Rect2(rect.position+Vector2(0,(rect.size.y-22)/2),Vector2(rect.size.x,22)))
 
 func _wall_controls() -> void:
+ if not action_menu_open: return
  var choices=TargetQueries.facts(view,"wall_move").filter(func(action):return String(action.payload.get("direction",""))=="toward")
  if choices.is_empty(): return
  var c=choices[0]
  var text="向墙移动 · %d格 / %d能量" % [c.payload.distance,c.cost] if c.payload.distance>0 else "向墙移动 · 距墙0格"
- var placement=_posture_layout(TargetQueries.facts(view,"posture").filter(func(action):return action.payload.adjacent and not action.payload.wall).size())
+ var placement=_posture_layout(0)
  if not c.valid and (c.payload.distance>0 or not view.guard_bind.is_empty()):
-  text=c.reason if placement.with_move and placement.stride<48 else text+"\n"+c.reason
+  text+="
+"+c.reason
  var btn=_button(text,func():command_router.emit(String(c.payload.get("kind","")),c),GOLD)
  btn.name="WallMove_toward";btn.disabled=not c.valid
- btn.add_theme_font_size_override("font_size",11 if placement.with_move and placement.stride<48 else 13)
+ btn.add_theme_font_size_override("font_size",12)
  btn.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+ btn.clip_contents=true
  btn.tooltip_text=detail_of(c) if c.valid else c.reason
- if placement.with_move:
-  btn.custom_minimum_size.y=placement.stride-4
-  for state_name in ["normal","hover","pressed","focus","disabled"]:
-   var style=btn.get_theme_stylebox(state_name).duplicate()
-   style.content_margin_top=2;style.content_margin_bottom=2
-   btn.add_theme_stylebox_override(state_name,style)
- _place(btn,Rect2(1330,placement.top if placement.with_move else 493,249,placement.stride-4 if placement.with_move else 47))
+ for state_name in ["normal","hover","pressed","focus","disabled"]:
+  var style=btn.get_theme_stylebox(state_name).duplicate()
+  style.content_margin_top=2;style.content_margin_bottom=2;style.content_margin_left=44
+  btn.add_theme_stylebox_override(state_name,style)
+ var cell=ActionMenu.posture_rect(placement.panel,0)
+ _place(btn,cell)
+ btn.add_child(ActionMenu.icon("wall",Rect2(4,(cell.size.y-36)/2.0,36,36),not c.valid))
  candidate_buttons[display_key(c.payload)]=btn
 
 func _body_at(slot: String) -> Dictionary:
@@ -4087,6 +4132,7 @@ func _reset_interface(initial: Dictionary) -> void:
  status_filter="all"
  selected_card=""; selected_candidate=""; selected_slot=initial.practice_focus if initial.practice else "wrist"; selected_enemy=""
  quick_release_open=false;quick_release_region="";quick_release_parts.clear();quick_release_targets.clear();quick_release_inspected=""
+ action_menu_open=false
  notice=""; show_body=false;expanded_body_regions.clear(); show_route=false;prison_detail=""
  card_faces.clear()
  card_draw_serials.clear()

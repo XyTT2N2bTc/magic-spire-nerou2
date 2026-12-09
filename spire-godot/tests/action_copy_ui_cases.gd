@@ -64,7 +64,7 @@ static func stale_prison_speech(t) -> void:
  ui.game.state.logs.append({"kind":"event","text":"历史检查结果。","round":1,"phase":"prepare","data":{"npc_copy":{"cue":"prison.guard.release_fail","visual":"guard_brown"}}})
  for enemy in ui.game.state.enemies: enemy.hp=1
  ui.render();await t.frames()
- var kick_point=ui.find_child("BasicAttack_kick",true,false).get_global_rect().get_center()
+ var kick_point=t.action_button("BasicAttack_kick","node").get_global_rect().get_center()
  await t.mouse_button(kick_point,MOUSE_BUTTON_RIGHT,true);await t.mouse_button(kick_point,MOUSE_BUTTON_RIGHT,false)
  t.check(await t.click("attack",{"type":"kick","form":1,"enemy":ui.view.enemies[0].id}) and ui.view.phase=="reward","COPY UI real area attack reaches reward with an old prison warning in history")
  t.check(await t.click("reward",{"type":"skip"}) and ui.view.phase=="prepare","COPY UI reward reaches a later preparation with the same historical phase")

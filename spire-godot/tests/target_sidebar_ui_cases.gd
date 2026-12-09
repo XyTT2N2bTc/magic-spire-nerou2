@@ -164,15 +164,15 @@ static func r4_pointer_paths(t) -> void:
    t.check(is_instance_valid(ui.term_popup) and t.visible_text(ui.term_popup).contains(String(self_fact.reason)),"R4 self drag shows the determination reason verbatim")
  await _cancel_drag(t)
  t.check(ui.game.export_snapshot()==before,"R4 cancelling a self drag commits nothing")
- var toggle=ui.find_child("ActionRailToggle",true,false)
+ var toggle=t.action_button("ActionRailToggle","node")
  if not ui.quick_release_open: await press(t,toggle)
- await press(t,ui.find_child("QuickRelease_region_lower",true,false))
+ await press(t,t.action_button("QuickRelease_region_lower","node"))
  ui.selected_card=uid
  ui.card_faces[uid]=false
  ui.game.state.energy=0
  ui.render();await t.frames()
  var offer=quick.candidate(ui,"region_lower",{"card_uid":uid,"free":false,"version":ui.view.version})
- var region=ui.find_child("QuickRelease_region_lower",true,false)
+ var region=t.action_button("QuickRelease_region_lower","node")
  t.check(not offer.is_empty() and not offer.valid and region.get_node("Reason").text==String(offer.reason),"R4 quick-release tile shows the determination reason verbatim")
  t.check(bool(region.get_meta("target_selectable",false))==bool(offer.valid),"R4 quick-release tile highlight matches the determination")
  ui.game.state.energy=3

@@ -61,6 +61,9 @@ func handle(event: InputEvent) -> bool:
   if not text_entry() and modal_action in ["confirm","next","previous"]: popup_navigation(modal_action)
   return true
  if base==KEY_ESCAPE:
+  # An open action menu folds first, before selections, drawers or the menu drawer.
+  if host.action_menu_open and selection.is_empty() and host.selected_card=="" and not host.player_pick and not host.DRAWERS.any(func(id):return host.get(id)):
+   host._set_action_menu(false);return true
   cancel();return true
  if text_entry(): return false
  if base in [KEY_LEFT,KEY_RIGHT] and event.get_modifiers_mask()==0 and not blocked() and selection.is_empty() and host.quick_release_open and host.quick_release_region!="" and not host.show_route and not host._selecting_hand() and not get_viewport().gui_is_dragging():
@@ -92,6 +95,8 @@ func handle(event: InputEvent) -> bool:
   var index=int(action.trim_prefix("card_"))-1
   if index<host.view.hand.size(): select_card(host.view.hand[index].uid)
  elif action in ["strike","heavy","kick","fireball"]:
+  # A collapsed action menu opens on its current page first; the key then acts on that page.
+  if not host.show_route: host._set_action_menu(true)
   var quick=preload("res://ui/quick_release_bar.gd")
   var region=quick.ORDER[quick.SLOT_ACTIONS.find(action)]
   var button=host.find_child("QuickRelease_"+region,true,false)
@@ -120,6 +125,7 @@ func select_card(uid: String) -> void:
  host.render(host.view);refresh_choices()
 
 func select_attack(type: String) -> void:
+ if not host.show_route: host._set_action_menu(true)
  var button=host.find_child("BasicAttack_"+type,true,false)
  if button==null or not button.is_visible_in_tree(): return
  clear();host.selected_card="";host.show_body=false;host._clear_player_picker()

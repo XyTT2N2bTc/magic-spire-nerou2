@@ -44,7 +44,7 @@
     },
     "spire-godot/tests/basic_attack_ui_cases.gd": {
       "owner": "ui:basic_attacks",
-      "signals": 4
+      "signals": 5
     },
     "spire-godot/tests/battle_reward_cases.gd": {
       "owner": "rule:rewards",
@@ -280,7 +280,7 @@
     },
     "spire-godot/tests/encyclopedia_ui_cases.gd": {
       "owner": "ui:encyclopedia",
-      "signals": 9
+      "signals": 10
     },
     "spire-godot/tests/endless_war_goddess_cases.gd": {
       "owner": "rule:card_expansion",
@@ -528,7 +528,7 @@
     },
     "spire-godot/tests/keyboard_ui_cases.gd": {
       "owner": "ui:keyboard",
-      "signals": 8
+      "signals": 9
     },
     "spire-godot/tests/kip_up_cases.gd": {
       "owner": "rule:card_expansion",
@@ -912,7 +912,7 @@
     },
     "spire-godot/tests/touch_ui_cases.gd": {
       "owner": "ui:touch",
-      "signals": 6
+      "signals": 7
     },
     "spire-godot/tests/tower_cases.gd": {
       "owner": "rule:tower",
@@ -991,7 +991,7 @@
       "signals": 2
     }
   },
-  "digest": "2f79133cf57bdb8ba2156392a5e4d3204cf845b5e66a298876c26f4a61cb83b6",
+  "digest": "4a2fc086fa5c56fb3c0e56e61e2d9d266a13423943f66543d4f4528e7d8d2bac",
   "domain_words": {
     "ANTI DRONE": [],
     "ART": [
@@ -2063,7 +2063,7 @@
       ]
     }
   },
-  "generated_from": "0e5021d1ee09f24a287874ef85d62bf75ad8e522e32265a301ee9cd31ef5b155",
+  "generated_from": "e42555f8246d61305926d582beb06f22a92c13142ca5b7408b3ed1d36ec04133",
   "registries": {
     "rule": [
       "drone_operator",
@@ -2189,11 +2189,11 @@
     "domains": 71,
     "domains_declared": 71,
     "excluded": 15,
-    "inputs": 407,
+    "inputs": 409,
     "rule_suites": 60,
-    "source_files": 156,
-    "sources_with_edges": 151,
-    "suite_edges": 603,
+    "source_files": 158,
+    "sources_with_edges": 153,
+    "suite_edges": 607,
     "suites_with_edges": 108,
     "ui_suites": 51,
     "widen": 1
@@ -3115,6 +3115,9 @@
       "spire-godot/core/game.gd": [
         "symbol"
       ],
+      "spire-godot/ui/battle/action_icons.gd": [
+        "preload"
+      ],
       "spire-godot/ui/main.gd": [
         "symbol_ui"
       ],
@@ -3384,6 +3387,9 @@
       ],
       "spire-godot/ui/art_inspection.gd": [
         "domain"
+      ],
+      "spire-godot/ui/battle/action_menu.gd": [
+        "symbol_ui"
       ],
       "spire-godot/ui/chinese_collation.gd": [
         "domain"
@@ -3848,6 +3854,9 @@
       "spire-godot/core/game.gd": [
         "symbol"
       ],
+      "spire-godot/ui/battle/action_menu.gd": [
+        "symbol_ui"
+      ],
       "spire-godot/ui/key_bindings.gd": [
         "preload"
       ],
@@ -4178,6 +4187,9 @@
       "spire-godot/core/game.gd": [
         "symbol"
       ],
+      "spire-godot/ui/battle/action_menu.gd": [
+        "symbol_ui"
+      ],
       "spire-godot/ui/card_interaction.gd": [
         "domain"
       ],
@@ -4194,6 +4206,7 @@
         "preload"
       ],
       "spire-godot/ui/touch_input.gd": [
+        "preload",
         "symbol_ui"
       ]
     },

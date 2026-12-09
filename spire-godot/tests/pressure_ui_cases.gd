@@ -10,7 +10,7 @@ static func open_pressure(t) -> void:
 static func calm_detail(t) -> String:
  await t.close_information()
  var before=t.ui.game.export_snapshot()
- var button=t.ui.find_child("DeepBreath",true,false)
+ var button=t.action_button("DeepBreath","node")
  t.check(button!=null and button.is_visible_in_tree(),"CALM UI hover action is visible")
  if button==null: return ""
  await t.move_mouse(Vector2(650,60));await t.frames()
@@ -34,7 +34,7 @@ static func run(t) -> void:
  var mouth=ui.game._install_template("mouth_band","mouth",12.8,16,false,"fixture",2)
  ui.render();await t.frames()
  var calm_text=await calm_detail(t)
- t.check(ui.find_child("DeepBreathDetail",true,false).text.contains("快感－8") and calm_text.contains("快感－8") and calm_text.contains("下回合能量＋1"),"CALM UI shows attenuated relief with unchanged deferred energy")
+ t.check(t.action_button("DeepBreathDetail","node").text.contains("快感－8") and calm_text.contains("快感－8") and calm_text.contains("下回合能量＋1"),"CALM UI shows attenuated relief with unchanged deferred energy")
  t.check(await t.click("calm") and ui.game.state.pressure==82 and ui.game.state.next_energy==1 and ui.view.energy==2,"CALM UI actual click matches the mouth-attenuated preview")
  ui.game._apply_manual_release(ui.game._equipment(mouth.id),0.0)
  ui.game._cleanup()
@@ -42,7 +42,7 @@ static func run(t) -> void:
  t.check(not blocked_mouth.is_empty() and ui.game.validate()=="","CALM UI installs a valid fully restrictive mouth fixture after cleanup")
  ui.render();await t.frames()
  var before=ui.game.export_snapshot()
- t.check(ui.find_child("DeepBreathDetail",true,false).text.contains("高级、紧度3档") and not await t.click("calm") and ui.game.state==before,"CALM UI fully blocked mouth shows reason and cannot spend or grant energy")
+ t.check(t.action_button("DeepBreathDetail","node").text.contains("高级、紧度3档") and not await t.click("calm") and ui.game.state==before,"CALM UI fully blocked mouth shows reason and cannot spend or grant energy")
  await t.start_practice("Practice_special_equipment")
  await open_pressure(t)
  var equipment_detail=await preload("res://tests/status_ui_cases.gd").inspect(t,"equipment_stimulation")
