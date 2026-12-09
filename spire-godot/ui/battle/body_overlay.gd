@@ -5,7 +5,7 @@ extends Control
 # only: rows, queries and callbacks come from ui/main.gd.
 # It never submits, never reads game state and never preloads core or data.
 #
-# Reuse and invalidation: configure() rebuilds tabs and parts only when _presentation_key changes
+# Reuse and invalidation: configure() rebuilds tabs and parts only when presentation_key changes
 # (region facts, the region on show, the inspected body, pick mode and locale). Switching between
 # browse, card and drag mode keeps the same buttons; only the backdrop's input filter follows mode.
 
@@ -153,9 +153,7 @@ func _build_regions(ui, left: float) -> void:
  var selected=ui._body_at(ui.selected_slot).id
  for body in shown.members:
   var body_id=body.id
-  var button=ui._button(body.name+("  "+str(body.count) if body.occupied else "")+("·链" if not body.links.is_empty() else ""),func():
-   ui.show_body=not ui.show_body if ui._body_at(ui.selected_slot).id==body_id else true
-   ui.selected_slot=body_id;ui.selected_candidate="";ui.player_pick=false;ui.render(ui.view),ui.CYAN if body.id==selected else (ui.GOLD if body.occupied else ui.MUTED.darkened(0.5)),true)
+  var button=ui._button(body.name+("  "+str(body.count) if body.occupied else "")+("·链" if not body.links.is_empty() else ""),func():ui._inspect_overlay_body(body_id),ui.CYAN if body.id==selected else (ui.GOLD if body.occupied else ui.MUTED.darkened(0.5)),true)
   button.name="BodySlot_"+body.id;button.custom_minimum_size=Vector2(0,ROW);button.clip_text=true
   Palette.style_button(button,ui.CYAN,"quiet")
   button.add_theme_font_size_override("font_size",16)
