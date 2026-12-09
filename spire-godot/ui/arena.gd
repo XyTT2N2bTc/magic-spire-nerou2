@@ -1,4 +1,5 @@
 extends Control
+const Palette=preload("res://ui/visual_theme.gd")
 
 const Art=preload("res://ui/pixel_art.gd")
 const EquipmentPortrait=preload("res://ui/equipment_portrait.gd")
@@ -114,7 +115,7 @@ func _refresh_enemy_art() -> void:
   enemy_sprite.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
   enemy_sprite.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
   enemy_sprite.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
-  enemy_sprite.self_modulate=Color(0.65,0.7,0.76,0.3) if inactive else Color.WHITE
+  enemy_sprite.self_modulate=Palette.color(&"arena.refresh_enemy_art") if inactive else Color.WHITE
  queue_redraw()
 
 func _sprite(texture: Texture2D, node_name: String) -> TextureRect:
@@ -135,15 +136,15 @@ func _place_hero() -> void:
 func _draw() -> void:
  draw_set_transform(Vector2(size.x/2,size.y-4),0,Vector2(1,0.13))
  var radius=42 if mode=="hero" and pose=="stand" else (75 if mode=="hero" and pose=="sit" else 95)
- draw_circle(Vector2.ZERO,radius,Color(0.015,0.025,0.045,0.4),true,-1,true)
+ draw_circle(Vector2.ZERO,radius,Palette.color(&"arena.draw"),true,-1,true)
  if not inactive:
-  draw_arc(Vector2.ZERO,radius+6,0,TAU,64,Color(0.42,0.73,0.75,0.23),2,true)
+  draw_arc(Vector2.ZERO,radius+6,0,TAU,64,Palette.color(&"arena.draw_2"),2,true)
  draw_set_transform(Vector2.ZERO)
  if is_instance_valid(enemy_sprite): return
  if mode=="binding_box":
   var factor=minf(size.x/220.0,size.y/190.0)
   draw_set_transform(Vector2(size.x/2,size.y/2),0,Vector2.ONE*factor)
-  var steel=Color("334b58");var rim=Color("a9bec7");var glow=Color("8bdbd4");var leather=Color("785448")
+  var steel=Palette.color(&"arena.draw_3");var rim=Palette.color(&"arena.draw_4");var glow=Palette.color(&"arena.draw_5");var leather=Palette.color(&"arena.draw_6")
   if inactive: steel.a=0.3;rim.a=0.3;glow.a=0.3;leather.a=0.3
   draw_rect(Rect2(-70,-34,140,108),steel)
   draw_rect(Rect2(-70,-34,140,108),rim,false,4)
@@ -151,7 +152,7 @@ func _draw() -> void:
   draw_polyline(PackedVector2Array([Vector2(-77,-41),Vector2(-56,-69),Vector2(56,-69),Vector2(77,-41),Vector2(-77,-41)]),rim,3,true)
   for x in [-47,36]:
    draw_rect(Rect2(x,-30,11,100),leather)
-   draw_rect(Rect2(x-3,20,17,23),Color("cdb780"),false,3)
+   draw_rect(Rect2(x-3,20,17,23),Palette.color(&"arena.draw_7"),false,3)
   draw_arc(Vector2(0,9),25,0,TAU,32,glow,3,true)
   draw_colored_polygon(PackedVector2Array([Vector2(0,-8),Vector2(11,9),Vector2(0,26),Vector2(-11,9)]),glow)
   for x in [-84,84]:
@@ -162,7 +163,7 @@ func _draw() -> void:
  if mode=="drone":
   var factor=minf(size.x/220.0,size.y/180.0)
   draw_set_transform(Vector2(size.x/2,size.y/2),0,Vector2.ONE*factor)
-  var metal=Color("566f7b");var rim=Color("cdb780");var glow=Color("8bdbd4")
+  var metal=Palette.color(&"arena.draw_8");var rim=Palette.color(&"arena.draw_7");var glow=Palette.color(&"arena.draw_5")
   if inactive: metal.a=0.3;rim.a=0.3;glow.a=0.3
   for x in [-68,68]:
    draw_line(Vector2(x,-22),Vector2(0,8),metal,12,true)
@@ -171,7 +172,7 @@ func _draw() -> void:
    draw_line(Vector2(x,-43),Vector2(x,-7),glow,3,true)
   draw_colored_polygon(PackedVector2Array([Vector2(-43,-16),Vector2(43,-16),Vector2(35,30),Vector2(0,43),Vector2(-35,30)]),metal)
   draw_circle(Vector2(0,8),19,rim)
-  draw_circle(Vector2(0,8),13,Color("172d38"))
+  draw_circle(Vector2(0,8),13,Palette.color(&"arena.draw_9"))
   draw_circle(Vector2(0,8),7,glow)
   for x in [-22,22]:
    draw_line(Vector2(x,31),Vector2(x,56),metal,7,true)
@@ -191,7 +192,7 @@ func _draw() -> void:
  if mode=="mixed_bundle":
   var bundle_scale=minf(size.x/220.0,size.y/180.0)
   draw_set_transform(Vector2(size.x/2,size.y/2),0,Vector2.ONE*bundle_scale)
-  var colors=[Color("cdb780"),Color("705044"),Color("78928b"),Color("aaa9a0")]
+  var colors=[Palette.color(&"arena.draw_7"),Palette.color(&"arena.draw_10"),Palette.color(&"arena.draw_11"),Palette.color(&"arena.draw_12")]
   for i in range(12):
    var points=PackedVector2Array()
    for j in range(41):
@@ -199,8 +200,8 @@ func _draw() -> void:
     points.append(Vector2(cos(angle)*(32+i*3),sin(angle)*(18+i*2)).rotated(i*0.74)+Vector2(sin(i*2.0)*12,cos(i*1.4)*13))
    var color=colors[i%colors.size()];color.a=0.3 if inactive else 1.0
    draw_polyline(points,color,5+i%4,true)
-  draw_rect(Rect2(-31,-15,22,18),Color("cdb780"),false,4)
-  draw_rect(Rect2(20,20,20,16),Color("aaa9a0"),false,3)
+  draw_rect(Rect2(-31,-15,22,18),Palette.color(&"arena.draw_7"),false,4)
+  draw_rect(Rect2(20,20,20,16),Palette.color(&"arena.draw_12"),false,3)
   draw_set_transform(Vector2.ZERO)
   return
  if mode=="rope_serpent":
@@ -210,22 +211,22 @@ func _draw() -> void:
   for i in range(61):
    var y=60-float(i)*2
    points.append(Vector2(sin(float(i)*0.12)*43,y))
-  var gold=Color("cdb780");var dark=Color("55462e")
+  var gold=Palette.color(&"arena.draw_7");var dark=Palette.color(&"arena.draw_13")
   if inactive: gold.a=0.3;dark.a=0.3
   draw_polyline(points,dark,24,true)
   draw_polyline(points,gold,17,true)
   for i in range(3,58,4): draw_line(points[i]+Vector2(-7,-3),points[i]+Vector2(7,3),dark,2,true)
   var head=points[-1]
   draw_circle(head,15,gold)
-  for x in [-6,6]: draw_circle(head+Vector2(x,-4),3,Color("19333b"))
+  for x in [-6,6]: draw_circle(head+Vector2(x,-4),3,Palette.color(&"arena.draw_14"))
   draw_set_transform(Vector2.ZERO)
   return
  if mode=="ominous_circle":
   var circle_scale=minf(size.x/200.0,size.y/180.0)
   draw_set_transform(Vector2(size.x/2,size.y/2),0,Vector2.ONE*circle_scale)
-  var glow=Color("bc81d5");var rim=Color("cdb780")
+  var glow=Palette.color(&"arena.draw_15");var rim=Palette.color(&"arena.draw_7")
   if inactive: glow.a=0.3;rim.a=0.3
-  draw_circle(Vector2.ZERO,76,Color(0.08,0.03,0.15,0.8))
+  draw_circle(Vector2.ZERO,76,Palette.color(&"arena.draw_16"))
   for radius_value in [60,70,78]: draw_arc(Vector2.ZERO,radius_value,0,TAU,72,glow,2,true)
   for i in range(6):
    var angle=TAU*i/6-PI/2
@@ -241,7 +242,7 @@ func _draw() -> void:
  if mode not in ["tape","cable_tie","toybox","rope_mass","rope_heap","belt_mass","belt_heap"]: return
  var scale_value=minf(size.x/220.0,size.y/180.0)
  draw_set_transform(Vector2(size.x/2,size.y/2),0,Vector2.ONE*scale_value)
- var gold=Color("cdb780");var dark=Color("263943");var cyan=Color("8bdbd4")
+ var gold=Palette.color(&"arena.draw_7");var dark=Palette.color(&"arena.draw_17");var cyan=Palette.color(&"arena.draw_5")
  if inactive: gold.a=0.3;dark.a=0.3;cyan.a=0.3
  if mode in ["rope_mass","rope_heap","belt_mass","belt_heap"]:
   draw_circle(Vector2(0,5),65,dark,true,-1,true)
@@ -251,7 +252,7 @@ func _draw() -> void:
     var angle=TAU*step/64.0
     strand.append(Vector2(cos(angle)*(62-i*3),sin(angle)*(44+i*2)).rotated(i*0.64)+Vector2(0,5))
    if mode in ["belt_mass","belt_heap"]:
-    var leather=Color("684d42");leather.a=gold.a
+    var leather=Palette.color(&"arena.draw_18");leather.a=gold.a
     draw_polyline(strand,leather,11,true)
     draw_polyline(strand,gold.darkened(0.28),1,true)
     var buckle=strand[(i*7+12)%64]
@@ -288,8 +289,8 @@ func _draw() -> void:
 func _draw_trader() -> void:
  var scale_value=minf(size.x/130.0,size.y/180.0)
  draw_set_transform(Vector2(size.x/2,size.y-5),0,Vector2.ONE*scale_value)
- var coat=Color("624737");var lining=Color("b78c55");var ink=Color("252830")
- var skin=Color("bd987c");var magic=Color("80ddd1")
+ var coat=Palette.color(&"arena.draw_trader");var lining=Palette.color(&"arena.draw_trader_2");var ink=Palette.color(&"arena.draw_trader_3")
+ var skin=Palette.color(&"arena.draw_trader_4");var magic=Palette.color(&"arena.draw_trader_5")
  if inactive: coat.a=0.3;lining.a=0.3;ink.a=0.3;skin.a=0.3;magic.a=0.3
  # Boots, split long coat, waistcoat and a broad merchant's hat.
  draw_rect(Rect2(-24,-38,17,35),ink);draw_rect(Rect2(8,-38,17,35),ink)
@@ -319,8 +320,8 @@ func _draw_trader() -> void:
 func _draw_versatile() -> void:
  var scale_value=minf(size.x/130.0,size.y/180.0)
  draw_set_transform(Vector2(size.x/2,size.y-5),0,Vector2.ONE*scale_value)
- var leather=Color("34373f");var wine=Color("713c49");var metal=Color("c2aa72")
- var skin=Color("bd987c");var magic=Color("80ddd1")
+ var leather=Palette.color(&"arena.draw_versatile");var wine=Palette.color(&"arena.draw_versatile_2");var metal=Palette.color(&"arena.draw_versatile_3")
+ var skin=Palette.color(&"arena.draw_versatile_4");var magic=Palette.color(&"arena.draw_versatile_5")
  if inactive: leather.a=0.3;wine.a=0.3;metal.a=0.3;skin.a=0.3;magic.a=0.3
  draw_rect(Rect2(-25,-38,18,36),leather);draw_rect(Rect2(8,-38,18,36),leather)
  draw_rect(Rect2(-31,-10,25,9),leather);draw_rect(Rect2(8,-10,25,9),leather)
@@ -341,8 +342,8 @@ func _draw_versatile() -> void:
 func _draw_six_bind() -> void:
  var scale_value=minf(size.x/170.0,size.y/205.0)
  draw_set_transform(Vector2(size.x/2,size.y-3),0,Vector2.ONE*scale_value)
- var black=Color("24232b");var wine=Color("682d48");var gold=Color("d2b66e")
- var skin=Color("c99c89");var magic=Color("a46fca")
+ var black=Palette.color(&"arena.draw_six_bind");var wine=Palette.color(&"arena.draw_six_bind_2");var gold=Palette.color(&"arena.draw_six_bind_3")
+ var skin=Palette.color(&"arena.draw_six_bind_4");var magic=Palette.color(&"arena.draw_six_bind_5")
  if inactive: black.a=0.3;wine.a=0.3;gold.a=0.3;skin.a=0.3;magic.a=0.3
  for i in range(6):
   var angle=TAU*float(i)/6.0

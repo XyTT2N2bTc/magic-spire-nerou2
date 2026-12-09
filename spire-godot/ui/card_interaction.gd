@@ -1,4 +1,5 @@
 extends Control
+const Palette=preload("res://ui/visual_theme.gd")
 
 # Read-only card presentation. Native receivers remain the only drop authority.
 var host
@@ -162,7 +163,7 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
  if drag.is_empty(): return
- var color=Color("87ddd8") if accepted else Color("b1a998")
+ var color=Palette.color(&"card_drag.draw") if accepted else Palette.color(&"card_drag.draw_2")
  # Keep input targets stationary. Only the pointer decoration snaps to them.
  if targeting:
   var curve=PackedVector2Array()

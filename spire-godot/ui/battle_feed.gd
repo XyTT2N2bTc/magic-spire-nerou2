@@ -1,4 +1,5 @@
 extends Control
+const Palette=preload("res://ui/visual_theme.gd")
 
 # Transient, bounded display rows. The authoritative history remains in View.logs.
 # Only committed deltas enter here; repainting never enqueues history again.
@@ -27,7 +28,7 @@ func _ready() -> void:
  name="BattleFeed";z_index=180
  position=Vector2(1280,148);size=Vector2(304,256)
  mouse_filter=Control.MOUSE_FILTER_IGNORE;clip_contents=true
- entry=ui._button("≡",func():ui._open_drawer("show_log"),ui.GOLD)
+ entry=ui._button("≡",func():ui._open_drawer("show_log"),Palette.color(&"accent.primary"))
  entry.name="OpenBattleLog";entry.tooltip_text=ui.localization.display("行动日志")
  entry.position=Vector2(264,0);entry.size=Vector2(40,36)
  add_child(entry)
@@ -116,13 +117,13 @@ func _append(event: Dictionary) -> void:
  var panel=Panel.new();panel.name="BattleFeedRow_"+str(event.id)
  panel.mouse_filter=Control.MOUSE_FILTER_IGNORE;panel.size.x=size.x
  panel.set_meta("log_id",event.id)
- var style=StyleBoxFlat.new();style.bg_color=Color(0.035,0.06,0.085,0.78)
- style.border_color=Color("bc9663") if event.enemy else Color("558a8f")
+ var style=StyleBoxFlat.new();style.bg_color=Palette.color(&"feed.append")
+ style.border_color=Palette.color(&"feed.append_2") if event.enemy else Palette.color(&"feed.append_3")
  style.border_width_right=2;style.set_corner_radius_all(3)
  panel.add_theme_stylebox_override("panel",style);add_child(panel)
- var icon=ui._label(event.icon,20,ui.GOLD if event.enemy else ui.CYAN)
+ var icon=ui._label(event.icon,20,Palette.color(&"accent.primary") if event.enemy else Palette.color(&"accent.focus"))
  icon.position=Vector2(8,3);icon.size=Vector2(26,28);panel.add_child(icon)
- var label=ui._label("",14,ui.TEXT)
+ var label=ui._label("",14,Palette.color(&"text.body"))
  label.name="BattleFeedText";label.position=Vector2(38,4);label.size.x=size.x-48
  panel.add_child(label);label.text=_display_text(event,label);panel.set_meta("full_text",label.text)
  var available=size.y-entry.size.y-4

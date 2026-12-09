@@ -1,4 +1,5 @@
 extends Control
+const Palette=preload("res://ui/visual_theme.gd")
 # Action tile glyph: action type -> drawn icon. No rule reads, no View, no callbacks;
 # the action menu sets `kind` and `dimmed` and the glyph only draws (docs/spec/battle-ui-dependencies.md).
 # TEXTURES is the single kind -> image table; a kind without an entry, or whose image fails to
@@ -17,7 +18,7 @@ const TEXTURES={
  "wall":"res://assets/ui/icons/icon-wall-move.png",
  "witch":"res://assets/ui/icons/icon-witch-action.png",
  "menu":"res://assets/ui/icons/icon-actions-menu.png"}
-const DIMMED_TINT=Color(0.6,0.6,0.6,0.55)
+static var DIMMED_TINT=Palette.color(&"action_icon.dimmed")
 
 # Loaded only when `kind` changes, never inside _draw (one load per tile build).
 var texture: Texture2D=null
@@ -30,7 +31,7 @@ var dimmed=false:
  set(value):
   dimmed=value
   queue_redraw()
-var ink=Color("f0d58a")
+var ink=Palette.color(&"action_icon.ink")
 
 static func kind_for(action_type: String, witch_action: bool) -> String:
  if witch_action: return "witch"
@@ -55,7 +56,7 @@ func _draw() -> void:
  if texture!=null:
   draw_texture_rect(texture,Rect2(o,Vector2(s,s)),false,tint())
   return
- var color=Color(0.55,0.55,0.58) if dimmed else ink
+ var color=Palette.color(&"action_icon.draw") if dimmed else ink
  var p=func(x: float, y: float) -> Vector2: return o+Vector2(x,y)*s
  var w=maxf(2.0,s*0.08)
  match kind:
@@ -86,8 +87,8 @@ func _draw() -> void:
    draw_line(p.call(0.16,0.5),p.call(0.66,0.5),color,w)
    draw_colored_polygon(PackedVector2Array([p.call(0.7,0.5),p.call(0.56,0.38),p.call(0.56,0.62)]),color)
   "lock":
-   draw_arc(p.call(0.5,0.42),s*0.2,PI,TAU,10,Color("ed9393"),w)
-   draw_rect(Rect2(p.call(0.24,0.42),Vector2(0.52,0.42)*s),Color("ed9393"))
+   draw_arc(p.call(0.5,0.42),s*0.2,PI,TAU,10,Palette.color(&"state.danger"),w)
+   draw_rect(Rect2(p.call(0.24,0.42),Vector2(0.52,0.42)*s),Palette.color(&"state.danger"))
   "menu":
    for i in 3: draw_line(p.call(0.24,0.3+i*0.2),p.call(0.76,0.3+i*0.2),color,w)
   "witch":

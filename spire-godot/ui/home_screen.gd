@@ -20,7 +20,7 @@ func _ready() -> void:
  character.add_item(ui._text("ui.home.character.witch","小魔女·测试版"))
  character.select(1 if ui.selected_character=="witch" else 0)
  character.add_theme_font_size_override("font_size",18)
- character.item_selected.connect(func(index):ui.selected_character="witch" if index==1 else "original")
+ character.item_selected.connect(func(index):ui.selected_character="witch" if index==1 else "original";ui._apply_character_palette(ui.selected_character))
  var elite=CheckBox.new();elite.name="HomeEliteMagicalGirl"
  elite.text=ui._text("ui.home.elite_magical_girl","精英魔法少女")
  elite.tooltip_text=ui._text("ui.home.elite_magical_girl_hint","新局的初始卡组加入1张 henshin。")

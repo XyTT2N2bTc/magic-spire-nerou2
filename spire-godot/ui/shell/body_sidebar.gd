@@ -31,7 +31,7 @@ func _ready() -> void:
  add_theme_stylebox_override("panel",Palette.hud_surface())
  $Canvas/PortraitEntry.pressed.connect(func():if is_instance_valid(_ui): _ui._toggle_body_overlay())
  for state in ["normal","hover","pressed","focus","disabled"]:
-  $Canvas/PortraitEntry.add_theme_stylebox_override(state,StyleBoxEmpty.new() if state!="hover" else Palette.button_style("hover",Palette.CYAN,"quiet"))
+  $Canvas/PortraitEntry.add_theme_stylebox_override(state,StyleBoxEmpty.new() if state!="hover" else Palette.button_style("hover",Palette.color(&"accent.focus"),"quiet"))
  resized.connect(func():call_deferred("_layout"))
 
 # Artwork takes the dock height above the two badge rows.
@@ -69,8 +69,8 @@ func configure(ui) -> void:
  for region in ui._ordered_body_regions():
   var region_id=region.id
   var hinted=region.id in ui.expanded_body_regions
-  var badge=ui._button(("● " if hinted else "")+ui._body_region_text(region),func():ui._open_body_overlay(region_id),ui.GOLD,true)
-  Palette.style_button(badge,ui.CYAN if hinted else ui.GOLD,"quiet")
+  var badge=ui._button(("● " if hinted else "")+ui._body_region_text(region),func():ui._open_body_overlay(region_id),Palette.color(&"accent.primary"),true)
+  Palette.style_button(badge,Palette.color(&"accent.focus") if hinted else Palette.color(&"accent.primary"),"quiet")
   badge.name="BodyBadge_"+region.id;badge.clip_text=true
   badge.custom_minimum_size=Vector2(0,BADGE_HEIGHT);badge.size_flags_horizontal=Control.SIZE_EXPAND_FILL
   badge.add_theme_font_size_override("font_size",14)
