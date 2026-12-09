@@ -1,0 +1,201 @@
+extends Control
+# Body detail overlay (docs/spec/release-interface.md「身体入口与详情层」). The on-demand layer that
+# covers the battle stage with four region tabs and the precise part buttons of one region; the
+# detail column next to it hosts ui/main.gd's EquipmentDetails / drop-target panels. Presenter
+# only: rows, queries and callbacks come from ui/main.gd.
+# It never submits, never reads game state and never preloads core or data.
+#
+# Reuse and invalidation: configure() rebuilds tabs and parts only when _presentation_key changes
+# (region facts, the region on show, the inspected body, pick mode and locale). Switching between
+# browse, card and drag mode keeps the same buttons; only the backdrop's input filter follows mode.
+
+const Palette=preload("res://ui/visual_theme.gd")
+const REGION_ORDER={"region_head":0,"region_upper":1,"region_intimate":2,"region_lower":3}
+const ROW=56.0
+const GAP=8.0
+const PARTS_WIDTH=236.0
+const DETAIL_WIDTH=576.0
+
+var mode=""
+var region_id=""
+var _key: Array=[]
+var _index: Dictionary={}
+
+# Detail column inside the overlay rectangle: right of the dock column, the region tabs above it.
+static func detail_rect(regions: Dictionary) -> Rect2:
+ var overlay: Rect2=regions.overlay
+ var left=overlay.position.x+regions.side_dock.size.x+GAP*2+PARTS_WIDTH+GAP
+ var top=overlay.position.y+GAP+ROW+GAP
+ return Rect2(left,top,DETAIL_WIDTH,overlay.end.y-top-GAP)
+
+# Card column right of the detail column: the selected card's large face and cancel, or the
+# region summary and tutorial while browsing.
+static func card_rect(regions: Dictionary) -> Rect2:
+ var detail=detail_rect(regions)
+ var left=detail.end.x+GAP
+ return Rect2(left,detail.position.y,maxf(0.0,regions.overlay.end.x-GAP-left),detail.size.y)
+
+# Full-width column for the pick mode grid (parts and details together).
+static func pick_rect(regions: Dictionary) -> Rect2:
+ var overlay: Rect2=regions.overlay
+ var left=overlay.position.x+regions.side_dock.size.x+GAP*2
+ var top=overlay.position.y+GAP+ROW+GAP
+ return Rect2(left,top,PARTS_WIDTH+GAP+DETAIL_WIDTH,overlay.end.y-top-GAP)
+
+static func ordered_regions(view: Dictionary) -> Array:
+ var ordered=view.body_regions.duplicate()
+ ordered.sort_custom(func(a,b):return REGION_ORDER.get(a.id,99)<REGION_ORDER.get(b.id,99))
+ return ordered
+
+# The region a body id (or region id) belongs to; "" when the id is unknown.
+static func region_for(view: Dictionary, body_id: String) -> String:
+ for region in view.body_regions:
+  if region.id==body_id or region.members.any(func(member):return member.id==body_id): return region.id
+ return ""
+
+# Sections already order their targets from outside inward. Only read each section's first
+# entry; the count of anatomical sections is bounded.
+static func outer_item(body: Dictionary) -> Dictionary:
+ var outer={}
+ for section in body.sections:
+  if section.equipment.is_empty(): continue
+  var item=section.equipment[0]
+  if outer.is_empty() or item.layer>outer.layer: outer=item
+ return outer
+
+static func region_text(region: Dictionary) -> String:
+ var text=region.name+"  "+str(region.count)
+ if not region.severity.is_empty(): text+="  ·  %s/%s" % [_number(region.severity.value),_number(region.severity.maximum)]
+ return text
+
+static func _number(value) -> String:
+ return str(snappedf(float(value),0.1)).trim_suffix(".0")
+
+# Only rendered facts: never retain an old View, candidate, or equipment graph.
+static func presentation_key(ui, pick: bool, shown_region: String) -> Array:
+ var regions=[]
+ for region in ui.view.body_regions:
+  var members=[]
+  for body in region.members:
+   var outer=outer_item(body)
+   members.append([outer.get("durability",0),outer.get("maximum",0),outer.get("lock_only",false),body.id,body.name,body.count,body.occupied,not body.links.is_empty(),body.can_release,body.get("special",false),body.slots.duplicate()])
+  regions.append([region.id,region.name,region.count,region.severity.duplicate(),members])
+ var picking=[]
+ if pick:
+  for body in ui.view.body_groups:
+   picking.append([body.id,body.name,body.count,body.occupied,body.get("special",false),ui._body_card_actions(body.id,ui.player_pick_data.get("card_uid","")).any(func(c):return c.payload.free==ui.player_pick_data.get("free",false) and c.valid)])
+ return [pick,shown_region,ui.localization.locale,ui._body_at(ui.selected_slot).get("id",""),regions,picking,ui.player_pick_data.get("free",false) if pick else false]
+
+func configure(ui, next_mode: String, shown_region: String) -> void:
+ mode=next_mode;region_id=shown_region
+ var rect: Rect2=ui.battle_regions.overlay
+ position=rect.position;size=rect.size
+ mouse_filter=Control.MOUSE_FILTER_IGNORE
+ var key=presentation_key(ui,mode=="pick",shown_region)
+ if key==_key and get_child_count()>0:
+  _apply_mode()
+  return
+ _key=key
+ # Region tabs survive a rebuild (a drag hovering a tab switches the region under the pointer);
+ # every other node is rebuilt.
+ var keep=[] if mode=="pick" else ordered_regions(ui.view).map(func(region):return "BodyRegion_"+region.id)
+ for child in get_children():
+  if String(child.name) in keep: continue
+  remove_child(child);child.queue_free()
+ _index.clear()
+ var dock: Rect2=ui.battle_regions.side_dock
+ var backdrop=ColorRect.new();backdrop.name="BodyOverlayBackdrop"
+ backdrop.color=Color(0.035,0.055,0.075,0.94)
+ add_child(backdrop);move_child(backdrop,0);backdrop.position=Vector2(dock.size.x,0);backdrop.size=Vector2(size.x-dock.size.x,size.y)
+ var left=dock.size.x+GAP*2
+ if mode=="pick": _build_pick(ui,left)
+ else: _build_regions(ui,left)
+ _apply_mode()
+
+# Drag mode lets drops fall through the backdrop to stage receivers (free cards cast on the
+# battlefield); browse and card mode absorb clicks so nothing behind the layer is triggered.
+func _apply_mode() -> void:
+ var backdrop=get_node_or_null("BodyOverlayBackdrop")
+ if backdrop!=null: backdrop.mouse_filter=Control.MOUSE_FILTER_IGNORE if mode=="drag" else Control.MOUSE_FILTER_STOP
+
+func _build_regions(ui, left: float) -> void:
+ var tabs=ordered_regions(ui.view)
+ var tab_width=(PARTS_WIDTH+GAP+DETAIL_WIDTH-GAP*(tabs.size()-1))/maxf(1.0,tabs.size())
+ var x=left
+ var shown={}
+ for region in tabs:
+  var id=region.id
+  var tab=get_node_or_null("BodyRegion_"+id)
+  if tab==null:
+   tab=ui._button(region_text(region),func():ui._open_body_overlay(id),ui.GOLD,true)
+   tab.name="BodyRegion_"+id;add_child(tab)
+  tab.text=region_text(region);tab.clip_text=true
+  tab.custom_minimum_size=Vector2(0,ROW)
+  Palette.style_button(tab,ui.GOLD,"quiet")
+  if id==region_id: tab.add_theme_stylebox_override("normal",Palette.button_style("pressed",ui.GOLD,"quiet"))
+  tab.add_theme_font_size_override("font_size",16)
+  tab.set_meta("body_id",id)
+  ui._body_drop_target(tab,id)
+  tab.position=Vector2(x,GAP);tab.size=Vector2(tab_width,ROW)
+  x+=tab_width+GAP
+  _index[id]=tab
+  if id!=region_id:
+   for body in region.members:
+    _index[body.id]=tab
+    for alias in body.slots:_index[alias]=tab
+  else: shown=region
+ if shown.is_empty(): return
+ var scroller=ScrollContainer.new();scroller.name="BodyRegionContent_"+region_id
+ scroller.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+ add_child(scroller);scroller.position=Vector2(left,GAP+ROW+GAP);scroller.size=Vector2(PARTS_WIDTH,size.y-ROW-GAP*3)
+ var column=VBoxContainer.new();column.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+ column.add_theme_constant_override("separation",4);scroller.add_child(column)
+ var selected=ui._body_at(ui.selected_slot).id
+ for body in shown.members:
+  var body_id=body.id
+  var button=ui._button(body.name+("  "+str(body.count) if body.occupied else "")+("·链" if not body.links.is_empty() else ""),func():
+   ui.show_body=not ui.show_body if ui._body_at(ui.selected_slot).id==body_id else true
+   ui.selected_slot=body_id;ui.selected_candidate="";ui.player_pick=false;ui.render(ui.view),ui.CYAN if body.id==selected else (ui.GOLD if body.occupied else ui.MUTED.darkened(0.5)),true)
+  button.name="BodySlot_"+body.id;button.custom_minimum_size=Vector2(0,ROW);button.clip_text=true
+  Palette.style_button(button,ui.CYAN,"quiet")
+  button.add_theme_font_size_override("font_size",16)
+  button.tooltip_text=body.name+(" · %d件" % body.count if body.occupied else " · 自由")
+  if body.can_release:
+   var style=button.get_theme_stylebox("normal").duplicate()
+   style.bg_color=Color("254b50");style.border_color=ui.CYAN
+   button.add_theme_stylebox_override("normal",style);button.tooltip_text+=" · 可一键解除"
+  if body.id==selected:
+   var selected_style=button.get_theme_stylebox("normal").duplicate()
+   selected_style.bg_color=Color("293b40");selected_style.border_color=ui.CYAN
+   selected_style.border_width_left=3
+   button.add_theme_stylebox_override("normal",selected_style)
+  button.set_meta("can_release",body.can_release)
+  ui._body_drop_target(button,body.id);column.add_child(button)
+  var outer=outer_item(body)
+  if not outer.is_empty() and not outer.get("lock_only",false) and outer.maximum>0:
+   var bar=ui._bar(outer.durability,outer.maximum,ui.GOLD)
+   bar.name="BodyDurability";bar.custom_minimum_size.y=4;bar.mouse_filter=Control.MOUSE_FILTER_IGNORE
+   button.add_child(bar);bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+   bar.offset_left=8;bar.offset_right=-8;bar.offset_top=-6;bar.offset_bottom=-2
+  _index[body.id]=button
+  for alias in body.slots:_index[alias]=button
+
+# Free-face pick: every eligible body group as one button grid (names PlayerPart_*).
+func _build_pick(ui, left: float) -> void:
+ var title=ui._label("选择部位",22,ui.CYAN);title.name="PlayerPickTitle"
+ add_child(title);title.position=Vector2(left,GAP);title.size=Vector2(PARTS_WIDTH,ROW)
+ var grid=GridContainer.new();grid.name="PlayerPartGrid";grid.columns=4
+ grid.add_theme_constant_override("h_separation",GAP);grid.add_theme_constant_override("v_separation",GAP)
+ add_child(grid);grid.position=Vector2(left,GAP+ROW+GAP);grid.size=Vector2(PARTS_WIDTH+GAP+DETAIL_WIDTH,size.y-ROW-GAP*3)
+ var data=ui.player_pick_data
+ for body in ui.view.body_groups:
+  if body.special and ui._card_is_free(data.get("card_uid",""),data.get("free",false)): continue
+  var body_id=body.id
+  var button=ui._button(body.name+"\n"+("%d件装备" % body.count if body.occupied else "自由"),func():ui._pick_player_part(body_id),ui.CYAN)
+  button.custom_minimum_size=Vector2(0,ROW);button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+  button.name="PlayerPart_"+body.id
+  grid.add_child(button)
+
+# body_buttons entries owned by the overlay (parts of the shown region, tabs for the others).
+func button_index() -> Dictionary:
+ return _index

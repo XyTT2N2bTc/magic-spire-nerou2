@@ -135,8 +135,8 @@ func render(snapshot: Dictionary = {}) -> void
 | `posture` | `_refresh_posture_section` | `_posture_presentation_key` |
 | `resources` | `_refresh_resource_section`（另经 `_sync_hero_stage_meters` 维护英雄舞台快感／魔力／捕缚米表、捕缚拖放接收器与施法标签偏移） | `_resource_presentation_key`（含 `view.casting.percent`） |
 | `show_log`（共享抽屉） | `_refresh_log_section` | `_log_presentation_key`；只读约定见 [界面契约](release-interface.md#行动日志) |
-| `body_bar` | `layout.body_sidebar` | `ui/shell/body_sidebar.gd::_presentation_key` |
-| `body_details` | `_refresh_body_details_section` | `_body_details_presentation_key` |
+| `body_bar` | `layout.body_sidebar`（立绘坞：立绘与四区角标） | `ui/shell/body_sidebar.gd::_presentation_key`（坞尺寸、语言、各区名称／件数／严密度／提示点） |
+| `body_details` | `_refresh_body_details_section`（先经 `_body_overlay_sync` 开合详情层，再建详情栏或保留选择条） | `_body_details_presentation_key`（原字段＋详情层模式、`ui/battle/body_overlay.gd::presentation_key`、`overlay` 区划）；只有浏览／选牌模式走局部路径，拖牌／选部位与保留牌全量 `render` |
 | `pickers` | `_refresh_picker_section` | `_picker_presentation_key` |
 | `speech` | `_refresh_speech_section` | `_speech_presentation_key` |
 | `notice` | `_refresh_notice_section` | `_notice_presentation_key` |

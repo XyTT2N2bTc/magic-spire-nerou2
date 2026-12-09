@@ -313,23 +313,16 @@ static func portrait_refresh(t) -> void:
 static func sidebar_refresh(t) -> void:
  var ui=t.ui
  ui.restart(42);await t.frames(8)
- ui.selected_slot="region_upper";ui.show_body=true;ui.render(ui.view);await t.frames(5)
+ ui.selected_slot="region_upper";ui.show_body=false;ui.render(ui.view);await t.frames(5)
  var panel=ui.find_child("BodyEquipmentPanel",true,false)
- panel.size.y=300;await t.frames(5)
- var scroll=panel.find_child("BodyRegionContent_region_upper",true,false)
- scroll.scroll_vertical=40;await t.frames(3)
- var offset=scroll.scroll_vertical
  var header=ui.body_buttons.region_upper
  var header_text=header.text
- var scroll_height=scroll.size.y
  var wrist=ui.body_buttons.wrist
  var before=ui.game.export_snapshot()
- t.check(offset>0,"DISPLAY sidebar fixture has real scrollable overflow")
+ t.check(header.name=="BodyBadge_region_upper" and wrist==header,"DISPLAY collapsed dock indexes the region and its parts on one badge")
  for count in range(3):
   ui.render(ui.view);await t.frames(3)
  t.check(ui.body_buttons.region_upper==header and ui.body_buttons.wrist==wrist,"DISPLAY unchanged body controls retain their instances and input index")
- scroll=panel.find_child("BodyRegionContent_region_upper",true,false)
- t.check(scroll.scroll_vertical==offset,"DISPLAY ordinary refresh preserves the scrolled body region")
  t.check(ui.game.export_snapshot()==before,"DISPLAY cached body presentation does not mutate gameplay")
  # Same visible facts in a fresh view must not depend on dictionary identity.
  ui.render(ui.view.duplicate(true));await t.frames(3)
@@ -342,10 +335,14 @@ static func sidebar_refresh(t) -> void:
  ui.game.add_fixture("upper_arm",4,10);ui.render();await t.frames(5)
  var new_count=ui.view.body_regions.filter(func(region):return region.id=="region_upper")[0].count
  t.check(new_count>old_count and ui.body_buttons.region_upper.text.contains(str(new_count)),"DISPLAY equipment changes invalidate the body count")
- ui.selected_slot="wrist";ui.render(ui.view);await t.frames(3)
- t.check(ui.body_buttons.wrist.get_theme_stylebox("hover").border_color==ui.CYAN,"DISPLAY inspection focus refreshes body selection styles")
- panel.size.y=512;await t.frames(5)
- t.check(panel.find_child("BodyRegionContent_region_upper",true,false).size.y>scroll_height,"DISPLAY resized body panel recalculates its visible region")
+ ui.selected_slot="wrist";ui.show_body=true;ui.render(ui.view);await t.frames(3)
+ t.check(ui.body_buttons.wrist.name=="BodySlot_wrist" and ui.body_buttons.wrist.get_theme_stylebox("hover").border_color==ui.CYAN,"DISPLAY inspection focus refreshes body selection styles")
+ ui.show_body=false;ui.render(ui.view);await t.frames(3)
+ var badges=panel.get_node("Canvas/Badges").get_global_rect()
+ panel.size.y=300;await t.frames(5)
+ t.check(panel.get_global_rect().encloses(panel.get_node("Canvas/Badges").get_global_rect()),"DISPLAY shortened dock keeps its badges inside")
+ panel.size.y=ui.battle_regions.side_dock.size.y;await t.frames(5)
+ t.check(panel.get_global_rect().encloses(panel.get_node("Canvas/Badges").get_global_rect()) and panel.get_node("Canvas/Badges").get_global_rect().position.y>=badges.position.y-1,"DISPLAY resized body dock recalculates its badge layout")
 
 class GetViewCountingGame extends "res://tests/game_fixture.gd":
  var get_view_calls=0
@@ -500,10 +497,12 @@ static func present_visible_slot_names(ui) -> Array:
  names.sort()
  return names
 
+# Parts are listed only by the open overlay, for the one region on show.
 static func present_expected_slot_names(ui) -> Array:
  var names=[]
+ if ui._body_overlay_mode() in ["","pick"]: return names
  for region in ui.view.body_regions:
-  if region.id not in ui.expanded_body_regions: continue
+  if region.id!=ui._body_overlay_region(): continue
   for body in region.members:
    names.append("BodySlot_"+String(body.id))
  names.sort()
@@ -512,13 +511,10 @@ static func present_expected_slot_names(ui) -> Array:
 static func present_routes_body_bar_or_full(t) -> void:
  var ui=t.ui
  ui.restart(42);await t.frames(8)
- ui.selected_slot="region_upper";ui.show_body=true;ui.render(ui.view);await t.frames(5)
+ ui.selected_slot="region_upper";ui.show_body=false;ui.render(ui.view);await t.frames(5)
  t.check(String(ui.view.phase)=="battle" and ui.find_child("GameHeader",true,false)!=null and is_instance_valid(ui.layout) and is_instance_valid(ui.layout.body),"DISPLAY present fixture is a battle page with header and body")
  var panel=ui.find_child("BodyEquipmentPanel",true,false)
- panel.size.y=300;await t.frames(5)
- var scroll=panel.find_child("BodyRegionContent_region_upper",true,false)
- scroll.scroll_vertical=40;await t.frames(3)
- t.check(scroll.scroll_vertical>0,"DISPLAY present fixture has real scrollable overflow")
+ t.check(panel!=null and ui.body_buttons.wrist.name=="BodyBadge_region_upper","DISPLAY present fixture has the collapsed body dock")
  var counting=GetViewCountingGame.new(42,false,"equipment",false)
  t.check(counting.restore_snapshot(ui.game.export_snapshot()).ok,"DISPLAY present counting wrapper restores the live run")
  ui.game=counting
@@ -527,19 +523,15 @@ static func present_routes_body_bar_or_full(t) -> void:
  var before=ui.game.export_snapshot()
  var before_rng=ui.game.state.rng.duplicate(true)
  panel=ui.find_child("BodyEquipmentPanel",true,false)
- panel.size.y=300;await t.frames(5)
- scroll=panel.find_child("BodyRegionContent_region_upper",true,false)
- scroll.scroll_vertical=40;await t.frames(3)
  var header=ui.find_child("GameHeader",true,false)
  var wrist=ui.body_buttons.wrist
- var offset=scroll.scroll_vertical
- t.check(offset>0 and is_instance_valid(header) and is_instance_valid(wrist),"DISPLAY present baseline has header, wrist control, and overflow")
+ t.check(is_instance_valid(header) and is_instance_valid(wrist),"DISPLAY present baseline has header and wrist control")
  var oracle=ui.layout.body._presentation_key(ui)
  ui.present(["body_bar"]);await t.frames()
  t.check(ui.layout.body._presentation_key(ui)==oracle,"DISPLAY present body_bar keeps the body presentation key")
  t.check(ui.find_child("GameHeader",true,false)==header,"DISPLAY present body_bar keeps GameHeader")
  t.check(ui.body_buttons.wrist==wrist,"DISPLAY present body_bar keeps wrist instance")
- t.check(panel.find_child("BodyRegionContent_region_upper",true,false).scroll_vertical==offset,"DISPLAY present body_bar keeps region scroll")
+ t.check(ui.find_child("BodyEquipmentPanel",true,false)==panel,"DISPLAY present body_bar keeps the body dock")
  t.check(counting.get_view_calls==baseline,"DISPLAY present body_bar does not call get_view")
  t.check(is_instance_valid(ui.layout.hero) and ui.layout.hero.visible and is_instance_valid(ui.layout.body),"DISPLAY present body_bar end_frame keeps hero and body")
  t.check(ui.layout.enemies.values().all(func(group):return is_instance_valid(group)),"DISPLAY present body_bar end_frame keeps enemies")
@@ -557,11 +549,8 @@ static func present_routes_body_bar_or_full(t) -> void:
  var wrist_before_mutation=ui.body_buttons.wrist
  var mutated=null
  for region in ui.view.body_regions:
-  if region.id!="region_upper": continue
-  for body in region.members:
-   mutated=body;break
-  if mutated!=null: break
- t.check(mutated!=null,"DISPLAY present mutation target exists on the expanded region")
+  if region.id=="region_upper": mutated=region
+ t.check(mutated!=null,"DISPLAY present mutation target exists on the badged region")
  var new_count=int(mutated.count)+7
  mutated.count=new_count
  var expected=present_expected_slot_names(ui)
@@ -569,7 +558,7 @@ static func present_routes_body_bar_or_full(t) -> void:
  t.check(ui.find_child("GameHeader",true,false)==header_after_full,"DISPLAY present body_bar after a key change keeps GameHeader")
  t.check(ui.body_buttons.wrist.get_instance_id()!=wrist_before_mutation.get_instance_id(),"DISPLAY present body_bar rebuilds body buttons when the presentation key changes")
  t.check(present_visible_slot_names(ui)==expected,"DISPLAY present body_bar visible slots match the mutated view")
- t.check(not mutated.occupied or String(ui.body_buttons[mutated.id].text).contains(str(new_count)),"DISPLAY present body_bar shows the mutated member count")
+ t.check(String(ui.body_buttons[mutated.id].text).contains(str(new_count)),"DISPLAY present body_bar shows the mutated region count")
  t.check(counting.get_view_calls==baseline,"DISPLAY present body_bar after a key change does not call get_view")
  var snap=ui.view.duplicate(true)
  ui.present(["body_bar"],snap);await t.frames()
@@ -1264,7 +1253,8 @@ static func present_routes_body_details_or_full(t) -> void:
  ui.selected_slot="wrist";ui.show_body=true;ui.selected_card="";ui.selected_candidate=""
  ui.render(ui.view);await t.frames()
  t.check(ui.find_child("EquipmentDetails",true,false)!=null and ui.find_child("CloseEquipmentDetails",true,false)!=null and ui.find_child("EquipmentTutorial",true,false)!=null,"DISPLAY body_details fixture has EquipmentDetails")
- ui._open_drawer("show_log");await t.frames()
+ # The log drawer is set open as state only: opening it through _open_drawer closes the overlay.
+ ui.show_log=true;ui._refresh_drawers();await t.frames()
  var counting=GetViewCountingGame.new(42,false,"equipment",false)
  t.check(counting.restore_snapshot(ui.game.export_snapshot()).ok,"DISPLAY body_details counting wrapper restores the live run")
  ui.game=counting
@@ -1286,8 +1276,13 @@ static func present_routes_body_details_or_full(t) -> void:
  t.check(is_instance_valid(header) and is_instance_valid(details) and is_instance_valid(close) and is_instance_valid(tutorial),"DISPLAY body_details baseline has header and equipment details")
  var header_before_hit=ui.find_child("GameHeader",true,false)
  var details_before_hit=ui.find_child("EquipmentDetails",true,false)
+ var parts=ui.find_child("BodyOverlay",true,false).find_child("BodyRegionContent_*",true,false)
+ parts.size.y=ui.body_buttons.wrist.size.y*1.5;await t.frames(3)
+ parts.scroll_vertical=20;await t.frames(3)
+ var offset=parts.scroll_vertical
  ui.present(["body_details"]);await t.frames()
  ui.present(["body_details"]);await t.frames()
+ t.check(offset>0 and ui.find_child("BodyOverlay",true,false).find_child("BodyRegionContent_*",true,false)==parts and parts.scroll_vertical==offset,"DISPLAY present body_details keeps the overlay part list and its scroll")
  t.check(ui.find_child("EquipmentDetails",true,false)==details_before_hit,"DISPLAY present body_details keeps EquipmentDetails on key hit")
  t.check(present_named_live_count(ui,"EquipmentDetails")==1,"DISPLAY present body_details keeps a single EquipmentDetails")
  t.check(ui.find_child("CloseEquipmentDetails",true,false)==close,"DISPLAY present body_details keeps CloseEquipmentDetails instance")

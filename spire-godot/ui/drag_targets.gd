@@ -34,7 +34,7 @@ static func clear(ui, refresh_quick: bool=true) -> void:
  for entry in ui.drag_hidden:
   if is_instance_valid(entry): entry.show()
  ui.drag_hidden.clear()
- for actor in ui.actor_targets.values()+ui.body_buttons.values()+[ui.find_child("SidebarGuardBindTarget",true,false)]:
+ for actor in ui.actor_targets.values()+ui.body_buttons.values()+[ui.find_child("SidebarGuardBindTarget",true,false),ui.find_child("OverlayGuardBindTarget",true,false)]:
   if is_instance_valid(actor) and actor.has_meta("idle_normal"):
    actor.add_theme_stylebox_override("normal",actor.get_meta("idle_normal"))
    actor.add_theme_stylebox_override("hover",actor.get_meta("idle_hover"))
@@ -106,6 +106,37 @@ static func begin(ui, data: Dictionary) -> void:
    ui._place(zone,Rect2(384,74,1200,546));ui.drag_hints.append(zone)
    receiver(ui,zone,"CardCastZone",actors.hero,data)
   ui._card_interaction().begin_drag(data,not untargeted)
+ # Cards whose every target lies on the body (or the capture bind) open the body overlay at
+ # once; mixed targets (the battlefield cast zone counts as a non-body target) open it only
+ # after dwelling on a dock badge. An overlay already open (inspection or card choice) keeps
+ # its region and becomes the drag's.
+ var cast=ui.drag_hints.any(func(hint):return is_instance_valid(hint) and hint.get_meta("target_id","")=="cast")
+ ui._open_body_overlay_for_drag(ui._body_overlay_region() if ui._body_overlay_mode()!="" else ("" if cast else overlay_region(ui,available)))
+
+# The overlay's tabs and part column take drops before the battlefield cast zone: while the
+# overlay is open for a drag, the zone keeps only the stage area right of and below them.
+static func yield_to_overlay(ui, detail: Rect2) -> void:
+ for zone in ui.drag_hints:
+  if not is_instance_valid(zone) or zone.get_meta("target_id","")!="cast": continue
+  var left=maxf(zone.position.x,detail.position.x);var top=maxf(zone.position.y,detail.position.y)
+  var end=zone.position+zone.size
+  zone.position=Vector2(left,top);zone.size=Vector2(maxf(0.0,end.x-left),maxf(0.0,end.y-top))
+
+static func overlay_region(ui, available: Array) -> String:
+ var first=""
+ for c in available:
+  if c.payload.get("target","")=="guard_bind": continue
+  var region=_region_of(ui,c)
+  if region=="": return ""
+  if first=="": first=region
+ return first
+
+static func _region_of(ui, c: Dictionary) -> String:
+ var target=String(c.payload.get("target",""));var slot=String(c.payload.get("slot",""))
+ for region in ui.view.body_regions:
+  if target!="" and region.targets.has(target): return region.id
+  if slot!="" and region.members.any(func(body):return slot in body.slots): return region.id
+ return ""
 
 static func focus_bodies(ui, data: Dictionary) -> void:
  preload("res://ui/quick_release_bar.gd").refresh(ui,data)
