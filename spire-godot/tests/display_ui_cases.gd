@@ -3560,6 +3560,7 @@ static func run(t) -> void:
  await present_routes_scene_instances_or_full(t)
  await present_syncs_battle_stage_widgets(t)
  await battle_metrics_geometry(t)
+ await battle_info_budget(t)
  await portrait_refresh(t)
  var backdrop=ui.find_child("MoonlitGallery",true,false)
  var static_draws=[0]
@@ -3662,3 +3663,98 @@ static func run(t) -> void:
  await t.close_information();await t.frames()
  await present_demand_recorder(t)
  await preload("res://tests/card_music_ui_cases.gd").run(t)
+
+# Resident information budget of the idle battle page (docs/record/proposals/battle-rewrite-v2.md
+# section 2.3). Reports only: the acceptance lines are judged by the closing slice, not here.
+# Invariants checked: density tokens change sizes, never the item set (text and control counts
+# match between desktop and coarse tables); the hover tooltip and the hand card faces are
+# excluded, so hovering a hand card leaves all three main metrics unchanged.
+const INFO_BUDGET_SKIP_NAMES=["TermExplanation","ClosingTermExplanation","InformationLayer","InformationDrawer","DismissDrawer","HeroSpeechGroup","NpcSpeechGroup"]
+# Area excludes character art, portraits, enemy art and the backdrop (section 2.3 area row).
+const INFO_BUDGET_ART_PREFIXES=["HeroArt","EnemyArt_","EquipmentPortrait","PortraitEntry","MoonlitGallery"]
+
+static func battle_info_budget(t) -> void:
+ var ui=t.ui
+ ui.restart(42);await t.frames(8)
+ ui.render(ui.view);await t.frames()
+ await t.move_mouse(Vector2(1100,90));await t.frames(30)
+ t.check(String(ui.view.phase)=="battle" and ui.view.hand.size()>0,"BUDGET fixture is an ordinary battle page with a hand")
+ var scene="enemies=%d hand=%d relics=%d powers=%d carried_items=%d" % [battle_info_size(ui.view.get("enemies")),battle_info_size(ui.view.get("hand")),battle_info_size(ui.view.get("relics")),battle_info_size(ui.view.get("powers")),battle_info_size(ui.view.get("carried_items"))]
+ var desktop=battle_info_measure(ui)
+ print("BATTLE INFO BUDGET desktop %s text=%d controls=%d area_cells=%d area=%.4f card_text=%d key_hints=%d" % [scene,desktop.text,desktop.controls,desktop.cells,desktop.area,desktop.card_text,desktop.hints])
+ t.check(desktop.text>0 and desktop.controls>0 and desktop.cells>0 and desktop.card_text>0,"BUDGET desktop idle page measures non-empty text, controls, area and card text: "+str(desktop))
+ # Coarse tokens: the region table is the battle page's only token consumer, so writing the
+ # coarse table keeps the 1600x900 canvas and changes only token-driven sizes.
+ var regions_before=ui.battle_regions
+ ui.battle_regions=BattleMetrics.regions(regions_before.canvas,BattleMetrics.tokens(BattleMetrics.dp_per_logical(1080,405)))
+ ui.render(ui.view);await t.frames(4)
+ await t.move_mouse(Vector2(1100,90));await t.frames(30)
+ var coarse=battle_info_measure(ui)
+ print("BATTLE INFO BUDGET coarse text=%d controls=%d area_cells=%d area=%.4f card_text=%d key_hints=%d" % [coarse.text,coarse.controls,coarse.cells,coarse.area,coarse.card_text,coarse.hints])
+ t.check(float(ui.battle_regions.hit)!=float(regions_before.hit),"BUDGET coarse table really uses the coarse hit token: "+str(ui.battle_regions.hit))
+ t.check(coarse.text==desktop.text and coarse.controls==desktop.controls,"BUDGET tokens never change the resident item set: desktop="+str([desktop.text,desktop.controls])+" coarse="+str([coarse.text,coarse.controls]))
+ ui.battle_regions=regions_before
+ ui.render(ui.view);await t.frames(4)
+ await t.move_mouse(Vector2(1100,90));await t.frames(30)
+ var idle=battle_info_measure(ui)
+ var uid=String(ui.view.hand[0].uid)
+ await t.move_mouse(t.card_point(uid));await t.frames(30)
+ var tip=ui.find_child("TermExplanation",true,false)
+ var shown=tip!=null and tip.is_visible_in_tree()
+ var hovered=battle_info_measure(ui)
+ print("BATTLE INFO BUDGET hover text=%d controls=%d area_cells=%d tooltip=%s" % [hovered.text,hovered.controls,hovered.cells,str(shown)])
+ t.check(shown,"BUDGET hovering a hand card shows its detail tooltip")
+ t.check([hovered.text,hovered.controls,hovered.cells]==[idle.text,idle.controls,idle.cells],"BUDGET hover tooltip and hand card faces are excluded from the main metrics: idle="+str([idle.text,idle.controls,idle.cells])+" hover="+str([hovered.text,hovered.controls,hovered.cells]))
+ await t.move_mouse(Vector2(1100,90));await t.frames(30)
+
+static func battle_info_size(value) -> int:
+ return value.size() if value is Array or value is Dictionary else 0
+
+static func battle_info_measure(ui) -> Dictionary:
+ var out={"text":0,"controls":0,"card_text":0,"hints":0,"grid":{}}
+ battle_info_walk(ui.layout,out)
+ for button in ui.card_buttons.values():
+  if is_instance_valid(button) and button.is_visible_in_tree(): out.card_text+=battle_info_text(button)
+ out.cells=out.grid.size()
+ out.area=float(out.cells)/(200.0*113.0)
+ out.erase("grid")
+ return out
+
+static func battle_info_walk(node: Node, out: Dictionary) -> void:
+ if node is CanvasItem and not node.is_visible_in_tree(): return
+ var node_name=String(node.name)
+ if node.get_script()==preload("res://ui/card_face.gd") or node.get_script()==preload("res://ui/battle_feed.gd"): return
+ if node_name=="KeyboardHint":
+  out.hints+=battle_info_chars(node)
+  return
+ if node_name in INFO_BUDGET_SKIP_NAMES: return
+ if node is Control:
+  out.text+=battle_info_chars(node)
+  if node.mouse_filter==Control.MOUSE_FILTER_STOP and (node is BaseButton or node is Range or node is TextureRect): out.controls+=1
+  if battle_info_draws(node) and not INFO_BUDGET_ART_PREFIXES.any(func(prefix):return node_name.begins_with(prefix)): battle_info_cover(node,out.grid)
+ for child in node.get_children(): battle_info_walk(child,out)
+
+static func battle_info_chars(node: Node) -> int:
+ var text=""
+ if node is Label or node is Button: text=node.text
+ elif node is RichTextLabel: text=node.get_parsed_text()
+ return RegEx.create_from_string("\\s").sub(text,"",true).length()
+
+static func battle_info_text(node: Node) -> int:
+ if node is CanvasItem and not node.is_visible_in_tree(): return 0
+ var total=battle_info_chars(node)
+ for child in node.get_children(): total+=battle_info_text(child)
+ return total
+
+# Draws content: text, a texture, a styled box, a flat colour, a button, a range, or a script _draw.
+static func battle_info_draws(node: Control) -> bool:
+ if node is Label or node is RichTextLabel: return battle_info_chars(node)>0
+ if node is TextureRect: return node.texture!=null
+ if node is BaseButton or node is Range or node is Panel or node is PanelContainer or node is ColorRect: return true
+ return node.get_script()!=null and node.has_method("_draw")
+
+static func battle_info_cover(node: Control, grid: Dictionary) -> void:
+ var rect=node.get_global_rect().intersection(Rect2(0,0,1600,900))
+ if rect.size.x<=0.0 or rect.size.y<=0.0: return
+ for gx in range(floori(rect.position.x/8.0),ceili(rect.end.x/8.0)):
+  for gy in range(floori(rect.position.y/8.0),ceili(rect.end.y/8.0)): grid[Vector2i(gx,gy)]=true
