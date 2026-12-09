@@ -131,8 +131,8 @@ func render(snapshot: Dictionary = {}) -> void
 | `header` | `header.configure` | `ui/shell/header.gd::_presentation_key` |
 | `relics` | `_relic_row` | `_relic_presentation_key`（行面＋按 relic id 的 `relic` 组候选读——节键覆盖本节重建读取的组，无已声明例外；判据 `tests/architecture_cases.gd::section_read_sets_are_pinned`） |
 | `hand` | `_hand`（先 `_sync_card_faces` 把本次抽牌的面同步进 `card_faces`，再按**固定顺序**：拦截（`_hand_presentation_key` ＋ `_hand_key_hit`／`_hand_row_plan` 的纯数据 diff）→ 逐卡值更新（`_hand_apply_card`）→ 成员增删（`_hand_release_card` 先、`_hand_mount_card` 后；行态同此步经 `_hand_reset_row`）→ 幂等重排（`_hand_place_row`，几何/顺序未变则连它都不调用）） | `_hand_presentation_key`：`[locale, 行态, 顺序(uid), pending(uid), {uid: 每卡窄键}]`；每卡窄键（`_hand_card_key`）只由该卡自身的透传字段、`availability`、面状态、选择态与 pending 组成，不整行深拷贝、不含 `view.card_costs` 等 View 级切片；`version` 不进键 |
-| `actions` | `_build_action_rail` | `_action_presentation_key` |
-| `posture` | `_refresh_posture_section` | `_posture_presentation_key` |
+| `actions` | `_build_action_rail`（入口按钮 `ActionMenuButton` 常驻；面板展开时按当前页重建行动格或挣脱格；收起时只留入口） | `_action_presentation_key`：原字段＋开合态 `action_menu_open`＋区划 `action_panel`／`action_menu_button`；开合与切页只改本节与 `posture` 节 |
+| `posture` | `_refresh_posture_section`（面板展开时在面板上行重建墙面与姿态格；收起时不建） | `_posture_presentation_key`：原字段＋开合态＋区划 `action_panel` |
 | `resources` | `_refresh_resource_section`（另经 `_sync_hero_stage_meters` 维护英雄舞台快感／魔力／捕缚米表、捕缚拖放接收器与施法标签偏移） | `_resource_presentation_key`（含 `view.casting.percent`） |
 | `show_log`（共享抽屉） | `_refresh_log_section` | `_log_presentation_key`；只读约定见 [界面契约](release-interface.md#行动日志) |
 | `body_bar` | `layout.body_sidebar` | `ui/shell/body_sidebar.gd::_presentation_key` |

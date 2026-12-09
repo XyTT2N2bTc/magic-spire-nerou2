@@ -32,9 +32,17 @@ static func tokens(dp: float) -> Dictionary:
 # Battle regions for a canvas (height fixed at 900, width clamped to 1600..2100). At 1600 the
 # values equal the battle geometry that used to be literal in ui/main.gd; extra width only
 # widens the enemy stage.
-static func regions(canvas: Vector2, _tokens: Dictionary) -> Dictionary:
+static func regions(canvas: Vector2, tokens: Dictionary) -> Dictionary:
  var width=clampf(canvas.x,CANVAS_MIN_WIDTH,CANVAS_MAX_WIDTH)
+ # Action menu: two rows (actions at the bottom, posture and wall above), each one hit target
+ # plus gaps high, with its bottom edge 4 above the hand row (hand_row_y) and its left edge
+ # clear of the 375-wide left column (body, resources); the entry button
+ # sits in the right dock column.
+ var hit=float(tokens.get("hit",56))
+ var row=hit+16.0
  return {
+  "action_panel":Rect2(384,626.0-2.0*row,width-600.0,2.0*row),
+  "action_menu_button":Rect2(width-270.0,629,249,hit),
   "canvas":Vector2(width,CANVAS_HEIGHT),
   "hero_stage":Rect2(442.1,170.5,295.8,331.5),
   "hero_status":Rect2(386,196,52,306),

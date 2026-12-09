@@ -46,7 +46,7 @@ static func run(t) -> void:
     var forms=v.display_facts.filter(func(option):return option.payload.kind=="attack" and option.payload.type==p.type and option.payload.enemy==p.enemy)
     for attempt in range(forms.size()):
      if ui.attack_forms.get(p.type,0)==p.form: break
-     var button=ui.find_child("BasicAttack_"+p.type,true,false)
+     var button=t.action_button("BasicAttack_"+p.type,"node")
      if button==null: break
      var point=button.get_global_rect().get_center()
      await t.mouse_button(point,MOUSE_BUTTON_RIGHT,true);await t.mouse_button(point,MOUSE_BUTTON_RIGHT,false)

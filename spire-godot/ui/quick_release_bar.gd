@@ -160,12 +160,16 @@ static func update_tile(ui, button: Button, region_id: String, data: Dictionary)
  button.set_meta("target_selectable",not c.is_empty() and c.valid)
  button.add_theme_stylebox_override("normal",ui._style(Color("254b50") if ui.quick_release_region==region_id else Color("1b2b39"),ui.CYAN if ui.quick_release_region==region_id else ui.GOLD.darkened(0.45),8))
 
-static func build(ui, container: Control, width: float) -> void:
+# The release page of the action menu: one region tile per cell the menu hands in (ORDER order).
+# Geometry comes from the menu; behaviour and key bindings are unchanged.
+static func build(ui, container: Control, cells: Array) -> void:
  for i in range(ORDER.size()):
   var id=ORDER[i]
   var button=ui._button("",func():activate(ui,id),ui.CYAN,true)
   button.name="QuickRelease_"+id;button.clip_contents=true
-  ui._place(button,Rect2(394+i*(width+8),556,width,60),container)
+  var cell: Rect2=cells[i]
+  var width=cell.size.x
+  ui._place(button,cell,container)
   for row in [{"name":"Title","y":0,"size":12},{"name":"Equipment","y":15,"size":12},{"name":"Status","y":30,"size":10},{"name":"Reason","y":45,"size":10}]:
    var label=ui._label("",row.size,ui.CYAN if row.name=="Title" else ui.RED if row.name=="Reason" else ui.TEXT)
    label.name=row.name;label.autowrap_mode=TextServer.AUTOWRAP_OFF;label.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -196,7 +200,7 @@ static func build(ui, container: Control, width: float) -> void:
     arrow.draw_colored_polygon(points,ui.MUTED.darkened(0.35) if arrow.disabled else ui.GOLD))
    arrow.tooltip_text=message(ui,"previous","上一个拘束具（←）") if step<0 else message(ui,"next","下一个拘束具（→）")
    arrow.disabled=ui._body_at(id).targets.size()<2
-   ui._place(arrow,Rect2(0 if step<0 else width-ARROW_WIDTH,0,ARROW_WIDTH,60),button)
+   ui._place(arrow,Rect2(0 if step<0 else width-ARROW_WIDTH,0,ARROW_WIDTH,cell.size.y),button)
 
   button.accepted_kind="any"
   button.hover_card=func(data):update_tile(ui,button,id,data)
@@ -206,6 +210,7 @@ static func build(ui, container: Control, width: float) -> void:
    if not c.is_empty() and c.valid: ui.command_router.emit_deferred(String(c.payload.get("kind","")),c,int(data.version))
   update_tile(ui,button,id,selected_data(ui))
 
+# Page switch inside the open action menu (display state only).
 static func toggle(ui) -> void:
  ui.quick_release_open=not ui.quick_release_open
  ui._hide_term();ui._clear_drop_targets()

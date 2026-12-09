@@ -201,7 +201,7 @@ static func run(t) -> void:
  var target_point=ui.find_child("EnemySelect_"+doll,true,false).get_global_rect().get_center()
  await t.mouse_button(target_point,MOUSE_BUTTON_LEFT,true)
  await t.mouse_button(target_point,MOUSE_BUTTON_LEFT,false)
- var attack_point=ui.find_child("BasicAttack_strike",true,false).get_global_rect().get_center()
+ var attack_point=t.action_button("BasicAttack_strike","node").get_global_rect().get_center()
  await t.mouse_button(attack_point,MOUSE_BUTTON_RIGHT,true)
  await t.mouse_button(attack_point,MOUSE_BUTTON_RIGHT,false)
  ui.game.state.turn_strength=50;ui.render();await t.frames()

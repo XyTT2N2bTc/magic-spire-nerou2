@@ -253,7 +253,7 @@ static func surrender_case(t) -> void:
  var before=t.ui.game.export_snapshot()
  var button=t.ui.find_child("SurrenderButton",true,false)
  var end=t.ui.find_child("EndTurnButton",true,false)
- t.check(button!=null and end.size.y>=90 and t.ui.find_child("PostureChoices",true,false).get_children().all(func(control):return control.size.y<=48),"SURRENDER larger end turn and compact posture controls")
+ t.check(button!=null and end.size.y>=90 and t.action_button("PostureChoices","node").get_children().all(func(control):return control.size.y<=t.ui.battle_regions.action_panel.size.y/2.0),"SURRENDER larger end turn and compact posture controls")
  await preload("res://tests/interface_ui_cases.gd").press(t,"SurrenderButton")
  t.check(button.text=="确定要投降吗" and t.ui.game.state==before,"SURRENDER first real click only requests confirmation")
  await t.capture("ui-surrender-confirm.png")

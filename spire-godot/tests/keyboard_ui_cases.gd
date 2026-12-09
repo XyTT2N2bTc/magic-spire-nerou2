@@ -10,6 +10,30 @@ static func key(t, code: int, down: bool=true, shift: bool=false, echo: bool=fal
 static func tap(t, code: int, shift: bool=false) -> void:
  await key(t,code,true,shift);await key(t,code,false,shift)
 
+# Action keys on a folded menu: Z unfolds it and selects the elbow awaiting a target (no
+# payment); on the release page X unfolds it and selects the hand-chest region without attacking
+# or paying, and a second X closes that region's details.
+static func menu_keys(t) -> void:
+ var ui=t.ui;var input=ui.keyboard_input
+ input.settings.defaults();input.held_keys.clear();input.clear()
+ ui.restart(42);await t.frames()
+ var frozen=ui.game.export_snapshot()
+ t.check(not ui.action_menu_open and ui.find_child("BasicAttack_strike",true,false)==null,"MENU KEYS fixture starts with the menu folded")
+ await tap(t,KEY_Z)
+ t.check(ui.action_menu_open and input.selection.get("type","")=="strike" and not input.choices.is_empty() and ui.game.export_snapshot()==frozen,"MENU KEYS Z unfolds the menu and selects the elbow awaiting a target")
+ await tap(t,KEY_ESCAPE)
+ t.check(input.selection.is_empty() and ui.action_menu_open,"MENU KEYS first Escape cancels the pending attack")
+ input.clear();ui.restart(42);await t.frames()
+ await preload("res://tests/target_sidebar_ui_cases.gd").press(t,t.action_button("ActionRailToggle","node"))
+ await tap(t,KEY_ESCAPE)
+ t.check(not ui.action_menu_open and ui.quick_release_open and ui.game.export_snapshot()==frozen,"MENU KEYS Escape folds the menu and keeps the release page: open=%s release=%s" % [ui.action_menu_open,ui.quick_release_open])
+ await tap(t,KEY_X)
+ t.check(ui.action_menu_open and ui.quick_release_region=="region_upper" and ui.show_body and input.selection.is_empty() and ui.game.export_snapshot()==frozen,"MENU KEYS X on the release page unfolds it and selects hand-chest without attacking or paying")
+ await tap(t,KEY_X)
+ t.check(not ui.show_body and ui.quick_release_region=="region_upper" and ui.game.export_snapshot()==frozen,"MENU KEYS second X closes that region's details")
+ input.settings.defaults();input.held_keys.clear();input.clear()
+ ui.restart(42);await t.frames()
+
 static func quick_region_keys(t) -> void:
  var ui=t.ui;var input=ui.keyboard_input
  var click=preload("res://tests/target_sidebar_ui_cases.gd")
@@ -17,15 +41,15 @@ static func quick_region_keys(t) -> void:
  input.settings.defaults();input.held_keys.clear();input.clear()
  ui.restart(42);await t.frames()
  var frozen=ui.game.export_snapshot()
- await click.press(t,ui.find_child("ActionRailToggle",true,false))
+ await click.press(t,t.action_button("ActionRailToggle","node"))
  var codes=[KEY_Z,KEY_X,KEY_V,KEY_F]
  for i in range(codes.size()):
-  var button=ui.find_child("QuickRelease_"+quick.ORDER[i],true,false)
+  var button=t.action_button("QuickRelease_"+quick.ORDER[i],"node")
   t.check(button.get_node("KeyboardHint").text==input.settings.caption(quick.SLOT_ACTIONS[i]),"QUICK KEYS local toggle shows matching slot shortcut "+quick.ORDER[i])
   await tap(t,codes[i])
   t.check(ui.quick_release_region==quick.ORDER[i] and input.selection.is_empty() and ui.game.export_snapshot()==frozen,"QUICK KEYS slot selects region without attacking or spending "+quick.ORDER[i])
   var details=ui.find_child("EquipmentDetails",true,false)
-  t.check(ui.show_body and details!=null and details.get_global_rect().end.y<ui.find_child("BasicActionRail",true,false).get_global_rect().position.y,"QUICK KEYS same-slot selection opens body details above rail even for an empty part")
+  t.check(ui.show_body and details!=null and details.get_global_rect().end.y<t.action_button("BasicActionRail","node").get_global_rect().position.y,"QUICK KEYS same-slot selection opens body details above rail even for an empty part")
  await tap(t,KEY_F)
  t.check(not ui.show_body and ui.quick_release_region=="region_lower" and ui.game.export_snapshot()==frozen,"QUICK KEYS same slot toggles details closed and preserves selection")
  await tap(t,KEY_F)
@@ -35,12 +59,12 @@ static func quick_region_keys(t) -> void:
  await tap(t,KEY_I)
  t.check(input.settings.assign("strike",0,KEY_Q),"QUICK KEYS custom slot binding accepted")
  input.refresh_hints();await t.frames()
- t.check(ui.find_child("QuickRelease_region_head",true,false).get_node("KeyboardHint").text=="Q","QUICK KEYS hint follows custom action binding")
+ t.check(t.action_button("QuickRelease_region_head","node").get_node("KeyboardHint").text=="Q","QUICK KEYS hint follows custom action binding")
  await tap(t,KEY_Z)
  t.check(ui.quick_release_region=="region_lower","QUICK KEYS replaced default key no longer selects region")
  await tap(t,KEY_Q)
  t.check(ui.quick_release_region=="region_head" and ui.game.export_snapshot()==frozen,"QUICK KEYS custom binding selects same slot without a second key registry")
- await click.press(t,ui.find_child("ActionRailToggle",true,false))
+ await click.press(t,t.action_button("ActionRailToggle","node"))
  await tap(t,KEY_Q)
  t.check(input.selection.get("type","")=="strike" and ui.game.export_snapshot()==frozen,"QUICK KEYS switching back restores original custom-bound attack selection")
  await tap(t,KEY_ESCAPE)
@@ -96,6 +120,7 @@ static func keyboard_import_matches_initialize(t) -> void:
 
 static func run(t) -> void:
  keyboard_import_matches_initialize(t)
+ await menu_keys(t)
  await quick_region_keys(t)
  await reward_navigation(t)
  var ui=t.ui;var input=ui.keyboard_input

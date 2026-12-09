@@ -159,6 +159,7 @@ func click(kind: String, extra: Dictionary={}, settle_feedback: bool=true) -> bo
    await move_mouse(point)
    await mouse_button(point,MOUSE_BUTTON_LEFT,true)
    await mouse_button(point,MOUSE_BUTTON_LEFT,false)
+ if kind in ["attack","calm","posture","wall_move"]: action_button("AttackActions","node")
  for c in ui.view.display_facts:
   if c.payload.kind!=kind or not c.valid: continue
   var matches=true
@@ -347,7 +348,24 @@ func finish_ui_room() -> void:
   check(committed and ui.view.version>version,"UI ROUTE completes actual discard or packing through its visible button")
   if not committed or ui.view.version==version: return
 
-func action_button(type: String, group: String="attack", destination: String="") -> Button:
+# The only test path to battle action nodes. The action menu is collapsed by default, so this
+# first opens it with a real click on ActionMenuButton (no page switch: tests change pages with
+# a real click on ActionRailToggle). group "node" returns the named node (BasicAttack_*,
+# DeepBreath, Posture_*, WallMove_*, PostureChoices, AttackActions, BasicActionRail,
+# ActionRailToggle, QuickRelease_*); other groups resolve a candidate's registered button.
+func action_button(type: String, group: String="attack", destination: String="") -> Control:
+ if is_instance_valid(ui) and not ui.action_menu_open:
+  var entry=ui.find_child("ActionMenuButton",true,false)
+  if entry!=null and entry.is_visible_in_tree():
+   var point=entry.get_global_rect().get_center()
+   var motion=InputEventMouseMotion.new();motion.position=point;motion.global_position=point;motion.relative=point-mouse_position
+   mouse_position=point;root.push_input(motion,true)
+   for pressed in [true,false]:
+    var event=InputEventMouseButton.new();event.position=point;event.global_position=point
+    event.button_index=MOUSE_BUTTON_LEFT;event.pressed=pressed;event.button_mask=MOUSE_BUTTON_MASK_LEFT if pressed else 0
+    root.push_input(event,true)
+   check(ui.action_menu_open,"ACTION MENU real click on ActionMenuButton opens the menu")
+ if group=="node": return ui.find_child(type,true,false)
  for c in ui.view.display_facts:
   if c.group!=group: continue
   if group=="attack" and c.payload.type!=type: continue
@@ -357,7 +375,8 @@ func action_button(type: String, group: String="attack", destination: String="")
   if ui.candidate_buttons.has(c.key): return ui.candidate_buttons[c.key]
  return null
 
-func drag_control_to(button: Button, actor: String) -> void:
+func drag_control_to(button: Control, actor: String) -> void:
+ check(button!=null and button.is_visible_in_tree(),"fixed action drag source is a visible menu tile")
  var point=button.get_global_rect().get_center()
  await move_mouse(point)
  await mouse_button(point,MOUSE_BUTTON_LEFT,true)

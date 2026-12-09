@@ -9,7 +9,7 @@ static func run(t) -> void:
  var card=ui.game.command_facts().filter(func(c):return c.payload.get("target","")==e.id and c.payload.get("mode","")=="slip")[0]
  t.check(card.payload.preview.position.factor==1.5,"MOTION UI active candidate carries factor")
  var before=ui.game.state.version
- await Pointer.press(t,ui.find_child("WallMove_toward",true,false))
+ await Pointer.press(t,t.action_button("WallMove_toward","node"))
  t.check(ui.game.state.version==before+1 and is_equal_approx(ui.game._equipment(e.id).durability,2.5),"MOTION UI real movement applies passive once")
  var panel=ui.find_child("PlayerActionFeedback",true,false)
  t.check(panel!=null and t.visible_text(panel).contains("2.5"),"MOTION UI existing feedback displays actual loss")

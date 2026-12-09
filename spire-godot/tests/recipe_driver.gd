@@ -171,7 +171,7 @@ func _drive(c: Dictionary, v: Dictionary) -> void:
  if p.kind=="attack":
   for attempt in range(4):
    if ui.attack_forms.get(p.type,0)==p.form: break
-   var button=ui.find_child("BasicAttack_"+p.type,true,false)
+   var button=action_button("BasicAttack_"+p.type,"node")
    if button==null: break
    var point=button.get_global_rect().get_center()
    await mouse_button(point,MOUSE_BUTTON_RIGHT,true);await mouse_button(point,MOUSE_BUTTON_RIGHT,false)

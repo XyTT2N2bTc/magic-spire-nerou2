@@ -5,7 +5,7 @@ const Queries=preload("res://ui/target_queries.gd")
 static func run(t) -> void:
  var ui=t.ui
  var fire=Queries.find(ui.view,"attack",{"type":"fireball","enemy":ui.selected_enemy})
- var fire_button=ui.candidate_buttons[ui.display_key(fire.payload)]
+ var fire_button=t.action_button("fireball")
  var hover_before=ui.game.export_snapshot()
  await t.move_mouse(Vector2(1100,90));await t.frames()
  await t.move_mouse(fire_button.get_global_rect().get_center());await t.frames()
@@ -27,7 +27,7 @@ static func run(t) -> void:
  ui.game.state.pressure=75
  ui.render();await t.frames()
  fire=Queries.find(ui.view,"attack",{"type":"fireball","enemy":ui.selected_enemy})
- fire_button=ui.candidate_buttons[ui.display_key(fire.payload)]
+ fire_button=t.action_button("fireball")
  await t.move_mouse(Vector2(1100,90));await t.frames()
  await t.move_mouse(fire_button.get_global_rect().get_center());await t.frames()
  fire_tip=ui.find_child("TermExplanation",true,false)

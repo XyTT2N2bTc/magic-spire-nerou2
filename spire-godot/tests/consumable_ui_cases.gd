@@ -47,7 +47,7 @@ static func run(t) -> void:
  ui.selected_item=id;ui.render();await t.frames()
  var fixed_before=ui.game.export_snapshot()
  await t.close_information()
- if not ui.quick_release_open: await navigation.press(t,"ActionRailToggle")
+ if not ui.quick_release_open: t.action_button("ActionRailToggle","node");await navigation.press(t,"ActionRailToggle")
  await navigation.press(t,"InstalledTool_"+id)
  t.check(t.visible_text(ui.layout).contains("触手固定") and t.visible_text(ui.layout).contains("全身") and ui.selected_item==id and ui.game.export_snapshot()==fixed_before,"FRIEND UI quick-rail tool opens full-body fixed passive without acting")
  await t.capture("ui-consumable-items.png")
