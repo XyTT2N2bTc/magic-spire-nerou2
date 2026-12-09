@@ -1177,7 +1177,7 @@ static func palette_tokens_only(t) -> void:
  var sources={}
  for file in script_files("res://ui",[".gd",".tscn"]): sources[String(file).trim_prefix("res://")]=FileAccess.get_file_as_string(file)
  var problems=palette_problems(sources,Palette.TOKENS)
- t.check(problems.is_empty(),"PALETTE ui/ colour literals live only in DEFAULT_PALETTE, alias names only on pending pages, every color(token) is registered: "+str(problems))
+ t.check(problems.is_empty(),"PALETTE palette_tokens_only: ui/ colour literals live only in DEFAULT_PALETTE, alias names only on pending pages, every color(token) is registered: "+str(problems))
  # Ratchet rows: every pending row names an existing file whose count has not fallen.
  var stale=[]
  for path in PALETTE_PENDING_LITERALS:
