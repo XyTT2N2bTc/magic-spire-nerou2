@@ -229,7 +229,7 @@ static func action_menu(t) -> void:
  lie_icon.free()
  # Entry button: icon plus the unchanged label, drawn from the same table; a missing image falls back.
  var entry_icon=entry.get_node_or_null("ActionIcon")
- t.check(entry_icon!=null and entry_icon.kind=="menu" and entry_icon.texture!=null and icons.TEXTURES.get("menu","")=="res://assets/ui/icons/icon-actions-menu.png" and entry.text=="ÐÐ¶¯" and entry.size.x>=hit and entry.size.y>=hit and entry.get_global_rect().encloses(entry_icon.get_global_rect()) and entry_icon.mouse_filter==Control.MOUSE_FILTER_IGNORE,"ACTION MENU entry shows the menu icon beside the action label at hit size and the icon never takes the click")
+ t.check(entry_icon!=null and entry_icon.kind=="menu" and entry_icon.texture!=null and icons.TEXTURES.get("menu","")=="res://assets/ui/icons/icon-actions-menu.png" and entry.text=="è¡ŒåŠ¨" and entry.size.x>=hit and entry.size.y>=hit and entry.get_global_rect().encloses(entry_icon.get_global_rect()) and entry_icon.mouse_filter==Control.MOUSE_FILTER_IGNORE,"ACTION MENU entry shows the menu icon beside the action label at hit size and the icon never takes the click")
  var bare_menu=icons.new();bare_menu.kind="menu_missing"
  t.check(bare_menu.texture==null and icons.load_texture(String(icons.TEXTURES.get("menu_missing","")))==null,"ACTION MENU an entry kind without an image keeps the placeholder drawing")
  bare_menu.free()
@@ -257,6 +257,17 @@ static func action_menu(t) -> void:
  t.check(t.root.gui_is_dragging() and not ui.action_menu_open and ui.find_child("BasicActionRail",true,false)==null,"ACTION MENU starting a card drag folds the menu")
  await t.move_mouse(Vector2(800,40),true);await t.mouse_button(Vector2(800,40),MOUSE_BUTTON_LEFT,false);await t.frames()
  t.check(ui.game.export_snapshot()==frozen,"ACTION MENU folding by drag leaves the snapshot unchanged")
+ # Esc order: a quick-release tile opens the body overlay while the menu stays expanded; the first
+ # Esc closes the overlay only, the second folds the menu.
+ ui.restart(42);ui.game.add_fixture("wrist",7);ui.render();await t.frames()
+ await pointer.press(t,t.action_button("ActionRailToggle","node"))
+ await pointer.press(t,t.action_button("QuickRelease_region_upper","node"))
+ frozen=ui.game.export_snapshot()
+ t.check(ui.show_body and ui.action_menu_open,"ACTION MENU quick-release tile opens the overlay with the menu still expanded")
+ await preload("res://tests/keyboard_ui_cases.gd").tap(t,KEY_ESCAPE)
+ t.check(not ui.show_body and ui.action_menu_open and ui.game.export_snapshot()==frozen,"ACTION MENU first Esc closes the overlay before the menu")
+ await preload("res://tests/keyboard_ui_cases.gd").tap(t,KEY_ESCAPE)
+ t.check(not ui.action_menu_open and not ui.show_body and not ui.show_menu and ui.game.export_snapshot()==frozen,"ACTION MENU second Esc folds the menu without opening the menu drawer")
  ui.restart(42);await t.frames()
 
 # The resource row (mana, uses, cast chance) may be wider than an icon tile; the row stays
@@ -481,7 +492,8 @@ static func quick_release_magic(t) -> void:
  var ui=t.ui;var click=preload("res://tests/target_sidebar_ui_cases.gd")
  var quick=preload("res://ui/quick_release_bar.gd");var cards=preload("res://tests/curse_cases.gd")
  ui.restart(42);ui.game.state.equipment.clear();ui.game.state.energy=8
- var wrist=ui.game.add_fixture("wrist",7)
+ # The wrist must survive one lowering: the unlock check below reuses it as an unlocked target.
+ var wrist=ui.game.add_fixture("wrist",100,100)
  var ankle=ui.game.add_fixture("ankle",7,10,true)
  var ease=cards.give(ui.game,"ease");var unlock=cards.give(ui.game,"unlock")
  ui.card_faces[ease.uid]=false;ui.card_faces[unlock.uid]=false
@@ -504,6 +516,9 @@ static func quick_release_magic(t) -> void:
  point=t.card_point(unlock.uid)
  await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.mouse_button(point,MOUSE_BUTTON_LEFT,false)
  t.check(ui.game.export_snapshot()==frozen and ui.notice==c.reason,"QUICK MAGIC invalid direct unlock keeps exact target and original reason without spending")
+ # The rejected click leaves the card chosen, which folds the action menu; Esc drops the choice
+ # so the release page can be expanded again through its entry.
+ await preload("res://tests/keyboard_ui_cases.gd").tap(t,KEY_ESCAPE)
  await click.press(t,t.action_button("QuickRelease_region_lower","node"))
  ui.game.state.mana=0;ui.render();await t.frames()
  data={"card_uid":unlock.uid,"free":false,"version":ui.view.version}

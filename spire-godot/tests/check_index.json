@@ -88,7 +88,7 @@
     },
     "spire-godot/tests/body_layout_ui_cases.gd": {
       "owner": "ui:body_layout",
-      "signals": 5
+      "signals": 10
     },
     "spire-godot/tests/boss_relic_cases.gd": {
       "owner": "rule:relics",
@@ -360,7 +360,7 @@
     },
     "spire-godot/tests/equipment_ui_cases.gd": {
       "owner": "ui:equipment_complete",
-      "signals": 4
+      "signals": 5
     },
     "spire-godot/tests/event_cases.gd": {
       "owner": "rule:events",
@@ -892,7 +892,7 @@
     },
     "spire-godot/tests/target_sidebar_ui_cases.gd": {
       "owner": "ui:targeting",
-      "signals": 4
+      "signals": 5
     },
     "spire-godot/tests/temporary_mana_cases.gd": {
       "owner": "rule:casting",
@@ -991,7 +991,7 @@
       "signals": 2
     }
   },
-  "digest": "06d25dc643100ac80d560e6c537be9841d2a7a0b0079b68d8f298fac2af1f084",
+  "digest": "92557fc822fa29585c48c685b51a09364024ac4ddd98ea87d56c67cf2e2a0681",
   "domain_words": {
     "ANTI DRONE": [],
     "ART": [
@@ -1005,6 +1005,7 @@
       "rule:guard",
       "rule:torso_binding",
       "rule:wall",
+      "ui:body_layout",
       "ui:card_power",
       "ui:torso_binding"
     ],
@@ -1029,6 +1030,7 @@
       "rule:card_power",
       "rule:casting",
       "rule:rewards",
+      "ui:body_layout",
       "ui:card_interaction",
       "ui:casting",
       "ui:interface",
@@ -1349,6 +1351,7 @@
         "rule:casting",
         "rule:rewards",
         "rule:status",
+        "ui:body_layout",
         "ui:card_interaction",
         "ui:card_power",
         "ui:casting",
@@ -1569,6 +1572,7 @@
         "rule:guard",
         "rule:torso_binding",
         "rule:wall",
+        "ui:body_layout",
         "ui:card_power",
         "ui:torso_binding"
       ]
@@ -1614,6 +1618,7 @@
         "rule:guard",
         "rule:torso_binding",
         "rule:wall",
+        "ui:body_layout",
         "ui:card_power",
         "ui:torso_binding"
       ]
@@ -1773,6 +1778,7 @@
         "CARD"
       ],
       "suites": [
+        "ui:body_layout",
         "ui:card_interaction",
         "ui:casting",
         "ui:interface",
@@ -2063,7 +2069,7 @@
       ]
     }
   },
-  "generated_from": "0f8d3d1a318ca28f3e34a451e11c25397f9b580b037e8a493a65bef77c4cfed7",
+  "generated_from": "9cce364688bb009207768ea0b4669ab95fcdb14a7d07cc86c0f749debd97a041",
   "registries": {
     "rule": [
       "drone_operator",
@@ -2189,11 +2195,11 @@
     "domains": 71,
     "domains_declared": 71,
     "excluded": 15,
-    "inputs": 410,
+    "inputs": 411,
     "rule_suites": 60,
-    "source_files": 159,
-    "sources_with_edges": 154,
-    "suite_edges": 609,
+    "source_files": 160,
+    "sources_with_edges": 155,
+    "suite_edges": 620,
     "suites_with_edges": 108,
     "ui_suites": 51,
     "widen": 1
@@ -3129,10 +3135,28 @@
       ]
     },
     "ui:body_layout": {
+      "spire-godot/core/card_effects.gd": [
+        "domain"
+      ],
       "spire-godot/core/game.gd": [
         "symbol"
       ],
+      "spire-godot/core/self_binding.gd": [
+        "domain"
+      ],
+      "spire-godot/core/torso_binding.gd": [
+        "domain"
+      ],
       "spire-godot/data/equipment_catalog.gd": [
+        "domain"
+      ],
+      "spire-godot/ui/battle/action_menu.gd": [
+        "symbol_ui"
+      ],
+      "spire-godot/ui/battle/body_overlay.gd": [
+        "preload"
+      ],
+      "spire-godot/ui/card_interaction.gd": [
         "domain"
       ],
       "spire-godot/ui/drag_targets.gd": [
@@ -3141,17 +3165,26 @@
       "spire-godot/ui/equipment_target_face.gd": [
         "domain"
       ],
+      "spire-godot/ui/keyboard_input.gd": [
+        "symbol_ui"
+      ],
       "spire-godot/ui/main.gd": [
         "symbol_ui"
       ],
       "spire-godot/ui/release_details.gd": [
         "domain"
       ],
+      "spire-godot/ui/route_map.gd": [
+        "symbol_ui"
+      ],
       "spire-godot/ui/shell/body_sidebar.gd": [
         "preload"
       ],
       "spire-godot/ui/target_queries.gd": [
         "preload"
+      ],
+      "spire-godot/ui/touch_input.gd": [
+        "symbol_ui"
       ]
     },
     "ui:card_growth": {
@@ -3554,6 +3587,9 @@
         "domain"
       ],
       "spire-godot/data/equipment_images.gd": [
+        "preload"
+      ],
+      "spire-godot/ui/battle/body_overlay.gd": [
         "preload"
       ],
       "spire-godot/ui/encyclopedia.gd": [
@@ -4158,6 +4194,9 @@
     "ui:targeting": {
       "spire-godot/core/game.gd": [
         "symbol"
+      ],
+      "spire-godot/ui/battle/body_overlay.gd": [
+        "preload"
       ],
       "spire-godot/ui/main.gd": [
         "symbol_ui"
