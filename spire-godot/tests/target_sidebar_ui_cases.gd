@@ -404,8 +404,14 @@ static func unavailable_body_hint(t) -> void:
   var available=ui.view.body_regions.filter(func(body):return ui._body_card_actions(body.id,card.uid).any(func(c):return c.valid and c.payload.free))
   t.check(not unavailable.is_empty() and not available.is_empty(),"TARGET fixture has both unavailable and legal free region targets")
   if unavailable.is_empty() or available.is_empty(): continue
+  # Combination: with the action menu on its release page the drag keeps the panel open (its
+  # tiles receive cards) and the dwell rule below applies unchanged.
+  if not scaled:
+   t.action_button("ActionRailToggle","node")
+   if not ui.quick_release_open: await press(t,ui.find_child("ActionRailToggle",true,false))
   var before=ui.game.export_snapshot();var point=t.card_point(card.uid)
   await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.move_mouse(point+Vector2(0,-42),true)
+  if not scaled: t.check(t.root.gui_is_dragging() and ui.action_menu_open and ui.quick_release_open and ui.find_child("QuickRelease_region_upper",true,false)!=null,"TARGET dragging a card with the release page open keeps the action panel expanded")
   var ghost=t.root.find_child("CardDragPreview",true,false)
   t.check(ghost!=null and ghost.z_index>ui.find_child("BodyEquipmentPanel",true,false).z_index and ghost.mouse_filter==Control.MOUSE_FILTER_IGNORE and ghost.get_child(0).effect_free and not ghost.get_child(0).single_face,"TARGET card drag preview stays above body sidebar and does not intercept drops")
   for body in unavailable.slice(0,2):
@@ -422,8 +428,18 @@ static func unavailable_body_hint(t) -> void:
     t.check(ui.term_popup.get_instance_id()==popup_id,"TARGET stationary invalid hover reuses one popup")
   if not scaled: await t.capture("ui-unavailable-body-drag.png")
   var legal=ui.body_buttons[available[0].id]
-  await t.move_mouse(legal.get_global_rect().get_center(),true)
   # A mixed-target drag (the battlefield also casts it) opens the body overlay after a 0.35 s dwell.
+  # Leaving earlier cancels it: game time is frozen (the dwell timer scales with it) while the
+  # pointer passes over the badge, so the dwell provably lasts less than 0.35 s.
+  t.check(legal.name.begins_with("BodyBadge_"),"TARGET mixed-target dwell fixture hovers a dock badge")
+  Engine.time_scale=0.0
+  await t.move_mouse(legal.get_global_rect().get_center(),true)
+  await t.move_mouse(ui.body_buttons[unavailable[0].id].get_global_rect().get_center(),true)
+  Engine.time_scale=1.0
+  await t.create_timer(0.5).timeout;await t.frames()
+  t.check(t.root.gui_is_dragging() and ui.drop_panel==null and ui.drop_targets.is_empty(),"TARGET leaving a mixed-target badge before the 0.35 s dwell never opens its targets")
+  await t.move_mouse(legal.get_global_rect().get_center(),true)
+  t.check(ui.drop_panel==null and ui.drop_targets.is_empty(),"TARGET a mixed-target badge does not open its targets on arrival")
   await t.create_timer(0.5).timeout;await t.frames()
   t.check(ui.drop_panel!=null and not ui.drop_targets.is_empty() and (not is_instance_valid(ui.term_popup) or not ui.term_popup.has_meta("drag_reason")),"TARGET moving to a legal region replaces rejection with real targets")
   await t.move_mouse(ui.body_buttons[unavailable[0].id].get_global_rect().get_center(),true)

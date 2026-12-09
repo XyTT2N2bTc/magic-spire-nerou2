@@ -1552,6 +1552,24 @@
       "find": "const UPDATE_REDIRECT_PATTERN=\"[\\\"']Loca\"+\"tion[\\\"']|(?i:",
       "replace": "const UPDATE_REDIRECT_PATTERN=\"[\\\"']Loca\"+\"tionX[\\\"']|(?i:",
       "suite": "architecture"
+    },
+    "action_menu_open_single_writer": {
+      "file": "ui/main.gd",
+      "find": "func _toggle_body_overlay() -> void:\n",
+      "replace": "func _toggle_body_overlay() -> void:\n action_menu_open=false\n",
+      "suite": "architecture"
+    },
+    "dismiss_top_layer_callers": {
+      "file": "ui/main.gd",
+      "find": "func _toggle_body_overlay() -> void:\n",
+      "replace": "func _toggle_body_overlay() -> void:\n if _dismiss_top_layer(): return\n",
+      "suite": "architecture"
+    },
+    "battle_presenters_never_write_host_fields": {
+      "file": "ui/battle/action_menu.gd",
+      "find": " entry=entry_button;dismiss=on_dismiss\n",
+      "replace": " entry=entry_button;dismiss=on_dismiss\n var host=entry_button\n host.visible=true\n",
+      "suite": "architecture"
     }
   }
 }
