@@ -507,6 +507,10 @@ static func card_overlay(t) -> void:
  t.check(ui.selected_card==card.uid and overlay!=null and overlay.mode=="card" and ui.find_child("EquipmentDetails",true,false)!=null and ui.game.export_snapshot()==before,"CARD OVERLAY clicking a release card opens the overlay in card mode without paying")
  var face=ui.find_child("BodyCardFace",true,false)
  t.check(face!=null and face.is_visible_in_tree() and ui.find_child("BodyCardCancel",true,false)!=null and ui.find_child("BodyCardColumn",true,false).find_child("EquipmentTutorial",true,false)==null,"CARD OVERLAY card column shows the selected card's large face and cancel")
+ var shown=face.free_face if face!=null else false
+ await Pointer.press(t,ui.find_child("BodyCardFlip",true,false))
+ var flipped=ui.find_child("BodyCardFace",true,false)
+ t.check(flipped!=null and flipped.free_face!=shown and not ui.card_faces[card.uid] and ui.selected_card==card.uid and ui.game.export_snapshot()==before,"CARD OVERLAY card column flip turns only the large face")
  await Pointer.press(t,ui.find_child("BodyCardCancel",true,false))
  t.check(ui.find_child("BodyOverlay",true,false)==null and ui.selected_card=="" and ui.game.export_snapshot()==before,"CARD OVERLAY card column cancel closes the overlay without paying")
  await curse.click_card(t,card.uid)

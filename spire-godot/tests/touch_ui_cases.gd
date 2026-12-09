@@ -118,12 +118,17 @@ static func tap_slop_and_hold(t) -> void:
  t.check(ui.game.export_snapshot()==before,"TOUCH SLOP canceled drag leaves the game unchanged")
  uid=await preload("res://tests/card_interaction_ui_cases.gd").setup(t,"concentration")
  point=t.card_point(uid);before=ui.game.export_snapshot()
- await finger(t,point,true);await t.create_timer(0.35).timeout;await finger(t,point,false)
+ # The hold timer accumulates process delta; the frames awaited around each touch event would
+ # add a wall-clock amount, so the bridge is paused and the test advances its clock explicitly.
+ bridge.set_process(false)
+ await finger(t,point,true);bridge._process(0.35);await t.frames(1)
+ await finger(t,point,false)
  t.check(not is_instance_valid(ui.term_popup) and not ui.card_faces[uid],"TOUCH HOLD releasing at 0.35 s shows no details")
  await t.move_mouse(Vector2(70,300));await t.frames()
- await finger(t,point,true);await t.create_timer(0.42).timeout;await t.frames(1)
+ await finger(t,point,true);bridge._process(0.4);await t.frames(1)
  t.check(is_instance_valid(ui.term_popup) and not ui.card_faces[uid] and ui.game.export_snapshot()==before,"TOUCH HOLD 0.4 s shows the current face details without flipping")
  await finger(t,point,false)
+ bridge.set_process(true)
 
 static func run(t) -> void:
  var ui=t.ui

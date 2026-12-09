@@ -1173,6 +1173,9 @@ static func run(t) -> void:
  card_facts_consumes_has_targets_at(t)
  card_facts_keyword_min_query(t)
  slice_dependency_directions(t)
+ action_menu_open_single_writer(t)
+ dismiss_top_layer_callers(t)
+ battle_presenters_never_write_host_fields(t)
  update_module_is_a_leaf(t)
  update_compare_single_entry(t)
  update_document_single_entry(t)
@@ -6546,6 +6549,25 @@ static func write_site_names(hits: Array) -> Array:
 
 static func declaration_text(hits: Array, token: String) -> Array:
  return hits.filter(func(hit):return not String(hit.text).contains(token))
+
+# docs/spec/battle-ui-dependencies.md「写入面」: the action menu flag is assigned only by its writer
+# and by the restart reset; any other assignment in ui/ (bare or `host.`/`ui.` member) is red.
+static func action_menu_open_single_writer(t) -> void:
+ var sites=write_site_names(declaration_text(source_write_sites(["res://ui"],"(?<![A-Za-z0-9_])action_menu_open\\s*=(?!=)"),"var "))
+ t.check(sites==["ui/main.gd::_reset_interface","ui/main.gd::_set_action_menu"],"DEP action_menu_open_single_writer: ui/main.gd::action_menu_open is assigned only in _set_action_menu and _reset_interface: "+str(sites))
+
+# docs/spec/battle-ui-dependencies.md「写入面」: Esc and the Android back key reach the layered
+# dismiss only through ui/keyboard_input.gd::cancel and ui/main.gd::_notification.
+static func dismiss_top_layer_callers(t) -> void:
+ var sites=write_site_names(declaration_text(source_write_sites(["res://ui"],"(?<![A-Za-z0-9_])_dismiss_top_layer\\s*\\("),"func "))
+ t.check(sites==["ui/keyboard_input.gd::cancel","ui/main.gd::_notification"],"DEP dismiss_top_layer_callers: _dismiss_top_layer is called only by keyboard_input.gd::cancel and main.gd::_notification: "+str(sites))
+
+# docs/spec/battle-ui-dependencies.md「写入面」: the battle presenters never assign a host field
+# (`ui.<field> =` or `host.<field> =`, compound assignments included); state stays in ui/main.gd.
+static func battle_presenters_never_write_host_fields(t) -> void:
+ var files=script_files("res://ui/battle")
+ var sites=source_write_sites(["res://ui/battle"],"(?<![A-Za-z0-9_.])(?:ui|host)\\.[A-Za-z_][A-Za-z0-9_]*\\s*(?:[-+*/]?=)(?!=)")
+ t.check("res://ui/battle/action_menu.gd" in files and sites.is_empty(),"DEP battle_presenters_never_write_host_fields: ui/battle/* assigns no ui.<field> or host.<field>: "+str(sites))
 
 static func slice_dependency_directions(t) -> void:
  var inherited=[]

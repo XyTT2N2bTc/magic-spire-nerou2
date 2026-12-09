@@ -31,8 +31,37 @@ static func menu_keys(t) -> void:
  t.check(ui.action_menu_open and ui.quick_release_region=="region_upper" and ui.show_body and input.selection.is_empty() and ui.game.export_snapshot()==frozen,"MENU KEYS X on the release page unfolds it and selects hand-chest without attacking or paying")
  await tap(t,KEY_X)
  t.check(not ui.show_body and ui.quick_release_region=="region_upper" and ui.game.export_snapshot()==frozen,"MENU KEYS second X closes that region's details")
+ # Round trips across menu fold/unfold, overlay open/close and a hand fan reorder never leave a
+ # freed or duplicated hit target behind, and the keyboard focus never rests on a dead node.
+ var click=preload("res://tests/target_sidebar_ui_cases.gd")
+ var stale=[]
+ for step in ["fold","unfold","overlay","close","reorder","fold"]:
+  match step:
+   "fold","unfold": await click.press(t,ui.find_child("ActionMenuButton",true,false))
+   "overlay","close": await tap(t,KEY_X)
+   "reorder": ui.game.state.hand.reverse();ui.render();await t.frames()
+  var problem=dead_hit_targets(t)
+  if problem!="": stale.append(step+": "+problem)
+ t.check(stale.is_empty() and ui.game.state.hand.size()>1,"MENU KEYS menu, overlay and hand fan round trips keep every candidate button and the focus chain live and unique: "+str(stale))
  input.settings.defaults();input.held_keys.clear();input.clear()
  ui.restart(42);await t.frames()
+
+# "" when every registered candidate button is a live, in-tree node that is the only visible node
+# of its name, and the focus owner and focus chain hold no freed or dying control; otherwise the
+# first problem found.
+static func dead_hit_targets(t) -> String:
+ var ui=t.ui
+ for key in ui.candidate_buttons:
+  var button=ui.candidate_buttons[key]
+  if not is_instance_valid(button) or button.is_queued_for_deletion() or not button.is_inside_tree(): return "freed candidate "+str(key)
+  if button.is_visible_in_tree() and ui.find_children(String(button.name),"",true,false).filter(func(node):return node is Control and node.is_visible_in_tree()).size()!=1: return "duplicate visible "+String(button.name)
+ var focus=ui.get_viewport().gui_get_focus_owner()
+ if focus!=null and (not is_instance_valid(focus) or focus.is_queued_for_deletion() or not focus.is_inside_tree()): return "dead focus owner"
+ var chain=[]
+ ui.keyboard_input.collect_focus(ui,chain)
+ for control in chain:
+  if not is_instance_valid(control) or control.is_queued_for_deletion(): return "dead focus chain node"
+ return ""
 
 static func quick_region_keys(t) -> void:
  var ui=t.ui;var input=ui.keyboard_input
@@ -225,16 +254,22 @@ static func run(t) -> void:
  t.check(ui.view.energy==before.energy-attack.cost and ui.view.mana==before.mana-attack.mana_payment.mana and input.selection.is_empty(),"KEYS mouse can finish a keyboard-selected attack through the original target and pay its current first-shot cost")
  ui.restart(42);await t.frames();input.settings.hold_end=true
  before=ui.game.export_snapshot()
+ # The hold accumulates process delta; the frames awaited around each key event would add a
+ # wall-clock amount, so the input node is paused and the test advances its clock explicitly.
+ input.set_process(false)
  await key(t,KEY_E);await key(t,KEY_E,false)
  t.check(ui.game.state==before,"KEYS short press cannot end turn in hold mode")
  await key(t,KEY_E)
  input._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
- await t.create_timer(0.55).timeout;await t.frames();await key(t,KEY_E,false)
+ input._process(0.55);await t.frames();await key(t,KEY_E,false)
  t.check(ui.game.state==before,"KEYS focus loss cancels pending end-turn hold")
  await key(t,KEY_E)
  t.check(not input.end_hold.is_empty(),"KEYS held end-turn arms the current candidate")
- await t.create_timer(0.6).timeout;await t.frames();await key(t,KEY_E,false)
+ input._process(0.25);await t.frames()
+ t.check(ui.game.state==before and not input.end_hold.is_empty(),"KEYS end-turn hold below 0.5 s does not submit yet")
+ input._process(0.25);await t.frames();await key(t,KEY_E,false)
  t.check(ui.view.round>before.round,"KEYS completed hold submits the real end-turn candidate")
+ input.set_process(true)
  input.settings.hold_end=false
  ui.restart(42);await t.frames();before=ui.game.export_snapshot();await tap(t,KEY_E)
  t.check(ui.view.round>before.round,"KEYS default end key submits on a single press")
