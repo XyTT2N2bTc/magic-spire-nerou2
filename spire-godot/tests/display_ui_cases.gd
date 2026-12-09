@@ -2356,6 +2356,38 @@ static func battle_metrics_geometry(t) -> void:
  ui.get_viewport().size_changed.emit();await t.frames()
  t.check(int(ui.battle_metrics_recomputes)==int(counter)+1,"METRICS a viewport size change recomputes the region table exactly once")
 
+# docs/record/proposals/battle-rewrite-v2.md §11.2: the nine reference screenshots (three viewports x
+# idle/open/target) are reached through real input only; 2400x1080 uses the phone density through
+# ui/main.gd::density_override so the coarse tokens are exercised on a desktop host.
+const VIEWPORT_SHOTS=[[Vector2i(1920,1080),false],[Vector2i(1280,720),false],[Vector2i(2400,1080),true]]
+static func battle_three_viewports(t) -> void:
+ var ui=t.ui
+ var old_size=t.root.size
+ var screen=DisplayServer.window_get_current_screen()
+ var screen_dp=BattleMetrics.dp_per_logical(float(DisplayServer.screen_get_size(screen).y),float(DisplayServer.screen_get_dpi(screen)))
+ for entry in VIEWPORT_SHOTS:
+  var size: Vector2i=entry[0];var tag="%dx%d" % [size.x,size.y]
+  var dp=BattleMetrics.dp_per_logical(1080,405) if entry[1] else 0.0
+  ui.density_override=dp
+  ui.restart(42);await t.frames(8)
+  t.root.size=size;await t.frames(8)
+  var want=BattleMetrics.regions(ui.get_viewport().get_visible_rect().size,BattleMetrics.tokens(dp if dp>0.0 else screen_dp))
+  t.check(t.root.size==size and String(ui.view.phase)=="battle" and ui.battle_regions==want,"VIEWPORTS "+tag+" battle page uses the region table of its size and density (coarse="+str(entry[1])+")")
+  await t.move_mouse(Vector2(4,4));await t.frames(30)
+  await t.capture("ui-v2-"+tag+"-idle.png")
+  t.action_button("BasicActionRail","node");await t.frames(30)
+  t.check(ui.action_menu_open,"VIEWPORTS "+tag+" a real click opens the action entry")
+  await t.capture("ui-v2-"+tag+"-open.png")
+  var frozen=ui.game.export_snapshot()
+  var uid=ui.view.hand[0].uid;var start=t.card_point(uid)
+  await t.move_mouse(start);await t.mouse_button(start,MOUSE_BUTTON_LEFT,true);await t.move_mouse(start+Vector2(0,-42),true);await t.frames(30)
+  t.check(t.root.gui_is_dragging(),"VIEWPORTS "+tag+" a real card drag reaches the target state")
+  await t.capture("ui-v2-"+tag+"-target.png")
+  await t.move_mouse(Vector2(800,40),true);await t.mouse_button(Vector2(800,40),MOUSE_BUTTON_LEFT,false);await t.frames()
+  t.check(ui.game.export_snapshot()==frozen,"VIEWPORTS "+tag+" capturing the three states leaves the game snapshot unchanged")
+ ui.density_override=0.0
+ t.root.size=old_size;await t.frames(8)
+
 static func battle_metrics_hand_misplaced(ui) -> Array:
  var out=[]
  var count=ui.view.hand.size()
@@ -3560,6 +3592,7 @@ static func run(t) -> void:
  await present_routes_scene_instances_or_full(t)
  await present_syncs_battle_stage_widgets(t)
  await battle_metrics_geometry(t)
+ await battle_three_viewports(t)
  await portrait_refresh(t)
  var backdrop=ui.find_child("MoonlitGallery",true,false)
  var static_draws=[0]

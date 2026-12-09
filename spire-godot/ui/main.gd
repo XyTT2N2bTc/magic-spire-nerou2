@@ -57,6 +57,9 @@ const HandFan=preload("res://ui/battle/hand_fan.gd")
 # _refresh_battle_metrics on _ready and viewport size_changed; clicks and submits only read it.
 var battle_regions: Dictionary={}
 var battle_metrics_recomputes=0
+# Logical-pixel density override for desktop tests (0 = read the screen). Read only by
+# _refresh_battle_metrics, so a test reaches the coarse (touch) tokens without a phone screen.
+var density_override: float=0.0
 var ENEMY_STAGE_LEFT: float:
  get: return battle_regions.enemy_stage_left
 var ENEMY_STAGE_WIDTH: float:
@@ -251,7 +254,7 @@ func _speech_visible(id: String) -> bool:
 # a changed table re-renders the whole page once (never on a click or submit path).
 func _refresh_battle_metrics() -> void:
  var screen=DisplayServer.window_get_current_screen()
- var dp=BattleMetrics.dp_per_logical(float(DisplayServer.screen_get_size(screen).y),float(DisplayServer.screen_get_dpi(screen)))
+ var dp=density_override if density_override>0.0 else BattleMetrics.dp_per_logical(float(DisplayServer.screen_get_size(screen).y),float(DisplayServer.screen_get_dpi(screen)))
  var table=BattleMetrics.regions(get_viewport().get_visible_rect().size,BattleMetrics.tokens(dp))
  battle_metrics_recomputes+=1
  if table==battle_regions: return
