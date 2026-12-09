@@ -1,10 +1,33 @@
 extends Control
-# Action tile glyph: action type -> placeholder drawing. No rule reads, no View, no callbacks;
+# Action tile glyph: action type -> drawn icon. No rule reads, no View, no callbacks;
 # the action menu sets `kind` and `dimmed` and the glyph only draws (docs/spec/battle-ui-dependencies.md).
-# Unknown kinds draw a neutral ring so a new action never renders an empty tile.
+# TEXTURES is the single kind -> image table; a kind without an entry, or whose image fails to
+# load, falls back to the placeholder drawing below, so a tile is never empty.
+# Unknown kinds draw a neutral ring.
 
-var kind=""
-var dimmed=false
+const TEXTURES={
+ "strike":"res://assets/ui/icons/icon-elbow.png",
+ "heavy":"res://assets/ui/icons/icon-close-strike.png",
+ "kick":"res://assets/ui/icons/icon-kick.png",
+ "fireball":"res://assets/ui/icons/icon-fireball.png",
+ "calm":"res://assets/ui/icons/icon-deep-breath.png",
+ "sit":"res://assets/ui/icons/icon-sit.png",
+ "stand":"res://assets/ui/icons/icon-stand.png",
+ "wall":"res://assets/ui/icons/icon-wall-move.png",
+ "witch":"res://assets/ui/icons/icon-witch-action.png"}
+const DIMMED_TINT=Color(0.6,0.6,0.6,0.55)
+
+# Loaded only when `kind` changes, never inside _draw (one load per tile build).
+var texture: Texture2D=null
+var kind="":
+ set(value):
+  kind=value
+  texture=load_texture(TEXTURES.get(value,""))
+  queue_redraw()
+var dimmed=false:
+ set(value):
+  dimmed=value
+  queue_redraw()
 var ink=Color("f0d58a")
 
 static func kind_for(action_type: String, witch_action: bool) -> String:
@@ -12,13 +35,25 @@ static func kind_for(action_type: String, witch_action: bool) -> String:
  if action_type in ["strike","heavy","kick","fireball","calm","sit","stand","lie","wall"]: return action_type
  return "ring"
 
+# Missing path or failed load -> null, which selects the placeholder drawing.
+static func load_texture(path: String) -> Texture2D:
+ if path=="" or not ResourceLoader.exists(path): return null
+ return load(path) as Texture2D
+
+# Texture modulate: full colour when active, greyed and faded when dimmed.
+func tint() -> Color:
+ return DIMMED_TINT if dimmed else Color.WHITE
+
 func _ready() -> void:
  mouse_filter=Control.MOUSE_FILTER_IGNORE
 
 func _draw() -> void:
- var color=Color(0.55,0.55,0.58) if dimmed else ink
  var s=minf(size.x,size.y)
  var o=(size-Vector2(s,s))/2.0
+ if texture!=null:
+  draw_texture_rect(texture,Rect2(o,Vector2(s,s)),false,tint())
+  return
+ var color=Color(0.55,0.55,0.58) if dimmed else ink
  var p=func(x: float, y: float) -> Vector2: return o+Vector2(x,y)*s
  var w=maxf(2.0,s*0.08)
  match kind:

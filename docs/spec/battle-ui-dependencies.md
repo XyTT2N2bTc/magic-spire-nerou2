@@ -41,8 +41,9 @@
 | `ui/main.gd` | `ui/battle/battle_metrics.gd` | 区划缓存的唯一读写者 |
 | `ui/shell/body_sidebar.gd`、`ui/shell/header.gd` | `ui/battle/battle_metrics.gd` | 读令牌与区划 |
 | `ui/card_face.gd` | 无新增 | 悬停放大只读 host 的显示设置 |
+| `ui/battle/action_icons.gd` | `assets/ui/icons/*.png` | 声明表纹理＋缺图回落程序绘制：`TEXTURES` 是 kind → 图标的唯一来源，只在 `kind` 变化时加载；无表项或加载失败的 kind 回落程序绘制 |
 
-`ui/battle/` 下尚未落地的呈现者（身体详情层 body_overlay、行动菜单 action_menu 及其图标 action_icons、手牌扇形 hand_fan）
+`ui/battle/` 下尚未落地的呈现者（身体详情层 body_overlay、行动菜单 action_menu、手牌扇形 hand_fan）
 的允许边以 `docs/record/proposals/battle-rewrite.md` 第 8 节为准；各自落地时同批把对应行写进上表。
 
 ## 禁止的边

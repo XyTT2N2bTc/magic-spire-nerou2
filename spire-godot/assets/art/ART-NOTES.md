@@ -522,3 +522,12 @@ assets/ui/relics/masochist_mark.svg、doubao.svg、deepseek.svg 为本次手工�
 - 2026-11-22 · 魅魔侦探战斗立绘为原创透明背景 SVG，使用风衣、放大镜、手铐及尾部剪影。配套原创手牌锁链覆盖图与「挑弄」卡图位于 `assets/ui/card-capture-chain.svg` 和 `assets/ui/cards/detective_provoke.svg`，人物立绘位于 `assets/ui/enemies/succubus_detective.svg`。
 
 - 2026-11-22 · 无人机操作员与召唤型魔导无人机使用原创手绘透明 SVG。操作员持双摇杆遥控台、戴飞行耳机和背负无线电；无人机带青色光学镜头与腹部胶带卷。资源为 `assets/ui/enemies/drone_operator.svg` 和 `assets/ui/enemies/operator_drone.svg`。
+
+## 2026-12-08｜战斗行动图标
+
+`assets/ui/icons/` 收录十一张战斗行动图标：`icon-close-strike.png`、`icon-deep-breath.png`、`icon-elbow.png`、`icon-fireball.png`、`icon-flying-kick.png`、`icon-kick.png`、`icon-release.png`、`icon-sit.png`、`icon-stand.png`、`icon-wall-move.png`、`icon-witch-action.png`。
+
+- AI 生成：Google 订阅 agy `generate_image`／`gemini-nano-banana-3`，生成日期 2026-12-08。
+- 提示词与生成记录随本批维护者存档，未入仓。
+- 处理：在纯色 `#1A1626` 底上生成后抠成透明背景（512 × 512 RGBA），入库前等比缩为 256 × 256，保留透明通道。
+- `icon-flying-kick.png` 与 `icon-release.png` 暂未接入任何行动。
