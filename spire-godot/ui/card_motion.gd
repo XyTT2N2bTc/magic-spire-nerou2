@@ -54,7 +54,7 @@ func enqueue(events: Array, before: Dictionary) -> void:
    if host.card_buttons.has(event.uid):
     var card=host.card_buttons[event.uid]
     var pulse=card.create_tween()
-    pulse.tween_property(card,"self_modulate",Palette.color(&"card_motion.enqueue"),0.15)
+    pulse.tween_property(card,"self_modulate",Palette.color(&"card_motion.pulse"),0.15)
     pulse.tween_property(card,"self_modulate",Color.WHITE,0.35)
    continue
   if event.kind=="shuffle":
@@ -82,14 +82,14 @@ func enqueue(events: Array, before: Dictionary) -> void:
   tween.tween_property(ghost,"modulate:a",1.0,0.04)
   if event.kind.begins_with("play"):
    tween.tween_property(ghost,"position",Vector2(740,390),0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-   tween.tween_property(ghost,"self_modulate",Palette.color(&"card_motion.enqueue_2") if ghost.effect_free else Palette.color(&"card_motion.enqueue_3"),0.09)
+   tween.tween_property(ghost,"self_modulate",Palette.color(&"card_motion.ghost_free") if ghost.effect_free else Palette.color(&"card_motion.ghost_bound"),0.09)
    tween.tween_property(ghost,"self_modulate",Color.WHITE,0.08)
   tween.set_parallel(true)
   tween.tween_property(ghost,"position",end-ghost.pivot_offset,0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
   tween.tween_property(ghost,"scale",Vector2.ONE*(1.0 if draws else 0.18),0.42)
   tween.tween_property(ghost,"rotation",after.get(event.uid,{}).get("rotation",0.0) if draws else -0.22,0.42)
   if "exhaust" in event.kind:
-   tween.tween_property(ghost,"modulate",Palette.color(&"card_motion.enqueue_4"),0.42)
+   tween.tween_property(ghost,"modulate",Palette.color(&"card_motion.burn_out"),0.42)
   elif not draws: tween.tween_property(ghost,"modulate:a",0.0,0.12).set_delay(0.32)
   tween.chain().tween_callback(func():
    if draws:
@@ -107,7 +107,7 @@ func enqueue(events: Array, before: Dictionary) -> void:
 
 func fly_back(start: Vector2, end: Vector2, delay: float) -> void:
  var back=Panel.new();back.mouse_filter=Control.MOUSE_FILTER_IGNORE
- back.add_theme_stylebox_override("panel",host._style(Palette.color(&"card_motion.fly_back"),Palette.color(&"accent.primary")))
+ back.add_theme_stylebox_override("panel",host._style(Palette.color(&"card_motion.return_panel"),Palette.color(&"accent.primary")))
  add_child(back);back.size=CardFace.dimensions(54);back.position=start-back.size/2;back.rotation=-0.12
  var tween=create_tween();running.append(tween)
  tween.tween_interval(delay)

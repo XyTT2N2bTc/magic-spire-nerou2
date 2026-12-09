@@ -110,7 +110,7 @@ func configure(ui, next_mode: String, shown_region: String, rect: Rect2) -> void
  _index.clear()
  var dock: Rect2=ui.battle_regions.side_dock
  var backdrop=ColorRect.new();backdrop.name="BodyOverlayBackdrop"
- backdrop.color=Palette.color(&"body_overlay.configure")
+ backdrop.color=Palette.color(&"body_overlay.backdrop")
  add_child(backdrop);move_child(backdrop,0);backdrop.position=Vector2(dock.size.x,0);backdrop.size=Vector2(size.x-dock.size.x,size.y)
  var left=dock.size.x+GAP*2
  if mode=="pick": _build_pick(ui,left)
@@ -165,11 +165,11 @@ func _build_regions(ui, left: float) -> void:
   button.tooltip_text=body.name+(" · %d件" % body.count if body.occupied else " · 自由")
   if body.can_release:
    var style=button.get_theme_stylebox("normal").duplicate()
-   style.bg_color=Palette.color(&"body_overlay.build_regions");style.border_color=Palette.color(&"accent.focus")
+   style.bg_color=Palette.color(&"body_overlay.region_bg");style.border_color=Palette.color(&"accent.focus")
    button.add_theme_stylebox_override("normal",style);button.tooltip_text+=" · 可一键解除"
   if body.id==selected:
    var selected_style=button.get_theme_stylebox("normal").duplicate()
-   selected_style.bg_color=Palette.color(&"body_overlay.build_regions_2");selected_style.border_color=Palette.color(&"accent.focus")
+   selected_style.bg_color=Palette.color(&"body_overlay.region_selected_bg");selected_style.border_color=Palette.color(&"accent.focus")
    selected_style.border_width_left=3
    button.add_theme_stylebox_override("normal",selected_style)
   button.set_meta("can_release",body.can_release)

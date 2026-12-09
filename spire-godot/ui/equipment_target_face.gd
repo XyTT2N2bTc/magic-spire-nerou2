@@ -32,11 +32,11 @@ func _ready() -> void:
 func _draw() -> void:
  if equipment.is_empty() or equipment.get("lock_only",false): return
  var bar=Rect2(5,size.y-12,size.x-10,7)
- draw_rect(bar,Palette.color(&"equip_target.draw"))
+ draw_rect(bar,Palette.color(&"equip_target.bar_bg"))
  draw_rect(Rect2(bar.position,Vector2(bar.size.x*clampf(equipment.ratio,0,1),bar.size.y)),accent)
  for ratio in [0.4,0.8]:
   var x=bar.position.x+bar.size.x*ratio
   var top=Vector2(x,bar.position.y-3)
   var bottom=Vector2(x,bar.end.y+3)
-  draw_line(top,bottom,Palette.color(&"equip_target.draw_2"),4)
-  draw_line(top,bottom,Palette.color(&"equip_target.draw_3"),2)
+  draw_line(top,bottom,Palette.color(&"equip_target.mark_shadow"),4)
+  draw_line(top,bottom,Palette.color(&"equip_target.mark"),2)

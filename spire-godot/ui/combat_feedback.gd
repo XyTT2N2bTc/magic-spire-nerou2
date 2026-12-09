@@ -26,8 +26,8 @@ static func play_damage(ui, before: Dictionary) -> void:
   label.set_meta("damage",damage);label.set_meta("target",hit.target if equipment else record.enemy)
   label.mouse_filter=Control.MOUSE_FILTER_IGNORE
   label.add_theme_font_size_override("font_size",32)
-  label.add_theme_color_override("font_color",Palette.color(&"combat_fx.play_damage"))
-  label.add_theme_color_override("font_outline_color",Palette.color(&"combat_fx.play_damage_2"))
+  label.add_theme_color_override("font_color",Palette.color(&"combat_fx.damage_text"))
+  label.add_theme_color_override("font_outline_color",Palette.color(&"combat_fx.damage_outline"))
   label.add_theme_constant_override("outline_size",6)
   label.z_index=240
   ui.layout.add_child(label)
@@ -128,7 +128,7 @@ static func play_player(ui, before: Dictionary, payload: Dictionary) -> void:
   text+=change.name+" · "+change.position+"\n"+change.text+"\n"
   if ui.body_buttons.has(change.slot):
    var button=ui.body_buttons[change.slot]
-   button.modulate=Palette.color(&"combat_fx.play_player")
+   button.modulate=Palette.color(&"combat_fx.player_flash")
    button.create_tween().tween_property(button,"modulate",Color.WHITE,0.65)
  if text=="":
   # For a blocked/zero hit or a setup card, show its already committed result.

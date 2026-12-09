@@ -19,9 +19,9 @@ func _advance(value: float) -> void:
  queue_redraw()
 
 func _draw() -> void:
- var ink=Palette.color(&"capture_bind.draw")
- var silver=Palette.color(&"capture_bind.draw_2")
- var blue=Palette.color(&"capture_bind.draw_3")
+ var ink=Palette.color(&"capture_bind.outline")
+ var silver=Palette.color(&"capture_bind.chain")
+ var blue=Palette.color(&"capture_bind.glow")
  var reach=1.0 if reduced else ease(clampf(progress/0.34,0,1),0.65)
  if not reduced and progress<0.62:
   var tip=origin.lerp(target,reach)

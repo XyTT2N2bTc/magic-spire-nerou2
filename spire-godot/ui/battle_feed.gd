@@ -117,8 +117,8 @@ func _append(event: Dictionary) -> void:
  var panel=Panel.new();panel.name="BattleFeedRow_"+str(event.id)
  panel.mouse_filter=Control.MOUSE_FILTER_IGNORE;panel.size.x=size.x
  panel.set_meta("log_id",event.id)
- var style=StyleBoxFlat.new();style.bg_color=Palette.color(&"feed.append")
- style.border_color=Palette.color(&"feed.append_2") if event.enemy else Palette.color(&"feed.append_3")
+ var style=StyleBoxFlat.new();style.bg_color=Palette.color(&"feed.entry_bg")
+ style.border_color=Palette.color(&"feed.enemy_border") if event.enemy else Palette.color(&"feed.player_border")
  style.border_width_right=2;style.set_corner_radius_all(3)
  panel.add_theme_stylebox_override("panel",style);add_child(panel)
  var icon=ui._label(event.icon,20,Palette.color(&"accent.primary") if event.enemy else Palette.color(&"accent.focus"))

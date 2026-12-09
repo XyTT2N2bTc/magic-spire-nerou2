@@ -150,8 +150,8 @@ static func focus_bodies(ui, data: Dictionary) -> void:
 static func focus(ui, control: Control, selectable: bool) -> void:
  highlight(ui,control)
  control.set_meta("target_selectable",selectable)
- control.modulate=control.get_meta("idle_modulate") if selectable else Palette.color(&"drag.focus")
- var style=ui._style(Palette.color(&"drag.focus_2"),Palette.color(&"accent.focus"),8) if selectable else ui._style(Palette.color(&"drag.focus_3"),Palette.color(&"text.muted").darkened(0.55),8)
+ control.modulate=control.get_meta("idle_modulate") if selectable else Palette.color(&"drag.blocked_tint")
+ var style=ui._style(Palette.color(&"drag.target_bg"),Palette.color(&"accent.focus"),8) if selectable else ui._style(Palette.color(&"drag.blocked_bg"),Palette.color(&"text.muted").darkened(0.55),8)
  preserve_margins(style,control.get_meta("idle_normal"))
  for key in ["normal","hover","disabled"]: control.add_theme_stylebox_override(key,style)
 
@@ -178,7 +178,7 @@ static func receiver(ui, panel: Control, name: String, c: Dictionary, data: Dict
 static func hint(ui, id: String, title: String, detail: String, rect: Rect2) -> PanelContainer:
  var panel=PanelContainer.new();panel.name="DragTargetHint_"+id;panel.z_index=220
  panel.set_meta("target_id",id)
- var style=ui._style(Palette.color(&"drag.hint"),Palette.color(&"accent.focus").darkened(0.25),8);style.shadow_size=3
+ var style=ui._style(Palette.color(&"drag.hint_bg"),Palette.color(&"accent.focus").darkened(0.25),8);style.shadow_size=3
  panel.add_theme_stylebox_override("panel",style)
  ui._place(panel,Rect2(rect.position,Vector2(rect.size.x,0)))
  var column=VBoxContainer.new();column.add_theme_constant_override("separation",3);panel.add_child(column)

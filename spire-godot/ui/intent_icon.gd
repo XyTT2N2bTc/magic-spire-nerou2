@@ -16,7 +16,7 @@ func line(points: Array, color: Color=Palette.color(&"intent.ink")) -> void:
  draw_polyline(PackedVector2Array(points),color,3,true)
 
 func _draw() -> void:
- draw_circle(Vector2(27,25),23,Palette.color(&"intent.draw"))
+ draw_circle(Vector2(27,25),23,Palette.color(&"intent.backdrop"))
  if highlighted: draw_arc(Vector2(27,25),24,0,TAU,48,Palette.color(&"intent.highlight"),2,true)
  match kind:
   "flask":
@@ -26,7 +26,7 @@ func _draw() -> void:
    for i in range(65):
     var angle=float(i)/64*TAU*1.65
     spiral.append(Vector2(27,25)+Vector2(cos(angle),sin(angle))*(2.0+float(i)/64*13))
-   draw_polyline(spiral,Palette.color(&"intent.draw_2"),3,true)
+   draw_polyline(spiral,Palette.color(&"intent.debuff"),3,true)
    for center in [Vector2(9,9),Vector2(45,9),Vector2(45,42)]:
     line([center-Vector2(4,0),center+Vector2(4,0)])
     line([center-Vector2(0,4),center+Vector2(0,4)])
@@ -63,5 +63,5 @@ func _draw() -> void:
  if badge!="":
   var at=Vector2(9,45)
   var font=get_theme_default_font()
-  draw_string_outline(font,at,badge,HORIZONTAL_ALIGNMENT_RIGHT,38,15,4,Palette.color(&"intent.draw_3"))
-  draw_string(font,at,badge,HORIZONTAL_ALIGNMENT_RIGHT,38,15,Palette.color(&"intent.draw_4"))
+  draw_string_outline(font,at,badge,HORIZONTAL_ALIGNMENT_RIGHT,38,15,4,Palette.color(&"intent.badge_outline"))
+  draw_string(font,at,badge,HORIZONTAL_ALIGNMENT_RIGHT,38,15,Palette.color(&"intent.badge_text"))

@@ -163,7 +163,7 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
  if drag.is_empty(): return
- var color=Palette.color(&"card_drag.draw") if accepted else Palette.color(&"card_drag.draw_2")
+ var color=Palette.color(&"card_drag.accepted") if accepted else Palette.color(&"card_drag.rejected")
  # Keep input targets stationary. Only the pointer decoration snaps to them.
  if targeting:
   var curve=PackedVector2Array()

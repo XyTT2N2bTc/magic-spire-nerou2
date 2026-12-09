@@ -21,8 +21,8 @@ func _ready() -> void:
  var panel=PanelContainer.new()
  panel.name="EnemyActionBanner"
  panel.position=Vector2(800,118);panel.size=Vector2(380,42)
- var style=StyleBoxFlat.new();style.bg_color=Palette.color(&"enemy_fx.ready")
- style.border_color=Palette.color(&"enemy_fx.ready_2");style.border_width_bottom=2;style.set_corner_radius_all(4)
+ var style=StyleBoxFlat.new();style.bg_color=Palette.color(&"enemy_fx.label_bg")
+ style.border_color=Palette.color(&"enemy_fx.label_border");style.border_width_bottom=2;style.set_corner_radius_all(4)
  style.content_margin_left=14;style.content_margin_right=14
  style.content_margin_top=6;style.content_margin_bottom=6
  panel.add_theme_stylebox_override("panel",style);add_child(panel)
@@ -70,8 +70,8 @@ func _process(delta: float) -> void:
   else: _next()
 
 func _draw() -> void:
- draw_rect(Rect2(Vector2.ZERO,size),Palette.color(&"enemy_fx.draw"))
- var color=Palette.color(&"enemy_fx.draw_2") if current.get("kind","") not in ["charge","unseen"] else Palette.color(&"enemy_fx.draw_3")
+ draw_rect(Rect2(Vector2.ZERO,size),Palette.color(&"enemy_fx.backdrop"))
+ var color=Palette.color(&"enemy_fx.action_ink") if current.get("kind","") not in ["charge","unseen"] else Palette.color(&"enemy_fx.charge_ink")
  color.a=0.55+0.3*sin(elapsed*9)
  for rect in highlights: draw_rect(rect,color,false,3,true)
  if highlights.size()>1 and current.get("kind","") in ["apply","install","assembly","tighten","lock","capture"]:

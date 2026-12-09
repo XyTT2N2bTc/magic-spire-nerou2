@@ -56,7 +56,7 @@ func _draw() -> void:
  if texture!=null:
   draw_texture_rect(texture,Rect2(o,Vector2(s,s)),false,tint())
   return
- var color=Palette.color(&"action_icon.draw") if dimmed else ink
+ var color=Palette.color(&"action_icon.dimmed_ink") if dimmed else ink
  var p=func(x: float, y: float) -> Vector2: return o+Vector2(x,y)*s
  var w=maxf(2.0,s*0.08)
  match kind:

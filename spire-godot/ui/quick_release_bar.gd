@@ -155,11 +155,11 @@ static func update_tile(ui, button: Button, region_id: String, data: Dictionary)
  button.get_node("Reason").text=reason
  button.tooltip_text=title+"\n"+detail+"\n"+status+"\n"+message(ui,"help","先选部位再点牌，或直接拖牌；右键切小部位，左右箭头切换拘束具。")
  if not c.is_empty(): button.tooltip_text+="\n"+ui.localization.display(c.reason if not c.valid else ui.detail_of(c))
- button.modulate=Palette.color(&"quick_release.update_tile") if not data.is_empty() and (c.is_empty() or not c.valid) else Color.WHITE
+ button.modulate=Palette.color(&"quick_release.invalid_tint") if not data.is_empty() and (c.is_empty() or not c.valid) else Color.WHITE
  button.set_meta("body_id",body.id)
  button.set_meta("target_id",equipment.get("id",""))
  button.set_meta("target_selectable",not c.is_empty() and c.valid)
- button.add_theme_stylebox_override("normal",ui._style(Palette.color(&"quick_release.update_tile_2") if ui.quick_release_region==region_id else Palette.color(&"quick_release.update_tile_3"),Palette.color(&"accent.focus") if ui.quick_release_region==region_id else Palette.color(&"accent.primary").darkened(0.45),8))
+ button.add_theme_stylebox_override("normal",ui._style(Palette.color(&"quick_release.selected_bg") if ui.quick_release_region==region_id else Palette.color(&"quick_release.tile_bg"),Palette.color(&"accent.focus") if ui.quick_release_region==region_id else Palette.color(&"accent.primary").darkened(0.45),8))
 
 # The release page of the action menu: one region tile per cell the menu hands in (ORDER order).
 # Geometry comes from the menu; behaviour and key bindings are unchanged.

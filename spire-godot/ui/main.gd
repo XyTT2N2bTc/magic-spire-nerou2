@@ -512,7 +512,7 @@ func _drawer_shell(title: String, rect: Rect2, tone: Color=Palette.color(&"accen
  # One dismiss surface prevents clicks passing through to underlying actions.
  var dismiss=Button.new()
  dismiss.name="DismissDrawer";dismiss.z_index=228
- var shade=StyleBoxFlat.new();shade.bg_color=Palette.color(&"battle.drawer_shell")
+ var shade=StyleBoxFlat.new();shade.bg_color=Palette.color(&"drawer.shade")
  for state in ["normal","hover","pressed","focus"]: dismiss.add_theme_stylebox_override(state,shade)
  dismiss.pressed.connect(func():_close_drawers();_refresh_drawers())
  _place(dismiss,Rect2(0,0,1600,900) if show_home or show_deck or show_run_review or show_event_selection or show_feedback else Rect2(376,64,1224,836))
@@ -673,7 +673,7 @@ func _button(text: String, fn: Callable, color: Color=Palette.color(&"accent.pri
  b.text=localization.display(text)
  Palette.style_button(b,color)
  b.add_theme_color_override("font_color",Palette.color(&"text.body"))
- b.add_theme_color_override("font_disabled_color",Palette.color(&"battle.button"))
+ b.add_theme_color_override("font_disabled_color",Palette.color(&"button.disabled_text"))
  b.custom_minimum_size.y=36
  b.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
  b.pressed.connect(fn)
@@ -708,7 +708,7 @@ func _bar(value: float, maximum: float, color: Color) -> ProgressBar:
  b.value=value
  b.show_percentage=false
  b.custom_minimum_size.y=8
- var back=StyleBoxFlat.new(); back.bg_color=Palette.color(&"battle.bar");back.set_corner_radius_all(3)
+ var back=StyleBoxFlat.new(); back.bg_color=Palette.color(&"meter.track");back.set_corner_radius_all(3)
  var fill=StyleBoxFlat.new(); fill.bg_color=color
  fill.set_corner_radius_all(3)
  b.add_theme_stylebox_override("background",back)
@@ -1346,7 +1346,7 @@ func _relic_row() -> void:
   if not relic.counter.is_empty(): detail+="\n\n"+relic.counter.detail
   if relic.current!="": detail+="\n\n"+relic.current
   var entry={"label":relic.name,"detail":detail}
-  shortcut.mouse_entered.connect(func():icon.modulate=Palette.color(&"battle.relic_row");_show_term(shortcut,entry))
+  shortcut.mouse_entered.connect(func():icon.modulate=Palette.color(&"relic.hover_tint");_show_term(shortcut,entry))
   shortcut.mouse_exited.connect(func():icon.modulate=Color.WHITE;_hide_term())
   shortcut.focus_entered.connect(func():_show_term(shortcut,entry));shortcut.focus_exited.connect(_hide_term)
   var choice=TargetQueries.find(view,"relic",{"kind":"relic_discharge","relic":relic.id})
@@ -1365,11 +1365,11 @@ func _status_control(status: Dictionary, compact: bool) -> Button:
  var icon_side=32 if compact and status.owner!="hero" else 38
  button.custom_minimum_size=Vector2(icon_side,icon_side) if compact else Vector2(163,64)
  var tone=Palette.color(&"state.danger") if status.tone=="bad" else Palette.color(&"accent.focus") if status.tone=="good" else Palette.color(&"accent.primary")
- var style=_style(Palette.color(&"battle.status_control"),tone.darkened(0.7));style.shadow_size=0
+ var style=_style(Palette.color(&"status_chip.bg"),tone.darkened(0.7));style.shadow_size=0
  style.set_corner_radius_all(10);style.set_content_margin_all(0)
  if compact: style.bg_color=Color.TRANSPARENT;style.set_border_width_all(0)
  button.add_theme_stylebox_override("normal",style)
- var hover=style.duplicate();hover.bg_color=Palette.color(&"battle.status_control_2");hover.border_color=tone
+ var hover=style.duplicate();hover.bg_color=Palette.color(&"status_chip.hover_bg");hover.border_color=tone
  button.add_theme_stylebox_override("hover",hover);button.add_theme_stylebox_override("focus",hover)
  button.add_theme_stylebox_override("pressed",hover)
  var icon=StatusIcon.new();icon.status=status.duplicate()
@@ -1581,7 +1581,7 @@ func _sync_enemy_stage(enemy: Dictionary, group: Control) -> void:
   text.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
   text.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
   text.mouse_filter=Control.MOUSE_FILTER_IGNORE;text.z_index=1
-  text.add_theme_color_override("font_outline_color",Palette.color(&"battle.sync_enemy_stage"))
+  text.add_theme_color_override("font_outline_color",Palette.color(&"enemy_stage.text_outline"))
   text.add_theme_constant_override("outline_size",3)
   _place(text,ENEMY_HP_RECT,group)
  else:
@@ -1611,8 +1611,8 @@ func _sync_enemy_select(enemy: Dictionary, group: Control, x: float) -> void:
  _enemy_select_keys[id]=key
  var color=Palette.color(&"accent.focus") if selected else Palette.color(&"accent.primary")
  button.text=localization.display(("◇ " if selected and not gone else "")+String(enemy.get("name","")))
- button.add_theme_stylebox_override("normal",_style(Palette.color(&"battle.sync_enemy_select"),color.darkened(0.25)))
- button.add_theme_stylebox_override("hover",_style(Palette.color(&"battle.sync_enemy_select_2"),color))
+ button.add_theme_stylebox_override("normal",_style(Palette.color(&"enemy_select.bg"),color.darkened(0.25)))
+ button.add_theme_stylebox_override("hover",_style(Palette.color(&"enemy_select.hover_bg"),color))
  button.disabled=gone
 
 # Intent icons are keyed by their own name (stable enemy id plus kind), so an unchanged
@@ -1894,7 +1894,7 @@ func _attack_tile_labels(btn: Button, c: Dictionary, bounds: Vector2, summary: S
  badge.texture=preload("res://assets/ui/energy-medallion.svg")
  badge.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;badge.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
  badge.mouse_filter=Control.MOUSE_FILTER_IGNORE
- badge.modulate=Color.WHITE if c.valid else Palette.color(&"battle.attack_tile_labels")
+ badge.modulate=Color.WHITE if c.valid else Palette.color(&"attack_tile.invalid_badge")
  _place(badge,Rect2(1,1,22,22),btn)
  var energy=_action_line("EnergyCost",str(c.cost),13,Palette.color(&"text.body") if c.valid else Palette.color(&"text.muted"))
  energy.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
@@ -1915,7 +1915,7 @@ func _attack_tile_labels(btn: Button, c: Dictionary, bounds: Vector2, summary: S
  for i in range(parts.size()):
   var icon=TextureRect.new();icon.name="BodyIcon_"+parts[i];icon.texture=ACTION_PART_ICONS[parts[i]]
   icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-  icon.mouse_filter=Control.MOUSE_FILTER_IGNORE;icon.modulate=Color.WHITE if c.valid else Palette.color(&"battle.attack_tile_labels_2")
+  icon.mouse_filter=Control.MOUSE_FILTER_IGNORE;icon.modulate=Color.WHITE if c.valid else Palette.color(&"attack_tile.invalid_icon")
   _place(icon,Rect2(icons_x+i*20,2,18,18),btn)
 
  var detail_name="BasicAttackDetail_"+c.payload.type if c.payload.kind=="attack" else "DeepBreathDetail"
@@ -2268,7 +2268,7 @@ func _refresh_card_face(button: Button, card: Dictionary, prepared: Dictionary={
  button.set_availability(String(values.availability))
  button.set_keywords(values.keywords)
  button.set_requirements(values.requirements)
- button.modulate=Palette.color(&"battle.refresh_card_face") if bool(values.dim) else Color.WHITE
+ button.modulate=Palette.color(&"hand.dim_tint") if bool(values.dim) else Color.WHITE
  var text_area=button.get_node("CardText")
  text_area.scroll_vertical=0
  _ignore_mouse(text_area.get_node("Content"))
@@ -2552,7 +2552,7 @@ func _hand_apply_card(uid: String, data: Dictionary, key: Array, prepared: Dicti
  # `dim` 只从本面值切片读（唯一构造点），不再从原始数据二次计算。
  var dim=bool(target.get("dim",false))
  # 选择态沿用本片之前的规则：可选中＝纯白（不看 `dim`），不可选中＝0.45；只有非选择态按 `dim` 暗显。
- var tint=Palette.color(&"battle.hand_apply_card") if selecting and not selectable else (Palette.color(&"battle.hand_apply_card_2") if dim and not selecting else Color.WHITE)
+ var tint=Palette.color(&"hand.unselectable_tint") if selecting and not selectable else (Palette.color(&"hand.dim_tint") if dim and not selecting else Color.WHITE)
  if button.modulate!=tint: button.modulate=tint
  var hidden=is_instance_valid(card_motion) and card_motion.pending_draws.has(uid)
  if button.visible==hidden: button.visible=not hidden
@@ -2698,7 +2698,7 @@ func _hand_place_row(order) -> void:
 
 func _climax_narration() -> void:
  var panel=_panel(Rect2(530,636,790,138));panel.name="ClimaxNarration"
- var style=_style(Palette.color(&"battle.climax_narration"),Palette.color(&"resource.pleasure").darkened(0.35),12);style.shadow_size=5
+ var style=_style(Palette.color(&"narration.climax_bg"),Palette.color(&"resource.pleasure").darkened(0.35),12);style.shadow_size=5
  panel.add_theme_stylebox_override("panel",style)
  var column=VBoxContainer.new();column.add_theme_constant_override("separation",9);panel.add_child(column)
  var title=_label("高潮",21,Palette.color(&"resource.pleasure"));title.name="ClimaxNarrationTitle";column.add_child(title)
@@ -2787,7 +2787,7 @@ func _build_resource_bar(include_tools: bool=true) -> void:
   tool_back.name="ResourceToolsPanel"
   _place(tool_back,Rect2(0,699,375,201))
  if has_turn_controls:
-  var divider=ColorRect.new();divider.name="ResourceTurnDivider";divider.color=Palette.color(&"battle.build_resource_bar");divider.mouse_filter=Control.MOUSE_FILTER_IGNORE
+  var divider=ColorRect.new();divider.name="ResourceTurnDivider";divider.color=Palette.color(&"resource_bar.turn_divider");divider.mouse_filter=Control.MOUSE_FILTER_IGNORE
   _place(divider,Rect2(160,781,199,1))
  var meters=[
   {"id":"MainOverload","label":"快感","value":view.pressure.value,"maximum":view.pressure.maximum,"color":Palette.color(&"resource.pleasure")},
@@ -2876,7 +2876,7 @@ func _resource_meter(id: String, rect: Rect2, value: float, maximum: float, colo
  number_label.name=id+"Value";number_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
  number_label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
  number_label.autowrap_mode=TextServer.AUTOWRAP_OFF;number_label.mouse_filter=Control.MOUSE_FILTER_IGNORE
- number_label.add_theme_color_override("font_shadow_color",Palette.color(&"battle.resource_meter"))
+ number_label.add_theme_color_override("font_shadow_color",Palette.color(&"resource_bar.number_shadow"))
  number_label.add_theme_constant_override("shadow_offset_x",1);number_label.add_theme_constant_override("shadow_offset_y",1)
  _place(number_label,Rect2(rect.position+Vector2(0,(rect.size.y-22)/2),Vector2(rect.size.x,22)))
 
@@ -3262,7 +3262,7 @@ func _equipment_tile(parent: Node, e: Dictionary, location: String="", expanded:
  card.size_flags_vertical=Control.SIZE_SHRINK_BEGIN
  card.custom_minimum_size=Vector2(158,0)
  var accent=Palette.color(&"state.danger") if e.tier==3 else (Palette.color(&"accent.focus") if e.linked else Palette.color(&"accent.primary"))
- card.add_theme_stylebox_override("panel",_style(Palette.color(&"battle.equipment_tile"),accent.darkened(0.35),10))
+ card.add_theme_stylebox_override("panel",_style(Palette.color(&"equipment.tile_bg"),accent.darkened(0.35),10))
  parent.add_child(card)
  var box=VBoxContainer.new();box.add_theme_constant_override("separation",5);card.add_child(box)
  var toggle=_button("⌃" if expanded else "⌄",func():pass,Palette.color(&"text.muted"))
@@ -3383,13 +3383,13 @@ func _capture_screen() -> void:
  var row=HBoxContainer.new();row.add_theme_constant_override("separation",24);panel.add_child(row)
  var left=VBoxContainer.new();left.custom_minimum_size.x=300;row.add_child(left)
  var artwork=PanelContainer.new();artwork.name="PrisonIntakeArtwork";artwork.custom_minimum_size=Vector2(300,520)
- artwork.add_theme_stylebox_override("panel",_style(Palette.color(&"battle.capture_screen"),Palette.color(&"line.border")));left.add_child(artwork)
+ artwork.add_theme_stylebox_override("panel",_style(Palette.color(&"screen.artwork_bg"),Palette.color(&"line.border")));left.add_child(artwork)
  artwork.add_child(_guard_portrait(game.Prison.SENIOR_GUARD,Vector2(300,520)))
  var right=VBoxContainer.new();right.name="PrisonIntakeContent";right.size_flags_horizontal=Control.SIZE_EXPAND_FILL;right.add_theme_constant_override("separation",12);row.add_child(right)
  right.add_child(_label("监狱收押",25,Palette.color(&"accent.primary")))
  var banner=PanelContainer.new();banner.name="PrisonIntakeBanner";banner.custom_minimum_size.y=64
- banner.add_theme_stylebox_override("panel",_style(Palette.color(&"battle.capture_screen_2"),Palette.color(&"battle.capture_screen_3")));right.add_child(banner)
- var banner_label=_label("✓  收押完成",30,Palette.color(&"battle.capture_screen_3"));banner_label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER;banner.add_child(banner_label)
+ banner.add_theme_stylebox_override("panel",_style(Palette.color(&"screen.success_banner_bg"),Palette.color(&"screen.success")));right.add_child(banner)
+ var banner_label=_label("✓  收押完成",30,Palette.color(&"screen.success"));banner_label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER;banner.add_child(banner_label)
  var prose=_scroll(right);prose.name="PrisonIntakeNarrative";prose.get_parent().name="PrisonIntakeNarrativeScroll"
  var scene=view.capture.get("intake_scene",{})
  if scene.is_empty():
@@ -3429,7 +3429,7 @@ func _capture_intro_screen() -> void:
  var panel=_panel(Rect2(405,158,895,652));panel.name="PrisonCaptureIntroPanel"
  var row=HBoxContainer.new();row.add_theme_constant_override("separation",28);panel.add_child(row)
  var artwork_frame=PanelContainer.new();artwork_frame.custom_minimum_size=Vector2(370,620)
- artwork_frame.add_theme_stylebox_override("panel",_style(Palette.color(&"battle.capture_intro_screen"),Palette.color(&"line.border")));row.add_child(artwork_frame)
+ artwork_frame.add_theme_stylebox_override("panel",_style(Palette.color(&"screen.artwork_bg"),Palette.color(&"line.border")));row.add_child(artwork_frame)
  var artwork=TextureRect.new();artwork.name="PrisonCaptureIntroArtwork";artwork.texture=PRISON_CAPTURE_INTRO_ART[art_key]
  artwork.set_meta("variant",art_key);artwork.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;artwork.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;artwork.mouse_filter=Control.MOUSE_FILTER_IGNORE
  artwork_frame.add_child(artwork)
@@ -3462,13 +3462,13 @@ func _inspection_screen() -> void:
  var row=HBoxContainer.new();row.add_theme_constant_override("separation",24);panel.add_child(row)
  var left=VBoxContainer.new();left.custom_minimum_size.x=300;row.add_child(left)
  var artwork=PanelContainer.new();artwork.name="PrisonInspectionArtwork";artwork.custom_minimum_size=Vector2(300,520)
- artwork.add_theme_stylebox_override("panel",_style(Palette.color(&"battle.inspection_screen"),Palette.color(&"line.border")));left.add_child(artwork)
+ artwork.add_theme_stylebox_override("panel",_style(Palette.color(&"screen.artwork_bg"),Palette.color(&"line.border")));left.add_child(artwork)
  if view.phase=="inspection": artwork.add_child(_guard_portrait(view.prison.get("guard_visual",game.Prison.PATROL_GUARD),Vector2(300,520)))
  var v=VBoxContainer.new();v.size_flags_horizontal=Control.SIZE_EXPAND_FILL;v.add_theme_constant_override("separation",14);row.add_child(v)
  var p=view.prison
  v.add_child(_label("狱警巡视",25,Palette.color(&"accent.primary")))
  var status=p.get("result_status","neutral")
- var tone=Palette.color(&"battle.inspection_screen_2") if status=="success" else (Palette.color(&"battle.inspection_screen_3") if status=="failure" else Palette.color(&"accent.primary"))
+ var tone=Palette.color(&"screen.success") if status=="success" else (Palette.color(&"screen.failure") if status=="failure" else Palette.color(&"accent.primary"))
  var banner=PanelContainer.new();banner.name="PrisonInspectionBanner";banner.custom_minimum_size.y=64
  banner.set_meta("result_status",status);banner.add_theme_stylebox_override("panel",_style(Color(tone.r*0.14,tone.g*0.14,tone.b*0.14,1),tone));v.add_child(banner)
  var banner_text={"arrival":"◇  巡视开始","result":"✓  登记无误" if status=="success" else "×  发现问题","done":"✓  检查通过" if status=="success" else "×  处罚执行"}[p.stage]
@@ -3505,7 +3505,7 @@ func _prison_controls() -> void:
  for site in locations:
   var tile=PanelContainer.new();tile.name="PrisonSite_"+site.id
   tile.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-  tile.add_theme_stylebox_override("panel",_style(Palette.color(&"battle.prison_controls"),Palette.color(&"accent.focus") if site.here or (p.space.blind and site.near) else Palette.color(&"line.border"),8));grid.add_child(tile)
+  tile.add_theme_stylebox_override("panel",_style(Palette.color(&"prison.site_bg"),Palette.color(&"accent.focus") if site.here or (p.space.blind and site.near) else Palette.color(&"line.border"),8));grid.add_child(tile)
   var box=VBoxContainer.new();box.add_theme_constant_override("separation",4);tile.add_child(box)
   var name_label=_label(site.label+(" · 当前" if site.here else ""),16,Palette.color(&"accent.focus") if site.here or (p.space.blind and site.near) else Palette.color(&"accent.primary"));box.add_child(name_label)
   if not p.space.blind:
@@ -3545,7 +3545,7 @@ func _prison_distance_meter(site: Dictionary) -> Control:
  var text=_label("当前%d格 · 初始%d格" % [site.distance,site.initial_distance],12,Palette.color(&"text.body"))
  text.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;text.autowrap_mode=TextServer.AUTOWRAP_OFF
  # An opaque text outline keeps small numbers legible over either fill colour.
- text.add_theme_color_override("font_outline_color",Palette.color(&"battle.prison_distance_meter"));text.add_theme_constant_override("outline_size",4)
+ text.add_theme_color_override("font_outline_color",Palette.color(&"prison.distance_outline"));text.add_theme_constant_override("outline_size",4)
  meter.add_child(text);_ignore_mouse(meter)
  return meter
 
@@ -3630,7 +3630,7 @@ func _tool_target_card(parent: Node,c: Dictionary) -> void:
   var fallback=VBoxContainer.new();fallback.size_flags_horizontal=Control.SIZE_EXPAND_FILL;parent.add_child(fallback)
   _action_row(fallback,c);return
  var panel=PanelContainer.new();panel.name="ToolTarget_"+c.payload.target;panel.size_flags_horizontal=Control.SIZE_EXPAND_FILL
- panel.add_theme_stylebox_override("panel",_style(Palette.color(&"battle.tool_target_card"),Palette.color(&"accent.focus") if c.valid else Palette.color(&"text.muted"),8));parent.add_child(panel)
+ panel.add_theme_stylebox_override("panel",_style(Palette.color(&"tool_target.card_bg"),Palette.color(&"accent.focus") if c.valid else Palette.color(&"text.muted"),8));parent.add_child(panel)
  var box=VBoxContainer.new();panel.add_child(box)
  _compact_action(box,c,"使用工具 · 1次")
  _equipment_card_face(box,equipment,equipment.get("position_text",""),Palette.color(&"accent.focus") if c.valid else Palette.color(&"text.muted"),true)
@@ -4065,7 +4065,7 @@ func _speech_bubble(point_to_hero: bool=true) -> void:
  body.vertical_alignment=VERTICAL_ALIGNMENT_CENTER;row.add_child(body)
  if point_to_hero:
   var center=HERO_STAGE_RECT.get_center().x
-  var tail=Polygon2D.new();tail.polygon=PackedVector2Array([Vector2(center-8,177),Vector2(center+8,177),Vector2(center,192)]);tail.color=Palette.color(&"battle.speech_bubble");speech_group.add_child(tail)
+  var tail=Polygon2D.new();tail.polygon=PackedVector2Array([Vector2(center-8,177),Vector2(center+8,177),Vector2(center,192)]);tail.color=Palette.color(&"speech.bubble_tail");speech_group.add_child(tail)
  _ignore_mouse(speech_group)
  _speech_key=_speech_presentation_key()
 
@@ -4101,7 +4101,7 @@ func _npc_speech_bubble() -> void:
  if is_instance_valid(speaker):
   var font=body.get_theme_font("font")
   var width=minf(200,ceilf(font.get_string_size(body.text,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x))
-  var frame=_style(Palette.color(&"battle.npc_speech_bubble"),Palette.color(&"battle.npc_speech_bubble_2"))
+  var frame=_style(Palette.color(&"speech.npc_bg"),Palette.color(&"speech.npc_border"))
   frame.set_content_margin_all(8);frame.shadow_size=2
   var bubble=_panel(Rect2(),speech_group);bubble.name="NpcSpeech"
   bubble.add_theme_stylebox_override("panel",frame)
@@ -4484,7 +4484,7 @@ func _show_drop_targets(slot: String, data: Dictionary, click_to_use: bool=false
  drop_panel=_panel(BodyOverlay.detail_rect(battle_regions,_body_overlay_area()))
  drop_panel.name="EquipmentDropTargets"
  drop_panel.set_meta("body_id",_body_at(slot).id)
- drop_panel.add_theme_stylebox_override("panel",_style(Palette.color(&"battle.show_drop_targets"),Palette.color(&"line.border"),5))
+ drop_panel.add_theme_stylebox_override("panel",_style(Palette.color(&"drop.panel_bg"),Palette.color(&"line.border"),5))
  drop_panel.z_index=220
  var v=VBoxContainer.new();v.add_theme_constant_override("separation",6);drop_panel.add_child(v)
  v.add_child(_label(body.name,18,Palette.color(&"accent.primary")))
@@ -4535,7 +4535,7 @@ func _show_drop_targets(slot: String, data: Dictionary, click_to_use: bool=false
    face.equipment=equipment
    title=equipment.name
   card.add_child(face)
-  card.modulate=Color.WHITE if reason=="" else Palette.color(&"battle.show_drop_targets_2")
+  card.modulate=Color.WHITE if reason=="" else Palette.color(&"drop.rejected_tint")
   target.set_meta("target_selectable",reason=="")
   detail+=effect
   if c.risk!="": detail+="\n"+c.risk
@@ -4557,7 +4557,7 @@ func _show_drop_targets(slot: String, data: Dictionary, click_to_use: bool=false
 func _actor_drop_area(rect: Rect2, parent: Control=null, interactive: bool=false) -> Button:
  var button=_button("",func(): pass,Palette.color(&"accent.focus"),true)
  for style in ["normal","pressed","focus"]: button.add_theme_stylebox_override(style,StyleBoxEmpty.new())
- button.add_theme_stylebox_override("hover",_style(Palette.color(&"battle.actor_drop_area"),Palette.color(&"battle.actor_drop_area_2"),12) if interactive else StyleBoxEmpty.new())
+ button.add_theme_stylebox_override("hover",_style(Palette.color(&"drop.actor_hover_bg"),Palette.color(&"drop.actor_hover_border"),12) if interactive else StyleBoxEmpty.new())
  button.set_meta("idle_interactive",interactive)
  return _place(button,rect,parent)
 
@@ -4855,7 +4855,7 @@ func _pressure_drawer() -> void:
  else:
   var selected=entries.filter(func(e):return e.id==selected_status)[0]
   var detail_panel=PanelContainer.new();detail_panel.name="StatusDetail"
-  var style=_style(Palette.color(&"battle.pressure_drawer"),Palette.color(&"accent.focus").darkened(0.7));style.shadow_size=0
+  var style=_style(Palette.color(&"pressure.row_bg"),Palette.color(&"accent.focus").darkened(0.7));style.shadow_size=0
   detail_panel.add_theme_stylebox_override("panel",style);v.add_child(detail_panel)
   var scroll=ScrollContainer.new();scroll.custom_minimum_size.y=164
   scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;detail_panel.add_child(scroll)
@@ -5051,7 +5051,7 @@ func _start_seed_run(practice: bool=false, kind: String="equipment") -> void:
  restart(parsed.value,practice,kind)
 
 func _settings_drawer() -> void:
- var shade=ColorRect.new(); shade.color=Palette.color(&"battle.settings_drawer"); shade.z_index=300
+ var shade=ColorRect.new(); shade.color=Palette.color(&"drawer.scrim"); shade.z_index=300
  _place(shade,Rect2(0,0,1600,900))
  var panel=_panel(Rect2(500,275,600,350) if settings_seed_only else Rect2(500,155,600,575)); panel.z_index=301
  panel.name="SeedEntryPanel"
@@ -5098,7 +5098,7 @@ func _settings_drawer() -> void:
   seed_field.select_all.call_deferred()
 
 func _save_drawer() -> void:
- var shade=ColorRect.new();shade.color=Palette.color(&"battle.save_drawer");shade.z_index=310
+ var shade=ColorRect.new();shade.color=Palette.color(&"drawer.scrim");shade.z_index=310
  _place(shade,Rect2(0,0,1600,900))
  var panel=_panel(Rect2(485,150,660,590));panel.z_index=311
  var content=VBoxContainer.new();panel.add_child(content)
