@@ -122,7 +122,6 @@ func select_card(uid: String) -> void:
  host.render(host.view);refresh_choices()
 
 func select_attack(type: String) -> void:
- if not host.show_route: host._set_action_menu(true)
  var button=host.find_child("BasicAttack_"+type,true,false)
  if button==null or not button.is_visible_in_tree(): return
  clear();host.selected_card="";host.show_body=false;host._clear_player_picker()

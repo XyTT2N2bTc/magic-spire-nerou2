@@ -52,6 +52,7 @@ const BattleMetrics=preload("res://ui/battle/battle_metrics.gd")
 const ActionMenu=preload("res://ui/battle/action_menu.gd")
 const ActionIcons=preload("res://ui/battle/action_icons.gd")
 const BodyOverlay=preload("res://ui/battle/body_overlay.gd")
+const HandFan=preload("res://ui/battle/hand_fan.gd")
 # Region table cache (docs/spec/battle-ui-dependencies.md): written only by
 # _refresh_battle_metrics on _ready and viewport size_changed; clicks and submits only read it.
 var battle_regions: Dictionary={}
@@ -1928,7 +1929,7 @@ func _basic_action_reason(c: Dictionary) -> String:
 
 # Posture and wall tiles live on the action menu's second row: the wall move takes cell 0
 # when offered, posture choices follow in candidate order. Nothing is built while collapsed.
-func _posture_layout(_count: int) -> Dictionary:
+func _posture_layout() -> Dictionary:
  var with_move=view.phase=="battle" and not TargetQueries.facts(view,"wall_move").filter(func(c):return String(c.payload.get("direction",""))=="toward").is_empty()
  # The posture row starts right of the hero stage so the hero's meters and drop targets stay reachable.
  var panel: Rect2=battle_regions.action_panel
@@ -1994,7 +1995,7 @@ func _posture_controls() -> void:
  if choices.is_empty() or not action_menu_open:
   _posture_key=_posture_presentation_key()
   return
- var placement=_posture_layout(0)
+ var placement=_posture_layout()
  var first=ActionMenu.posture_rect(placement.panel,placement.first)
  var last=ActionMenu.posture_rect(placement.panel,placement.first+choices.size()-1)
  var container=Panel.new();container.name="PostureChoices";container.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -2644,7 +2645,7 @@ func _hand() -> void:
 # 行几何与位置的唯一写入点：顺序／张数／（常量）卡面尺寸未变 ⇒ 调用方连这一步都不走。
 func _hand_place_row(order) -> void:
  var dimensions=CardFace.dimensions(battle_regions.hand_card_height)
- var slots=preload("res://ui/battle/hand_fan.gd").slots(order.size(),battle_regions.hand_band,dimensions)
+ var slots=HandFan.slots(order.size(),battle_regions.hand_band,dimensions)
  for index in range(order.size()):
   var button=card_buttons.get(String(order[index]))
   if not is_instance_valid(button): continue
@@ -2847,7 +2848,7 @@ func _wall_controls() -> void:
  if choices.is_empty(): return
  var c=choices[0]
  var text="向墙移动 · %d格 / %d能量" % [c.payload.distance,c.cost] if c.payload.distance>0 else "向墙移动 · 距墙0格"
- var placement=_posture_layout(0)
+ var placement=_posture_layout()
  if not c.valid and (c.payload.distance>0 or not view.guard_bind.is_empty()):
   text+="
 "+c.reason
@@ -2984,6 +2985,12 @@ func _open_body_overlay_for_drag(region_id: String) -> void:
  _body_overlay_sync()
  DragTargets.yield_to_overlay(self,BodyOverlay.detail_rect(battle_regions))
  if not active_drag.is_empty(): DragTargets.focus_bodies(self,active_drag)
+
+# Overlay part button: pressing the inspected part again toggles the detail column, another
+# part switches the inspection to it. Inspection only: no command, payment or card choice.
+func _inspect_overlay_body(body_id: String) -> void:
+ show_body=not show_body if _body_at(selected_slot).id==body_id else true
+ selected_slot=body_id;selected_candidate="";player_pick=false;render(view)
 
 # Free-face pick: the chosen part lists its targets as click-to-use cards in the detail column.
 func _pick_player_part(body_id: String) -> void:
