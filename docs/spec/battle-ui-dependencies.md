@@ -31,8 +31,9 @@
 
 `ui/main.gd` 的 `ENEMY_STAGE_LEFT`、`ENEMY_STAGE_WIDTH`、`HERO_STAGE_RECT`、`HERO_STATUS_RECT` 保留原名，改为读区划缓存的只读属性；
 `ui/main.gd::_hand_place_row` 读同一缓存的 `hand_band` 与 `hand_card_height`，经 `ui/battle/hand_fan.gd::slots` 排扇形。
-新呈现者读的区划键：`hand_band`（手牌带）、`action_panel` 与 `action_menu_button`（行动菜单）、`side_dock`（立绘坞）、`overlay`（详情层）。
-`overlay` 与 `action_panel` 纵向重叠，由层级保证行动面板在详情层之上（`docs/record/proposals/battle-rewrite.md` 第 4.1 节）。
+新呈现者读的区划键：`hand_band`（手牌带）、`action_panel` 与 `action_menu_button`（行动菜单）、`side_dock`（立绘坞）、`overlay`（行动面板收起时的详情层）、`overlay_beside_actions`（行动面板展开时的详情层，底边收到 `action_panel` 上沿）、`hit`（命中区令牌，行动面板与详情层行高同源）。
+详情层矩形只由 `ui/main.gd::_body_overlay_area` 按行动面板开合派生，经 `ui/main.gd::_body_overlay_sync` 交给 `ui/battle/body_overlay.gd`（其静态矩形函数收 `(regions, area)`）。
+层级按 `docs/record/proposals/battle-rewrite.md` 第 4.1 节：详情层 170、详情列与卡列 180 < 行动面板 `ui/main.gd::ACTION_PANEL_Z` 190 < 悬停放大的手牌 200（`ui/card_face.gd::_hover`）< 拖放提示 220、抽屉 228／230、拖牌幽灵 240 < 模态 300 起。
 
 写入面：区划缓存 `ui/main.gd::battle_regions` 只由 `ui/main.gd::_refresh_battle_metrics` 写入，
 它只在 `ui/main.gd::_ready` 与视口 `size_changed` 时调用；表值不变不重绘，表值改变触发一次全量 `render`。
@@ -66,6 +67,7 @@
 
 详情层模式、页签、行动面板开合与页、魔瓶面板开合只由 `ui/main.gd` 的对应字段持有，各有唯一写入函数：
 - 行动面板开合：字段 `ui/main.gd::action_menu_open`，只经 `ui/main.gd::_set_action_menu` 写入；唯一例外是重开局复位 `ui/main.gd::_reset_interface` 直接清零（复位时不重建行动区）。
+  能建行动面板的相位只由 `ui/main.gd::_action_rail_phase` 判定，`ui/main.gd::_build_action_rail` 与 `ui/keyboard_input.gd::handle` 的快捷键展开共用它。
 - 详情层：打开经 `ui/main.gd::_open_body_overlay`、`ui/main.gd::_open_body_overlay_for_drag`（混合目标牌经 `ui/main.gd::_dwell_body_overlay` 停留 0.35 秒），
   用户收起（Esc／返回键、`ui/keyboard_input.gd::cancel`、打开抽屉、详情层的「关闭」「取消」按钮）只经 `ui/main.gd::_close_body_overlay`，同时清已选牌与候选；
   选牌、选行动、选敌、键盘导航、商店侧栏与复位等迁移在各自的状态切换里直接清 `ui/main.gd::show_body`，不经它；

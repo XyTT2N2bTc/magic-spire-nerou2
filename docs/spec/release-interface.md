@@ -122,7 +122,7 @@ flowchart LR
 - 顶栏采用轻量导航，左栏身体、资源、魔瓶分区使用连续底色；行动菜单面板只有一层底色，结束回合使用金色胶囊按钮。共享窗口保留不透明底色与阴影，避免内容叠在战场上难以阅读。可读性与色彩层级依靠实际窗口人审；交互沿既有 UI 套件验证。
 - 左侧身体入口是立绘坞（`ui/battle/battle_metrics.gd::regions` 的 `side_dock`，x=0—260、y=64—595）；
   状态框 y=599—695、魔瓶与能量框 y=699—900 仍从 x=0 起铺满左栏，仅保留 4 像素纵向分隔，不移动战场边界。
-  身体详情层占 `overlay`（x=0—W、y=64—546，在手牌带 `hand_band` 上方）；与展开的行动面板 `action_panel` 纵向重叠的部分由层级保证行动面板在上，左 260 宽让出立绘坞。
+  身体详情层在行动面板收起时占 `overlay`（x=0—W、y=64—546，在手牌带 `hand_band` 上方），展开时改占 `overlay_beside_actions`（底边收到 `action_panel` 上沿，两者不相交）；矩形由 `ui/main.gd::_body_overlay_area` 选取，行高与行动面板同取 `hit` 令牌；左 260 宽让出立绘坞。
 
 ```mermaid
 flowchart LR
