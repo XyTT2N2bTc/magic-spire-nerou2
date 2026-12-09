@@ -338,12 +338,15 @@ static func automatic_targets(t) -> void:
  await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.move_mouse(point+Vector2(0,-42),true)
  t.check(t.root.gui_is_dragging() and ui.drop_targets.is_empty(),"TARGET dragging does not open a combined equipment strip")
  for slot in ["wrist","ankle","wrist"]:
+  # The first hover may land on the region tab, which switches the overlay to that region.
+  await t.move_mouse(ui.body_buttons[slot].get_global_rect().get_center(),true)
   await t.move_mouse(ui.body_buttons[slot].get_global_rect().get_center(),true)
   var ids=ui.drop_targets.keys().map(func(id):return Queries.fact_by_key(ui.view,id).payload.target)
   var expected=wrist.id if slot=="wrist" else ankle.id
   var anchor=ui.layout.get_global_transform().affine_inverse()*ui.body_buttons[slot].get_global_rect()
   t.check(ids==[expected] and ui.drop_panel.get_meta("body_id")==ui.body_buttons[slot].get_meta("body_id"),"TARGET aiming at a different region replaces the strip without other regions")
-  t.check(is_equal_approx(ui.drop_panel.position.x,anchor.end.x+3) and is_equal_approx(ui.drop_panel.position.y,anchor.position.y),"TARGET strip aligns beside the aimed body in canvas coordinates")
+  var column=preload("res://ui/battle/body_overlay.gd").detail_rect(ui.battle_regions)
+  t.check(ui.drop_panel.position==column.position and ui.drop_panel.position.x>anchor.end.x,"TARGET targets fill the detail column beside the aimed body in canvas coordinates")
  t.check(ui.game.export_snapshot()==before,"TARGET aiming and changing body groups never pays or changes RNG")
  await t.capture("ui-body-local-drag-targets.png")
  await t.move_mouse(Vector2(1550,70),true);await t.mouse_button(Vector2(1550,70),MOUSE_BUTTON_LEFT,false)
@@ -415,6 +418,8 @@ static func unavailable_body_hint(t) -> void:
   if not scaled: await t.capture("ui-unavailable-body-drag.png")
   var legal=ui.body_buttons[available[0].id]
   await t.move_mouse(legal.get_global_rect().get_center(),true)
+  # A mixed-target drag (the battlefield also casts it) opens the body overlay after a 0.35 s dwell.
+  await t.create_timer(0.5).timeout;await t.frames()
   t.check(ui.drop_panel!=null and not ui.drop_targets.is_empty() and (not is_instance_valid(ui.term_popup) or not ui.term_popup.has_meta("drag_reason")),"TARGET moving to a legal region replaces rejection with real targets")
   await t.move_mouse(ui.body_buttons[unavailable[0].id].get_global_rect().get_center(),true)
   t.check(ui.drop_panel==null and is_instance_valid(ui.term_popup),"TARGET returning to unavailable region removes previous legal strip and restores reason")

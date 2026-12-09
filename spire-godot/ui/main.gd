@@ -51,6 +51,7 @@ const INK=Palette.INK
 const BattleMetrics=preload("res://ui/battle/battle_metrics.gd")
 const ActionMenu=preload("res://ui/battle/action_menu.gd")
 const ActionIcons=preload("res://ui/battle/action_icons.gd")
+const BodyOverlay=preload("res://ui/battle/body_overlay.gd")
 # Region table cache (docs/spec/battle-ui-dependencies.md): written only by
 # _refresh_battle_metrics on _ready and viewport size_changed; clicks and submits only read it.
 var battle_regions: Dictionary={}
@@ -166,6 +167,13 @@ var seed_text="20260906"
 var card_faces={}
 var card_draw_serials={}
 var drop_panel: PanelContainer
+# Region shown by the body overlay while a drag opened it (drag mode); "" outside a drag.
+# Local display state only: written by _open_body_overlay_for_drag, cleared on drag end.
+var body_overlay_drag_region=""
+# Dock badge a mixed-target drag is dwelling on before the overlay opens; {} when none.
+# Written only by _dwell_body_overlay, cleared when the dwell resolves or the drag ends.
+var body_overlay_dwell: Dictionary={}
+const BODY_OVERLAY_DWELL=0.35
 var drop_targets: Dictionary={}
 var drag_hover_key=""
 var active_drag: Dictionary={}
@@ -474,6 +482,8 @@ func _open_drawer(field: String, zone: String="deck") -> void:
  _close_drawers()
  set(field,not was_open)
  _clear_drop_targets();_clear_player_picker()
+ # Opening a drawer closes the body overlay through its only close path.
+ if _close_body_overlay(): _refresh_body_details()
  _refresh_drawers()
 
 func _drawer_shell(title: String, rect: Rect2, tone: Color=CYAN) -> VBoxContainer:
@@ -1021,10 +1031,18 @@ const PRESENT_ADJACENCY={
  "_log_drawer":["_log_presentation_key","_label"],
  "_log_presentation_key":[],
  "_log_key_hit":[],
- "_refresh_body_details_section":["_body_details_presentation_key","_body_details_key_hit","_body_details","_selecting_hand"],
- "_body_details":["_body_details_presentation_key","render","_label"],
- "_body_details_presentation_key":[],
+ "_refresh_body_details_section":["_body_details_presentation_key","_body_details_key_hit","_body_details","_selecting_hand","_body_overlay_sync"],
+ "_body_details":["_body_details_presentation_key","render","_label","_body_overlay_mode","_retain_bar","_body_card_column"],
+ "_body_details_presentation_key":["_body_overlay_mode","_body_overlay_region"],
  "_body_details_key_hit":[],
+ "_body_overlay_sync":["_body_overlay_mode","_body_overlay_region","_register_body_buttons"],
+ "_body_overlay_mode":["_selecting_hand"],
+ "_body_overlay_region":["_body_region_for","_ordered_body_regions"],
+ "_body_region_for":[],
+ "_ordered_body_regions":[],
+ "_register_body_buttons":[],
+ "_retain_bar":["_label"],
+ "_body_card_column":["render"],
  "_refresh_picker_section":["_picker_presentation_key","_picker_key_hit","_hand_target_picker"],
  "_hand_target_picker":["_picker_presentation_key","render","_label","_clear_player_picker"],
  "_picker_presentation_key":[],
@@ -1057,7 +1075,7 @@ const PRESENT_ADJACENCY={
  "CardFace.separate_keywords":[],
  "_clear_player_picker":[],
  "_clear_drop_targets":["_hide_term"],
- "_refresh_body_details":["_body_details","_selecting_hand"],
+ "_refresh_body_details":["_body_details","_selecting_hand","_body_overlay_sync","_body_overlay_mode"],
  "_hide_term":[],
 }
 
@@ -1127,7 +1145,7 @@ func _present_needs_full_render(dirty: Array, source: Dictionary={}) -> bool:
   if section=="show_log":
    if not show_log or show_home: return true
   if section=="body_details":
-   if _selecting_hand() or not (show_body or selected_card!="" or bool(next.pending_retain)) or quick_release_open or String(next.phase)!="battle" or bool(next.pending_retain): return true
+   if _selecting_hand() or not show_body or player_pick or body_overlay_drag_region!="" or quick_release_open or String(next.phase)!="battle" or bool(next.pending_retain): return true
   if section=="pickers":
    if not _selecting_hand(): return true
   if section=="speech":
@@ -2253,11 +2271,14 @@ func _remove_local_panel(node_name: String) -> void:
   var button=candidate_buttons[key]
   if not is_instance_valid(button) or panel.is_ancestor_of(button): candidate_buttons.erase(key)
  panel.hide();layout.remove_child(panel);panel.queue_free()
+ # The overlay's card column lives and dies with the detail column.
+ if node_name=="EquipmentDetails": _remove_local_panel("BodyCardColumn")
 
 func _refresh_body_details() -> void:
  DragTargets.clear(self)
- _remove_local_panel("EquipmentDetails")
- if not _selecting_hand() and (show_body or selected_card!="" or view.pending_retain): _body_details()
+ _remove_local_panel("EquipmentDetails");_remove_local_panel("RetainSelectionBar")
+ _body_overlay_sync()
+ if _body_overlay_mode() in ["browse","card"] or (view.pending_retain and not _selecting_hand()): _body_details()
  if selected_card!="" and not _selecting_hand(): DragTargets.focus_bodies(self,{"card_uid":selected_card,"free":card_faces.get(selected_card,false),"version":view.version})
 
 var _hand_key=[]
@@ -2849,7 +2870,148 @@ func _body_card_actions(slot: String, uid: String) -> Array:
 
 func _body_drawer() -> void:
  layout.body_sidebar(self)
- if not _selecting_hand() and (show_body or selected_card!="" or view.pending_retain): _body_details()
+ _body_overlay_sync()
+ if _body_overlay_mode() in ["browse","card"] or (view.pending_retain and not _selecting_hand()): _body_details()
+
+# Overlay mode is derived, never stored: drag (a drag opened it), pick (free-face part choice),
+# card (a body/equipment-target card is selected) or browse (inspection). "" means closed.
+func _body_overlay_mode() -> String:
+ if _selecting_hand() or not is_instance_valid(layout): return ""
+ if body_overlay_drag_region!="": return "drag"
+ if player_pick: return "pick"
+ if show_body: return "card" if selected_card!="" else "browse"
+ return ""
+
+# The region tab on show: the drag target region, else the inspected body's region, else the
+# newest hinted region, else the first region.
+func _body_overlay_region() -> String:
+ if body_overlay_drag_region!="": return body_overlay_drag_region
+ var region=_body_region_for(selected_slot)
+ if region!="": return region
+ if not expanded_body_regions.is_empty(): return String(expanded_body_regions.back())
+ var ordered=_ordered_body_regions()
+ return "" if ordered.is_empty() else String(ordered[0].id)
+
+func _body_region_for(slot: String) -> String:
+ return BodyOverlay.region_for(view,String(_body_at(slot).get("id",slot)))
+
+func _ordered_body_regions() -> Array:
+ return BodyOverlay.ordered_regions(view)
+
+func _body_region_text(region: Dictionary) -> String:
+ return BodyOverlay.region_text(region)
+
+# The only writer of the overlay node: opens, reconfigures or removes it to match the derived
+# mode, then rebuilds the body_buttons index (dock badges, overridden by overlay tabs/parts).
+# Local path: never renders, so a drag in progress keeps its hand controls.
+func _body_overlay_sync() -> void:
+ if not is_instance_valid(layout): return
+ var mode=_body_overlay_mode()
+ var overlay=layout.get_node_or_null("BodyOverlay")
+ if overlay!=null and mode=="":
+  overlay.hide();layout.remove_child(overlay);overlay.queue_free();overlay=null
+ if mode!="":
+  if overlay==null:
+   overlay=BodyOverlay.new();overlay.name="BodyOverlay";overlay.z_index=170
+   layout.add_child(overlay)
+  overlay.configure(self,mode,_body_overlay_region())
+  if mode=="pick":
+   var data=player_pick_data
+   for button in overlay.find_children("PlayerPart_*","Button",true,false):
+    var usable=_body_card_actions(String(button.name).trim_prefix("PlayerPart_"),data.get("card_uid","")).any(func(c):return c.payload.free==data.get("free",false) and c.valid)
+    DragTargets.focus(self,button,usable)
+ _register_body_buttons()
+
+func _register_body_buttons() -> void:
+ body_buttons.clear()
+ if not is_instance_valid(layout): return
+ if is_instance_valid(layout.body): body_buttons.merge(layout.body.button_index(),true)
+ var overlay=layout.get_node_or_null("BodyOverlay")
+ if overlay!=null: body_buttons.merge(overlay.button_index(),true)
+
+# The only close path of the body overlay (close, cancel, Esc/back, portrait toggle, drawers):
+# clears the inspection, the chosen card and a free-face pick. Callers refresh or render.
+# Returns false (and changes nothing) when no inspection, card choice or pick was open, so a
+# card selected for a non-body target survives.
+func _close_body_overlay() -> bool:
+ if not (show_body or player_pick): return false
+ show_body=false;selected_card="";selected_candidate="";_clear_player_picker()
+ return true
+
+# Dock portrait: opens the overlay on the default region, or closes it when already open.
+func _toggle_body_overlay() -> void:
+ if _close_body_overlay():
+  render(view);return
+ # Looking at the portrait cancels a pending end-turn hold and held shortcuts.
+ if is_instance_valid(keyboard_input): keyboard_input.clear(true)
+ # The newest region with a new-restraint hint is the default tab.
+ _open_body_overlay(String(expanded_body_regions.back()) if not expanded_body_regions.is_empty() else _body_overlay_region())
+
+# Badge or tab press: browse that region (inspection only; payment and the selected card's
+# chosen target are untouched). Seeing the region clears its new-restraint dot.
+func _open_body_overlay(region_id: String) -> void:
+ # Browsing always starts at the region; a selected card keeps its chosen part in that region.
+ if selected_card=="" or _body_region_for(selected_slot)!=region_id: selected_slot=region_id
+ selected_candidate="";player_pick=false;show_body=true
+ expanded_body_regions.erase(region_id)
+ render(view)
+
+# A drag opens (or takes over) the overlay locally: no render, so the dragged card control
+# survives. Inspection does not outlive the drag: the overlay closes with the drag in
+# _notification(NOTIFICATION_DRAG_END), whether the drop commits, is rejected or cancelled.
+func _open_body_overlay_for_drag(region_id: String) -> void:
+ if region_id=="" or body_overlay_drag_region==region_id: return
+ body_overlay_drag_region=region_id;show_body=false
+ _remove_local_panel("EquipmentDetails")
+ _body_overlay_sync()
+ DragTargets.yield_to_overlay(self,BodyOverlay.detail_rect(battle_regions))
+ if not active_drag.is_empty(): DragTargets.focus_bodies(self,active_drag)
+
+# Free-face pick: the chosen part lists its targets as click-to-use cards in the detail column.
+func _pick_player_part(body_id: String) -> void:
+ selected_slot=body_id
+ player_pick=false;show_body=true
+ var data=player_pick_data.duplicate(true)
+ render(view)
+ if _single_body_card_action(body_id,selected_card).is_empty(): _show_drop_targets(body_id,data,true)
+
+# Body drop receiver shared by dock badges and overlay tabs/parts: hovering shows that body's
+# targets in the overlay; dropping a free-face card on it submits through the router.
+func _body_drop_target(button: Button, id: String) -> void:
+ button.set_meta("body_id",id);button.accepted_kind="any"
+ button.hover_card=func(data):
+  # A drag that did not open the overlay (mixed targets) opens it only after dwelling on a dock badge.
+  if body_overlay_drag_region=="" and String(button.name).begins_with("BodyBadge_") and get_viewport().gui_is_dragging(): _dwell_body_overlay(button,id,data);return
+  _show_drop_targets(id,data)
+ button.accept_card=func(data):
+  var candidate=_free_player_candidate(data,id)
+  return not candidate.is_empty() and candidate.valid
+ button.receive_card=func(data):
+  var candidate=_free_player_candidate(data,id)
+  if not candidate.is_empty() and candidate.valid:command_router.emit_deferred(String(candidate.payload.get("kind","")),candidate,int(data.version))
+
+# The overlay opens when the pointer is still over the same badge BODY_OVERLAY_DWELL seconds
+# after the drag first hovered it; leaving earlier (or ending the drag) cancels the dwell.
+# A badge without targets for this drag rejects at once (no dwell). The timer holds only the
+# badge's instance id, so a badge rebuilt meanwhile is never called through a freed capture.
+func _dwell_body_overlay(button: Button, id: String, data: Dictionary) -> void:
+ var choices=_body_card_actions(id,data.card_uid) if data.has("card_uid") else DragTargets.equipment_choices(self,data,_body_at(id))
+ if choices.is_empty():
+  _show_drop_targets(id,data);return
+ var button_id=button.get_instance_id()
+ if body_overlay_dwell.get("button",0)==button_id: return
+ body_overlay_dwell={"button":button_id}
+ get_tree().create_timer(BODY_OVERLAY_DWELL).timeout.connect(func():
+  if body_overlay_dwell.get("button",0)!=button_id: return
+  body_overlay_dwell={}
+  var badge=instance_from_id(button_id) as Control
+  if badge==null or not badge.is_inside_tree() or not get_viewport().gui_is_dragging() or body_overlay_drag_region!="": return
+  # The GUI's hovered control follows the pointer events (scripted or OS); leaving cancels.
+  var hovered=get_viewport().gui_get_hovered_control()
+  if hovered==null or not (hovered==badge or badge.is_ancestor_of(hovered)): return
+  # A rejection shown beside another badge does not outlive the overlay opening.
+  if is_instance_valid(term_popup) and term_popup.has_meta("drag_reason"): _hide_term()
+  _show_drop_targets(id,data))
 
 func _body_equipment_entries(body: Dictionary) -> Dictionary:
  return TargetQueries.equipment_entries(body)
@@ -2893,7 +3055,9 @@ func _body_details_presentation_key() -> Array:
    candidates.append(_body_details_candidate_slice(c))
   var single=_single_body_card_action(selected_slot,selected_card)
   if not single.is_empty(): candidates.append(_body_details_candidate_slice(single))
- return [String(selected_slot),String(selected_card),String(selected_candidate),bool(show_body),bool(view.pending_retain),bool(quick_release_open),bool(view.guard_bind.is_empty()),faces,candidates]
+ var mode=_body_overlay_mode()
+ var overlay=BodyOverlay.presentation_key(self,mode=="pick",_body_overlay_region()) if mode!="" else []
+ return [String(selected_slot),String(selected_card),String(selected_candidate),bool(show_body),bool(view.pending_retain),bool(quick_release_open),bool(view.guard_bind.is_empty()),faces,candidates,mode,overlay,battle_regions.get("overlay",Rect2())]
 
 func _body_details_live_count(root: Node, node_name: String) -> int:
  var n=0
@@ -2905,41 +3069,40 @@ func _body_details_live_count(root: Node, node_name: String) -> int:
 func _body_details_key_hit(key) -> bool:
  if _body_details_key!=key: return false
  if not is_instance_valid(layout): return false
+ if _body_details_live_count(layout,"BodyOverlay")!=(0 if key[9]=="" else 1): return false
+ if key[9]=="": return _body_details_live_count(layout,"RetainSelectionBar")==1
  var live=[]
  for node in layout.find_children("EquipmentDetails","",true,false):
   if is_instance_valid(node) and node.is_inside_tree(): live.append(node)
  if live.size()!=1: return false
- var panel=live[0]
- for node_name in ["CloseEquipmentDetails","EquipmentTutorial"]:
-  if _body_details_live_count(panel,node_name)!=1: return false
- return true
+ if _body_details_live_count(live[0],"CloseEquipmentDetails")!=1: return false
+ # The card column lives with the detail column (tutorial while browsing, card face while choosing).
+ return _body_details_live_count(layout,"BodyCardColumn")==1
 
 func _refresh_body_details_section() -> void:
  var key=_body_details_presentation_key()
  if _body_details_key_hit(key):
   return
- _remove_local_panel("EquipmentDetails")
+ _remove_local_panel("EquipmentDetails");_remove_local_panel("RetainSelectionBar")
+ _body_overlay_sync()
  _body_details()
  if selected_card!="" and not _selecting_hand(): DragTargets.focus_bodies(self,{"card_uid":selected_card,"free":card_faces.get(selected_card,false),"version":view.version})
 
 func _body_details() -> void:
- var compact=selected_card!="" and not _single_body_card_action(selected_slot,selected_card).is_empty() and view.guard_bind.is_empty()
- var sidebar=find_child("BodyEquipmentPanel",true,false)
- var detail_x=sidebar.position.x+sidebar.size.x+10 if sidebar!=null else 344.0
- var browsing=selected_card.is_empty() and not view.pending_retain
- var panel=_panel(Rect2(detail_x,100,332 if browsing else 448,1 if browsing else (350 if compact else 440 if quick_release_open else 470)));panel.name="EquipmentDetails";panel.z_index=180
+ if _body_overlay_mode()=="":
+  # Retained cards are chosen from a bar above the hand, not from the body overlay.
+  _retain_bar();_body_details_key=_body_details_presentation_key();return
+ var area=BodyOverlay.detail_rect(battle_regions)
+ var browsing=selected_card.is_empty()
+ var panel=_panel(Rect2(area.position,Vector2(area.size.x,1 if browsing else area.size.y)));panel.name="EquipmentDetails";panel.z_index=180
  var v=VBoxContainer.new();v.add_theme_constant_override("separation",8);panel.add_child(v)
  var heading=HBoxContainer.new();v.add_child(heading)
  var title=_label(_body_at(selected_slot).name+" · 解缚",20,GOLD);title.size_flags_horizontal=Control.SIZE_EXPAND_FILL;heading.add_child(title)
- var book=_button("教程",func():_open_tutorial("equipment"),CYAN);book.name="EquipmentTutorial";heading.add_child(book)
- var close=_button("关闭 ×",func():show_body=false;selected_card="";selected_candidate="";player_pick=false;render(view),MUTED)
+ var close=_button("关闭 ×",func():_close_body_overlay();render(view),MUTED)
  close.name="CloseEquipmentDetails";heading.add_child(close)
- preload("res://ui/release_details.gd").region_summary(self,v,_body_at(selected_slot))
+ _body_card_column()
  var content=_scroll(v)
- if view.pending_retain:
-  content.add_child(_label("还可保留%d张，保留至下回合结束" % view.retain_left,16,CYAN))
-  for c in TargetQueries.facts(view,"retain"): _action_row(content,c)
- elif selected_card!="" and view.hand.any(func(c):return c.uid==selected_card):
+ if selected_card!="" and view.hand.any(func(c):return c.uid==selected_card):
   var card=view.hand.filter(func(c):return c.uid==selected_card)[0]
   content.add_child(_label(card.name,22,CYAN))
   var bind_action=TargetQueries.find(view,"card",{"uid":selected_card,"target":"guard_bind","free":card_faces.get(selected_card,false)})
@@ -2979,11 +3142,39 @@ func _body_details() -> void:
  if browsing:
   var scroll=content.get_parent()
   var fit=func():
-   scroll.custom_minimum_size.y=minf(340,content.get_combined_minimum_size().y)
-   panel.size.y=panel.get_combined_minimum_size().y
+   scroll.custom_minimum_size.y=minf(area.size.y-120,content.get_combined_minimum_size().y)
+   panel.size.y=minf(area.size.y,panel.get_combined_minimum_size().y)
   content.minimum_size_changed.connect(fit,CONNECT_DEFERRED)
   fit.call()
  _body_details_key=_body_details_presentation_key()
+
+# Card column of the overlay: the selected card's large face (flippable) with cancel, or the
+# region summary and tutorial while browsing. Removed together with EquipmentDetails.
+func _body_card_column() -> void:
+ var column=_panel(BodyOverlay.card_rect(battle_regions));column.name="BodyCardColumn";column.z_index=180
+ var v=VBoxContainer.new();v.add_theme_constant_override("separation",8);column.add_child(v)
+ var picked=view.hand.filter(func(c):return c.uid==selected_card)
+ if picked.is_empty():
+  preload("res://ui/release_details.gd").region_summary(self,v,_body_at(selected_slot))
+  var book=_button("教程",func():_open_tutorial("equipment"),CYAN);book.name="EquipmentTutorial";v.add_child(book)
+  return
+ var card=picked[0]
+ # The large face starts on the hand card's face; flipping it only changes this display.
+ card_faces["display_body_"+card.uid+"_"+card.type]=card_faces.get(card.uid,false)
+ var face=_display_card(card.type,v,Callable(),"body_"+card.uid,Vector2(226,290),String(card.get("physical_uid","")))
+ face.name="BodyCardFace"
+ var row=HBoxContainer.new();row.add_theme_constant_override("separation",8);v.add_child(row)
+ var flip=_button("翻面",func():face.flip_requested.emit(),CYAN);flip.name="BodyCardFlip";flip.visible=not face.single_face;row.add_child(flip)
+ var cancel=_button("取消",func():_close_body_overlay();render(view),MUTED)
+ cancel.name="BodyCardCancel";row.add_child(cancel)
+
+func _retain_bar() -> void:
+ if not view.pending_retain: return
+ var panel=_panel(Rect2(384,420,1195,126));panel.name="RetainSelectionBar";panel.z_index=180
+ var v=VBoxContainer.new();v.add_theme_constant_override("separation",6);panel.add_child(v)
+ v.add_child(_label("还可保留%d张，保留至下回合结束" % view.retain_left,16,CYAN))
+ var row=HBoxContainer.new();row.add_theme_constant_override("separation",8);v.add_child(row)
+ for c in TargetQueries.facts(view,"retain"): _action_row(row,c)
 
 func _equipment_grid(parent: Node) -> GridContainer:
  var grid=GridContainer.new();grid.columns=1
@@ -3868,17 +4059,12 @@ func _feedback_entry() -> void:
  var report_button=_button("问题与建议",feedback_report.open,CYAN);report_button.name="OpenFeedback"
  _place(report_button,Rect2(570,66,138,32) if view.phase=="shop" else Rect2(1438,82,138,34))
 
-func handle_portrait_input(event: InputEvent) -> bool:
- return is_instance_valid(layout) and is_instance_valid(layout.body) and layout.body.handle_portrait_input(event)
-
 func _input(event: InputEvent) -> void:
  if _takeover_locked():
   get_viewport().set_input_as_handled();return
  var inspection=modal_region()
  if inspection!=null and inspection.has_method("dismiss") and event.is_action_pressed("ui_cancel"):
   inspection.dismiss();get_viewport().set_input_as_handled();return
- if handle_portrait_input(event):
-  get_viewport().set_input_as_handled();return
  if is_instance_valid(keyboard_input) and keyboard_input.handle(event):
   get_viewport().set_input_as_handled();return
  if player_pick and event.is_action_pressed("ui_cancel"):
@@ -4100,7 +4286,7 @@ func _reset_interface(initial: Dictionary) -> void:
  if is_instance_valid(equipment_audio): equipment_audio.stop()
  if is_instance_valid(hero_voice): hero_voice.stop()
  if is_instance_valid(card_interaction): card_interaction.clear()
- if is_instance_valid(layout) and is_instance_valid(layout.body): layout.body.set_portrait_expanded(false)
+ body_overlay_drag_region="";body_overlay_dwell={}
  if is_instance_valid(card_music): card_music.stop_music()
  if is_instance_valid(keyboard_input): keyboard_input.clear()
  surrender_version=-1
@@ -4185,8 +4371,8 @@ func _notification(what: int) -> void:
   if modal!=null:
    if modal.has_method("dismiss"): modal.dismiss();return
    modal.find_child("ShopPaymentContinue",true,false).pressed.emit();return
-  if player_pick:
-   _clear_player_picker();selected_card="";render(view);return
+  if _close_body_overlay():
+   render(view);return
   if DRAWERS.any(func(field):return bool(get(field))):
    _close_drawers();_refresh_drawers();return
   if show_enchantments:
@@ -4201,6 +4387,7 @@ func _notification(what: int) -> void:
   DragTargets.clear(self)
   if is_instance_valid(term_popup) and term_popup.has_meta("drag_reason"): _hide_term()
   _clear_drop_targets()
+  body_overlay_drag_region="";body_overlay_dwell={}
   _refresh_body_details()
 
 func _begin_target_drag() -> void:
@@ -4225,19 +4412,27 @@ func _show_drop_targets(slot: String, data: Dictionary, click_to_use: bool=false
  _clear_drop_targets()
  _remove_local_panel("EquipmentDetails")
  drag_hover_key=key
- var body_rect=layout.get_global_transform().affine_inverse()*body_buttons[slot].get_global_rect()
- var origin=body_rect.position
- drop_panel=_panel(Rect2(origin.x+body_rect.size.x+3,origin.y,248,100))
- drop_panel.name="EquipmentDropStrip"
+ # A drag (or a picked part) shows its targets in the body overlay's detail column. An overlay
+ # open for the drag switches region in place (region tabs survive, see body_overlay.configure).
+ if get_viewport().gui_is_dragging(): _open_body_overlay_for_drag(_body_region_for(slot))
+ drop_panel=_panel(BodyOverlay.detail_rect(battle_regions))
+ drop_panel.name="EquipmentDropTargets"
  drop_panel.set_meta("body_id",_body_at(slot).id)
  drop_panel.add_theme_stylebox_override("panel",_style(Color("101e29"),GOLD.darkened(0.5),5))
  drop_panel.z_index=220
- var v=VBoxContainer.new(); drop_panel.add_child(v)
+ var v=VBoxContainer.new();v.add_theme_constant_override("separation",6);drop_panel.add_child(v)
+ v.add_child(_label(body.name,18,GOLD))
+ var bind=_guard_bind_card_candidate(data) if data.has("card_uid") and not view.guard_bind.is_empty() else {}
+ if not bind.is_empty():
+  # Capture-bind row: the same receiver as the stage bar, at the top of the detail column.
+  var row=_guard_bind_drop_target(Rect2(0,0,1,48),"OverlayGuardBindTarget")
+  row.get_parent().remove_child(row);v.add_child(row)
+  row.custom_minimum_size=Vector2(0,48);row.text=localization.display("捕缚 · ")+(game.number(bind.payload.preview.damage)+localization.display("点伤害") if bind.payload.has("preview") else bind.label)
  var scroller=_scroll(v)
- var targets=GridContainer.new();targets.columns=3;targets.add_theme_constant_override("h_separation",4);targets.add_theme_constant_override("v_separation",4);scroller.add_child(targets)
+ var targets=GridContainer.new();targets.add_theme_constant_override("h_separation",6);targets.add_theme_constant_override("v_separation",6);scroller.add_child(targets)
  var count=0
  choices.sort_custom(func(a,b):return body.targets.get(a.payload.target,{"sort_order":999}).sort_order<body.targets.get(b.payload.target,{"sort_order":999}).sort_order)
- var columns=3
+ var columns=5
  targets.columns=columns
  for c in choices:
   var reason=c.reason
@@ -4262,7 +4457,7 @@ func _show_drop_targets(slot: String, data: Dictionary, click_to_use: bool=false
    if click_to_use and reason=="": command_router.emit(String(c.payload.get("kind","")),c,int(data.version)),tone,true)
   target.name="EquipmentDropCard_"+c.payload.target
   target.disabled=click_to_use and reason!=""
-  target.custom_minimum_size=Vector2(76,86);target.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+  target.custom_minimum_size=Vector2(100,88);target.size_flags_horizontal=Control.SIZE_EXPAND_FILL
   var card=PanelContainer.new();card.size_flags_horizontal=Control.SIZE_EXPAND_FILL
   card.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
   card.add_child(target)
@@ -4292,9 +4487,6 @@ func _show_drop_targets(slot: String, data: Dictionary, click_to_use: bool=false
   targets.add_child(card)
   drop_targets[TargetQueries.fact_key(c)]=target
   count+=1
- var rows=mini(3,maxi(1,ceili(count/float(columns))))
- drop_panel.size=Vector2(mini(columns,maxi(1,count))*80+20+(16 if count>columns*rows else 0),rows*90+16)
- drop_panel.position.y=clampf(origin.y,80,680-drop_panel.size.y)
 
 func _actor_drop_area(rect: Rect2, parent: Control=null, interactive: bool=false) -> Button:
  var button=_button("",func(): pass,CYAN,true)
@@ -4498,26 +4690,13 @@ func _activate_card(uid: String) -> void:
 func _player_picker() -> void:
  if player_pick_data.get("hand_selection",false):
   _hand_target_picker();return
- var panel=_panel(Rect2(707,180,399,410))
- player_picker_panel=panel
+ # Part buttons (PlayerPart_*) are the overlay's pick grid; this bar only carries the cancel.
+ var area=BodyOverlay.pick_rect(battle_regions)
+ var panel=_panel(Rect2(area.end.x-160,area.position.y-BodyOverlay.ROW-BodyOverlay.GAP,160,BodyOverlay.ROW))
+ player_picker_panel=panel;panel.name="PlayerPickBar"
  panel.z_index=215
- var v=VBoxContainer.new(); panel.add_child(v)
- v.add_child(_label("选择部位",22,CYAN))
- var grid=GridContainer.new(); grid.columns=3; v.add_child(grid)
- for body in view.body_groups:
-  if body.special and _card_is_free(player_pick_data.card_uid,player_pick_data.free): continue
-  var button=_button(body.name+"\n"+("%d件装备" % body.count if body.occupied else "自由"),func():
-   selected_slot=body.id
-   player_pick=false
-   var data=player_pick_data.duplicate(true)
-   render(view)
-   if _single_body_card_action(body.id,selected_card).is_empty(): _show_drop_targets(body.id,data,true),CYAN)
-  var usable=_body_card_actions(body.id,player_pick_data.card_uid).any(func(c):return c.payload.free==player_pick_data.free and c.valid)
-  DragTargets.focus(self,button,usable)
-  button.custom_minimum_size=Vector2(119,51)
-  button.name="PlayerPart_"+body.id
-  grid.add_child(button)
- v.add_child(_button("取消",func(): player_pick=false; selected_card=""; render(view)))
+ var cancel=_button("取消",func(): player_pick=false; selected_card=""; render(view));cancel.name="PlayerPickCancel"
+ cancel.custom_minimum_size.y=BodyOverlay.ROW-8;panel.add_child(cancel)
 
 func _selecting_hand() -> bool:
  return player_pick and player_pick_data.get("hand_selection",false)

@@ -66,8 +66,8 @@ func handle(event: InputEvent) -> bool:
    host._set_action_menu(false);return true
   cancel();return true
  if text_entry(): return false
- if base in [KEY_LEFT,KEY_RIGHT] and event.get_modifiers_mask()==0 and not blocked() and selection.is_empty() and host.quick_release_open and host.quick_release_region!="" and not host.show_route and not host._selecting_hand() and not get_viewport().gui_is_dragging():
-  preload("res://ui/quick_release_bar.gd").cycle(host,host.quick_release_region,-1 if base==KEY_LEFT else 1)
+ if base in [KEY_LEFT,KEY_RIGHT] and event.get_modifiers_mask()==0 and not blocked() and selection.is_empty() and cycle_region()!="" and not host.show_route and not host._selecting_hand() and not get_viewport().gui_is_dragging():
+  preload("res://ui/quick_release_bar.gd").cycle(host,cycle_region(),-1 if base==KEY_LEFT else 1)
   return true
  var action=settings.match_key(key)
  if action=="": return not selection.is_empty() and base in [KEY_SPACE,KEY_ENTER,KEY_KP_ENTER,KEY_TAB]
@@ -257,10 +257,17 @@ func collect_focus(node: Node, controls: Array) -> void:
   if child is Control and child.name!="DismissDrawer" and child.is_visible_in_tree() and child.focus_mode!=Control.FOCUS_NONE and (not child is BaseButton or not child.disabled): controls.append(child)
   collect_focus(child,controls)
 
+# ←/→ cycle restraints of the quick-release region, or of the region the body overlay browses.
+func cycle_region() -> String:
+ if host.quick_release_open and host.quick_release_region!="": return host.quick_release_region
+ if host._body_overlay_mode()=="browse": return host._body_overlay_region()
+ return ""
+
 func cancel() -> void:
  end_hold={}
+ # The body overlay closes first (selection, pick or inspection), before menus open.
  if not selection.is_empty() or host.selected_card!="" or host.player_pick:
-  clear();host.selected_card="";host.selected_candidate="";host._clear_player_picker();host._clear_drop_targets();host.render(host.view);return
+  clear();host._close_body_overlay();host.selected_card="";host.selected_candidate="";host._clear_drop_targets();host.render(host.view);return
  if host.DRAWERS.any(func(id):return host.get(id)):
   host._close_drawers();host._refresh_drawers();return
  if host.show_reward_cards or host.show_reward_relics: host.show_reward_cards=false;host.show_reward_relics=false;host.render(host.view);return

@@ -52,4 +52,9 @@ static func regions(canvas: Vector2, tokens: Dictionary) -> Dictionary:
   # height is the card plus the deepest arc drop, so a ten-card fan ends at the canvas bottom.
   "hand_band":Rect2(398.0,630.0,904.0,270.0),
   "hand_card_height":252.0,
+  # Body entry dock (left column below the header) and the body detail overlay. The overlay
+  # spans the full width from the header down to the top of the action rail (y=550), so the
+  # rail and the hand stay reachable while it is open.
+  "side_dock":Rect2(0,64,260,531),
+  "overlay":Rect2(0,64,width,482),
  }
