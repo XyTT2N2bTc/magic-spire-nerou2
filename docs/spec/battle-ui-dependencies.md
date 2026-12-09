@@ -48,7 +48,6 @@
 | `ui/main.gd` | `ui/battle/body_overlay.gd`、`ui/battle/action_menu.gd`、`ui/battle/action_icons.gd`、`ui/battle/hand_fan.gd` | 节构建器调用呈现者 |
 | `ui/battle/action_menu.gd` | `ui/battle/action_icons.gd`、`ui/visual_theme.gd` | 排版与图标 |
 | `ui/battle/body_overlay.gd` | `ui/visual_theme.gd` | 配色；行与查询由 `ui/main.gd` 交入 |
-| `ui/shell/body_sidebar.gd`、`ui/shell/header.gd` | `ui/battle/battle_metrics.gd` | 读令牌与区划 |
 | `ui/card_face.gd` | 无新增 | 悬停放大只读 host 的显示设置 |
 | `ui/battle/action_icons.gd` | `assets/ui/icons/*.png` | 声明表纹理＋缺图回落程序绘制：`TEXTURES` 是 kind → 图标的唯一来源，只在 `kind` 变化时加载；无表项或加载失败的 kind 回落程序绘制 |
 
@@ -66,9 +65,11 @@
 ## 写入面
 
 详情层模式、页签、行动面板开合与页、魔瓶面板开合只由 `ui/main.gd` 的对应字段持有，各有唯一写入函数：
-- 行动面板开合：字段 `ui/main.gd::action_menu_open`，只经 `ui/main.gd::_set_action_menu` 写入。
+- 行动面板开合：字段 `ui/main.gd::action_menu_open`，只经 `ui/main.gd::_set_action_menu` 写入；唯一例外是重开局复位 `ui/main.gd::_reset_interface` 直接清零（复位时不重建行动区）。
 - 详情层：打开经 `ui/main.gd::_open_body_overlay`、`ui/main.gd::_open_body_overlay_for_drag`（混合目标牌经 `ui/main.gd::_dwell_body_overlay` 停留 0.35 秒），
-  收起只经 `ui/main.gd::_close_body_overlay`（含打开抽屉时）；显示同步只经 `ui/main.gd::_body_overlay_sync`。
+  用户收起（Esc／返回键、`ui/keyboard_input.gd::cancel`、打开抽屉、详情层的「关闭」「取消」按钮）只经 `ui/main.gd::_close_body_overlay`，同时清已选牌与候选；
+  选牌、选行动、选敌、键盘导航、商店侧栏与复位等迁移在各自的状态切换里直接清 `ui/main.gd::show_body`，不经它；
+  详情层部位按钮只经 `ui/main.gd::_inspect_overlay_body` 切换检视（再按同一部位取反显示）；显示同步只经 `ui/main.gd::_body_overlay_sync`。
 - Esc 与安卓返回键只经 `ui/main.gd::_dismiss_top_layer`（调用方 `ui/keyboard_input.gd::cancel`、`ui/main.gd::_notification`），
   每次只收起最上层：抽屉／模态 → 详情层 → 展开的行动菜单；都没有时走原回退。
 区划缓存只在 `ui/main.gd::_ready` 与视口 `size_changed` 回调写入（见「区划」）。
