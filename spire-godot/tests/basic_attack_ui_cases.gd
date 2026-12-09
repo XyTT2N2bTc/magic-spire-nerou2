@@ -223,6 +223,10 @@ static func action_menu(t) -> void:
  t.check(sit!=null and sit.is_visible_in_tree() and sit.has_node("ActionIcon") and sit.size.y>=hit and not rail.get_global_rect().intersects(sit.get_global_rect()),"ACTION MENU posture tile sits on its own row with an icon")
  var icons=preload("res://ui/battle/action_icons.gd")
  t.check(icons.kind_for("kick",false)=="kick" and icons.kind_for("kick",true)=="witch" and icons.kind_for("unknown_action",false)=="ring" and tiles[0].get_node("ActionIcon").kind=="strike","ACTION MENU icon kinds follow the action type, witch actions and an unknown fallback")
+ var strike_icon=tiles[0].get_node("ActionIcon");var breath_icon=tiles[4].get_node("ActionIcon");var lie_icon=icons.new();lie_icon.kind="lie"
+ t.check(icons.TEXTURES.keys().all(func(k):return icons.load_texture(icons.TEXTURES[k])!=null) and strike_icon.texture!=null and sit.get_node("ActionIcon").texture!=null and lie_icon.texture==null and not icons.TEXTURES.has("ring") and icons.load_texture("res://assets/ui/icons/missing.png")==null and icons.load_texture("")==null,"ACTION MENU icons draw the table texture and fall back to the placeholder drawing for kinds without one or a missing file")
+ t.check(breath_icon.dimmed and breath_icon.texture!=null and breath_icon.tint().a<1.0 and breath_icon.tint().r<1.0 and not strike_icon.dimmed and strike_icon.tint()==Color.WHITE,"ACTION MENU dimmed icon textures are greyed and faded, active ones stay full colour")
+ lie_icon.free()
  var breath=t.action_button("DeepBreath","node")
  t.check(breath.disabled and breath.has_node("ActionLocked"),"ACTION MENU unavailable breath stays visible, dimmed and locked")
  await t.move_mouse(breath.get_global_rect().get_center());await t.frames()
