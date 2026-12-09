@@ -1,5 +1,6 @@
 extends RefCounted
 const Queries=preload("res://ui/target_queries.gd")
+const BattleMetrics=preload("res://ui/battle/battle_metrics.gd")
 
 static func run(t) -> void:
  await action_menu(t)
@@ -268,6 +269,37 @@ static func action_menu(t) -> void:
  t.check(not ui.show_body and ui.action_menu_open and ui.game.export_snapshot()==frozen,"ACTION MENU first Esc closes the overlay before the menu")
  await preload("res://tests/keyboard_ui_cases.gd").tap(t,KEY_ESCAPE)
  t.check(not ui.action_menu_open and not ui.show_body and not ui.show_menu and ui.game.export_snapshot()==frozen,"ACTION MENU second Esc folds the menu without opening the menu drawer")
+ # Layer order with both open: the overlay ends at the expanded panel's top edge on every
+ # supported canvas (1920x1080 and 1280x720 give 1600x900, 2400x1080 gives 2000x900) and
+ # density; the panel draws above the overlay; a raised hand card draws above the panel.
+ var readings=[]
+ for canvas in [Vector2(1600,900),Vector2(2000,900)]:
+  for dpi in [92.0,405.0]:
+   var table=BattleMetrics.regions(canvas,BattleMetrics.tokens(BattleMetrics.dp_per_logical(1080,dpi)))
+   var beside: Rect2=table.get("overlay_beside_actions",table.overlay)
+   if beside.intersects(table.action_panel) or beside.size.y<=0.0: readings.append([canvas,dpi,beside,table.action_panel])
+ t.check(readings.is_empty(),"ACTION MENU overlay beside the expanded panel never intersects it: "+str(readings))
+ await pointer.press(t,ui.find_child("ActionMenuButton",true,false))
+ if not ui.quick_release_open: await pointer.press(t,t.action_button("ActionRailToggle","node"))
+ await pointer.press(t,t.action_button("QuickRelease_region_upper","node"))
+ var overlay=ui.find_child("BodyOverlay",true,false)
+ var actions=ui.find_child("AttackActions",true,false)
+ var postures=ui.find_child("PostureChoices",true,false)
+ t.check(ui.show_body and ui.action_menu_open and overlay!=null and actions!=null and postures!=null and not overlay.get_rect().intersects(ui.battle_regions.action_panel) and actions.z_index>overlay.z_index and postures.z_index>overlay.z_index,"ACTION MENU expanded panel sits below the overlay edge and above its layer: "+(str([overlay.get_rect(),overlay.z_index,ui.battle_regions.action_panel]) if overlay!=null else "no overlay"))
+ if overlay==null or actions==null or postures==null:
+  ui.restart(42);await t.frames();return
+ var raised=ui.card_buttons[String(ui.view.hand[0].uid)]
+ await t.move_mouse(t.card_point(String(ui.view.hand[0].uid)));await t.frames()
+ t.check(raised._zoomed and raised.z_index>actions.z_index,"ACTION MENU a raised hand card draws above the panel and the overlay: z="+str(raised.z_index))
+ var tile: Button=null
+ for button in postures.get_children():
+  if button is Button and not button.disabled: tile=button
+ t.check(tile!=null,"ACTION MENU fixture offers an enabled posture tile beside the overlay")
+ if tile!=null:
+  var stance=String(ui.view.posture)
+  var edge=tile.get_global_rect().position+Vector2(tile.size.x/2.0,4.0)
+  await t.move_mouse(edge);await t.mouse_button(edge,MOUSE_BUTTON_LEFT,true);await t.mouse_button(edge,MOUSE_BUTTON_LEFT,false);await t.frames()
+  t.check(String(ui.view.posture)!=stance,"ACTION MENU a real click on the posture tile's top edge changes posture while the overlay is open")
  ui.restart(42);await t.frames()
 
 # The resource row (mana, uses, cast chance) may be wider than an icon tile; the row stays

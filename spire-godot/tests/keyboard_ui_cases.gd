@@ -154,6 +154,35 @@ static func run(t) -> void:
  t.check(after.energy==before.energy-c.cost and after.mana<before.mana,"KEYS confirm submits one real fireball and pays actual costs")
  await key(t,KEY_SPACE,true,false,true);await key(t,KEY_SPACE,false)
  t.check(ui.game.state==after,"KEYS held confirmation never repeats an action")
+ # Z on the map never expands the action menu, so the next battle opens folded; Z in battle does.
+ var auto_travel=ui.map_auto_travel
+ input.settings.defaults();input.held_keys.clear();input.clear();ui.show_menu=false;ui.show_route=false
+ ui.restart(42);await t.frames()
+ var g=ui.game;g._finish_battle()
+ for i in range(30):
+  var steps=g.command_facts()
+  var automatic=steps.filter(func(c):return c.get("automated",false))
+  var wanted=automatic if not automatic.is_empty() else steps.filter(func(c):return (c.payload.kind=="reward" and c.payload.type=="skip") or c.payload.kind=="finish_prepare")
+  if wanted.is_empty(): break
+  if not g.dispatch(g.command(wanted[0].payload,g.state.version),g.state.version).ok: break
+ ui.render();await t.frames()
+ t.check(ui.view.phase=="map","KEYS shortcut fixture reaches the real map through legal reward commands: "+String(ui.view.phase))
+ if ui.view.phase!="map":
+  ui.restart(42);await t.frames();return
+ await tap(t,KEY_Z)
+ var on_map=ui.action_menu_open
+ var room=ui.view.route.filter(func(r):return r.status=="available")[0].id
+ var route_graph=ui.find_child("TowerRoute",true,false)
+ ui.find_child("TowerMapScroll",true,false).ensure_control_visible(route_graph.buttons[room]);await t.frames()
+ ui.map_auto_travel=false
+ await preload("res://tests/target_sidebar_ui_cases.gd").press(t,route_graph.buttons[room])
+ var guard=0
+ while ui.view.phase=="travel" and guard<12:
+  guard+=1;await t.click("travel_step")
+ ui.map_auto_travel=auto_travel
+ t.check(String(ui.view.phase)=="battle" and not on_map and not ui.action_menu_open and ui.find_child("BasicActionRail",true,false)==null,"KEYS Z on the map leaves the next battle's action menu folded: map="+str(on_map)+" battle="+str(ui.action_menu_open)+" phase="+String(ui.view.phase))
+ await tap(t,KEY_Z)
+ t.check(ui.action_menu_open and ui.find_child("BasicActionRail",true,false)!=null,"KEYS Z in battle expands the action menu")
  ui.restart(42);await t.frames()
  await tap(t,KEY_Z);await tap(t,KEY_R)
  t.check(ui.attack_forms.get("strike",0)==1 and ui.view.energy==3,"KEYS basic attack switches via the original right-click route")

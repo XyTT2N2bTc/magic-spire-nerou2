@@ -350,7 +350,7 @@ static func automatic_targets(t) -> void:
   var expected=wrist.id if slot=="wrist" else ankle.id
   var anchor=ui.layout.get_global_transform().affine_inverse()*ui.body_buttons[slot].get_global_rect()
   t.check(ids==[expected] and ui.drop_panel.get_meta("body_id")==ui.body_buttons[slot].get_meta("body_id"),"TARGET aiming at a different region replaces the strip without other regions")
-  var column=preload("res://ui/battle/body_overlay.gd").detail_rect(ui.battle_regions)
+  var column=preload("res://ui/battle/body_overlay.gd").detail_rect(ui.battle_regions,ui._body_overlay_area())
   t.check(ui.drop_panel.position==column.position and ui.drop_panel.position.x>anchor.end.x,"TARGET targets fill the detail column beside the aimed body in canvas coordinates")
  t.check(ui.game.export_snapshot()==before,"TARGET aiming and changing body groups never pays or changes RNG")
  await t.capture("ui-body-local-drag-targets.png")

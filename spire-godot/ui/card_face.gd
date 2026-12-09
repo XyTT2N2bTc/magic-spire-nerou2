@@ -767,7 +767,8 @@ func _hover(raised: bool) -> void:
  if is_instance_valid(tween): tween.kill()
  var target=home+Vector2(0,-HOVER_LIFT if raised else 0.0)
  var angle=0.0 if raised else resting_angle
- z_index=100 if raised else (20 if chosen else 0)
+ # Raised cards draw above the action panel (190) and the body overlay (170), below drawers.
+ z_index=200 if raised else (20 if chosen else 0)
  _scale_to(HOVER_SECONDS)
  if _reduced_motion():
   position=target;rotation=angle;return

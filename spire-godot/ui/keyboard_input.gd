@@ -93,7 +93,7 @@ func handle(event: InputEvent) -> bool:
   if index<host.view.hand.size(): select_card(host.view.hand[index].uid)
  elif action in ["strike","heavy","kick","fireball"]:
   # A collapsed action menu opens on its current page first; the key then acts on that page.
-  if not host.show_route: host._set_action_menu(true)
+  if not host.show_route and host._action_rail_phase(): host._set_action_menu(true)
   var quick=preload("res://ui/quick_release_bar.gd")
   var region=quick.ORDER[quick.SLOT_ACTIONS.find(action)]
   var button=host.find_child("QuickRelease_"+region,true,false)

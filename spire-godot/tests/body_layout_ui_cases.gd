@@ -1,6 +1,7 @@
 extends RefCounted
 const Pointer=preload("res://tests/target_sidebar_ui_cases.gd")
 const Queries=preload("res://ui/target_queries.gd")
+const BattleMetrics=preload("res://ui/battle/battle_metrics.gd")
 
 static func run(t) -> void:
  var display=preload("res://tests/display_ui_cases.gd")
@@ -149,7 +150,20 @@ static func portrait_zoom(t) -> void:
  var shown=ui._body_overlay_region()
  var region=ui.view.body_regions.filter(func(r):return r.id==shown)[0]
  t.check(tabs.size()==4 and region.members.all(func(body):return overlay.find_child("BodySlot_"+body.id,true,false)!=null) and ui.find_children("BodySlot_*","",true,false).size()==region.members.size(),"PORTRAIT overlay shows four region tabs and only the shown region's parts")
- t.check(overlay.find_children("*","Button",true,false).all(func(button):return not button.is_visible_in_tree() or button.size.y>=56),"PORTRAIT overlay tabs and parts meet the hit floor")
+ # The floor is the live HIT token; a phone density (1080 high, 405 dpi: HIT 102) goes through
+ # the same pure token and region functions the host caches, then the host table is restored.
+ var desk_hit=BattleMetrics.tokens(BattleMetrics.dp_per_logical(float(DisplayServer.screen_get_size().y),float(DisplayServer.screen_get_dpi()))).hit
+ var short_desk=overlay.find_children("*","Button",true,false).filter(func(button):return button.is_visible_in_tree() and button.size.y<desk_hit).map(func(b):return [String(b.name),b.size.y])
+ var desk_table=ui.battle_regions
+ var phone_hit=BattleMetrics.tokens(BattleMetrics.dp_per_logical(1080,405)).hit
+ ui.battle_regions=BattleMetrics.regions(desk_table.canvas,BattleMetrics.tokens(BattleMetrics.dp_per_logical(1080,405)))
+ ui.render(ui.view);await t.frames()
+ var phone_overlay=ui.find_child("BodyOverlay",true,false)
+ var short_phone=[] if phone_overlay==null else phone_overlay.find_children("*","Button",true,false).filter(func(button):return button.is_visible_in_tree() and button.size.y<phone_hit).map(func(b):return [String(b.name),b.size.y])
+ var phone_open=phone_overlay!=null
+ ui.battle_regions=desk_table;ui.render(ui.view);await t.frames()
+ overlay=ui.find_child("BodyOverlay",true,false)
+ t.check(phone_hit>56 and phone_open and short_desk.is_empty() and short_phone.is_empty(),"PORTRAIT overlay tabs and parts meet the hit floor: desktop "+str(desk_hit)+" "+str(short_desk)+" phone "+str(phone_hit)+" "+str(short_phone))
  t.check(overlay.get_node("BodyOverlayBackdrop").color.a>=0.9 and overlay.z_index>ui.layout.hero.z_index,"PORTRAIT opaque overlay backdrop covers stage controls")
  t.check(portrait.is_visible_in_tree() and panel.get_global_rect()==compact and ui.game.export_snapshot()==before,"PORTRAIT dock portrait stays as the large view beside the overlay without state changes")
  ui.render(ui.view);await t.frames()
@@ -169,7 +183,7 @@ static func portrait_zoom(t) -> void:
  await keys.tap(t,KEY_B)
  t.check(ui.find_child("BodyOverlay",true,false)!=null and ui.game.export_snapshot()==before,"PORTRAIT B opens the overlay")
  var column=ui.find_child("BodyCardColumn",true,false)
- var card_area=preload("res://ui/battle/body_overlay.gd").card_rect(ui.battle_regions)
+ var card_area=preload("res://ui/battle/body_overlay.gd").card_rect(ui.battle_regions,ui._body_overlay_area())
  t.check(column!=null and card_area.encloses(column.get_global_rect()) and column.find_child("RegionSeverity",true,false)!=null and column.find_child("EquipmentTutorial",true,false)!=null and column.find_child("BodyCardFace",true,false)==null,"PORTRAIT browsing card column shows the region summary and the tutorial")
  await keys.tap(t,KEY_B)
  t.check(ui.find_child("BodyOverlay",true,false)==null and ui.find_child("BodyCardColumn",true,false)==null,"PORTRAIT second B closes the overlay")
@@ -527,7 +541,7 @@ static func drag_overlay(t) -> void:
  var overlay=ui.find_child("BodyOverlay",true,false)
  t.check(t.root.gui_is_dragging() and overlay!=null and overlay.mode=="drag" and ui.card_buttons.values().map(func(button):return button.get_instance_id())==hand_ids,"DRAG OVERLAY a release-card drag opens the overlay without rebuilding the hand")
  await t.move_mouse(ui.body_buttons.wrist.get_global_rect().get_center(),true)
- var area=preload("res://ui/battle/body_overlay.gd").detail_rect(ui.battle_regions)
+ var area=preload("res://ui/battle/body_overlay.gd").detail_rect(ui.battle_regions,ui._body_overlay_area())
  t.check(ui.drop_targets.size()==2 and is_instance_valid(ui.drop_panel) and area.encloses(ui.drop_panel.get_global_rect()) and ui.find_child("EquipmentDropStrip",true,false)==null,"DRAG OVERLAY hovering a part lists its targets in the detail column")
  var header=Vector2(800,30)
  await t.move_mouse(header,true);await t.mouse_button(header,MOUSE_BUTTON_LEFT,false)
