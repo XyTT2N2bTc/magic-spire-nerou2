@@ -147,6 +147,9 @@ static func run(t) -> void:
  t.check(not ui.card_faces[card.uid],"TOUCH continued hold preserves the face")
  await finger(t,point,false)
  t.check(ui.game.state==before and ui.card_buttons.has(card.uid),"TOUCH long-hold release never also clicks or spends the card")
+ # Lifting the finger restores the raised card, as moving the mouse off it does.
+ var lifted=ui.card_buttons[card.uid]
+ t.check(not lifted._zoomed and lifted.z_index<=20,"TOUCH lifting after a card hold restores the raised card: zoomed="+str(lifted._zoomed)+" z="+str(lifted.z_index))
  point=t.card_point(card.uid)
  await finger(t,point,true);await move(t,point+Vector2(0,65))
  t.check(not ui.card_faces[card.uid] and not ui.get_viewport().gui_is_dragging(),"TOUCH downward card gesture does not start a play drag")
