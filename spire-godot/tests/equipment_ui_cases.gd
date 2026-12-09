@@ -100,7 +100,7 @@ static func run(t) -> void:
  await t.start_drag(uid,"thigh")
  var drop_index=await t.reveal_drop_target(c.key)
  await t.capture("ui-118-equipment-drag-card.png")
- t.check(ui.drop_targets[c.key].size.y<=90 and preload("res://ui/battle/body_overlay.gd").detail_rect(ui.battle_regions).encloses(ui.drop_panel.get_global_rect()) and ui.drop_panel.position.x>ui.body_buttons.thigh.get_global_rect().end.x,"Equipment targets remain compact in the detail column beside their body button")
+ t.check(ui.drop_targets[c.key].size.y<=90 and preload("res://ui/battle/body_overlay.gd").detail_rect(ui.battle_regions,ui._body_overlay_area()).encloses(ui.drop_panel.get_global_rect()) and ui.drop_panel.position.x>ui.body_buttons.thigh.get_global_rect().end.x,"Equipment targets remain compact in the detail column beside their body button")
  var preview_text=t.visible_text(ui.term_popup)
  t.check(preview_text.contains(ui.game.number(expected)+"点挣扎伤害") and not preview_text.contains("能量") and not preview_text.contains("耐久") and ui.drop_targets[c.key].get_parent().find_child("EquipmentTargetImage",true,false)!=null,"Equipment hover shows current typed damage without repeating costs or equipment details")
  await t.release_target(drop_index)

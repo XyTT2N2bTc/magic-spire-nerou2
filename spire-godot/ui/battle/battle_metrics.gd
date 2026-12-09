@@ -52,11 +52,16 @@ static func regions(canvas: Vector2, tokens: Dictionary) -> Dictionary:
   # height is the card plus the deepest arc drop, so a ten-card fan ends at the canvas bottom.
   "hand_band":Rect2(398.0,630.0,904.0,270.0),
   "hand_card_height":252.0,
-  # Body entry dock (left column below the header) and the body detail overlay. The overlay
-  # spans the full width from the header down to its bottom edge (y=546). The expanded
-  # action_panel starts above that edge (626 minus two rows: 482 at hit 56), so the two
-  # rectangles overlap; the layer order keeps the action panel and the hand above the overlay,
-  # so both stay reachable while it is open. The hand_band top (630) lies below the overlay.
+  # Body entry dock (left column below the header) and the two body detail overlay rects.
+  # overlay: menu folded; full width from the header down to y=546, above hand_band (630).
+  # overlay_beside_actions: menu expanded; same rect with its bottom edge at the action_panel
+  # top (482 at hit 56), so the two never intersect. ui/main.gd::_body_overlay_area picks one.
+  # Layer order (ui/main.gd z_index): overlay 170 (detail columns 180) < action panel 190 <
+  # raised hand card 200 < drawers and modals; the order only governs drawing, the disjoint
+  # rects keep every action tile clickable.
   "side_dock":Rect2(0,64,260,531),
   "overlay":Rect2(0,64,width,482),
+  "overlay_beside_actions":Rect2(0,64,width,626.0-2.0*row-64.0),
+  # Shared hit token: action tiles (row=hit+16) and overlay tabs/parts read the same value.
+  "hit":hit,
  }

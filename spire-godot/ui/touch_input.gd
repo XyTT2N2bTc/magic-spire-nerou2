@@ -197,6 +197,8 @@ func release(position: Vector2) -> void:
    # A tall menu can overlap its opener. The opening tap must not select a row.
    if popup_context or not is_instance_valid(opened) or not opened.visible:
     button(position,MOUSE_BUTTON_LEFT,false)
+ # Lifting the finger is the pointer leaving: hover and a raised card restore.
+ leave()
  finger=-1;held=false;dragging=false;scrolling=null;pressed_control=null;pressed_card=null;card_swiping=false;pressed_description=false
 
 func _close_description() -> void:
@@ -207,11 +209,15 @@ func _close_description() -> void:
 func cancel() -> void:
  _close_description()
  if finger<0: return
- motion(Vector2(-1000,-1000))
+ leave()
  if held and pressed_card==null: button(Vector2(-1000,-1000),MOUSE_BUTTON_RIGHT,false)
  elif dragging and not popup_context and not is_instance_valid(scrolling): button(Vector2(-1000,-1000),MOUSE_BUTTON_LEFT,false)
  finger=-1;held=false;dragging=false;scrolling=null;pressed_control=null;details_allowed=false;pressed_card=null;card_swiping=false;pressed_description=false
  host._hide_term()
+
+# The one pointer-leave move shared by release and cancel.
+func leave() -> void:
+ motion(Vector2(-1000,-1000))
 
 func _notification(what: int) -> void:
  if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_PAUSED]: cancel()

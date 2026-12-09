@@ -1683,11 +1683,27 @@ func _set_action_menu(open: bool) -> void:
  _hide_term()
  if not is_instance_valid(layout) or view.is_empty(): return
  if view.phase=="battle" and (not view.card_chain.is_empty() or view.reward_panel.active or _selecting_hand()): return
+ # The overlay rect follows the menu (_body_overlay_area): inspection modes re-render through the
+ # overlay's own path; a drag keeps its dragged control and only resizes the overlay.
+ # Only an overlay already on the page is re-laid out; inside render the page rebuilds it anyway.
+ var overlay_mode=_body_overlay_mode() if layout.get_node_or_null("BodyOverlay")!=null else ""
+ if overlay_mode in ["browse","card","pick"]:
+  render(view);return
  _build_action_rail()
+ if overlay_mode=="drag": _body_overlay_sync()
  if not show_route and view.phase in ["battle","prepare","rest","prison"]: _refresh_posture_section()
  if is_instance_valid(keyboard_input): keyboard_input.refresh_hints.call_deferred()
 
 var _action_key=[]
+
+# Draw order of the expanded action panel: above the body overlay (170, detail columns 180),
+# below a raised hand card (card_face.gd::_hover, 200) and the drawers (228+).
+const ACTION_PANEL_Z=190
+
+# The only phase condition for the action menu: _build_action_rail builds it only here and the
+# keyboard shortcuts only expand it here, so the open flag is never set where no panel exists.
+func _action_rail_phase() -> bool:
+ return view.phase in ["battle","prepare","rest","prison"]
 
 func _action_presentation_key() -> Array:
  var attacks=[]
@@ -1719,8 +1735,8 @@ func _build_action_rail() -> void:
  if _action_key_hit(_action_presentation_key()):
   return
  _remove_local_panel("AttackActions")
- if view.phase in ["battle","prepare","rest","prison"]:
-  var container=Control.new();container.name="AttackActions";container.mouse_filter=Control.MOUSE_FILTER_IGNORE
+ if _action_rail_phase():
+  var container=Control.new();container.name="AttackActions";container.mouse_filter=Control.MOUSE_FILTER_IGNORE;container.z_index=ACTION_PANEL_Z
   _place(container,Rect2(0,0,1600,900))
   var entry=_button("行动",func():_set_action_menu(not action_menu_open),GOLD)
   entry.name="ActionMenuButton";entry.toggle_mode=false
@@ -1998,7 +2014,7 @@ func _posture_controls() -> void:
  var placement=_posture_layout()
  var first=ActionMenu.posture_rect(placement.panel,placement.first)
  var last=ActionMenu.posture_rect(placement.panel,placement.first+choices.size()-1)
- var container=Panel.new();container.name="PostureChoices";container.mouse_filter=Control.MOUSE_FILTER_IGNORE
+ var container=Panel.new();container.name="PostureChoices";container.mouse_filter=Control.MOUSE_FILTER_IGNORE;container.z_index=ACTION_PANEL_Z
  container.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
  _place(container,Rect2(first.position,last.end-first.position))
  for i in range(choices.size()):
@@ -2853,7 +2869,7 @@ func _wall_controls() -> void:
   text+="
 "+c.reason
  var btn=_button(text,func():command_router.emit(String(c.payload.get("kind","")),c),GOLD)
- btn.name="WallMove_toward";btn.disabled=not c.valid
+ btn.name="WallMove_toward";btn.disabled=not c.valid;btn.z_index=ACTION_PANEL_Z
  btn.add_theme_font_size_override("font_size",12)
  btn.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
  btn.clip_contents=true
@@ -2919,13 +2935,19 @@ func _body_overlay_sync() -> void:
   if overlay==null:
    overlay=BodyOverlay.new();overlay.name="BodyOverlay";overlay.z_index=170
    layout.add_child(overlay)
-  overlay.configure(self,mode,_body_overlay_region())
+  overlay.configure(self,mode,_body_overlay_region(),_body_overlay_area())
   if mode=="pick":
    var data=player_pick_data
    for button in overlay.find_children("PlayerPart_*","Button",true,false):
     var usable=_body_card_actions(String(button.name).trim_prefix("PlayerPart_"),data.get("card_uid","")).any(func(c):return c.payload.free==data.get("free",false) and c.valid)
     DragTargets.focus(self,button,usable)
  _register_body_buttons()
+
+# The overlay rect on show: the expanded action panel takes the rows below the overlay
+# (battle_metrics.gd::regions overlay_beside_actions), otherwise the full overlay rect.
+# Read by _body_overlay_sync and by the detail columns placed inside the overlay.
+func _body_overlay_area() -> Rect2:
+ return battle_regions.overlay_beside_actions if action_menu_open and _action_rail_phase() else battle_regions.overlay
 
 func _register_body_buttons() -> void:
  body_buttons.clear()
@@ -2983,7 +3005,7 @@ func _open_body_overlay_for_drag(region_id: String) -> void:
  body_overlay_drag_region=region_id;show_body=false
  _remove_local_panel("EquipmentDetails")
  _body_overlay_sync()
- DragTargets.yield_to_overlay(self,BodyOverlay.detail_rect(battle_regions))
+ DragTargets.yield_to_overlay(self,BodyOverlay.detail_rect(battle_regions,_body_overlay_area()))
  if not active_drag.is_empty(): DragTargets.focus_bodies(self,active_drag)
 
 # Overlay part button: pressing the inspected part again toggles the detail column, another
@@ -3081,7 +3103,7 @@ func _body_details_presentation_key() -> Array:
   var single=_single_body_card_action(selected_slot,selected_card)
   if not single.is_empty(): candidates.append(_body_details_candidate_slice(single))
  var mode=_body_overlay_mode()
- var overlay=BodyOverlay.presentation_key(self,mode=="pick",_body_overlay_region()) if mode!="" else []
+ var overlay=BodyOverlay.presentation_key(self,mode=="pick",_body_overlay_region(),_body_overlay_area()) if mode!="" else []
  return [String(selected_slot),String(selected_card),String(selected_candidate),bool(show_body),bool(view.pending_retain),bool(quick_release_open),bool(view.guard_bind.is_empty()),faces,candidates,mode,overlay,battle_regions.get("overlay",Rect2())]
 
 func _body_details_live_count(root: Node, node_name: String) -> int:
@@ -3117,7 +3139,7 @@ func _body_details() -> void:
  if _body_overlay_mode()=="":
   # Retained cards are chosen from a bar above the hand, not from the body overlay.
   _retain_bar();_body_details_key=_body_details_presentation_key();return
- var area=BodyOverlay.detail_rect(battle_regions)
+ var area=BodyOverlay.detail_rect(battle_regions,_body_overlay_area())
  var browsing=selected_card.is_empty()
  var panel=_panel(Rect2(area.position,Vector2(area.size.x,1 if browsing else area.size.y)));panel.name="EquipmentDetails";panel.z_index=180
  var v=VBoxContainer.new();v.add_theme_constant_override("separation",8);panel.add_child(v)
@@ -3176,7 +3198,7 @@ func _body_details() -> void:
 # Card column of the overlay: the selected card's large face (flippable) with cancel, or the
 # region summary and tutorial while browsing. Removed together with EquipmentDetails.
 func _body_card_column() -> void:
- var column=_panel(BodyOverlay.card_rect(battle_regions));column.name="BodyCardColumn";column.z_index=180
+ var column=_panel(BodyOverlay.card_rect(battle_regions,_body_overlay_area()));column.name="BodyCardColumn";column.z_index=180
  var v=VBoxContainer.new();v.add_theme_constant_override("separation",8);column.add_child(v)
  var picked=view.hand.filter(func(c):return c.uid==selected_card)
  if picked.is_empty():
@@ -4437,7 +4459,7 @@ func _show_drop_targets(slot: String, data: Dictionary, click_to_use: bool=false
  # A drag (or a picked part) shows its targets in the body overlay's detail column. An overlay
  # open for the drag switches region in place (region tabs survive, see body_overlay.configure).
  if get_viewport().gui_is_dragging(): _open_body_overlay_for_drag(_body_region_for(slot))
- drop_panel=_panel(BodyOverlay.detail_rect(battle_regions))
+ drop_panel=_panel(BodyOverlay.detail_rect(battle_regions,_body_overlay_area()))
  drop_panel.name="EquipmentDropTargets"
  drop_panel.set_meta("body_id",_body_at(slot).id)
  drop_panel.add_theme_stylebox_override("panel",_style(Color("101e29"),GOLD.darkened(0.5),5))
@@ -4713,12 +4735,13 @@ func _player_picker() -> void:
  if player_pick_data.get("hand_selection",false):
   _hand_target_picker();return
  # Part buttons (PlayerPart_*) are the overlay's pick grid; this bar only carries the cancel.
- var area=BodyOverlay.pick_rect(battle_regions)
- var panel=_panel(Rect2(area.end.x-160,area.position.y-BodyOverlay.ROW-BodyOverlay.GAP,160,BodyOverlay.ROW))
+ var area=BodyOverlay.pick_rect(battle_regions,_body_overlay_area())
+ var row=BodyOverlay.row_height(battle_regions)
+ var panel=_panel(Rect2(area.end.x-160,area.position.y-row-BodyOverlay.GAP,160,row))
  player_picker_panel=panel;panel.name="PlayerPickBar"
  panel.z_index=215
  var cancel=_button("取消",func(): player_pick=false; selected_card=""; render(view));cancel.name="PlayerPickCancel"
- cancel.custom_minimum_size.y=BodyOverlay.ROW-8;panel.add_child(cancel)
+ cancel.custom_minimum_size.y=row-8;panel.add_child(cancel)
 
 func _selecting_hand() -> bool:
  return player_pick and player_pick_data.get("hand_selection",false)
