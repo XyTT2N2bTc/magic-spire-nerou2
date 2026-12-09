@@ -2577,20 +2577,17 @@ func _hand() -> void:
 # 行几何与位置的唯一写入点：顺序／张数／（常量）卡面尺寸未变 ⇒ 调用方连这一步都不走。
 func _hand_place_row(order) -> void:
  var dimensions=CardFace.dimensions(battle_regions.hand_card_height)
- var count=order.size()
- var step=minf(dimensions.x+8,battle_regions.hand_span/maxi(1,count-1))
- var start=battle_regions.hand_center_x-(float(count-1)*step+dimensions.x)/2
- for index in range(count):
+ var slots=preload("res://ui/battle/hand_fan.gd").slots(order.size(),battle_regions.hand_band,dimensions)
+ for index in range(order.size()):
   var button=card_buttons.get(String(order[index]))
   if not is_instance_valid(button): continue
-  var mid=float(index)-float(count-1)/2
-  var angle=mid*0.018
   if button.size!=dimensions: button.size=dimensions
-  button.position=Vector2(start+index*step,battle_regions.hand_row_y+absf(mid)*4)
+  button.position=slots[index].position
   button.home=button.position
   button.pivot_offset=Vector2(dimensions.x/2,dimensions.y)
-  button.resting_angle=angle
-  button.rotation=angle
+  button.resting_angle=slots[index].rotation
+  button.rotation=button.resting_angle
+  button.hover_zoom=CardFace.HOVER_ZOOM
  _hand_layout=order.duplicate()
 
 func _climax_narration() -> void:

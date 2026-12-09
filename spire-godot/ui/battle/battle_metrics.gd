@@ -40,8 +40,8 @@ static func regions(canvas: Vector2, _tokens: Dictionary) -> Dictionary:
   "hero_status":Rect2(386,196,52,306),
   "enemy_stage_left":788.0,
   "enemy_stage_width":780.0+(width-CANVAS_MIN_WIDTH),
-  "hand_center_x":850.0,
-  "hand_span":746.0,
-  "hand_row_y":630.0,
+  # Hand fan band: x/width from the former row centre 850 and span 746 plus one card width;
+  # height is the card plus the deepest arc drop, so a ten-card fan ends at the canvas bottom.
+  "hand_band":Rect2(398.0,630.0,904.0,270.0),
   "hand_card_height":252.0,
  }

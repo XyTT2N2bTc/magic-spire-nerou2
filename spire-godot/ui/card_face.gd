@@ -157,6 +157,13 @@ const PRESS_SCALE=0.96
 const PRESS_SECONDS=0.06
 var press_tween: Tween
 var _press_active=false
+# Hover zoom is presentation only. Faces stay at 1.0 unless the hand row
+# (ui/main.gd::_hand_place_row) assigns HOVER_ZOOM; press feedback multiplies it.
+const HOVER_ZOOM=1.35
+const HOVER_LIFT=44.0
+const HOVER_SECONDS=0.13
+var hover_zoom=1.0
+var _zoomed=false
 var fit_all_copy=false
 var art_bottom=174.0
 # 正文溢出＝`fit_text` 的结果（唯一写入点）；悬停详情读它，不读 `Content.size`：
@@ -664,6 +671,9 @@ func _gui_input(event: InputEvent) -> void:
 func _get_drag_data(at_position: Vector2) -> Variant:
  if drag_payload.is_empty(): return null
  _press(false)
+ # Drag start cancels the zoom before the ghost samples this face's transform.
+ _zoomed=false
+ _scale_to(0.0)
  # Hover motion may continue between press and drag; retain the original card-local grip.
  var grip=drag_grab if drag_grabbed else at_position
  drag_grabbed=false
@@ -730,23 +740,40 @@ func _art_changed(category: String, id: String) -> void:
 func _press(down: bool) -> void:
  if down==_press_active or (down and drag_payload.is_empty()): return
  _press_active=down
- if is_instance_valid(press_tween): press_tween.kill()
- if not down:
-  scale=Vector2.ONE;return
- press_tween=create_tween()
- press_tween.tween_property(self,"scale",Vector2.ONE*PRESS_SCALE,PRESS_SECONDS)
+ _scale_to(PRESS_SECONDS if down else 0.0)
 
+# Presentation scale = hover zoom x press feedback; the only writer of this face's scale.
+# seconds <= 0 or reduced card motion lands at once.
+func _scale_to(seconds: float) -> void:
+ if is_instance_valid(press_tween): press_tween.kill()
+ var target=Vector2.ONE*((hover_zoom if _zoomed else 1.0)*(PRESS_SCALE if _press_active else 1.0))
+ if seconds<=0.0 or _reduced_motion():
+  scale=target;return
+ press_tween=create_tween()
+ press_tween.tween_property(self,"scale",target,seconds)
+
+func _reduced_motion() -> bool:
+ return art_settings!=null and "reduced_card_motion" in art_settings and bool(art_settings.reduced_card_motion)
+
+# The only hover entry (mouse, and touch through touch_input's synthetic motion): lift, zoom,
+# untilt and raise the face; neighbours never move and nothing is submitted.
 func _hover(raised: bool) -> void:
  if not lift_on_hover: return
  # A drag rebound already heads home; the mouse exit that follows the drop must not cut it short.
  if not raised and is_instance_valid(tween) and tween.is_running() and tween.has_meta("rebound"): return
  if raised and description_expanded: return
  if inspect_requested.is_valid(): inspect_requested.call(raised)
+ _zoomed=raised
  if is_instance_valid(tween): tween.kill()
- tween=create_tween().set_parallel(true)
- tween.tween_property(self,"position",home+Vector2(0,-44 if raised else 0),0.13)
- tween.tween_property(self,"rotation",0.0 if raised else resting_angle,0.13)
+ var target=home+Vector2(0,-HOVER_LIFT if raised else 0.0)
+ var angle=0.0 if raised else resting_angle
  z_index=100 if raised else (20 if chosen else 0)
+ _scale_to(HOVER_SECONDS)
+ if _reduced_motion():
+  position=target;rotation=angle;return
+ tween=create_tween().set_parallel(true)
+ tween.tween_property(self,"position",target,HOVER_SECONDS)
+ tween.tween_property(self,"rotation",angle,HOVER_SECONDS)
 
 func _draw() -> void:
  var accent=RARITY_COLORS[rarity]
