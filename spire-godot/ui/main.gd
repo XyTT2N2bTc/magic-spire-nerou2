@@ -1725,6 +1725,10 @@ func _build_action_rail() -> void:
   entry.name="ActionMenuButton";entry.toggle_mode=false
   entry.add_theme_font_size_override("font_size",16)
   _place(entry,battle_regions.action_menu_button,container)
+  # Icon plus label: the glyph comes from the shared icon table and ignores the mouse, so the
+  # whole button stays the hit target.
+  var glyph_side=entry.size.y-16.0
+  entry.add_child(ActionMenu.icon("menu",Rect2(8,8,glyph_side,glyph_side),false))
   if not action_menu_open:
    _action_key=_action_presentation_key()
    return

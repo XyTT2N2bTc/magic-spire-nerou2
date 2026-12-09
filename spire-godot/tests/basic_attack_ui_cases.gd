@@ -25,7 +25,7 @@ static func run(t) -> void:
  var slots=[t.action_button("BasicAttack_strike","node"),t.action_button("BasicAttack_kick","node"),t.action_button("BasicAttack_heavy","node"),t.action_button("BasicAttack_fireball","node"),t.action_button("DeepBreath","node")]
  t.check(range(1,slots.size()).all(func(i):return slots[i-1].get_global_rect().end.x<=slots[i].get_global_rect().position.x),"BASIC UI order is elbow, kick, close strike, fireball, breath")
  var panel: Rect2=ui.battle_regions.action_panel
- t.check(rail.get_global_rect().position.x==panel.position.x and rail.size.x==panel.size.x and is_equal_approx(rail.get_global_rect().end.y,panel.end.y) and panel.end.y<ui.battle_regions.hand_row_y,"BASIC UI action row spans the menu panel and clears the hand")
+ t.check(rail.get_global_rect().position.x==panel.position.x and rail.size.x==panel.size.x and is_equal_approx(rail.get_global_rect().end.y,panel.end.y) and panel.end.y<ui.battle_regions.hand_band.position.y,"BASIC UI action row spans the menu panel and clears the hand")
  t.check(slots.all(func(b):return rail.get_global_rect().encloses(b.get_global_rect()) and is_equal_approx(b.size.x,slots[0].size.x) and b.size.y>=56),"BASIC UI five equal action tiles stay inside the panel row at hit size")
  t.check(t.action_button("ActionRailToggle","node").get_global_rect().end.x<=slots[0].get_global_rect().position.x and rail.get_global_rect().encloses(t.action_button("ActionRailToggle","node").get_global_rect()),"BASIC UI page toggle is the first cell of the action row")
  for type in ["strike","heavy","kick","fireball"]:
@@ -227,6 +227,12 @@ static func action_menu(t) -> void:
  t.check(icons.TEXTURES.keys().all(func(k):return icons.load_texture(icons.TEXTURES[k])!=null) and strike_icon.texture!=null and sit.get_node("ActionIcon").texture!=null and lie_icon.texture==null and not icons.TEXTURES.has("ring") and icons.load_texture("res://assets/ui/icons/missing.png")==null and icons.load_texture("")==null,"ACTION MENU icons draw the table texture and fall back to the placeholder drawing for kinds without one or a missing file")
  t.check(breath_icon.dimmed and breath_icon.texture!=null and breath_icon.tint().a<1.0 and breath_icon.tint().r<1.0 and not strike_icon.dimmed and strike_icon.tint()==Color.WHITE,"ACTION MENU dimmed icon textures are greyed and faded, active ones stay full colour")
  lie_icon.free()
+ # Entry button: icon plus the unchanged label, drawn from the same table; a missing image falls back.
+ var entry_icon=entry.get_node_or_null("ActionIcon")
+ t.check(entry_icon!=null and entry_icon.kind=="menu" and entry_icon.texture!=null and icons.TEXTURES.get("menu","")=="res://assets/ui/icons/icon-actions-menu.png" and entry.text=="ÐÐ¶¯" and entry.size.x>=hit and entry.size.y>=hit and entry.get_global_rect().encloses(entry_icon.get_global_rect()) and entry_icon.mouse_filter==Control.MOUSE_FILTER_IGNORE,"ACTION MENU entry shows the menu icon beside the action label at hit size and the icon never takes the click")
+ var bare_menu=icons.new();bare_menu.kind="menu_missing"
+ t.check(bare_menu.texture==null and icons.load_texture(String(icons.TEXTURES.get("menu_missing","")))==null,"ACTION MENU an entry kind without an image keeps the placeholder drawing")
+ bare_menu.free()
  var breath=t.action_button("DeepBreath","node")
  t.check(breath.disabled and breath.has_node("ActionLocked"),"ACTION MENU unavailable breath stays visible, dimmed and locked")
  await t.move_mouse(breath.get_global_rect().get_center());await t.frames()
