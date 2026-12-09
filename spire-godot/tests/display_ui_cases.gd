@@ -2388,6 +2388,19 @@ static func battle_three_viewports(t) -> void:
  ui.density_override=0.0
  t.root.size=old_size;await t.frames(8)
 
+# docs/record/proposals/battle-rewrite-v2.md §10.3: ui/main.gd::_apply_character_palette is the one
+# switch; repeated renders of one run switch once, and an unknown character reads the default table.
+static func palette_single_switch(t) -> void:
+ var ui=t.ui;var Palette=preload("res://ui/visual_theme.gd")
+ ui.restart(42);await t.frames(4)
+ t.check(ui.applied_palette=="original" and Palette.color(&"accent.primary")==Color("c9ad79"),"PALETTE a run of the original character renders its palette and accent.primary keeps the pre-token gold: "+str(ui.applied_palette))
+ ui.applied_palette=""
+ var before=int(ui.palette_switches)
+ for n in range(10): ui.render(ui.view)
+ t.check(int(ui.palette_switches)==before+1 and ui.applied_palette=="original","PALETTE ten renders of one run switch the palette exactly once: "+str(int(ui.palette_switches)-before))
+ t.check(Palette.palette(&"nobody")==Palette.palette(&"default") and Palette.palette(&"witch")==Palette.palette(&"default"),"PALETTE an unknown character falls back to the default table and witch has no overrides yet")
+ await t.frames()
+
 static func battle_metrics_hand_misplaced(ui) -> Array:
  var out=[]
  var count=ui.view.hand.size()
@@ -3593,6 +3606,7 @@ static func run(t) -> void:
  await present_syncs_battle_stage_widgets(t)
  await battle_metrics_geometry(t)
  await battle_three_viewports(t)
+ await palette_single_switch(t)
  await portrait_refresh(t)
  var backdrop=ui.find_child("MoonlitGallery",true,false)
  var static_draws=[0]

@@ -1091,8 +1091,122 @@ static func projection_integrity_gate_is_declared_once(t) -> void:
   t.check(off_game.command_domain_ready() and off_game.base_action_block(),"PERCLICK projection_integrity_gate_is_declared_once: switch off, the projection gate is not evaluated: "+check)
   t.check(not off_game.command_facts().is_empty() and not off_game.get_view().is_empty(),"PERCLICK projection_integrity_gate_is_declared_once: switch off, the fact table and the view are built from the same damaged state: "+check)
 
+# docs/record/proposals/battle-rewrite-v2.md §10.4: colour literals in ui/ live only in
+# ui/visual_theme.gd::DEFAULT_PALETTE; drawing reads ui/visual_theme.gd::color(token). Exempt: fully
+# transparent Color(0,0,0,0)/Color.TRANSPARENT and white modulates Color(1,1,1,a)/Color.WHITE.
+const PALETTE_LITERAL="Color\\(\\s*[0-9.]|Color\\(\"|Color\\.html\\(|Color8\\(|Color\\.(WHITE|BLACK|RED|TRANSPARENT)\\b"
+const PALETTE_ALIAS="\\b(GOLD|CYAN|MUTED|INK|HUD|HAIRLINE|OVERLOAD)\\b"
+# Pages not yet migrated: file -> literal count / alias-reference count today. Ratchet: a count
+# may only fall; at 0 the row is deleted; a new file never enters.
+const PALETTE_PENDING_LITERALS={"ui/art_inspection.gd":1,"ui/dungeon_backdrop.gd":6,"ui/event_screen.gd":3,"ui/feedback_report.gd":6,"ui/home_screen.gd":6,"ui/release_details.gd":1,"ui/relic_bundle_screen.gd":1,"ui/reward_backdrop.gd":1,"ui/reward_screen.gd":1,"ui/route_map.gd":8,"ui/shop_glyph.gd":19,"ui/shop_scenery.gd":8,"ui/shop_screen.gd":6}
+const PALETTE_PENDING_ALIASES={"ui/art_inspection.gd":1,"ui/deck_browser.gd":2,"ui/departure_screen.gd":6,"ui/dungeon_backdrop.gd":1,"ui/enchantment_screen.gd":7,"ui/encyclopedia.gd":11,"ui/event_screen.gd":23,"ui/feedback_report.gd":35,"ui/home_screen.gd":14,"ui/key_bindings.gd":2,"ui/keyboard_input.gd":3,"ui/release_details.gd":13,"ui/relic_bundle_screen.gd":9,"ui/reward_screen.gd":16,"ui/route_map.gd":5,"ui/run_review.gd":7,"ui/shop_screen.gd":23,"ui/tutorial_book.gd":6}
+
+static func palette_exempt(expression: String) -> bool:
+ if expression in ["Color.TRANSPARENT","Color.WHITE"]: return true
+ if not expression.begins_with("Color(") or expression.begins_with("Color(\""): return false
+ var parts=expression.trim_prefix("Color(").trim_suffix(")").split(",")
+ if parts.size()!=4 or not Array(parts).all(func(p):return String(p).strip_edges().is_valid_float()): return false
+ var values=Array(parts).map(func(p):return float(String(p).strip_edges()))
+ return values==[0.0,0.0,0.0,0.0] or (values[0]==1.0 and values[1]==1.0 and values[2]==1.0)
+
+# Non-exempt colour literals of one source text as "path:line"; the DEFAULT_PALETTE block of
+# ui/visual_theme.gd is the one place literals are allowed.
+static func palette_literal_sites(path: String, text: String) -> Array:
+ var pattern=RegEx.create_from_string(PALETTE_LITERAL)
+ var sites=[]
+ var in_table=false
+ var lines=text.split("\n")
+ for index in range(lines.size()):
+  var line=String(lines[index])
+  if path=="ui/visual_theme.gd" and line.begins_with("const DEFAULT_PALETTE={"): in_table=true
+  if in_table:
+   if line.strip_edges()=="}": in_table=false
+   continue
+  if line.strip_edges().begins_with("#"): continue
+  for found in pattern.search_all(line):
+   var start=found.get_start()
+   var end=found.get_end()
+   if not line.substr(start).begins_with("Color."):
+    var depth=0
+    end=start
+    for k in range(line.find("(",start),line.length()):
+     if line[k]=="(": depth+=1
+     elif line[k]==")":
+      depth-=1
+      if depth==0:
+       end=k+1
+       break
+   if not palette_exempt(line.substr(start,end-start).replace(" ","")): sites.append(path+":"+str(index+1))
+ return sites
+
+static func palette_alias_sites(path: String, text: String) -> Array:
+ var pattern=RegEx.create_from_string(PALETTE_ALIAS)
+ var alias_line=RegEx.create_from_string("^const (GOLD|CYAN|TEXT|MUTED|RED|INK|OVERLOAD_COLOR)=Palette\\.(GOLD|CYAN|TEXT|MUTED|RED|INK|OVERLOAD)$")
+ var sites=[]
+ var lines=text.split("\n")
+ for index in range(lines.size()):
+  var line=String(lines[index]).strip_edges(false,true)
+  if line.strip_edges().begins_with("#"): continue
+  if path=="ui/main.gd" and alias_line.search(line)!=null: continue
+  for found in pattern.search_all(line): sites.append(path+":"+str(index+1))
+ return sites
+
+static func palette_unknown_tokens(text: String, tokens: Array) -> Array:
+ var unknown=[]
+ for found in RegEx.create_from_string("color\\(&\"([^\"]+)\"\\)").search_all(text):
+  if StringName(found.get_string(1)) not in tokens: unknown.append(found.get_string(1))
+ return unknown
+
+# Problems of a ui/ source map {relative path: text}; one entry per offending file or token.
+static func palette_problems(sources: Dictionary, tokens: Array) -> Array:
+ var problems=[]
+ for path in sources:
+  var text=String(sources[path])
+  var literals=palette_literal_sites(path,text).size()
+  var allowed=int(PALETTE_PENDING_LITERALS.get(path,0))
+  if literals>allowed: problems.append("literal "+path+" "+str(literals)+">"+str(allowed)+" "+str(palette_literal_sites(path,text)))
+  if path!="ui/visual_theme.gd":
+   var aliases=palette_alias_sites(path,text).size()
+   var alias_allowed=int(PALETTE_PENDING_ALIASES.get(path,0))
+   if aliases>alias_allowed: problems.append("alias "+path+" "+str(aliases)+">"+str(alias_allowed))
+  for token in palette_unknown_tokens(text,tokens): problems.append("token "+path+" "+token)
+ return problems
+
+static func palette_tokens_only(t) -> void:
+ var Palette=preload("res://ui/visual_theme.gd")
+ var sources={}
+ for file in script_files("res://ui",[".gd",".tscn"]): sources[String(file).trim_prefix("res://")]=FileAccess.get_file_as_string(file)
+ var problems=palette_problems(sources,Palette.TOKENS)
+ t.check(problems.is_empty(),"PALETTE ui/ colour literals live only in DEFAULT_PALETTE, alias names only on pending pages, every color(token) is registered: "+str(problems))
+ # Ratchet rows: every pending row names an existing file whose count has not fallen.
+ var stale=[]
+ for path in PALETTE_PENDING_LITERALS:
+  if not sources.has(path) or palette_literal_sites(path,sources[path]).size()<int(PALETTE_PENDING_LITERALS[path]): stale.append(path)
+ for path in PALETTE_PENDING_ALIASES:
+  if not sources.has(path) or palette_alias_sites(path,sources[path]).size()<int(PALETTE_PENDING_ALIASES[path]): stale.append(path)
+ t.check(stale.is_empty(),"PALETTE pending rows are lowered or deleted as soon as a page migrates: "+str(stale))
+ t.check(Palette.TOKENS==Palette.DEFAULT_PALETTE.keys() and Palette.PALETTES.keys().all(func(id):return Palette.PALETTES[id].keys().all(func(k):return k in Palette.TOKENS)),"PALETTE TOKENS is exactly the default table and overrides only use registered tokens")
+ t.check(Palette.PALETTES[&"original"].is_empty() and Palette.PALETTES[&"witch"].is_empty(),"PALETTE both characters render the default table until colours are decided")
+ # Nearest counterexample and boundary: one hex literal on a battle file, one unregistered token,
+ # and the exempt transparent/white-modulate forms on the same file.
+ var injected=sources.duplicate()
+ injected["ui/arena.gd"]=String(sources["ui/arena.gd"])+"\nfunc _probe() -> Color: return Color(\"123456\")\n"
+ var hit=palette_problems(injected,Palette.TOKENS)
+ t.check(hit.size()==1 and String(hit[0]).begins_with("literal ui/arena.gd"),"PALETTE a Color(\"123456\") added to ui/arena.gd is reported on that file: "+str(hit))
+ injected["ui/arena.gd"]=String(sources["ui/arena.gd"])+"\nfunc _probe() -> Color: return Palette.color(&\"surface.unknown\")\n"
+ hit=palette_problems(injected,Palette.TOKENS)
+ t.check(hit==["token ui/arena.gd surface.unknown"],"PALETTE an unregistered color(&\"surface.unknown\") is reported: "+str(hit))
+ injected["ui/arena.gd"]=String(sources["ui/arena.gd"])+"\nfunc _probe() -> Array: return [Color(0,0,0,0),Color(1,1,1,0.4),Color.TRANSPARENT,Color.WHITE]\n"
+ t.check(palette_problems(injected,Palette.TOKENS).is_empty(),"PALETTE transparent and white-modulate forms stay exempt")
+ injected["ui/arena.gd"]=String(sources["ui/arena.gd"])+"\nfunc _probe() -> Color: return Color(1,1,0.9,0.4)\n"
+ t.check(palette_problems(injected,Palette.TOKENS).size()==1,"PALETTE a near-white tint is not exempt")
+ # The single switch entry: use_palette is called only from ui/main.gd::_apply_character_palette.
+ var callers=write_site_names(declaration_text(source_write_sites(["res://ui","res://core","res://data"],"(?<![A-Za-z0-9_])use_palette\\s*\\("),"func "))
+ t.check(callers==["ui/main.gd::_apply_character_palette"],"PALETTE use_palette has one caller, ui/main.gd::_apply_character_palette: "+str(callers))
+
 static func run(t) -> void:
  event_dependency_edges_pinned(t)
+ palette_tokens_only(t)
  content_pack_root_has_no_build_feature_branch(t)
  present_adjacency_graph_is_pinned(t)
  present_adjacency_rows_are_complete(t)
