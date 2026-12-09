@@ -204,6 +204,8 @@ static func run(t) -> void:
  t.check(scroller.scroll_vertical>0 and clicks[0]==0 and ui.game.state==before,"TOUCH scrolling changes only the viewport and never clicks a row")
  scroller.queue_free();await t.frames()
  ui._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST);await t.frames()
+ t.check(not ui.action_menu_open and not ui.show_menu and ui.game.state==before,"TOUCH Android back folds the expanded action menu first without exiting or changing state")
+ ui._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST);await t.frames()
  t.check(ui.show_menu and ui.game.state==before,"TOUCH Android back opens menu without exiting or changing state")
  ui._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST);await t.frames()
  t.check(not ui.show_menu and ui.game.state==before,"TOUCH Android back dismisses the open drawer")

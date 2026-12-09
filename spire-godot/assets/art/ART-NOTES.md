@@ -531,3 +531,4 @@ assets/ui/relics/masochist_mark.svg、doubao.svg、deepseek.svg 为本次手工�
 - 提示词与生成记录随本批维护者存档，未入仓。
 - 处理：在纯色 `#1A1626` 底上生成后抠成透明背景（512 × 512 RGBA），入库前等比缩为 256 × 256，保留透明通道。
 - `icon-flying-kick.png` 与 `icon-release.png` 暂未接入任何行动。
+- 行动菜单入口图标 `icon-actions-menu.png`：同一来源批次的 512 × 512 RGBA 原图，入库前等比缩为 256 × 256，保留透明通道；接在入口按钮 `ActionMenuButton`。

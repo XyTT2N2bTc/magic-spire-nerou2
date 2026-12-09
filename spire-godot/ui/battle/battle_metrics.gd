@@ -35,7 +35,7 @@ static func tokens(dp: float) -> Dictionary:
 static func regions(canvas: Vector2, tokens: Dictionary) -> Dictionary:
  var width=clampf(canvas.x,CANVAS_MIN_WIDTH,CANVAS_MAX_WIDTH)
  # Action menu: two rows (actions at the bottom, posture and wall above), each one hit target
- # plus gaps high, with its bottom edge 4 above the hand row (hand_row_y) and its left edge
+ # plus gaps high, with its bottom edge 4 above the hand row (the top edge of hand_band) and its left edge
  # clear of the 375-wide left column (body, resources); the entry button
  # sits in the right dock column.
  var hit=float(tokens.get("hit",56))
@@ -53,8 +53,10 @@ static func regions(canvas: Vector2, tokens: Dictionary) -> Dictionary:
   "hand_band":Rect2(398.0,630.0,904.0,270.0),
   "hand_card_height":252.0,
   # Body entry dock (left column below the header) and the body detail overlay. The overlay
-  # spans the full width from the header down to the top of the action rail (y=550), so the
-  # rail and the hand stay reachable while it is open.
+  # spans the full width from the header down to its bottom edge (y=546). The expanded
+  # action_panel starts above that edge (626 minus two rows: 482 at hit 56), so the two
+  # rectangles overlap; the layer order keeps the action panel and the hand above the overlay,
+  # so both stay reachable while it is open. The hand_band top (630) lies below the overlay.
   "side_dock":Rect2(0,64,260,531),
   "overlay":Rect2(0,64,width,482),
  }

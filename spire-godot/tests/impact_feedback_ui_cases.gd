@@ -555,6 +555,7 @@ static func shake_pixels(t) -> void:
  var enemy=ui.view.enemies.filter(func(e):return not e.gone)[0]
  var strike=Queries.find(ui.view,"attack",{"type":"strike","form":0,"enemy":enemy.id})
  t.check(not strike.is_empty() and strike.valid,"IMPACT SHAKE PIXELS the battle fixture exposes a real strike candidate")
+ await menu_tile(t,Queries.fact_key(strike) if not strike.is_empty() else "")
  var button=ui.candidate_buttons.get(Queries.fact_key(strike)) if not strike.is_empty() else null
  t.check(button!=null,"IMPACT SHAKE PIXELS the strike candidate has a real button")
  if button==null: return
@@ -666,6 +667,7 @@ static func pointer_event(point: Vector2, pressed: bool) -> InputEventMouseButto
 ## Real pointer click that returns in the commit frame: press_candidate waits two
 ## frames and can return after a short pulse already settled.
 static func commit_click(t, candidate: Dictionary) -> void:
+ await menu_tile(t,String(candidate.get("key","")))
  var button=t.ui.candidate_buttons.get(candidate.key)
  if button==null: return
  var point=button.get_global_rect().get_center()
@@ -734,9 +736,16 @@ static func edge_band_stats(a: Image, b: Image, band: int) -> Dictionary:
   changed+=float(stats.share)*float(stats.pixels)
  return {"mean":sum/(3.0*float(pixels)),"max":maximum,"share":changed/float(pixels),"pixels":pixels}
 
+# Action tiles exist only while the action menu is expanded: a candidate without a live button
+# expands the menu through its real entry first (cards and end turn are never in the menu).
+static func menu_tile(t, key: String) -> void:
+ if key=="" or t.ui.candidate_buttons.has(key) or t.ui.action_menu_open: return
+ t.action_button("ActionMenuButton","node");await t.frames()
+
 static func press_candidate(t, candidate: Dictionary) -> void:
  # Real pointer click on the committed candidate button: the effect layer must never
  # swallow it, so the checks below observe the commit, not only the visible node.
+ await menu_tile(t,String(candidate.get("key","")))
  var button=t.ui.candidate_buttons.get(candidate.key)
  t.check(button!=null,"IMPACT INPUT candidate button exists for a real click: "+String(candidate.payload.get("kind","")))
  if button==null: return

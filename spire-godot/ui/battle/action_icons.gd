@@ -3,7 +3,8 @@ extends Control
 # the action menu sets `kind` and `dimmed` and the glyph only draws (docs/spec/battle-ui-dependencies.md).
 # TEXTURES is the single kind -> image table; a kind without an entry, or whose image fails to
 # load, falls back to the placeholder drawing below, so a tile is never empty.
-# Unknown kinds draw a neutral ring.
+# "menu" is the action menu entry (ui/main.gd::_build_action_rail), not an action type, so
+# kind_for never returns it. Unknown kinds draw a neutral ring.
 
 const TEXTURES={
  "strike":"res://assets/ui/icons/icon-elbow.png",
@@ -14,7 +15,8 @@ const TEXTURES={
  "sit":"res://assets/ui/icons/icon-sit.png",
  "stand":"res://assets/ui/icons/icon-stand.png",
  "wall":"res://assets/ui/icons/icon-wall-move.png",
- "witch":"res://assets/ui/icons/icon-witch-action.png"}
+ "witch":"res://assets/ui/icons/icon-witch-action.png",
+ "menu":"res://assets/ui/icons/icon-actions-menu.png"}
 const DIMMED_TINT=Color(0.6,0.6,0.6,0.55)
 
 # Loaded only when `kind` changes, never inside _draw (one load per tile build).
@@ -86,6 +88,8 @@ func _draw() -> void:
   "lock":
    draw_arc(p.call(0.5,0.42),s*0.2,PI,TAU,10,Color("ed9393"),w)
    draw_rect(Rect2(p.call(0.24,0.42),Vector2(0.52,0.42)*s),Color("ed9393"))
+  "menu":
+   for i in 3: draw_line(p.call(0.24,0.3+i*0.2),p.call(0.76,0.3+i*0.2),color,w)
   "witch":
    var star=PackedVector2Array()
    for i in 10:

@@ -360,6 +360,11 @@ func action_button(type: String, group: String="attack", destination: String="")
    var point=entry.get_global_rect().get_center()
    var motion=InputEventMouseMotion.new();motion.position=point;motion.global_position=point;motion.relative=point-mouse_position
    mouse_position=point;root.push_input(motion,true)
+   # Only a reachable entry is clicked: under an open drawer or overlay the click would land on
+   # that layer (a drawer's dismiss surface closes it) and silently change the fixture.
+   var top=root.gui_get_hovered_control()
+   if top==null or not (top==entry or entry.is_ancestor_of(top)):
+    return ui.find_child(type,true,false) if group=="node" else null
    for pressed in [true,false]:
     var event=InputEventMouseButton.new();event.position=point;event.global_position=point
     event.button_index=MOUSE_BUTTON_LEFT;event.pressed=pressed;event.button_mask=MOUSE_BUTTON_MASK_LEFT if pressed else 0

@@ -61,9 +61,6 @@ func handle(event: InputEvent) -> bool:
   if not text_entry() and modal_action in ["confirm","next","previous"]: popup_navigation(modal_action)
   return true
  if base==KEY_ESCAPE:
-  # An open action menu folds first, before selections, drawers or the menu drawer.
-  if host.action_menu_open and selection.is_empty() and host.selected_card=="" and not host.player_pick and not host.DRAWERS.any(func(id):return host.get(id)):
-   host._set_action_menu(false);return true
   cancel();return true
  if text_entry(): return false
  if base in [KEY_LEFT,KEY_RIGHT] and event.get_modifiers_mask()==0 and not blocked() and selection.is_empty() and cycle_region()!="" and not host.show_route and not host._selecting_hand() and not get_viewport().gui_is_dragging():
@@ -268,11 +265,11 @@ func cancel() -> void:
  # The body overlay closes first (selection, pick or inspection), before menus open.
  if not selection.is_empty() or host.selected_card!="" or host.player_pick:
   clear();host._close_body_overlay();host.selected_card="";host.selected_candidate="";host._clear_drop_targets();host.render(host.view);return
- if host.DRAWERS.any(func(id):return host.get(id)):
-  host._close_drawers();host._refresh_drawers();return
+ # Drawer, body overlay, expanded action menu: the layer order shared with the Android back key.
+ if host._dismiss_top_layer(): return
  if host.show_reward_cards or host.show_reward_relics: host.show_reward_cards=false;host.show_reward_relics=false;host.render(host.view);return
- if host.show_body or host.show_route:
-  host.show_body=false;host.show_route=false;host.render(host.view);return
+ if host.show_route:
+  host.show_route=false;host.render(host.view);return
  if not host.show_home: host._open_drawer("show_menu")
 
 func _index_of_selected() -> int:

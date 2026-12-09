@@ -167,16 +167,18 @@ static func r4_pointer_paths(t) -> void:
  var toggle=t.action_button("ActionRailToggle","node")
  if not ui.quick_release_open: await press(t,toggle)
  await press(t,t.action_button("QuickRelease_region_lower","node"))
- ui.selected_card=uid
  ui.card_faces[uid]=false
  ui.game.state.energy=0
  ui.render();await t.frames()
+ # Choosing a card folds the action menu; the release page stays expanded only while a card is
+ # dragged, so the tile's reason is read during a real drag of that card.
+ await _drag_card(t,uid)
  var offer=quick.candidate(ui,"region_lower",{"card_uid":uid,"free":false,"version":ui.view.version})
  var region=t.action_button("QuickRelease_region_lower","node")
- t.check(not offer.is_empty() and not offer.valid and region.get_node("Reason").text==String(offer.reason),"R4 quick-release tile shows the determination reason verbatim")
- t.check(bool(region.get_meta("target_selectable",false))==bool(offer.valid),"R4 quick-release tile highlight matches the determination")
+ t.check(region!=null and not offer.is_empty() and not offer.valid and region.get_node("Reason").text==String(offer.reason),"R4 quick-release tile shows the determination reason verbatim")
+ t.check(region!=null and bool(region.get_meta("target_selectable",false))==bool(offer.valid),"R4 quick-release tile highlight matches the determination")
+ await _cancel_drag(t)
  ui.game.state.energy=3
- ui.selected_card=""
  ui.render();await t.frames()
  offer=quick.candidate(ui,"region_lower",{"card_uid":uid,"free":false,"version":ui.view.version})
  var target_id=String(offer.get("payload",{}).get("target",""))
@@ -236,6 +238,9 @@ static func run(t) -> void:
  var ui=t.ui
  ui.restart(42);await t.frames()
  t.check(not ui.show_log and ui.find_child("OpenActionLog",true,false)==null and ui.find_child("ActionSidebar",true,false)==null,"LOG starts inside menu without a separate scene panel")
+ # Attack tiles exist only while the action menu is expanded; it is expanded through its real
+ # entry before the log drawer opens, so the outside click below lands on a live tile.
+ t.action_button("ActionMenuButton","node")
  var before=ui.game.export_snapshot()
  var second=ui.view.enemies[1].id
  var layout_id=ui.layout.get_instance_id();var card_id=ui.card_buttons.values()[0].get_instance_id()
