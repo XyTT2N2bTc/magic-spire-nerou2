@@ -129,6 +129,7 @@ static func run(t) -> void:
  t.root.size=window_size;await t.frames()
  await drag_lifecycle(t)
  await rebound_and_press(t)
+ await hover_zoom(t)
  await self_release(t)
  await damage_records(t)
  await equipment_hits(t)
@@ -156,10 +157,11 @@ static func rebound_and_press(t) -> void:
  var uid=await setup(t,"strain")
  var before=ui.game.export_snapshot()
  var point=t.card_point(uid)
- await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.create_timer(0.08).timeout;await t.frames(1)
+ await t.move_mouse(point);await t.create_timer(0.2).timeout;await t.frames(1)
+ await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.create_timer(0.08).timeout;await t.frames(1)
  var pressed=ui.card_buttons[uid].scale.x
  # Release off the card so the press stays a pure presentation probe and never clicks.
- await t.mouse_button(Vector2(1520,840),MOUSE_BUTTON_LEFT,false);await t.create_timer(0.08).timeout;await t.frames(1)
+ await t.mouse_button(Vector2(1520,840),MOUSE_BUTTON_LEFT,false);await t.create_timer(0.2).timeout;await t.frames(1)
  var released=ui.card_buttons[uid].scale.x
  point=t.card_point(uid)
  await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.move_mouse(point+Vector2(0,-50),true);await t.create_timer(0.08).timeout;await t.frames(1)
@@ -168,10 +170,12 @@ static func rebound_and_press(t) -> void:
  var unchanged=ui.game.export_snapshot()==before
  uid=await setup(t,"sensitive")
  point=t.card_point(uid)
- await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.create_timer(0.08).timeout;await t.frames(1)
+ await t.move_mouse(point);await t.create_timer(0.2).timeout;await t.frames(1)
+ await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.create_timer(0.08).timeout;await t.frames(1)
  var unplayable=ui.card_buttons[uid].scale.x
  await t.mouse_button(Vector2(1520,840),MOUSE_BUTTON_LEFT,false)
- t.check(pressed<1 and unchanged and is_equal_approx(released,1.0) and is_equal_approx(dragging,1.0) and is_equal_approx(unplayable,1.0),"CARD PRESS a draggable card shrinks while held and recovers on release or drag; an unplayable card stays put; no command is sent: "+str([pressed,released,dragging,unplayable]))
+ var zoom=preload("res://ui/card_face.gd").HOVER_ZOOM
+ t.check(is_equal_approx(pressed,zoom*0.96) and unchanged and is_equal_approx(released,1.0) and is_equal_approx(dragging,1.0) and is_equal_approx(unplayable,zoom),"CARD PRESS a draggable card shrinks to 0.96 of its hover zoom while held and recovers on release or drag; an unplayable card stays put; no command is sent: "+str([pressed,released,dragging,unplayable]))
 
 static func self_release(t) -> void:
  var ui=t.ui
@@ -272,3 +276,63 @@ static func failed_cast(t) -> void:
  var notice=ui.find_child("CardUseResult",true,false)
  t.check(notice!=null and t.visible_text(notice).contains("施法失败") and ui.game.state.hand.any(func(card):return card.uid==uid),"CARD FAILURE failed spell remains in hand with a distinct result")
  t.check(ui.find_child("MainManaValue",true,false).text.begins_with(ui.game.number(ui.view.mana)+"/"),"CARD RESOURCE number shows committed mana while the feedback runs")
+
+# docs/spec/release-interface.md「卡面尺寸与图鉴预览」: hover zoom. Mouse hover on an overlapped
+# card (positive), finger hold (positive: 0.4 s details, no submit), drag start cancels the zoom
+# (boundary), reduced card motion lands in the same frame; neighbours never move and no command
+# is sent.
+static func hover_zoom(t) -> void:
+ var ui=t.ui
+ await setup(t,"strain")
+ while ui.game.state.hand.size()<10: Give.give(ui.game,"strain")
+ # A body target keeps the released strain drag a cancel instead of a self play.
+ ui.game.add_fixture("ankle",100,100)
+ ui.render();await t.frames()
+ await t.move_mouse(Vector2(1100,90))
+ await t.create_timer(0.2).timeout;await t.frames()
+ var order=ui._hand_layout
+ t.check(order.size()==10,"CARD ZOOM fixture holds ten hand cards: "+str(order.size()))
+ if order.size()<5: return
+ var uid=String(order[3])
+ var card=ui.card_buttons[uid]
+ var left=ui.card_buttons[String(order[2])].position
+ var right=ui.card_buttons[String(order[4])].position
+ var before=ui.game.export_snapshot()
+ t.check(right.x-card.position.x<card.size.x,"CARD ZOOM the fourth card is overlapped by its neighbour")
+ await t.move_mouse(t.card_point(uid))
+ await t.create_timer(0.2).timeout;await t.frames()
+ var top=true
+ for key in ui.card_buttons:
+  if ui.card_buttons[key]!=card: top=top and card.z_index>ui.card_buttons[key].z_index
+ var screen=Rect2(Vector2.ZERO,Vector2(t.root.size)).grow(0.5)
+ var transform=card.get_global_transform_with_canvas()
+ var whole=true
+ for corner in [Vector2.ZERO,Vector2(card.size.x,0),card.size,Vector2(0,card.size.y)]: whole=whole and screen.has_point(transform*corner)
+ t.check(is_equal_approx(card.scale.x,1.35) and is_zero_approx(card.rotation),"CARD ZOOM hovered card scales to 1.35 at angle 0: "+str([card.scale,card.rotation]))
+ t.check(top and whole,"CARD ZOOM hovered card is topmost and fully on screen: "+str([card.z_index,transform]))
+ t.check(ui.card_buttons[String(order[2])].position==left and ui.card_buttons[String(order[4])].position==right and ui.game.export_snapshot()==before,"CARD ZOOM neighbours keep their slots and the snapshot is unchanged")
+ await t.move_mouse(Vector2(1100,90))
+ await t.create_timer(0.2).timeout;await t.frames()
+ t.check(is_equal_approx(card.scale.x,1.0) and card.position.distance_to(card.home)<0.5 and is_equal_approx(card.rotation,card.resting_angle),"CARD ZOOM leaving restores scale, slot and resting angle")
+ var point=t.card_point(uid)
+ await Touch.finger(t,point,true)
+ await t.create_timer(0.2).timeout;await t.frames()
+ var touched=card.scale.x
+ await t.create_timer(0.3).timeout;await t.frames()
+ var details=is_instance_valid(ui.term_popup)
+ await Touch.finger(t,point,false)
+ await t.move_mouse(Vector2(1100,90))
+ t.check(touched>1.2 and details and ui.game.export_snapshot()==before,"CARD ZOOM a finger hold zooms the same way, shows details after 0.4 s and submits nothing: "+str([touched,details]))
+ await t.create_timer(0.2).timeout;await t.frames()
+ await start(t,uid)
+ t.check(is_equal_approx(card.scale.x,1.0) and not ui.card_interaction.drag.is_empty(),"CARD ZOOM drag start cancels the zoom and hands over to card_interaction: "+str(card.scale))
+ await t.move_mouse(Vector2(820,340),true);await t.mouse_button(Vector2(820,340),MOUSE_BUTTON_LEFT,false)
+ await t.create_timer(0.3).timeout;await t.frames()
+ t.check(ui.game.export_snapshot()==before,"CARD ZOOM canceled drag after zoom changes nothing")
+ ui.display_settings.reduced_card_motion=true
+ await t.move_mouse(t.card_point(uid))
+ var reduced_in=[card.scale.x,card.rotation,card.position.distance_to(card.home)]
+ await t.move_mouse(Vector2(1100,90))
+ var reduced_out=[card.scale.x,card.rotation-card.resting_angle,card.position.distance_to(card.home)]
+ ui.display_settings.reduced_card_motion=false
+ t.check(is_equal_approx(reduced_in[0],1.35) and is_zero_approx(reduced_in[1]) and reduced_in[2]>1 and is_equal_approx(reduced_out[0],1.0) and is_zero_approx(reduced_out[1]) and reduced_out[2]<0.5,"CARD ZOOM reduced card motion zooms and restores within the same frame: "+str([reduced_in,reduced_out]))

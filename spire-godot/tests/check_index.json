@@ -104,7 +104,7 @@
     },
     "spire-godot/tests/card_interaction_ui_cases.gd": {
       "owner": "ui:card_interaction",
-      "signals": 4
+      "signals": 5
     },
     "spire-godot/tests/card_music_cases.gd": {
       "owner": "rule:card_power",
@@ -220,7 +220,7 @@
     },
     "spire-godot/tests/display_ui_cases.gd": {
       "owner": "ui:display",
-      "signals": 9
+      "signals": 10
     },
     "spire-godot/tests/ditto_cases.gd": {
       "owner": "rule:relics",
@@ -991,7 +991,7 @@
       "signals": 2
     }
   },
-  "digest": "2f79133cf57bdb8ba2156392a5e4d3204cf845b5e66a298876c26f4a61cb83b6",
+  "digest": "7bed1bc1b0f80cebdf63a228071f99123329266d4f3795c6ada66df8459442ff",
   "domain_words": {
     "ANTI DRONE": [],
     "ART": [
@@ -2063,7 +2063,7 @@
       ]
     }
   },
-  "generated_from": "0e5021d1ee09f24a287874ef85d62bf75ad8e522e32265a301ee9cd31ef5b155",
+  "generated_from": "ed3ceb2cf69f5e4f5c46a3839bf626c916f95e6a2d4ac92b00565fef91c5b11e",
   "registries": {
     "rule": [
       "drone_operator",
@@ -2189,11 +2189,11 @@
     "domains": 71,
     "domains_declared": 71,
     "excluded": 15,
-    "inputs": 407,
+    "inputs": 408,
     "rule_suites": 60,
-    "source_files": 156,
-    "sources_with_edges": 151,
-    "suite_edges": 603,
+    "source_files": 157,
+    "sources_with_edges": 152,
+    "suite_edges": 605,
     "suites_with_edges": 108,
     "ui_suites": 51,
     "widen": 1
@@ -3169,6 +3169,9 @@
       "spire-godot/core/game.gd": [
         "symbol"
       ],
+      "spire-godot/ui/card_face.gd": [
+        "preload"
+      ],
       "spire-godot/ui/card_interaction.gd": [
         "domain"
       ],
@@ -3304,6 +3307,9 @@
         "domain"
       ],
       "spire-godot/ui/battle/battle_metrics.gd": [
+        "preload"
+      ],
+      "spire-godot/ui/battle/hand_fan.gd": [
         "preload"
       ],
       "spire-godot/ui/card_face.gd": [
@@ -4194,6 +4200,7 @@
         "preload"
       ],
       "spire-godot/ui/touch_input.gd": [
+        "preload",
         "symbol_ui"
       ]
     },

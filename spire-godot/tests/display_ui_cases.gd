@@ -6,6 +6,7 @@ const Art=preload("res://ui/pixel_art.gd")
 const Cases=preload("res://tests/architecture_cases.gd")
 const TargetQueries=preload("res://ui/target_queries.gd")
 const BattleMetrics=preload("res://ui/battle/battle_metrics.gd")
+const HandFan=preload("res://ui/battle/hand_fan.gd")
 
 # docs/spec/candidate-removal.md「接口」判据真源（r3_display_points_do_not_read_rows；批 R3 的手牌／行动／姿态／墙面／底栏域）：夹具矩阵 0／12／26／44 件
 # × 战斗／整备／休息（同种子 42）。①每个显示点的可用／原因／风险／费用与唯一判定对同一形状的输出逐字段相等
@@ -2936,6 +2937,65 @@ static func present_hand_incremental(t) -> void:
  ui.display_settings.set_art_style("cards","strain","formal")
  ui.present(["hand"]);await t.frames()
  t.check(ui.card_buttons[art_uid].get_node("CardIllustration").texture==art_tex,"DISPLAY hand refresh restores the formal illustration in place")
+ # ---------- N5 悬停放大不触发重排 ----------
+ ui.restart(42);await t.frames(8)
+ ui.render(ui.view);await t.frames()
+ var hover_layout=ui._hand_layout
+ var hover_rows={}
+ for key in ui.card_buttons: hover_rows[key]=ui.card_buttons[key].get_instance_id()
+ var hover_keys=ui.card_buttons.keys()
+ for i in range(10):
+  await t.move_mouse(t.card_point(String(hover_keys[i%hover_keys.size()])))
+  await t.move_mouse(Vector2(1100,90))
+ var hover_ids={}
+ for key in ui.card_buttons: hover_ids[key]=ui.card_buttons[key].get_instance_id()
+ t.check(is_same(ui._hand_layout,hover_layout) and hover_ids==hover_rows,"DISPLAY hand refresh ten hovers never call _hand_place_row and keep every hand card instance")
+
+# docs/spec/release-interface.md「卡面尺寸与图鉴预览」: hand fan slots. Positive (5 cards side by
+# side), boundary (10 cards overlap inside the band, each still showing cost and title start),
+# nearest negative (1 card centred at angle 0, 0 cards no slots), and the live hand row is written
+# from the same slots by ui/main.gd::_hand_place_row.
+static func hand_fan_slots(t) -> void:
+ var fan=HandFan
+ var table=BattleMetrics.regions(Vector2(1600,900),BattleMetrics.tokens(1.0))
+ t.check(table.has("hand_band"),"FAN the region table carries the hand_band")
+ if not table.has("hand_band"): return
+ var band: Rect2=table.hand_band
+ var card=preload("res://ui/card_face.gd").dimensions(table.hand_card_height)
+ var five=fan.slots(5,band,card)
+ var apart=five.size()==5
+ for i in range(4): apart=apart and five[i+1].position.x-five[i].position.x>=card.x
+ t.check(apart,"FAN five cards sit side by side without overlap: "+str(five))
+ t.check(five[0].rotation<0 and five[1].rotation<0 and is_zero_approx(five[2].rotation) and five[3].rotation>0 and five[4].rotation>0,"FAN five cards tilt left-negative, right-positive, centre 0: "+str(five.map(func(s):return s.rotation)))
+ var highest=true
+ for i in [0,1,3,4]: highest=highest and five[2].position.y<five[i].position.y
+ t.check(highest,"FAN the middle card of five is the highest: "+str(five.map(func(s):return s.position.y)))
+ var ten=fan.slots(10,band,card)
+ var inside=ten.size()==10
+ var overlapped=true
+ var exposed=true
+ for i in range(ten.size()):
+  inside=inside and band.encloses(Rect2(ten[i].position,card))
+  if i<ten.size()-1:
+   var step=ten[i+1].position.x-ten[i].position.x
+   overlapped=overlapped and step<card.x
+   # Cost medallion and the start of the title sit in the left half of the face.
+   exposed=exposed and step>=card.x/2
+ t.check(inside,"FAN ten cards stay inside the hand band "+str(band)+": "+str(ten.map(func(s):return s.position)))
+ t.check(overlapped and exposed,"FAN ten cards overlap yet each shows at least half a face (cost and title): "+str(ten.map(func(s):return s.position.x)))
+ var one=fan.slots(1,band,card)
+ t.check(one.size()==1 and is_equal_approx(one[0].position.x+card.x/2,band.get_center().x) and is_zero_approx(one[0].rotation) and one[0].position.is_finite(),"FAN one card is centred at angle 0 without dividing by zero: "+str(one))
+ t.check(fan.slots(0,band,card).is_empty(),"FAN zero cards yield no slots")
+ var ui=t.ui
+ ui.restart(42);await t.frames(8)
+ ui.render(ui.view);await t.frames()
+ var order=ui._hand_layout
+ var live=fan.slots(order.size(),ui.battle_regions.hand_band,card)
+ var placed=order.size()==ui.view.hand.size() and order.size()>0
+ for i in range(order.size()):
+  var button=ui.card_buttons.get(String(order[i]))
+  placed=placed and is_instance_valid(button) and button.home==live[i].position and is_equal_approx(button.resting_angle,live[i].rotation)
+ t.check(placed,"FAN the live battle hand row is placed from hand_fan slots over the cached hand_band")
 
 # 源文本判据（裁定 9）：手牌行只有一条例程，建卡只有一个构造点。
 static func present_hand_source_text(t) -> void:
@@ -3492,6 +3552,7 @@ static func run(t) -> void:
  await present_routes_relics_or_full(t)
  await present_routes_hand_or_full(t)
  await present_hand_incremental(t)
+ await hand_fan_slots(t)
  await present_routes_actions_or_full(t)
  await present_routes_posture_or_full(t)
  await present_routes_resources_or_full(t)
