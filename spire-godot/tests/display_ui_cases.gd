@@ -3607,6 +3607,7 @@ static func run(t) -> void:
  await battle_metrics_geometry(t)
  await battle_three_viewports(t)
  await palette_single_switch(t)
+ await battle_info_budget(t)
  await portrait_refresh(t)
  var backdrop=ui.find_child("MoonlitGallery",true,false)
  var static_draws=[0]
@@ -3709,3 +3710,215 @@ static func run(t) -> void:
  await t.close_information();await t.frames()
  await present_demand_recorder(t)
  await preload("res://tests/card_music_ui_cases.gd").run(t)
+
+# Resident information budget of the idle battle page (docs/record/proposals/battle-rewrite-v2.md
+# sections 2.2 and 2.3). Reports only: the acceptance lines are judged by the closing slice, not here.
+# The scene is the section 2.2 reference scene built from existing state fixtures; every scene
+# parameter is printed so the numbers can be traced back to the scene.
+# Invariants checked: density tokens change sizes, never the item set (text and control counts
+# match between desktop and coarse tables); hovering a hand card leaves all three main metrics
+# unchanged. The hover tooltip appearing is only a precondition of that check.
+const INFO_BUDGET_SKIP_NAMES=["TermExplanation","ClosingTermExplanation","InformationLayer","InformationDrawer","DismissDrawer","HeroSpeechGroup","NpcSpeechGroup"]
+# Area excludes character art, portraits and enemy art (section 2.3 area row). A node whose name
+# starts with a prefix excludes its whole subtree (e.g. EnemyArt_*/EnemySprite, HeroArt/HeroPose);
+# the matched subtree roots are printed.
+const INFO_BUDGET_ART_PREFIXES=["HeroArt","EnemyArt_","EquipmentPortrait","PortraitEntry"]
+# Area excludes the background (section 2.3 area row). Background means only the stage and page
+# base images and full-size colour washes laid over them; panels, bars, buttons, meters and
+# frames are interface frames and stay counted. Exact node names.
+const INFO_BUDGET_BACKGROUND_NAMES=["MoonlitGallery"]
+const INFO_BUDGET_SCREEN=Rect2(0,0,1600,900)
+const INFO_BUDGET_TOP=15
+
+static func battle_info_budget(t) -> void:
+ var ui=t.ui
+ ui.restart(42);await t.frames(8)
+ battle_info_reference_scene(ui.game)
+ ui.localization.set_locale("zh_CN")
+ ui.render();await t.frames()
+ await t.move_mouse(Vector2(1100,90));await t.frames(30)
+ var scene=battle_info_scene(ui)
+ print("BATTLE INFO BUDGET scene %s" % " ".join(scene.keys().map(func(key):return "%s=%s" % [key,str(scene[key])])))
+ t.check(String(ui.view.phase)=="battle" and scene.role=="original" and scene.enemies==2 and scene.enemy_intents==[1,1] and scene.enemy_statuses==[1,1] and scene.hand==5 and scene.relics==3 and scene.items==1 and scene.powers==2 and scene.hero_statuses==2 and scene.capture==0 and scene.wall_distance==2 and scene.locale=="zh_CN","BUDGET fixture is the section 2.2 reference scene: "+str(scene))
+ var desktop=battle_info_measure(ui)
+ battle_info_print("desktop",desktop)
+ battle_info_print_breakdown(desktop)
+ t.check(desktop.new.text>0 and desktop.new.controls>0 and desktop.new.cells>0 and desktop.card_text>0,"BUDGET desktop idle page measures non-empty text, controls, area and card text: "+str(desktop.new))
+ # Coarse tokens: the region table is the battle page's only token consumer, so writing the
+ # coarse table keeps the 1600x900 canvas and changes only token-driven sizes.
+ var regions_before=ui.battle_regions
+ ui.battle_regions=BattleMetrics.regions(regions_before.canvas,BattleMetrics.tokens(BattleMetrics.dp_per_logical(1080,405)))
+ ui.render(ui.view);await t.frames(4)
+ await t.move_mouse(Vector2(1100,90));await t.frames(30)
+ var coarse=battle_info_measure(ui)
+ battle_info_print("coarse",coarse)
+ t.check(float(ui.battle_regions.hit)!=float(regions_before.hit),"BUDGET coarse table really uses the coarse hit token: "+str(ui.battle_regions.hit))
+ var items=func(m):return [m.old.text,m.old.controls,m.new.text,m.new.controls]
+ t.check(items.call(coarse)==items.call(desktop),"BUDGET tokens never change the resident item set (old text, old controls, new text, new controls): desktop="+str(items.call(desktop))+" coarse="+str(items.call(coarse)))
+ ui.battle_regions=regions_before
+ ui.render(ui.view);await t.frames(4)
+ await t.move_mouse(Vector2(1100,90));await t.frames(30)
+ var idle=battle_info_measure(ui)
+ var uid=String(ui.view.hand[0].uid)
+ await t.move_mouse(t.card_point(uid));await t.frames(30)
+ var tip=ui.find_child("TermExplanation",true,false)
+ if tip==null or not tip.is_visible_in_tree():
+  t.check(false,"BUDGET precondition: hovering a hand card shows its detail tooltip")
+  await t.move_mouse(Vector2(1100,90));await t.frames(30)
+  return
+ var hovered=battle_info_measure(ui)
+ battle_info_print("hover",hovered)
+ var mains=func(m):return [m.old.text,m.old.controls,m.old.cells,m.new.text,m.new.controls,m.new.cells]
+ t.check(mains.call(hovered)==mains.call(idle),"BUDGET hover tooltip and hand card faces are excluded from the main metrics: idle="+str(mains.call(idle))+" hover="+str(mains.call(hovered)))
+ await t.move_mouse(Vector2(1100,90));await t.frames(30)
+
+# Section 2.2 reference scene on top of restart(42): original role, 2 enemies with one intent and
+# one status each, 5 hand cards, 3 relics, 1 carried item, 2 powers, 2 hero statuses, no capture,
+# 2 cells from the wall. Uses the same state writes as existing fixtures (tests/status_ui_cases.gd,
+# tests/card_power_cases.gd, tests/wall_ui_cases.gd); the scene check reports any mismatch.
+static func battle_info_reference_scene(g) -> void:
+ for relic in ["break_bracer","pleasure_extractor","lucidity_necklace"]:
+  if g.state.relics.size()>=3: break
+  if relic not in g.state.relics: g.RelicEffects.gain(g,relic)
+ g.state.items.clear();g._gain_tool("shard")
+ g.state.powers.clear()
+ for i in 2:
+  var power=preload("res://tests/curse_cases.gd").give(g,"reuse");g.state.hand.erase(power)
+  power.power_face="bound";g.state.powers.append(power)
+ for enemy in g.state.enemies: g.state.combat.get_or_add("vulnerable",{})[enemy.id]=1
+ g.state.capture={}
+ g.state.wall="normal";g.state.wall_distance=2
+ for field in ["next_energy","charge","temporary_mana"]:
+  if g.get_view().statuses.filter(func(e):return e.active and e.owner=="hero").size()>=2: break
+  g.state[field]=1
+
+static func battle_info_scene(ui) -> Dictionary:
+ var live=ui.view.enemies.filter(func(e):return not e.gone)
+ return {"role":"witch" if preload("res://core/witch_character.gd").active(ui.game) else "original","enemies":live.size(),
+  "enemy_intents":live.map(func(e):return e.intent_icons.size()),
+  "enemy_statuses":live.map(func(e):return ui.view.statuses.filter(func(s):return s.active and s.owner==e.id).size()),
+  "hand":ui.view.hand.size(),"relics":ui.game.state.relics.size(),"items":ui.game.state.items.size(),"powers":ui.game.state.powers.size(),
+  "hero_statuses":ui.view.statuses.filter(func(s):return s.active and s.owner=="hero").size(),
+  "capture":ui.game.state.capture.size(),"wall_distance":ui.game.state.wall_distance,"locale":String(ui.localization.locale)}
+
+static func battle_info_print(label: String, m: Dictionary) -> void:
+ for mode in ["old","new"]:
+  var d=m[mode]
+  print("BATTLE INFO BUDGET %s visibility=%s text=%d controls=%d area_cells=%d area=%.4f card_text=%d key_hints=%d" % [label,mode,d.text,d.controls,d.cells,d.area,m.card_text,m.hints])
+
+# Area breakdown under the new visibility judgment: the largest counted nodes by their own cells
+# (cells overlap between nodes, so the rows do not sum to area_cells), then the excluded background.
+static func battle_info_print_breakdown(m: Dictionary) -> void:
+ print("BATTLE INFO BUDGET art_excluded %s" % ",".join(m.new.art))
+ print("BATTLE INFO BUDGET empty_hit_excluded nodes=%d cells=%d paths=%s" % [m.new.empty_nodes.size(),m.new.empty_grid.size(),",".join(m.new.empty_nodes)])
+ var rows=m.new.nodes.keys().map(func(path):return [m.new.nodes[path],path])
+ rows.sort_custom(func(a,b):return a[0]>b[0] or (a[0]==b[0] and a[1]<b[1]))
+ for i in mini(INFO_BUDGET_TOP,rows.size()): print("BATTLE INFO BUDGET area_top %d cells=%d node=%s" % [i+1,rows[i][0],rows[i][1]])
+ print("BATTLE INFO BUDGET background_excluded %s" % ",".join(m.new.background))
+
+static func battle_info_measure(ui) -> Dictionary:
+ var out={"old":battle_info_tally(),"new":battle_info_tally(),"card_text":0,"hints":0}
+ battle_info_walk(ui.layout,ui.layout,[],false,out)
+ for button in ui.card_buttons.values():
+  if is_instance_valid(button) and button.is_visible_in_tree(): out.card_text+=battle_info_text(button)
+ for mode in ["old","new"]:
+  out[mode].cells=out[mode].grid.size()
+  out[mode].area=float(out[mode].cells)/(200.0*113.0)
+  out[mode].erase("grid")
+ return out
+
+static func battle_info_tally() -> Dictionary:
+ return {"text":0,"controls":0,"grid":{},"nodes":{},"background":[],"art":[],"empty_nodes":[],"empty_grid":{}}
+
+# Two visibility judgments side by side. old: is_visible_in_tree only. new: additionally on the
+# 1600x900 screen and not fully cut away by any clip_contents ancestor; its area counts only the
+# visible part. clips carries the global rects of clip_contents ancestors; art is true inside an
+# art subtree, whose nodes keep text and control counts but never cover area.
+static func battle_info_walk(root: Node, node: Node, clips: Array, art: bool, out: Dictionary) -> void:
+ if node is CanvasItem and not node.is_visible_in_tree(): return
+ var node_name=String(node.name)
+ if node.get_script()==preload("res://ui/card_face.gd") or node.get_script()==preload("res://ui/battle_feed.gd"): return
+ if node_name=="KeyboardHint":
+  out.hints+=battle_info_chars(node)
+  return
+ if node_name in INFO_BUDGET_SKIP_NAMES: return
+ var inner=clips
+ var inner_art=art or INFO_BUDGET_ART_PREFIXES.any(func(prefix):return node_name.begins_with(prefix))
+ if node is Control:
+  var rect=node.get_global_rect()
+  var seen=battle_info_shown(rect,INFO_BUDGET_SCREEN) and clips.all(func(clip):return battle_info_shown(rect,clip))
+  var chars=battle_info_chars(node)
+  var control=node.mouse_filter==Control.MOUSE_FILTER_STOP and (node is BaseButton or node is Range or node is TextureRect)
+  var path=String(root.get_path_to(node))
+  # old covers the on-screen rect; new covers only the part left after every clip ancestor.
+  var on_screen=rect.intersection(INFO_BUDGET_SCREEN)
+  var shown=on_screen
+  for clip in clips: shown=shown.intersection(clip)
+  out.old.text+=chars;out.old.controls+=int(control)
+  if seen: out.new.text+=chars;out.new.controls+=int(control)
+  if inner_art and not art:
+   out.old.art.append(path)
+   if seen: out.new.art.append(path)
+  if battle_info_draws(node) and not inner_art:
+   if battle_info_empty_hit(node):
+    battle_info_cover(on_screen,out.old.empty_grid)
+    out.old.empty_nodes.append(path)
+    if seen:
+     battle_info_cover(shown,out.new.empty_grid)
+     out.new.empty_nodes.append(path)
+   elif node_name in INFO_BUDGET_BACKGROUND_NAMES:
+    out.old.background.append(node_name)
+    if seen: out.new.background.append(node_name)
+   else:
+    battle_info_cover(on_screen,out.old.grid)
+    if seen:
+     var own={}
+     battle_info_cover(shown,own)
+     out.new.grid.merge(own)
+     if not own.is_empty(): out.new.nodes[path]=own.size()
+  if node.clip_contents: inner=clips+[rect]
+ for child in node.get_children(): battle_info_walk(root,child,inner,inner_art,out)
+
+# A rect with area is shown when it overlaps the bound; a zero-size rect when its position lies in it.
+static func battle_info_shown(rect: Rect2, bound: Rect2) -> bool:
+ return rect.intersects(bound) if rect.has_area() else bound.has_point(rect.position)
+
+static func battle_info_chars(node: Node) -> int:
+ var text=""
+ if node is Label or node is Button: text=node.text
+ elif node is RichTextLabel: text=node.get_parsed_text()
+ return RegEx.create_from_string("\\s").sub(text,"",true).length()
+
+static func battle_info_text(node: Node) -> int:
+ if node is CanvasItem and not node.is_visible_in_tree(): return 0
+ var total=battle_info_chars(node)
+ for child in node.get_children(): total+=battle_info_text(child)
+ return total
+
+# Draws content: text, a texture, a styled box, a flat colour, a button, a range, or a script _draw.
+static func battle_info_draws(node: Control) -> bool:
+ if node is Label or node is RichTextLabel: return battle_info_chars(node)>0
+ if node is TextureRect: return node.texture!=null
+ if node is BaseButton or node is Range or node is Panel or node is PanelContainer or node is ColorRect: return true
+ return node.get_script()!=null and node.has_method("_draw")
+
+# A hit area that draws nothing: a button whose current box is absent, StyleBoxEmpty, or a flat
+# box with no visible fill, border or shadow, and which has no text, no icon or texture and no
+# script _draw. Judged on the drawn content, never on the node name; it still counts as a control.
+static func battle_info_empty_hit(node: Control) -> bool:
+ if not node is BaseButton or node.get_script()!=null and node.has_method("_draw"): return false
+ if node is TextureButton: return node.texture_normal==null and node.texture_pressed==null and node.texture_hover==null
+ if battle_info_chars(node)>0 or node is Button and node.icon!=null: return false
+ if node is Button and node.flat: return true
+ var box=node.get_theme_stylebox("normal")
+ if box==null or box is StyleBoxEmpty: return true
+ if not box is StyleBoxFlat: return false
+ var fill=box.draw_center and box.bg_color.a>0.0
+ var border=box.border_color.a>0.0 and (box.border_width_left+box.border_width_top+box.border_width_right+box.border_width_bottom)>0
+ var shadow=box.shadow_color.a>0.0 and box.shadow_size>0
+ return not (fill or border or shadow)
+
+static func battle_info_cover(rect: Rect2, grid: Dictionary) -> void:
+ if rect.size.x<=0.0 or rect.size.y<=0.0: return
+ for gx in range(floori(rect.position.x/8.0),ceili(rect.end.x/8.0)):
+  for gy in range(floori(rect.position.y/8.0),ceili(rect.end.y/8.0)): grid[Vector2i(gx,gy)]=true
