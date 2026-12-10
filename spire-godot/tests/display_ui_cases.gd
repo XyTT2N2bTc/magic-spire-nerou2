@@ -2424,10 +2424,13 @@ static func palette_single_switch(t) -> void:
  ui.selected_character="witch"
  ui.restart(42);await t.frames(4)
  t.check(ui.applied_palette=="witch" and switches.call()==4 and ui.theme==theme,"PALETTE a new run with another character switches once: "+str(switches.call()))
+ # The rail exists only while the action menu is open; restart closes it, so open it first.
+ ui._set_action_menu(true);await t.frames()
  var rail=ui.find_child("BasicActionRail",true,false)
  ui._apply_character_palette("nobody");await t.frames()
  t.check(ui.applied_palette=="nobody" and switches.call()==5 and Palette.TOKENS.all(func(k):return Palette.color(k)==Palette.DEFAULT_PALETTE[k]),"PALETTE an unregistered character id switches to the default table: "+ui.applied_palette)
- t.check(ui.theme==theme and is_instance_valid(rail) and ui.find_child("BasicActionRail",true,false)==rail,"PALETTE a switch whose merged table is unchanged rebuilds neither the theme nor the page")
+ t.check(rail!=null and ui.theme==theme and is_instance_valid(rail) and ui.find_child("BasicActionRail",true,false)==rail,"PALETTE a switch whose merged table is unchanged rebuilds neither the theme nor the page")
+ ui._set_action_menu(false);await t.frames()
  # Colours do not depend on density: desktop and coarse density read the same value for every token.
  var by_density=[]
  for dp in [0.0,BattleMetrics.dp_per_logical(1080,405)]:
