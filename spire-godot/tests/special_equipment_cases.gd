@@ -324,7 +324,7 @@ static func cup_reinforcements(t) -> void:
  cup=g._install_special("urethral_full_cup_medium","special_2_a",3)
  var cut_strap=g.state.special_equipment.filter(func(item):return D.reinforcement_matches(item,cup))[0]
  var no_tool=t.find_action(g,"card",{"uid":t.hand_card(g,"slip").uid,"target":cut_strap.id,"free":false})
- t.check(not no_tool.valid and g.validate()=="","CUP BAND a damage card cannot target the component without an installed compatible cutting tool: "+String(no_tool.reason))
+ t.check(not no_tool.valid and g.validate()=="","CUP BAND a damage card alone cannot target the component: "+String(no_tool.reason))
  g=Game.new(42)
  cup=g._install_special("full_cup_medium","special_2_a",3)
  var strap=g.state.special_equipment.filter(func(item):return D.reinforcement_matches(item,cup))[0]
@@ -395,7 +395,7 @@ static func environment_classes(t) -> void:
  g.state.wall_distance=0;g.state.posture="stand"
  for type in ["shard","saw"]:
   g.state.items=[];g._gain_tool(type)
-  t.check(not D.environment_contact(g,anchor,"sharp"),"ENV CLASS carried sharp item is not an installed environment "+type)
+  t.check(not D.environment_contact(g,anchor,"sharp"),"ENV CLASS carried sharp item does not supply a sharp environment "+type)
  g=Game.new(42,true,"special_equipment")
  var rod=g.state.special_equipment.filter(func(item):return item.type=="urethral_rod_medium")[0]
  t.check(D.environment_contact(g,rod,"hook") and g.get_view().hook_environment_name=="挂钩类","ENV CLASS rest hook matches existing interface")

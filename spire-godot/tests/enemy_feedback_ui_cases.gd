@@ -216,7 +216,7 @@ static func player_interactions(t) -> void:
  t.check(ui.find_child("PlayerActionFeedback",true,false)==null and ui.game.export_snapshot()==committed,"FEEDBACK redraw neither replays old player feedback nor changes state")
  ui.restart(42,true,"equipment");await t.frames()
  ui.game.state.equipment=[]
- target=ui.game.add_fixture("forearm",10,10,false,0,"tape")
+ ui.game.add_fixture("forearm",10,10,false,0,"tape")
  ui.render();await t.frames()
  t.check(await t.click("posture",{"dest":"sit","wall":false}),"POSTURE rest sits through the formal action before the wall ascent check")
  var ordinary=ui.find_child("Posture_stand",true,false)
