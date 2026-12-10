@@ -39,6 +39,21 @@
 它只在 `ui/main.gd::_ready` 与视口 `size_changed` 时调用；表值不变不重绘，表值改变触发一次全量 `render`。
 点击与提交路径只读缓存，不重算（判据：`tests/display_ui_cases.gd::battle_metrics_geometry`）。
 
+## 配色令牌层
+
+颜色只经 `ui/visual_theme.gd::color`（参数为 `ui/visual_theme.gd::TOKENS` 中登记的令牌名）读取；令牌名按「部件.用途」命名，不含色名与序号。
+`ui/visual_theme.gd::DEFAULT_PALETTE` 是颜色字面量的唯一落点；`ui/visual_theme.gd::PALETTES` 按角色 id 给覆盖表，`ui/visual_theme.gd::palette` 合并默认表与覆盖表（未知角色回落默认表）。
+未登记的令牌不回落为某个默认色，而是由 `tests/architecture_cases.gd::palette_tokens_only` 判红。
+
+- 读取边：`ui/` 下的界面文件 → `ui/visual_theme.gd::color`；透明与白色调制（`Color.TRANSPARENT`、`Color.WHITE`、RGB 全为 1 的 `Color(...)`）不算颜色字面量。
+- 尚未迁移的非战斗页按文件登记在 `tests/architecture_cases.gd::PALETTE_PENDING_LITERALS`（允许的颜色字面量处数）与 `tests/architecture_cases.gd::PALETTE_PENDING_ALIASES`（允许读取兼容别名的处数）；
+  处数超过登记值判红，迁移后实际处数低于登记值也判红（登记值须同批下调，归零即删行），新文件不得入表。
+  兼容别名 `ui/visual_theme.gd::GOLD` 等与 `ui/main.gd::GOLD` 等只读默认表，不随角色切换，新代码不得读取。
+- 写入面：当前表 `ui/visual_theme.gd::_active` 只由 `ui/visual_theme.gd::use_palette` 写入；
+  `use_palette` 的唯一调用方是 `ui/main.gd::_apply_character_palette`（相位切换与家园选角时调用；角色不变时只做一次比较，合并表不变时不重建主题与页面）。
+
+判据：`tests/architecture_cases.gd::palette_tokens_only`（`ui/` 颜色字面量只在 `DEFAULT_PALETTE`、令牌全部登记、`TOKENS` 与默认表键一致、`use_palette` 单一调用方、待迁表处数与实际一致）。
+
 ## 允许的依赖边
 
 新增只限下列，其余沿用现状：
