@@ -2795,7 +2795,7 @@ static func instruction_router_single_entry(t) -> void:
 static func instruction_route_table_is_total(t) -> void:
  var router=preload("res://ui/command_router.gd")
  var routes=router.ROUTES
- # 1) kind 全集＝契约（docs/spec/candidate-removal.md「输入域」）的 39 条（多一条少一条即红）。
+ # 1) kind 全集＝契约（docs/spec/candidate-removal.md「输入域」）的全部条目（多一条少一条即红）。
  var missing=[];var extra=[]
  for kind in COMMAND_KINDS:
   if not routes.has(kind): missing.append(kind)
@@ -3015,13 +3015,13 @@ static func pipeline_lookup_default_arm(body: String) -> String:
  return body.substr(at)
 
 # C1（plan §3 契约 1；docs/spec/fact-lookup-dependencies.md「自检清单」）：登记表与 COMMAND_KEYS 逐条相等
-# （40／40，missing／extra 双向），form 显式，table 形 source 与 point 形 keys／build／member 都是 g 上
+# （两侧条目数相等，missing／extra 双向），form 显式，table 形 source 与 point 形 keys／build／member 都是 g 上
 # 存在的方法名；POINT_KINDS 声明与登记形态一致（S1 空集，S2／S3 起增项）。
 static func command_registry_is_total(t) -> void:
  var g=GameCore.new(42)
  var missing=command_registry_missing(GameCore.COMMAND_KEYS.keys())
  var extra=command_registry_extra()
- t.check(missing.is_empty() and extra.is_empty(),"command_registry_is_total: kinds() equals COMMAND_KEYS (40/40) missing="+str(missing)+" extra="+str(extra))
+ t.check(missing.is_empty() and extra.is_empty(),"command_registry_is_total: kinds() equals COMMAND_KEYS ("+str(CommandRegistry.kinds().size())+"/"+str(GameCore.COMMAND_KEYS.size())+") missing="+str(missing)+" extra="+str(extra))
  t.check(CommandRegistry.kinds().size()==38,"command_registry_is_total: the registry declares exactly 38 kinds have="+str(CommandRegistry.kinds().size()))
  var bad_form=[]
  var bad_source=[]
@@ -3056,7 +3056,7 @@ static func command_registry_is_total(t) -> void:
 # R4（审查补件）：kind → table 来源的身份用本文件字面表 FROZEN_TABLE_SOURCES 钉住（期望侧不取自
 # CommandRegistry，防自证）。missing＝冻结项被改名／换源／换形或与 POINT_KINDS 冲突；extra＝登记表
 # 有而冻结表没有的 table kind（双向都报）。接管整表来源名同样钉住。S1 的 POINT_KINDS 为空集，故本批
-# 校 39 条 table 形；S2 起按批从本表移除该 kind，并由 FROZEN_POINT_METHODS 钉住 point 形的
+# 校全部 table 形；S2 起按批从本表移除该 kind，并由 FROZEN_POINT_METHODS 钉住 point 形的
 # keys／build／member 三个方法名（期望侧同样写在测试内）。
 static func fact_source_map_is_pinned(t) -> void:
  var missing=[]
@@ -4535,7 +4535,7 @@ static func fact_lookup_equivalence(t, g, kind: String, mutation_ids: Array, fix
  return coverage
 
 # ==== B 批（K2；plan §3 B 段）====
-# 全 39 kind 的双向等价 harness（C-B-2；gherkin B-1／B-2）两层：
+# 全部 kind 的双向等价 harness（C-B-2；gherkin B-1／B-2）两层：
 #  ①逐夹具逐 kind：方向①（点查询 == 该 kind 表内首条 params 命中行）／方向②（变异 params 的接受集 == 表成员集）
 #    与点形 kind 的 keys／member 步骤；表形 kind 跳过 keys／member（登记项没有这三个字段，K2 后来源是域臂）。
 #  ②跨夹具成员语料：任何夹具里出现过的 params，在该夹具内必须「被接受 ⟺ 是表成员」——逐夹具的变异语料
