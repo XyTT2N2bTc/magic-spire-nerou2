@@ -2321,6 +2321,37 @@ static func battle_metrics_tokens(t) -> void:
 # docs/spec/battle-ui-dependencies.md「区划」: the region table reproduces the battle geometry that
 # was literal before it existed, and only viewport size changes recompute it (never a card play).
 static func battle_metrics_geometry(t) -> void:
+ # Layout v2 keys (docs/record/proposals/battle-rewrite-v2.md §3.2, §5.2) are pure table data:
+ # both density columns keep every resident leaf rect inside the canvas and disjoint, every
+ # control at least `hit`, the whole action tree inside tree_bounds, and the hero rect and its
+ # status row disjoint from the rest at wall distance 0..4, 7 (clamped to 4) and no wall (2).
+ var desktop_regions=BattleMetrics.regions(Vector2(1600,900),BattleMetrics.tokens(BattleMetrics.dp_per_logical(1080,92)))
+ var coarse_regions=BattleMetrics.regions(Vector2(1600,900),BattleMetrics.tokens(BattleMetrics.dp_per_logical(1080,405)))
+ t.check(float(desktop_regions.hit)==56.0 and float(coarse_regions.hit)==102.0,"METRICS v2 fixtures are the desktop (hit 56) and coarse (hit 102) columns: "+str([desktop_regions.hit,coarse_regions.hit]))
+ for regions in [desktop_regions,coarse_regions]:
+  var tag="hit="+str(regions.hit)+" "
+  var bad=battle_metrics_v2_conflicts(regions,2,true)
+  t.check(bad.is_empty(),"METRICS v2 "+tag+"resident rects are inside 1600x900, disjoint (piles inside hand band) and controls >= hit: "+str(bad))
+  var ring_bad=[]
+  for d in [0,1,2,3,4,7]: ring_bad.append_array(battle_metrics_v2_conflicts(regions,d,true))
+  ring_bad.append_array(battle_metrics_v2_conflicts(regions,0,false))
+  t.check(ring_bad.is_empty(),"METRICS v2 "+tag+"hero rect and status row stay clear at wall distance 0..4, 7 and no wall: "+str(ring_bad))
+  var x0=BattleMetrics.hero_rect(regions,0,true).get_center().x
+  var step=BattleMetrics.hero_rect(regions,1,true).get_center().x-x0
+  t.check(is_equal_approx(x0,560.0) and is_equal_approx(step,30.0 if not regions.coarse else 36.0),"METRICS v2 "+tag+"hero centre is 560 plus one wall step per cell: "+str([x0,step]))
+  t.check(BattleMetrics.hero_rect(regions,7,true)==BattleMetrics.hero_rect(regions,4,true) and BattleMetrics.hero_rect(regions,0,false)==BattleMetrics.hero_rect(regions,2,true) and BattleMetrics.hero_rect(regions,3,true)!=BattleMetrics.hero_rect(regions,4,true),"METRICS v2 "+tag+"distance 7 sits at 4, no wall sits at 2, 3 differs from 4")
+  var bounds: Rect2=regions.tree_bounds
+  var reach=float(regions.tree_radii.y)+float(regions.hit)/2.0
+  var tree_box=Rect2(regions.tree_center-Vector2(reach,reach),Vector2(reach,reach)*2.0)
+  t.check(bounds.encloses(tree_box),"METRICS v2 "+tag+"outer ring plus half a node fits in tree_bounds: "+str(tree_box)+" in "+str(bounds))
+ # Superseded keys keep their pre-layout-v2 values (no reader changes in this table revision).
+ var old_desktop={"action_panel":Rect2(384,482,1000,144),"action_menu_button":Rect2(1330,629,249,56),"side_dock":Rect2(0,64,260,531),"hero_stage":Rect2(442.1,170.5,295.8,331.5),"hero_status":Rect2(386,196,52,306),"overlay":Rect2(0,64,1600,482),"overlay_beside_actions":Rect2(0,64,1600,418),"hand_band":Rect2(398,630,904,270),"hand_card_height":252.0,"enemy_stage_left":788.0,"enemy_stage_width":780.0,"canvas":Vector2(1600,900)}
+ var old_coarse={"action_panel":Rect2(384,390,1000,236),"action_menu_button":Rect2(1330,629,249,102),"overlay_beside_actions":Rect2(0,64,1600,326)}
+ var drift=[]
+ for pair in [[desktop_regions,old_desktop],[coarse_regions,old_coarse]]:
+  for key in pair[1]:
+   if pair[0].get(key)!=pair[1][key]: drift.append(key+"@"+str(pair[0].hit)+"="+str(pair[0].get(key)))
+ t.check(drift.is_empty(),"METRICS v2 superseded keys keep their previous values: "+str(drift))
  var ui=t.ui
  ui.restart(42);await t.frames(8)
  ui.render(ui.view);await t.frames()
@@ -2400,6 +2431,35 @@ static func palette_single_switch(t) -> void:
  t.check(int(ui.palette_switches)==before+1 and ui.applied_palette=="original","PALETTE ten renders of one run switch the palette exactly once: "+str(int(ui.palette_switches)-before))
  t.check(Palette.palette(&"nobody")==Palette.palette(&"default") and Palette.palette(&"witch")==Palette.palette(&"default"),"PALETTE an unknown character falls back to the default table and witch has no overrides yet")
  await t.frames()
+
+# Resident leaf rects of layout v2 at one wall position; containers (portrait_column, top_bar,
+# stage, tree_bounds, filter, detail_overlay) only bound their children and join no pair.
+const V2_LEAVES=["body_plus","vitals","items","nav","relics","enemy_stage","ribbon","energy","mana","card_band","draw_pile","discard_pile","action_orb","end_turn","surrender"]
+const V2_CONTROLS=["body_plus","items","nav","relics","energy","mana","draw_pile","discard_pile","action_orb","end_turn","surrender"]
+const V2_NESTED={"body_plus":"portrait_column","vitals":"portrait_column","items":"top_bar","nav":"top_bar","draw_pile":"card_band","discard_pile":"card_band"}
+static func battle_metrics_v2_conflicts(regions: Dictionary, distance: int, has_wall: bool) -> Array:
+ var out=[]
+ var rects={}
+ for key in V2_LEAVES:
+  if not regions.get(key) is Rect2: out.append("missing "+key);continue
+  rects[key]=regions[key]
+ if not out.is_empty(): return out
+ rects["hero"]=BattleMetrics.hero_rect(regions,distance,has_wall)
+ rects["hero_status"]=BattleMetrics.hero_status_rect(regions,distance,has_wall)
+ var canvas=Rect2(0,0,1600,900)
+ var keys=rects.keys()
+ for i in range(keys.size()):
+  var a: Rect2=rects[keys[i]]
+  if not canvas.encloses(a): out.append(keys[i]+" outside canvas "+str(a))
+  for j in range(i+1,keys.size()):
+   if V2_NESTED.get(keys[i])==keys[j] or V2_NESTED.get(keys[j])==keys[i]: continue
+   if a.intersects(rects[keys[j]]): out.append(keys[i]+" x "+keys[j]+" d="+str(distance)+" wall="+str(has_wall))
+ for child in V2_NESTED:
+  if not Rect2(regions.get(V2_NESTED[child],Rect2())).encloses(rects[child]): out.append(child+" outside "+V2_NESTED[child])
+ for key in V2_CONTROLS:
+  var size: Vector2=rects[key].size
+  if size.x<float(regions.hit) or size.y<float(regions.hit): out.append(key+" below hit "+str(size))
+ return out
 
 static func battle_metrics_hand_misplaced(ui) -> Array:
  var out=[]
