@@ -2399,7 +2399,44 @@ static func palette_single_switch(t) -> void:
  for n in range(10): ui.render(ui.view)
  t.check(int(ui.palette_switches)==before+1 and ui.applied_palette=="original","PALETTE ten renders of one run switch the palette exactly once: "+str(int(ui.palette_switches)-before))
  t.check(Palette.palette(&"nobody")==Palette.palette(&"default") and Palette.palette(&"witch")==Palette.palette(&"default"),"PALETTE an unknown character falls back to the default table and witch has no overrides yet")
- await t.frames()
+ # Every phase switch (restart, home pick, new run, load) switches exactly once when the character
+ # changes and not at all when it stays. Both character tables equal the default today, so no switch
+ # may rebuild the theme or the page (boundary: equal merged table).
+ var theme=ui.theme
+ var switches=func():return int(ui.palette_switches)-before
+ ui.restart(42);await t.frames(4)
+ t.check(switches.call()==1 and ui.theme==theme,"PALETTE a restart with the same character does not switch: "+str(switches.call()))
+ var original_run=ui.game.export_snapshot()
+ ui._return_home();await t.frames(4)
+ var pick=ui.find_child("CharacterSelect",true,false)
+ t.check(pick!=null and switches.call()==1,"PALETTE returning home with the same character does not switch")
+ if pick==null: return
+ pick.select(1);pick.item_selected.emit(1);await t.frames()
+ t.check(switches.call()==2 and ui.applied_palette=="witch" and ui.theme==theme,"PALETTE picking witch on home switches once without rebuilding the theme: "+str(switches.call())+" "+ui.applied_palette)
+ pick.item_selected.emit(1);await t.frames()
+ ui.restart(42);await t.frames(4)
+ t.check(String(ui.view.character_id)=="witch" and switches.call()==2,"PALETTE re-picking witch and starting a witch run do not switch again: "+str(switches.call()))
+ ui._resume_snapshot(original_run);await t.frames(4)
+ t.check(String(ui.view.character_id)=="original" and ui.applied_palette=="original" and switches.call()==3,"PALETTE loading an original run from a witch run switches once: "+str(switches.call()))
+ ui._resume_snapshot(original_run);await t.frames(4)
+ ui._quick_sl();await t.frames(4)
+ t.check(switches.call()==3,"PALETTE loading again and quick restart with the same character do not switch: "+str(switches.call()))
+ ui.selected_character="witch"
+ ui.restart(42);await t.frames(4)
+ t.check(ui.applied_palette=="witch" and switches.call()==4 and ui.theme==theme,"PALETTE a new run with another character switches once: "+str(switches.call()))
+ var rail=ui.find_child("BasicActionRail",true,false)
+ ui._apply_character_palette("nobody");await t.frames()
+ t.check(ui.applied_palette=="nobody" and switches.call()==5 and Palette.TOKENS.all(func(k):return Palette.color(k)==Palette.DEFAULT_PALETTE[k]),"PALETTE an unregistered character id switches to the default table: "+ui.applied_palette)
+ t.check(ui.theme==theme and is_instance_valid(rail) and ui.find_child("BasicActionRail",true,false)==rail,"PALETTE a switch whose merged table is unchanged rebuilds neither the theme nor the page")
+ # Colours do not depend on density: desktop and coarse density read the same value for every token.
+ var by_density=[]
+ for dp in [0.0,BattleMetrics.dp_per_logical(1080,405)]:
+  ui.density_override=dp;ui.get_viewport().size_changed.emit();await t.frames()
+  by_density.append(Palette.TOKENS.map(func(k):return Palette.color(k)))
+ ui.density_override=0.0;ui.get_viewport().size_changed.emit()
+ t.check(by_density[0]==by_density[1],"PALETTE desktop and coarse density read the same colour for every token")
+ ui.selected_character="original"
+ ui.restart(42);await t.frames()
 
 static func battle_metrics_hand_misplaced(ui) -> Array:
  var out=[]

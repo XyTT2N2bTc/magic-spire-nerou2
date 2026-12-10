@@ -1172,19 +1172,46 @@ static func palette_problems(sources: Dictionary, tokens: Array) -> Array:
   for token in palette_unknown_tokens(text,tokens): problems.append("token "+path+" "+token)
  return problems
 
+# Pending rows whose file is gone or whose count fell under the row (row not lowered).
+static func palette_stale_rows(sources: Dictionary) -> Array:
+ var stale=[]
+ for path in PALETTE_PENDING_LITERALS:
+  if not sources.has(path) or palette_literal_sites(path,sources[path]).size()<int(PALETTE_PENDING_LITERALS[path]): stale.append(path)
+ for path in PALETTE_PENDING_ALIASES:
+  if not sources.has(path) or palette_alias_sites(path,sources[path]).size()<int(PALETTE_PENDING_ALIASES[path]): stale.append(path)
+ return stale
+
+# Text without the line named by a "path:line" site.
+static func palette_drop_line(text: String, site: String) -> String:
+ var lines=Array(text.split("
+"))
+ lines.remove_at(int(site.get_slice(":",site.get_slice_count(":")-1))-1)
+ return "
+".join(lines)
+
 static func palette_tokens_only(t) -> void:
  var Palette=preload("res://ui/visual_theme.gd")
  var sources={}
  for file in script_files("res://ui",[".gd",".tscn"]): sources[String(file).trim_prefix("res://")]=FileAccess.get_file_as_string(file)
  var problems=palette_problems(sources,Palette.TOKENS)
  t.check(problems.is_empty(),"PALETTE palette_tokens_only: ui/ colour literals live only in DEFAULT_PALETTE, alias names only on pending pages, every color(token) is registered: "+str(problems))
- # Ratchet rows: every pending row names an existing file whose count has not fallen.
- var stale=[]
- for path in PALETTE_PENDING_LITERALS:
-  if not sources.has(path) or palette_literal_sites(path,sources[path]).size()<int(PALETTE_PENDING_LITERALS[path]): stale.append(path)
- for path in PALETTE_PENDING_ALIASES:
-  if not sources.has(path) or palette_alias_sites(path,sources[path]).size()<int(PALETTE_PENDING_ALIASES[path]): stale.append(path)
+ var stale=palette_stale_rows(sources)
  t.check(stale.is_empty(),"PALETTE pending rows are lowered or deleted as soon as a page migrates: "+str(stale))
+ # Ratchet both ways on one pending page per table: a count that rises over its row is a problem,
+ # a count that falls under its row (row not lowered) is stale; the untouched count is neither.
+ var ratchet=sources.duplicate()
+ ratchet["ui/route_map.gd"]=String(sources["ui/route_map.gd"])+"
+func _probe() -> Color: return Color(\"123456\")
+"
+ ratchet["ui/shop_screen.gd"]=String(sources["ui/shop_screen.gd"])+"
+func _probe() -> Color: return GOLD
+"
+ var risen=palette_problems(ratchet,Palette.TOKENS)
+ t.check(risen.size()==2 and risen.any(func(p):return String(p).begins_with("literal ui/route_map.gd 9>8")) and risen.any(func(p):return String(p).begins_with("alias ui/shop_screen.gd 24>23")) and palette_stale_rows(ratchet).is_empty(),"PALETTE a pending page whose literal or alias count rises over its row is reported: "+str(risen))
+ var fallen=sources.duplicate()
+ fallen["ui/route_map.gd"]=palette_drop_line(String(sources["ui/route_map.gd"]),palette_literal_sites("ui/route_map.gd",sources["ui/route_map.gd"])[0])
+ fallen["ui/shop_screen.gd"]=palette_drop_line(String(sources["ui/shop_screen.gd"]),palette_alias_sites("ui/shop_screen.gd",sources["ui/shop_screen.gd"])[0])
+ t.check(palette_stale_rows(fallen)==["ui/route_map.gd","ui/shop_screen.gd"] and palette_problems(fallen,Palette.TOKENS).is_empty(),"PALETTE a pending page whose count falls without lowering its row is stale: "+str(palette_stale_rows(fallen)))
  t.check(Palette.TOKENS==Palette.DEFAULT_PALETTE.keys() and Palette.PALETTES.keys().all(func(id):return Palette.PALETTES[id].keys().all(func(k):return k in Palette.TOKENS)),"PALETTE TOKENS is exactly the default table and overrides only use registered tokens")
  t.check(Palette.PALETTES[&"original"].is_empty() and Palette.PALETTES[&"witch"].is_empty(),"PALETTE both characters render the default table until colours are decided")
  # Nearest counterexample and boundary: one hex literal on a battle file, one unregistered token,
