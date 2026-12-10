@@ -912,7 +912,7 @@
     },
     "spire-godot/tests/touch_ui_cases.gd": {
       "owner": "ui:touch",
-      "signals": 7
+      "signals": 8
     },
     "spire-godot/tests/tower_cases.gd": {
       "owner": "rule:tower",
@@ -991,7 +991,7 @@
       "signals": 2
     }
   },
-  "digest": "bd1675ba2c72af095c36487f2e05fc0735f2f81f260cf2309b5a1f415145078d",
+  "digest": "75b8d8c3bf54132b4288774f2dd4e17dbe2c16282e98f6b46437837301dfdda7",
   "domain_words": {
     "ANTI DRONE": [],
     "ART": [
@@ -2069,7 +2069,7 @@
       ]
     }
   },
-  "generated_from": "7808c6f182152c896abe1722a2f781b5eadbef62a915624c0351da2960f0b292",
+  "generated_from": "8c06d499f9d591a56b9af2b96e16057e0e5170c760290c811980854d29680f61",
   "registries": {
     "rule": [
       "drone_operator",
@@ -2195,11 +2195,11 @@
     "domains": 71,
     "domains_declared": 71,
     "excluded": 15,
-    "inputs": 411,
+    "inputs": 412,
     "rule_suites": 60,
-    "source_files": 160,
-    "sources_with_edges": 155,
-    "suite_edges": 624,
+    "source_files": 161,
+    "sources_with_edges": 156,
+    "suite_edges": 625,
     "suites_with_edges": 108,
     "ui_suites": 51,
     "widen": 1
@@ -4246,6 +4246,9 @@
       ],
       "spire-godot/ui/battle/action_menu.gd": [
         "symbol_ui"
+      ],
+      "spire-godot/ui/battle/detail_hint.gd": [
+        "preload"
       ],
       "spire-godot/ui/card_interaction.gd": [
         "domain"

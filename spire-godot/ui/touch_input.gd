@@ -7,6 +7,12 @@ const MOVE_THRESHOLD=12.0
 # Android touch slop: 8 dp. dp = px * 160 / dpi.
 const TAP_SLOP_DP=8.0
 const CARD_SWIPE_DISTANCE=42.0
+const DetailHint=preload("res://ui/battle/detail_hint.gd")
+# Battle actions whose builders do not call DetailHint.attach yet, by node name.
+const ACTION_NODES=["EndTurnButton","SurrenderButton"]
+# Actions confirmed in place: executing keeps them selected while the view stays the same, so
+# the next tap reaches their own confirmation step.
+const CONFIRM_NODES=["SurrenderButton"]
 var host
 var finger=-1
 var origin=Vector2.ZERO
@@ -27,6 +33,51 @@ var press_version=-1
 # Cached result of `tap_slop` for this viewport. Only `_refresh_tap_slop` writes it,
 # on ready and on viewport resize, so touch events never query the display density.
 var tap_threshold=MOVE_THRESHOLD
+# The action control a touch tap or hold selected; a later tap on it executes. Display state
+# only: never stored in GameState, saves or snapshots. Only `arm` and `disarm` write it and
+# `armed_context`, so a changed view, drawer, action menu or target state retires it.
+var armed: WeakRef
+var armed_context=[]
+
+# Touch detail classification: the attached kind, else a hand card or a listed battle action.
+func kind_of(control: Control) -> StringName:
+ if not is_instance_valid(control): return &""
+ var attached=DetailHint.kind(control)
+ if attached!=&"": return attached
+ if control.get_script()==preload("res://ui/card_face.gd") and host.card_buttons.find_key(control)!=null: return &"action"
+ if String(control.name) in ACTION_NODES: return &"action"
+ return &""
+
+# The control a touch resolves to: the hand card around the hit, else the nearest ancestor
+# with a detail kind, else the hit itself.
+func detail_target(control: Control) -> Control:
+ var card=card_at(control)
+ if card!=null: return card
+ var node=control
+ while node is Control:
+  if kind_of(node)!=&"": return node
+  node=node.get_parent()
+ return control
+
+func _context() -> Array:
+ return [host.view.get("version",-1),host.DRAWERS.any(func(field):return bool(host.get(field))),host.action_menu_open,host.selected_card,host.player_pick,host.show_body]
+
+func arm(control: Control) -> void:
+ armed=weakref(control);armed_context=_context()
+
+func disarm() -> void:
+ armed=null;armed_context=[]
+
+func armed_control() -> Control:
+ var control=armed.get_ref() if armed!=null else null
+ return control if is_instance_valid(control) else null
+
+# The one touch gate for detail panels (ui/main.gd::_show_term). Without a finger mouse and
+# keyboard pass; a hold passes; a tap passes only for its info or action control.
+func allows_detail(anchor: Control) -> bool:
+ if finger<0: return true
+ if held or not details_allowed: return details_allowed
+ return kind_of(anchor) in [&"info",&"action"]
 
 static func tap_slop(dpi: float, canvas_scale: float) -> float:
  if dpi<=0 or canvas_scale<=0: return MOVE_THRESHOLD
@@ -87,6 +138,8 @@ func _popup_scroller(node: Node) -> ScrollContainer:
 func _input(event: InputEvent) -> void:
  if host._takeover_locked():
   get_viewport().set_input_as_handled();cancel();return
+ # Esc is handled by the keyboard layer; it only retires the touch selection here.
+ if event is InputEventKey and event.pressed and event.keycode==KEY_ESCAPE: disarm()
  if event is InputEventScreenTouch:
   get_viewport().set_input_as_handled()
   if event.pressed:
@@ -94,6 +147,7 @@ func _input(event: InputEvent) -> void:
    finger=event.index;origin=event.position;point=origin;elapsed=0;held=false;dragging=false;card_swiping=false
    press_version=host.view.get("version",-1)
    details_allowed=false;host._hide_term();host._dismiss_speech()
+   if armed!=null and armed_context!=_context(): disarm()
    motion(point)
    var control=get_viewport().gui_get_hovered_control()
    pressed_control=weakref(control) if control!=null else null
@@ -128,6 +182,7 @@ func _input(event: InputEvent) -> void:
    var displacement=point-origin
    var card=pressed_card.get_ref() if pressed_card!=null else null
    var reading=pressed_description and is_instance_valid(card) and card.description_expanded
+   disarm()
    if not reading and pressed_card!=null and displacement.y>absf(displacement.x)*1.25:
     card_swiping=true;return
    dragging=true
@@ -144,12 +199,14 @@ func _process(delta: float) -> void:
  if not is_instance_valid(control) or not control.is_visible_in_tree():
   cancel();return
  held=true;details_allowed=true
+ var target=detail_target(control)
+ if kind_of(target)==&"action": arm(target)
  motion(point)
  if pressed_card==null: button(point,MOUSE_BUTTON_RIGHT,true)
  show_details.call_deferred()
 
 func show_details() -> void:
- if not held: return
+ if not details_allowed: return
  motion(point+Vector2(0.01,0))
  var control=get_viewport().gui_get_hovered_control()
  if control==null: return
@@ -158,9 +215,11 @@ func show_details() -> void:
   if parent.get_script()==preload("res://ui/card_face.gd"):
    control=parent;break
   parent=parent.get_parent()
+ if not held: control=detail_target(control)
  control.mouse_entered.emit()
- if not is_instance_valid(host.term_popup) and control.tooltip_text!="":
-  host._show_term(control,{"label":"","detail":control.tooltip_text})
+ if not is_instance_valid(host.term_popup):
+  var entry=DetailHint.entry(control)
+  if entry.label!="" or entry.detail!="": host._show_term(control,entry)
 
 func move_drag(previous: Vector2) -> void:
  if is_instance_valid(scrolling):
@@ -191,12 +250,26 @@ func release(position: Vector2) -> void:
     if card.description_expanded: reading_card=pressed_card
  else:
   var control=pressed_control.get_ref() if pressed_control!=null else null
-  if (popup_context and get_viewport().visible) or (is_instance_valid(control) and control.is_visible_in_tree()):
+  var live=is_instance_valid(control) and control.is_visible_in_tree()
+  var target=detail_target(control) if live and not popup_context else null
+  var kind=kind_of(target)
+  if kind in [&"info",&"action"] and not (kind==&"action" and armed_control()==target):
+   # First tap: details stay pinned, so the pointer does not leave; the next press moves it.
+   disarm()
+   if kind==&"action": arm(target)
+   details_allowed=true;show_details()
+   finger=-1;dragging=false;scrolling=null;pressed_control=null;pressed_card=null;card_swiping=false;pressed_description=false
+   return
+  var confirm=kind==&"action" and String(target.name) in CONFIRM_NODES
+  disarm()
+  if (popup_context and get_viewport().visible) or live:
+   if kind==&"action": host._hide_term()
    motion(position);button(position,MOUSE_BUTTON_LEFT,true)
    var opened=active_popup.get_ref() if active_popup!=null else null
    # A tall menu can overlap its opener. The opening tap must not select a row.
    if popup_context or not is_instance_valid(opened) or not opened.visible:
     button(position,MOUSE_BUTTON_LEFT,false)
+   if confirm and is_instance_valid(target) and target.is_visible_in_tree(): arm(target)
  # Lifting the finger is the pointer leaving: hover and a raised card restore.
  leave()
  finger=-1;held=false;dragging=false;scrolling=null;pressed_control=null;pressed_card=null;card_swiping=false;pressed_description=false
@@ -208,6 +281,7 @@ func _close_description() -> void:
 
 func cancel() -> void:
  _close_description()
+ disarm()
  if finger<0: return
  leave()
  if held and pressed_card==null: button(Vector2(-1000,-1000),MOUSE_BUTTON_RIGHT,false)

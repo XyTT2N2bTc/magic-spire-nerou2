@@ -54,6 +54,7 @@ const ActionMenu=preload("res://ui/battle/action_menu.gd")
 const ActionIcons=preload("res://ui/battle/action_icons.gd")
 const BodyOverlay=preload("res://ui/battle/body_overlay.gd")
 const HandFan=preload("res://ui/battle/hand_fan.gd")
+const DetailHint=preload("res://ui/battle/detail_hint.gd")
 # Region table cache (docs/spec/battle-ui-dependencies.md): written only by
 # _refresh_battle_metrics on _ready and viewport size_changed; clicks and submits only read it.
 var battle_regions: Dictionary={}
@@ -992,20 +993,20 @@ const PRESENT_ADJACENCY={
  "_sync_enemy_stage":["_sync_enemy_select","_sync_enemy_intent_icons","_enemy_hp_text","_label","_place"],
  "_enemy_hp_text":[],
  "_sync_enemy_select":["_configure_enemy_drop","_place"],
- "_sync_enemy_intent_icons":["_intent_icon_rect","_unload_stage_node","_show_term","_place"],
+ "_sync_enemy_intent_icons":["_intent_icon_rect","_unload_stage_node","_place"],
  "_intent_icon_rect":[],
  "_release_enemy_stage":[],
  "_unload_stage_node":[],
  "_configure_enemy_drop":["_attack_drop_candidate"],
  "_attack_drop_candidate":[],
  "_status_strip":["_status_control","_unload_resource_direct","_place"],
- "_status_control":["_show_term","_label","_place","_hide_term"],
+ "_status_control":["_label","_place","_hide_term"],
  "layout.hero_portrait":[],
  "configure_enemy":[],
  "EquipmentPortrait.configure":[],
  "header.configure":["header._presentation_key"],
  "header._presentation_key":[],
- "_relic_row":["_relic_presentation_key","_show_term","_place","_hide_term"],
+ "_relic_row":["_relic_presentation_key","_place","_hide_term"],
  "_relic_presentation_key":[],
  "_hand":["_sync_card_faces","_hand_presentation_key","_hand_key_hit","_hand_row_plan","_hand_reset_row","_hand_apply_card","_hand_release_card","_hand_mount_card","_hand_place_row"],
  "_hand_row_plan":["_hand_card_data","_hand_node_counts"],
@@ -1346,9 +1347,9 @@ func _relic_row() -> void:
   if not relic.counter.is_empty(): detail+="\n\n"+relic.counter.detail
   if relic.current!="": detail+="\n\n"+relic.current
   var entry={"label":relic.name,"detail":detail}
-  shortcut.mouse_entered.connect(func():icon.modulate=Palette.color(&"relic.hover_tint");_show_term(shortcut,entry))
-  shortcut.mouse_exited.connect(func():icon.modulate=Color.WHITE;_hide_term())
-  shortcut.focus_entered.connect(func():_show_term(shortcut,entry));shortcut.focus_exited.connect(_hide_term)
+  shortcut.mouse_entered.connect(func():icon.modulate=Palette.color(&"relic.hover_tint"))
+  shortcut.mouse_exited.connect(func():icon.modulate=Color.WHITE)
+  DetailHint.attach(shortcut,func():return entry,&"info")
   var choice=TargetQueries.find(view,"relic",{"kind":"relic_discharge","relic":relic.id})
   if choice.is_empty(): choice=TargetQueries.find(view,"relic",{"kind":"relic_toggle","relic":relic.id})
   if not choice.is_empty():
@@ -1382,8 +1383,7 @@ func _status_control(status: Dictionary, compact: bool) -> Button:
   _place(value,Rect2(55,43,101,18),button)
   if selected_status==status.id: button.add_theme_stylebox_override("normal",hover)
  var entry=_status_tooltip(status)
- button.mouse_entered.connect(func():_show_term(button,entry));button.mouse_exited.connect(_hide_term)
- button.focus_entered.connect(func():_show_term(button,entry));button.focus_exited.connect(_hide_term)
+ DetailHint.attach(button,func():return entry,&"nav")
  if status.get("toggle",false):
   var choice=TargetQueries.find(view,"status_toggle",{"status":status.id})
   if not choice.is_empty():
@@ -1634,8 +1634,7 @@ func _sync_enemy_intent_icons(enemy: Dictionary, group: Control, x: float, guard
    icon.kind=entry.kind;icon.badge=entry.get("badge","");icon.name=icon_name
    _place(icon,rect,group)
    icon.z_index=8
-   icon.mouse_entered.connect(func():_show_term(icon,entry));icon.mouse_exited.connect(_hide_term)
-   icon.focus_entered.connect(func():_show_term(icon,entry));icon.focus_exited.connect(_hide_term)
+   DetailHint.attach(icon,func():return entry,&"info")
    _intent_icon_keys[icon_name]=entry.duplicate(true)
   else:
    icon.position=rect.position;icon.size=rect.size
@@ -3940,7 +3939,8 @@ func _text_line_width(subtree: Node) -> float:
  return widest
 
 func _show_term(anchor: Control, entry: Dictionary) -> void:
- if is_instance_valid(touch_input) and touch_input.finger>=0 and not touch_input.details_allowed: return
+ # Touch gate by detail kind (ui/touch_input.gd::allows_detail); mouse and keyboard pass.
+ if is_instance_valid(touch_input) and not touch_input.allows_detail(anchor): return
  _hide_term()
  term_anchor=anchor
  term_popup=_panel(Rect2(0,0,0,0));term_popup.name="TermExplanation";term_popup.z_index=260

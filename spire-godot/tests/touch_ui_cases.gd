@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Interface=preload("res://tests/interface_ui_cases.gd")
+const DetailHint=preload("res://ui/battle/detail_hint.gd")
 
 static func finger(t, position: Vector2, down: bool, index: int=0, canceled: bool=false) -> void:
  var event=InputEventScreenTouch.new();event.position=position;event.pressed=down;event.index=index;event.canceled=canceled
@@ -161,11 +162,16 @@ static func second_tap_executes(t) -> void:
  await tap(t,end)
  t.check(cleared and armed_control(ui)==end and is_instance_valid(ui.term_popup) and ui.game.export_snapshot()==before,"SECOND TAP a tap elsewhere clears the selection, so the next tap on end turn only shows details again")
  await finger(t,blank,true);await finger(t,blank,false)
- await tap(t,end)
+ ui.game._discard_end()
+ var held_card=preload("res://tests/curse_cases.gd").give(ui.game,"strain");ui.render();await t.frames()
+ var held_face=ui.card_buttons[held_card.uid]
+ await finger(t,t.card_point(held_card.uid),true);await finger(t,t.card_point(held_card.uid),false)
  ui.game.state.version+=1;ui.render();await t.frames()
- t.check(ui.end_button==end,"SECOND TAP the version bump keeps the same end turn control (boundary needs a surviving node)")
- await tap(t,end)
- t.check(int(ui.game.state.round)==round and armed_control(ui)==end,"SECOND TAP a view version change clears the selection: the next tap only shows details")
+ held_face=ui.card_buttons[held_card.uid]
+ await finger(t,t.card_point(held_card.uid),true);await finger(t,t.card_point(held_card.uid),false)
+ t.check(ui.selected_card=="" and armed_control(ui)==held_face,"SECOND TAP a view version change clears the selection: the next tap on the hand card only shows details")
+ await finger(t,blank,true);await finger(t,blank,false)
+ end=ui.end_button;round=int(ui.game.state.round)
  await finger(t,blank,true);await finger(t,blank,false)
  bridge.set_process(false)
  var point=end.get_global_rect().get_center()
@@ -193,7 +199,7 @@ static func second_tap_executes(t) -> void:
  ui.restart(42);await t.frames()
  var icon=ui.find_children("IntentIcon_*","",true,false)[0]
  await tap(t,icon);await t.frames()
- t.check(is_instance_valid(ui.term_popup) and ui.term_anchor==icon and armed_control(ui)==null,"SECOND TAP a tap on an intent icon pins its details")
+ t.check(DetailHint.kind(icon)==&"info" and is_instance_valid(ui.term_popup) and ui.term_anchor==icon and armed_control(ui)==null,"SECOND TAP a tap on an intent icon pins its details")
  await tap(t,ui.find_child("OpenItems",true,false))
  t.check(ui.show_items and not (is_instance_valid(ui.term_popup) and ui.term_anchor==icon),"SECOND TAP a tap on the items icon opens the bag at once")
  await t.close_information()
