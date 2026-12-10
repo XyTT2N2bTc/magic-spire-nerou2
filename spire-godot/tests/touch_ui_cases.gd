@@ -108,10 +108,10 @@ static func tap_slop_and_hold(t) -> void:
  await finger(t,point,true);await move(t,point+Vector2(15,0))
  var dragged=ui.get_viewport().gui_is_dragging() or bridge.dragging
  await finger(t,point+Vector2(15,0),false)
- t.check(not dragged and taps[0]==1 and ui.game.export_snapshot()==before,"TOUCH SLOP a 15 px wobble inside the phone slop is one tap, not a drag")
+ t.check(not dragged and armed_control(ui)==card and taps[0]==0 and ui.game.export_snapshot()==before,"TOUCH SLOP a 15 px wobble inside the phone slop is one tap that selects the hand card, not a drag")
  point=t.card_point(uid)
  await finger(t,point,true);await move(t,point-Vector2(0,phone+1))
- t.check(bridge.dragging and taps[0]==1,"TOUCH SLOP moving slop+1 starts a drag")
+ t.check(bridge.dragging and taps[0]==0 and armed_control(ui)==null,"TOUCH SLOP moving slop+1 starts a drag and clears the touch selection")
  await finger(t,point-Vector2(0,phone+1),false,0,true)
  if is_instance_valid(card) and card.pressed.is_connected(count): card.pressed.disconnect(count)
  bridge.tap_threshold=cached
@@ -130,8 +130,83 @@ static func tap_slop_and_hold(t) -> void:
  await finger(t,point,false)
  bridge.set_process(true)
 
+static func armed_control(ui) -> Control:
+ if not "armed" in ui.touch_input: return null
+ var armed=ui.touch_input.armed
+ return armed.get_ref() if armed!=null else null
+
+# docs/design/input-controls.md: a touch tap on an action control shows its details and selects
+# it; only a later tap on the same selected control executes, whatever the interval. Info
+# controls show pinned details, nav controls execute at once, and a card drag shows no details.
+static func second_tap_executes(t) -> void:
+ var ui=t.ui
+ var bridge=ui.touch_input
+ ui.restart(42);await t.frames()
+ var end=ui.end_button
+ var round=int(ui.game.state.round);var before=ui.game.export_snapshot()
+ await tap(t,end)
+ t.check(is_instance_valid(ui.term_popup) and ui.term_anchor==end and armed_control(ui)==end and int(ui.game.state.round)==round and ui.game.export_snapshot()==before,"SECOND TAP first tap on end turn shows its details and selects it without ending the turn or changing the snapshot")
+ await t.frames(12)
+ await tap(t,end);await t.frames(4)
+ t.check(int(ui.game.state.round)==round+1 and armed_control(ui)==null and (not is_instance_valid(ui.term_popup) or ui.term_anchor!=end),"SECOND TAP a second tap 0.2 s later ends the turn once, hides the details and clears the selection")
+ ui.restart(42);await t.frames()
+ end=ui.end_button;round=int(ui.game.state.round)
+ await tap(t,end);await t.frames(300);await tap(t,end);await t.frames(4)
+ t.check(int(ui.game.state.round)==round+1 and armed_control(ui)==null,"SECOND TAP a second tap 5 s later still ends the turn once: no time window")
+ ui.restart(42);await t.frames()
+ end=ui.end_button;round=int(ui.game.state.round);before=ui.game.export_snapshot()
+ var blank=Vector2(800,330)
+ await tap(t,end);await finger(t,blank,true);await finger(t,blank,false)
+ var cleared=armed_control(ui)==null
+ await tap(t,end)
+ t.check(cleared and armed_control(ui)==end and is_instance_valid(ui.term_popup) and ui.game.export_snapshot()==before,"SECOND TAP a tap elsewhere clears the selection, so the next tap on end turn only shows details again")
+ await finger(t,blank,true);await finger(t,blank,false)
+ await tap(t,end)
+ ui.game.state.version+=1;ui.render();await t.frames()
+ t.check(ui.end_button==end,"SECOND TAP the version bump keeps the same end turn control (boundary needs a surviving node)")
+ await tap(t,end)
+ t.check(int(ui.game.state.round)==round and armed_control(ui)==end,"SECOND TAP a view version change clears the selection: the next tap only shows details")
+ await finger(t,blank,true);await finger(t,blank,false)
+ bridge.set_process(false)
+ var point=end.get_global_rect().get_center()
+ await finger(t,point,true);bridge._process(0.4);await t.frames(1);await finger(t,point,false)
+ t.check(armed_control(ui)==end and int(ui.game.state.round)==round,"SECOND TAP a 0.4 s hold shows details and selects without executing")
+ bridge.set_process(true)
+ await tap(t,end);await t.frames(4)
+ t.check(int(ui.game.state.round)==round+1,"SECOND TAP a tap after a hold executes once")
+ ui.restart(42);await t.frames();before=ui.game.export_snapshot()
+ var surrender=ui.find_child("SurrenderButton",true,false)
+ var phase=String(ui.view.phase)
+ await tap(t,surrender)
+ t.check(armed_control(ui)==surrender and ui.surrender_version==-1,"SECOND TAP first surrender tap only selects")
+ await tap(t,surrender)
+ t.check(ui.surrender_version==ui.view.version and String(ui.view.phase)==phase and ui.game.export_snapshot()==before,"SECOND TAP second surrender tap reaches the first confirmation only")
+ await tap(t,surrender);await t.frames(4)
+ t.check(String(ui.view.phase)!=phase or ui.game.export_snapshot()!=before,"SECOND TAP third surrender tap submits")
+ ui.restart(42);await t.frames();ui.game._discard_end()
+ var card=preload("res://tests/curse_cases.gd").give(ui.game,"strain");ui.render();await t.frames()
+ var face=ui.card_buttons[card.uid];before=ui.game.export_snapshot()
+ await finger(t,t.card_point(card.uid),true);await finger(t,t.card_point(card.uid),false)
+ t.check(armed_control(ui)==face and ui.selected_card=="" and ui.game.export_snapshot()==before,"SECOND TAP first tap on a hand card selects it for touch without playing or choosing it")
+ await finger(t,t.card_point(card.uid),true);await finger(t,t.card_point(card.uid),false);await t.frames(4)
+ t.check(ui.selected_card==card.uid or not ui.card_buttons.has(card.uid),"SECOND TAP second tap on the hand card acts like a desktop click")
+ ui.restart(42);await t.frames()
+ var icon=ui.find_children("IntentIcon_*","",true,false)[0]
+ await tap(t,icon);await t.frames()
+ t.check(is_instance_valid(ui.term_popup) and ui.term_anchor==icon and armed_control(ui)==null,"SECOND TAP a tap on an intent icon pins its details")
+ await tap(t,ui.find_child("OpenItems",true,false))
+ t.check(ui.show_items and not (is_instance_valid(ui.term_popup) and ui.term_anchor==icon),"SECOND TAP a tap on the items icon opens the bag at once")
+ await t.close_information()
+ ui.game._discard_end();card=preload("res://tests/curse_cases.gd").give(ui.game,"strain");ui.render();await t.frames()
+ icon=ui.find_children("IntentIcon_*","",true,false)[0]
+ point=t.card_point(card.uid)
+ await finger(t,point,true);await move(t,point-Vector2(0,40));await move(t,icon.get_global_rect().get_center());await t.frames()
+ t.check(not (is_instance_valid(ui.term_popup) and ui.term_anchor==icon),"SECOND TAP dragging a card over an intent icon shows no intent details")
+ await finger(t,icon.get_global_rect().get_center(),false,0,true)
+
 static func run(t) -> void:
  var ui=t.ui
+ await second_tap_executes(t)
  await tap_slop_and_hold(t)
  await description_reading(t)
  await full_hand_flip(t)
