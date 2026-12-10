@@ -220,7 +220,7 @@
     },
     "spire-godot/tests/display_ui_cases.gd": {
       "owner": "ui:display",
-      "signals": 11
+      "signals": 13
     },
     "spire-godot/tests/ditto_cases.gd": {
       "owner": "rule:relics",
@@ -991,7 +991,7 @@
       "signals": 2
     }
   },
-  "digest": "bd1675ba2c72af095c36487f2e05fc0735f2f81f260cf2309b5a1f415145078d",
+  "digest": "3679f5afa7691a16cf8809a16ed7458bf13095566c34682660c9cf9569598b89",
   "domain_words": {
     "ANTI DRONE": [],
     "ART": [
@@ -2069,7 +2069,7 @@
       ]
     }
   },
-  "generated_from": "7808c6f182152c896abe1722a2f781b5eadbef62a915624c0351da2960f0b292",
+  "generated_from": "1115fe29b0f65d3c340ae6d850bb78887adb10f597b2032cc899e0fe4ea5b5fa",
   "registries": {
     "rule": [
       "drone_operator",
@@ -2199,7 +2199,7 @@
     "rule_suites": 60,
     "source_files": 160,
     "sources_with_edges": 155,
-    "suite_edges": 624,
+    "suite_edges": 626,
     "suites_with_edges": 108,
     "ui_suites": 51,
     "widen": 1
@@ -3348,6 +3348,9 @@
         "preload",
         "symbol"
       ],
+      "spire-godot/core/witch_character.gd": [
+        "preload"
+      ],
       "spire-godot/ui/art_inspection.gd": [
         "domain"
       ],
@@ -3355,6 +3358,9 @@
         "preload"
       ],
       "spire-godot/ui/battle/hand_fan.gd": [
+        "preload"
+      ],
+      "spire-godot/ui/battle_feed.gd": [
         "preload"
       ],
       "spire-godot/ui/card_face.gd": [
