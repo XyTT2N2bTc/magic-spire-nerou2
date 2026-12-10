@@ -1839,6 +1839,9 @@ static func instance_effect_boundaries(t) -> void:
  g=Rewards.setup()
  var card=Rewards.give(t,g,"strain")
  t.check(t.action(g,"card",{"uid":card.uid,"free":true}).ok and g.state.charge==1,"ARCH preparation grants charge through the real card")
+ # The charge toggle exists only with an active finesse_bound power (core/game.gd::can_switch_charge);
+ # unlock_single enters per-layer mode so the checked toggle returns to all-stack mode.
+ preload("res://tests/charge_cases.gd").unlock_single(g)
  t.check(t.action(g,"status_toggle",{"status":"charge","enabled":true}).ok,"ARCH charge mode uses the common command boundary")
  projection_contract(t,g,"prepared charge and all-stack mode")
 

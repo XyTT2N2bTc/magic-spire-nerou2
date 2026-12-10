@@ -120,7 +120,10 @@ static func run(t) -> void:
  t.check(g.tier(part(g,"body").durability,15)==2,"COMPOSITE first hit crosses eighty percent without retroactive release")
  t.action(g,"end")
  body=part(g,"body")
- t.check(play(t,g,"ease",body.id).ok and g.state.composites.size()==1 and g.tier(part(g,"body").durability,15)<3,"COMPOSITE magic downgrade is not a strain event")
+ # ease now lowers two tiers (data/card_rules.gd "ease".lower_steps) and would destroy the tier-two body;
+ # itching_heart is the one-tier magic downgrade; its bound face needs 10 pressure (data/card_rules.gd "itching_heart").
+ g.state.pressure=10.0
+ t.check(play(t,g,"itching_heart",body.id).ok and g.state.composites.size()==1 and g.tier(part(g,"body").durability,15)<3,"COMPOSITE magic downgrade is not a strain event")
  t.check(play(t,g,"strain",body.id).ok and g.state.composites.is_empty(),"COMPOSITE later strain after actual downgrade releases")
 
  # Real outer coverage and capacities, not display count or component names.
@@ -149,9 +152,11 @@ static func run(t) -> void:
  var strain_preview=g.escape_preview(body,"strain",5)
  t.check(is_equal_approx(strain_preview.divisor,1.25),"COMPOSITE union counts body, inner hand and outer wrist once each")
  # Tool can contact an exposed section of the shared body, even if another section is covered.
- g.state.items[0].mount="hand_wall"
+ # Inventory items only carry the "carry" mount since installation was removed (save validation rejects
+ # others), so the wall-mounted cutter is a detached copy that never enters the state.
+ var mounted=g.state.items[0].duplicate(true);mounted.mount="hand_wall"
  body.durability=1
- t.check(g.InstalledTools.reason(g,g.state.items[0],body)=="","COMPOSITE cutter contacts exposed body section despite separate wrist cover")
+ t.check(g.InstalledTools.reason(g,mounted,body)=="","COMPOSITE cutter contacts exposed body section despite separate wrist cover")
  g._apply_equipment_damage(body,5,"cut");g._cleanup()
  t.check(g.state.composites.is_empty() and not g._equipment(inner.id).is_empty() and not g._equipment(outer.id).is_empty(),"COMPOSITE body destruction cascades attached straps but preserves independent layers")
  t.check(g.validate()=="","COMPOSITE remaining physical layers validate after cascade")

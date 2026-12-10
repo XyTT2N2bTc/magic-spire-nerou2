@@ -37,7 +37,9 @@ static func run(t) -> void:
    continue
   t.check(t.action(g,"card",{"uid":item}).ok and g.state.mana==50 and g.Cards.instance(g,item).is_empty(),"RECOVERY potion works while bound and retains mouth half effect: "+phase)
   t.check(t.action(g,"flask",{"op":"withdraw"}).ok and g.state.mana==55 and g.state.flask_mana==10,"RECOVERY flask retains mouth loss and real withdrawn amount: "+phase)
-  t.check(["phase","tick","round","energy","rng","posture","combat","prison"].all(func(key):return g.state[key]==before[key]),"RECOVERY consumes no turn and preserves pending stage: "+phase)
+  # An unmetered withdrawal records only its usage marker (core/mana_flask.gd::execute); the turn state is unchanged.
+  var combat=before.combat.duplicate(true);combat.flask_unmetered_use=true
+  t.check(["phase","tick","round","energy","rng","posture","prison"].all(func(key):return g.state[key]==before[key]) and g.state.combat==combat,"RECOVERY consumes no turn and preserves pending stage: "+phase)
   var after=g.export_snapshot()
   t.check(not g.dispatch(g.command(actions[0].payload,before.version),before.version).ok and g.state==after,"RECOVERY stale or consumed potion cannot be reused: "+phase)
   item=t.take_item_card(g,"mana_potion");g.state.mana=g.state.mana_max

@@ -924,14 +924,15 @@ static func run(t) -> void:
  t.check(g.state.phase=="event" and g.state.room_event.id=="succubus_three_games" and g.state.room_event.stage=="wager_card","GAMBLE practice opens shipped event through formal start")
  t.check(g.state.equipment.size()==2 and g.state.equipment.any(func(e):return e.locked),"GAMBLE practice keeps declared real restraint setup")
  var card_options=g.command_facts().filter(func(c):return c.payload.get("choice","").begins_with("wager_card__"))
- t.check(card_options.size()==10 and card_options.all(func(c):return c.valid),"GAMBLE first round generates one legal wager per non-curse permanent card")
+ # The starting deck is four strain, four slip, ease, magic_slip and dual_chant (core/game.gd::_init).
+ t.check(card_options.size()==11 and card_options.all(func(c):return c.valid),"GAMBLE first round generates one legal wager per non-curse permanent card")
  t.check(g.get_view().room_event.result_status=="neutral" and card_options.all(func(c):return not c.payload.has("result_status")),"EVENT RESULT future frozen win/loss is not exposed by view or facts")
  var frozen_status=g.state.room_event.options.filter(func(option):return option.id==card_options[0].payload.choice)[0].result_status
  var pending_result_save=g.export_snapshot();var result_resume=Game.new(42)
  t.check(result_resume.restore_snapshot(pending_result_save).ok and result_resume.state.room_event.options[0].result_status==g.state.room_event.options[0].result_status,"EVENT RESULT frozen marker survives a pending-selection save")
  var selection_before=g.state.duplicate(true)
  var selection_view=g.get_view().room_event.selections
- t.check(selection_view.size()==1 and selection_view[0].kind=="card" and selection_view[0].options.size()==10,"EVENT VIEW one authored selector projects ten physical choices")
+ t.check(selection_view.size()==1 and selection_view[0].kind=="card" and selection_view[0].options.size()==11,"EVENT VIEW one authored selector projects one physical choice per permanent card")
  t.check(selection_view[0].options.all(func(option):return g.state.deck.any(func(card):return card.uid==option.selected.id and card.type==option.selected.type)),"EVENT VIEW card selector retains exact permanent uid and type")
  t.check(selection_view[0].options.all(func(option):return option.keys().size()==2 and not option.has("effects") and not option.has("report")) and g.state==selection_before,"EVENT VIEW selector reveals no frozen result and does not mutate state or random domains")
  var wager_uid=card_options[0].payload.choice.get_slice("__",1)

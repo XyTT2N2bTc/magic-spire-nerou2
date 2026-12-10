@@ -444,14 +444,7 @@ func finish_room(g) -> void:
  if g.state.phase in ["shop","treasure"]:
   check(action(g,"service",{"op":"leave"}).ok,"ROUTE service room permits departure without purchase")
  if g.state.phase=="rest": action(g,"finish_rest")
- if g.state.phase=="event":
-  for step in range(30):
-   if g.state.phase!="event": break
-   var next=preload("res://tests/route_driver.gd").event_action(g.command_facts())
-   check(not next.is_empty(),"ROUTE event has an available step, including events without refusal")
-   if next.is_empty(): break
-   check(g.dispatch(g.command(next.payload,g.state.version),g.state.version).ok,"ROUTE submits the event's real step and cost")
-  check(g.state.phase!="event","ROUTE event resolves before travel")
+ finish_event(g)
  var guard=0
  while g.state.phase=="battle" and guard<30:
   guard+=1
@@ -477,7 +470,22 @@ func finish_room(g) -> void:
   if preparation.is_empty(): break
   check(g.dispatch(g.command(preparation.payload,g.state.version),g.state.version).ok,"ROUTE uses real preparation to clear mouth for later encounters")
  if g.state.phase=="prepare": action(g,"finish_prepare")
+ # An event encounter returns to its event after victory and leaving it opens preparation; finish that room again.
+ if g.state.phase=="event":
+  finish_event(g)
+  finish_room(g)
+  return
  finish_packing(g)
+
+func finish_event(g) -> void:
+ if g.state.phase!="event": return
+ for step in range(30):
+  if g.state.phase!="event": break
+  var next=preload("res://tests/route_driver.gd").event_action(g.command_facts())
+  check(not next.is_empty(),"ROUTE event has an available step, including events without refusal")
+  if next.is_empty(): break
+  check(g.dispatch(g.command(next.payload,g.state.version),g.state.version).ok,"ROUTE submits the event's real step and cost")
+ check(g.state.phase!="event","ROUTE event resolves before travel")
 
 func finish_packing(g) -> void:
  while g.state.phase=="pack":

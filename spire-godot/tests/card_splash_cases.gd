@@ -2,6 +2,7 @@ extends RefCounted
 const F=preload("res://tests/follow_through_cases.gd")
 const Give=preload("res://tests/curse_cases.gd")
 const Splash=preload("res://core/card_splash.gd")
+const Charge=preload("res://tests/charge_cases.gd")
 
 static func events(g) -> Array:
  return g.state.logs.filter(func(row):return row.data.has("card_splash")).map(func(row):return row.data.card_splash)
@@ -17,6 +18,8 @@ static func run(t) -> void:
 
 static func strain(t) -> void:
  var g=F.fresh();g.state.wall="rough";g.state.wall_distance=0;g.state.charge=3;g.state.strength=2
+ # Single-layer mode keeps the one-charge splash contract (see face_values).
+ Charge.unlock_single(g)
  var main=F.piece(g,"thigh","thigh_root",80,100)
  var peer=F.piece(g,"thigh","thigh_root",60,100)
  var locked=F.piece(g,"thigh","thigh_root",50,100);locked.locked=true
@@ -74,6 +77,9 @@ static func slip(t) -> void:
 
 static func face_values(t) -> void:
  var g=F.fresh();g.state.strength=2;g.state.dexterity=5;g.state.charge=2
+ # Per-layer charge consumption needs an active finesse_bound power (core/game.gd::can_switch_charge);
+ # without it every hit uses all layers (core/game.gd::charge_uses_all).
+ Charge.unlock_single(g)
  var card=Give.give(g,"concentration");card.damage_bonus=3
  var before=g.export_snapshot()
  var entry=g.live_card_text(card.type,card.uid)
@@ -101,6 +107,7 @@ static func face_values(t) -> void:
 static func multi_hit_values(t) -> void:
  for all_charge in [false,true]:
   var g=F.fresh();g.state.strength=2;g.state.charge=2
+  Charge.unlock_single(g)
   if all_charge: t.check(t.action(g,"status_toggle",{"status":"charge","enabled":true}).ok,"FACE VALUES enable full charge for actual multi-hit cast")
   var target=F.piece(g,"thigh","thigh_root",400,1000)
   F.piece(g,"thigh","thigh_root",200,1000)

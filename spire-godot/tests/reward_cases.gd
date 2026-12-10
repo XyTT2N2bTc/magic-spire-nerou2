@@ -83,7 +83,12 @@ static func run(t) -> void:
   var enhanced=g.escape_preview(target,mode,base)
   t.check(enhanced.charge==g.B.CHARGE_BONUS and enhanced.damage>before_damage,"REWARD shared charge increases "+mode)
   var strike=give(t,g,mode)
-  t.check(play(t,g,strike,"ankle",target.id).ok and g.state.charge==0 and is_equal_approx(g._equipment(target.id).durability,60-enhanced.damage),"REWARD active hit consumes one charge through actual formula: "+mode)
+  # Card slips on leather settle the material factor in core/card_effects.gd::scale_card_preview
+  # (data/balance.gd::LEATHER_SLIP_MULTIPLIER); strain stays unscaled.
+  var expected=enhanced.duplicate(true)
+  g.Cards.scale_card_preview(g,expected,mode,strike.uid,target)
+  t.check(is_equal_approx(expected.material_factor,g.B.LEATHER_SLIP_MULTIPLIER if mode!="strain" else 1.0),"REWARD card slip on leather uses the material factor: "+mode)
+  t.check(play(t,g,strike,"ankle",target.id).ok and g.state.charge==0 and is_equal_approx(g._equipment(target.id).durability,60-expected.damage),"REWARD active hit consumes one charge through actual formula: "+mode)
  g=setup();target=g.add_fixture("ankle",10);g.state.charge=1;card=give(t,g,"slip")
  t.check(play(t,g,card,"ankle",target.id).ok and target.durability==10 and g.state.charge==0,"REWARD immune but valid active slip consumes one charge without damage")
  g=setup();card=give(t,g,"focus")
@@ -101,12 +106,14 @@ static func run(t) -> void:
 
  # Automatic follow through keeps a surviving target and settles pressure once.
  g=setup()
- var a=g.add_fixture("wrist",6);var b=g.add_fixture("wrist",6);var c=g.add_fixture("wrist",6)
+ # Leather card slips deal x1.5 (data/balance.gd::LEATHER_SLIP_MULTIPLIER), so the target carries enough
+ # durability at the same 0.6 ratio to survive all three hits.
+ var a=g.add_fixture("wrist",30,50);var b=g.add_fixture("wrist",30,50);var c=g.add_fixture("wrist",30,50)
  card=give(t,g,"peel")
  var action=t.find_action(g,"card",{"uid":card.uid,"target":a.id});var version=g.state.version
  t.check(play(t,g,card,"wrist",a.id).ok and g.state.card_chain.is_empty(),"REWARD peel automatically completes three hits")
  var sequence=preload("res://tests/follow_through_cases.gd").hits(g)
- t.check(sequence.size()==3 and sequence.all(func(hit):return hit.target==a.id) and g._equipment(b.id).durability==6 and g._equipment(c.id).durability==6,"REWARD surviving initial target keeps all three segments")
+ t.check(sequence.size()==3 and sequence.all(func(hit):return hit.target==a.id) and g._equipment(b.id).durability==30 and g._equipment(c.id).durability==30,"REWARD surviving initial target keeps all three segments")
  t.check(g.state.energy==1 and not g.dispatch(g.command(action.payload,version),version).ok,"REWARD pays once and stale submission cannot replay card")
  g=setup();a=g.add_fixture("wrist",6);b=g.add_fixture("wrist",6);c=g.add_fixture("wrist",6)
  g.state.pressure=95;g.state.pressure_sources=[preload("res://tests/pressure_cases.gd").source("chain_pulse","slip",10)]
