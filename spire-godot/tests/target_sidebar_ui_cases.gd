@@ -348,21 +348,6 @@ static func automatic_targets(t) -> void:
  await t.capture("ui-body-local-drag-targets.png")
  await t.move_mouse(Vector2(1550,70),true);await t.mouse_button(Vector2(1550,70),MOUSE_BUTTON_LEFT,false)
  t.check(ui.drop_targets.is_empty() and ui.active_drag.is_empty() and ui.drag_hints.is_empty() and ui.game.export_snapshot()==before,"TARGET cancel removes every target window without changing state")
- # Existing targeted option rows expose sibling facts, retaining the original item.
- ui.game.state.equipment.clear();wrist=ui.game.add_fixture("thigh",8)
- ui.game._gain_tool("shard");ui.render();await t.frames()
- var tool=ui.game.state.items.back().id
- await Navigation.press(t,"OpenItems");await Navigation.press(t,"ToolItem_"+tool);await Navigation.press(t,"ToolSlot_thigh")
- var choice=Queries.find(ui.view,"item",{"kind":"item_use","item":tool,"target":wrist.id})
- var button=ui.candidate_buttons[choice.key]
- point=button.get_global_rect().get_center();before=ui.game.export_snapshot()
- await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.move_mouse(point+Vector2(0,-42),true)
- t.check(ui.drop_targets.is_empty(),"TARGET item drag also waits for a body region instead of merging equipment")
- await t.move_mouse(ui.body_buttons.thigh.get_global_rect().get_center(),true)
- t.check(t.root.gui_is_dragging() and ui.drop_targets.has(choice.key) and ui.game.export_snapshot()==before,"TARGET native item option drag opens its legal target without spending a use")
- var amount=ui.game._equipment(wrist.id).durability;var uses=ui.game._item(tool).uses
- await t.release_target(await t.reveal_drop_target(choice.key))
- t.check(ui.game._equipment(wrist.id).durability<amount and ui.game._item(tool).uses==uses-1 and ui.active_drag.is_empty(),"TARGET option drop submits original item candidate once and clears windows")
 
 static func hand_targets(t) -> void:
  var ui=t.ui

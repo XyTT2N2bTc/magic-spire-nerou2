@@ -178,16 +178,13 @@ static func run(t) -> void:
  g.state.items[0].mount="carry"
  t.check(play(t,g,"slip",body.id).ok and g.state.composites.size()==1,"COMPOSITE ordinary slipping cannot trigger strain-only shortcut")
 
- # Long gloves block handheld tools, but preserve toe installation and mounted use.
+ # Long gloves block handheld tools.
  g=Game.new(42,true,"glove_long")
  body=part(g,"body")
  var item=g.state.items[0]
  var cut=t.find_action(g,"item_use",{"item":item.id,"target":body.id})
  before=JSON.stringify(g.state)
  t.check(not cut.valid and not g.dispatch(g.command(cut.payload,g.state.version),g.state.version).ok and JSON.stringify(g.state)==before,"COMPOSITE closed fingers block handheld cut without cost")
- t.check(t.action(g,"item_install",{"item":item.id,"mount":"foot_wall"}).ok,"COMPOSITE toe installation works with both hands covered")
- t.action(g,"posture",{"dest":"sit","wall":false}); t.action(g,"posture",{"dest":"lie","wall":false})
- t.check(g.InstalledTools.reason(g,g._item(item.id),body)=="" and part(g,"body").durability==30,"COMPOSITE lying reaches cutter but posture alone causes no damage")
  t.check(g.item_capacity()==2,"COMPOSITE finger and arm penalties do not stack twice")
 
 

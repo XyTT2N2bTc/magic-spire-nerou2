@@ -279,13 +279,6 @@ static func escape_routes(t) -> void:
  g.add_fixture("wrist",8);g.state.wall_distance=0
  t.check(g.escape_preview(nipple,"strain",5).reason.contains("尖锐类") and g.escape_preview(nipple,"strain",5).damage==0,"SPECIAL nipple ring cannot substitute ordinary wall contact for its whitelist")
  g._gain_tool("shard")
- var tool=g.state.items[0]
- t.check(t.action(g,"item_install",{"item":tool.id,"mount":"high_wall"}).ok,"SPECIAL sharp environment uses the normal tool installation transaction")
- preview=g.escape_preview(nipple,"strain",5)
- t.check(preview.reason=="" and preview.damage>0,"SPECIAL contacted installed sharp tool opens the card route")
- var card=t.hand_card(g,"strain")
- var candidate=t.find_action(g,"card",{"uid":card.uid,"target":nipple.id,"free":false})
- t.check(candidate.valid and not candidate.payload.tool_bonus.is_empty(),"SPECIAL installed sharp tool remains an existing card-damage passive, not a separate removal action")
  t.check(not g.command_facts().any(func(c):return c.payload.kind=="item_use" and c.payload.get("target","")==nipple.id),"SPECIAL carried tools never create a direct cutting action for sex toys")
 
  g=Game.new(42,true,"special_equipment")
@@ -331,24 +324,7 @@ static func cup_reinforcements(t) -> void:
  cup=g._install_special("urethral_full_cup_medium","special_2_a",3)
  var cut_strap=g.state.special_equipment.filter(func(item):return D.reinforcement_matches(item,cup))[0]
  var no_tool=t.find_action(g,"card",{"uid":t.hand_card(g,"slip").uid,"target":cut_strap.id,"free":false})
- t.check(not no_tool.valid and no_tool.reason.contains("已安装") and g.validate()=="","CUP BAND a damage card cannot target the component without an installed compatible cutting tool")
- g._gain_tool("saw");var saw=g.state.items[-1]
- t.check(t.action(g,"item_install",{"item":saw.id,"mount":"hand_wall"}).ok,"CUP BAND cutting tool uses the formal installation transaction")
- cup=g._equipment(cup.id);cut_strap=g._equipment(cut_strap.id);saw=g._item(saw.id)
- cut_strap.durability=g.Tools.TYPES.saw.damage
- var cut_card=t.hand_card(g,"slip")
- var cut_action=t.find_action(g,"card",{"uid":cut_card.uid,"target":cut_strap.id,"free":false})
- var cut_before=g.export_snapshot()
- t.check(cut_action.valid and cut_action.payload.get("preview",{}).get("damage",-1)==0 and cut_action.payload.get("tool_bonus",{}).get("damage",-1)==g.Tools.TYPES.saw.damage,"CUP BAND real card candidate previews only installed-tool cutting damage: "+str(cut_action))
- t.check(g.dispatch(g.command(cut_action.payload,g.state.version),g.state.version).ok,"CUP BAND real card submission cuts the component")
- cup=g._equipment(cup.id);saw=g._item(saw.id)
- var magic_after_cut=g.escape_preview(cup,"magic_slip",20)
- t.check(not cup.is_empty() and g._equipment(cut_strap.id).is_empty(),"CUP BAND fully cutting the component preserves only its owner")
- t.check(cup.get("reinforcement_state","")=="removed" and g.validate()=="","CUP BAND fully cutting the component leaves a valid persistent owner state: "+g.validate())
- t.check(magic_after_cut.reason=="" and magic_after_cut.damage>0,"CUP BAND fully cutting the component reopens magic slip: "+magic_after_cut.reason)
- t.check(saw.uses==cut_before.items[-1].uses-1,"CUP BAND formal cutting consumes one installed-tool use")
- saved=g.export_snapshot();restored=Game.new(17)
- t.check(restored.restore_snapshot(saved).ok and restored._equipment(cup.id).get("reinforcement_state","")=="removed","CUP BAND cut history survives snapshot restore without recreating the component")
+ t.check(not no_tool.valid and g.validate()=="","CUP BAND a damage card cannot target the component without an installed compatible cutting tool: "+String(no_tool.reason))
  g=Game.new(42)
  cup=g._install_special("full_cup_medium","special_2_a",3)
  var strap=g.state.special_equipment.filter(func(item):return D.reinforcement_matches(item,cup))[0]
@@ -419,16 +395,7 @@ static func environment_classes(t) -> void:
  g.state.wall_distance=0;g.state.posture="stand"
  for type in ["shard","saw"]:
   g.state.items=[];g._gain_tool(type)
-  var tool=g.state.items[0]
   t.check(not D.environment_contact(g,anchor,"sharp"),"ENV CLASS carried sharp item is not an installed environment "+type)
-  t.check(t.action(g,"item_install",{"item":tool.id,"mount":"hand_wall"}).ok and D.environment_contact(g,anchor,"sharp"),"ENV CLASS formal installation activates compatible sharp interface "+type)
-  var before=g.export_snapshot();var item_view=g.get_view().items[0]
-  t.check(item_view.environment_class=="sharp" and item_view.environment_name=="尖锐类" and g.export_snapshot()==before,"ENV CLASS read-only source label "+type)
-  tool=g._item(tool.id)
-  tool.mount="high_wall"
-  t.check(not D.environment_contact(g,anchor,"sharp"),"ENV CLASS category does not bypass body contact height "+type)
-  tool.mount="hand_wall";tool.uses=0
-  t.check(not D.environment_contact(g,anchor,"sharp"),"ENV CLASS exhausted sharp source is inactive "+type)
  g=Game.new(42,true,"special_equipment")
  var rod=g.state.special_equipment.filter(func(item):return item.type=="urethral_rod_medium")[0]
  t.check(D.environment_contact(g,rod,"hook") and g.get_view().hook_environment_name=="挂钩类","ENV CLASS rest hook matches existing interface")
@@ -437,7 +404,7 @@ static func environment_classes(t) -> void:
  t.check(not D.environment_contact(g,rod,"hook"),"ENV CLASS exhausted hook cannot supply environment")
  g.state.hook_uses=3;g.state.wall_distance=1
  t.check(not D.environment_contact(g,rod,"hook"),"ENV CLASS hook tag does not bypass wall contact")
- t.check(not g.Tools.TYPES.picks.has("environment_class") and not g.Tools.TYPES.return_seal.has("environment_class"),"ENV CLASS unrelated tools do not become environmental leverage")
+ t.check(not g.Tools.TYPES.picks.has("environment_class"),"ENV CLASS unrelated tools do not become environmental leverage")
 
 static func chastity_locks(t) -> void:
  var g=Game.new(42,false,"equipment",true,true,25)

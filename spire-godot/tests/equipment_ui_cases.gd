@@ -120,13 +120,6 @@ static func run(t) -> void:
  t.check(not c.valid and ui.candidate_buttons[c.key].disabled and c.reason!="","JACKET structural no-slip target has disabled hook with reason")
  t.check(not Queries.find(ui.view,"hook",{"target":body.id}).valid,"JACKET body hook requires removal of its real attached components")
  await t.capture("ui-28-jacket-structure.png")
- item=await tools_panel(t)
- t.check(await t.click("item_install",{"item":item,"mount":"foot_wall"}),"JACKET free toes can install tool despite closed hands")
- ui.show_items=false; ui.render(); await t.frames()
- t.check(await t.click("posture",{"dest":"sit","wall":false}),"JACKET changes posture with formal cost")
- t.check(await t.click("posture",{"dest":"lie","wall":false}),"JACKET lying posture reaches installed tool")
- ui.show_items=true; ui.selected_item=item; ui.render(); await t.frames()
- t.check(await t.trigger_installed_tool(sleeves.id,item),"JACKET actual wall cutting damages connection while body stays intact")
 
  await t.start_practice("Practice_head_harness")
  t.check(ui.view.practice_kind=="head_harness","HEAD menu selects harness scenario")

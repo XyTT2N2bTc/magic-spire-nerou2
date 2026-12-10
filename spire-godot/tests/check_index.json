@@ -384,7 +384,7 @@
     },
     "spire-godot/tests/exploration_ui_cases.gd": {
       "owner": "ui:exploration",
-      "signals": 4
+      "signals": 3
     },
     "spire-godot/tests/fire_control_cases.gd": {
       "owner": "rule:card_expansion",
@@ -991,7 +991,7 @@
       "signals": 2
     }
   },
-  "digest": "76cc3c00c98a40d9e83ee3e367640d179120d7c6dcd3c9ed0a0678a1d5a2104e",
+  "digest": "a6cc1ba08934e3731e44dc3debbaa636f8a22b9c5533ecbcda5422ec15e8d0ca",
   "domain_words": {
     "ANTI DRONE": [],
     "ART": [
@@ -1304,7 +1304,6 @@
     "TOOL": [
       "rule:equipment",
       "rule:installed_tools",
-      "ui:enemy_feedback",
       "ui:installed_tools",
       "ui:wall"
     ],
@@ -1431,7 +1430,6 @@
       "suites": [
         "rule:equipment",
         "rule:installed_tools",
-        "ui:enemy_feedback",
         "ui:installed_tools",
         "ui:wall"
       ]
@@ -1455,7 +1453,6 @@
         "rule:equipment",
         "rule:installed_tools",
         "rule:rewards",
-        "ui:enemy_feedback",
         "ui:installed_tools",
         "ui:rewards",
         "ui:wall"
@@ -2063,7 +2060,7 @@
       ]
     }
   },
-  "generated_from": "a4d04970df086a78bc66cc06f0d4b3669761538d21f7f33b2d59c06979de7fab",
+  "generated_from": "765f57811a5c579d4900a57658810309d346e708f977a078b235d2da49114589",
   "registries": {
     "rule": [
       "drone_operator",
@@ -2193,7 +2190,7 @@
     "rule_suites": 60,
     "source_files": 155,
     "sources_with_edges": 150,
-    "suite_edges": 602,
+    "suite_edges": 599,
     "suites_with_edges": 108,
     "ui_suites": 51,
     "widen": 1
@@ -3477,12 +3474,6 @@
       "spire-godot/core/game.gd": [
         "symbol"
       ],
-      "spire-godot/core/installed_tools.gd": [
-        "domain"
-      ],
-      "spire-godot/core/item_rewards.gd": [
-        "domain"
-      ],
       "spire-godot/data/girl_sound_profile.gd": [
         "preload"
       ],
@@ -3586,9 +3577,6 @@
         "symbol"
       ],
       "spire-godot/core/prison_space.gd": [
-        "preload"
-      ],
-      "spire-godot/data/field_tools.gd": [
         "preload"
       ],
       "spire-godot/ui/main.gd": [
