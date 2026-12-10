@@ -3778,7 +3778,6 @@ static func battle_info_measure(ui) -> Dictionary:
   out[mode].cells=out[mode].grid.size()
   out[mode].area=float(out[mode].cells)/(200.0*113.0)
   out[mode].erase("grid")
-  out[mode].empty_cells=out[mode].empty_grid.size()
  return out
 
 static func battle_info_tally() -> Dictionary:
@@ -3803,32 +3802,33 @@ static func battle_info_walk(root: Node, node: Node, clips: Array, art: bool, ou
   var seen=battle_info_shown(rect,INFO_BUDGET_SCREEN) and clips.all(func(clip):return battle_info_shown(rect,clip))
   var chars=battle_info_chars(node)
   var control=node.mouse_filter==Control.MOUSE_FILTER_STOP and (node is BaseButton or node is Range or node is TextureRect)
+  var path=String(root.get_path_to(node))
+  # old covers the on-screen rect; new covers only the part left after every clip ancestor.
+  var on_screen=rect.intersection(INFO_BUDGET_SCREEN)
+  var shown=on_screen
+  for clip in clips: shown=shown.intersection(clip)
   out.old.text+=chars;out.old.controls+=int(control)
   if seen: out.new.text+=chars;out.new.controls+=int(control)
   if inner_art and not art:
-   out.old.art.append(String(root.get_path_to(node)))
-   if seen: out.new.art.append(String(root.get_path_to(node)))
+   out.old.art.append(path)
+   if seen: out.new.art.append(path)
   if battle_info_draws(node) and not inner_art:
    if battle_info_empty_hit(node):
-    battle_info_cover(rect.intersection(INFO_BUDGET_SCREEN),out.old.empty_grid)
-    out.old.empty_nodes.append(String(root.get_path_to(node)))
+    battle_info_cover(on_screen,out.old.empty_grid)
+    out.old.empty_nodes.append(path)
     if seen:
-     var hidden=rect.intersection(INFO_BUDGET_SCREEN)
-     for clip in clips: hidden=hidden.intersection(clip)
-     battle_info_cover(hidden,out.new.empty_grid)
-     out.new.empty_nodes.append(String(root.get_path_to(node)))
+     battle_info_cover(shown,out.new.empty_grid)
+     out.new.empty_nodes.append(path)
    elif node_name in INFO_BUDGET_BACKGROUND_NAMES:
     out.old.background.append(node_name)
     if seen: out.new.background.append(node_name)
    else:
-    battle_info_cover(rect.intersection(INFO_BUDGET_SCREEN),out.old.grid)
+    battle_info_cover(on_screen,out.old.grid)
     if seen:
-     var shown=rect.intersection(INFO_BUDGET_SCREEN)
-     for clip in clips: shown=shown.intersection(clip)
      var own={}
      battle_info_cover(shown,own)
      out.new.grid.merge(own)
-     if not own.is_empty(): out.new.nodes[String(root.get_path_to(node))]=own.size()
+     if not own.is_empty(): out.new.nodes[path]=own.size()
   if node.clip_contents: inner=clips+[rect]
  for child in node.get_children(): battle_info_walk(root,child,inner,inner_art,out)
 
