@@ -1,4 +1,5 @@
 extends RefCounted
+const Palette=preload("res://ui/visual_theme.gd")
 const Queries=preload("res://ui/target_queries.gd")
 
 # UI selection only. Targets, damage and availability always come from the current display facts.
@@ -154,27 +155,27 @@ static func update_tile(ui, button: Button, region_id: String, data: Dictionary)
  button.get_node("Reason").text=reason
  button.tooltip_text=title+"\n"+detail+"\n"+status+"\n"+message(ui,"help","先选部位再点牌，或直接拖牌；右键切小部位，左右箭头切换拘束具。")
  if not c.is_empty(): button.tooltip_text+="\n"+ui.localization.display(c.reason if not c.valid else ui.detail_of(c))
- button.modulate=Color(0.55,0.55,0.55,1) if not data.is_empty() and (c.is_empty() or not c.valid) else Color.WHITE
+ button.modulate=Palette.color(&"quick_release.invalid_tint") if not data.is_empty() and (c.is_empty() or not c.valid) else Color.WHITE
  button.set_meta("body_id",body.id)
  button.set_meta("target_id",equipment.get("id",""))
  button.set_meta("target_selectable",not c.is_empty() and c.valid)
- button.add_theme_stylebox_override("normal",ui._style(Color("254b50") if ui.quick_release_region==region_id else Color("1b2b39"),ui.CYAN if ui.quick_release_region==region_id else ui.GOLD.darkened(0.45),8))
+ button.add_theme_stylebox_override("normal",ui._style(Palette.color(&"quick_release.selected_bg") if ui.quick_release_region==region_id else Palette.color(&"quick_release.tile_bg"),Palette.color(&"accent.focus") if ui.quick_release_region==region_id else Palette.color(&"accent.primary").darkened(0.45),8))
 
 # The release page of the action menu: one region tile per cell the menu hands in (ORDER order).
 # Geometry comes from the menu; behaviour and key bindings are unchanged.
 static func build(ui, container: Control, cells: Array) -> void:
  for i in range(ORDER.size()):
   var id=ORDER[i]
-  var button=ui._button("",func():activate(ui,id),ui.CYAN,true)
+  var button=ui._button("",func():activate(ui,id),Palette.color(&"accent.focus"),true)
   button.name="QuickRelease_"+id;button.clip_contents=true
   var cell: Rect2=cells[i]
   var width=cell.size.x
   ui._place(button,cell,container)
   for row in [{"name":"Title","y":0,"size":12},{"name":"Equipment","y":15,"size":12},{"name":"Status","y":30,"size":10},{"name":"Reason","y":45,"size":10}]:
-   var label=ui._label("",row.size,ui.CYAN if row.name=="Title" else ui.RED if row.name=="Reason" else ui.TEXT)
+   var label=ui._label("",row.size,Palette.color(&"accent.focus") if row.name=="Title" else Palette.color(&"state.danger") if row.name=="Reason" else Palette.color(&"text.body"))
    label.name=row.name;label.autowrap_mode=TextServer.AUTOWRAP_OFF;label.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
    ui._place(label,Rect2(ARROW_WIDTH+4,row.y,width-2*(ARROW_WIDTH+4),15),button)
-  var durability=ui._bar(0,1,ui.CYAN)
+  var durability=ui._bar(0,1,Palette.color(&"accent.focus"))
   durability.name="DurabilityBar";durability.step=0.000001;durability.mouse_filter=Control.MOUSE_FILTER_IGNORE
   ui._place(durability,Rect2(width-ARROW_WIDTH-4-48,19,48,8),button)
   button.gui_input.connect(func(event):
@@ -188,7 +189,7 @@ static func build(ui, container: Control, cells: Array) -> void:
     else:select(ui,id,true)
   )
   for step in [-1,1]:
-   var arrow=ui._button("",func():cycle(ui,id,step),ui.GOLD)
+   var arrow=ui._button("",func():cycle(ui,id,step),Palette.color(&"accent.primary"))
    arrow.name="QuickEquipmentPrevious_"+id if step<0 else "QuickEquipmentNext_"+id
    arrow.custom_minimum_size=Vector2.ZERO
    for state in ["normal","hover","pressed","focus","disabled"]:
@@ -197,7 +198,7 @@ static func build(ui, container: Control, cells: Array) -> void:
     arrow.add_theme_stylebox_override(state,style)
    arrow.draw.connect(func():
     var points=PackedVector2Array([Vector2(7,30),Vector2(21,12),Vector2(21,48)]) if step<0 else PackedVector2Array([Vector2(21,30),Vector2(7,12),Vector2(7,48)])
-    arrow.draw_colored_polygon(points,ui.MUTED.darkened(0.35) if arrow.disabled else ui.GOLD))
+    arrow.draw_colored_polygon(points,Palette.color(&"text.muted").darkened(0.35) if arrow.disabled else Palette.color(&"accent.primary")))
    arrow.tooltip_text=message(ui,"previous","上一个拘束具（←）") if step<0 else message(ui,"next","下一个拘束具（→）")
    arrow.disabled=ui._body_at(id).targets.size()<2
    ui._place(arrow,Rect2(0 if step<0 else width-ARROW_WIDTH,0,ARROW_WIDTH,cell.size.y),button)

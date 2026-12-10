@@ -1,10 +1,10 @@
 extends Panel
+const Palette=preload("res://ui/visual_theme.gd")
 # Battle action menu presenter (docs/spec/release-interface.md「行动菜单」).
 # Owns only geometry and the collapse gestures; ui/main.gd owns the open flag, builds the tiles
 # and hands in the only callback this node may call (`dismiss`). No preload of core, no View,
 # no command_router: tiles submit through the callbacks ui/main.gd attached to them.
 const Icons=preload("res://ui/battle/action_icons.gd")
-const VisualTheme=preload("res://ui/visual_theme.gd")
 const ROW_GAP=8.0
 const MAX_TILE=170.0
 const POSTURE_TILE=200.0
@@ -67,7 +67,7 @@ static func icon(kind: String, rect: Rect2, dimmed: bool) -> Control:
 
 func _ready() -> void:
  mouse_filter=Control.MOUSE_FILTER_IGNORE
- add_theme_stylebox_override("panel",VisualTheme.surface(Color(0.06,0.07,0.09,0.86),VisualTheme.GOLD.darkened(0.45),10))
+ add_theme_stylebox_override("panel",Palette.surface(Palette.color(&"action_menu.panel"),Palette.color(&"accent.primary").darkened(0.45),10))
 
 # Collapse gestures: a left press on stage blank (no button under the pointer, outside the
 # panel rows and the entry) and, on the actions page, the start of a card drag. Both only change

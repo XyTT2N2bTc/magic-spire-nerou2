@@ -42,6 +42,7 @@ var show_home=true
 var session_started=false
 var show_options=false
 var save_summaries={}
+# Default-table aliases kept only for pages not yet on color(token); this file reads tokens.
 const GOLD=Palette.GOLD
 const CYAN=Palette.CYAN
 const TEXT=Palette.TEXT
@@ -57,6 +58,13 @@ const HandFan=preload("res://ui/battle/hand_fan.gd")
 # _refresh_battle_metrics on _ready and viewport size_changed; clicks and submits only read it.
 var battle_regions: Dictionary={}
 var battle_metrics_recomputes=0
+# Logical-pixel density override for desktop tests (0 = read the screen). Read only by
+# _refresh_battle_metrics, so a test reaches the coarse (touch) tokens without a phone screen.
+var density_override: float=0.0
+# Character whose palette is active ("" before the first render); written only by
+# _apply_character_palette. palette_switches counts real switches for tests.
+var applied_palette=""
+var palette_switches=0
 var ENEMY_STAGE_LEFT: float:
  get: return battle_regions.enemy_stage_left
 var ENEMY_STAGE_WIDTH: float:
@@ -251,13 +259,26 @@ func _speech_visible(id: String) -> bool:
 # a changed table re-renders the whole page once (never on a click or submit path).
 func _refresh_battle_metrics() -> void:
  var screen=DisplayServer.window_get_current_screen()
- var dp=BattleMetrics.dp_per_logical(float(DisplayServer.screen_get_size(screen).y),float(DisplayServer.screen_get_dpi(screen)))
+ var dp=density_override if density_override>0.0 else BattleMetrics.dp_per_logical(float(DisplayServer.screen_get_size(screen).y),float(DisplayServer.screen_get_dpi(screen)))
  var table=BattleMetrics.regions(get_viewport().get_visible_rect().size,BattleMetrics.tokens(dp))
  battle_metrics_recomputes+=1
  if table==battle_regions: return
  var first=battle_regions.is_empty()
  battle_regions=table
  if not first and is_inside_tree(): render(view)
+
+# The only caller of Palette.use_palette. Runs on phase switches (start, load, restart, home
+# character choice) and is a single string comparison otherwise. The theme and page are rebuilt
+# only when the merged table actually changes; redraw=false when the caller is already render().
+func _apply_character_palette(character_id: String, redraw: bool=true) -> void:
+ if character_id==applied_palette: return
+ var before=Palette.palette(StringName(applied_palette))
+ applied_palette=character_id
+ Palette.use_palette(StringName(character_id))
+ palette_switches+=1
+ if Palette.palette(StringName(character_id))==before: return
+ theme=Palette.controls()
+ if redraw and is_inside_tree(): render(view)
 
 func _ready() -> void:
  _refresh_battle_metrics()
@@ -359,46 +380,46 @@ func _home_update_notice() -> void:
  match phase:
   "full":
    var params={"version":String(offer.get("version","")),"size":_update_size_text(offer.get("bytes",0))}
-   title=_label(_text("ui.update.notice.revoked","当前版本已撤回，建议更新到 {version}（约 {size} MB）",params) if offer.get("revoked",false) else _text("ui.update.notice","发现新版本 {version}（约 {size} MB）",params),18,GOLD)
+   title=_label(_text("ui.update.notice.revoked","当前版本已撤回，建议更新到 {version}（约 {size} MB）",params) if offer.get("revoked",false) else _text("ui.update.notice","发现新版本 {version}（约 {size} MB）",params),18,Palette.color(&"accent.primary"))
   "available":
-   title=_label(_text("ui.update.patch.notice","可更新到 {version}（补丁约 {size} MB）",{"version":target,"size":_update_size_text(patch.get("bytes",0))}),18,GOLD)
+   title=_label(_text("ui.update.patch.notice","可更新到 {version}（补丁约 {size} MB）",{"version":target,"size":_update_size_text(patch.get("bytes",0))}),18,Palette.color(&"accent.primary"))
   "downloading":
-   title=_label(_text("ui.update.patch.downloading","正在下载 {version}…",{"version":target}),18,GOLD)
+   title=_label(_text("ui.update.patch.downloading","正在下载 {version}…",{"version":target}),18,Palette.color(&"accent.primary"))
   "ready":
-   title=_label(_text("ui.update.patch.ready","新版本已就绪，下次启动生效"),18,GOLD)
+   title=_label(_text("ui.update.patch.ready","新版本已就绪，下次启动生效"),18,Palette.color(&"accent.primary"))
   "failed":
    var reason=String(progress.get("reason",""))
-   title=_label(_text("ui.update.patch.failed","更新没有完成：{cause}",{"cause":_update_reason_text(reason)}),18,GOLD)
+   title=_label(_text("ui.update.patch.failed","更新没有完成：{cause}",{"cause":_update_reason_text(reason)}),18,Palette.color(&"accent.primary"))
    title.name="HomeUpdateReason";title.set_meta("update_reason",reason)
  box.add_child(title)
  var notes=String(offer.get("notes",""))
- if phase in ["full","available"] and not notes.is_empty(): box.add_child(_label(notes.left(200),13,MUTED))
+ if phase in ["full","available"] and not notes.is_empty(): box.add_child(_label(notes.left(200),13,Palette.color(&"text.muted")))
  if phase=="ready" and update_restart_failed:
-  var failed=_label(_text("ui.update.patch.restart_failed","无法自动重启，请手动重新打开游戏"),13,RED)
+  var failed=_label(_text("ui.update.patch.restart_failed","无法自动重启，请手动重新打开游戏"),13,Palette.color(&"state.danger"))
   failed.name="HomeUpdateRestartFailed";box.add_child(failed)
  var row=HBoxContainer.new();row.add_theme_constant_override("separation",12)
  box.add_child(row)
  match phase:
   "full":
-   _update_notice_button(row,"HomeUpdateDownload",_text("ui.update.download","下载新版"),func():_open_update_url(String(offer.get("url",""))),CYAN)
+   _update_notice_button(row,"HomeUpdateDownload",_text("ui.update.download","下载新版"),func():_open_update_url(String(offer.get("url",""))),Palette.color(&"accent.focus"))
    # Same address on both links: one button is enough.
    if String(offer.get("url",""))!=String(offer.get("mirror","")):
-    _update_notice_button(row,"HomeUpdateMirror",_text("ui.update.mirror","GitHub 备用"),func():_open_update_url(String(offer.get("mirror",""))),MUTED)
+    _update_notice_button(row,"HomeUpdateMirror",_text("ui.update.mirror","GitHub 备用"),func():_open_update_url(String(offer.get("mirror",""))),Palette.color(&"text.muted"))
   "available":
-   _update_notice_button(row,"HomeUpdateInstall",_text("ui.update.patch.install","立即更新"),func():update_check.download_patch(patch),CYAN)
-   _update_notice_button(row,"HomeUpdateWeb",_text("ui.update.patch.web","网页下载"),func():_open_update_url(String(offer.get("url",""))),MUTED)
+   _update_notice_button(row,"HomeUpdateInstall",_text("ui.update.patch.install","立即更新"),func():update_check.download_patch(patch),Palette.color(&"accent.focus"))
+   _update_notice_button(row,"HomeUpdateWeb",_text("ui.update.patch.web","网页下载"),func():_open_update_url(String(offer.get("url",""))),Palette.color(&"text.muted"))
   "downloading":
    var bar=ProgressBar.new();bar.name="HomeUpdateProgress"
    bar.max_value=maxf(1.0,float(progress.get("patch",{}).get("bytes",0)));bar.value=0
    bar.size_flags_horizontal=Control.SIZE_EXPAND_FILL;bar.size_flags_vertical=Control.SIZE_SHRINK_CENTER
    row.add_child(bar);update_progress_bar=bar
-   _update_notice_button(row,"HomeUpdateCancel",_text("ui.update.patch.cancel","取消"),func():update_check.cancel_download(),MUTED)
+   _update_notice_button(row,"HomeUpdateCancel",_text("ui.update.patch.cancel","取消"),func():update_check.cancel_download(),Palette.color(&"text.muted"))
   "ready":
-   _update_notice_button(row,"HomeUpdateRestart",_text("ui.update.patch.restart","立即重启"),_restart_for_update,CYAN)
-   _update_notice_button(row,"HomeUpdateLater",_text("ui.update.patch.later","稍后"),func():update_notice_dismissed=true;render(view),MUTED)
+   _update_notice_button(row,"HomeUpdateRestart",_text("ui.update.patch.restart","立即重启"),_restart_for_update,Palette.color(&"accent.focus"))
+   _update_notice_button(row,"HomeUpdateLater",_text("ui.update.patch.later","稍后"),func():update_notice_dismissed=true;render(view),Palette.color(&"text.muted"))
   "failed":
-   _update_notice_button(row,"HomeUpdateRetry",_text("ui.update.patch.retry","重试"),func():update_check.download_patch(patch),CYAN)
-   _update_notice_button(row,"HomeUpdateWeb",_text("ui.update.patch.web","网页下载"),func():_open_update_url(String(offer.get("url",""))),MUTED)
+   _update_notice_button(row,"HomeUpdateRetry",_text("ui.update.patch.retry","重试"),func():update_check.download_patch(patch),Palette.color(&"accent.focus"))
+   _update_notice_button(row,"HomeUpdateWeb",_text("ui.update.patch.web","网页下载"),func():_open_update_url(String(offer.get("url",""))),Palette.color(&"text.muted"))
 
 func _update_notice_button(row: HBoxContainer, node_name: String, text: String, fn: Callable, color: Color) -> void:
  var button=_button(text,fn,color)
@@ -487,11 +508,11 @@ func _open_drawer(field: String, zone: String="deck") -> void:
  if _close_body_overlay(): _refresh_body_details()
  _refresh_drawers()
 
-func _drawer_shell(title: String, rect: Rect2, tone: Color=CYAN) -> VBoxContainer:
+func _drawer_shell(title: String, rect: Rect2, tone: Color=Palette.color(&"accent.focus")) -> VBoxContainer:
  # One dismiss surface prevents clicks passing through to underlying actions.
  var dismiss=Button.new()
  dismiss.name="DismissDrawer";dismiss.z_index=228
- var shade=StyleBoxFlat.new();shade.bg_color=Color(0.015,0.025,0.04,0.55)
+ var shade=StyleBoxFlat.new();shade.bg_color=Palette.color(&"drawer.shade")
  for state in ["normal","hover","pressed","focus"]: dismiss.add_theme_stylebox_override(state,shade)
  dismiss.pressed.connect(func():_close_drawers();_refresh_drawers())
  _place(dismiss,Rect2(0,0,1600,900) if show_home or show_deck or show_run_review or show_event_selection or show_feedback else Rect2(376,64,1224,836))
@@ -503,7 +524,7 @@ func _drawer_shell(title: String, rect: Rect2, tone: Color=CYAN) -> VBoxContaine
   var crest=TextureRect.new();crest.texture=preload("res://assets/ui/crest.svg");crest.custom_minimum_size=Vector2(32,32)
   crest.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;crest.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;crest.mouse_filter=Control.MOUSE_FILTER_IGNORE;heading.add_child(crest)
  var label=_label(title,23,tone);label.size_flags_horizontal=Control.SIZE_EXPAND_FILL;heading.add_child(label)
- var close=_button(_text("ui.common.close","关闭 ×"),func():_close_drawers();_refresh_drawers(),MUTED);close.name="CloseDrawer";heading.add_child(close)
+ var close=_button(_text("ui.common.close","关闭 ×"),func():_close_drawers();_refresh_drawers(),Palette.color(&"text.muted"));close.name="CloseDrawer";heading.add_child(close)
  content.add_child(HSeparator.new())
  return content
 
@@ -525,13 +546,13 @@ func _inventory_potion_actions() -> Array:
 
 func _menu_drawer() -> void:
  var content=_drawer_shell("游戏菜单",Rect2(1090,78,474,554))
- var save=_button("存档异常 · 查看" if save_failed else "存档 / 继续",_open_saves,RED if save_failed else CYAN)
+ var save=_button("存档异常 · 查看" if save_failed else "存档 / 继续",_open_saves,Palette.color(&"state.danger") if save_failed else Palette.color(&"accent.focus"))
  save.name="OpenSaves";content.add_child(save)
- var quick=_button("快速SL" if not view.demo_finished else "快速SL · 本局已结束",_quick_sl,CYAN)
+ var quick=_button("快速SL" if not view.demo_finished else "快速SL · 本局已结束",_quick_sl,Palette.color(&"accent.focus"))
  quick.name="QuickSL";quick.disabled=view.demo_finished
  quick.tooltip_text="回到当前场景开始，恢复初始手牌与资源。";content.add_child(quick)
  var seed_row=HBoxContainer.new();content.add_child(seed_row)
- quick_seed_copy=_button(_quick_seed_copy_text(),func():copy_seed(true),CYAN)
+ quick_seed_copy=_button(_quick_seed_copy_text(),func():copy_seed(true),Palette.color(&"accent.focus"))
  quick_seed_copy.name="QuickCopySeed";quick_seed_copy.size_flags_horizontal=Control.SIZE_EXPAND_FILL
  quick_seed_copy.tooltip_text=str(int(view.initial_seed));seed_row.add_child(quick_seed_copy)
  var seeded=_button(_text("ui.seed.open","种子开局"),func():_open_drawer("show_settings","seed"))
@@ -539,7 +560,7 @@ func _menu_drawer() -> void:
  var log_button=_button("行动日志",func():_open_drawer("show_log"));log_button.name="OpenLog";content.add_child(log_button)
  var restart_button=_button("重开 / 练习",func():_open_drawer("show_settings"));restart_button.name="OpenRestart";content.add_child(restart_button)
  var options=_button(_text("ui.settings.title","设置"),func():_open_drawer("show_options"));options.name="OpenOptions";content.add_child(options)
- var home=_button("返回主页",_return_home,CYAN);home.name="ReturnHome";content.add_child(home)
+ var home=_button("返回主页",_return_home,Palette.color(&"accent.focus"));home.name="ReturnHome";content.add_child(home)
 
 func _drawer_key_hit(key) -> bool:
  if _drawer_key!=key: return false
@@ -577,12 +598,12 @@ func _open_tutorial(category: String="") -> void:
  _open_drawer("show_tutorial")
 
 func _encyclopedia_drawer() -> void:
- var content=_drawer_shell("图鉴",Rect2(160,78,1280,748),GOLD)
+ var content=_drawer_shell("图鉴",Rect2(160,78,1280,748),Palette.color(&"accent.primary"))
  var book=preload("res://ui/encyclopedia.gd").new()
  content.add_child(book);book.setup(self)
 
 func _tutorial_drawer() -> void:
- var content=_drawer_shell("教程书",Rect2(396,78,1168,748),GOLD)
+ var content=_drawer_shell("教程书",Rect2(396,78,1168,748),Palette.color(&"accent.primary"))
  var book=preload("res://ui/tutorial_book.gd").new()
  content.add_child(book);book.setup(self,tutorial_category)
 
@@ -615,7 +636,7 @@ func _save_unavailable(message: String) -> void:
  save_notice=message;save_failed=true;save_suspended=true
  _return_home()
 
-func _style(bg: Color=INK, border: Color=GOLD.darkened(0.4), radius: int=8) -> StyleBoxFlat:
+func _style(bg: Color=Palette.color(&"surface.bg"), border: Color=Palette.color(&"accent.primary").darkened(0.4), radius: int=8) -> StyleBoxFlat:
  return Palette.surface(bg,border,radius)
 
 func _text(key: String, fallback: String, params: Dictionary={}) -> String:
@@ -637,7 +658,7 @@ func _language_selector() -> OptionButton:
  language.item_selected.connect(func(index):_set_language(language.get_item_metadata(index)))
  return language
 
-func _label(text: String, fs: int=16, color: Color=TEXT) -> Label:
+func _label(text: String, fs: int=16, color: Color=Palette.color(&"text.body")) -> Label:
  var l=Label.new()
  text=localization.display(text)
  l.text=text.replace("右键","长按") if OS.has_feature("android") else text
@@ -647,12 +668,12 @@ func _label(text: String, fs: int=16, color: Color=TEXT) -> Label:
  l.mouse_filter=Control.MOUSE_FILTER_IGNORE
  return l
 
-func _button(text: String, fn: Callable, color: Color=GOLD, drop_zone: bool=false) -> Button:
+func _button(text: String, fn: Callable, color: Color=Palette.color(&"accent.primary"), drop_zone: bool=false) -> Button:
  var b=DropTarget.new() if drop_zone else Button.new()
  b.text=localization.display(text)
  Palette.style_button(b,color)
- b.add_theme_color_override("font_color",TEXT)
- b.add_theme_color_override("font_disabled_color",Color("8c99a3"))
+ b.add_theme_color_override("font_color",Palette.color(&"text.body"))
+ b.add_theme_color_override("font_disabled_color",Palette.color(&"button.disabled_text"))
  b.custom_minimum_size.y=36
  b.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
  b.pressed.connect(fn)
@@ -687,7 +708,7 @@ func _bar(value: float, maximum: float, color: Color) -> ProgressBar:
  b.value=value
  b.show_percentage=false
  b.custom_minimum_size.y=8
- var back=StyleBoxFlat.new(); back.bg_color=Color("101c25");back.set_corner_radius_all(3)
+ var back=StyleBoxFlat.new(); back.bg_color=Palette.color(&"meter.track");back.set_corner_radius_all(3)
  var fill=StyleBoxFlat.new(); fill.bg_color=color
  fill.set_corner_radius_all(3)
  b.add_theme_stylebox_override("background",back)
@@ -700,6 +721,7 @@ func render(snapshot: Dictionary={}) -> void:
  DragTargets.clear(self,false)
  _hide_term()
  view=game.get_view() if snapshot.is_empty() else snapshot
+ _apply_character_palette(selected_character if show_home else String(view.get("character_id","original")),false)
  if view.phase!="captured": capture_intro_acknowledged=false
  CombatFeedback.sync_feed(self)
  projection_misses=[]
@@ -734,7 +756,7 @@ func render(snapshot: Dictionary={}) -> void:
  _header()
  if view.hogtie_recovery:
   _battle_scene()
-  _place(_label("挣脱驷马绳",22,GOLD),Rect2(760,168,360,40))
+  _place(_label("挣脱驷马绳",22,Palette.color(&"accent.primary")),Rect2(760,168,360,40))
   _hand()
  elif view.reward_panel.get("layout","")=="relic_bundle": _rewards()
  elif view.phase=="captured": _capture_screen()
@@ -767,7 +789,7 @@ func render(snapshot: Dictionary={}) -> void:
   var toggle=_button("‹" if shop_sidebar_open else "›",func():
    shop_sidebar_open=not shop_sidebar_open
    if not shop_sidebar_open: show_body=false
-   render(view),GOLD)
+   render(view),Palette.color(&"accent.primary"))
   toggle.name="ShopSidebarToggle";toggle.z_index=200
   toggle.tooltip_text="收起身体与状态" if shop_sidebar_open else "展开身体与状态"
   _place(toggle,Rect2(356,238,34,54))
@@ -1211,7 +1233,7 @@ func _refresh_drawers() -> void:
  layout.add_child(drawer_layer)
  drawer_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
  building_drawer=true
- if show_feedback: feedback_report.build(_drawer_shell("问题与建议",Rect2(270,74,1060,752),CYAN))
+ if show_feedback: feedback_report.build(_drawer_shell("问题与建议",Rect2(270,74,1060,752),Palette.color(&"accent.focus")))
  if show_home:
   if show_encyclopedia: _encyclopedia_drawer()
   if show_tutorial: _tutorial_drawer()
@@ -1234,7 +1256,7 @@ func _refresh_drawers() -> void:
   if show_options: _options_drawer()
   if show_shop_service and view.phase=="shop":
    var title={"release":"拘束解除","remove":"删牌服务","discard":"整理道具"}[shop_service_mode]
-   ShopScreen.services(self,_drawer_shell(title,Rect2(450,150,805,600),GOLD))
+   ShopScreen.services(self,_drawer_shell(title,Rect2(450,150,805,600),Palette.color(&"accent.primary")))
  building_drawer=false
  _drawer_key=_drawer_presentation_key()
  _localize_controls(drawer_layer)
@@ -1324,7 +1346,7 @@ func _relic_row() -> void:
   if not relic.counter.is_empty(): detail+="\n\n"+relic.counter.detail
   if relic.current!="": detail+="\n\n"+relic.current
   var entry={"label":relic.name,"detail":detail}
-  shortcut.mouse_entered.connect(func():icon.modulate=Color("ffe6ad");_show_term(shortcut,entry))
+  shortcut.mouse_entered.connect(func():icon.modulate=Palette.color(&"relic.hover_tint");_show_term(shortcut,entry))
   shortcut.mouse_exited.connect(func():icon.modulate=Color.WHITE;_hide_term())
   shortcut.focus_entered.connect(func():_show_term(shortcut,entry));shortcut.focus_exited.connect(_hide_term)
   var choice=TargetQueries.find(view,"relic",{"kind":"relic_discharge","relic":relic.id})
@@ -1342,12 +1364,12 @@ func _status_control(status: Dictionary, compact: bool) -> Button:
  var button=Button.new();button.name=("StatusIcon_" if compact else "Status_")+status.id.validate_node_name()
  var icon_side=32 if compact and status.owner!="hero" else 38
  button.custom_minimum_size=Vector2(icon_side,icon_side) if compact else Vector2(163,64)
- var tone=RED if status.tone=="bad" else CYAN if status.tone=="good" else GOLD
- var style=_style(Color("111d28"),tone.darkened(0.7));style.shadow_size=0
+ var tone=Palette.color(&"state.danger") if status.tone=="bad" else Palette.color(&"accent.focus") if status.tone=="good" else Palette.color(&"accent.primary")
+ var style=_style(Palette.color(&"status_chip.bg"),tone.darkened(0.7));style.shadow_size=0
  style.set_corner_radius_all(10);style.set_content_margin_all(0)
  if compact: style.bg_color=Color.TRANSPARENT;style.set_border_width_all(0)
  button.add_theme_stylebox_override("normal",style)
- var hover=style.duplicate();hover.bg_color=Color("243b48");hover.border_color=tone
+ var hover=style.duplicate();hover.bg_color=Palette.color(&"status_chip.hover_bg");hover.border_color=tone
  button.add_theme_stylebox_override("hover",hover);button.add_theme_stylebox_override("focus",hover)
  button.add_theme_stylebox_override("pressed",hover)
  var icon=StatusIcon.new();icon.status=status.duplicate()
@@ -1356,7 +1378,7 @@ func _status_control(status: Dictionary, compact: bool) -> Button:
  if not compact:
   var title=_label(status.name,13,tone);title.max_lines_visible=2
   _place(title,Rect2(55,9,101,34),button)
-  var value=_label(status.value,11,MUTED);value.max_lines_visible=1
+  var value=_label(status.value,11,Palette.color(&"text.muted"));value.max_lines_visible=1
   _place(value,Rect2(55,43,101,18),button)
   if selected_status==status.id: button.add_theme_stylebox_override("normal",hover)
  var entry=_status_tooltip(status)
@@ -1472,8 +1494,8 @@ func _stage_control(node_name: String) -> Control:
 # emptied bind removes its meter, its target and the target's actor entry.
 func _sync_hero_stage_meters() -> void:
  var meter_x=HERO_STAGE_RECT.get_center().x-80
- _sync_stage_meter("HeroOverload",Rect2(meter_x,502,160,13),view.pressure.value,view.pressure.maximum,OVERLOAD_COLOR)
- _sync_stage_meter("HeroMana",Rect2(meter_x,520,160,13),view.mana,view.mana_max,CYAN)
+ _sync_stage_meter("HeroOverload",Rect2(meter_x,502,160,13),view.pressure.value,view.pressure.maximum,Palette.color(&"resource.pleasure"))
+ _sync_stage_meter("HeroMana",Rect2(meter_x,520,160,13),view.mana,view.mana_max,Palette.color(&"accent.focus"))
  var bind=view.guard_bind
  if bind.is_empty():
   var stale_target=_stage_control("GuardBindTarget")
@@ -1483,10 +1505,10 @@ func _sync_hero_stage_meters() -> void:
  else:
   var caption=_stage_control("HeroGuardBindCaption")
   if not is_instance_valid(caption):
-   var caption_label=_place(_label(localization.display("捕缚"),11,RED),Rect2(meter_x-40,537,40,15));caption_label.name="HeroGuardBindCaption"
+   var caption_label=_place(_label(localization.display("捕缚"),11,Palette.color(&"state.danger")),Rect2(meter_x-40,537,40,15));caption_label.name="HeroGuardBindCaption"
   var bar=_stage_control("HeroGuardBind")
   if not is_instance_valid(bar):
-   _resource_meter("HeroGuardBind",Rect2(meter_x,538,160,13),bind.value,bind.maximum,RED)
+   _resource_meter("HeroGuardBind",Rect2(meter_x,538,160,13),bind.value,bind.maximum,Palette.color(&"state.danger"))
   else:
    bar.max_value=bind.maximum;bar.value=bind.value
    var value=_stage_control("HeroGuardBindValue")
@@ -1498,7 +1520,7 @@ func _sync_hero_stage_meters() -> void:
  var cast=_stage_control("HeroCastingChance")
  var cast_rect=Rect2(meter_x+183,537,180,14) if not bind.is_empty() else Rect2(meter_x-10,533,180,14)
  if not is_instance_valid(cast):
-  cast=_label(_hero_casting_text(),11,CYAN)
+  cast=_label(_hero_casting_text(),11,Palette.color(&"accent.focus"))
   cast.name="HeroCastingChance";cast.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
   _place(cast,cast_rect)
  else:
@@ -1537,7 +1559,7 @@ func _sync_enemy_stage(enemy: Dictionary, group: Control) -> void:
  _sync_enemy_select(enemy,group,x)
  var bar=group.get_node_or_null("EnemyHp_"+id)
  if not is_instance_valid(bar):
-  bar=_bar(enemy.hp,enemy.maximum,RED);bar.name="EnemyHp_"+id
+  bar=_bar(enemy.hp,enemy.maximum,Palette.color(&"state.danger"));bar.name="EnemyHp_"+id
   _place(bar,ENEMY_HP_RECT,group)
  else:
   bar.max_value=float(enemy.maximum)
@@ -1554,12 +1576,12 @@ func _sync_enemy_stage(enemy: Dictionary, group: Control) -> void:
   coating.anchor_right=clampf(amount/maxf(0.001,enemy.hp),0.0,1.0)
  var text=group.get_node_or_null("EnemyHpValue_"+id)
  if not is_instance_valid(text):
-  text=_label(_enemy_hp_text(enemy),14,TEXT);text.name="EnemyHpValue_"+id
+  text=_label(_enemy_hp_text(enemy),14,Palette.color(&"text.body"));text.name="EnemyHpValue_"+id
   text.autowrap_mode=TextServer.AUTOWRAP_OFF
   text.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
   text.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
   text.mouse_filter=Control.MOUSE_FILTER_IGNORE;text.z_index=1
-  text.add_theme_color_override("font_outline_color",Color("09121c"))
+  text.add_theme_color_override("font_outline_color",Palette.color(&"enemy_stage.text_outline"))
   text.add_theme_constant_override("outline_size",3)
   _place(text,ENEMY_HP_RECT,group)
  else:
@@ -1578,7 +1600,7 @@ func _sync_enemy_select(enemy: Dictionary, group: Control, x: float) -> void:
  var gone=bool(enemy.get("gone",false))
  var button=group.get_node_or_null("EnemySelect_"+id) as Button
  if not is_instance_valid(button):
-  button=_button(("◇ " if selected and not gone else "")+String(enemy.get("name","")),func():_select_enemy(id),CYAN if selected else GOLD,true)
+  button=_button(("◇ " if selected and not gone else "")+String(enemy.get("name","")),func():_select_enemy(id),Palette.color(&"accent.focus") if selected else Palette.color(&"accent.primary"),true)
   button.name="EnemySelect_"+id
   _configure_enemy_drop(button,id)
   _place(button,Rect2(x-5,418,236,37),group)
@@ -1587,10 +1609,10 @@ func _sync_enemy_select(enemy: Dictionary, group: Control, x: float) -> void:
  var key=[String(enemy.get("name","")),selected,gone]
  if _enemy_select_keys.get(id,[])==key and button.disabled==gone: return
  _enemy_select_keys[id]=key
- var color=CYAN if selected else GOLD
+ var color=Palette.color(&"accent.focus") if selected else Palette.color(&"accent.primary")
  button.text=localization.display(("◇ " if selected and not gone else "")+String(enemy.get("name","")))
- button.add_theme_stylebox_override("normal",_style(Color("1b2b39"),color.darkened(0.25)))
- button.add_theme_stylebox_override("hover",_style(Color("2b4553"),color))
+ button.add_theme_stylebox_override("normal",_style(Palette.color(&"enemy_select.bg"),color.darkened(0.25)))
+ button.add_theme_stylebox_override("hover",_style(Palette.color(&"enemy_select.hover_bg"),color))
  button.disabled=gone
 
 # Intent icons are keyed by their own name (stable enemy id plus kind), so an unchanged
@@ -1738,7 +1760,7 @@ func _build_action_rail() -> void:
  if _action_rail_phase():
   var container=Control.new();container.name="AttackActions";container.mouse_filter=Control.MOUSE_FILTER_IGNORE;container.z_index=ACTION_PANEL_Z
   _place(container,Rect2(0,0,1600,900))
-  var entry=_button("行动",func():_set_action_menu(not action_menu_open),GOLD)
+  var entry=_button("行动",func():_set_action_menu(not action_menu_open),Palette.color(&"accent.primary"))
   entry.name="ActionMenuButton";entry.toggle_mode=false
   entry.add_theme_font_size_override("font_size",16)
   _place(entry,battle_regions.action_menu_button,container)
@@ -1752,7 +1774,7 @@ func _build_action_rail() -> void:
   var panel_rect: Rect2=battle_regions.action_panel
   var rail=ActionMenu.new();rail.setup(panel_rect,entry,func():_set_action_menu(false),quick_release_open)
   container.add_child(rail)
-  var switcher=_button("⇄",func():preload("res://ui/quick_release_bar.gd").toggle(self),CYAN)
+  var switcher=_button("⇄",func():preload("res://ui/quick_release_bar.gd").toggle(self),Palette.color(&"accent.focus"))
   switcher.name="ActionRailToggle"
   switcher.tooltip_text=preload("res://ui/quick_release_bar.gd").message(self,"to_actions","切换至动作栏") if quick_release_open else preload("res://ui/quick_release_bar.gd").message(self,"to_release","切换至快捷挣脱栏")
   _place(switcher,ActionMenu.toggle_rect(panel_rect),container)
@@ -1780,20 +1802,20 @@ func _build_action_rail() -> void:
   var empty_fire=view.phase!="battle" and view.character_id!="witch" and not offers.any(func(c):return c.payload.kind=="attack")
   var cells=offers.size()+(1 if empty_fire else 0)
   if view.phase!="battle":
-   var caption=_label(preload("res://ui/quick_release_bar.gd").message(self,"exploration","快捷挣脱"),15,MUTED)
+   var caption=_label(preload("res://ui/quick_release_bar.gd").message(self,"exploration","快捷挣脱"),15,Palette.color(&"text.muted"))
    caption.name="ActionMenuCaption"
    _place(caption,Rect2(panel_rect.position.x+ActionMenu.ROW_GAP,panel_rect.position.y-30,400,26),container)
   if empty_fire:
    var reason=preload("res://ui/quick_release_bar.gd").message(self,"fire_locked","需要炫火自解。") if not view.equipment_fireball_unlocked else preload("res://ui/quick_release_bar.gd").message(self,"fire_empty","当前可用目标为0。")
    var rect=ActionMenu.action_rect(panel_rect,0,cells)
-   var empty_tile=_button("",func():pass,CYAN)
+   var empty_tile=_button("",func():pass,Palette.color(&"accent.focus"))
    empty_tile.name="BasicAttack_fireball";empty_tile.disabled=true;empty_tile.tooltip_text=reason
    empty_tile.clip_contents=true
    _place(empty_tile,rect,container)
    empty_tile.add_child(ActionMenu.icon("fireball",Rect2(4,(rect.size.y-36)/2.0,36,36),true))
-   var title=_action_line("BasicAttackTitle","火球术",14,MUTED)
+   var title=_action_line("BasicAttackTitle","火球术",14,Palette.color(&"text.muted"))
    _place(title,Rect2(44,2,rect.size.x-48,20),empty_tile)
-   var explanation=_action_line("BasicAttackDetail_fireball",reason,11,RED)
+   var explanation=_action_line("BasicAttackDetail_fireball",reason,11,Palette.color(&"state.danger"))
    _place(explanation,Rect2(44,22,rect.size.x-48,rect.size.y-24),empty_tile)
    explanation.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;explanation.max_lines_visible=2
   for i in range(offers.size()):
@@ -1820,7 +1842,7 @@ func _build_action_rail() -> void:
 
 # Action tiles share the display facts, tooltips and drag receiver.
 func _basic_action_tile(c: Dictionary, rect: Rect2, parent: Control, summary: String, tags: String, can_flip: bool) -> Button:
- var accent=CYAN if c.payload.kind=="calm" or c.has("casting") else GOLD
+ var accent=Palette.color(&"accent.focus") if c.payload.kind=="calm" or c.has("casting") else Palette.color(&"accent.primary")
  var btn=_button("",func():
   if view.phase!="battle" and c.payload.kind=="attack": keyboard_input.select_attack(c.payload.type)
   else: command_router.emit(String(c.payload.get("kind","")),c),accent,c.payload.kind=="attack")
@@ -1872,9 +1894,9 @@ func _attack_tile_labels(btn: Button, c: Dictionary, bounds: Vector2, summary: S
  badge.texture=preload("res://assets/ui/energy-medallion.svg")
  badge.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;badge.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
  badge.mouse_filter=Control.MOUSE_FILTER_IGNORE
- badge.modulate=Color.WHITE if c.valid else Color(0.6,0.6,0.6)
+ badge.modulate=Color.WHITE if c.valid else Palette.color(&"attack_tile.invalid_badge")
  _place(badge,Rect2(1,1,22,22),btn)
- var energy=_action_line("EnergyCost",str(c.cost),13,TEXT if c.valid else MUTED)
+ var energy=_action_line("EnergyCost",str(c.cost),13,Palette.color(&"text.body") if c.valid else Palette.color(&"text.muted"))
  energy.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
  _place(energy,Rect2(Vector2.ZERO,badge.size),badge)
  if not c.valid:
@@ -1893,11 +1915,11 @@ func _attack_tile_labels(btn: Button, c: Dictionary, bounds: Vector2, summary: S
  for i in range(parts.size()):
   var icon=TextureRect.new();icon.name="BodyIcon_"+parts[i];icon.texture=ACTION_PART_ICONS[parts[i]]
   icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-  icon.mouse_filter=Control.MOUSE_FILTER_IGNORE;icon.modulate=Color.WHITE if c.valid else Color(0.68,0.67,0.7)
+  icon.mouse_filter=Control.MOUSE_FILTER_IGNORE;icon.modulate=Color.WHITE if c.valid else Palette.color(&"attack_tile.invalid_icon")
   _place(icon,Rect2(icons_x+i*20,2,18,18),btn)
 
  var detail_name="BasicAttackDetail_"+c.payload.type if c.payload.kind=="attack" else "DeepBreathDetail"
- var ink=TEXT if c.valid else MUTED
+ var ink=Palette.color(&"text.body") if c.valid else Palette.color(&"text.muted")
  if c.mana>0:metadata.append("%s魔力" % game.number(c.mana))
  if tags!="":metadata.append(tags)
  var text_x=44.0
@@ -1907,7 +1929,7 @@ func _attack_tile_labels(btn: Button, c: Dictionary, bounds: Vector2, summary: S
  # 13 keeps the line height inside the 20 px row so the name never grows into the effect row.
  var title=_action_line("BasicAttackTitle",c.label,13,ink)
  _place(title,Rect2(26,2,maxf(1.0,icons_x-28),row_h),btn)
- var secondary=_action_line("BasicAttackMeta","",11,accent if c.valid else MUTED)
+ var secondary=_action_line("BasicAttackMeta","",11,accent if c.valid else Palette.color(&"text.muted"))
  secondary.text="  ".join(metadata.map(func(fragment):return localization.display(fragment).replace(" · ","  ")))
  # The bottom-right corner stays clear for the keyboard hint (keyboard_input.hint).
  var hint_w=22.0
@@ -1923,7 +1945,7 @@ func _attack_tile_labels(btn: Button, c: Dictionary, bounds: Vector2, summary: S
   _place(secondary,Rect2(text_x+text_w/2.0,2+row_h,text_w/2.0,row_h),btn)
   secondary.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
   _fit_action_line(value,value.size.x,11)
-  var reason=_action_line(detail_name,_basic_action_reason(c),11,RED)
+  var reason=_action_line(detail_name,_basic_action_reason(c),11,Palette.color(&"state.danger"))
   _place(reason,Rect2(text_x,2+2*row_h,maxf(1.0,text_w-hint_w),row_h),btn)
  _fit_action_line(title,title.size.x,13)
  _fit_action_line(secondary,secondary.size.x,11)
@@ -2025,7 +2047,7 @@ func _posture_controls() -> void:
 "+c.reason
   elif c.payload.wall: text+="
 少耗1能量"
-  var btn=_button(text,func():command_router.emit(String(c.payload.get("kind","")),c),CYAN if c.payload.wall else GOLD,true)
+  var btn=_button(text,func():command_router.emit(String(c.payload.get("kind","")),c),Palette.color(&"accent.focus") if c.payload.wall else Palette.color(&"accent.primary"),true)
   btn.name="Posture_"+c.payload.dest+("_wall" if c.payload.wall else "")
   # 拖放身份＝显示键（形状）；R5 域的行身份键仍可用（过渡）。
   btn.drag_payload={"self_action_key":display_key(c.payload),"version":view.version}
@@ -2153,9 +2175,9 @@ func _card(card: Dictionary, rect: Rect2, fn: Callable, rotation_value: float=0,
   presentation.flip(button,old_face)
   var hovered=get_viewport().gui_get_hovered_control()
   if button.has_focus() or (hovered!=null and (hovered==button or button.is_ancestor_of(hovered))): _card_tooltip(button,hover_entry.call()))
- var cost=_label(card.cost,23,TEXT);cost.name="CardCost"; cost.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+ var cost=_label(card.cost,23,Palette.color(&"text.body"));cost.name="CardCost"; cost.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
  _place(cost,Rect2(0,1,38,37),button)
- var title=_label(card.name,17,TEXT);title.name="CardTitle"
+ var title=_label(card.name,17,Palette.color(&"text.body"));title.name="CardTitle"
  _place(title,Rect2(43,10,rect.size.x-48,31),button)
  var text_area=ScrollContainer.new();text_area.name="CardText"
  text_area.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
@@ -2246,7 +2268,7 @@ func _refresh_card_face(button: Button, card: Dictionary, prepared: Dictionary={
  button.set_availability(String(values.availability))
  button.set_keywords(values.keywords)
  button.set_requirements(values.requirements)
- button.modulate=Color(0.55,0.55,0.55,1) if bool(values.dim) else Color.WHITE
+ button.modulate=Palette.color(&"hand.dim_tint") if bool(values.dim) else Color.WHITE
  var text_area=button.get_node("CardText")
  text_area.scroll_vertical=0
  _ignore_mouse(text_area.get_node("Content"))
@@ -2530,7 +2552,7 @@ func _hand_apply_card(uid: String, data: Dictionary, key: Array, prepared: Dicti
  # `dim` 只从本面值切片读（唯一构造点），不再从原始数据二次计算。
  var dim=bool(target.get("dim",false))
  # 选择态沿用本片之前的规则：可选中＝纯白（不看 `dim`），不可选中＝0.45；只有非选择态按 `dim` 暗显。
- var tint=Color(0.45,0.45,0.45,1) if selecting and not selectable else (Color(0.55,0.55,0.55,1) if dim and not selecting else Color.WHITE)
+ var tint=Palette.color(&"hand.unselectable_tint") if selecting and not selectable else (Palette.color(&"hand.dim_tint") if dim and not selecting else Color.WHITE)
  if button.modulate!=tint: button.modulate=tint
  var hidden=is_instance_valid(card_motion) and card_motion.pending_draws.has(uid)
  if button.visible==hidden: button.visible=not hidden
@@ -2602,7 +2624,7 @@ func _hand_reset_row(state: String) -> void:
   if owner!=null: owner.remove_child(node)
   node.queue_free()
  if state=="empty":
-  var empty=_label("手牌已用完",19,MUTED);empty.name="EmptyHand"
+  var empty=_label("手牌已用完",19,Palette.color(&"text.muted"));empty.name="EmptyHand"
   _place(empty,Rect2(570,749,780,45))
  elif state=="climax": _climax_narration()
  _hand_layout=[]
@@ -2676,12 +2698,12 @@ func _hand_place_row(order) -> void:
 
 func _climax_narration() -> void:
  var panel=_panel(Rect2(530,636,790,138));panel.name="ClimaxNarration"
- var style=_style(Color("1c1019"),OVERLOAD_COLOR.darkened(0.35),12);style.shadow_size=5
+ var style=_style(Palette.color(&"narration.climax_bg"),Palette.color(&"resource.pleasure").darkened(0.35),12);style.shadow_size=5
  panel.add_theme_stylebox_override("panel",style)
  var column=VBoxContainer.new();column.add_theme_constant_override("separation",9);panel.add_child(column)
- var title=_label("高潮",21,OVERLOAD_COLOR);title.name="ClimaxNarrationTitle";column.add_child(title)
+ var title=_label("高潮",21,Palette.color(&"resource.pleasure"));title.name="ClimaxNarrationTitle";column.add_child(title)
  var text=str(view.climax.get("text",""))
- var body=_label(text,16,TEXT);body.name="ClimaxNarrationText";body.visible=text!="";column.add_child(body)
+ var body=_label(text,16,Palette.color(&"text.body"));body.name="ClimaxNarrationText";body.visible=text!="";column.add_child(body)
 
 var _resource_key=[]
 
@@ -2765,13 +2787,13 @@ func _build_resource_bar(include_tools: bool=true) -> void:
   tool_back.name="ResourceToolsPanel"
   _place(tool_back,Rect2(0,699,375,201))
  if has_turn_controls:
-  var divider=ColorRect.new();divider.name="ResourceTurnDivider";divider.color=Color("35464b");divider.mouse_filter=Control.MOUSE_FILTER_IGNORE
+  var divider=ColorRect.new();divider.name="ResourceTurnDivider";divider.color=Palette.color(&"resource_bar.turn_divider");divider.mouse_filter=Control.MOUSE_FILTER_IGNORE
   _place(divider,Rect2(160,781,199,1))
  var meters=[
-  {"id":"MainOverload","label":"快感","value":view.pressure.value,"maximum":view.pressure.maximum,"color":OVERLOAD_COLOR},
-  {"id":"MainMana","label":"魔力","value":view.mana,"maximum":view.mana_max,"color":CYAN}]
+  {"id":"MainOverload","label":"快感","value":view.pressure.value,"maximum":view.pressure.maximum,"color":Palette.color(&"resource.pleasure")},
+  {"id":"MainMana","label":"魔力","value":view.mana,"maximum":view.mana_max,"color":Palette.color(&"accent.focus")}]
  if not view.guard_bind.is_empty():
-  meters.append({"id":"MainGuardBind","label":"捕缚","value":view.guard_bind.value,"maximum":view.guard_bind.maximum,"color":RED})
+  meters.append({"id":"MainGuardBind","label":"捕缚","value":view.guard_bind.value,"maximum":view.guard_bind.maximum,"color":Palette.color(&"state.danger")})
  var row_height=resource_back.size.y/meters.size()
  var bar_height=24.0 if meters.size()==2 else 17.0
  for i in range(meters.size()):
@@ -2793,10 +2815,10 @@ func _build_resource_bar(include_tools: bool=true) -> void:
  orb.tooltip_text="能量上限：%d。每回合恢复至上限，再结算额外能量与惩罚。" % view.energy_max
  orb.texture=preload("res://assets/ui/energy-medallion.svg");orb.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;orb.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
  _place(orb,Rect2(44,782,102,102))
- var energy=_label(str(view.energy),43,TEXT); energy.name="EnergyValue";energy.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+ var energy=_label(str(view.energy),43,Palette.color(&"text.body")); energy.name="EnergyValue";energy.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
  _place(energy,Rect2(5,17,92,64),orb)
  if view.phase=="battle":
-  var powers=_button("能力区 · %d" % view.powers.size(),func():_open_drawer("show_deck","powers"),GOLD)
+  var powers=_button("能力区 · %d" % view.powers.size(),func():_open_drawer("show_deck","powers"),Palette.color(&"accent.primary"))
   powers.name="OpenPowers";powers.add_theme_font_size_override("font_size",15);_place(powers,Rect2(161,790,198,36))
  var draw_button=_button("抽牌堆  %d" % view.draw_count,func():_open_drawer("show_deck","draw"));draw_button.name="DrawPileButton"
  draw_button.icon=preload("res://assets/ui/draw-pile.svg");draw_button.add_theme_font_size_override("font_size",16);draw_button.add_theme_constant_override("h_separation",12)
@@ -2804,12 +2826,12 @@ func _build_resource_bar(include_tools: bool=true) -> void:
  var discard_button=_button("弃牌堆\n%d" % view.discard_count,func():_open_drawer("show_deck","discard"));discard_button.name="DiscardPileButton"
  _place(discard_button,Rect2(1327,786,82,70))
  for c in TargetQueries.facts(view,"flow"):
-  var b=_button(c.label,func(): command_router.emit(String(c.payload.get("kind","")),c),CYAN if c.payload.kind=="end" else GOLD)
+  var b=_button(c.label,func(): command_router.emit(String(c.payload.get("kind","")),c),Palette.color(&"accent.focus") if c.payload.kind=="end" else Palette.color(&"accent.primary"))
   _place(b,Rect2(1424,735 if c.payload.kind=="end" else 837,155,90 if c.payload.kind=="end" else 38))
   candidate_buttons[display_key(c.payload)]=b
   if c.payload.kind=="end":
    end_button=b;b.name="EndTurnButton";b.add_theme_font_size_override("font_size",24)
-   Palette.style_button(b,GOLD,"primary")
+   Palette.style_button(b,Palette.color(&"accent.primary"),"primary")
    b.disabled=not c.valid;b.tooltip_text=c.reason
    if view.end_turn_locked:
     var seal=TextureRect.new();seal.name="EndTurnLockPattern"
@@ -2821,10 +2843,10 @@ func _build_resource_bar(include_tools: bool=true) -> void:
    b.name="FlowButton_"+String(c.payload.kind)
  var surrender=TargetQueries.find(view,"surrender")
  if not surrender.is_empty():
-  var button=_button("确定要投降吗" if surrender_version==view.version else "投降",func():pass,RED)
+  var button=_button("确定要投降吗" if surrender_version==view.version else "投降",func():pass,Palette.color(&"state.danger"))
   button.name="SurrenderButton";button.add_theme_font_size_override("font_size",16)
-  Palette.style_button(button,RED,"quiet")
-  button.add_theme_color_override("font_color",RED)
+  Palette.style_button(button,Palette.color(&"state.danger"),"quiet")
+  button.add_theme_color_override("font_color",Palette.color(&"state.danger"))
   button.pressed.connect(func():
    if surrender_version==view.version:
     surrender_version=-1;command_router.emit(String(surrender.payload.get("kind","")),surrender)
@@ -2850,11 +2872,11 @@ func _resource_meter(id: String, rect: Rect2, value: float, maximum: float, colo
   _place(label,Rect2(rect.position-Vector2(0,21),Vector2(rect.size.x,19)))
  var bar=_bar(value,maximum,color);bar.name=id
  _place(bar,rect)
- var number_label=_label(_meter_value_text(id,value,maximum),11 if caption=="" else 13,TEXT)
+ var number_label=_label(_meter_value_text(id,value,maximum),11 if caption=="" else 13,Palette.color(&"text.body"))
  number_label.name=id+"Value";number_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
  number_label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
  number_label.autowrap_mode=TextServer.AUTOWRAP_OFF;number_label.mouse_filter=Control.MOUSE_FILTER_IGNORE
- number_label.add_theme_color_override("font_shadow_color",Color.BLACK)
+ number_label.add_theme_color_override("font_shadow_color",Palette.color(&"resource_bar.number_shadow"))
  number_label.add_theme_constant_override("shadow_offset_x",1);number_label.add_theme_constant_override("shadow_offset_y",1)
  _place(number_label,Rect2(rect.position+Vector2(0,(rect.size.y-22)/2),Vector2(rect.size.x,22)))
 
@@ -2868,7 +2890,7 @@ func _wall_controls() -> void:
  if not c.valid and (c.payload.distance>0 or not view.guard_bind.is_empty()):
   text+="
 "+c.reason
- var btn=_button(text,func():command_router.emit(String(c.payload.get("kind","")),c),GOLD)
+ var btn=_button(text,func():command_router.emit(String(c.payload.get("kind","")),c),Palette.color(&"accent.primary"))
  btn.name="WallMove_toward";btn.disabled=not c.valid;btn.z_index=ACTION_PANEL_Z
  btn.add_theme_font_size_override("font_size",12)
  btn.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
@@ -3144,14 +3166,14 @@ func _body_details() -> void:
  var panel=_panel(Rect2(area.position,Vector2(area.size.x,1 if browsing else area.size.y)));panel.name="EquipmentDetails";panel.z_index=180
  var v=VBoxContainer.new();v.add_theme_constant_override("separation",8);panel.add_child(v)
  var heading=HBoxContainer.new();v.add_child(heading)
- var title=_label(_body_at(selected_slot).name+" · 解缚",20,GOLD);title.size_flags_horizontal=Control.SIZE_EXPAND_FILL;heading.add_child(title)
- var close=_button("关闭 ×",func():_close_body_overlay();render(view),MUTED)
+ var title=_label(_body_at(selected_slot).name+" · 解缚",20,Palette.color(&"accent.primary"));title.size_flags_horizontal=Control.SIZE_EXPAND_FILL;heading.add_child(title)
+ var close=_button("关闭 ×",func():_close_body_overlay();render(view),Palette.color(&"text.muted"))
  close.name="CloseEquipmentDetails";heading.add_child(close)
  _body_card_column()
  var content=_scroll(v)
  if selected_card!="" and view.hand.any(func(c):return c.uid==selected_card):
   var card=view.hand.filter(func(c):return c.uid==selected_card)[0]
-  content.add_child(_label(card.name,22,CYAN))
+  content.add_child(_label(card.name,22,Palette.color(&"accent.focus")))
   var bind_action=TargetQueries.find(view,"card",{"uid":selected_card,"target":"guard_bind","free":card_faces.get(selected_card,false)})
   if not bind_action.is_empty():
    _card_target(content,bind_action,false,v)
@@ -3163,7 +3185,7 @@ func _body_details() -> void:
    if c.payload.free==card_faces.get(selected_card,false): _card_target(content,c,not single.is_empty(),v)
    elif not choices.any(func(other):return other.payload.free==card_faces.get(selected_card,false)):
     var face_name=card_face_name(card.type,card.uid,c.payload.free)
-    if face_name!="": content.add_child(_label("请右键切换到"+face_name+"。",14,RED))
+    if face_name!="": content.add_child(_label("请右键切换到"+face_name+"。",14,Palette.color(&"state.danger")))
  else:
   var body=_body_at(selected_slot)
   var members=body.get("members",[body])
@@ -3179,13 +3201,13 @@ func _body_details() -> void:
     for part in member.sections:
      if part.equipment.is_empty(): free_names.append(part.name)
    if fresh.is_empty(): continue
-   if members.size()>1: content.add_child(_label(member.name,16,CYAN))
+   if members.size()>1: content.add_child(_label(member.name,16,Palette.color(&"accent.focus")))
    var grid=_equipment_grid(content)
    for id in fresh:
     var entry=all_entries[id];shown[id]=true
     _equipment_tile(grid,entry.equipment,"、".join(entry.locations),(entries.size()==1 and members.size()==1) or (quick_release_open and id==quick_release_inspected))
-  if not free_names.is_empty(): content.add_child(_label("自由："+"、".join(free_names),12,MUTED))
-  if view.phase=="rest": content.add_child(_label("休息房只能使用卡牌拘束效果。",13,CYAN))
+  if not free_names.is_empty(): content.add_child(_label("自由："+"、".join(free_names),12,Palette.color(&"text.muted")))
+  if view.phase=="rest": content.add_child(_label("休息房只能使用卡牌拘束效果。",13,Palette.color(&"accent.focus")))
  if browsing:
   var scroll=content.get_parent()
   var fit=func():
@@ -3203,7 +3225,7 @@ func _body_card_column() -> void:
  var picked=view.hand.filter(func(c):return c.uid==selected_card)
  if picked.is_empty():
   preload("res://ui/release_details.gd").region_summary(self,v,_body_at(selected_slot))
-  var book=_button("教程",func():_open_tutorial("equipment"),CYAN);book.name="EquipmentTutorial";v.add_child(book)
+  var book=_button("教程",func():_open_tutorial("equipment"),Palette.color(&"accent.focus"));book.name="EquipmentTutorial";v.add_child(book)
   return
  var card=picked[0]
  # The large face starts on the hand card's face; flipping it only changes this display.
@@ -3211,15 +3233,15 @@ func _body_card_column() -> void:
  var face=_display_card(card.type,v,Callable(),"body_"+card.uid,Vector2(226,290),String(card.get("physical_uid","")))
  face.name="BodyCardFace"
  var row=HBoxContainer.new();row.add_theme_constant_override("separation",8);v.add_child(row)
- var flip=_button("翻面",func():face.flip_requested.emit(),CYAN);flip.name="BodyCardFlip";flip.visible=not face.single_face;row.add_child(flip)
- var cancel=_button("取消",func():_close_body_overlay();render(view),MUTED)
+ var flip=_button("翻面",func():face.flip_requested.emit(),Palette.color(&"accent.focus"));flip.name="BodyCardFlip";flip.visible=not face.single_face;row.add_child(flip)
+ var cancel=_button("取消",func():_close_body_overlay();render(view),Palette.color(&"text.muted"))
  cancel.name="BodyCardCancel";row.add_child(cancel)
 
 func _retain_bar() -> void:
  if not view.pending_retain: return
  var panel=_panel(Rect2(384,420,1195,126));panel.name="RetainSelectionBar";panel.z_index=180
  var v=VBoxContainer.new();v.add_theme_constant_override("separation",6);panel.add_child(v)
- v.add_child(_label("还可保留%d张，保留至下回合结束" % view.retain_left,16,CYAN))
+ v.add_child(_label("还可保留%d张，保留至下回合结束" % view.retain_left,16,Palette.color(&"accent.focus")))
  var row=HBoxContainer.new();row.add_theme_constant_override("separation",8);v.add_child(row)
  for c in TargetQueries.facts(view,"retain"): _action_row(row,c)
 
@@ -3239,17 +3261,17 @@ func _equipment_tile(parent: Node, e: Dictionary, location: String="", expanded:
  card.size_flags_horizontal=Control.SIZE_EXPAND_FILL
  card.size_flags_vertical=Control.SIZE_SHRINK_BEGIN
  card.custom_minimum_size=Vector2(158,0)
- var accent=RED if e.tier==3 else (CYAN if e.linked else GOLD)
- card.add_theme_stylebox_override("panel",_style(Color("192a38"),accent.darkened(0.35),10))
+ var accent=Palette.color(&"state.danger") if e.tier==3 else (Palette.color(&"accent.focus") if e.linked else Palette.color(&"accent.primary"))
+ card.add_theme_stylebox_override("panel",_style(Palette.color(&"equipment.tile_bg"),accent.darkened(0.35),10))
  parent.add_child(card)
  var box=VBoxContainer.new();box.add_theme_constant_override("separation",5);card.add_child(box)
- var toggle=_button("⌃" if expanded else "⌄",func():pass,MUTED)
+ var toggle=_button("⌃" if expanded else "⌄",func():pass,Palette.color(&"text.muted"))
  toggle.name="EquipmentCardDetailsToggle"
  toggle.tooltip_text=localization.display("收起详情 −" if expanded else "查看详情 ＋")
  preload("res://ui/release_details.gd").equipment_header(self,box,e,location,accent,toggle)
  for c in TargetQueries.select(view,"manual",{"target":e.id}):
   if c.valid and c.payload.after==0.0:
-   var release=_button("一键解除 · %d能量" % c.cost,func():command_router.emit(String(c.payload.get("kind","")),c),CYAN)
+   var release=_button("一键解除 · %d能量" % c.cost,func():command_router.emit(String(c.payload.get("kind","")),c),Palette.color(&"accent.focus"))
    release.name="QuickRelease_"+e.id
    box.add_child(release);candidate_buttons[TargetQueries.fact_key(c)]=release
  var details=VBoxContainer.new();details.name="EquipmentActions";details.visible=expanded
@@ -3262,8 +3284,8 @@ func _equipment_tile(parent: Node, e: Dictionary, location: String="", expanded:
  if expanded: _equipment_actions(details,e)
 
 func _equipment_actions(details: VBoxContainer, e: Dictionary) -> void:
- var description=_label(e.description,12,MUTED);description.visible=false
- var more=_button("装备说明 ＋",func():description.visible=not description.visible,MUTED)
+ var description=_label(e.description,12,Palette.color(&"text.muted"));description.visible=false
+ var more=_button("装备说明 ＋",func():description.visible=not description.visible,Palette.color(&"text.muted"))
  more.name="EquipmentDescriptionToggle"
  more.custom_minimum_size.y=24;more.add_theme_font_size_override("font_size",11)
  details.add_child(more);details.add_child(description)
@@ -3271,24 +3293,24 @@ func _equipment_actions(details: VBoxContainer, e: Dictionary) -> void:
   _action_row(details,c)
   candidate_buttons[TargetQueries.fact_key(c)].name="EquipmentSpell_"+e.id
  for c in TargetQueries.select(view,"manual",{"target":e.id}):
-  if not c.valid: details.add_child(_label(c.reason,13,RED))
+  if not c.valid: details.add_child(_label(c.reason,13,Palette.color(&"state.danger")))
   elif c.payload.after!=0.0: _action_row(details,c)
  _localize_controls(details)
 
 func _equipment_card_face(box: Node,e: Dictionary,location: String,accent: Color,compact: bool=false) -> void:
- if location!="": box.add_child(_label(location,12,CYAN))
- var name_label=_label(e.name,14,GOLD);name_label.custom_minimum_size.y=0 if compact else 36;box.add_child(name_label)
- box.add_child(_label(e.material_name,11,MUTED))
+ if location!="": box.add_child(_label(location,12,Palette.color(&"accent.focus")))
+ var name_label=_label(e.name,14,Palette.color(&"accent.primary"));name_label.custom_minimum_size.y=0 if compact else 36;box.add_child(name_label)
+ box.add_child(_label(e.material_name,11,Palette.color(&"text.muted")))
  if not e.get("lock_only",false):
-  box.add_child(_label("耐久 %s / %s" % [game.number(e.durability),game.number(e.maximum)],12,TEXT))
+  box.add_child(_label("耐久 %s / %s" % [game.number(e.durability),game.number(e.maximum)],12,Palette.color(&"text.body")))
   var meter=_bar(e.durability,e.maximum,accent);meter.custom_minimum_size.y=6;box.add_child(meter)
  var tightness=HBoxContainer.new();box.add_child(tightness)
  var tier_label=_label("无耐久" if e.get("lock_only",false) else ("无紧度" if e.get("no_tightness",false) else "紧度 %d档" % e.tier),12,accent)
  tier_label.autowrap_mode=TextServer.AUTOWRAP_OFF
  tightness.add_child(tier_label)
  _equipment_lock(tightness,e.locked,e.id,e.lockable)
- if e.linked: box.add_child(_label("共享耐久",12,CYAN))
- if e.card_status!="": box.add_child(_label(e.card_status,12,CYAN))
+ if e.linked: box.add_child(_label("共享耐久",12,Palette.color(&"accent.focus")))
+ if e.card_status!="": box.add_child(_label(e.card_status,12,Palette.color(&"accent.focus")))
 
 func _equipment_lock(parent: Node, locked: bool, id: String, lockable: bool) -> void:
  var icon=preload("res://ui/equipment_lock.gd").new()
@@ -3305,33 +3327,33 @@ func _action_row(parent: Node,c: Dictionary,label: String="") -> void:
  var fee=str(c.cost)+"能量"+(" / "+game.number(c.mana)+"魔力" if c.mana>0 else "")
  if c.payload.kind=="service": fee=game.number(c.mana)+("魔瓶魔力" if c.payload.get("payment","")=="flask" else "魔力") if c.mana>0 else "免费"
  var targeted=DragTargets.targeted(c)
- var b=_button((c.label if label.is_empty() else label)+("" if c.group in ["route","reward","rest_service","service_flow","demo_exit"] else " · "+fee),func(): command_router.emit(String(c.payload.get("kind","")),c),RED if c.risk!="" else GOLD,targeted)
+ var b=_button((c.label if label.is_empty() else label)+("" if c.group in ["route","reward","rest_service","service_flow","demo_exit"] else " · "+fee),func(): command_router.emit(String(c.payload.get("kind","")),c),Palette.color(&"state.danger") if c.risk!="" else Palette.color(&"accent.primary"),targeted)
  if targeted: DragTargets.source(self,b,c)
  b.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
  b.disabled=not c.valid
  parent.add_child(b); candidate_buttons[TargetQueries.fact_key(c)]=b
  if c.has("release_preview") and c.valid: preload("res://ui/release_details.gd").preview(self,parent,c)
- else: parent.add_child(_label(detail_of(c) if c.valid else c.reason,14,MUTED if c.valid else RED))
- if c.risk!="" and c.valid: parent.add_child(_label(c.risk,13,RED))
+ else: parent.add_child(_label(detail_of(c) if c.valid else c.reason,14,Palette.color(&"text.muted") if c.valid else Palette.color(&"state.danger")))
+ if c.risk!="" and c.valid: parent.add_child(_label(c.risk,13,Palette.color(&"state.danger")))
 
 func _card_target(parent: Node,c: Dictionary, automatic: bool=false, footer: Node=null) -> void:
  var key=TargetQueries.fact_key(c)
  if automatic:
-  parent.add_child(_label(c.label,16,CYAN if c.valid else MUTED))
+  parent.add_child(_label(c.label,16,Palette.color(&"accent.focus") if c.valid else Palette.color(&"text.muted")))
  else:
-  var b=_button(c.label,func(): selected_candidate=key; render(view),CYAN)
+  var b=_button(c.label,func(): selected_candidate=key; render(view),Palette.color(&"accent.focus"))
   b.name="CardTarget_"+c.payload.target;b.disabled=not c.valid
   DragTargets.focus(self,b,c.valid)
   parent.add_child(b)
  var equipment=_body_at(selected_slot).targets.get(c.payload.target,{})
- if not equipment.is_empty(): parent.add_child(_label(equipment.position_text+" · "+equipment.get("layer_label",""),12,MUTED))
- if not c.valid: parent.add_child(_label(c.reason,14,RED))
- elif c.risk!="": parent.add_child(_label(c.risk,14,RED))
+ if not equipment.is_empty(): parent.add_child(_label(equipment.position_text+" · "+equipment.get("layer_label",""),12,Palette.color(&"text.muted")))
+ if not c.valid: parent.add_child(_label(c.reason,14,Palette.color(&"state.danger")))
+ elif c.risk!="": parent.add_child(_label(c.risk,14,Palette.color(&"state.danger")))
  if selected_candidate==key and c.valid:
   if c.has("release_preview"): preload("res://ui/release_details.gd").preview(self,parent,c)
-  else: parent.add_child(_label(detail_of(c),15,TEXT))
+  else: parent.add_child(_label(detail_of(c),15,Palette.color(&"text.body")))
   var fee=str(c.cost)+"能量"+(" / "+game.number(c.mana)+"魔力" if c.mana>0 else "")
-  var commit=_button("打出 · "+fee,func(): command_router.emit(String(c.payload.get("kind","")),c),CYAN)
+  var commit=_button("打出 · "+fee,func(): command_router.emit(String(c.payload.get("kind","")),c),Palette.color(&"accent.focus"))
   commit.name="PlaySelectedCard"
   (footer if footer!=null else parent).add_child(commit); candidate_buttons[key]=commit
 
@@ -3341,17 +3363,17 @@ func _rewards() -> void:
 func _practice_screen() -> void:
  var panel=_panel(Rect2(415,172,1100,506))
  var v=VBoxContainer.new(); v.add_theme_constant_override("separation",20); panel.add_child(v)
- v.add_child(_label("装备练习结束" if view.phase=="cleared" else "装备练习",28,GOLD))
+ v.add_child(_label("装备练习结束" if view.phase=="cleared" else "装备练习",28,Palette.color(&"accent.primary")))
  v.add_child(_label(view.practice_description,19))
- v.add_child(_label(view.practice_hint,18,CYAN))
+ v.add_child(_label(view.practice_hint,18,Palette.color(&"accent.focus")))
  if view.phase=="pack":
-  v.add_child(_label("道具 · %d / %d格" % [view.carried_items,view.capacity],18,RED))
+  v.add_child(_label("道具 · %d / %d格" % [view.carried_items,view.capacity],18,Palette.color(&"state.danger")))
   for c in TargetQueries.facts(view,"flow"): _action_row(v,c)
- elif view.phase=="rest": v.add_child(_button("返回练习",func(): show_route=false; render(view),CYAN))
+ elif view.phase=="rest": v.add_child(_button("返回练习",func(): show_route=false; render(view),Palette.color(&"accent.focus")))
  if view.phase=="cleared":
   v.add_child(_button("再次练习",func(): restart(view.seed,true,view.practice_kind)))
   v.add_child(_button("从入口开始塔路",func(): restart(view.seed)))
- if view.phase!="rest": v.add_child(_label(view.summary,16,MUTED))
+ if view.phase!="rest": v.add_child(_label(view.summary,16,Palette.color(&"text.muted")))
 
 func _capture_screen() -> void:
  if capture_intro_required(view,capture_intro_acknowledged):
@@ -3361,35 +3383,35 @@ func _capture_screen() -> void:
  var row=HBoxContainer.new();row.add_theme_constant_override("separation",24);panel.add_child(row)
  var left=VBoxContainer.new();left.custom_minimum_size.x=300;row.add_child(left)
  var artwork=PanelContainer.new();artwork.name="PrisonIntakeArtwork";artwork.custom_minimum_size=Vector2(300,520)
- artwork.add_theme_stylebox_override("panel",_style(Color("111923"),GOLD.darkened(0.5)));left.add_child(artwork)
+ artwork.add_theme_stylebox_override("panel",_style(Palette.color(&"screen.artwork_bg"),Palette.color(&"line.border")));left.add_child(artwork)
  artwork.add_child(_guard_portrait(game.Prison.SENIOR_GUARD,Vector2(300,520)))
  var right=VBoxContainer.new();right.name="PrisonIntakeContent";right.size_flags_horizontal=Control.SIZE_EXPAND_FILL;right.add_theme_constant_override("separation",12);row.add_child(right)
- right.add_child(_label("监狱收押",25,GOLD))
+ right.add_child(_label("监狱收押",25,Palette.color(&"accent.primary")))
  var banner=PanelContainer.new();banner.name="PrisonIntakeBanner";banner.custom_minimum_size.y=64
- banner.add_theme_stylebox_override("panel",_style(Color("10221e"),Color("8fdfba")));right.add_child(banner)
- var banner_label=_label("✓  收押完成",30,Color("8fdfba"));banner_label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER;banner.add_child(banner_label)
+ banner.add_theme_stylebox_override("panel",_style(Palette.color(&"screen.success_banner_bg"),Palette.color(&"screen.success")));right.add_child(banner)
+ var banner_label=_label("✓  收押完成",30,Palette.color(&"screen.success"));banner_label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER;banner.add_child(banner_label)
  var prose=_scroll(right);prose.name="PrisonIntakeNarrative";prose.get_parent().name="PrisonIntakeNarrativeScroll"
  var scene=view.capture.get("intake_scene",{})
  if scene.is_empty():
-  prose.add_child(_label("棕发狱警把你押到牢门前，逐件收紧新添的拘束，最后在登记板上盖下印章。",18,TEXT))
+  prose.add_child(_label("棕发狱警把你押到牢门前，逐件收紧新添的拘束，最后在登记板上盖下印章。",18,Palette.color(&"text.body")))
  else:
-  prose.add_child(_label(scene.opening,18,TEXT))
-  prose.add_child(_label("“%s”" % scene.guard_intro,18,CYAN))
-  for line in scene.restraints: prose.add_child(_label(line,17,TEXT))
-  for line in scene.links: prose.add_child(_label(line,17,TEXT))
-  for line in scene.toys: prose.add_child(_label(line,17,TEXT))
-  prose.add_child(_label(scene.milking,18,TEXT))
-  prose.add_child(_label(scene.closing,18,TEXT))
-  prose.add_child(_label("“%s”" % scene.guard_done,18,CYAN))
+  prose.add_child(_label(scene.opening,18,Palette.color(&"text.body")))
+  prose.add_child(_label("“%s”" % scene.guard_intro,18,Palette.color(&"accent.focus")))
+  for line in scene.restraints: prose.add_child(_label(line,17,Palette.color(&"text.body")))
+  for line in scene.links: prose.add_child(_label(line,17,Palette.color(&"text.body")))
+  for line in scene.toys: prose.add_child(_label(line,17,Palette.color(&"text.body")))
+  prose.add_child(_label(scene.milking,18,Palette.color(&"text.body")))
+  prose.add_child(_label(scene.closing,18,Palette.color(&"text.body")))
+  prose.add_child(_label("“%s”" % scene.guard_done,18,Palette.color(&"accent.focus")))
  var climax=scene.get("climax",{})
- right.add_child(_label("警戒度 %d　·　没收道具 %d件　·　榨取魔力 %s" % [view.security,view.capture.confiscated,game.number(climax.get("mana_lost",0.0))],15,MUTED))
+ right.add_child(_label("警戒度 %d　·　没收道具 %d件　·　榨取魔力 %s" % [view.security,view.capture.confiscated,game.number(climax.get("mana_lost",0.0))],15,Palette.color(&"text.muted")))
  right.add_child(HSeparator.new())
  var options=VBoxContainer.new();options.name="PrisonIntakeChoices";options.add_theme_constant_override("separation",8);right.add_child(options)
  for c in TargetQueries.facts(view,"prison"): preload("res://ui/event_screen.gd").action(self,options,c)
  if view.practice:
-  left.add_child(_button("再次挑战",func(): restart(view.seed,true,view.practice_kind),CYAN))
+  left.add_child(_button("再次挑战",func(): restart(view.seed,true,view.practice_kind),Palette.color(&"accent.focus")))
  else:
-  left.add_child(_button("重新开始",func(): restart(view.seed),CYAN))
+  left.add_child(_button("重新开始",func(): restart(view.seed),Palette.color(&"accent.focus")))
  left.add_child(_button("其他练习",func():_open_drawer("show_settings")))
 
 static func capture_intro_required(snapshot: Dictionary, acknowledged: bool) -> bool:
@@ -3407,17 +3429,17 @@ func _capture_intro_screen() -> void:
  var panel=_panel(Rect2(405,158,895,652));panel.name="PrisonCaptureIntroPanel"
  var row=HBoxContainer.new();row.add_theme_constant_override("separation",28);panel.add_child(row)
  var artwork_frame=PanelContainer.new();artwork_frame.custom_minimum_size=Vector2(370,620)
- artwork_frame.add_theme_stylebox_override("panel",_style(Color("111923"),GOLD.darkened(0.5)));row.add_child(artwork_frame)
+ artwork_frame.add_theme_stylebox_override("panel",_style(Palette.color(&"screen.artwork_bg"),Palette.color(&"line.border")));row.add_child(artwork_frame)
  var artwork=TextureRect.new();artwork.name="PrisonCaptureIntroArtwork";artwork.texture=PRISON_CAPTURE_INTRO_ART[art_key]
  artwork.set_meta("variant",art_key);artwork.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;artwork.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;artwork.mouse_filter=Control.MOUSE_FILTER_IGNORE
  artwork_frame.add_child(artwork)
  var content=VBoxContainer.new();content.size_flags_horizontal=Control.SIZE_EXPAND_FILL;content.add_theme_constant_override("separation",20);row.add_child(content)
- var title=_label(localization.text("ui.prison_capture_intro.title","你被抓住了！"),32,RED);title.name="PrisonCaptureIntroTitle";content.add_child(title)
+ var title=_label(localization.text("ui.prison_capture_intro.title","你被抓住了！"),32,Palette.color(&"state.danger"));title.name="PrisonCaptureIntroTitle";content.add_child(title)
  content.add_child(HSeparator.new())
- var body=_label(localization.text("ui.prison_capture_intro.body","“老实点！”\n\n魅魔狱警拽了拽牵引绳，等待你的，将会是一段牢狱生活。"),21,TEXT);body.name="PrisonCaptureIntroText";body.size_flags_vertical=Control.SIZE_EXPAND_FILL;content.add_child(body)
+ var body=_label(localization.text("ui.prison_capture_intro.body","“老实点！”\n\n魅魔狱警拽了拽牵引绳，等待你的，将会是一段牢狱生活。"),21,Palette.color(&"text.body"));body.name="PrisonCaptureIntroText";body.size_flags_vertical=Control.SIZE_EXPAND_FILL;content.add_child(body)
  var continue_button=_button(localization.text("ui.prison_capture_intro.continue","继续"),func():
   capture_intro_acknowledged=true
-  render(view),CYAN)
+  render(view),Palette.color(&"accent.focus"))
  continue_button.name="PrisonCaptureIntroContinue";content.add_child(continue_button)
 
 func _inspection_screen() -> void:
@@ -3425,37 +3447,37 @@ func _inspection_screen() -> void:
   var flow_panel=_panel(Rect2(397,158,1140,530))
   var flow=VBoxContainer.new();flow.add_theme_constant_override("separation",14);flow_panel.add_child(flow)
   if view.phase=="pack":
-   flow.add_child(_label("整理随身道具",29,GOLD))
+   flow.add_child(_label("整理随身道具",29,Palette.color(&"accent.primary")))
    flow.add_child(_label("反抗战后的整备结束。先使用或放弃超出容量的工具，再返回牢房；巡视继续暂停。",20))
-   flow.add_child(_button("打开道具栏",func():_open_drawer("show_items"),CYAN))
+   flow.add_child(_button("打开道具栏",func():_open_drawer("show_items"),Palette.color(&"accent.focus")))
    for c in TargetQueries.facts(view,"flow"): _action_row(flow,c)
   else:
-   flow.add_child(_label("本次逃脱失败",29,RED))
+   flow.add_child(_label("本次逃脱失败",29,Palette.color(&"state.danger")))
    flow.add_child(_label("监狱警戒度已经达到5，普通逃脱流程结束。",21))
-   flow.add_child(_label(view.prison.terminal_text,18,GOLD))
-   flow.add_child(_label("可在左侧查看最终装备；选择重新开始会替换本局进度。",17,MUTED))
-   flow.add_child(_button("重新开始一局",func():restart(view.seed),CYAN))
+   flow.add_child(_label(view.prison.terminal_text,18,Palette.color(&"accent.primary")))
+   flow.add_child(_label("可在左侧查看最终装备；选择重新开始会替换本局进度。",17,Palette.color(&"text.muted")))
+   flow.add_child(_button("重新开始一局",func():restart(view.seed),Palette.color(&"accent.focus")))
   return
  var panel=_panel(Rect2(405,158,895,652));panel.name="PrisonInspectionPanel"
  var row=HBoxContainer.new();row.add_theme_constant_override("separation",24);panel.add_child(row)
  var left=VBoxContainer.new();left.custom_minimum_size.x=300;row.add_child(left)
  var artwork=PanelContainer.new();artwork.name="PrisonInspectionArtwork";artwork.custom_minimum_size=Vector2(300,520)
- artwork.add_theme_stylebox_override("panel",_style(Color("111923"),GOLD.darkened(0.5)));left.add_child(artwork)
+ artwork.add_theme_stylebox_override("panel",_style(Palette.color(&"screen.artwork_bg"),Palette.color(&"line.border")));left.add_child(artwork)
  if view.phase=="inspection": artwork.add_child(_guard_portrait(view.prison.get("guard_visual",game.Prison.PATROL_GUARD),Vector2(300,520)))
  var v=VBoxContainer.new();v.size_flags_horizontal=Control.SIZE_EXPAND_FILL;v.add_theme_constant_override("separation",14);row.add_child(v)
  var p=view.prison
- v.add_child(_label("狱警巡视",25,GOLD))
+ v.add_child(_label("狱警巡视",25,Palette.color(&"accent.primary")))
  var status=p.get("result_status","neutral")
- var tone=Color("8fdfba") if status=="success" else (Color("ff8797") if status=="failure" else GOLD)
+ var tone=Palette.color(&"screen.success") if status=="success" else (Palette.color(&"screen.failure") if status=="failure" else Palette.color(&"accent.primary"))
  var banner=PanelContainer.new();banner.name="PrisonInspectionBanner";banner.custom_minimum_size.y=64
  banner.set_meta("result_status",status);banner.add_theme_stylebox_override("panel",_style(Color(tone.r*0.14,tone.g*0.14,tone.b*0.14,1),tone));v.add_child(banner)
  var banner_text={"arrival":"◇  巡视开始","result":"✓  登记无误" if status=="success" else "×  发现问题","done":"✓  检查通过" if status=="success" else "×  处罚执行"}[p.stage]
  var banner_label=_label(banner_text,30,tone);banner_label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER;banner.add_child(banner_label)
  var prose=_scroll(v);prose.name="PrisonInspectionNarrative";prose.get_parent().name="PrisonInspectionNarrativeScroll"
- if p.get("narrative","")!="": prose.add_child(_label(p.narrative,18,TEXT))
- if p.get("guard_dialogue","")!="": prose.add_child(_label("“%s”" % p.guard_dialogue,18,CYAN))
- if p.stage!="arrival" and p.report!="": prose.add_child(_label(p.report,18,TEXT))
- v.add_child(_label(p.sentence,15,MUTED))
+ if p.get("narrative","")!="": prose.add_child(_label(p.narrative,18,Palette.color(&"text.body")))
+ if p.get("guard_dialogue","")!="": prose.add_child(_label("“%s”" % p.guard_dialogue,18,Palette.color(&"accent.focus")))
+ if p.stage!="arrival" and p.report!="": prose.add_child(_label(p.report,18,Palette.color(&"text.body")))
+ v.add_child(_label(p.sentence,15,Palette.color(&"text.muted")))
  v.add_child(HSeparator.new())
  var options=VBoxContainer.new();options.name="PrisonInspectionChoices";options.add_theme_constant_override("separation",8);v.add_child(options)
  for c in TargetQueries.facts(view,"prison"): EventScreen.action(self,options,c)
@@ -3465,78 +3487,78 @@ func _prison_controls() -> void:
  var panel=_panel(Rect2(803,155,735,337));panel.name="PrisonControls"
  var v=VBoxContainer.new();v.add_theme_constant_override("separation",8);panel.add_child(v)
  var heading=HBoxContainer.new();v.add_child(heading)
- var title=_label("巡视暂停" if p.paused else "巡视剩余 %d 回合" % p.left,20,GOLD)
+ var title=_label("巡视暂停" if p.paused else "巡视剩余 %d 回合" % p.left,20,Palette.color(&"accent.primary"))
  title.size_flags_horizontal=Control.SIZE_EXPAND_FILL;heading.add_child(title)
- var remaining=_label("待探索 %d" % p.remaining,16,MUTED);remaining.name="PrisonRemaining";remaining.autowrap_mode=TextServer.AUTOWRAP_OFF;heading.add_child(remaining)
- var sentence=_label(p.sentence,16,CYAN);sentence.name="PrisonSentence";v.add_child(sentence)
+ var remaining=_label("待探索 %d" % p.remaining,16,Palette.color(&"text.muted"));remaining.name="PrisonRemaining";remaining.autowrap_mode=TextServer.AUTOWRAP_OFF;heading.add_child(remaining)
+ var sentence=_label(p.sentence,16,Palette.color(&"accent.focus"));sentence.name="PrisonSentence";v.add_child(sentence)
  var selected=p.space.sites.filter(func(site):return site.id==prison_detail and not site.interaction.is_empty())
  if not selected.is_empty():
   _prison_location_details(v,selected[0]);return
  prison_detail=""
- if view.pending_retain: v.add_child(_label("先选好要保留的手牌，再继续探索。",15,CYAN))
+ if view.pending_retain: v.add_child(_label("先选好要保留的手牌，再继续探索。",15,Palette.color(&"accent.focus")))
  var info="最多%d格 · %d能量 / 次" % [p.space.stride,p.space.cost]
  if p.space.fall.chance>0: info+=" · 摔倒率 %s%%" % game.number(p.space.fall.chance*100)
- v.add_child(_label(info,15,CYAN))
+ v.add_child(_label(info,15,Palette.color(&"accent.focus")))
  var scroll=_scroll(v);scroll.name="PrisonExploration"
  var grid=GridContainer.new();grid.columns=2;grid.add_theme_constant_override("h_separation",10);grid.add_theme_constant_override("v_separation",8);scroll.add_child(grid)
  var locations=p.space.sites.filter(func(site):return site.has("installed"))+p.space.sites.filter(func(site):return not site.has("installed"))
  for site in locations:
   var tile=PanelContainer.new();tile.name="PrisonSite_"+site.id
   tile.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-  tile.add_theme_stylebox_override("panel",_style(Color("192a38"),CYAN if site.here or (p.space.blind and site.near) else GOLD.darkened(0.5),8));grid.add_child(tile)
+  tile.add_theme_stylebox_override("panel",_style(Palette.color(&"prison.site_bg"),Palette.color(&"accent.focus") if site.here or (p.space.blind and site.near) else Palette.color(&"line.border"),8));grid.add_child(tile)
   var box=VBoxContainer.new();box.add_theme_constant_override("separation",4);tile.add_child(box)
-  var name_label=_label(site.label+(" · 当前" if site.here else ""),16,CYAN if site.here or (p.space.blind and site.near) else GOLD);box.add_child(name_label)
+  var name_label=_label(site.label+(" · 当前" if site.here else ""),16,Palette.color(&"accent.focus") if site.here or (p.space.blind and site.near) else Palette.color(&"accent.primary"));box.add_child(name_label)
   if not p.space.blind:
-   box.add_child(_label("%s · %s" % [site.bearing,"靠墙" if site.wall_distance==0 else "离墙%d格" % site.wall_distance],13,MUTED))
+   box.add_child(_label("%s · %s" % [site.bearing,"靠墙" if site.wall_distance==0 else "离墙%d格" % site.wall_distance],13,Palette.color(&"text.muted")))
    box.add_child(_prison_distance_meter(site))
-  elif site.near: box.add_child(_label("两格以内",13,CYAN))
-  if site.has("installed"): box.add_child(_label("%s · 剩余%d次" % [site.installed.mount,site.installed.uses],13,CYAN))
+  elif site.near: box.add_child(_label("两格以内",13,Palette.color(&"accent.focus")))
+  if site.has("installed"): box.add_child(_label("%s · 剩余%d次" % [site.installed.mount,site.installed.uses],13,Palette.color(&"accent.focus")))
   var row=HBoxContainer.new();box.add_child(row)
   if not p.space.blind and not site.here:
    var c=TargetQueries.find(view,"prison",{"action":"explore","site":site.id})
    if not c.is_empty():
-    var go=_button("前往",func():command_router.emit(String(c.payload.get("kind","")),c),CYAN);go.disabled=not c.valid;go.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(go);candidate_buttons[c.key]=go
+    var go=_button("前往",func():command_router.emit(String(c.payload.get("kind","")),c),Palette.color(&"accent.focus"));go.disabled=not c.valid;go.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(go);candidate_buttons[c.key]=go
   if not site.interaction.is_empty():
-   var inspect=_button("查看 ›",func():prison_detail=site.id;render(view),GOLD)
+   var inspect=_button("查看 ›",func():prison_detail=site.id;render(view),Palette.color(&"accent.primary"))
    inspect.name="InspectPrison_"+site.id;inspect.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(inspect)
-  if site.get("wall_warning","")!="": box.add_child(_label(site.wall_warning,13,RED))
+  if site.get("wall_warning","")!="": box.add_child(_label(site.wall_warning,13,Palette.color(&"state.danger")))
  if p.space.blind:
   var directions=GridContainer.new();directions.columns=2;scroll.add_child(directions)
   for c in TargetQueries.select(view,"prison",{"action":"explore"}):
    var choice=VBoxContainer.new();choice.size_flags_horizontal=Control.SIZE_EXPAND_FILL;directions.add_child(choice)
-   var b=_button(c.label,func():command_router.emit(String(c.payload.get("kind","")),c),CYAN);b.disabled=not c.valid;b.size_flags_horizontal=Control.SIZE_EXPAND_FILL;choice.add_child(b);candidate_buttons[c.key]=b
-   if c.payload.wall_warning!="": choice.add_child(_label(c.payload.wall_warning,13,RED))
+   var b=_button(c.label,func():command_router.emit(String(c.payload.get("kind","")),c),Palette.color(&"accent.focus"));b.disabled=not c.valid;b.size_flags_horizontal=Control.SIZE_EXPAND_FILL;choice.add_child(b);candidate_buttons[c.key]=b
+   if c.payload.wall_warning!="": choice.add_child(_label(c.payload.wall_warning,13,Palette.color(&"state.danger")))
  # Common movement limitations appear once, instead of after every destination.
  var reasons=[]
  for c in TargetQueries.select(view,"prison",{"action":"explore"}):
   if not c.valid and c.reason!="已经在这里。" and c.reason not in reasons: reasons.append(c.reason)
- if not reasons.is_empty(): v.add_child(_label("\n".join(reasons),13,RED))
+ if not reasons.is_empty(): v.add_child(_label("\n".join(reasons),13,Palette.color(&"state.danger")))
 
 func _prison_distance_meter(site: Dictionary) -> Control:
  var meter=PanelContainer.new();meter.name="PrisonDistance_"+site.id
  meter.custom_minimum_size.y=22;meter.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
  var scale=maxi(1,maxi(site.distance,site.initial_distance))
  # The red layer is exposed only beyond the original distance; both share one scale.
- var overflow=_bar(site.distance,scale,RED);overflow.custom_minimum_size.y=22;overflow.name="Overflow";meter.add_child(overflow)
- var normal=_bar(mini(site.distance,site.initial_distance),scale,CYAN);normal.custom_minimum_size.y=22;normal.name="Normal"
+ var overflow=_bar(site.distance,scale,Palette.color(&"state.danger"));overflow.custom_minimum_size.y=22;overflow.name="Overflow";meter.add_child(overflow)
+ var normal=_bar(mini(site.distance,site.initial_distance),scale,Palette.color(&"accent.focus"));normal.custom_minimum_size.y=22;normal.name="Normal"
  normal.add_theme_stylebox_override("background",StyleBoxEmpty.new());meter.add_child(normal)
- var text=_label("当前%d格 · 初始%d格" % [site.distance,site.initial_distance],12,TEXT)
+ var text=_label("当前%d格 · 初始%d格" % [site.distance,site.initial_distance],12,Palette.color(&"text.body"))
  text.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;text.autowrap_mode=TextServer.AUTOWRAP_OFF
  # An opaque text outline keeps small numbers legible over either fill colour.
- text.add_theme_color_override("font_outline_color",Color("111820"));text.add_theme_constant_override("outline_size",4)
+ text.add_theme_color_override("font_outline_color",Palette.color(&"prison.distance_outline"));text.add_theme_constant_override("outline_size",4)
  meter.add_child(text);_ignore_mouse(meter)
  return meter
 
 func _prison_location_details(parent: Node,site: Dictionary) -> void:
  var heading=HBoxContainer.new();parent.add_child(heading)
- var back=_button("‹ 返回地点",func():prison_detail="";render(view),MUTED);back.name="PrisonDetailsBack";heading.add_child(back)
- var location_title=_label(site.label,20,GOLD);location_title.size_flags_horizontal=Control.SIZE_EXPAND_FILL;heading.add_child(location_title)
+ var back=_button("‹ 返回地点",func():prison_detail="";render(view),Palette.color(&"text.muted"));back.name="PrisonDetailsBack";heading.add_child(back)
+ var location_title=_label(site.label,20,Palette.color(&"accent.primary"));location_title.size_flags_horizontal=Control.SIZE_EXPAND_FILL;heading.add_child(location_title)
  var scroll=_scroll(parent);scroll.name="PrisonLocationDetails"
  var kind=site.interaction.kind
  var installed=kind=="item" and view.items.any(func(i):return i.id==site.interaction.item and i.installed)
  if not site.get("installation_points",[]).is_empty():
   var points=site.installation_points.map(func(point):return point.short_label+" · "+("空闲" if point.occupant=="" else "已占用"))
-  scroll.add_child(_label("   /   ".join(points),13,CYAN))
+  scroll.add_child(_label("   /   ".join(points),13,Palette.color(&"accent.focus")))
   if not installed:
    var carry=view.items.filter(func(i):return not i.installed and not TargetQueries.select(view,"item",{"item":i.id}).filter(func(c):return c.payload.kind=="item_install").is_empty())
    if not carry.is_empty():
@@ -3548,7 +3570,7 @@ func _prison_location_details(parent: Node,site: Dictionary) -> void:
     picker.item_selected.connect(func(index):selected_item=carry[index].id;render(view));scroll.add_child(picker)
     for c in TargetQueries.select(view,"item",{"kind":"item_install","item":selected_item}): _compact_action(scroll,c)
  if kind=="door":
-  var door=_button("牢门 · "+("已打开" if view.prison.door_open else "上锁"),func():pass,CYAN,true)
+  var door=_button("牢门 · "+("已打开" if view.prison.door_open else "上锁"),func():pass,Palette.color(&"accent.focus"),true)
   door.hover_card=func(data):
    var c=_door_candidate(data)
    _drag_rejection(door,"需要开锁牌的拘束面。" if c.is_empty() else ("" if c.valid else c.reason))
@@ -3559,11 +3581,11 @@ func _prison_location_details(parent: Node,site: Dictionary) -> void:
    var c=_door_candidate(data)
    if not c.is_empty() and c.valid: command_router.emit_deferred(String(c.payload.get("kind","")),c,int(data.version))
   scroll.add_child(door);actor_targets["prison_door"]=door
- elif kind=="vent": scroll.add_child(_label("格栅 %d / %d" % [view.prison.vent_hits,view.prison.vent_total],18,CYAN))
+ elif kind=="vent": scroll.add_child(_label("格栅 %d / %d" % [view.prison.vent_hits,view.prison.vent_total],18,Palette.color(&"accent.focus")))
  if installed:
   var item=view.items.filter(func(i):return i.id==site.interaction.item)[0]
-  scroll.add_child(_label(item.contact_text,13,CYAN))
-  scroll.add_child(_label(item.passive_text,15,CYAN))
+  scroll.add_child(_label(item.contact_text,13,Palette.color(&"accent.focus")))
+  scroll.add_child(_label(item.passive_text,15,Palette.color(&"accent.focus")))
  var selected_actions=[]
  # C-F-5（O-6 的产品侧收口）：本页不再直读整表（view.display_facts 是按需求裁剪的投影），改走组查询——
  # 监狱页读 item／prison 两组；两组都不在 PRESENT_DEMAND 的声明行里（审查 RF-2 纠错）：page 域读组由
@@ -3584,20 +3606,20 @@ func _prison_location_details(parent: Node,site: Dictionary) -> void:
  targets.sort_custom(func(a,b):return a.valid and not b.valid)
  var grid=GridContainer.new();grid.columns=2;grid.add_theme_constant_override("h_separation",8);grid.add_theme_constant_override("v_separation",8);scroll.add_child(grid)
  for c in targets: _tool_target_card(grid,c)
- if selected_actions.is_empty() and kind=="item": scroll.add_child(_label("请重新选择可用工具。",14,MUTED))
+ if selected_actions.is_empty() and kind=="item": scroll.add_child(_label("请重新选择可用工具。",14,Palette.color(&"text.muted")))
 
 func _compact_action(parent: Node,c: Dictionary,caption: String="",show_free_cost: bool=true) -> void:
  var label=c.label if caption=="" else caption
  if c.cost>0 or show_free_cost: label+=" · %d能量" % c.cost
  if c.mana>0: label+=" · %s魔力" % game.number(c.mana)
  var targeted=DragTargets.targeted(c)
- var button=_button(label,func():command_router.emit(String(c.payload.get("kind","")),c),CYAN,targeted)
+ var button=_button(label,func():command_router.emit(String(c.payload.get("kind","")),c),Palette.color(&"accent.focus"),targeted)
  if targeted: DragTargets.source(self,button,c)
  button.disabled=not c.valid;button.tooltip_text=detail_of(c) if c.valid else c.reason
  parent.add_child(button);candidate_buttons[TargetQueries.fact_key(c)]=button
- if not c.valid: parent.add_child(_label(c.reason,13,RED))
- elif c.risk!="": parent.add_child(_label(c.risk,13,RED))
- elif c.payload.kind in ["item_install","item_retrieve"]: parent.add_child(_label(detail_of(c),13,CYAN))
+ if not c.valid: parent.add_child(_label(c.reason,13,Palette.color(&"state.danger")))
+ elif c.risk!="": parent.add_child(_label(c.risk,13,Palette.color(&"state.danger")))
+ elif c.payload.kind in ["item_install","item_retrieve"]: parent.add_child(_label(detail_of(c),13,Palette.color(&"accent.focus")))
 
 func _tool_target_card(parent: Node,c: Dictionary) -> void:
  var equipment={}
@@ -3608,11 +3630,11 @@ func _tool_target_card(parent: Node,c: Dictionary) -> void:
   var fallback=VBoxContainer.new();fallback.size_flags_horizontal=Control.SIZE_EXPAND_FILL;parent.add_child(fallback)
   _action_row(fallback,c);return
  var panel=PanelContainer.new();panel.name="ToolTarget_"+c.payload.target;panel.size_flags_horizontal=Control.SIZE_EXPAND_FILL
- panel.add_theme_stylebox_override("panel",_style(Color("192a38"),CYAN if c.valid else MUTED,8));parent.add_child(panel)
+ panel.add_theme_stylebox_override("panel",_style(Palette.color(&"tool_target.card_bg"),Palette.color(&"accent.focus") if c.valid else Palette.color(&"text.muted"),8));parent.add_child(panel)
  var box=VBoxContainer.new();panel.add_child(box)
  _compact_action(box,c,"使用工具 · 1次")
- _equipment_card_face(box,equipment,equipment.get("position_text",""),CYAN if c.valid else MUTED,true)
- if c.valid: box.add_child(_label(detail_of(c),13,CYAN))
+ _equipment_card_face(box,equipment,equipment.get("position_text",""),Palette.color(&"accent.focus") if c.valid else Palette.color(&"text.muted"),true)
+ if c.valid: box.add_child(_label(detail_of(c),13,Palette.color(&"accent.focus")))
 
 # 牢门开锁落点（拖放域，批 R4）：显示事实取用；回退保持末条拒绝（原行动索引语义）。
 func _door_candidate(data: Dictionary) -> Dictionary:
@@ -3633,7 +3655,7 @@ func _route_screen() -> void:
  map_column.size_flags_horizontal=Control.SIZE_EXPAND_FILL
  map_column.add_theme_constant_override("separation",4);row.add_child(map_column)
  if view.tower_start_pending:
-  var title=_label("选择出狱起点 · 第10—11层战斗、事件或商店 · 0回合",20,GOLD)
+  var title=_label("选择出狱起点 · 第10—11层战斗、事件或商店 · 0回合",20,Palette.color(&"accent.primary"))
   title.name="PrisonStartTitle";map_column.add_child(title)
  var relic_strip=layout.find_child("RelicStrip",true,false)
  if relic_strip!=null:
@@ -3670,55 +3692,55 @@ func _route_screen() -> void:
  var right=VBoxContainer.new();right.name="RouteMessages";right.custom_minimum_size.x=220;row.add_child(right)
  for room in view.route:
   if room.icon=="boss":
-   var boss_title=_label(room.name,20,GOLD)
+   var boss_title=_label(room.name,20,Palette.color(&"accent.primary"))
    boss_title.name="TowerBossPreview";right.add_child(boss_title)
  var title_row=HBoxContainer.new();title_row.add_theme_constant_override("separation",8);right.add_child(title_row)
- var title=_label("移动消息",20,GOLD);title.size_flags_horizontal=Control.SIZE_EXPAND_FILL;title_row.add_child(title)
+ var title=_label("移动消息",20,Palette.color(&"accent.primary"));title.size_flags_horizontal=Control.SIZE_EXPAND_FILL;title_row.add_child(title)
  # Run identity chip: the only view/copy entry, hung on the existing title row (no extra row).
- var chip=_button(_seed_chip_text(),copy_seed,CYAN)
+ var chip=_button(_seed_chip_text(),copy_seed,Palette.color(&"accent.focus"))
  chip.name="SeedChip";chip.custom_minimum_size.x=118;chip.add_theme_font_size_override("font_size",12)
  chip.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
  chip.tooltip_text=seed_report_text()
  title_row.add_child(chip);seed_chip=chip
  if view.phase=="travel":
-  right.add_child(_label("%s · %d / %d回合" % [view.journey.mode,view.journey.total-view.journey.remaining,view.journey.total],14,CYAN))
-  right.add_child(_bar(view.journey.total-view.journey.remaining,view.journey.total,CYAN))
- elif TargetQueries.select(view,"route",{"kind":"depart"}).any(func(c):return c.valid): right.add_child(_label("%s · 每段%d回合" % [view.movement.mode,view.movement.turns],14,CYAN))
- elif view.phase=="cleared": right.add_child(_label("当前阶段完成",20,CYAN))
+  right.add_child(_label("%s · %d / %d回合" % [view.journey.mode,view.journey.total-view.journey.remaining,view.journey.total],14,Palette.color(&"accent.focus")))
+  right.add_child(_bar(view.journey.total-view.journey.remaining,view.journey.total,Palette.color(&"accent.focus")))
+ elif TargetQueries.select(view,"route",{"kind":"depart"}).any(func(c):return c.valid): right.add_child(_label("%s · 每段%d回合" % [view.movement.mode,view.movement.turns],14,Palette.color(&"accent.focus")))
+ elif view.phase=="cleared": right.add_child(_label("当前阶段完成",20,Palette.color(&"accent.focus")))
  var content=_scroll(right)
  var messages=content.get_parent() as ScrollContainer
  messages.name="TravelMessageScroll"
  for entry in view.travel_log:
-  if entry.turn>=0: content.add_child(_label("移动 · 第%d回合" % entry.turn,13,CYAN))
-  content.add_child(_label(entry.text,16,TEXT))
+  if entry.turn>=0: content.add_child(_label("移动 · 第%d回合" % entry.turn,13,Palette.color(&"accent.focus")))
+  content.add_child(_label(entry.text,16,Palette.color(&"text.body")))
  var offset=-1 if travel_log_count!=view.travel_log.size() else travel_log_scroll
  travel_log_count=view.travel_log.size()
  _restore_travel_messages.call_deferred(messages,offset)
- if notice!="": right.add_child(_label(notice,14,MUTED))
+ if notice!="": right.add_child(_label(notice,14,Palette.color(&"text.muted")))
  if view.phase=="travel":
   var step=TargetQueries.find(view,"route",{"kind":"travel_step"})
   if not step.is_empty():
    var controls=HBoxContainer.new();right.add_child(controls)
-   var advance=_button("前进一回合",func():command_router.emit(String(step.payload.get("kind","")),step),CYAN)
+   var advance=_button("前进一回合",func():command_router.emit(String(step.payload.get("kind","")),step),Palette.color(&"accent.focus"))
    advance.name="TravelStep";advance.disabled=not step.valid;controls.add_child(advance);candidate_buttons[step.key]=advance
-   if not step.valid: right.add_child(_label(step.reason,14,RED))
-   var toggle=_button("暂停" if map_auto_travel else "自动前进",func():map_auto_travel=not map_auto_travel;render(view),CYAN)
+   if not step.valid: right.add_child(_label(step.reason,14,Palette.color(&"state.danger")))
+   var toggle=_button("暂停" if map_auto_travel else "自动前进",func():map_auto_travel=not map_auto_travel;render(view),Palette.color(&"accent.focus"))
    toggle.name="TravelToggle";controls.add_child(toggle)
   _queue_map_step()
  elif view.phase=="pack":
   for c in TargetQueries.facts(view,"flow"): _action_row(right,c)
  var navigation=GridContainer.new();navigation.columns=2;right.add_child(navigation)
- var overview=_button("详细路线" if map_overview else "地图总览",func():map_overview=not map_overview; map_scroll_value=-1; render(view),CYAN)
+ var overview=_button("详细路线" if map_overview else "地图总览",func():map_overview=not map_overview; map_scroll_value=-1; render(view),Palette.color(&"accent.focus"))
  overview.name="MapOverview";navigation.add_child(overview)
- var locate=_button("定位当前",func():map_overview=false;map_scroll_value=-1;route_focus=current;render(view),CYAN)
+ var locate=_button("定位当前",func():map_overview=false;map_scroll_value=-1;route_focus=current;render(view),Palette.color(&"accent.focus"))
  locate.name="MapLocate";navigation.add_child(locate)
  # The single run review entry of this screen; it only opens the drawer (no candidate, no save).
  if RunReview.can_open(view.route):
-  var review=_button(RunReview.title_text(self),func():_open_drawer("show_run_review"),CYAN)
+  var review=_button(RunReview.title_text(self),func():_open_drawer("show_run_review"),Palette.color(&"accent.focus"))
   review.name="OpenRunReview";navigation.add_child(review)
  var drawing_tools=HBoxContainer.new();right.add_child(drawing_tools)
- var hint=_label("右键绘画",14,MUTED);hint.size_flags_horizontal=Control.SIZE_EXPAND_FILL;drawing_tools.add_child(hint)
- var clear=_button("清除画线",func():graph.clear_strokes(),CYAN)
+ var hint=_label("右键绘画",14,Palette.color(&"text.muted"));hint.size_flags_horizontal=Control.SIZE_EXPAND_FILL;drawing_tools.add_child(hint)
+ var clear=_button("清除画线",func():graph.clear_strokes(),Palette.color(&"accent.focus"))
  clear.name="MapClearDrawing";drawing_tools.add_child(clear)
 
  for group in right.get_children():
@@ -3878,20 +3900,20 @@ func _refresh_log_section() -> void:
 
 func _log_drawer() -> void:
  var v=_drawer_shell("行动日志",Rect2(650,150,870,560))
- var back=_button("返回菜单",func():_open_drawer("show_menu"),MUTED);back.name="LogBackToMenu";v.add_child(back)
+ var back=_button("返回菜单",func():_open_drawer("show_menu"),Palette.color(&"text.muted"));back.name="LogBackToMenu";v.add_child(back)
  var scroll=_scroll(v)
- if view.action_log.is_empty(): scroll.add_child(_label("行动记录为空。",14,MUTED))
+ if view.action_log.is_empty(): scroll.add_child(_label("行动记录为空。",14,Palette.color(&"text.muted")))
  for i in range(view.action_log.size()-1,-1,-1):
   var note=view.action_log[i]
-  scroll.add_child(_label(note.actor+" · 第%d回合" % note.round,13,CYAN))
-  scroll.add_child(_label(localization.log_display(note.text),14,TEXT))
+  scroll.add_child(_label(note.actor+" · 第%d回合" % note.round,13,Palette.color(&"accent.focus")))
+  scroll.add_child(_label(localization.log_display(note.text),14,Palette.color(&"text.body")))
   scroll.add_child(HSeparator.new())
- var toggle=_button("详细记录",func():pass,MUTED);toggle.name="LogDetails";toggle.toggle_mode=true;scroll.add_child(toggle)
+ var toggle=_button("详细记录",func():pass,Palette.color(&"text.muted"));toggle.name="LogDetails";toggle.toggle_mode=true;scroll.add_child(toggle)
  var details=VBoxContainer.new();details.name="LogDetailRows";details.visible=false;scroll.add_child(details)
  toggle.toggled.connect(func(visible: bool):details.visible=visible)
  for i in range(view.logs.size()-1,maxi(-1,view.logs.size()-45),-1):
   var e=view.logs[i]
-  details.add_child(_label(("计算 · " if e.kind=="mechanical" else "")+localization.log_display(e.text),14,MUTED))
+  details.add_child(_label(("计算 · " if e.kind=="mechanical" else "")+localization.log_display(e.text),14,Palette.color(&"text.muted")))
  _log_key=_log_presentation_key()
 
 func _hide_term() -> void:
@@ -3923,8 +3945,8 @@ func _show_term(anchor: Control, entry: Dictionary) -> void:
  term_anchor=anchor
  term_popup=_panel(Rect2(0,0,0,0));term_popup.name="TermExplanation";term_popup.z_index=260
  var column=VBoxContainer.new();column.add_theme_constant_override("separation",10);term_popup.add_child(column)
- if entry.label!="": column.add_child(_label(entry.label,19,CYAN))
- if entry.detail!="": column.add_child(_label(entry.detail,15,TEXT))
+ if entry.label!="": column.add_child(_label(entry.label,19,Palette.color(&"accent.focus")))
+ if entry.detail!="": column.add_child(_label(entry.detail,15,Palette.color(&"text.body")))
  # Optional key `terms` (raw face_keywords entries, never re-derived here): one box per term,
  # each box carries exactly the same name/definition label pair the single panel uses.
  # A missing or empty list keeps the plain panel verbatim for every other caller.
@@ -3934,8 +3956,8 @@ func _show_term(anchor: Control, entry: Dictionary) -> void:
   box.add_theme_stylebox_override("panel",frame)
   var body=VBoxContainer.new();body.add_theme_constant_override("separation",2)
   box.add_child(body)
-  body.add_child(_label(term.name,19,CYAN))
-  body.add_child(_label(term.detail,15,TEXT))
+  body.add_child(_label(term.name,19,Palette.color(&"accent.focus")))
+  body.add_child(_label(term.detail,15,Palette.color(&"text.body")))
   column.add_child(box)
   # Each box spends its own stylebox left/right margin inside the column, so a box sized by the
   # label text alone hands the labels that much less width and wraps their last characters.
@@ -4038,12 +4060,12 @@ func _speech_bubble(point_to_hero: bool=true) -> void:
  var atlas=AtlasTexture.new();atlas.atlas=Arena.Art.HERO_POSES.stand;atlas.region=Arena.Art.HERO_FACE;atlas.filter_clip=true
  portrait.texture=atlas;portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;portrait.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
  row.add_child(portrait)
- var body=_label(view.speech.text,15,TEXT);body.name="HeroSpeechText"
+ var body=_label(view.speech.text,15,Palette.color(&"text.body"));body.name="HeroSpeechText"
  body.size_flags_horizontal=Control.SIZE_EXPAND_FILL;body.size_flags_vertical=Control.SIZE_EXPAND_FILL
  body.vertical_alignment=VERTICAL_ALIGNMENT_CENTER;row.add_child(body)
  if point_to_hero:
   var center=HERO_STAGE_RECT.get_center().x
-  var tail=Polygon2D.new();tail.polygon=PackedVector2Array([Vector2(center-8,177),Vector2(center+8,177),Vector2(center,192)]);tail.color=Color(0.055,0.09,0.135,0.97);speech_group.add_child(tail)
+  var tail=Polygon2D.new();tail.polygon=PackedVector2Array([Vector2(center-8,177),Vector2(center+8,177),Vector2(center,192)]);tail.color=Palette.color(&"speech.bubble_tail");speech_group.add_child(tail)
  _ignore_mouse(speech_group)
  _speech_key=_speech_presentation_key()
 
@@ -4075,11 +4097,11 @@ func _npc_speech_bubble() -> void:
  speech_group=Control.new();speech_group.name="NpcSpeechGroup";speech_group.mouse_filter=Control.MOUSE_FILTER_IGNORE
  speech_group.z_index=20 if is_instance_valid(speaker) else 220
  _place(speech_group,Rect2(0,0,0,0),speaker)
- var body=_label(entry.text,15,TEXT);body.name="NpcSpeechText"
+ var body=_label(entry.text,15,Palette.color(&"text.body"));body.name="NpcSpeechText"
  if is_instance_valid(speaker):
   var font=body.get_theme_font("font")
   var width=minf(200,ceilf(font.get_string_size(body.text,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x))
-  var frame=_style(Color("17232ff4"),Color("8e9aa8"))
+  var frame=_style(Palette.color(&"speech.npc_bg"),Palette.color(&"speech.npc_border"))
   frame.set_content_margin_all(8);frame.shadow_size=2
   var bubble=_panel(Rect2(),speech_group);bubble.name="NpcSpeech"
   bubble.add_theme_stylebox_override("panel",frame)
@@ -4103,7 +4125,7 @@ func _npc_speech_bubble() -> void:
  _ignore_mouse(speech_group)
 
 func _feedback_entry() -> void:
- var report_button=_button("问题与建议",feedback_report.open,CYAN);report_button.name="OpenFeedback"
+ var report_button=_button("问题与建议",feedback_report.open,Palette.color(&"accent.focus"));report_button.name="OpenFeedback"
  _place(report_button,Rect2(570,66,138,32) if view.phase=="shop" else Rect2(1438,82,138,34))
 
 func _input(event: InputEvent) -> void:
@@ -4126,7 +4148,7 @@ func _deck_drawer() -> void:
  var powers_only=deck_zone=="powers"
  var cards={"deck":view.deck_cards,"draw":view.draw_cards,"discard":view.discard_cards,"powers":view.powers}[deck_zone]
  var title={"deck":"卡组一览","draw":"抽牌堆","discard":"弃牌堆","powers":"能力区"}[deck_zone]
- var v=_drawer_shell("能力区 · 本场战斗生效" if powers_only else "%s     /     %d张" % [title,cards.size()],Rect2(60,78,1480,780),GOLD)
+ var v=_drawer_shell("能力区 · 本场战斗生效" if powers_only else "%s     /     %d张" % [title,cards.size()],Rect2(60,78,1480,780),Palette.color(&"accent.primary"))
  var browser=preload("res://ui/deck_browser.gd").new();v.add_child(browser);browser.setup(self,cards,powers_only,title+"为空。")
 
 func _ignore_mouse(node: Node) -> void:
@@ -4289,15 +4311,15 @@ func _demo_exit_screen() -> void:
  # Tall enough for the exit actions, the finished-run menu button and the run review entry.
  var panel=_panel(Rect2(460,220,680,520));panel.name="DemoExitPanel"
  var column=VBoxContainer.new();column.add_theme_constant_override("separation",24);panel.add_child(column)
- var title=_label("感谢游玩这次demo",36,GOLD);title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;column.add_child(title)
- var subtitle=_label("第%s阶段完成" % ["一","二","三"][view.demo_cycle],22,CYAN);subtitle.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;column.add_child(subtitle)
+ var title=_label("感谢游玩这次demo",36,Palette.color(&"accent.primary"));title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;column.add_child(title)
+ var subtitle=_label("第%s阶段完成" % ["一","二","三"][view.demo_cycle],22,Palette.color(&"accent.focus"));subtitle.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;column.add_child(subtitle)
  for c in TargetQueries.facts(view,"demo_exit"):
   _action_row(column,c)
  if RunReview.can_open(view.route):
-  var review=_button(RunReview.title_text(self),func():_open_drawer("show_run_review"),CYAN)
+  var review=_button(RunReview.title_text(self),func():_open_drawer("show_run_review"),Palette.color(&"accent.focus"))
   review.name="OpenRunReview";column.add_child(review)
  if view.demo_finished:
-  column.add_child(_button("返回菜单",_return_home,CYAN))
+  column.add_child(_button("返回菜单",_return_home,Palette.color(&"accent.focus")))
 
 func restart(seed_value: int, practice: bool=false, practice_kind: String="equipment") -> void:
  save_suspended=false
@@ -4462,10 +4484,10 @@ func _show_drop_targets(slot: String, data: Dictionary, click_to_use: bool=false
  drop_panel=_panel(BodyOverlay.detail_rect(battle_regions,_body_overlay_area()))
  drop_panel.name="EquipmentDropTargets"
  drop_panel.set_meta("body_id",_body_at(slot).id)
- drop_panel.add_theme_stylebox_override("panel",_style(Color("101e29"),GOLD.darkened(0.5),5))
+ drop_panel.add_theme_stylebox_override("panel",_style(Palette.color(&"drop.panel_bg"),Palette.color(&"line.border"),5))
  drop_panel.z_index=220
  var v=VBoxContainer.new();v.add_theme_constant_override("separation",6);drop_panel.add_child(v)
- v.add_child(_label(body.name,18,GOLD))
+ v.add_child(_label(body.name,18,Palette.color(&"accent.primary")))
  var bind=_guard_bind_card_candidate(data) if data.has("card_uid") and not view.guard_bind.is_empty() else {}
  if not bind.is_empty():
   # Capture-bind row: the same receiver as the stage bar, at the top of the detail column.
@@ -4496,7 +4518,7 @@ func _show_drop_targets(slot: String, data: Dictionary, click_to_use: bool=false
    else: effect=detail_of(c)
    if not c.payload.get("tool_bonus",{}).is_empty(): effect+="\n另加%s点切割伤害" % game.number(c.payload.tool_bonus.damage)
    if c.payload.get("preview",{}).get("release",false): effect+="\n整件脱下"
-  var tone=RED if reason!="" or c.risk!="" else CYAN
+  var tone=Palette.color(&"state.danger") if reason!="" or c.risk!="" else Palette.color(&"accent.focus")
   var target=_button("",func():
    if click_to_use and reason=="": command_router.emit(String(c.payload.get("kind","")),c,int(data.version)),tone,true)
   target.name="EquipmentDropCard_"+c.payload.target
@@ -4513,7 +4535,7 @@ func _show_drop_targets(slot: String, data: Dictionary, click_to_use: bool=false
    face.equipment=equipment
    title=equipment.name
   card.add_child(face)
-  card.modulate=Color.WHITE if reason=="" else Color(0.48,0.48,0.48,1)
+  card.modulate=Color.WHITE if reason=="" else Palette.color(&"drop.rejected_tint")
   target.set_meta("target_selectable",reason=="")
   detail+=effect
   if c.risk!="": detail+="\n"+c.risk
@@ -4533,9 +4555,9 @@ func _show_drop_targets(slot: String, data: Dictionary, click_to_use: bool=false
   count+=1
 
 func _actor_drop_area(rect: Rect2, parent: Control=null, interactive: bool=false) -> Button:
- var button=_button("",func(): pass,CYAN,true)
+ var button=_button("",func(): pass,Palette.color(&"accent.focus"),true)
  for style in ["normal","pressed","focus"]: button.add_theme_stylebox_override(style,StyleBoxEmpty.new())
- button.add_theme_stylebox_override("hover",_style(Color(0.4,0.8,0.8,0.05),Color(0.5,0.85,0.85,0.6),12) if interactive else StyleBoxEmpty.new())
+ button.add_theme_stylebox_override("hover",_style(Palette.color(&"drop.actor_hover_bg"),Palette.color(&"drop.actor_hover_border"),12) if interactive else StyleBoxEmpty.new())
  button.set_meta("idle_interactive",interactive)
  return _place(button,rect,parent)
 
@@ -4786,8 +4808,8 @@ func _refresh_picker_section() -> void:
 func _hand_target_picker() -> void:
  var panel=_panel(Rect2(560,564,770,48));panel.name="HandSelectionBar"
  var row=HBoxContainer.new();panel.add_child(row)
- var label=_label("选择一张手牌消耗",19,CYAN);label.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(label)
- var cancel=_button("取消",func():_clear_player_picker();selected_card="";render(view),MUTED)
+ var label=_label("选择一张手牌消耗",19,Palette.color(&"accent.focus"));label.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(label)
+ var cancel=_button("取消",func():_clear_player_picker();selected_card="";render(view),Palette.color(&"text.muted"))
  cancel.name="HandTargetCancel";cancel.custom_minimum_size=Vector2(90,30);row.add_child(cancel)
  _picker_key=_picker_presentation_key()
 
@@ -4798,21 +4820,21 @@ func _clear_player_picker() -> void:
 func _rest_controls() -> void:
  var panel=_panel(Rect2(803,166,735,325))
  var v=VBoxContainer.new(); panel.add_child(v)
- v.add_child(_label("墙边挂钩 · 剩余%d / 3次" % view.hook_uses,22,CYAN))
- var button=_button("使用挂钩",func():_open_drawer("show_hook"),CYAN)
+ v.add_child(_label("墙边挂钩 · 剩余%d / 3次" % view.hook_uses,22,Palette.color(&"accent.focus")))
+ var button=_button("使用挂钩",func():_open_drawer("show_hook"),Palette.color(&"accent.focus"))
  button.name="OpenRestHook"
  v.add_child(button)
- v.add_child(_label("免费 · 紧度－1档",14,MUTED))
- v.add_child(_label("剩余%d回合休息" % view.rest_left,22,GOLD))
- _place(_label("仅限拘束面 · 魔力由道具与卡牌补充"+(" · 练习工具已预置" if view.practice else ""),17,CYAN),Rect2(805,497,730,36))
+ v.add_child(_label("免费 · 紧度－1档",14,Palette.color(&"text.muted")))
+ v.add_child(_label("剩余%d回合休息" % view.rest_left,22,Palette.color(&"accent.primary")))
+ _place(_label("仅限拘束面 · 魔力由道具与卡牌补充"+(" · 练习工具已预置" if view.practice else ""),17,Palette.color(&"accent.focus")),Rect2(805,497,730,36))
 
 func _hook_drawer() -> void:
  var v=_drawer_shell(view.hook_location+" · 剩余%d次" % view.hook_uses,Rect2(650,150,870,560))
  var content=_scroll(v)
- content.add_child(_label(view.hook_environment_name+" · "+view.hook_contact,14,CYAN))
+ content.add_child(_label(view.hook_environment_name+" · "+view.hook_contact,14,Palette.color(&"accent.focus")))
  var targets=TargetQueries.facts(view,"hook")
  for c in targets: _action_row(content,c)
- if targets.is_empty(): content.add_child(_label("该部位自由。",17,MUTED))
+ if targets.is_empty(): content.add_child(_label("该部位自由。",17,Palette.color(&"text.muted")))
 
 func _pressure_drawer() -> void:
  var entries=view.statuses.filter(func(e):return status_filter=="all" or e.category==status_filter)
@@ -4820,7 +4842,7 @@ func _pressure_drawer() -> void:
  var v=_drawer_shell("角色状态",Rect2(416,150,1132,height))
  var filters=HBoxContainer.new();filters.add_theme_constant_override("separation",8);v.add_child(filters)
  for spec in [["all","全部"],["body","身体"],["benefit","增益"],["limit","行动限制"],["pressure","快感"],["enemy","敌人"],["environment","环境与房间"]]:
-  var tab=_button(spec[1],func():status_filter=spec[0];_refresh_drawers(),CYAN if status_filter==spec[0] else MUTED)
+  var tab=_button(spec[1],func():status_filter=spec[0];_refresh_drawers(),Palette.color(&"accent.focus") if status_filter==spec[0] else Palette.color(&"text.muted"))
   tab.toggle_mode=true;tab.button_pressed=status_filter==spec[0]
   tab.name="StatusFilter_"+spec[0];tab.add_theme_font_size_override("font_size",14);filters.add_child(tab)
  var content=_scroll(v)
@@ -4829,25 +4851,25 @@ func _pressure_drawer() -> void:
  if not entries.any(func(e):return e.id==selected_status) and not entries.is_empty(): selected_status=entries[0].id
  for e in entries:
   grid.add_child(_status_control(e,false))
- if entries.is_empty(): content.add_child(_label("当前状态：0项。",16,MUTED))
+ if entries.is_empty(): content.add_child(_label("当前状态：0项。",16,Palette.color(&"text.muted")))
  else:
   var selected=entries.filter(func(e):return e.id==selected_status)[0]
   var detail_panel=PanelContainer.new();detail_panel.name="StatusDetail"
-  var style=_style(Color("111d28"),CYAN.darkened(0.7));style.shadow_size=0
+  var style=_style(Palette.color(&"pressure.row_bg"),Palette.color(&"accent.focus").darkened(0.7));style.shadow_size=0
   detail_panel.add_theme_stylebox_override("panel",style);v.add_child(detail_panel)
   var scroll=ScrollContainer.new();scroll.custom_minimum_size.y=164
   scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;detail_panel.add_child(scroll)
   var box=VBoxContainer.new();box.size_flags_horizontal=Control.SIZE_EXPAND_FILL;box.add_theme_constant_override("separation",6);scroll.add_child(box)
-  box.add_child(_label(selected.name+" · "+selected.value,19,CYAN))
-  box.add_child(_label(selected.detail,15,TEXT))
-  box.add_child(_label("来源："+selected.source+"\n持续："+selected.duration,13,MUTED))
+  box.add_child(_label(selected.name+" · "+selected.value,19,Palette.color(&"accent.focus")))
+  box.add_child(_label(selected.detail,15,Palette.color(&"text.body")))
+  box.add_child(_label("来源："+selected.source+"\n持续："+selected.duration,13,Palette.color(&"text.muted")))
 
 func _items_drawer() -> void:
  var potions=_inventory_potion_actions()
  var rect=Rect2(600,170,620,448) if not view.items.is_empty() else Rect2(690,190,420,148)
  var v=_drawer_shell("道具 · %d / %d格" % [view.carried_items,view.capacity],rect)
  if view.items.is_empty() and potions.is_empty():
-  v.add_child(_label("道具栏为空。",17,MUTED))
+  v.add_child(_label("道具栏为空。",17,Palette.color(&"text.muted")))
   return
  var columns=HBoxContainer.new();columns.size_flags_vertical=Control.SIZE_EXPAND_FILL
  columns.add_theme_constant_override("separation",18);v.add_child(columns)
@@ -4855,7 +4877,7 @@ func _items_drawer() -> void:
  for c in potions: _compact_action(list,c,"打出魔力药剂",false)
  if view.items.is_empty(): return
  var detail=VBoxContainer.new();detail.name="InventoryCardDetail";columns.add_child(detail)
- var flip=_button("翻面",func():detail.get_child(0).flip_requested.emit(),CYAN)
+ var flip=_button("翻面",func():detail.get_child(0).flip_requested.emit(),Palette.color(&"accent.focus"))
  flip.name="InventoryFlip"
  var heading=v.get_child(0);heading.add_child(flip);heading.move_child(flip,heading.get_child_count()-2)
  var select_item=func(item):
@@ -4874,12 +4896,12 @@ func _items_drawer() -> void:
  for item in view.items:
   _item_details(list,item,actions.get(item.id,[]),select_item,group)
   if item.id==selected_item: select_item.call(item)
- for reason in reasons: list.add_child(_label(reason,14,MUTED))
+ for reason in reasons: list.add_child(_label(reason,14,Palette.color(&"text.muted")))
 
 func _item_details(list: VBoxContainer, item: Dictionary, actions: Array, select_item: Callable, group: ButtonGroup) -> void:
  var row=HBoxContainer.new();row.name="InventoryRow_"+item.id
  row.add_theme_constant_override("separation",8);list.add_child(row)
- var pick=_button(item.name,select_item.bind(item),CYAN)
+ var pick=_button(item.name,select_item.bind(item),Palette.color(&"accent.focus"))
  pick.name="ToolItem_"+item.id;pick.toggle_mode=true;pick.button_group=group
  pick.set_pressed_no_signal(item.id==selected_item);pick.alignment=HORIZONTAL_ALIGNMENT_LEFT
  pick.size_flags_horizontal=Control.SIZE_EXPAND_FILL;pick.custom_minimum_size.y=48;row.add_child(pick)
@@ -4890,7 +4912,7 @@ func _item_details(list: VBoxContainer, item: Dictionary, actions: Array, select
  icon.position=Vector2(4,2);pick.add_child(icon)
  for c in actions:
   var discard=c.payload.kind=="item_discard"
-  var action=_button("丢弃" if discard else c.label,func():command_router.emit(String(c.payload.kind),c),MUTED if discard else CYAN)
+  var action=_button("丢弃" if discard else c.label,func():command_router.emit(String(c.payload.kind),c),Palette.color(&"text.muted") if discard else Palette.color(&"accent.focus"))
   action.name=("ItemDiscard_" if discard else "ItemToHand_")+item.id
   action.custom_minimum_size=Vector2(68,48)
   action.disabled=not c.valid;action.tooltip_text=c.reason if not c.valid else ("丢弃将永久移除。" if discard else detail_of(c))
@@ -4916,7 +4938,7 @@ func _options_drawer() -> void:
  var content=_drawer_shell(_text("ui.settings.title","设置"),Rect2(390,110,820,700) if options_tab=="keys" else Rect2(550,145,500,590))
  var tabs=HBoxContainer.new();content.add_child(tabs)
  for id in (["display","audio"] if display_settings.mobile else ["display","audio","keys"]):
-  var tab=_button(_text("ui.settings.tab."+id,{"display":"显示","audio":"声音","keys":"键位"}[id]),func():options_tab=id;keyboard_input.capture_id="";keyboard_input.binding_message="";_refresh_drawers(),CYAN if options_tab==id else GOLD)
+  var tab=_button(_text("ui.settings.tab."+id,{"display":"显示","audio":"声音","keys":"键位"}[id]),func():options_tab=id;keyboard_input.capture_id="";keyboard_input.binding_message="";_refresh_drawers(),Palette.color(&"accent.focus") if options_tab==id else Palette.color(&"accent.primary"))
   tab.name="SettingsTab_"+id;tab.set_meta("audio_cue","tab");tabs.add_child(tab)
  if options_tab=="audio":
   _audio_options(content);return
@@ -4925,15 +4947,15 @@ func _options_drawer() -> void:
  content=_scroll(content)
  content.get_parent().name="DisplayOptionsScroll"
  if display_settings.mobile:
-  content.add_child(_label(_text("ui.settings.mobile","横屏 · 长按查看详情／切换"),17,GOLD))
+  content.add_child(_label(_text("ui.settings.mobile","横屏 · 长按查看详情／切换"),17,Palette.color(&"accent.primary")))
  else:
-  content.add_child(_label(_text("ui.settings.mode","显示模式"),17,GOLD))
+  content.add_child(_label(_text("ui.settings.mode","显示模式"),17,Palette.color(&"accent.primary")))
   var mode=OptionButton.new();mode.name="DisplayMode"
   for index in range(display_settings.MODES.size()): mode.add_item(_text("ui.settings.mode."+["windowed","borderless","fullscreen"][index],display_settings.MODES[index]))
   mode.select(display_settings.mode)
   mode.item_selected.connect(func(index):display_settings.set_mode(index);_refresh_drawers())
   content.add_child(mode)
-  content.add_child(_label(_text("ui.settings.resolution","分辨率"),17,GOLD))
+  content.add_child(_label(_text("ui.settings.resolution","分辨率"),17,Palette.color(&"accent.primary")))
   var resolution=OptionButton.new();resolution.name="DisplayResolution"
   var sizes=display_settings.choices()
   if display_settings.mode==2:
@@ -4944,8 +4966,8 @@ func _options_drawer() -> void:
    resolution.select(sizes.find(display_settings.resolution))
   resolution.item_selected.connect(func(index):display_settings.set_resolution(sizes[index]);_refresh_drawers())
   content.add_child(resolution)
-  if display_settings.mode==2: content.add_child(_label(_text("ui.settings.native_resolution","全屏使用显示器原生分辨率。"),14,MUTED))
- content.add_child(_label(_text("ui.settings.frame_limit","帧率上限"),17,GOLD))
+  if display_settings.mode==2: content.add_child(_label(_text("ui.settings.native_resolution","全屏使用显示器原生分辨率。"),14,Palette.color(&"text.muted")))
+ content.add_child(_label(_text("ui.settings.frame_limit","帧率上限"),17,Palette.color(&"accent.primary")))
  var frame_limit=OptionButton.new();frame_limit.name="FrameLimit"
  for value in display_settings.FRAME_LIMITS:
   frame_limit.add_item(_text("ui.settings.frame_unlimited","无上限") if value==0 else _text("ui.settings.frame_value","{fps}帧",{"fps":value}))
@@ -4962,7 +4984,7 @@ func _options_drawer() -> void:
   display_settings.reduced_card_motion=enabled;display_settings.save()
   if is_instance_valid(card_interaction): card_interaction.clear())
  content.add_child(motion)
- content.add_child(_label(_text("ui.settings.vsync_note","开启垂直同步可减少画面撕裂；即使选择无上限，帧率仍可能受显示器刷新率限制。"),13,MUTED))
+ content.add_child(_label(_text("ui.settings.vsync_note","开启垂直同步可减少画面撕裂；即使选择无上限，帧率仍可能受显示器刷新率限制。"),13,Palette.color(&"text.muted")))
  # docs/spec/update-check.md「开关」: the same CheckButton pattern as the options
  # above; the note is the exact promise the player is asked to accept.
  var update=CheckButton.new();update.name="UpdateCheckEnabled"
@@ -4975,14 +4997,14 @@ func _options_drawer() -> void:
  auto_download.button_pressed=display_settings.update_auto_download
  auto_download.toggled.connect(func(enabled):display_settings.set_update_auto_download(enabled);_refresh_drawers())
  content.add_child(auto_download)
- content.add_child(_label(_text("ui.settings.update_check_note","只匿名读取公开文件，不发送任何信息。"),13,MUTED))
- var check_now=_button(_text("ui.settings.update_now","立即检查"),_manual_update_check,CYAN)
+ content.add_child(_label(_text("ui.settings.update_check_note","只匿名读取公开文件，不发送任何信息。"),13,Palette.color(&"text.muted")))
+ var check_now=_button(_text("ui.settings.update_now","立即检查"),_manual_update_check,Palette.color(&"accent.focus"))
  check_now.name="UpdateCheckNow";content.add_child(check_now)
  var status=_update_status_text()
  if not status.is_empty():
-  var status_label=_label(status,13,MUTED);status_label.name="UpdateCheckStatus";content.add_child(status_label)
- if display_settings.save_error!="": content.add_child(_label(display_settings.save_error,14,RED))
- content.add_child(_label(_text("ui.settings.feedback_speed","敌方行动展示速度"),17,GOLD))
+  var status_label=_label(status,13,Palette.color(&"text.muted"));status_label.name="UpdateCheckStatus";content.add_child(status_label)
+ if display_settings.save_error!="": content.add_child(_label(display_settings.save_error,14,Palette.color(&"state.danger")))
+ content.add_child(_label(_text("ui.settings.feedback_speed","敌方行动展示速度"),17,Palette.color(&"accent.primary")))
  var speed=OptionButton.new();speed.name="FeedbackSpeed"
  for index in range(3): speed.add_item(_text("ui.settings.speed."+["fast","normal","slow"][index],["快速","标准","舒缓"][index]))
  speed.select(0 if feedback_duration<1.0 else (1 if feedback_duration<1.6 else 2))
@@ -4996,13 +5018,13 @@ func _audio_options(content: Control) -> void:
   display_settings.set_card_music(enabled,value);card_music.configure(enabled,value))
  _audio_option(content,{"name":"DoubaoVoice","key":"doubao_voice","enabled_text":"播放豆包语音","volume_text":"豆包语音音量 · {percent}%","enabled":display_settings.doubao_voice_enabled,"volume":display_settings.doubao_voice_volume},func(enabled,value):
   display_settings.set_doubao_voice(enabled,value);takeover_presenter.configure_voice())
- if display_settings.save_error!="": content.add_child(_label(display_settings.save_error,14,RED))
+ if display_settings.save_error!="": content.add_child(_label(display_settings.save_error,14,Palette.color(&"state.danger")))
 
 func _audio_option(content: Control, spec: Dictionary, update: Callable) -> void:
  var toggle=CheckButton.new();toggle.name=spec.name+"Enabled"
  toggle.text=_text("ui.settings."+spec.key+"_enabled",spec.enabled_text);toggle.button_pressed=spec.enabled
  content.add_child(toggle)
- var caption=_label(_text("ui.settings."+spec.key+"_volume",spec.volume_text,{"percent":roundi(spec.volume*100)}),19,GOLD)
+ var caption=_label(_text("ui.settings."+spec.key+"_volume",spec.volume_text,{"percent":roundi(spec.volume*100)}),19,Palette.color(&"accent.primary"))
  caption.name=spec.name+"VolumeLabel";content.add_child(caption)
  var volume=HSlider.new();volume.name=spec.name+"Volume"
  volume.min_value=0;volume.max_value=100;volume.step=1;volume.value=spec.volume*100
@@ -5029,13 +5051,13 @@ func _start_seed_run(practice: bool=false, kind: String="equipment") -> void:
  restart(parsed.value,practice,kind)
 
 func _settings_drawer() -> void:
- var shade=ColorRect.new(); shade.color=Color(0.02,0.03,0.04,0.85); shade.z_index=300
+ var shade=ColorRect.new(); shade.color=Palette.color(&"drawer.scrim"); shade.z_index=300
  _place(shade,Rect2(0,0,1600,900))
  var panel=_panel(Rect2(500,275,600,350) if settings_seed_only else Rect2(500,155,600,575)); panel.z_index=301
  panel.name="SeedEntryPanel"
  var content=VBoxContainer.new(); panel.add_child(content)
  content.add_theme_constant_override("separation",12)
- content.add_child(_label(_text("ui.seed.open","种子开局") if settings_seed_only else "重新开始",25,GOLD))
+ content.add_child(_label(_text("ui.seed.open","种子开局") if settings_seed_only else "重新开始",25,Palette.color(&"accent.primary")))
  content.add_child(_label(_text("ui.seed.help","从初始局面开始，使用当前角色与开局选项。新局会覆盖塔路存档。") if settings_seed_only else "相同种子生成相同初始局面。新塔路覆盖塔路存档；新练习只覆盖练习存档。",16))
  var row=HBoxContainer.new(); content.add_child(row)
  var caption=_label("种子",16); caption.custom_minimum_size.x=95; row.add_child(caption)
@@ -5046,7 +5068,7 @@ func _settings_drawer() -> void:
  var paste=_button(_text("ui.seed.paste","粘贴"),func():
   seed_field.text=DisplayServer.clipboard_get().strip_edges().replace("\r"," ").replace("\n"," ").replace("\t"," ")
   seed_field.text_changed.emit(seed_field.text)
-  seed_field.grab_focus();seed_field.caret_column=seed_field.text.length(),CYAN)
+  seed_field.grab_focus();seed_field.caret_column=seed_field.text.length(),Palette.color(&"accent.focus"))
  paste.name="PasteSeed";row.add_child(paste)
  var tower_button=_button("从入口开始塔路",_start_seed_run)
  tower_button.name="StartSeedGame"
@@ -5055,10 +5077,10 @@ func _settings_drawer() -> void:
  if not settings_seed_only:
   var options=_scroll(content)
   for option in view.practice_options:
-   var button=_button(option.label,func():_start_seed_run(true,option.id),CYAN)
+   var button=_button(option.label,func():_start_seed_run(true,option.id),Palette.color(&"accent.focus"))
    button.name=option.node
    options.add_child(button); start_buttons.append(button)
- var issue=_label("",14,RED); content.add_child(issue)
+ var issue=_label("",14,Palette.color(&"state.danger")); content.add_child(issue)
  issue.name="SeedInputError"
  var invalid=_text("ui.seed.invalid","请输入有效的整数种子。")
  for button in start_buttons: button.disabled=_parsed_seed(seed_text).is_empty()
@@ -5076,26 +5098,26 @@ func _settings_drawer() -> void:
   seed_field.select_all.call_deferred()
 
 func _save_drawer() -> void:
- var shade=ColorRect.new();shade.color=Color(0.02,0.03,0.04,0.85);shade.z_index=310
+ var shade=ColorRect.new();shade.color=Palette.color(&"drawer.scrim");shade.z_index=310
  _place(shade,Rect2(0,0,1600,900))
  var panel=_panel(Rect2(485,150,660,590));panel.z_index=311
  var content=VBoxContainer.new();panel.add_child(content)
- content.add_child(_label("存档与继续游戏",26,GOLD))
- content.add_child(_label(save_notice if save_notice!="" else preload("res://data/tutorial.gd").SAVE_HELP,16,RED if save_failed else CYAN))
+ content.add_child(_label("存档与继续游戏",26,Palette.color(&"accent.primary")))
+ content.add_child(_label(save_notice if save_notice!="" else preload("res://data/tutorial.gd").SAVE_HELP,16,Palette.color(&"state.danger") if save_failed else Palette.color(&"accent.focus")))
  content.add_child(_label("塔路与练习分别保存进度。",16))
  for slot in Game.Snapshot.SLOTS:
   var entry=save_summaries.get(slot,{"available":false,"text":"存档槽为空。"})
-  var button=_button("继续塔路" if slot=="tower" else "继续练习",func(): _continue_save(slot),GOLD)
+  var button=_button("继续塔路" if slot=="tower" else "继续练习",func(): _continue_save(slot),Palette.color(&"accent.primary"))
   button.name="ContinueTower" if slot=="tower" else "ContinuePractice"
   button.disabled=not entry.available
   content.add_child(button)
-  content.add_child(_label(entry.text,15,MUTED if entry.available else RED))
- var retry=_button("保存场景起点",func(): _save_progress();_refresh_save_summaries();render(view),CYAN)
+  content.add_child(_label(entry.text,15,Palette.color(&"text.muted") if entry.available else Palette.color(&"state.danger")))
+ var retry=_button("保存场景起点",func(): _save_progress();_refresh_save_summaries();render(view),Palette.color(&"accent.focus"))
  retry.disabled=save_suspended or not session_started
  retry.name="SaveCurrent";content.add_child(retry)
- if save_suspended: content.add_child(_label("此进度需匹配版本读取。开始新游戏将替换原存档。",14,RED))
+ if save_suspended: content.add_child(_label("此进度需匹配版本读取。开始新游戏将替换原存档。",14,Palette.color(&"state.danger")))
  if save_suspended or not session_started:
-  var home=_button("返回主界面",_return_home,CYAN);home.name="SaveReturnHome";content.add_child(home)
+  var home=_button("返回主界面",_return_home,Palette.color(&"accent.focus"));home.name="SaveReturnHome";content.add_child(home)
  else: content.add_child(_button("返回游戏",func(): show_saves=false;_refresh_drawers()))
 
 func _event_screen() -> void:
@@ -5106,7 +5128,7 @@ func _chain_screen() -> void:
  var content=_scroll(panel)
  var prompt=" · 选择要消耗的牌" if view.card_chain.get("selection",false) else " · 选择下一段目标"
  if view.card_chain.has("hand_source"): prompt=" · 从抽牌堆选1张" if view.card_chain.hand_source=="draw" else " · 从弃牌堆选1张"
- content.add_child(_label(view.card_chain.name+prompt,24,GOLD))
+ content.add_child(_label(view.card_chain.name+prompt,24,Palette.color(&"accent.primary")))
  for c in TargetQueries.facts(view,"chain"): _action_row(content,c)
 
 func _service_screen() -> void:

@@ -1,4 +1,5 @@
 extends RefCounted
+const Palette=preload("res://ui/visual_theme.gd")
 const DisplayNumbers=preload("res://data/display_numbers.gd")
 
 # Post-commit feedback consumes structured damage records. It never forecasts or
@@ -25,8 +26,8 @@ static func play_damage(ui, before: Dictionary) -> void:
   label.set_meta("damage",damage);label.set_meta("target",hit.target if equipment else record.enemy)
   label.mouse_filter=Control.MOUSE_FILTER_IGNORE
   label.add_theme_font_size_override("font_size",32)
-  label.add_theme_color_override("font_color",Color("ffdec0"))
-  label.add_theme_color_override("font_outline_color",Color("13202d"))
+  label.add_theme_color_override("font_color",Palette.color(&"combat_fx.damage_text"))
+  label.add_theme_color_override("font_outline_color",Palette.color(&"combat_fx.damage_outline"))
   label.add_theme_constant_override("outline_size",6)
   label.z_index=240
   ui.layout.add_child(label)
@@ -47,7 +48,7 @@ static func card_result(ui, before: Dictionary, payload: Dictionary, result: Dic
  if card.is_empty(): return
  var title=ui._text("ui.card.use_failed","施法失败 · {card}",{"card":card[0].name})
  var panel=ui._panel(Rect2(610,224,330,44));panel.name="CardUseResult";panel.z_index=241
- panel.add_child(ui._label(title,18,ui.RED))
+ panel.add_child(ui._label(title,18,Palette.color(&"state.danger")))
  ui._ignore_mouse(panel)
  var tween=panel.create_tween();tween.tween_interval(0.95)
  tween.tween_property(panel,"modulate:a",0.0,0.18);tween.tween_callback(panel.queue_free)
@@ -127,7 +128,7 @@ static func play_player(ui, before: Dictionary, payload: Dictionary) -> void:
   text+=change.name+" · "+change.position+"\n"+change.text+"\n"
   if ui.body_buttons.has(change.slot):
    var button=ui.body_buttons[change.slot]
-   button.modulate=Color("a6fff2")
+   button.modulate=Palette.color(&"combat_fx.player_flash")
    button.create_tween().tween_property(button,"modulate",Color.WHITE,0.65)
  if text=="":
   # For a blocked/zero hit or a setup card, show its already committed result.
@@ -138,7 +139,7 @@ static func play_player(ui, before: Dictionary, payload: Dictionary) -> void:
   text="\n".join(lines)
  if text=="": return
  var panel=ui._panel(Rect2(380,380,500,112));panel.name="PlayerActionFeedback";panel.z_index=245
- var label=ui._label(text.strip_edges(),16,ui.CYAN)
+ var label=ui._label(text.strip_edges(),16,Palette.color(&"accent.focus"))
  label.max_lines_visible=4;label.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
  panel.add_child(label);panel.tooltip_text=text
  ui._ignore_mouse(panel)

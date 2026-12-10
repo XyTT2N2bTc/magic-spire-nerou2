@@ -1,4 +1,5 @@
 extends Control
+const Palette=preload("res://ui/visual_theme.gd")
 
 var _key=[]
 
@@ -18,26 +19,27 @@ func configure(ui) -> void:
  if _key==_presentation_key(ui):
   return
  var view=ui.view
- $Trim.color=ui.Palette.HAIRLINE
- $Strip.color=ui.Palette.HUD
+ $Trim.color=ui.Palette.color(&"line.hairline")
+ $Strip.color=ui.Palette.color(&"surface.hud")
+ $HeaderInfo/Divider1.color=Palette.color(&"header.divider");$HeaderInfo/Divider2.color=Palette.color(&"header.divider")
  var info_style=StyleBoxEmpty.new()
  $HeaderInfo.add_theme_stylebox_override("panel",info_style)
- var location_style=ui.Palette.button_style("pressed",ui.GOLD,"quiet")
+ var location_style=ui.Palette.button_style("pressed",Palette.color(&"accent.primary"),"quiet")
  $HeaderInfo/Location.add_theme_stylebox_override("panel",location_style)
- var tone=ui.RED if view.run_header.last else ui.CYAN
+ var tone=Palette.color(&"state.danger") if view.run_header.last else Palette.color(&"accent.focus")
  var order_style=ui._style(Color(0,0,0,0),tone.darkened(0.62),3);order_style.shadow_size=0;order_style.set_border_width_all(0)
  $HeaderInfo/HeaderOrderBadge.add_theme_stylebox_override("panel",order_style)
- for entry in [["HeaderFloor",view.run_header.location,ui.GOLD],["HeaderRound",view.run_header.turn,ui.TEXT],["HeaderOrder",view.run_header.order,tone],["HeaderSecurity","警戒度%d级" % view.security,ui.GOLD],["WallPosition","距墙%d格" % view.wall_position.distance,ui.MUTED]]:
+ for entry in [["HeaderFloor",view.run_header.location,Palette.color(&"accent.primary")],["HeaderRound",view.run_header.turn,Palette.color(&"text.body")],["HeaderOrder",view.run_header.order,tone],["HeaderSecurity","警戒度%d级" % view.security,Palette.color(&"accent.primary")],["WallPosition","距墙%d格" % view.wall_position.distance,Palette.color(&"text.muted")]]:
   var label=get_node("HeaderInfo/"+entry[0])
   label.text=entry[1];label.add_theme_color_override("font_color",entry[2])
  $HeaderInfo/WallPosition.visible=view.wall!="none"
  _clear_buttons()
- var book=ui._button("教程书",func():ui._open_tutorial(),ui.GOLD)
+ var book=ui._button("教程书",func():ui._open_tutorial(),Palette.color(&"accent.primary"))
  book.name="OpenTutorial"
- ui.Palette.style_button(book,ui.GOLD,"quiet")
- book.add_theme_color_override("font_color",ui.GOLD)
+ ui.Palette.style_button(book,Palette.color(&"accent.primary"),"quiet")
+ book.add_theme_color_override("font_color",Palette.color(&"accent.primary"))
  ui._place(book,Rect2(714,12,100,38),self)
- var status=ui._button("状态 !" if view.pressure.overloaded else "状态",func():ui._open_drawer("show_pressure"),ui.RED if view.pressure.overloaded else ui.CYAN)
+ var status=ui._button("状态 !" if view.pressure.overloaded else "状态",func():ui._open_drawer("show_pressure"),Palette.color(&"state.danger") if view.pressure.overloaded else Palette.color(&"accent.focus"))
  status.name="OpenStatus";ui._place(status,Rect2(830,12,144,38),self)
  var items=ui._button("道具 %d / %d" % [view.carried_items,view.capacity],func():ui._open_drawer("show_items"))
  items.name="OpenItems";ui._place(items,Rect2(990,12,154,38),self)
@@ -49,12 +51,12 @@ func configure(ui) -> void:
   elif ui.view.phase in ["battle","prepare","reward","rest","event","shop","treasure","departure"]:
    ui.show_route=not ui.show_route;ui._close_drawers()
    ui.selected_card="";ui.show_body=false
-   ui.render(ui.view),ui.CYAN)
+   ui.render(ui.view),Palette.color(&"accent.focus"))
  map.name="OpenPrisonTutorial" if in_prison else "OpenMap"
  ui._place(map,Rect2(1294,12,118,38),self)
- var menu=ui._button("菜单 !" if ui.save_failed else "菜单 ≡",func():ui._open_drawer("show_menu"),ui.RED if ui.save_failed else ui.MUTED)
+ var menu=ui._button("菜单 !" if ui.save_failed else "菜单 ≡",func():ui._open_drawer("show_menu"),Palette.color(&"state.danger") if ui.save_failed else Palette.color(&"text.muted"))
  menu.name="OpenMenu";ui._place(menu,Rect2(1428,12,136,38),self)
- for button in [status,items,deck,map,menu]: ui.Palette.style_button(button,ui.CYAN,"quiet")
- if view.pressure.overloaded: status.add_theme_color_override("font_color",ui.RED)
- if ui.save_failed: menu.add_theme_color_override("font_color",ui.RED)
+ for button in [status,items,deck,map,menu]: ui.Palette.style_button(button,Palette.color(&"accent.focus"),"quiet")
+ if view.pressure.overloaded: status.add_theme_color_override("font_color",Palette.color(&"state.danger"))
+ if ui.save_failed: menu.add_theme_color_override("font_color",Palette.color(&"state.danger"))
  _key=_presentation_key(ui)

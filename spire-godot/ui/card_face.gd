@@ -128,7 +128,7 @@ signal flip_requested
 signal drag_began(data: Dictionary)
 signal description_changed(expanded: bool)
 
-const RARITY_COLORS={"special":Color("b7d8ce"),"basic":Color("bec3c8"),"common":Color("bec3c8"),"uncommon":Color("77b8ed"),"rare":Color("d5b86d"),"curse":Color("b091c8"),"status":Color("bec3c8")}
+static var RARITY_COLORS={"special":Palette.color(&"card.rarity_special"),"basic":Palette.color(&"card.rarity_basic"),"common":Palette.color(&"card.rarity_basic"),"uncommon":Palette.color(&"card.rarity_uncommon"),"rare":Palette.color(&"card.rarity_rare"),"curse":Palette.color(&"card.rarity_curse"),"status":Palette.color(&"card.rarity_basic")}
 var rarity="basic"
 var single_face=false
 var symbol="strain"
@@ -195,9 +195,9 @@ static func _stamp(canvas: CanvasItem, slot: int, center: Vector2, span: float) 
  canvas.draw_texture_rect_region(Insignia,Rect2(center-Vector2.ONE*span/2,Vector2.ONE*span),Rect2(slot*64,0,64,64))
 
 const PRINT_INSET=11.0
-const KEYWORD_INK=Color("ffe5b6")
+static var KEYWORD_INK=Palette.color(&"card.keyword")
 const KeywordPlate=preload("res://assets/ui/card-keyword.tres")
-const MANA_COLORS={"cost":Color("8dd6ef"),"gain":Color("80e0c5"),"temporary":Color("c4a0ef")}
+static var MANA_COLORS={"cost":Palette.color(&"card.mana_cost"),"gain":Palette.color(&"card.mana_gain"),"temporary":Palette.color(&"card.mana_temporary")}
 
 func text_scale() -> float:
  return maxf(1.0,size.y/320.0)
@@ -352,7 +352,7 @@ func _write_mana(node: Control, entry: Array, unit: float, compact: bool) -> boo
    amount=Label.new()
    amount.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
    amount.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
-   amount.add_theme_color_override("font_color",Color("fff3fa"))
+   amount.add_theme_color_override("font_color",Palette.color(&"card.mana_amount"))
    amount.mouse_filter=Control.MOUSE_FILTER_IGNORE
    node.add_child(amount);amount.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
    changed=true
@@ -381,7 +381,7 @@ func _write_mana(node: Control, entry: Array, unit: float, compact: bool) -> boo
   changed=true
  var detail=_display(entry[2])
  if node.tooltip_text!=detail: node.tooltip_text=detail;changed=true
- var bg=Color("27323e")
+ var bg=Palette.color(&"card.mana_badge_bg")
  if style.bg_color!=bg: style.bg_color=bg;changed=true
  if style.border_color!=MANA_COLORS[kind]: style.border_color=MANA_COLORS[kind];changed=true
  var radius=maxi(2,roundi(3*unit))
@@ -396,7 +396,7 @@ func _write_mana(node: Control, entry: Array, unit: float, compact: bool) -> boo
   changed=true
  var shown=_display(entry[1])
  if String(label.text)!=shown: label.text=shown;changed=true
- if label.get_theme_color("font_color")!=Color("fff1d6"): label.add_theme_color_override("font_color",Color("fff1d6"));changed=true
+ if label.get_theme_color("font_color")!=Palette.color(&"card.mana_label"): label.add_theme_color_override("font_color",Palette.color(&"card.mana_label"));changed=true
  var font=label.get_theme_font("font")
  var font_size=roundi((15 if compact else 15.5)*unit)
  while font_size>roundi(13*unit) and font.get_string_size(label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x>49*unit: font_size-=1
@@ -454,19 +454,19 @@ func set_classification(text: String) -> void:
  _request_fit()
 
 func set_effect(text: String) -> void:
- if _content_slot("CardEffect",EnergyText.render(_shown(text)),roundi(13*text_scale()),Palette.TEXT,true): _request_fit()
+ if _content_slot("CardEffect",EnergyText.render(_shown(text)),roundi(13*text_scale()),Palette.color(&"text.body"),true): _request_fit()
 
 func set_warning(text: String) -> void:
- if _content_slot("CardWarning",_shown(text),14,Palette.RED): _request_fit()
+ if _content_slot("CardWarning",_shown(text),14,Palette.color(&"state.danger")): _request_fit()
 
 func set_availability(text: String) -> void:
- if _content_slot("CardAvailability",_shown(text),11,Palette.TEXT): _request_fit()
+ if _content_slot("CardAvailability",_shown(text),11,Palette.color(&"text.body")): _request_fit()
 
 func set_keywords(list: Array) -> void:
  _write_tags("CardText/Content/CardKeywords","keyword",list,KEYWORD_INK,true)
 
 func set_requirements(list: Array) -> void:
- _write_tags("CardText/Content/CardRequirements","requirement",list,Color("bedad4") if effect_free else Color("dec9da"),false)
+ _write_tags("CardText/Content/CardRequirements","requirement",list,Palette.color(&"card.requirement_free") if effect_free else Palette.color(&"card.requirement_bound"),false)
 
 # 纹理不缓存：每次都按当前画风现取，画风变（`_art_changed`）与换面共用同一条取纹理路径。
 func _apply_art_texture() -> void:
@@ -647,9 +647,9 @@ func _draw_header() -> void:
  var rail=6*unit
  var width=size.x-2*rail
  if _description_rise>0:
-  var paper=Color("3d595a") if effect_free else Color("554657")
+  var paper=Palette.color(&"card.header_free") if effect_free else Palette.color(&"card.header_bound")
   header.draw_rect(Rect2(rail,art_bottom,width,_description_rise),Color(paper,0.96))
- header.draw_rect(Rect2(rail,_strip_y,width,art_bottom-_strip_y),Color("354d4e") if effect_free else Color("4c3e50"))
+ header.draw_rect(Rect2(rail,_strip_y,width,art_bottom-_strip_y),Palette.color(&"card.strip_free") if effect_free else Palette.color(&"card.strip_bound"))
  for y in [_strip_y,art_bottom]:
   header.draw_line(Vector2(rail,y),Vector2(size.x-rail,y),Color(RARITY_COLORS[rarity],0.55),maxf(1.0,unit*0.65),true)
  header.draw_texture_rect(EnergyMedallion,Rect2(Vector2(4,2)*unit,Vector2(28,28)*unit),false)
@@ -722,7 +722,7 @@ func _ready() -> void:
   _art_changed("cards",symbol)
  var header=Control.new();header.name="CardHeader";header.mouse_filter=Control.MOUSE_FILTER_IGNORE
  add_child(header);header.draw.connect(_draw_header)
- var category=_new_label("",13,Palette.TEXT)
+ var category=_new_label("",13,Palette.color(&"text.body"))
  category.name="CardClassification"
  category.mouse_filter=Control.MOUSE_FILTER_IGNORE
  category.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
@@ -784,14 +784,14 @@ func _draw() -> void:
  var outline=PackedVector2Array([Vector2(cut.x,0),Vector2(size.x-cut.x,0),Vector2(size.x,cut.y),Vector2(size.x,size.y-cut.y),Vector2(size.x-cut.x,size.y),Vector2(cut.x,size.y),Vector2(0,size.y-cut.y),Vector2(0,cut.y)])
  var shadow=outline.duplicate()
  for i in range(shadow.size()): shadow[i]+=Vector2(1,2)*scale_y
- draw_colored_polygon(shadow,Color(0.015,0.023,0.03,0.58))
+ draw_colored_polygon(shadow,Palette.color(&"card.shadow"))
  var free=effect_free
- draw_colored_polygon(outline,Color("3d595a") if free else Color("554657"))
+ draw_colored_polygon(outline,Palette.color(&"card.outline_free") if free else Palette.color(&"card.outline_bound"))
  var inner_width=size.x-12*scale_y
- draw_rect(Rect2(6*scale_y,3*scale_y,inner_width,29*scale_y),Color("303943"))
+ draw_rect(Rect2(6*scale_y,3*scale_y,inner_width,29*scale_y),Palette.color(&"card.title_bar"))
  var art_y=32*scale_y
  var picture_slot=Rect2(6*scale_y,art_y,inner_width,maxf(1,_strip_y+_description_rise-art_y))
- draw_texture_rect(preload("res://assets/ui/card-art-well.svg"),picture_slot,false,Color("c2dedb") if free else Color("d9ccd5"))
+ draw_texture_rect(preload("res://assets/ui/card-art-well.svg"),picture_slot,false,Palette.color(&"card.art_well_free") if free else Palette.color(&"card.art_well_bound"))
  # Stretch only the vertical rails to accommodate a second row or inventory layout.
  var dst=[0.0,art_y,_strip_y,art_bottom,size.y]
  var src=[0.0,62.0,321.0,368.0,512.0]
@@ -800,4 +800,4 @@ func _draw() -> void:
    draw_texture_rect_region(Metalwork,Rect2(0,dst[i],size.x,dst[i+1]-dst[i]),Rect2(0,src[i],320,src[i+1]-src[i]),accent)
  if chosen:
   var closed=outline.duplicate();closed.append(outline[0])
-  draw_polyline(closed,Palette.CYAN,2,true)
+  draw_polyline(closed,Palette.color(&"accent.focus"),2,true)

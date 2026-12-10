@@ -1,4 +1,5 @@
 extends Control
+const Palette=preload("res://ui/visual_theme.gd")
 
 var origin=Vector2.ZERO
 var target=Vector2.ZERO
@@ -18,9 +19,9 @@ func _advance(value: float) -> void:
  queue_redraw()
 
 func _draw() -> void:
- var ink=Color("344656")
- var silver=Color("d5e5ed")
- var blue=Color("86d7dc")
+ var ink=Palette.color(&"capture_bind.outline")
+ var silver=Palette.color(&"capture_bind.chain")
+ var blue=Palette.color(&"capture_bind.glow")
  var reach=1.0 if reduced else ease(clampf(progress/0.34,0,1),0.65)
  if not reduced and progress<0.62:
   var tip=origin.lerp(target,reach)

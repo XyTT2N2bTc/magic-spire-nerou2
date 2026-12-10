@@ -1,4 +1,5 @@
 extends Control
+const Palette=preload("res://ui/visual_theme.gd")
 
 # Only renders the counter supplied by the shared relic projection.
 const ART={
@@ -113,8 +114,8 @@ func _ready() -> void:
  if not relic.get("counter",{}).is_empty():
   badge=Label.new();badge.name="RelicCounter";badge.text=relic.counter.text
   badge.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;badge.mouse_filter=Control.MOUSE_FILTER_IGNORE
-  badge.add_theme_font_size_override("font_size",12);badge.add_theme_color_override("font_color",Color("fff0bf"))
-  var style=StyleBoxFlat.new();style.bg_color=Color("101924");style.border_color=Color("c9ad79");style.set_border_width_all(1);style.set_corner_radius_all(4)
+  badge.add_theme_font_size_override("font_size",12);badge.add_theme_color_override("font_color",Palette.color(&"relic.badge_text"))
+  var style=StyleBoxFlat.new();style.bg_color=Palette.color(&"relic.badge_bg");style.border_color=Palette.color(&"accent.primary");style.set_border_width_all(1);style.set_corner_radius_all(4)
   style.content_margin_left=3;style.content_margin_right=3
   badge.add_theme_stylebox_override("normal",style);add_child(badge)
  resized.connect(_fit);_fit()

@@ -32,7 +32,7 @@
     },
     "spire-godot/tests/architecture_cases.gd": {
       "owner": "rule:architecture",
-      "signals": 17
+      "signals": 18
     },
     "spire-godot/tests/axe_amulet_cases.gd": {
       "owner": "rule:relics",
@@ -220,7 +220,7 @@
     },
     "spire-godot/tests/display_ui_cases.gd": {
       "owner": "ui:display",
-      "signals": 10
+      "signals": 11
     },
     "spire-godot/tests/ditto_cases.gd": {
       "owner": "rule:relics",
@@ -991,7 +991,7 @@
       "signals": 2
     }
   },
-  "digest": "54ae2bd4c2462bf8e948b2d6c597d76f98b8ebe016247a7d31e0ea3e3ca4035b",
+  "digest": "bd1675ba2c72af095c36487f2e05fc0735f2f81f260cf2309b5a1f415145078d",
   "domain_words": {
     "ANTI DRONE": [],
     "ART": [
@@ -2069,7 +2069,7 @@
       ]
     }
   },
-  "generated_from": "aca2517fa04905d42416c4c5c90c8949348e3b8058d9f57034ea303b8a4a440f",
+  "generated_from": "7808c6f182152c896abe1722a2f781b5eadbef62a915624c0351da2960f0b292",
   "registries": {
     "rule": [
       "drone_operator",
@@ -2199,7 +2199,7 @@
     "rule_suites": 60,
     "source_files": 160,
     "sources_with_edges": 155,
-    "suite_edges": 622,
+    "suite_edges": 624,
     "suites_with_edges": 108,
     "ui_suites": 51,
     "widen": 1
@@ -2296,6 +2296,9 @@
       ],
       "spire-godot/ui/main.gd": [
         "symbol_ui"
+      ],
+      "spire-godot/ui/visual_theme.gd": [
+        "preload"
       ]
     },
     "rule:basic_attacks": {
@@ -3388,6 +3391,9 @@
         "domain"
       ],
       "spire-godot/ui/target_queries.gd": [
+        "preload"
+      ],
+      "spire-godot/ui/visual_theme.gd": [
         "preload"
       ]
     },

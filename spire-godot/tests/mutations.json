@@ -1570,6 +1570,12 @@
       "find": " entry=entry_button;dismiss=on_dismiss\n",
       "replace": " entry=entry_button;dismiss=on_dismiss\n var host=entry_button\n host.visible=true\n",
       "suite": "architecture"
+    },
+    "palette_tokens_only": {
+      "file": "ui/status_icon.gd",
+      "find": "var ink=Palette.color(&\"status_icon.ink\")\n",
+      "replace": "var ink=Palette.color(&\"status_icon.ink\")\nvar probe_tint=Color(\"123456\")\n",
+      "suite": "architecture"
     }
   }
 }

@@ -1,4 +1,5 @@
 extends Control
+const Palette=preload("res://ui/visual_theme.gd")
 
 # Owns pacing and presentation only. Every click commits the original candidate/version.
 const Dialogue=preload("res://data/doubao_dialogue.gd")
@@ -32,14 +33,14 @@ func _ready() -> void:
  name="FirstTurnPresenter";z_index=4000;size=Vector2(1600,900)
  mouse_filter=Control.MOUSE_FILTER_IGNORE
  voice=AudioStreamPlayer.new();voice.name="DoubaoVoice";voice.max_polyphony=1;add_child(voice)
- banner=host._label("",23,host.CYAN);banner.name="FirstTurnControlBanner"
+ banner=host._label("",23,Palette.color(&"accent.focus"));banner.name="FirstTurnControlBanner"
  banner.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
  host._place(banner,Rect2(560,116,950,38),self)
  bubble=PanelContainer.new();bubble.name="DoubaoSpeech"
- bubble.add_theme_stylebox_override("panel",host._style(Color(0.078,0.149,0.2,0.75),host.CYAN,10))
+ bubble.add_theme_stylebox_override("panel",host._style(Palette.color(&"first_turn.bubble_bg"),Palette.color(&"accent.focus"),10))
  bubble.mouse_filter=Control.MOUSE_FILTER_IGNORE
  var column=VBoxContainer.new();column.add_theme_constant_override("separation",8);bubble.add_child(column)
- caption=host._label("豆包",17,host.GOLD);column.add_child(caption)
+ caption=host._label("豆包",17,Palette.color(&"accent.primary"));column.add_child(caption)
  speech=host._label("",20);speech.name="DoubaoSpeechText";speech.custom_minimum_size.x=440;column.add_child(speech)
  add_child(bubble);host._ignore_mouse(bubble);bubble.hide();banner.hide()
 
@@ -227,10 +228,10 @@ func outcome(result: Dictionary, before: Dictionary, after: Dictionary, c: Dicti
 
 func _draw() -> void:
  if bubble.visible:
-  draw_colored_polygon(PackedVector2Array([tail,Vector2(bubble.position.x+18,bubble.position.y+2),Vector2(bubble.position.x+36,bubble.position.y+2)]),Color("83c9c6"))
+  draw_colored_polygon(PackedVector2Array([tail,Vector2(bubble.position.x+18,bubble.position.y+2),Vector2(bubble.position.x+36,bubble.position.y+2)]),Palette.color(&"first_turn.bubble_tail"))
  if not cursor_visible: return
- if clicking: draw_arc(cursor,20,0,TAU,32,Color("ffdc91"),3,true)
+ if clicking: draw_arc(cursor,20,0,TAU,32,Palette.color(&"first_turn.click_ring"),3,true)
  var points=PackedVector2Array([Vector2.ZERO,Vector2(0,30),Vector2(8,23),Vector2(14,35),Vector2(20,32),Vector2(14,21),Vector2(25,21)])
  for i in range(points.size()): points[i]+=cursor
- draw_colored_polygon(points,Color("fff4d8"))
- points.append(points[0]);draw_polyline(points,Color("203343"),2,true)
+ draw_colored_polygon(points,Palette.color(&"first_turn.cursor"))
+ points.append(points[0]);draw_polyline(points,Palette.color(&"first_turn.cursor_outline"),2,true)

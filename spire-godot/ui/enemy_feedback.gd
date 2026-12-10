@@ -1,4 +1,5 @@
 extends Control
+const Palette=preload("res://ui/visual_theme.gd")
 
 # Presentation only: game state was committed atomically before this node exists.
 var ui
@@ -20,16 +21,16 @@ func _ready() -> void:
  var panel=PanelContainer.new()
  panel.name="EnemyActionBanner"
  panel.position=Vector2(800,118);panel.size=Vector2(380,42)
- var style=StyleBoxFlat.new();style.bg_color=Color(0.05,0.075,0.10,0.93)
- style.border_color=Color("bc9663");style.border_width_bottom=2;style.set_corner_radius_all(4)
+ var style=StyleBoxFlat.new();style.bg_color=Palette.color(&"enemy_fx.label_bg")
+ style.border_color=Palette.color(&"enemy_fx.label_border");style.border_width_bottom=2;style.set_corner_radius_all(4)
  style.content_margin_left=14;style.content_margin_right=14
  style.content_margin_top=6;style.content_margin_bottom=6
  panel.add_theme_stylebox_override("panel",style);add_child(panel)
- heading=ui._label("",20,ui.GOLD);heading.name="EnemyActionTitle"
+ heading=ui._label("",20,Palette.color(&"accent.primary"));heading.name="EnemyActionTitle"
  heading.autowrap_mode=TextServer.AUTOWRAP_OFF;heading.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
  heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;heading.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
  panel.add_child(heading)
- var skip=ui._button("跳过展示",finish,ui.CYAN)
+ var skip=ui._button("跳过展示",finish,Palette.color(&"accent.focus"))
  skip.name="SkipEnemyFeedback";skip.position=Vector2(1320,525);skip.size=Vector2(200,40);add_child(skip)
  _next()
 
@@ -69,8 +70,8 @@ func _process(delta: float) -> void:
   else: _next()
 
 func _draw() -> void:
- draw_rect(Rect2(Vector2.ZERO,size),Color(0.01,0.02,0.04,0.1))
- var color=Color("e9bc77") if current.get("kind","") not in ["charge","unseen"] else Color("91dfd2")
+ draw_rect(Rect2(Vector2.ZERO,size),Palette.color(&"enemy_fx.backdrop"))
+ var color=Palette.color(&"enemy_fx.action_ink") if current.get("kind","") not in ["charge","unseen"] else Palette.color(&"enemy_fx.charge_ink")
  color.a=0.55+0.3*sin(elapsed*9)
  for rect in highlights: draw_rect(rect,color,false,3,true)
  if highlights.size()>1 and current.get("kind","") in ["apply","install","assembly","tighten","lock","capture"]:

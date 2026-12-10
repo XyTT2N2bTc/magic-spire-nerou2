@@ -1,4 +1,5 @@
 extends Control
+const Palette=preload("res://ui/visual_theme.gd")
 # Presentation clock is independent from the already committed game state.
 var host
 var pending=[]
@@ -45,23 +46,23 @@ func start_next() -> void:
  floating=Label.new();floating.name="ResourceFloat"
  floating.mouse_filter=Control.MOUSE_FILTER_IGNORE
  var text=active.label+"触发"
- var color=host.GOLD
+ var color=Palette.color(&"accent.primary")
  if active.field!="":
   var difference=float(active.after)-float(active.before)
   text=active.label+(" +" if difference>0 else " −")+host.game.number(absf(difference))
   if active.source!="": text=active.source+"\n"+text
-  color=host.CYAN if difference>0 else Color("f0b68f")
+  color=Palette.color(&"accent.focus") if difference>0 else Palette.color(&"resource_fx.loss")
  floating.text=text;floating.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
  floating.add_theme_font_size_override("font_size",26)
  floating.add_theme_color_override("font_color",color)
- floating.add_theme_color_override("font_outline_color",Color("101723"))
+ floating.add_theme_color_override("font_outline_color",Palette.color(&"resource_fx.text_outline"))
  floating.add_theme_constant_override("outline_size",6)
  floating.position=Vector2(clampf(anchor.x-180,15,1220),anchor.y-20);floating.size.x=360
  add_child(floating)
  if active.source!="":
   var relic=host.find_child("RelicRow",true,false)
   if relic!=null:
-   relic.modulate=Color("ffdc83")
+   relic.modulate=Palette.color(&"resource_fx.relic_flash")
    relic.create_tween().tween_property(relic,"modulate",Color.WHITE,0.8)
 
 func update_numbers() -> void:

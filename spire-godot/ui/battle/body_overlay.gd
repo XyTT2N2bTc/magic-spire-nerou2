@@ -110,7 +110,7 @@ func configure(ui, next_mode: String, shown_region: String, rect: Rect2) -> void
  _index.clear()
  var dock: Rect2=ui.battle_regions.side_dock
  var backdrop=ColorRect.new();backdrop.name="BodyOverlayBackdrop"
- backdrop.color=Color(0.035,0.055,0.075,0.94)
+ backdrop.color=Palette.color(&"body_overlay.backdrop")
  add_child(backdrop);move_child(backdrop,0);backdrop.position=Vector2(dock.size.x,0);backdrop.size=Vector2(size.x-dock.size.x,size.y)
  var left=dock.size.x+GAP*2
  if mode=="pick": _build_pick(ui,left)
@@ -132,12 +132,12 @@ func _build_regions(ui, left: float) -> void:
   var id=region.id
   var tab=get_node_or_null("BodyRegion_"+id)
   if tab==null:
-   tab=ui._button(region_text(region),func():ui._open_body_overlay(id),ui.GOLD,true)
+   tab=ui._button(region_text(region),func():ui._open_body_overlay(id),Palette.color(&"accent.primary"),true)
    tab.name="BodyRegion_"+id;add_child(tab)
   tab.text=region_text(region);tab.clip_text=true
   tab.custom_minimum_size=Vector2(0,row)
-  Palette.style_button(tab,ui.GOLD,"quiet")
-  if id==region_id: tab.add_theme_stylebox_override("normal",Palette.button_style("pressed",ui.GOLD,"quiet"))
+  Palette.style_button(tab,Palette.color(&"accent.primary"),"quiet")
+  if id==region_id: tab.add_theme_stylebox_override("normal",Palette.button_style("pressed",Palette.color(&"accent.primary"),"quiet"))
   tab.add_theme_font_size_override("font_size",16)
   tab.set_meta("body_id",id)
   ui._body_drop_target(tab,id)
@@ -158,25 +158,25 @@ func _build_regions(ui, left: float) -> void:
  var selected=ui._body_at(ui.selected_slot).id
  for body in shown.members:
   var body_id=body.id
-  var button=ui._button(body.name+("  "+str(body.count) if body.occupied else "")+("·链" if not body.links.is_empty() else ""),func():ui._inspect_overlay_body(body_id),ui.CYAN if body.id==selected else (ui.GOLD if body.occupied else ui.MUTED.darkened(0.5)),true)
+  var button=ui._button(body.name+("  "+str(body.count) if body.occupied else "")+("·链" if not body.links.is_empty() else ""),func():ui._inspect_overlay_body(body_id),Palette.color(&"accent.focus") if body.id==selected else (Palette.color(&"accent.primary") if body.occupied else Palette.color(&"text.muted").darkened(0.5)),true)
   button.name="BodySlot_"+body.id;button.custom_minimum_size=Vector2(0,row);button.clip_text=true
-  Palette.style_button(button,ui.CYAN,"quiet")
+  Palette.style_button(button,Palette.color(&"accent.focus"),"quiet")
   button.add_theme_font_size_override("font_size",16)
   button.tooltip_text=body.name+(" · %d件" % body.count if body.occupied else " · 自由")
   if body.can_release:
    var style=button.get_theme_stylebox("normal").duplicate()
-   style.bg_color=Color("254b50");style.border_color=ui.CYAN
+   style.bg_color=Palette.color(&"body_overlay.region_bg");style.border_color=Palette.color(&"accent.focus")
    button.add_theme_stylebox_override("normal",style);button.tooltip_text+=" · 可一键解除"
   if body.id==selected:
    var selected_style=button.get_theme_stylebox("normal").duplicate()
-   selected_style.bg_color=Color("293b40");selected_style.border_color=ui.CYAN
+   selected_style.bg_color=Palette.color(&"body_overlay.region_selected_bg");selected_style.border_color=Palette.color(&"accent.focus")
    selected_style.border_width_left=3
    button.add_theme_stylebox_override("normal",selected_style)
   button.set_meta("can_release",body.can_release)
   ui._body_drop_target(button,body.id);column.add_child(button)
   var outer=outer_item(body)
   if not outer.is_empty() and not outer.get("lock_only",false) and outer.maximum>0:
-   var bar=ui._bar(outer.durability,outer.maximum,ui.GOLD)
+   var bar=ui._bar(outer.durability,outer.maximum,Palette.color(&"accent.primary"))
    bar.name="BodyDurability";bar.custom_minimum_size.y=4;bar.mouse_filter=Control.MOUSE_FILTER_IGNORE
    button.add_child(bar);bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
    bar.offset_left=8;bar.offset_right=-8;bar.offset_top=-6;bar.offset_bottom=-2
@@ -186,7 +186,7 @@ func _build_regions(ui, left: float) -> void:
 # Free-face pick: every eligible body group as one button grid (names PlayerPart_*). The grid
 # scrolls vertically when hit-high rows do not fit the overlay.
 func _build_pick(ui, left: float) -> void:
- var title=ui._label("选择部位",22,ui.CYAN);title.name="PlayerPickTitle"
+ var title=ui._label("选择部位",22,Palette.color(&"accent.focus"));title.name="PlayerPickTitle"
  add_child(title);title.position=Vector2(left,GAP);title.size=Vector2(PARTS_WIDTH,row)
  var scroller=ScrollContainer.new();scroller.name="PlayerPartScroll"
  scroller.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
@@ -198,7 +198,7 @@ func _build_pick(ui, left: float) -> void:
  for body in ui.view.body_groups:
   if body.special and ui._card_is_free(data.get("card_uid",""),data.get("free",false)): continue
   var body_id=body.id
-  var button=ui._button(body.name+"\n"+("%d件装备" % body.count if body.occupied else "自由"),func():ui._pick_player_part(body_id),ui.CYAN)
+  var button=ui._button(body.name+"\n"+("%d件装备" % body.count if body.occupied else "自由"),func():ui._pick_player_part(body_id),Palette.color(&"accent.focus"))
   button.custom_minimum_size=Vector2(0,row);button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
   button.name="PlayerPart_"+body.id
   grid.add_child(button)

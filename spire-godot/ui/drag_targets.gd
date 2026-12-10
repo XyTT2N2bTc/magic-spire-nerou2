@@ -1,4 +1,5 @@
 extends RefCounted
+const Palette=preload("res://ui/visual_theme.gd")
 const Queries=preload("res://ui/target_queries.gd")
 
 # Presentation only: every target is an existing display fact of this view/version.
@@ -149,8 +150,8 @@ static func focus_bodies(ui, data: Dictionary) -> void:
 static func focus(ui, control: Control, selectable: bool) -> void:
  highlight(ui,control)
  control.set_meta("target_selectable",selectable)
- control.modulate=control.get_meta("idle_modulate") if selectable else Color(0.48,0.48,0.48,1)
- var style=ui._style(Color("254b50"),ui.CYAN,8) if selectable else ui._style(Color("14202a"),ui.MUTED.darkened(0.55),8)
+ control.modulate=control.get_meta("idle_modulate") if selectable else Palette.color(&"drag.blocked_tint")
+ var style=ui._style(Palette.color(&"drag.target_bg"),Palette.color(&"accent.focus"),8) if selectable else ui._style(Palette.color(&"drag.blocked_bg"),Palette.color(&"text.muted").darkened(0.55),8)
  preserve_margins(style,control.get_meta("idle_normal"))
  for key in ["normal","hover","disabled"]: control.add_theme_stylebox_override(key,style)
 
@@ -159,7 +160,7 @@ static func highlight(ui, control: Control) -> void:
  control.set_meta("idle_normal",control.get_theme_stylebox("normal"));control.set_meta("idle_hover",control.get_theme_stylebox("hover"))
  control.set_meta("idle_modulate",control.modulate)
  control.set_meta("idle_disabled",control.get_theme_stylebox("disabled"))
- var style=ui._style(Color(0.15,0.55,0.6,0.10),ui.CYAN,12)
+ var style=ui._style(Palette.color(&"drag.highlight"),Palette.color(&"accent.focus"),12)
  preserve_margins(style,control.get_meta("idle_normal"))
  control.add_theme_stylebox_override("normal",style);control.add_theme_stylebox_override("hover",style)
 
@@ -177,12 +178,12 @@ static func receiver(ui, panel: Control, name: String, c: Dictionary, data: Dict
 static func hint(ui, id: String, title: String, detail: String, rect: Rect2) -> PanelContainer:
  var panel=PanelContainer.new();panel.name="DragTargetHint_"+id;panel.z_index=220
  panel.set_meta("target_id",id)
- var style=ui._style(Color("101e29"),ui.CYAN.darkened(0.25),8);style.shadow_size=3
+ var style=ui._style(Palette.color(&"drag.hint_bg"),Palette.color(&"accent.focus").darkened(0.25),8);style.shadow_size=3
  panel.add_theme_stylebox_override("panel",style)
  ui._place(panel,Rect2(rect.position,Vector2(rect.size.x,0)))
  var column=VBoxContainer.new();column.add_theme_constant_override("separation",3);panel.add_child(column)
- column.add_child(ui._label(title,14,ui.CYAN))
- if detail!="": column.add_child(ui._label(detail,12,ui.TEXT))
+ column.add_child(ui._label(title,14,Palette.color(&"accent.focus")))
+ if detail!="": column.add_child(ui._label(detail,12,Palette.color(&"text.body")))
  ui._ignore_mouse(panel);ui.drag_hints.append(panel)
  panel.minimum_size_changed.connect(func(): fit_hint.call_deferred(panel,rect))
  fit_hint.call_deferred(panel,rect)
