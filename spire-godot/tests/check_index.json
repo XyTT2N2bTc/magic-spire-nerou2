@@ -991,9 +991,12 @@
       "signals": 2
     }
   },
-  "digest": "a6cc1ba08934e3731e44dc3debbaa636f8a22b9c5533ecbcda5422ec15e8d0ca",
+  "digest": "d11fd71e084db94930417fcfc26244692440dcf737f108d1f3824e335973fceb",
   "domain_words": {
-    "ANTI DRONE": [],
+    "ANTI": [
+      "rule:anti_mage_drone",
+      "ui:enemies"
+    ],
     "ART": [
       "ui:display",
       "ui:encyclopedia",
@@ -1013,7 +1016,10 @@
       "ui:encyclopedia",
       "ui:interface"
     ],
-    "BOX PLUS": [],
+    "BOX": [
+      "rule:enemies",
+      "ui:enemies"
+    ],
     "BUNDLE": [
       "rule:relics",
       "ui:rewards"
@@ -1194,7 +1200,6 @@
       "ui:display",
       "ui:home"
     ],
-    "PASSIVE": [],
     "POOL": [
       "rule:enemies",
       "rule:equipment",
@@ -1326,15 +1331,21 @@
     },
     "spire-godot/core/anti_mage_drone.gd": {
       "domains": [
-        "ANTI DRONE"
+        "ANTI"
       ],
-      "suites": []
+      "suites": [
+        "rule:anti_mage_drone",
+        "ui:enemies"
+      ]
     },
     "spire-godot/core/binding_box_plus.gd": {
       "domains": [
-        "BOX PLUS"
+        "BOX"
       ],
-      "suites": []
+      "suites": [
+        "rule:enemies",
+        "ui:enemies"
+      ]
     },
     "spire-godot/core/card_effects.gd": {
       "domains": [
@@ -1424,7 +1435,6 @@
     },
     "spire-godot/core/installed_tools.gd": {
       "domains": [
-        "PASSIVE",
         "TOOL"
       ],
       "suites": [
@@ -2060,7 +2070,7 @@
       ]
     }
   },
-  "generated_from": "6dda6bcc044644bec0d477888f153b54aa813a45c1b3ece6c1bafb5b283bb81c",
+  "generated_from": "f628ba53b8e6d8c1f4804f9bf70206c0e92fbfc7f25f199dc575286bcde936f3",
   "registries": {
     "rule": [
       "drone_operator",
@@ -2189,8 +2199,8 @@
     "inputs": 406,
     "rule_suites": 60,
     "source_files": 155,
-    "sources_with_edges": 150,
-    "suite_edges": 599,
+    "sources_with_edges": 152,
+    "suite_edges": 603,
     "suites_with_edges": 108,
     "ui_suites": 51,
     "widen": 1
@@ -2205,6 +2215,9 @@
       ]
     },
     "rule:anti_mage_drone": {
+      "spire-godot/core/anti_mage_drone.gd": [
+        "domain"
+      ],
       "spire-godot/core/game.gd": [
         "symbol"
       ]
@@ -2489,6 +2502,9 @@
       ]
     },
     "rule:enemies": {
+      "spire-godot/core/binding_box_plus.gd": [
+        "domain"
+      ],
       "spire-godot/core/capture_bind.gd": [
         "preload"
       ],
@@ -3414,6 +3430,12 @@
       ]
     },
     "ui:enemies": {
+      "spire-godot/core/anti_mage_drone.gd": [
+        "domain"
+      ],
+      "spire-godot/core/binding_box_plus.gd": [
+        "domain"
+      ],
       "spire-godot/core/equipment_enchantments.gd": [
         "domain"
       ],

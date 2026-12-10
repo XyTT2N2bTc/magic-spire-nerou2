@@ -3190,11 +3190,29 @@ static func fact_units_by_owner() -> Dictionary:
 # ＋ 六处状态标志。每个条目＝{"label":..., "game":..., "phase_join":bool}；domain_blocked 条目只做 _fact_source 面
 # （单元表对它是空表；其相位面落回尾段，组列无单元须覆盖，见 PHASE_EMPTY_BRANCHES 与单元表注释）。
 static func fact_unit_enrich(g) -> void:
- # 覆盖 item／flask／status_toggle／item_discard 组列的状态垫片（不改规则，只改夹具输入）。
+ # 覆盖 item／flask／item_discard 组列的状态垫片（不改规则，只改夹具输入）；status_toggle 组由 charge_switch_fixture 覆盖。
  g.state.items.append({"id":"item_probe","type":"mana_potion","uses":1,"mount":"carry"})
  g.state.items.append({"id":"tool_probe","type":"saw","uses":2,"mount":"carry"})
  g.state.flask_mana=40.0
  g.state.charge=2
+
+# The charge toggle row is gated by core/game.gd::can_switch_charge (an active finesse_bound power), not
+# by charge stacks alone. The power is played through the formal card command so the state stays valid;
+# returns whether the toggle is now switchable. Only dedicated fixtures call this, so the frozen sweep
+# tables keep their faces.
+static func charge_switch_enrich(g) -> bool:
+ var card=preload("res://tests/curse_cases.gd").give(g,"finesse")
+ var rows=g.command_facts().filter(func(c):return c.payload.get("kind","")=="card" and c.payload.get("uid","")==card.uid and not c.payload.get("free",false) and c.valid)
+ if rows.is_empty(): return false
+ var version=g.state.version
+ var result=g.dispatch(g.command(rows[0].payload,version),version)
+ return bool(result.get("ok",false)) and g.can_switch_charge()
+
+static func charge_switch_fixture():
+ var g=r1_build("battle",0)
+ fact_unit_enrich(g)
+ charge_switch_enrich(g)
+ return g
 
 static func hogtie_release_fixture():
  var tied=r1_build("battle",0)
@@ -3204,7 +3222,7 @@ static func hogtie_release_fixture():
  return tied
 
 static func fact_unit_states() -> Array:
- var out=[{"label":"hogtie_release","game":hogtie_release_fixture(),"phase_join":true}]
+ var out=[{"label":"hogtie_release","game":hogtie_release_fixture(),"phase_join":true},{"label":"charge_switch","game":charge_switch_fixture(),"phase_join":true}]
  for cell in r1_cells():
   out.append({"label":"cell:%s:%d" % [cell[0],cell[1]],"game":r1_build(cell[0],cell[1]),"phase_join":true})
  out.append_array(branch_sweep_states())
@@ -3582,10 +3600,6 @@ static func e_profile_matrix(g, label: String, row_problems: Array, scope_proble
   if not card.availability.is_empty(): reachable=true
  if reachable: coverage["hand"]=int(coverage["hand"])+1
  reachable=false
- for item in full.items:
-  if not item.get("target_groups",[]).is_empty(): reachable=true
- if reachable: coverage["items"]=int(coverage["items"])+1
- reachable=false
  for body in full.body_groups:
   if bool(body.get("can_release",false)): reachable=true
  if reachable: coverage["bodies"]=int(coverage["bodies"])+1
@@ -3660,12 +3674,14 @@ static func lazy_projection_invariant(t) -> void:
  var row_problems=[]
  var scope_problems=[]
  var value_problems=[]
- var coverage={"hand":0,"items":0,"bodies":0,"route":0,"reward":0,"texts":0}
+ # items[] is not fact-fed: core/game_view.gd::build fills items[].target_groups／unavailable_reasons with
+ # constants and reads no item_use row, so it has no coverage counter here.
+ var coverage={"hand":0,"bodies":0,"route":0,"reward":0,"texts":0}
  var compared=0
  for cell in r1_cells():
   compared+=e_profile_matrix(r1_build(cell[0],cell[1]),"%s:%d" % [cell[0],cell[1]],row_problems,scope_problems,value_problems,coverage)
- # 覆盖夹具（两条，逐条给出被覆盖的字段；字段无值即上面的覆盖断言红）：可用的 item_use 行（items[] 目标组）
- # 与可解开的普通装备（body_groups[].can_release）都不在 26 cell 的默认装备状态里。
+ # 补充夹具（两条）：带道具的状态垫片，以及可解开的普通装备（body_groups[].can_release，
+ # 不在 26 cell 的默认装备状态里）。
  var item_fixture=r1_build("battle",0)
  fact_unit_enrich(item_fixture)
  item_fixture.state.mana=0
@@ -3942,7 +3958,7 @@ const SECTION_READ_SETS={
  "notice":[],
  "drawers":["card","hook","item","status_toggle"],
  "page":["chain","demo_exit","flow","item","prison","route"],
- "scene_instances":["attack","status_toggle"],
+ "scene_instances":["attack","card","status_toggle"],
 }
 # 修复批 G2（acceptance.md C-F-1）：未声明读组的登记理由（测试内字面表）。PRESENT_DEMAND 是需求声明
 # 不是读集名册：SECTION_READ_SETS[section] 中未进 PRESENT_DEMAND[section] 的组必须逐组在此登记——
@@ -3956,6 +3972,7 @@ const F_DEMAND_EXCLUSIONS={
  "body_bar":{"card":"VIEW"},
  "body_details":{"card":"VIEW","manual":"VIEW"},
  "drawers":{"card":"VIEW","item":"VIEW"},
+ "scene_instances":{"card":"VIEW"},
  "page":{"chain":"page","demo_exit":"page","flow":"page","item":"page","prison":"page","route":"page"},
 }
 # 修复批 G2：裁剪可达的冻结差集。有效 scope＝raw 声明并集 ∪ VIEW_FACT_GROUPS 必须是 fact_groups()
@@ -4559,6 +4576,7 @@ static func fact_lookup_all_kind_fixtures() -> Array:
   out.append(["%s:%d" % [cell[0],cell[1]],r1_build(cell[0],cell[1])])
  out.append(["dense_51",t4_dense_51()])
  for entry in branch_sweep_states(): out.append([String(entry.label),entry.game])
+ out.append(["charge_switch",charge_switch_fixture()])
  return out
 
 # 该状态下该 kind 的表成员集（归一化 params 的集合；期望侧只取表行）。
@@ -4606,7 +4624,7 @@ static func fact_lookup_all_kinds(t) -> void:
  t.check(empty.is_empty(),"fact_lookup_all_kinds: every kind except the takeover-only one appears in the table matrix (missing fixtures): "+str(empty))
  var batch_gaps=batch_kind_sources().keys().filter(func(kind):return not presence.has(kind) and kind not in TABLE_KIND_TAKEOVER_ONLY)
  t.check(batch_gaps.is_empty(),"fact_lookup_all_kinds: every one of the 22 domain-routed kinds is exercised by the matrix: "+str(batch_gaps))
- t.check(presence.size()>=38,"fact_lookup_all_kinds: the fixture matrix exercises every kind but the takeover-only one have="+str(presence.size()))
+ t.check(presence.size()>=GameCore.COMMAND_KEYS.size()-TABLE_KIND_TAKEOVER_ONLY.size(),"fact_lookup_all_kinds: the fixture matrix exercises every kind but the takeover-only one have="+str(presence.size()))
  # ②跨夹具成员语料（抓过宽臂）：每个夹具 × 每个 kind 用「来自别的分支」的语料向量探测至多 CROSS_FIXTURE_PROBES_PER_KIND 条，
  # 断言「接受 ⟺ 是表成员」。语料条数与探测数逐项打印，不静默截断。
  var cross_problems=[]
