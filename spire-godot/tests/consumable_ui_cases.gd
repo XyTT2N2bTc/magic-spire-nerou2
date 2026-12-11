@@ -30,7 +30,7 @@ static func body_group_item(t) -> void:
  # The inventory card prints the item summary, its removal count and the unrestricted condition
  # (core/item_presentation.gd::_summary, data/card_rules.gd::remove_label, core/item_cards.gd::conditions).
  var shown=t.visible_text(ui.layout)
- t.check(shown.contains("润滑油") and shown.contains("滑脱伤害×2") and shown.contains("移除3") and shown.contains("选择部位"),"OIL UI shows charges and physical/mouth exemptions")
+ t.check(shown.contains("润滑油") and shown.contains("滑脱伤害×2") and shown.contains("移除3") and shown.contains("选择部位"),"OIL UI bag card shows its summary, removal count and target condition")
  await t.capture("ui-lubricant-groups.png")
  var uid=await to_hand(t,id)
  t.check(uid!="","OIL UI converts the bottle into its hand card")
@@ -45,9 +45,9 @@ static func body_group_item(t) -> void:
  var c=Queries.find(ui.view,"card",{"uid":uid,"target":"hands"})
  await t.start_drag(uid,c.payload.slot)
  await t.release_target(await t.reveal_drop_target(c.key))
- t.check(ui.game.state.version==state.version+1 and ui.game.state.body_buffs==[{"type":"lubricant_potion","group":"hands"}],"OIL UI single body-group click submits once without equipment selection")
+ t.check(ui.game.state.version==state.version+1 and ui.game.state.body_buffs==[{"type":"lubricant_potion","group":"hands"}],"OIL UI dragging the card onto one body group submits once without equipment selection")
  t.check(ui.view.statuses.any(func(s):return s.id=="body_buff_lubricant_potion_hands" and s.value=="滑脱×2"),"OIL UI status exposes actual coated group and multiplier")
- t.check(int(ui.game.Cards.instance(ui.game,uid).get("remove_left",0))==2,"OIL UI reopening uses current remaining charges")
+ t.check(int(ui.game.Cards.instance(ui.game,uid).get("remove_left",0))==2,"OIL UI hand card keeps its current remaining removals")
 
 static func run(t) -> void:
  await noncombat_recovery(t)
@@ -62,7 +62,7 @@ static func run(t) -> void:
  t.check(t.visible_text(ui.layout).contains("药剂") and t.visible_text(ui.layout).contains("恢复20魔力"),"ITEM UI shows category and actual potion effect")
  var uid=await to_hand(t,id)
  if uid!="": await play_self(t,uid)
- t.check(uid!="" and ui.game.state.mana==90 and ui.game._item(id).is_empty() and not ui.game.state.hand.any(func(card):return card.uid==uid),"ITEM UI direct use consumes actual potion and restores mana")
+ t.check(uid!="" and ui.game.state.mana==90 and ui.game._item(id).is_empty() and not ui.game.state.hand.any(func(card):return card.uid==uid),"ITEM UI played potion card consumes the potion and restores mana")
  ui.game._gain_tool("casting_scroll");id=ui.game.state.items.back().id
  uid=await to_hand(t,id)
  if uid!="": await play_self(t,uid)
@@ -75,10 +75,10 @@ static func run(t) -> void:
  ui.game.add_fixture("fingers",8);ui.game.add_fixture("toes",8)
  ui.selected_item=id;ui.render();await t.frames()
  # The bag card prints the scroll condition; the play reason appears only on a play attempt (core/item_cards.gd::conditions).
- t.check(t.visible_text(ui.layout).contains("手指或脚趾可用"),"ITEM UI unavailable scroll shows concrete reason")
+ t.check(t.visible_text(ui.layout).contains("手指或脚趾可用"),"ITEM UI bag card prints the scroll finger-or-toe condition")
  ui.game.RelicEffects.gain(ui.game,"tentacle_friend");ui.render();await t.frames()
  # Assisted scrolls drop the finger-or-toe condition from the printed card (core/item_cards.gd::conditions).
- t.check(not t.visible_text(ui.layout).contains("手指或脚趾可用") and not t.visible_text(ui.layout).contains("手指和脚趾均被拘束"),"FRIEND UI explanation follows overridden scroll permission")
+ t.check(not t.visible_text(ui.layout).contains("手指或脚趾可用") and not t.visible_text(ui.layout).contains("手指和脚趾均被拘束"),"FRIEND UI printed scroll drops the condition the friend overrides")
  t.check(await t.click("item_use",{"item":id}) and ui.game._item(id).is_empty(),"FRIEND UI real scroll click works with bound fingers and toes")
  await t.close_information()
  await t.capture("ui-consumable-items.png")

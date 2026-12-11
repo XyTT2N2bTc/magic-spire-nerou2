@@ -1,6 +1,5 @@
 extends RefCounted
 const Pointer=preload("res://tests/target_sidebar_ui_cases.gd")
-const Navigation=preload("res://tests/interface_ui_cases.gd")
 const Queries=preload("res://ui/target_queries.gd")
 
 static func run(t) -> void:

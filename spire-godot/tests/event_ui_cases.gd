@@ -271,7 +271,7 @@ static func run(t) -> void:
  t.check(ui.view.practice_kind=="succubus_three_games" and ui.view.phase=="event" and text.contains("第一局 · 押牌") and text.contains("陪姐姐玩三把"),"EVENT UI practice entry opens with the shipped scene and first-round copy")
  # One wager per deck card plus refusal; the count reads the curse-free practice deck (core/room_events.gd).
  var wagers=ui.game.state.deck.size()
- t.check(Queries.select(ui.view,"event").size()==wagers+1 and text.contains("胜率2/3") and text.contains("慌乱") and event_button_count(ui)==1,"EVENT UI ten card facts stay behind one compact selector plus refusal")
+ t.check(Queries.select(ui.view,"event").size()==wagers+1 and text.contains("胜率2/3") and text.contains("慌乱") and event_button_count(ui)==1,"EVENT UI one wager per deck card stays behind one compact selector plus refusal")
  var artwork=ui.find_child("EventArtwork",true,false).get_global_rect()
  var prose=ui.find_child("EventNarrativeScroll",true,false).get_global_rect()
  var choices=ui.find_child("EventChoices",true,false).get_global_rect()
