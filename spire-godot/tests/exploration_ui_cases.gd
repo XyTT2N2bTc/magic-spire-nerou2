@@ -69,27 +69,18 @@ static func open_details(t,id: String) -> void:
 static func distance_and_installed(t) -> void:
  await t.start_practice("Practice_prison_test")
  var ui=t.ui
- Spatial.position(ui.game,[0,3]);ui.game._gain_tool("shard");ui.game.state.energy=3
- var item=ui.game.state.items[0]
- ui.show_items=true;ui.selected_item=item.id;ui.render();await t.frames()
- t.check(await t.click("item_install",{"item":item.id,"mount":"foot_wall"}),"EXP UI tool installs through the existing item action")
- await t.close_information()
- var tile=ui.find_child("PrisonSite_tool_"+item.id,true,false)
- t.check(tile!=null and t.visible_text(tile).contains(preload("res://data/field_tools.gd").mount_label("foot_wall")) and t.visible_text(tile).contains("剩余3次"),"EXP UI installation immediately creates a named destination with mount and charges")
  Spatial.position(ui.game,[6,6]);ui.render();await t.frames()
- var meter=ui.find_child("PrisonDistance_tool_"+item.id,true,false)
+ var entry=ui.game.Prison.Space.view(ui.game).sites.filter(func(site):return site.id=="place_0")[0]
+ var meter=ui.find_child("PrisonDistance_place_0",true,false)
  t.check(meter!=null and meter.get_node("Overflow").value>meter.get_node("Normal").value,"EXP UI exposes red overflow beyond original distance")
- t.check(meter.get_node("Overflow").get_theme_stylebox("fill").bg_color==ui.RED and meter.get_node("Normal").value==3,"EXP UI overflow is red and normal portion retains the baseline")
+ t.check(meter.get_node("Overflow").get_theme_stylebox("fill").bg_color==ui.RED and meter.get_node("Normal").value==entry.initial_distance,"EXP UI overflow is red and normal portion retains the baseline")
  t.check(meter.size.y<=26,"EXP UI distance meter stays compact")
  await t.capture("ui-119-prison-distance-tool.png")
  Spatial.position(ui.game,[0,3]);ui.render();await t.frames()
  # A site on the interior produces a departure warning before any action is taken.
  Spatial.site(ui.game,"shard").position=[2,3];ui.render();await t.frames()
- tile=ui.find_child("PrisonSite_place_2",true,false)
+ var tile=ui.find_child("PrisonSite_place_2",true,false)
  t.check(t.visible_text(tile).contains("本次移动后将离墙"),"EXP UI departure warning appears beside the destination before moving")
- await open_details(t,"tool_"+item.id)
- t.check(await t.click("item_retrieve",{"item":item.id}),"EXP UI retrieval uses actual secondary action")
- t.check(ui.find_child("PrisonSite_tool_"+item.id,true,false)==null and ui.prison_detail=="","EXP UI retrieval removes mounted card and returns to locations")
  await t.start_practice("Practice_prison_blind")
  Spatial.position(ui.game,[0,3]);ui.render();await t.frames()
  t.check(ui.find_children("PrisonDistance_*","",true,false).is_empty(),"EXP UI blind mode never displays numeric distance bars")

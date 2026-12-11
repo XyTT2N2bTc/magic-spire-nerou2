@@ -60,11 +60,14 @@ static func run(t) -> void:
  await t.capture("ui-35-guard-bind.png")
 
  ui.game.state.guard_bind.progress=100.0
- ui.game._enemy(enemy).intent={"kind":"capture","text":"执行收押","delayed":false}
  ui.render();await t.frames()
+ # A full bind is announced as capture on the next enemy plan (core/enemy_plans.gd required intent);
+ # the plan announced before the bind filled runs first.
+ if ui.game._enemy(enemy).intent.get("kind","")!="capture": t.check(await t.click("end"),"GUARD UI full bind announces capture on the next plan")
  var mana=ui.view.mana
  var deck=ui.view.deck_count
  t.check(await t.click("end") and ui.view.phase=="captured" and ui.view.security==1 and ui.view.reward_count==0 and ui.view.mana==maxf(0.0,mana-20.0) and ui.view.deck_count==deck,"GUARD UI next enemy action captures, milks once and grants no battle reward")
+ if ui.find_child("PrisonCaptureIntroContinue",true,false)!=null: await preload("res://tests/interface_ui_cases.gd").press(t,"PrisonCaptureIntroContinue")
  t.check(ui.find_child("PrisonIntakePanel",true,false)!=null and ui.find_child("PrisonGuardPortrait",true,false).texture==ui.Arena.Art.GUARD_PORTRAITS.guard_brown and t.visible_text(ui.layout).contains("监狱收押") and t.visible_text(ui.layout).contains("榨取魔力 20") and t.visible_text(ui.layout).contains("登记台前") and not t.visible_text(ui.layout).contains("本次没有战后恢复"),"GUARD UI capture uses the current senior prison guard and one-time intake page with its real mana loss")
 
  await t.start_practice("Practice_double_guard")
@@ -116,7 +119,8 @@ static func reinforcements(t) -> void:
 static func sidebar_drag(t) -> void:
  var ui=t.ui
  ui.restart(42,true,"guard")
- preload("res://tests/guard_cases.gd").bind(ui.game,ui.game.state.enemies[0],36.0)
+ # Strain, slip and ease remove 12+12+16 progress, so the bind starts high enough to survive all three.
+ preload("res://tests/guard_cases.gd").bind(ui.game,ui.game.state.enemies[0],60.0)
  ui.game.state.energy=5
  ui.game.state.draw.append_array(ui.game.state.hand);ui.game.state.hand.clear()
  for type in ["strain","slip","ease","unlock"]:preload("res://tests/curse_cases.gd").give(ui.game,type)

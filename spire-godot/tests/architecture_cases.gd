@@ -1956,6 +1956,9 @@ static func instance_effect_boundaries(t) -> void:
  g=Rewards.setup()
  var card=Rewards.give(t,g,"strain")
  t.check(t.action(g,"card",{"uid":card.uid,"free":true}).ok and g.state.charge==1,"ARCH preparation grants charge through the real card")
+ # The charge toggle exists only with an active finesse_bound power (core/game.gd::can_switch_charge);
+ # unlock_single enters per-layer mode so the checked toggle returns to all-stack mode.
+ preload("res://tests/charge_cases.gd").unlock_single(g)
  t.check(t.action(g,"status_toggle",{"status":"charge","enabled":true}).ok,"ARCH charge mode uses the common command boundary")
  projection_contract(t,g,"prepared charge and all-stack mode")
 
@@ -2836,12 +2839,12 @@ static func single_eligibility_implementation(t) -> void:
  t.check(ui_writes.is_empty() and takeover_writes.is_empty(),"G4 single_eligibility_implementation: ui/ and the takeover path only consume the determination: ui="+str(ui_writes.map(func(hit):return verdict_site(hit)))+" takeover="+str(takeover_writes.map(func(hit):return verdict_site(hit))))
 
 # docs/spec/candidate-removal.md「接口」判据真源（instruction_router_single_entry／instruction_route_table_is_total；批 R2）：指令路由单入口＋分类表全量。
-# kind 全集与逐域＝契约（docs/spec/candidate-removal.md「输入域」）（39 条）；本表是核对面，不是第二真源（真源是 ui/command_router.gd 的 ROUTES）。
+# kind 全集与逐域＝契约（docs/spec/candidate-removal.md「输入域」）（38 条）；本表是核对面，不是第二真源（真源是 ui/command_router.gd 的 ROUTES）。
 # 域列与 ROUTES 逐条相等（R2 复核低项：end／calm／surrender 曾与 ROUTES 不一致且未被断言使用）。
 const COMMAND_KINDS={
  "card":"battle","chain":"battle","attack":"battle","status_toggle":"battle","posture":"battle",
  "wall_move":"battle","manual":"battle","hook":"battle","end":"flow","calm":"battle","surrender":"flow",
- "item_use":"item","item_install":"item","item_retrieve":"item","item_discard":"item",
+ "item_use":"item","item_discard":"item",
  "finish_prepare":"flow","finish_rest":"flow","finish_pack":"flow","retain":"flow","retain_skip":"flow",
  "rest_rare":"rest","rest_card":"rest","rest_flask":"rest","rest_begin":"rest","enchant":"rest",
  "service":"shop","event":"event","prison":"prison","depart":"route","travel_step":"route",
@@ -2912,7 +2915,7 @@ static func instruction_router_single_entry(t) -> void:
 static func instruction_route_table_is_total(t) -> void:
  var router=preload("res://ui/command_router.gd")
  var routes=router.ROUTES
- # 1) kind 全集＝契约（docs/spec/candidate-removal.md「输入域」）的 39 条（多一条少一条即红）。
+ # 1) kind 全集＝契约（docs/spec/candidate-removal.md「输入域」）的全部条目（多一条少一条即红）。
  var missing=[];var extra=[]
  for kind in COMMAND_KINDS:
   if not routes.has(kind): missing.append(kind)
@@ -2971,7 +2974,7 @@ static func table_kinds() -> Array:
 # takeover source) is caught even though command_registry_is_total and the row-equality checks stay
 # green. Never derive this table from the registry. Update it in the same batch that changes a form
 # (S2 moved attack to point form and dropped it here; S3 dropped card).
-# B 批（K2）rebase：23 项从 _whole_table_kind_facts 改为各自的域臂，old -> new 逐条如下——
+# B 批（K2）rebase：21 项从 _whole_table_kind_facts 改为各自的域臂，old -> new 逐条如下——
 #   chain: _whole_table_kind_facts -> _chain_kind_facts
 #   demo_continue: _whole_table_kind_facts -> _demo_exit_kind_facts
 #   demo_end: _whole_table_kind_facts -> _demo_exit_kind_facts
@@ -2979,8 +2982,6 @@ static func table_kinds() -> Array:
 #   departure: _whole_table_kind_facts -> _departure_kind_facts
 #   event: _whole_table_kind_facts -> _events_kind_facts
 #   hook: _whole_table_kind_facts -> _hook_kind_facts
-#   item_install: _whole_table_kind_facts -> _item_action_kind_facts
-#   item_retrieve: _whole_table_kind_facts -> _item_action_kind_facts
 #   manual: _whole_table_kind_facts -> _manual_kind_facts
 #   prison: _whole_table_kind_facts -> _prison_kind_facts
 #   relic_bundle: _whole_table_kind_facts -> _relic_bundle_kind_facts
@@ -3006,8 +3007,6 @@ const FROZEN_TABLE_SOURCES={
  "calm":"_flow_kind_facts",
  "surrender":"_surrender_kind_facts",
  "item_use":"_item_use_kind_facts",
- "item_install":"_item_action_kind_facts",
- "item_retrieve":"_item_action_kind_facts",
  "item_discard":"_item_discard_kind_facts",
  "finish_prepare":"_flow_kind_facts",
  "finish_rest":"_flow_kind_facts",
@@ -3136,14 +3135,14 @@ static func pipeline_lookup_default_arm(body: String) -> String:
  return body.substr(at)
 
 # C1（plan §3 契约 1；docs/spec/fact-lookup-dependencies.md「自检清单」）：登记表与 COMMAND_KEYS 逐条相等
-# （40／40，missing／extra 双向），form 显式，table 形 source 与 point 形 keys／build／member 都是 g 上
+# （两侧条目数相等，missing／extra 双向），form 显式，table 形 source 与 point 形 keys／build／member 都是 g 上
 # 存在的方法名；POINT_KINDS 声明与登记形态一致（S1 空集，S2／S3 起增项）。
 static func command_registry_is_total(t) -> void:
  var g=GameCore.new(42)
  var missing=command_registry_missing(GameCore.COMMAND_KEYS.keys())
  var extra=command_registry_extra()
- t.check(missing.is_empty() and extra.is_empty(),"command_registry_is_total: kinds() equals COMMAND_KEYS (40/40) missing="+str(missing)+" extra="+str(extra))
- t.check(CommandRegistry.kinds().size()==40,"command_registry_is_total: the registry declares exactly 40 kinds have="+str(CommandRegistry.kinds().size()))
+ t.check(missing.is_empty() and extra.is_empty(),"command_registry_is_total: kinds() equals COMMAND_KEYS ("+str(CommandRegistry.kinds().size())+"/"+str(GameCore.COMMAND_KEYS.size())+") missing="+str(missing)+" extra="+str(extra))
+ t.check(CommandRegistry.kinds().size()==38,"command_registry_is_total: the registry declares exactly 38 kinds have="+str(CommandRegistry.kinds().size()))
  var bad_form=[]
  var bad_source=[]
  var bad_point=[]
@@ -3177,7 +3176,7 @@ static func command_registry_is_total(t) -> void:
 # R4（审查补件）：kind → table 来源的身份用本文件字面表 FROZEN_TABLE_SOURCES 钉住（期望侧不取自
 # CommandRegistry，防自证）。missing＝冻结项被改名／换源／换形或与 POINT_KINDS 冲突；extra＝登记表
 # 有而冻结表没有的 table kind（双向都报）。接管整表来源名同样钉住。S1 的 POINT_KINDS 为空集，故本批
-# 校 39 条 table 形；S2 起按批从本表移除该 kind，并由 FROZEN_POINT_METHODS 钉住 point 形的
+# 校全部 table 形；S2 起按批从本表移除该 kind，并由 FROZEN_POINT_METHODS 钉住 point 形的
 # keys／build／member 三个方法名（期望侧同样写在测试内）。
 static func fact_source_map_is_pinned(t) -> void:
  var missing=[]
@@ -3311,11 +3310,29 @@ static func fact_units_by_owner() -> Dictionary:
 # ＋ 六处状态标志。每个条目＝{"label":..., "game":..., "phase_join":bool}；domain_blocked 条目只做 _fact_source 面
 # （单元表对它是空表；其相位面落回尾段，组列无单元须覆盖，见 PHASE_EMPTY_BRANCHES 与单元表注释）。
 static func fact_unit_enrich(g) -> void:
- # 覆盖 item／flask／status_toggle／item_discard 组列的状态垫片（不改规则，只改夹具输入）。
+ # 覆盖 item／flask／item_discard 组列的状态垫片（不改规则，只改夹具输入）；status_toggle 组由 charge_switch_fixture 覆盖。
  g.state.items.append({"id":"item_probe","type":"mana_potion","uses":1,"mount":"carry"})
- g.state.items.append({"id":"tool_probe","type":"saw","uses":2,"mount":"hand_wall"})
+ g.state.items.append({"id":"tool_probe","type":"saw","uses":2,"mount":"carry"})
  g.state.flask_mana=40.0
  g.state.charge=2
+
+# The charge toggle row is gated by core/game.gd::can_switch_charge (an active finesse_bound power), not
+# by charge stacks alone. The power is played through the formal card command so the state stays valid;
+# returns whether the toggle is now switchable. Only dedicated fixtures call this, so the frozen sweep
+# tables keep their faces.
+static func charge_switch_enrich(g) -> bool:
+ var card=preload("res://tests/curse_cases.gd").give(g,"finesse")
+ var rows=g.command_facts().filter(func(c):return c.payload.get("kind","")=="card" and c.payload.get("uid","")==card.uid and not c.payload.get("free",false) and c.valid)
+ if rows.is_empty(): return false
+ var version=g.state.version
+ var result=g.dispatch(g.command(rows[0].payload,version),version)
+ return bool(result.get("ok",false)) and g.can_switch_charge()
+
+static func charge_switch_fixture():
+ var g=r1_build("battle",0)
+ fact_unit_enrich(g)
+ charge_switch_enrich(g)
+ return g
 
 static func hogtie_release_fixture():
  var tied=r1_build("battle",0)
@@ -3325,7 +3342,7 @@ static func hogtie_release_fixture():
  return tied
 
 static func fact_unit_states() -> Array:
- var out=[{"label":"hogtie_release","game":hogtie_release_fixture(),"phase_join":true}]
+ var out=[{"label":"hogtie_release","game":hogtie_release_fixture(),"phase_join":true},{"label":"charge_switch","game":charge_switch_fixture(),"phase_join":true}]
  for cell in r1_cells():
   out.append({"label":"cell:%s:%d" % [cell[0],cell[1]],"game":r1_build(cell[0],cell[1]),"phase_join":true})
  out.append_array(branch_sweep_states())
@@ -3703,10 +3720,6 @@ static func e_profile_matrix(g, label: String, row_problems: Array, scope_proble
   if not card.availability.is_empty(): reachable=true
  if reachable: coverage["hand"]=int(coverage["hand"])+1
  reachable=false
- for item in full.items:
-  if not item.get("target_groups",[]).is_empty(): reachable=true
- if reachable: coverage["items"]=int(coverage["items"])+1
- reachable=false
  for body in full.body_groups:
   if bool(body.get("can_release",false)): reachable=true
  if reachable: coverage["bodies"]=int(coverage["bodies"])+1
@@ -3781,12 +3794,14 @@ static func lazy_projection_invariant(t) -> void:
  var row_problems=[]
  var scope_problems=[]
  var value_problems=[]
- var coverage={"hand":0,"items":0,"bodies":0,"route":0,"reward":0,"texts":0}
+ # items[] is not fact-fed: core/game_view.gd::build fills items[].target_groups／unavailable_reasons with
+ # constants and reads no item_use row, so it has no coverage counter here.
+ var coverage={"hand":0,"bodies":0,"route":0,"reward":0,"texts":0}
  var compared=0
  for cell in r1_cells():
   compared+=e_profile_matrix(r1_build(cell[0],cell[1]),"%s:%d" % [cell[0],cell[1]],row_problems,scope_problems,value_problems,coverage)
- # 覆盖夹具（两条，逐条给出被覆盖的字段；字段无值即上面的覆盖断言红）：可用的 item_use 行（items[] 目标组）
- # 与可解开的普通装备（body_groups[].can_release）都不在 26 cell 的默认装备状态里。
+ # 补充夹具（两条）：带道具的状态垫片，以及可解开的普通装备（body_groups[].can_release，
+ # 不在 26 cell 的默认装备状态里）。
  var item_fixture=r1_build("battle",0)
  fact_unit_enrich(item_fixture)
  item_fixture.state.mana=0
@@ -4063,7 +4078,7 @@ const SECTION_READ_SETS={
  "notice":[],
  "drawers":["card","hook","item","status_toggle"],
  "page":["chain","demo_exit","flow","item","prison","route"],
- "scene_instances":["attack","status_toggle"],
+ "scene_instances":["attack","card","status_toggle"],
 }
 # 修复批 G2（acceptance.md C-F-1）：未声明读组的登记理由（测试内字面表）。PRESENT_DEMAND 是需求声明
 # 不是读集名册：SECTION_READ_SETS[section] 中未进 PRESENT_DEMAND[section] 的组必须逐组在此登记——
@@ -4077,6 +4092,7 @@ const F_DEMAND_EXCLUSIONS={
  "body_bar":{"card":"VIEW"},
  "body_details":{"card":"VIEW","manual":"VIEW"},
  "drawers":{"card":"VIEW","item":"VIEW"},
+ "scene_instances":{"card":"VIEW"},
  "page":{"chain":"page","demo_exit":"page","flow":"page","item":"page","prison":"page","route":"page"},
 }
 # 修复批 G2：裁剪可达的冻结差集。有效 scope＝raw 声明并集 ∪ VIEW_FACT_GROUPS 必须是 fact_groups()
@@ -4656,7 +4672,7 @@ static func fact_lookup_equivalence(t, g, kind: String, mutation_ids: Array, fix
  return coverage
 
 # ==== B 批（K2；plan §3 B 段）====
-# 全 39 kind 的双向等价 harness（C-B-2；gherkin B-1／B-2）两层：
+# 全部 kind 的双向等价 harness（C-B-2；gherkin B-1／B-2）两层：
 #  ①逐夹具逐 kind：方向①（点查询 == 该 kind 表内首条 params 命中行）／方向②（变异 params 的接受集 == 表成员集）
 #    与点形 kind 的 keys／member 步骤；表形 kind 跳过 keys／member（登记项没有这三个字段，K2 后来源是域臂）。
 #  ②跨夹具成员语料：任何夹具里出现过的 params，在该夹具内必须「被接受 ⟺ 是表成员」——逐夹具的变异语料
@@ -4680,6 +4696,7 @@ static func fact_lookup_all_kind_fixtures() -> Array:
   out.append(["%s:%d" % [cell[0],cell[1]],r1_build(cell[0],cell[1])])
  out.append(["dense_51",t4_dense_51()])
  for entry in branch_sweep_states(): out.append([String(entry.label),entry.game])
+ out.append(["charge_switch",charge_switch_fixture()])
  return out
 
 # 该状态下该 kind 的表成员集（归一化 params 的集合；期望侧只取表行）。
@@ -4726,8 +4743,8 @@ static func fact_lookup_all_kinds(t) -> void:
   if int(presence.get(kind,0))==0 and kind not in TABLE_KIND_TAKEOVER_ONLY: empty.append(kind)
  t.check(empty.is_empty(),"fact_lookup_all_kinds: every kind except the takeover-only one appears in the table matrix (missing fixtures): "+str(empty))
  var batch_gaps=batch_kind_sources().keys().filter(func(kind):return not presence.has(kind) and kind not in TABLE_KIND_TAKEOVER_ONLY)
- t.check(batch_gaps.is_empty(),"fact_lookup_all_kinds: every one of the 24 domain-routed kinds is exercised by the matrix: "+str(batch_gaps))
- t.check(presence.size()>=38,"fact_lookup_all_kinds: the fixture matrix exercises every kind but the takeover-only one have="+str(presence.size()))
+ t.check(batch_gaps.is_empty(),"fact_lookup_all_kinds: every one of the 22 domain-routed kinds is exercised by the matrix: "+str(batch_gaps))
+ t.check(presence.size()>=GameCore.COMMAND_KEYS.size()-TABLE_KIND_TAKEOVER_ONLY.size(),"fact_lookup_all_kinds: the fixture matrix exercises every kind but the takeover-only one have="+str(presence.size()))
  # ②跨夹具成员语料（抓过宽臂）：每个夹具 × 每个 kind 用「来自别的分支」的语料向量探测至多 CROSS_FIXTURE_PROBES_PER_KIND 条，
  # 断言「接受 ⟺ 是表成员」。语料条数与探测数逐项打印，不静默截断。
  var cross_problems=[]
@@ -4771,11 +4788,11 @@ static func fact_lookup_all_kinds(t) -> void:
  print("FACT LOOKUP ALL KINDS fixtures=%d pairs=%d dir1_rows=%d dir2_mutations=%d keys=%d member=%d corpus_kinds=%d cross=%d arm_rows=%d kinds_with_rows=%d" % [fixtures.size(),compared,totals.dir1,totals.dir2,totals.keys,totals.member,corpus_total.size(),cross_compared,arm_compared,presence.size()])
 
 # ==== B 批（K2）判据：域臂守卫、点查询不建整表、分支/前缀态冻结 ====
-# 域臂守卫的期望侧（缺口 2；A 批审查归 B 批）：23 项新域臂（16 个方法）必须经 _phase_branch() 取分支——
+# 域臂守卫的期望侧（缺口 2；A 批审查归 B 批）：21 项新域臂（15 个方法）必须经 _phase_branch() 取分支——
 # 判据扫的是域臂体（不只 _phase_facts 体），所以「在臂里各抄一份早退链」拿不到绿灯。9 个 K0 之前的窄来源
 # 用 domain 合成守卫（command_domain_ready／command_tail／相位守卫），逐条豁免并双向核对：列了却没豁免、
 # 没列却豁免都红（豁免不能腐烂）。期望侧写在本文件，不取自登记表。
-const BATCH_ARM_SOURCES=["_chain_kind_facts","_manual_kind_facts","_hook_kind_facts","_item_action_kind_facts","_retain_kind_facts","_rest_choice_kind_facts","_services_kind_facts","_events_kind_facts","_prison_kind_facts","_depart_kind_facts","_reward_kind_facts","_relic_bundle_kind_facts","_departure_kind_facts","_travel_step_kind_facts","_demo_exit_kind_facts","_relic_control_done_kind_facts"]
+const BATCH_ARM_SOURCES=["_chain_kind_facts","_manual_kind_facts","_hook_kind_facts","_retain_kind_facts","_rest_choice_kind_facts","_services_kind_facts","_events_kind_facts","_prison_kind_facts","_depart_kind_facts","_reward_kind_facts","_relic_bundle_kind_facts","_departure_kind_facts","_travel_step_kind_facts","_demo_exit_kind_facts","_relic_control_done_kind_facts"]
 const PHASE_BRANCH_ARM_EXEMPT=["_flow_kind_facts","_relic_kind_facts","_wall_move_kind_facts","_surrender_kind_facts","_status_toggle_kind_facts","_posture_kind_facts","_item_use_kind_facts","_item_discard_kind_facts","_flask_kind_facts"]
 # 恒空臂（不选分支故不该有守卫）：接管结束行只由 FirstTurnControl.select 注入，非接管期的整表里没有这个 kind
 # 的行——"它在任何分支都不产行"由 fact_lookup_all_kinds 的 TABLE_KIND_TAKEOVER_ONLY 覆盖断言证明。
@@ -4827,17 +4844,17 @@ static func domain_arm_guards_call_phase_branch(t) -> void:
   t.check(body.strip_edges()=="return []","domain_arm_guards_call_phase_branch: the branchless arm stays a constant empty answer (no branch, no producer): "+name+" body="+body.strip_edges())
  var stale=PHASE_BRANCH_ARM_EXEMPT.filter(func(name):return sources.has(name) and source_func_body_code("res://core/game.gd",name).find("_phase_branch(")>=0)
  t.check(stale.is_empty(),"domain_arm_guards_call_phase_branch: the exemption list cannot rot (an exempt arm that starts guarding is red): "+str(stale))
- t.check(BATCH_ARM_SOURCES.size()==16 and PHASE_BRANCH_ARM_EXEMPT.size()==9 and BATCH_ARM_GUARDLESS.size()==1,"domain_arm_guards_call_phase_branch: the declared arm sets keep their size (16 domain arms + 9 pre-K0 exemptions + 1 branchless arm)")
+ t.check(BATCH_ARM_SOURCES.size()==15 and PHASE_BRANCH_ARM_EXEMPT.size()==9 and BATCH_ARM_GUARDLESS.size()==1,"domain_arm_guards_call_phase_branch: the declared arm sets keep their size (15 domain arms + 9 pre-K0 exemptions + 1 branchless arm)")
  print("DOMAIN ARM GUARDS arms=%d exempt=%d guardless=%d unguarded=0" % [BATCH_ARM_SOURCES.size(),PHASE_BRANCH_ARM_EXEMPT.size(),BATCH_ARM_GUARDLESS.size()])
 
 # C-B-4（K2；gherkin B-4）：整表来源不再是点查询的答案——登记表文本不再出现整表来源名；每个 table kind 的
-# 臂体不调 _fact_source()／command_facts()；_kind_facts 与 _item_use_kind_facts 无整表回落；23 项把 source
-# 指回自己的域臂（少改／多改都红）。FROZEN_TABLE_SOURCES 的 23 项同批 rebase（old→new 见其注释）。
+# 臂体不调 _fact_source()／command_facts()；_kind_facts 与 _item_use_kind_facts 无整表回落；21 项把 source
+# 指回自己的域臂（少改／多改都红）。FROZEN_TABLE_SOURCES 的 21 项同批 rebase（old→new 见其注释）。
 # B 批审查条目 2（归 C 批）加固：kinds=37／arms=16 由打印改为断言；文本扫描扩到被调 helper（白名单双向
 # 核对：臂体新调一个本地函数而没进表 ＝ 未扫描的间接调用，即红；改名致 helper 体提取为空 ＝ 红）。
-const POINT_SOURCE_TABLE_KINDS=38
-const POINT_SOURCE_DOMAIN_ARMS=16
-const POINT_SOURCE_ARMS_TOTAL=25
+const POINT_SOURCE_TABLE_KINDS=36
+const POINT_SOURCE_DOMAIN_ARMS=15
+const POINT_SOURCE_ARMS_TOTAL=24
 const TABLE_ARM_HELPERS=["_fact","_fact_source_domain","_item","_phase_action_tail","_phase_branch","_phase_facts","_route_facts","_status_toggle_facts","_unit_rest_choice","_unit_reward","_unit_travel_step","command_domain_ready","flow_facts","hook_facts","item_action_block","item_action_facts","item_discard_facts","manual_facts","posture_facts","retain_facts","surrender_fact","wall_move_facts"]
 const TABLE_ARM_WHOLE_TABLE_CALLS=["_fact_source(","command_facts(","_join_fact_units(","_phase_branch_units("]
 # 声明豁免：_flow_kind_facts 的 overload_climax 分支按设计返回该分支自己的单元生产者（_phase_facts）——
@@ -4863,7 +4880,7 @@ static func point_sources_are_kind_limited(t) -> void:
  t.check(not item_use_body.strip_edges().is_empty() and item_use_body.find("_fact_source(")<0,"point_sources_are_kind_limited: the item_use arm keeps no whole-table residual")
  var batch=batch_kind_sources()
  var arms=table_arm_sources()
- t.check(batch.size()==24,"point_sources_are_kind_limited: the 24 domain-routed kinds stay on their domain arms have="+str(batch.size()))
+ t.check(batch.size()==22,"point_sources_are_kind_limited: the 22 domain-routed kinds stay on their domain arms have="+str(batch.size()))
  t.check(table_kinds().size()==POINT_SOURCE_TABLE_KINDS and BATCH_ARM_SOURCES.size()==POINT_SOURCE_DOMAIN_ARMS and arms.size()==POINT_SOURCE_ARMS_TOTAL,"point_sources_are_kind_limited: the table-kind count, the domain-arm set and the total arm set keep their frozen sizes: kinds="+str(table_kinds().size())+" domain_arms="+str(BATCH_ARM_SOURCES.size())+" arms="+str(arms.size())+" want="+str([POINT_SOURCE_TABLE_KINDS,POINT_SOURCE_DOMAIN_ARMS,POINT_SOURCE_ARMS_TOTAL]))
  var bodies={}
  var missing_helpers=[]
@@ -4901,7 +4918,6 @@ const DOMAIN_ARM_BRANCH_IDS={
  "_chain_kind_facts":["card_chain"],
  "_manual_kind_facts":["action_tail"],
  "_hook_kind_facts":["action_tail"],
- "_item_action_kind_facts":["action_tail","pack"],
  "_retain_kind_facts":["pending_retain"],
  "_rest_choice_kind_facts":["rest_choice"],
  "_services_kind_facts":["shop_treasure"],
@@ -4919,7 +4935,6 @@ const DOMAIN_ARM_ROW_BRANCHES={
  "_chain_kind_facts":["card_chain"],
  "_manual_kind_facts":["action_tail"],
  "_hook_kind_facts":["action_tail"],
- "_item_action_kind_facts":["action_tail","pack"],
  "_retain_kind_facts":["pending_retain"],
  "_rest_choice_kind_facts":["rest_choice"],
  "_services_kind_facts":["shop_treasure"],
@@ -5007,7 +5022,7 @@ static func domain_arm_branch_ids_are_pinned(t) -> void:
 # C-B-3（K2；gherkin B-3）：点查询不建整表——测试侧计数子类逐次统计整表出口与其三个连接入口
 # （_fact_source／command_facts／_join_fact_units／_phase_branch_units／_phase_facts 直调）；可行动期
 # 每个 table 形 kind 的**每条**表行都做一次 command_fact，五路计数必须全为 0；接管期按声明豁免
-# （走 TAKEOVER_SOURCE 整表扫描＝1，与今天相同）；覆盖非空：23 项新域臂里至少 POINT_LOOKUP_COVERAGE_FLOOR
+# （走 TAKEOVER_SOURCE 整表扫描＝1，与今天相同）；覆盖非空：21 项新域臂里至少 POINT_LOOKUP_COVERAGE_FLOOR
 # 项在夹具矩阵上命中非空行（全 0 即红）。
 # B 批审查条目 1（归 C 批）加固：计数面扩到三个连接入口、样本改为覆盖每 kind 的全部行、修掉恒假子句；
 # 唯一一处相位单元计数豁免＝_flow_kind_facts 在 overload_climax 分支对 kind=="end" 返回该分支自己的单元
@@ -5051,7 +5066,7 @@ static func point_query_builds_no_table(t) -> void:
  t.check(problems.is_empty(),"point_query_builds_no_table: one command_fact answers from the kind arm without building the table or its units (the only declared phase-unit exemption is exactly one build): "+str(problems.slice(0,6)))
  t.check(compared>0 and rows_seen>=compared,"point_query_builds_no_table: the fixture matrix answered every distinct table row of every kind have="+str(compared)+" rows="+str(rows_seen))
  var covered=hits.keys().filter(func(kind):return batch_kind_sources().has(kind))
- t.check(covered.size()>=POINT_LOOKUP_COVERAGE_FLOOR,"point_query_builds_no_table: at least "+str(POINT_LOOKUP_COVERAGE_FLOOR)+" of the 24 domain-routed kinds hit a non-empty row have="+str(covered.size())+" "+str(covered))
+ t.check(covered.size()>=POINT_LOOKUP_COVERAGE_FLOOR,"point_query_builds_no_table: at least "+str(POINT_LOOKUP_COVERAGE_FLOOR)+" of the 22 domain-routed kinds hit a non-empty row have="+str(covered.size())+" "+str(covered))
  var stale_exempt=POINT_LOOKUP_PHASE_UNIT_EXEMPT.keys().filter(func(kind):return not exempt_hits.has(kind))
  t.check(stale_exempt.is_empty(),"point_query_builds_no_table: the declared phase-unit exemption is observed in the matrix (an unused exemption is red): "+str(stale_exempt))
  # 接管期声明豁免：select 标注的那一步仍经 TAKEOVER_SOURCE 的整表扫描一次（与改动前相同）；relic_control_done
@@ -7128,8 +7143,6 @@ const COMMAND_KEY_SETS={
  "calm":[],
  "surrender":[],
  "item_use":["item","target"],
- "item_install":["item","mount","operator"],
- "item_retrieve":["item","mount","operator"],
  "item_discard":["item"],
  "finish_prepare":[],
  "finish_rest":[],

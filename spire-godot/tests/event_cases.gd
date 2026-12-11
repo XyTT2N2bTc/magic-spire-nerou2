@@ -271,7 +271,6 @@ static func run(t) -> void:
  g=Game.new(6);g._gain_tool("picks");var tool=g.state.items[0]
  var target=g.add_fixture("thigh",8,10,true)
  var durability=target.durability;var energy=g.state.energy
- t.check(not t.action(g,"item_install",{"item":tool.id}).ok,"EVENT picks cannot install as a cutting tool")
  t.check(t.action(g,"item_use",{"item":tool.id}).ok and target.locked,"EVENT converting picks leaves the lock intact")
  var picks=t.hand_card(g,"picks")
  t.check(t.action(g,"card",{"uid":picks.uid,"target":target.id}).ok and not g._equipment(target.id).locked and g._equipment(target.id).durability==durability and g.state.energy==energy and g.Cards.instance(g,picks.uid).remove_left==1,"EVENT picks unlock for zero energy and spend one use")

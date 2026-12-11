@@ -172,7 +172,7 @@
     },
     "spire-godot/tests/consumable_ui_cases.gd": {
       "owner": "ui:consumables",
-      "signals": 2
+      "signals": 3
     },
     "spire-godot/tests/content_cases.gd": {
       "owner": "rule:content",
@@ -384,7 +384,7 @@
     },
     "spire-godot/tests/exploration_ui_cases.gd": {
       "owner": "ui:exploration",
-      "signals": 4
+      "signals": 3
     },
     "spire-godot/tests/fire_control_cases.gd": {
       "owner": "rule:card_expansion",
@@ -991,9 +991,12 @@
       "signals": 2
     }
   },
-  "digest": "3679f5afa7691a16cf8809a16ed7458bf13095566c34682660c9cf9569598b89",
+  "digest": "46068f41a43227397e01a2a2e82547b9e1a6ddcae9b77fa95438f92f2c991992",
   "domain_words": {
-    "ANTI DRONE": [],
+    "ANTI": [
+      "rule:anti_mage_drone",
+      "ui:enemies"
+    ],
     "ART": [
       "ui:display",
       "ui:encyclopedia",
@@ -1014,7 +1017,10 @@
       "ui:encyclopedia",
       "ui:interface"
     ],
-    "BOX PLUS": [],
+    "BOX": [
+      "rule:enemies",
+      "ui:enemies"
+    ],
     "BUNDLE": [
       "rule:relics",
       "ui:rewards"
@@ -1196,7 +1202,6 @@
       "ui:display",
       "ui:home"
     ],
-    "PASSIVE": [],
     "POOL": [
       "rule:enemies",
       "rule:equipment",
@@ -1306,9 +1311,7 @@
     "TOOL": [
       "rule:equipment",
       "rule:installed_tools",
-      "ui:enemy_feedback",
-      "ui:installed_tools",
-      "ui:wall"
+      "ui:installed_tools"
     ],
     "WITCH": [
       "rule:witch_character",
@@ -1329,15 +1332,21 @@
     },
     "spire-godot/core/anti_mage_drone.gd": {
       "domains": [
-        "ANTI DRONE"
+        "ANTI"
       ],
-      "suites": []
+      "suites": [
+        "rule:anti_mage_drone",
+        "ui:enemies"
+      ]
     },
     "spire-godot/core/binding_box_plus.gd": {
       "domains": [
-        "BOX PLUS"
+        "BOX"
       ],
-      "suites": []
+      "suites": [
+        "rule:enemies",
+        "ui:enemies"
+      ]
     },
     "spire-godot/core/card_effects.gd": {
       "domains": [
@@ -1428,15 +1437,12 @@
     },
     "spire-godot/core/installed_tools.gd": {
       "domains": [
-        "PASSIVE",
         "TOOL"
       ],
       "suites": [
         "rule:equipment",
         "rule:installed_tools",
-        "ui:enemy_feedback",
-        "ui:installed_tools",
-        "ui:wall"
+        "ui:installed_tools"
       ]
     },
     "spire-godot/core/iron_man.gd": {
@@ -1458,10 +1464,8 @@
         "rule:equipment",
         "rule:installed_tools",
         "rule:rewards",
-        "ui:enemy_feedback",
         "ui:installed_tools",
-        "ui:rewards",
-        "ui:wall"
+        "ui:rewards"
       ]
     },
     "spire-godot/core/mana_flask.gd": {
@@ -2069,7 +2073,7 @@
       ]
     }
   },
-  "generated_from": "1115fe29b0f65d3c340ae6d850bb78887adb10f597b2032cc899e0fe4ea5b5fa",
+  "generated_from": "b2eb6dcdc4126b6b532afe5de60e3bfeac085bdd02af986f579c58c063f51d63",
   "registries": {
     "rule": [
       "drone_operator",
@@ -2198,8 +2202,8 @@
     "inputs": 411,
     "rule_suites": 60,
     "source_files": 160,
-    "sources_with_edges": 155,
-    "suite_edges": 626,
+    "sources_with_edges": 157,
+    "suite_edges": 625,
     "suites_with_edges": 108,
     "ui_suites": 51,
     "widen": 1
@@ -2214,6 +2218,9 @@
       ]
     },
     "rule:anti_mage_drone": {
+      "spire-godot/core/anti_mage_drone.gd": [
+        "domain"
+      ],
       "spire-godot/core/game.gd": [
         "symbol"
       ]
@@ -2501,6 +2508,9 @@
       ]
     },
     "rule:enemies": {
+      "spire-godot/core/binding_box_plus.gd": [
+        "domain"
+      ],
       "spire-godot/core/capture_bind.gd": [
         "preload"
       ],
@@ -3483,6 +3493,12 @@
       ]
     },
     "ui:enemies": {
+      "spire-godot/core/anti_mage_drone.gd": [
+        "domain"
+      ],
+      "spire-godot/core/binding_box_plus.gd": [
+        "domain"
+      ],
       "spire-godot/core/equipment_enchantments.gd": [
         "domain"
       ],
@@ -3542,12 +3558,6 @@
     "ui:enemy_feedback": {
       "spire-godot/core/game.gd": [
         "symbol"
-      ],
-      "spire-godot/core/installed_tools.gd": [
-        "domain"
-      ],
-      "spire-godot/core/item_rewards.gd": [
-        "domain"
       ],
       "spire-godot/data/girl_sound_profile.gd": [
         "preload"
@@ -3655,9 +3665,6 @@
         "symbol"
       ],
       "spire-godot/core/prison_space.gd": [
-        "preload"
-      ],
-      "spire-godot/data/field_tools.gd": [
         "preload"
       ],
       "spire-godot/ui/main.gd": [
@@ -4315,12 +4322,6 @@
       ],
       "spire-godot/core/game.gd": [
         "symbol"
-      ],
-      "spire-godot/core/installed_tools.gd": [
-        "domain"
-      ],
-      "spire-godot/core/item_rewards.gd": [
-        "domain"
       ],
       "spire-godot/data/environments.gd": [
         "domain"
