@@ -5,7 +5,7 @@ extends RefCounted
 static func shorten_persistent_enemies(g) -> bool:
  var found=false
  for e in g.state.enemies:
-  if not e.gone and (g.Enemies.behavior(e.type) in ["guard","drone","binding_box","six_bind","dispenser","lock","sequence","humanoid","puppeteer","iron_man","iron_drone"] or g.Enemies.TYPES[e.type].has("cycle") or g.Enemies.TYPES[e.type].has("weighted_moves")):
+  if not e.gone and (g.Enemies.behavior(e.type) in ["guard","drone","binding_box","six_bind","dispenser","lock","sequence","humanoid","puppeteer","iron_man","iron_drone","rope_master"] or g.Enemies.TYPES[e.type].has("cycle") or g.Enemies.TYPES[e.type].has("weighted_moves")):
    e.hp=1.0
    found=true
  return found

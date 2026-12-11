@@ -72,6 +72,8 @@ static func run(t) -> void:
  await t.capture("ui-31-pressure-sources.png")
 
  await t.start_practice("Practice_pressure")
+ # The practice deck is the standard starter (core/game.gd starter loop); its seeded opening hand may hold one strain.
+ if ui.game.state.hand.filter(func(c):return c.type=="strain").size()<2: preload("res://tests/curse_cases.gd").give(ui.game,"strain");ui.render();await t.frames()
  var belt=ui.game.equipment_at("wrist")[0].id
  for i in range(2):
   var uid=ui.view.hand.filter(func(c):return c.type=="strain")[0].uid
@@ -94,7 +96,9 @@ static func run(t) -> void:
  await t.start_practice("Practice_pressure_battle")
  t.check(ui.view.phase=="battle" and ui.view.enemies.all(func(e):return e.intent_icons.any(func(icon):return icon.kind=="debuff")),"PRESSURE battle intent displays actual extra enemy effect")
  await t.capture("ui-33-enemy-pressure.png")
- t.check(await t.click("end") and ui.view.energy==2 and ui.view.mana==80 and ui.view.pressure.value==98,"PRESSURE free cooling prevents a second overload before both enemy actions")
+ # An enemy-action climax skips the next player action (docs/design/game-design.md; core/pressure.gd::_apply_overloads):
+ # one overload costs 20 mana and leaves the interrupted turn at zero energy.
+ t.check(await t.click("end") and ui.view.pressure.overloaded and ui.view.energy==0 and ui.view.mana==80 and ui.view.pressure.value==98,"PRESSURE free cooling prevents a second overload before both enemy actions")
  var guard=0
  while ui.view.phase=="battle" and guard<8:
   t.check(await t.click("end"),"PRESSURE real battle proceeds without forced-turn deadlock")
