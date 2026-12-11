@@ -76,10 +76,25 @@ static func run(t) -> void:
  ui.selected_item=id;ui.render();await t.frames()
  # The bag card prints the scroll condition; the play reason appears only on a play attempt (core/item_cards.gd::conditions).
  t.check(t.visible_text(ui.layout).contains("手指或脚趾可用"),"ITEM UI bag card prints the scroll finger-or-toe condition")
- ui.game.RelicEffects.gain(ui.game,"tentacle_friend");ui.render();await t.frames()
- # Assisted scrolls drop the finger-or-toe condition from the printed card (core/item_cards.gd::conditions).
- t.check(not t.visible_text(ui.layout).contains("手指或脚趾可用") and not t.visible_text(ui.layout).contains("手指和脚趾均被拘束"),"FRIEND UI printed scroll drops the condition the friend overrides")
- t.check(await t.click("item_use",{"item":id}) and ui.game._item(id).is_empty(),"FRIEND UI real scroll click works with bound fingers and toes")
+ # Without the friend, bound fingers and toes block the scroll card (core/consumables.gd::scroll_reason);
+ # the rejected play leaves the card in hand and the piles untouched.
+ var bound_uid=await to_hand(t,id)
+ var blocked=Queries.find(ui.view,"card",{"uid":bound_uid})
+ var before=ui.game.export_snapshot()
+ if bound_uid!="": await play_self(t,bound_uid)
+ t.check(bound_uid!="" and not blocked.is_empty() and not blocked.valid and blocked.reason==ui.game.Consumables.scroll_reason(ui.game) and blocked.reason=="手指和脚趾均被拘束，无法展开卷轴。" and ui.game.state.version==before.version and ui.game.state.hand.any(func(card):return card.uid==bound_uid) and ui.game.state.draw.size()==before.draw.size(),"FRIEND UI bound fingers and toes reject the scroll card without the friend")
+ ui.game.RelicEffects.gain(ui.game,"tentacle_friend")
+ ui.game._gain_tool("draw_scroll");id=ui.game.state.items.back().id
+ ui.selected_item=id;ui._close_drawers();ui.render();ui._open_drawer("show_items");await t.frames()
+ # Assisted scrolls drop the finger-or-toe condition from the printed card (core/item_cards.gd::conditions);
+ # the card itself stays printed with its name and draw effect (data/field_tools.gd draw_scroll, core/consumables.gd effect text).
+ var printed=t.visible_text(ui.layout)
+ t.check(printed.contains("应变卷轴") and printed.contains("抽3张牌") and not printed.contains("手指或脚趾可用") and not printed.contains("手指和脚趾均被拘束"),"FRIEND UI printed scroll keeps its name and effect but drops the condition the friend overrides")
+ # The friend lets the scroll play while fingers and toes stay bound: draw_scroll draws 3 (data/field_tools.gd amount, core/consumables.gd::apply).
+ uid=await to_hand(t,id)
+ var hand_before=ui.game.state.hand.size();var draw_before=ui.game.state.draw.size()
+ if uid!="": await play_self(t,uid)
+ t.check(uid!="" and ui.game.occupied("fingers") and ui.game.occupied("toes") and not ui.game.state.hand.any(func(card):return card.uid==uid) and ui.game.state.hand.size()==hand_before-1+3 and ui.game.state.draw.size()==draw_before-3,"FRIEND UI scroll card plays and draws three with bound fingers and toes")
  await t.close_information()
  await t.capture("ui-consumable-items.png")
  ui.game.state.item_drop_chance=100
