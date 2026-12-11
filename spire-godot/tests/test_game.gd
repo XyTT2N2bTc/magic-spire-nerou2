@@ -438,7 +438,7 @@ func _route_tests() -> void:
   check(g.state.completed_rooms.size()==17 and g.command_facts().all(func(c):return c.payload.kind in ["demo_end","demo_continue","item_discard"]),"ROUTE no repeat rewards or rooms including summit")
   check(g.validate()=="","ROUTE final state valid")
 
-func finish_room(g) -> void:
+func finish_room(g, event_returns:=0) -> void:
  if g.state.phase=="departure": action(g,"departure",{"op":"skip"})
  if g.state.phase=="rest_choice": action(g,"rest_begin")
  if g.state.phase in ["shop","treasure"]:
@@ -471,9 +471,12 @@ func finish_room(g) -> void:
   check(g.dispatch(g.command(preparation.payload,g.state.version),g.state.version).ok,"ROUTE uses real preparation to clear mouth for later encounters")
  if g.state.phase=="prepare": action(g,"finish_prepare")
  # An event encounter returns to its event after victory and leaving it opens preparation; finish that room again.
+ # Each return consumes one event battle; the bound turns a battle-event loop into a failure instead of unbounded recursion.
  if g.state.phase=="event":
+  check(event_returns<3,"ROUTE event battle returns to its event a bounded number of times")
+  if event_returns>=3: return
   finish_event(g)
-  finish_room(g)
+  finish_room(g,event_returns+1)
   return
  finish_packing(g)
 
