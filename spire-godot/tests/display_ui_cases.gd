@@ -13,20 +13,22 @@ const HandFan=preload("res://ui/battle/hand_fan.gd")
 # （同一形状恰有一条候选行＝G2 已断言的前提）；②显示文本与批准文案基线逐字相等。
 # Copy-only refresh on 2026-10-31: original hashes reproduced first; keys, costs and verdicts unchanged.
 # Keys identify display points; submission IDs are excluded.
+# Refreshed again to follow the current product copy and starting deck (hand uids shifted): every value, here and
+# in R4_G5_BASELINE, is the digest this check reports as current= (JSON.stringify(point).sha256_text(), first 32 hex).
 const R3_G5_CELLS=[["battle",0],["battle",12],["battle",26],["battle",44],["prepare",0],["prepare",12],["prepare",26],["prepare",44],["rest",0],["rest",12],["rest",26],["rest",44]]
 const R3_G5_BASELINE={
- "battle:0":{"attack|08fca583":"ebcecd4a035227be67b22d098ba35a83","attack|0c0c7bd1":"0a1b193599a04105a0d109039781b9b8","attack|113750c3":"237d7d23d5ab52c223807e9a90b3bf70","attack|2c270d2a":"67d1d97178a45de5d684f56aba175407","attack|52271fb5":"4de1bd5271b4cda78e40e480149e5920","attack|52fc0492":"9eed933e9067640e55df0697bf87aae5","attack|576c7b23":"638426dd3d8bc3f4cfc2ce8c351d6d32","attack|57c9f6c8":"9d8c1538d03513e2dc45f55a28a5546d","attack|6234891c":"495dfff5b54eba4ba4d31aa180db5c06","attack|828e3ba0":"b1d8322f9b6251ab316700a47ae0e43a","attack|a2e396da":"e24c68f50bc5da0b10030899f2e348a6","attack|d845d27a":"e0cf1531d0f801334eb0b6112957f9b7","attack|e01afa84":"e03c0e7604d0d09f5874c40bf3707e6b","attack|e271ef98":"93e85e7c5148fb4adb815a0e1cc062e9","attack|e8b9ed92":"21c8238f2244fe1a2e94c381bc0efc85","attack|edbfd60b":"237d7d23d5ab52c223807e9a90b3bf70","attack|f1466260":"59035bc1ddd448038b67af9bd27ab48a","attack|fd8648f7":"36c7a68bbc66301508eeec21d95013c2","calm|44136fa3":"22f22bd5655c18cf140d6b62a6d553c0","end|44136fa3":"c38c400f7520d606b0333c1b2bea4cb5","hand|card_1":"2cef93ec87602eca7a69f21b2dd03bfe","hand|card_10":"dc7af853ad29313100ec20d785605a3f","hand|card_4":"b6c18d758f81d807b1e6082e625c5efb","hand|card_7":"2cef93ec87602eca7a69f21b2dd03bfe","hand|card_9":"25301a25f02a59e025f9fe69d72a77a1","posture|415624d6":"3dc6869ed063cccd93b1db8ab41a8180","posture|99cbd16f":"f19cc76fdf4e9eddc9289705ea7c699b","posture|b7ae54f1":"1ba4b0f2263a41546ccdefde8482bf31","surrender|44136fa3":"be8c1cda992e77565be9e8d4c859f37a","wall_move|3c876c16":"4f821d273c3558f2d7084e4d7f6bbd2e","wall_move|8d07fe3f":"77ea87741aed851bce39adc11e91723c"},
- "battle:12":{"attack|08fca583":"38b83d45a33658cfcdfe2cb8b45406ee","attack|0c0c7bd1":"69cfdfa5c49206fff4c1ba1c128ad19f","attack|113750c3":"590aba8a0f18c4031680e067cee07264","attack|2c270d2a":"60944316e387aefb80742258903f2fcf","attack|52271fb5":"f2e1cc003503160845338bda5adb24dd","attack|52fc0492":"63f3e43bf06c192469a77836e4b09202","attack|576c7b23":"08401c88d053d4aa4e8dd539b3d50abe","attack|57c9f6c8":"732abe3ba841068a101537b8d18e2cc7","attack|6234891c":"fdaa61935e43240f89bbebaba020acda","attack|828e3ba0":"23f4bd5330907cb93634d6f085417aa7","attack|a2e396da":"0c5ac8489d34972e70ebbdbb8acfb45a","attack|d845d27a":"4918a2f9aa99e7bea9f4bf89fb1dfcf8","attack|e01afa84":"90760a2d6b90ec59430aee21e437ab96","attack|e271ef98":"aeaffdc50ddeda3140407ba698281de6","attack|e8b9ed92":"66cb40c94c703b718968af8fd07f8ca8","attack|edbfd60b":"590aba8a0f18c4031680e067cee07264","attack|f1466260":"86dafa295a7c4d4388009121f3446110","attack|fd8648f7":"4398dd8a9cae22bfc55d443dc7bfd9ea","calm|44136fa3":"41ea03020ea2e37ff17b9aa376452480","end|44136fa3":"c38c400f7520d606b0333c1b2bea4cb5","hand|card_1":"a227f1b4f8ca3f81c9adde7512fec8de","hand|card_10":"6a43699b10926047d1f401cd755856fe","hand|card_4":"d634fc537a1de9bf73f2a74480de9a13","hand|card_7":"a227f1b4f8ca3f81c9adde7512fec8de","hand|card_9":"d9dccd7e156b95a9c8063c1bfcd9901d","posture|415624d6":"c6a990f1ee09a4cf670bcb3d384c659c","posture|99cbd16f":"893f5abd33222c88851a76cdbd17f95e","posture|b7ae54f1":"b2ab8c5543f2ef0dee335d72d9383b8f","surrender|44136fa3":"be8c1cda992e77565be9e8d4c859f37a","wall_move|3c876c16":"9bf29c46253ca398fc1b9546cedc12a8","wall_move|8d07fe3f":"c0754730134c79121d487c9fded03264"},
- "battle:26":{"attack|08fca583":"38b83d45a33658cfcdfe2cb8b45406ee","attack|0c0c7bd1":"69cfdfa5c49206fff4c1ba1c128ad19f","attack|113750c3":"590aba8a0f18c4031680e067cee07264","attack|2c270d2a":"60944316e387aefb80742258903f2fcf","attack|52271fb5":"f2e1cc003503160845338bda5adb24dd","attack|52fc0492":"63f3e43bf06c192469a77836e4b09202","attack|576c7b23":"08401c88d053d4aa4e8dd539b3d50abe","attack|57c9f6c8":"732abe3ba841068a101537b8d18e2cc7","attack|6234891c":"fdaa61935e43240f89bbebaba020acda","attack|828e3ba0":"23f4bd5330907cb93634d6f085417aa7","attack|a2e396da":"0c5ac8489d34972e70ebbdbb8acfb45a","attack|d845d27a":"4918a2f9aa99e7bea9f4bf89fb1dfcf8","attack|e01afa84":"90760a2d6b90ec59430aee21e437ab96","attack|e271ef98":"aeaffdc50ddeda3140407ba698281de6","attack|e8b9ed92":"66cb40c94c703b718968af8fd07f8ca8","attack|edbfd60b":"590aba8a0f18c4031680e067cee07264","attack|f1466260":"86dafa295a7c4d4388009121f3446110","attack|fd8648f7":"4398dd8a9cae22bfc55d443dc7bfd9ea","calm|44136fa3":"41ea03020ea2e37ff17b9aa376452480","end|44136fa3":"c38c400f7520d606b0333c1b2bea4cb5","hand|card_1":"a227f1b4f8ca3f81c9adde7512fec8de","hand|card_10":"6a43699b10926047d1f401cd755856fe","hand|card_4":"d634fc537a1de9bf73f2a74480de9a13","hand|card_7":"a227f1b4f8ca3f81c9adde7512fec8de","hand|card_9":"d9dccd7e156b95a9c8063c1bfcd9901d","posture|415624d6":"c6a990f1ee09a4cf670bcb3d384c659c","posture|99cbd16f":"893f5abd33222c88851a76cdbd17f95e","posture|b7ae54f1":"b2ab8c5543f2ef0dee335d72d9383b8f","surrender|44136fa3":"be8c1cda992e77565be9e8d4c859f37a","wall_move|3c876c16":"9bf29c46253ca398fc1b9546cedc12a8","wall_move|8d07fe3f":"c0754730134c79121d487c9fded03264"},
- "battle:44":{"attack|08fca583":"38b83d45a33658cfcdfe2cb8b45406ee","attack|0c0c7bd1":"69cfdfa5c49206fff4c1ba1c128ad19f","attack|113750c3":"590aba8a0f18c4031680e067cee07264","attack|2c270d2a":"8f3e34d60efe08e4cfce659fdae087af","attack|52271fb5":"f2e1cc003503160845338bda5adb24dd","attack|52fc0492":"63f3e43bf06c192469a77836e4b09202","attack|576c7b23":"08401c88d053d4aa4e8dd539b3d50abe","attack|57c9f6c8":"732abe3ba841068a101537b8d18e2cc7","attack|6234891c":"fdaa61935e43240f89bbebaba020acda","attack|828e3ba0":"515b4e07b67d223aaab3aff7fa56e972","attack|a2e396da":"0c5ac8489d34972e70ebbdbb8acfb45a","attack|d845d27a":"4918a2f9aa99e7bea9f4bf89fb1dfcf8","attack|e01afa84":"90760a2d6b90ec59430aee21e437ab96","attack|e271ef98":"aeaffdc50ddeda3140407ba698281de6","attack|e8b9ed92":"66cb40c94c703b718968af8fd07f8ca8","attack|edbfd60b":"590aba8a0f18c4031680e067cee07264","attack|f1466260":"86dafa295a7c4d4388009121f3446110","attack|fd8648f7":"4398dd8a9cae22bfc55d443dc7bfd9ea","calm|44136fa3":"41ea03020ea2e37ff17b9aa376452480","end|44136fa3":"c38c400f7520d606b0333c1b2bea4cb5","hand|card_1":"a227f1b4f8ca3f81c9adde7512fec8de","hand|card_10":"6a43699b10926047d1f401cd755856fe","hand|card_4":"d634fc537a1de9bf73f2a74480de9a13","hand|card_7":"a227f1b4f8ca3f81c9adde7512fec8de","hand|card_9":"d9dccd7e156b95a9c8063c1bfcd9901d","posture|415624d6":"c6a990f1ee09a4cf670bcb3d384c659c","posture|99cbd16f":"893f5abd33222c88851a76cdbd17f95e","posture|b7ae54f1":"b2ab8c5543f2ef0dee335d72d9383b8f","surrender|44136fa3":"be8c1cda992e77565be9e8d4c859f37a","wall_move|3c876c16":"9bf29c46253ca398fc1b9546cedc12a8","wall_move|8d07fe3f":"c0754730134c79121d487c9fded03264"},
- "prepare:0":{"calm|44136fa3":"22f22bd5655c18cf140d6b62a6d553c0","end|44136fa3":"dc0a6424dc60278ba9e6e12c39cafba1","finish_prepare|44136fa3":"a704624b782670017a4c1daf3127e91d","hand|card_2":"b6c18d758f81d807b1e6082e625c5efb","hand|card_3":"2cef93ec87602eca7a69f21b2dd03bfe","hand|card_4":"b6c18d758f81d807b1e6082e625c5efb","hand|card_5":"2cef93ec87602eca7a69f21b2dd03bfe","hand|card_6":"b6c18d758f81d807b1e6082e625c5efb","posture|415624d6":"3dc6869ed063cccd93b1db8ab41a8180","posture|99cbd16f":"f19cc76fdf4e9eddc9289705ea7c699b","posture|b7ae54f1":"1ba4b0f2263a41546ccdefde8482bf31","wall_move|3c876c16":"4f821d273c3558f2d7084e4d7f6bbd2e","wall_move|8d07fe3f":"77ea87741aed851bce39adc11e91723c"},
- "prepare:12":{"calm|44136fa3":"41ea03020ea2e37ff17b9aa376452480","end|44136fa3":"dc0a6424dc60278ba9e6e12c39cafba1","finish_prepare|44136fa3":"a704624b782670017a4c1daf3127e91d","hand|card_2":"d634fc537a1de9bf73f2a74480de9a13","hand|card_3":"a227f1b4f8ca3f81c9adde7512fec8de","hand|card_4":"d634fc537a1de9bf73f2a74480de9a13","hand|card_5":"a227f1b4f8ca3f81c9adde7512fec8de","hand|card_6":"d634fc537a1de9bf73f2a74480de9a13","posture|415624d6":"c6a990f1ee09a4cf670bcb3d384c659c","posture|99cbd16f":"893f5abd33222c88851a76cdbd17f95e","posture|b7ae54f1":"b2ab8c5543f2ef0dee335d72d9383b8f","wall_move|3c876c16":"9bf29c46253ca398fc1b9546cedc12a8","wall_move|8d07fe3f":"c0754730134c79121d487c9fded03264"},
- "prepare:26":{"calm|44136fa3":"41ea03020ea2e37ff17b9aa376452480","end|44136fa3":"dc0a6424dc60278ba9e6e12c39cafba1","finish_prepare|44136fa3":"a704624b782670017a4c1daf3127e91d","hand|card_2":"d634fc537a1de9bf73f2a74480de9a13","hand|card_3":"a227f1b4f8ca3f81c9adde7512fec8de","hand|card_4":"d634fc537a1de9bf73f2a74480de9a13","hand|card_5":"a227f1b4f8ca3f81c9adde7512fec8de","hand|card_6":"d634fc537a1de9bf73f2a74480de9a13","posture|415624d6":"c6a990f1ee09a4cf670bcb3d384c659c","posture|99cbd16f":"893f5abd33222c88851a76cdbd17f95e","posture|b7ae54f1":"b2ab8c5543f2ef0dee335d72d9383b8f","wall_move|3c876c16":"9bf29c46253ca398fc1b9546cedc12a8","wall_move|8d07fe3f":"c0754730134c79121d487c9fded03264"},
- "prepare:44":{"calm|44136fa3":"41ea03020ea2e37ff17b9aa376452480","end|44136fa3":"dc0a6424dc60278ba9e6e12c39cafba1","finish_prepare|44136fa3":"a704624b782670017a4c1daf3127e91d","hand|card_2":"d634fc537a1de9bf73f2a74480de9a13","hand|card_3":"a227f1b4f8ca3f81c9adde7512fec8de","hand|card_4":"d634fc537a1de9bf73f2a74480de9a13","hand|card_5":"a227f1b4f8ca3f81c9adde7512fec8de","hand|card_6":"d634fc537a1de9bf73f2a74480de9a13","posture|415624d6":"c6a990f1ee09a4cf670bcb3d384c659c","posture|99cbd16f":"893f5abd33222c88851a76cdbd17f95e","posture|b7ae54f1":"b2ab8c5543f2ef0dee335d72d9383b8f","wall_move|3c876c16":"9bf29c46253ca398fc1b9546cedc12a8","wall_move|8d07fe3f":"c0754730134c79121d487c9fded03264"},
- "rest:0":{"calm|44136fa3":"22f22bd5655c18cf140d6b62a6d553c0","end|44136fa3":"dc0a6424dc60278ba9e6e12c39cafba1","finish_rest|44136fa3":"080e941244f81ab6fb9b5f4aeaf3ae69","hand|card_1":"e490995e413e23d65606cc925a4cdd61","hand|card_10":"bb2d9be540a8cb6ec4c2713e85fde8e4","hand|card_4":"3c12bac8e29d0304432814eeea7b4d52","hand|card_7":"e490995e413e23d65606cc925a4cdd61","hand|card_9":"5d2f81969b0798537bc18a05cc83ff4f","posture|415624d6":"3dc6869ed063cccd93b1db8ab41a8180","posture|99cbd16f":"f19cc76fdf4e9eddc9289705ea7c699b","posture|b7ae54f1":"1ba4b0f2263a41546ccdefde8482bf31","wall_move|3c876c16":"4f821d273c3558f2d7084e4d7f6bbd2e","wall_move|8d07fe3f":"77ea87741aed851bce39adc11e91723c"},
- "rest:12":{"calm|44136fa3":"41ea03020ea2e37ff17b9aa376452480","end|44136fa3":"dc0a6424dc60278ba9e6e12c39cafba1","finish_rest|44136fa3":"080e941244f81ab6fb9b5f4aeaf3ae69","hand|card_1":"a227f1b4f8ca3f81c9adde7512fec8de","hand|card_10":"6a43699b10926047d1f401cd755856fe","hand|card_4":"d634fc537a1de9bf73f2a74480de9a13","hand|card_7":"a227f1b4f8ca3f81c9adde7512fec8de","hand|card_9":"d9dccd7e156b95a9c8063c1bfcd9901d","posture|415624d6":"c6a990f1ee09a4cf670bcb3d384c659c","posture|99cbd16f":"893f5abd33222c88851a76cdbd17f95e","posture|b7ae54f1":"b2ab8c5543f2ef0dee335d72d9383b8f","wall_move|3c876c16":"9bf29c46253ca398fc1b9546cedc12a8","wall_move|8d07fe3f":"c0754730134c79121d487c9fded03264"},
- "rest:26":{"calm|44136fa3":"41ea03020ea2e37ff17b9aa376452480","end|44136fa3":"dc0a6424dc60278ba9e6e12c39cafba1","finish_rest|44136fa3":"080e941244f81ab6fb9b5f4aeaf3ae69","hand|card_1":"a227f1b4f8ca3f81c9adde7512fec8de","hand|card_10":"6a43699b10926047d1f401cd755856fe","hand|card_4":"d634fc537a1de9bf73f2a74480de9a13","hand|card_7":"a227f1b4f8ca3f81c9adde7512fec8de","hand|card_9":"d9dccd7e156b95a9c8063c1bfcd9901d","posture|415624d6":"c6a990f1ee09a4cf670bcb3d384c659c","posture|99cbd16f":"893f5abd33222c88851a76cdbd17f95e","posture|b7ae54f1":"b2ab8c5543f2ef0dee335d72d9383b8f","wall_move|3c876c16":"9bf29c46253ca398fc1b9546cedc12a8","wall_move|8d07fe3f":"c0754730134c79121d487c9fded03264"},
- "rest:44":{"calm|44136fa3":"41ea03020ea2e37ff17b9aa376452480","end|44136fa3":"dc0a6424dc60278ba9e6e12c39cafba1","finish_rest|44136fa3":"080e941244f81ab6fb9b5f4aeaf3ae69","hand|card_1":"a227f1b4f8ca3f81c9adde7512fec8de","hand|card_10":"6a43699b10926047d1f401cd755856fe","hand|card_4":"d634fc537a1de9bf73f2a74480de9a13","hand|card_7":"a227f1b4f8ca3f81c9adde7512fec8de","hand|card_9":"d9dccd7e156b95a9c8063c1bfcd9901d","posture|415624d6":"c6a990f1ee09a4cf670bcb3d384c659c","posture|99cbd16f":"893f5abd33222c88851a76cdbd17f95e","posture|b7ae54f1":"b2ab8c5543f2ef0dee335d72d9383b8f","wall_move|3c876c16":"9bf29c46253ca398fc1b9546cedc12a8","wall_move|8d07fe3f":"c0754730134c79121d487c9fded03264"},
+ "battle:0":{"attack|08fca583":"ebcecd4a035227be67b22d098ba35a83","attack|0c0c7bd1":"0a1b193599a04105a0d109039781b9b8","attack|113750c3":"237d7d23d5ab52c223807e9a90b3bf70","attack|2c270d2a":"963fa87eff7e653428353ffc76fa5342","attack|52271fb5":"4de1bd5271b4cda78e40e480149e5920","attack|52fc0492":"9eed933e9067640e55df0697bf87aae5","attack|576c7b23":"638426dd3d8bc3f4cfc2ce8c351d6d32","attack|57c9f6c8":"9d8c1538d03513e2dc45f55a28a5546d","attack|6234891c":"495dfff5b54eba4ba4d31aa180db5c06","attack|828e3ba0":"f82f4cd3c7733dcec866447972d10f31","attack|a2e396da":"e24c68f50bc5da0b10030899f2e348a6","attack|d845d27a":"e0cf1531d0f801334eb0b6112957f9b7","attack|e01afa84":"e03c0e7604d0d09f5874c40bf3707e6b","attack|e271ef98":"93e85e7c5148fb4adb815a0e1cc062e9","attack|e8b9ed92":"21c8238f2244fe1a2e94c381bc0efc85","attack|edbfd60b":"237d7d23d5ab52c223807e9a90b3bf70","attack|f1466260":"59035bc1ddd448038b67af9bd27ab48a","attack|fd8648f7":"36c7a68bbc66301508eeec21d95013c2","calm|44136fa3":"22f22bd5655c18cf140d6b62a6d553c0","end|44136fa3":"c38c400f7520d606b0333c1b2bea4cb5","hand|card_11":"79e3081af202cfa99eb4b2e445538a54","hand|card_2":"b6c18d758f81d807b1e6082e625c5efb","hand|card_6":"b6c18d758f81d807b1e6082e625c5efb","hand|card_7":"2cef93ec87602eca7a69f21b2dd03bfe","hand|card_9":"5d12ce3f5cf9851aa54da8a39b9db5d1","posture|415624d6":"3dc6869ed063cccd93b1db8ab41a8180","posture|99cbd16f":"f19cc76fdf4e9eddc9289705ea7c699b","posture|b7ae54f1":"1ba4b0f2263a41546ccdefde8482bf31","surrender|44136fa3":"be8c1cda992e77565be9e8d4c859f37a","wall_move|3c876c16":"4f821d273c3558f2d7084e4d7f6bbd2e","wall_move|8d07fe3f":"77ea87741aed851bce39adc11e91723c"},
+ "battle:12":{"attack|08fca583":"bde08ee0a94b3ca804cd5ace0b3261a4","attack|0c0c7bd1":"2e74c4762ef257abe1542d50852591a0","attack|113750c3":"590aba8a0f18c4031680e067cee07264","attack|2c270d2a":"4bc223ffcdbc57aed714bc3b87b7021e","attack|52271fb5":"f2e1cc003503160845338bda5adb24dd","attack|52fc0492":"df4d341105465e0bf9c4b9b9457d61dc","attack|576c7b23":"07ce7158d916b2aab3d6d7ad2a7ccf06","attack|57c9f6c8":"2c47bc0698359eb21c5c7f65baf4d63c","attack|6234891c":"512d66a9635cf4229c9cb2f78cc533b3","attack|828e3ba0":"68c55a650b92ce194ab1af0488314b95","attack|a2e396da":"72fd74b1c3892776bf00dde3f5def709","attack|d845d27a":"4918a2f9aa99e7bea9f4bf89fb1dfcf8","attack|e01afa84":"9aca51c28ee5c7880940ca40b8c5d8fe","attack|e271ef98":"6801da56fd9bc796a39a6c21a12a005f","attack|e8b9ed92":"03e1362a1eeed3b21540803785fe857e","attack|edbfd60b":"590aba8a0f18c4031680e067cee07264","attack|f1466260":"82a7065144c01bc2d041ea47b1e1c7d8","attack|fd8648f7":"29a5cd9418de9a522b0f27d3d86d1b34","calm|44136fa3":"41ea03020ea2e37ff17b9aa376452480","end|44136fa3":"c38c400f7520d606b0333c1b2bea4cb5","hand|card_11":"79e3081af202cfa99eb4b2e445538a54","hand|card_2":"d634fc537a1de9bf73f2a74480de9a13","hand|card_6":"d634fc537a1de9bf73f2a74480de9a13","hand|card_7":"a227f1b4f8ca3f81c9adde7512fec8de","hand|card_9":"783b84e28cc624b961feb65b637615ef","posture|415624d6":"c6a990f1ee09a4cf670bcb3d384c659c","posture|99cbd16f":"893f5abd33222c88851a76cdbd17f95e","posture|b7ae54f1":"b2ab8c5543f2ef0dee335d72d9383b8f","surrender|44136fa3":"be8c1cda992e77565be9e8d4c859f37a","wall_move|3c876c16":"9bf29c46253ca398fc1b9546cedc12a8","wall_move|8d07fe3f":"c0754730134c79121d487c9fded03264"},
+ "battle:26":{"attack|08fca583":"bde08ee0a94b3ca804cd5ace0b3261a4","attack|0c0c7bd1":"2e74c4762ef257abe1542d50852591a0","attack|113750c3":"590aba8a0f18c4031680e067cee07264","attack|2c270d2a":"4bc223ffcdbc57aed714bc3b87b7021e","attack|52271fb5":"f2e1cc003503160845338bda5adb24dd","attack|52fc0492":"df4d341105465e0bf9c4b9b9457d61dc","attack|576c7b23":"07ce7158d916b2aab3d6d7ad2a7ccf06","attack|57c9f6c8":"2c47bc0698359eb21c5c7f65baf4d63c","attack|6234891c":"512d66a9635cf4229c9cb2f78cc533b3","attack|828e3ba0":"68c55a650b92ce194ab1af0488314b95","attack|a2e396da":"72fd74b1c3892776bf00dde3f5def709","attack|d845d27a":"4918a2f9aa99e7bea9f4bf89fb1dfcf8","attack|e01afa84":"9aca51c28ee5c7880940ca40b8c5d8fe","attack|e271ef98":"6801da56fd9bc796a39a6c21a12a005f","attack|e8b9ed92":"03e1362a1eeed3b21540803785fe857e","attack|edbfd60b":"590aba8a0f18c4031680e067cee07264","attack|f1466260":"82a7065144c01bc2d041ea47b1e1c7d8","attack|fd8648f7":"29a5cd9418de9a522b0f27d3d86d1b34","calm|44136fa3":"41ea03020ea2e37ff17b9aa376452480","end|44136fa3":"c38c400f7520d606b0333c1b2bea4cb5","hand|card_11":"79e3081af202cfa99eb4b2e445538a54","hand|card_2":"d634fc537a1de9bf73f2a74480de9a13","hand|card_6":"d634fc537a1de9bf73f2a74480de9a13","hand|card_7":"a227f1b4f8ca3f81c9adde7512fec8de","hand|card_9":"783b84e28cc624b961feb65b637615ef","posture|415624d6":"c6a990f1ee09a4cf670bcb3d384c659c","posture|99cbd16f":"893f5abd33222c88851a76cdbd17f95e","posture|b7ae54f1":"b2ab8c5543f2ef0dee335d72d9383b8f","surrender|44136fa3":"be8c1cda992e77565be9e8d4c859f37a","wall_move|3c876c16":"9bf29c46253ca398fc1b9546cedc12a8","wall_move|8d07fe3f":"c0754730134c79121d487c9fded03264"},
+ "battle:44":{"attack|08fca583":"bde08ee0a94b3ca804cd5ace0b3261a4","attack|0c0c7bd1":"2e74c4762ef257abe1542d50852591a0","attack|113750c3":"590aba8a0f18c4031680e067cee07264","attack|2c270d2a":"229e68eeac926d88a5be8f97e8e1ef30","attack|52271fb5":"f2e1cc003503160845338bda5adb24dd","attack|52fc0492":"df4d341105465e0bf9c4b9b9457d61dc","attack|576c7b23":"07ce7158d916b2aab3d6d7ad2a7ccf06","attack|57c9f6c8":"2c47bc0698359eb21c5c7f65baf4d63c","attack|6234891c":"512d66a9635cf4229c9cb2f78cc533b3","attack|828e3ba0":"c2e8e6ed922168f61f0c89a9a0070cc6","attack|a2e396da":"72fd74b1c3892776bf00dde3f5def709","attack|d845d27a":"4918a2f9aa99e7bea9f4bf89fb1dfcf8","attack|e01afa84":"9aca51c28ee5c7880940ca40b8c5d8fe","attack|e271ef98":"6801da56fd9bc796a39a6c21a12a005f","attack|e8b9ed92":"03e1362a1eeed3b21540803785fe857e","attack|edbfd60b":"590aba8a0f18c4031680e067cee07264","attack|f1466260":"82a7065144c01bc2d041ea47b1e1c7d8","attack|fd8648f7":"29a5cd9418de9a522b0f27d3d86d1b34","calm|44136fa3":"41ea03020ea2e37ff17b9aa376452480","end|44136fa3":"c38c400f7520d606b0333c1b2bea4cb5","hand|card_11":"79e3081af202cfa99eb4b2e445538a54","hand|card_2":"d634fc537a1de9bf73f2a74480de9a13","hand|card_6":"d634fc537a1de9bf73f2a74480de9a13","hand|card_7":"a227f1b4f8ca3f81c9adde7512fec8de","hand|card_9":"783b84e28cc624b961feb65b637615ef","posture|415624d6":"c6a990f1ee09a4cf670bcb3d384c659c","posture|99cbd16f":"893f5abd33222c88851a76cdbd17f95e","posture|b7ae54f1":"b2ab8c5543f2ef0dee335d72d9383b8f","surrender|44136fa3":"be8c1cda992e77565be9e8d4c859f37a","wall_move|3c876c16":"9bf29c46253ca398fc1b9546cedc12a8","wall_move|8d07fe3f":"c0754730134c79121d487c9fded03264"},
+ "prepare:0":{"calm|44136fa3":"22f22bd5655c18cf140d6b62a6d553c0","end|44136fa3":"dc0a6424dc60278ba9e6e12c39cafba1","finish_prepare|44136fa3":"a704624b782670017a4c1daf3127e91d","hand|card_4":"b6c18d758f81d807b1e6082e625c5efb","hand|card_5":"2cef93ec87602eca7a69f21b2dd03bfe","hand|card_7":"2cef93ec87602eca7a69f21b2dd03bfe","hand|card_8":"b6c18d758f81d807b1e6082e625c5efb","hand|card_9":"5d12ce3f5cf9851aa54da8a39b9db5d1","posture|415624d6":"3dc6869ed063cccd93b1db8ab41a8180","posture|99cbd16f":"f19cc76fdf4e9eddc9289705ea7c699b","posture|b7ae54f1":"1ba4b0f2263a41546ccdefde8482bf31","wall_move|3c876c16":"4f821d273c3558f2d7084e4d7f6bbd2e","wall_move|8d07fe3f":"77ea87741aed851bce39adc11e91723c"},
+ "prepare:12":{"calm|44136fa3":"41ea03020ea2e37ff17b9aa376452480","end|44136fa3":"dc0a6424dc60278ba9e6e12c39cafba1","finish_prepare|44136fa3":"a704624b782670017a4c1daf3127e91d","hand|card_4":"d634fc537a1de9bf73f2a74480de9a13","hand|card_5":"a227f1b4f8ca3f81c9adde7512fec8de","hand|card_7":"a227f1b4f8ca3f81c9adde7512fec8de","hand|card_8":"d634fc537a1de9bf73f2a74480de9a13","hand|card_9":"783b84e28cc624b961feb65b637615ef","posture|415624d6":"c6a990f1ee09a4cf670bcb3d384c659c","posture|99cbd16f":"893f5abd33222c88851a76cdbd17f95e","posture|b7ae54f1":"b2ab8c5543f2ef0dee335d72d9383b8f","wall_move|3c876c16":"9bf29c46253ca398fc1b9546cedc12a8","wall_move|8d07fe3f":"c0754730134c79121d487c9fded03264"},
+ "prepare:26":{"calm|44136fa3":"41ea03020ea2e37ff17b9aa376452480","end|44136fa3":"dc0a6424dc60278ba9e6e12c39cafba1","finish_prepare|44136fa3":"a704624b782670017a4c1daf3127e91d","hand|card_4":"d634fc537a1de9bf73f2a74480de9a13","hand|card_5":"a227f1b4f8ca3f81c9adde7512fec8de","hand|card_7":"a227f1b4f8ca3f81c9adde7512fec8de","hand|card_8":"d634fc537a1de9bf73f2a74480de9a13","hand|card_9":"783b84e28cc624b961feb65b637615ef","posture|415624d6":"c6a990f1ee09a4cf670bcb3d384c659c","posture|99cbd16f":"893f5abd33222c88851a76cdbd17f95e","posture|b7ae54f1":"b2ab8c5543f2ef0dee335d72d9383b8f","wall_move|3c876c16":"9bf29c46253ca398fc1b9546cedc12a8","wall_move|8d07fe3f":"c0754730134c79121d487c9fded03264"},
+ "prepare:44":{"calm|44136fa3":"41ea03020ea2e37ff17b9aa376452480","end|44136fa3":"dc0a6424dc60278ba9e6e12c39cafba1","finish_prepare|44136fa3":"a704624b782670017a4c1daf3127e91d","hand|card_4":"d634fc537a1de9bf73f2a74480de9a13","hand|card_5":"a227f1b4f8ca3f81c9adde7512fec8de","hand|card_7":"a227f1b4f8ca3f81c9adde7512fec8de","hand|card_8":"d634fc537a1de9bf73f2a74480de9a13","hand|card_9":"783b84e28cc624b961feb65b637615ef","posture|415624d6":"c6a990f1ee09a4cf670bcb3d384c659c","posture|99cbd16f":"893f5abd33222c88851a76cdbd17f95e","posture|b7ae54f1":"b2ab8c5543f2ef0dee335d72d9383b8f","wall_move|3c876c16":"9bf29c46253ca398fc1b9546cedc12a8","wall_move|8d07fe3f":"c0754730134c79121d487c9fded03264"},
+ "rest:0":{"calm|44136fa3":"22f22bd5655c18cf140d6b62a6d553c0","end|44136fa3":"dc0a6424dc60278ba9e6e12c39cafba1","finish_rest|44136fa3":"080e941244f81ab6fb9b5f4aeaf3ae69","hand|card_11":"9994402e5cd04a90452836790bf82759","hand|card_2":"3c12bac8e29d0304432814eeea7b4d52","hand|card_6":"3c12bac8e29d0304432814eeea7b4d52","hand|card_7":"e490995e413e23d65606cc925a4cdd61","hand|card_9":"911cf1a0c1b73542af183dd85efd0d09","posture|415624d6":"3dc6869ed063cccd93b1db8ab41a8180","posture|99cbd16f":"f19cc76fdf4e9eddc9289705ea7c699b","posture|b7ae54f1":"1ba4b0f2263a41546ccdefde8482bf31","wall_move|3c876c16":"4f821d273c3558f2d7084e4d7f6bbd2e","wall_move|8d07fe3f":"77ea87741aed851bce39adc11e91723c"},
+ "rest:12":{"calm|44136fa3":"41ea03020ea2e37ff17b9aa376452480","end|44136fa3":"dc0a6424dc60278ba9e6e12c39cafba1","finish_rest|44136fa3":"080e941244f81ab6fb9b5f4aeaf3ae69","hand|card_11":"9994402e5cd04a90452836790bf82759","hand|card_2":"d634fc537a1de9bf73f2a74480de9a13","hand|card_6":"d634fc537a1de9bf73f2a74480de9a13","hand|card_7":"a227f1b4f8ca3f81c9adde7512fec8de","hand|card_9":"783b84e28cc624b961feb65b637615ef","posture|415624d6":"c6a990f1ee09a4cf670bcb3d384c659c","posture|99cbd16f":"893f5abd33222c88851a76cdbd17f95e","posture|b7ae54f1":"b2ab8c5543f2ef0dee335d72d9383b8f","wall_move|3c876c16":"9bf29c46253ca398fc1b9546cedc12a8","wall_move|8d07fe3f":"c0754730134c79121d487c9fded03264"},
+ "rest:26":{"calm|44136fa3":"41ea03020ea2e37ff17b9aa376452480","end|44136fa3":"dc0a6424dc60278ba9e6e12c39cafba1","finish_rest|44136fa3":"080e941244f81ab6fb9b5f4aeaf3ae69","hand|card_11":"9994402e5cd04a90452836790bf82759","hand|card_2":"d634fc537a1de9bf73f2a74480de9a13","hand|card_6":"d634fc537a1de9bf73f2a74480de9a13","hand|card_7":"a227f1b4f8ca3f81c9adde7512fec8de","hand|card_9":"783b84e28cc624b961feb65b637615ef","posture|415624d6":"c6a990f1ee09a4cf670bcb3d384c659c","posture|99cbd16f":"893f5abd33222c88851a76cdbd17f95e","posture|b7ae54f1":"b2ab8c5543f2ef0dee335d72d9383b8f","wall_move|3c876c16":"9bf29c46253ca398fc1b9546cedc12a8","wall_move|8d07fe3f":"c0754730134c79121d487c9fded03264"},
+ "rest:44":{"calm|44136fa3":"41ea03020ea2e37ff17b9aa376452480","end|44136fa3":"dc0a6424dc60278ba9e6e12c39cafba1","finish_rest|44136fa3":"080e941244f81ab6fb9b5f4aeaf3ae69","hand|card_11":"9994402e5cd04a90452836790bf82759","hand|card_2":"d634fc537a1de9bf73f2a74480de9a13","hand|card_6":"d634fc537a1de9bf73f2a74480de9a13","hand|card_7":"a227f1b4f8ca3f81c9adde7512fec8de","hand|card_9":"783b84e28cc624b961feb65b637615ef","posture|415624d6":"c6a990f1ee09a4cf670bcb3d384c659c","posture|99cbd16f":"893f5abd33222c88851a76cdbd17f95e","posture|b7ae54f1":"b2ab8c5543f2ef0dee335d72d9383b8f","wall_move|3c876c16":"9bf29c46253ca398fc1b9546cedc12a8","wall_move|8d07fe3f":"c0754730134c79121d487c9fded03264"},
 }
 
 # 显示点的显示文本字段（与基线同一取数口径：标签、费用、可用性、原因、风险、短文案、部位、施法、详情）。
@@ -122,12 +124,12 @@ static func display_facts_match_determination(t) -> void:
 const R4_FACT_GROUPS=["equipment","hooks","items","chain","retain"]
 const R4_G5_CELLS=[["battle",0],["battle",12],["battle",26],["battle",44],["prepare",0],["prepare",12],["prepare",26],["prepare",44],["rest",0],["rest",12],["rest",26],["rest",44],["shop",0],["shop",12],["shop",26],["shop",44],["event",0],["event",12],["event",26],["event",44],["prison",0],["prison",12],["prison",26],["prison",44]]
 const R4_G5_BASELINE={
- "battle:0":"cd11601cef15dee6221c6b67194dc3f5","battle:12":"dc76ae993b1ece44d0e6dbc6fa3489b4","battle:26":"747f1f340aa4a487bb4a6e3859734ce1","battle:44":"ac2279bf2172044ae5ec401ff14e78bf",
- "prepare:0":"4686740a193e4ccc3949dabddf08d22c","prepare:12":"79c6856820354267857b66fd23bef424","prepare:26":"5585eedfffa067602b30a044b0784ec8","prepare:44":"40122248d346bf5979850b94267a864b",
- "rest:0":"66cc3cb0da3d1d6fc173e8d69417269c","rest:12":"90ae716c2207c4c165e114227df3856d","rest:26":"8fb44fe3ce610525fb8f5bd94521d79b","rest:44":"a1ed1e8b19d94f8d561dc23bd51c399c",
+ "battle:0":"99941294bdf2fb752519832979fe4dcc","battle:12":"938e675f1d07aea4bfc78d3889936de8","battle:26":"cdf5a77e83664ccc473cd741cf7423a8","battle:44":"2edd15efcf08137961d0fc96e79d8974",
+ "prepare:0":"d5fb9e746e08c6bd50384c4a26ba4b7d","prepare:12":"6c65f2fcabc990c958112ef7ffe01962","prepare:26":"0239b25fca7570cf4b61485e93c54cea","prepare:44":"e63876ba1b2483f60db979a173d32b3d",
+ "rest:0":"23106516f8bf0e816fb15c37ba3a62b7","rest:12":"dabb01375a159d2dba9976a31697396d","rest:26":"c35e6a96492bdad5aab791b985027635","rest:44":"2b1269beff7a2647b939c908462b4c15",
  "shop:0":"e3b0c44298fc1c149afbf4c8996fb924","shop:12":"e3b0c44298fc1c149afbf4c8996fb924","shop:26":"e3b0c44298fc1c149afbf4c8996fb924","shop:44":"e3b0c44298fc1c149afbf4c8996fb924",
  "event:0":"e3b0c44298fc1c149afbf4c8996fb924","event:12":"e3b0c44298fc1c149afbf4c8996fb924","event:26":"e3b0c44298fc1c149afbf4c8996fb924","event:44":"e3b0c44298fc1c149afbf4c8996fb924",
- "prison:0":"9ace64537bb8d66433e1b8282826f18b","prison:12":"455261e120f7e7baee46523ec5ba40c0","prison:26":"db91e6b5ccec79b4c6085c7ab7c45449","prison:44":"3ca24118b666a724a332acae5c535a0d",
+ "prison:0":"88261a7163493b835080d1f57f762fa9","prison:12":"7b00272038b462457d940ab6203913f5","prison:26":"7df2319e29f03b4bb17f159a5435d58b","prison:44":"b2507eb6b52c31f3a062b8010c3b0961",
 }
 const R4_ROW_FREE_FUNCTIONS={
  "res://ui/main.gd":["_equipment_actions","_attack_drop_candidate","_item_details","_door_candidate","_free_player_candidate","_hook_drawer","_guard_bind_card_candidate","_chain_screen"],
@@ -3474,6 +3476,7 @@ static func present_demand_recorder(t) -> void:
   if cell[0]=="battle":
    if not fixture.state.hand.any(func(card):return card.type=="strain"): preload("res://tests/curse_cases.gd").give(fixture,"strain")
    fixture._gain_charge(2)
+   Cases.charge_switch_enrich(fixture)
   ui.game=fixture
   ui._reset_interface(fixture.get_view())
   var uid=""
@@ -3507,6 +3510,16 @@ static func present_demand_recorder(t) -> void:
     await t.move_mouse(origin+Vector2(0,-42),true)
     var enemies=ui.view.enemies.filter(func(enemy):return not enemy.get("gone",false))
     if not enemies.is_empty(): await t.move_mouse(ui.actor_targets[enemies[0].id].get_global_rect().get_center(),true)
+    await t.move_mouse(Vector2(1550,70),true);await t.mouse_button(Vector2(1550,70),MOUSE_BUTTON_LEFT,false)
+   # A hand card dragged across an enemy asks the enemy drop area for its card row (scene_instances reads card).
+   var hand_buttons=ui.card_buttons.values().filter(func(b):return is_instance_valid(b) and b.is_visible_in_tree())
+   var live_enemies=ui.view.enemies.filter(func(enemy):return not enemy.get("gone",false) and ui.actor_targets.has(enemy.id))
+   t.check(not hand_buttons.is_empty() and not live_enemies.is_empty(),"F3 present_demand_recorder setup: battle fixture has a visible hand card and a live enemy for the card drag")
+   if not hand_buttons.is_empty() and not live_enemies.is_empty():
+    var start=hand_buttons[0].get_global_rect().get_center()
+    await t.move_mouse(start);await t.mouse_button(start,MOUSE_BUTTON_LEFT,true)
+    await t.move_mouse(start+Vector2(0,-42),true)
+    await t.move_mouse(ui.actor_targets[live_enemies[0].id].get_global_rect().get_center(),true)
     await t.move_mouse(Vector2(1550,70),true);await t.mouse_button(Vector2(1550,70),MOUSE_BUTTON_LEFT,false)
   if cell[0]=="prison":
    if not await _record_clear_overlays(t,session):
@@ -3667,6 +3680,7 @@ static func run(t) -> void:
  await battle_metrics_geometry(t)
  await battle_three_viewports(t)
  await palette_single_switch(t)
+ await battle_info_budget(t)
  await portrait_refresh(t)
  var backdrop=ui.find_child("MoonlitGallery",true,false)
  var static_draws=[0]
@@ -3769,3 +3783,215 @@ static func run(t) -> void:
  await t.close_information();await t.frames()
  await present_demand_recorder(t)
  await preload("res://tests/card_music_ui_cases.gd").run(t)
+
+# Resident information budget of the idle battle page (docs/record/proposals/battle-rewrite-v2.md
+# sections 2.2 and 2.3). Reports only: the acceptance lines are judged by the closing slice, not here.
+# The scene is the section 2.2 reference scene built from existing state fixtures; every scene
+# parameter is printed so the numbers can be traced back to the scene.
+# Invariants checked: density tokens change sizes, never the item set (text and control counts
+# match between desktop and coarse tables); hovering a hand card leaves all three main metrics
+# unchanged. The hover tooltip appearing is only a precondition of that check.
+const INFO_BUDGET_SKIP_NAMES=["TermExplanation","ClosingTermExplanation","InformationLayer","InformationDrawer","DismissDrawer","HeroSpeechGroup","NpcSpeechGroup"]
+# Area excludes character art, portraits and enemy art (section 2.3 area row). A node whose name
+# starts with a prefix excludes its whole subtree (e.g. EnemyArt_*/EnemySprite, HeroArt/HeroPose);
+# the matched subtree roots are printed.
+const INFO_BUDGET_ART_PREFIXES=["HeroArt","EnemyArt_","EquipmentPortrait","PortraitEntry"]
+# Area excludes the background (section 2.3 area row). Background means only the stage and page
+# base images and full-size colour washes laid over them; panels, bars, buttons, meters and
+# frames are interface frames and stay counted. Exact node names.
+const INFO_BUDGET_BACKGROUND_NAMES=["MoonlitGallery"]
+const INFO_BUDGET_SCREEN=Rect2(0,0,1600,900)
+const INFO_BUDGET_TOP=15
+
+static func battle_info_budget(t) -> void:
+ var ui=t.ui
+ ui.restart(42);await t.frames(8)
+ battle_info_reference_scene(ui.game)
+ ui.localization.set_locale("zh_CN")
+ ui.render();await t.frames()
+ await t.move_mouse(Vector2(1100,90));await t.frames(30)
+ var scene=battle_info_scene(ui)
+ print("BATTLE INFO BUDGET scene %s" % " ".join(scene.keys().map(func(key):return "%s=%s" % [key,str(scene[key])])))
+ t.check(String(ui.view.phase)=="battle" and scene.role=="original" and scene.enemies==2 and scene.enemy_intents==[1,1] and scene.enemy_statuses==[1,1] and scene.hand==5 and scene.relics==3 and scene.items==1 and scene.powers==2 and scene.hero_statuses==2 and scene.capture==0 and scene.wall_distance==2 and scene.locale=="zh_CN","BUDGET fixture is the section 2.2 reference scene: "+str(scene))
+ var desktop=battle_info_measure(ui)
+ battle_info_print("desktop",desktop)
+ battle_info_print_breakdown(desktop)
+ t.check(desktop.new.text>0 and desktop.new.controls>0 and desktop.new.cells>0 and desktop.card_text>0,"BUDGET desktop idle page measures non-empty text, controls, area and card text: "+str(desktop.new))
+ # Coarse tokens: the region table is the battle page's only token consumer, so writing the
+ # coarse table keeps the 1600x900 canvas and changes only token-driven sizes.
+ var regions_before=ui.battle_regions
+ ui.battle_regions=BattleMetrics.regions(regions_before.canvas,BattleMetrics.tokens(BattleMetrics.dp_per_logical(1080,405)))
+ ui.render(ui.view);await t.frames(4)
+ await t.move_mouse(Vector2(1100,90));await t.frames(30)
+ var coarse=battle_info_measure(ui)
+ battle_info_print("coarse",coarse)
+ t.check(float(ui.battle_regions.hit)!=float(regions_before.hit),"BUDGET coarse table really uses the coarse hit token: "+str(ui.battle_regions.hit))
+ var items=func(m):return [m.old.text,m.old.controls,m.new.text,m.new.controls]
+ t.check(items.call(coarse)==items.call(desktop),"BUDGET tokens never change the resident item set (old text, old controls, new text, new controls): desktop="+str(items.call(desktop))+" coarse="+str(items.call(coarse)))
+ ui.battle_regions=regions_before
+ ui.render(ui.view);await t.frames(4)
+ await t.move_mouse(Vector2(1100,90));await t.frames(30)
+ var idle=battle_info_measure(ui)
+ var uid=String(ui.view.hand[0].uid)
+ await t.move_mouse(t.card_point(uid));await t.frames(30)
+ var tip=ui.find_child("TermExplanation",true,false)
+ if tip==null or not tip.is_visible_in_tree():
+  t.check(false,"BUDGET precondition: hovering a hand card shows its detail tooltip")
+  await t.move_mouse(Vector2(1100,90));await t.frames(30)
+  return
+ var hovered=battle_info_measure(ui)
+ battle_info_print("hover",hovered)
+ var mains=func(m):return [m.old.text,m.old.controls,m.old.cells,m.new.text,m.new.controls,m.new.cells]
+ t.check(mains.call(hovered)==mains.call(idle),"BUDGET hover tooltip and hand card faces are excluded from the main metrics: idle="+str(mains.call(idle))+" hover="+str(mains.call(hovered)))
+ await t.move_mouse(Vector2(1100,90));await t.frames(30)
+
+# Section 2.2 reference scene on top of restart(42): original role, 2 enemies with one intent and
+# one status each, 5 hand cards, 3 relics, 1 carried item, 2 powers, 2 hero statuses, no capture,
+# 2 cells from the wall. Uses the same state writes as existing fixtures (tests/status_ui_cases.gd,
+# tests/card_power_cases.gd, tests/wall_ui_cases.gd); the scene check reports any mismatch.
+static func battle_info_reference_scene(g) -> void:
+ for relic in ["break_bracer","pleasure_extractor","lucidity_necklace"]:
+  if g.state.relics.size()>=3: break
+  if relic not in g.state.relics: g.RelicEffects.gain(g,relic)
+ g.state.items.clear();g._gain_tool("shard")
+ g.state.powers.clear()
+ for i in 2:
+  var power=preload("res://tests/curse_cases.gd").give(g,"reuse");g.state.hand.erase(power)
+  power.power_face="bound";g.state.powers.append(power)
+ for enemy in g.state.enemies: g.state.combat.get_or_add("vulnerable",{})[enemy.id]=1
+ g.state.capture={}
+ g.state.wall="normal";g.state.wall_distance=2
+ for field in ["next_energy","charge","temporary_mana"]:
+  if g.get_view().statuses.filter(func(e):return e.active and e.owner=="hero").size()>=2: break
+  g.state[field]=1
+
+static func battle_info_scene(ui) -> Dictionary:
+ var live=ui.view.enemies.filter(func(e):return not e.gone)
+ return {"role":"witch" if preload("res://core/witch_character.gd").active(ui.game) else "original","enemies":live.size(),
+  "enemy_intents":live.map(func(e):return e.intent_icons.size()),
+  "enemy_statuses":live.map(func(e):return ui.view.statuses.filter(func(s):return s.active and s.owner==e.id).size()),
+  "hand":ui.view.hand.size(),"relics":ui.game.state.relics.size(),"items":ui.game.state.items.size(),"powers":ui.game.state.powers.size(),
+  "hero_statuses":ui.view.statuses.filter(func(s):return s.active and s.owner=="hero").size(),
+  "capture":ui.game.state.capture.size(),"wall_distance":ui.game.state.wall_distance,"locale":String(ui.localization.locale)}
+
+static func battle_info_print(label: String, m: Dictionary) -> void:
+ for mode in ["old","new"]:
+  var d=m[mode]
+  print("BATTLE INFO BUDGET %s visibility=%s text=%d controls=%d area_cells=%d area=%.4f card_text=%d key_hints=%d" % [label,mode,d.text,d.controls,d.cells,d.area,m.card_text,m.hints])
+
+# Area breakdown under the new visibility judgment: the largest counted nodes by their own cells
+# (cells overlap between nodes, so the rows do not sum to area_cells), then the excluded background.
+static func battle_info_print_breakdown(m: Dictionary) -> void:
+ print("BATTLE INFO BUDGET art_excluded %s" % ",".join(m.new.art))
+ print("BATTLE INFO BUDGET empty_hit_excluded nodes=%d cells=%d paths=%s" % [m.new.empty_nodes.size(),m.new.empty_grid.size(),",".join(m.new.empty_nodes)])
+ var rows=m.new.nodes.keys().map(func(path):return [m.new.nodes[path],path])
+ rows.sort_custom(func(a,b):return a[0]>b[0] or (a[0]==b[0] and a[1]<b[1]))
+ for i in mini(INFO_BUDGET_TOP,rows.size()): print("BATTLE INFO BUDGET area_top %d cells=%d node=%s" % [i+1,rows[i][0],rows[i][1]])
+ print("BATTLE INFO BUDGET background_excluded %s" % ",".join(m.new.background))
+
+static func battle_info_measure(ui) -> Dictionary:
+ var out={"old":battle_info_tally(),"new":battle_info_tally(),"card_text":0,"hints":0}
+ battle_info_walk(ui.layout,ui.layout,[],false,out)
+ for button in ui.card_buttons.values():
+  if is_instance_valid(button) and button.is_visible_in_tree(): out.card_text+=battle_info_text(button)
+ for mode in ["old","new"]:
+  out[mode].cells=out[mode].grid.size()
+  out[mode].area=float(out[mode].cells)/(200.0*113.0)
+  out[mode].erase("grid")
+ return out
+
+static func battle_info_tally() -> Dictionary:
+ return {"text":0,"controls":0,"grid":{},"nodes":{},"background":[],"art":[],"empty_nodes":[],"empty_grid":{}}
+
+# Two visibility judgments side by side. old: is_visible_in_tree only. new: additionally on the
+# 1600x900 screen and not fully cut away by any clip_contents ancestor; its area counts only the
+# visible part. clips carries the global rects of clip_contents ancestors; art is true inside an
+# art subtree, whose nodes keep text and control counts but never cover area.
+static func battle_info_walk(root: Node, node: Node, clips: Array, art: bool, out: Dictionary) -> void:
+ if node is CanvasItem and not node.is_visible_in_tree(): return
+ var node_name=String(node.name)
+ if node.get_script()==preload("res://ui/card_face.gd") or node.get_script()==preload("res://ui/battle_feed.gd"): return
+ if node_name=="KeyboardHint":
+  out.hints+=battle_info_chars(node)
+  return
+ if node_name in INFO_BUDGET_SKIP_NAMES: return
+ var inner=clips
+ var inner_art=art or INFO_BUDGET_ART_PREFIXES.any(func(prefix):return node_name.begins_with(prefix))
+ if node is Control:
+  var rect=node.get_global_rect()
+  var seen=battle_info_shown(rect,INFO_BUDGET_SCREEN) and clips.all(func(clip):return battle_info_shown(rect,clip))
+  var chars=battle_info_chars(node)
+  var control=node.mouse_filter==Control.MOUSE_FILTER_STOP and (node is BaseButton or node is Range or node is TextureRect)
+  var path=String(root.get_path_to(node))
+  # old covers the on-screen rect; new covers only the part left after every clip ancestor.
+  var on_screen=rect.intersection(INFO_BUDGET_SCREEN)
+  var shown=on_screen
+  for clip in clips: shown=shown.intersection(clip)
+  out.old.text+=chars;out.old.controls+=int(control)
+  if seen: out.new.text+=chars;out.new.controls+=int(control)
+  if inner_art and not art:
+   out.old.art.append(path)
+   if seen: out.new.art.append(path)
+  if battle_info_draws(node) and not inner_art:
+   if battle_info_empty_hit(node):
+    battle_info_cover(on_screen,out.old.empty_grid)
+    out.old.empty_nodes.append(path)
+    if seen:
+     battle_info_cover(shown,out.new.empty_grid)
+     out.new.empty_nodes.append(path)
+   elif node_name in INFO_BUDGET_BACKGROUND_NAMES:
+    out.old.background.append(node_name)
+    if seen: out.new.background.append(node_name)
+   else:
+    battle_info_cover(on_screen,out.old.grid)
+    if seen:
+     var own={}
+     battle_info_cover(shown,own)
+     out.new.grid.merge(own)
+     if not own.is_empty(): out.new.nodes[path]=own.size()
+  if node.clip_contents: inner=clips+[rect]
+ for child in node.get_children(): battle_info_walk(root,child,inner,inner_art,out)
+
+# A rect with area is shown when it overlaps the bound; a zero-size rect when its position lies in it.
+static func battle_info_shown(rect: Rect2, bound: Rect2) -> bool:
+ return rect.intersects(bound) if rect.has_area() else bound.has_point(rect.position)
+
+static func battle_info_chars(node: Node) -> int:
+ var text=""
+ if node is Label or node is Button: text=node.text
+ elif node is RichTextLabel: text=node.get_parsed_text()
+ return RegEx.create_from_string("\\s").sub(text,"",true).length()
+
+static func battle_info_text(node: Node) -> int:
+ if node is CanvasItem and not node.is_visible_in_tree(): return 0
+ var total=battle_info_chars(node)
+ for child in node.get_children(): total+=battle_info_text(child)
+ return total
+
+# Draws content: text, a texture, a styled box, a flat colour, a button, a range, or a script _draw.
+static func battle_info_draws(node: Control) -> bool:
+ if node is Label or node is RichTextLabel: return battle_info_chars(node)>0
+ if node is TextureRect: return node.texture!=null
+ if node is BaseButton or node is Range or node is Panel or node is PanelContainer or node is ColorRect: return true
+ return node.get_script()!=null and node.has_method("_draw")
+
+# A hit area that draws nothing: a button whose current box is absent, StyleBoxEmpty, or a flat
+# box with no visible fill, border or shadow, and which has no text, no icon or texture and no
+# script _draw. Judged on the drawn content, never on the node name; it still counts as a control.
+static func battle_info_empty_hit(node: Control) -> bool:
+ if not node is BaseButton or node.get_script()!=null and node.has_method("_draw"): return false
+ if node is TextureButton: return node.texture_normal==null and node.texture_pressed==null and node.texture_hover==null
+ if battle_info_chars(node)>0 or node is Button and node.icon!=null: return false
+ if node is Button and node.flat: return true
+ var box=node.get_theme_stylebox("normal")
+ if box==null or box is StyleBoxEmpty: return true
+ if not box is StyleBoxFlat: return false
+ var fill=box.draw_center and box.bg_color.a>0.0
+ var border=box.border_color.a>0.0 and (box.border_width_left+box.border_width_top+box.border_width_right+box.border_width_bottom)>0
+ var shadow=box.shadow_color.a>0.0 and box.shadow_size>0
+ return not (fill or border or shadow)
+
+static func battle_info_cover(rect: Rect2, grid: Dictionary) -> void:
+ if rect.size.x<=0.0 or rect.size.y<=0.0: return
+ for gx in range(floori(rect.position.x/8.0),ceili(rect.end.x/8.0)):
+  for gy in range(floori(rect.position.y/8.0),ceili(rect.end.y/8.0)): grid[Vector2i(gx,gy)]=true

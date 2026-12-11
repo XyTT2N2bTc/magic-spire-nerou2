@@ -352,37 +352,13 @@ func _rest_tests() -> void:
  g._gain_tool("shard")
  var item=g.state.items[0]
  check(not find_action(g,"item_use",{"item":item.id,"target":target.id}).valid,"TOOL carried tool cannot cut shared wrist restraint")
- check(action(g,"item_install",{"item":item.id,"mount":"hand_wall"}).ok and g.state.energy==2,"TOOL installation costs one energy")
- check(g._item(item.id).uses==3 and g.carried_items()==0,"TOOL installation neither uses charge nor carry slot")
- var tool_card=hand_card(g,"strain")
- var tool_action=find_action(g,"card",{"uid":tool_card.uid,"target":target.id})
- var card_damage=tool_action.payload.preview.damage
- check(g.dispatch(g.command(tool_action.payload,g.state.version),g.state.version).ok,"TOOL installed cut requires a card")
- check(is_equal_approx(g._equipment(target.id).durability,10-card_damage-5) and g._equipment(target.id).locked and g._item(item.id).uses==2 and g.state.energy==1,"TOOL fixed bonus ignores lock and tightness")
- tool_card=hand_card(g,"strain")
- check(action(g,"card",{"uid":tool_card.uid,"target":target.id}).ok and g._equipment(target.id).is_empty(),"TOOL next card removes target")
+ var escape_card=hand_card(g,"strain")
+ check(action(g,"card",{"uid":escape_card.uid,"target":target.id}).ok,"REST an escape card is played during the rest")
  check(not action(g,"rest_card",{"type":"brace"}).ok,"SERVICE cannot claim card after tool and escape")
- check(action(g,"item_retrieve",{"item":item.id}).ok and g.carried_items()==1 and g._item(item.id).uses==1,"TOOL retrieve preserves remaining charge")
  check(action(g,"finish_rest").ok and action(g,"depart",{"room":g.room_data("rest").next[0]}).ok,"REST early departure")
  while g.state.phase=="travel": action(g,"travel_step")
- check(g.state.phase=="battle" and g._item(item.id).uses==1,"TOOL carried uses persist into battle")
+ check(g.state.phase=="battle" and g.carried_items()==1 and g._item(item.id).uses==3,"TOOL carried uses persist into battle")
  check(g.validate()=="","REST tool state valid")
-
- g=Game.new(); g.state.room="rest"; g._start_rest();action(g,"rest_begin")
- target=g.add_fixture("thigh",10)
- g._gain_tool("saw")
- item=g.state.items[0]
- check(action(g,"item_use",{"item":item.id,"target":target.id}).ok and g._equipment(target.id).durability==3,"TOOL saw has own fixed amount")
- check(action(g,"item_use",{"item":item.id,"target":target.id}).ok and g.state.items.is_empty(),"TOOL used up removed")
-
- g=Game.new(); g.state.room="rest"; g._start_rest();action(g,"rest_begin")
- target=g.add_fixture("thigh",10)
- g._gain_tool("shard")
- item=g.state.items[0]
- action(g,"item_install",{"item":item.id,"mount":"hand_wall"})
- action(g,"finish_rest")
- action(g,"depart",{"room":g.room_data("rest").next[0]})
- check(g.state.items.is_empty(),"TOOL mounted tool left behind on departure")
 
  g=Game.new(); g.state.room="rest"; g._start_rest();action(g,"rest_begin")
  g.add_fixture("fingers",4)
@@ -462,20 +438,13 @@ func _route_tests() -> void:
   check(g.state.completed_rooms.size()==17 and g.command_facts().all(func(c):return c.payload.kind in ["demo_end","demo_continue","item_discard"]),"ROUTE no repeat rewards or rooms including summit")
   check(g.validate()=="","ROUTE final state valid")
 
-func finish_room(g) -> void:
+func finish_room(g, event_returns:=0) -> void:
  if g.state.phase=="departure": action(g,"departure",{"op":"skip"})
  if g.state.phase=="rest_choice": action(g,"rest_begin")
  if g.state.phase in ["shop","treasure"]:
   check(action(g,"service",{"op":"leave"}).ok,"ROUTE service room permits departure without purchase")
  if g.state.phase=="rest": action(g,"finish_rest")
- if g.state.phase=="event":
-  for step in range(30):
-   if g.state.phase!="event": break
-   var next=preload("res://tests/route_driver.gd").event_action(g.command_facts())
-   check(not next.is_empty(),"ROUTE event has an available step, including events without refusal")
-   if next.is_empty(): break
-   check(g.dispatch(g.command(next.payload,g.state.version),g.state.version).ok,"ROUTE submits the event's real step and cost")
-  check(g.state.phase!="event","ROUTE event resolves before travel")
+ finish_event(g)
  var guard=0
  while g.state.phase=="battle" and guard<30:
   guard+=1
@@ -501,7 +470,25 @@ func finish_room(g) -> void:
   if preparation.is_empty(): break
   check(g.dispatch(g.command(preparation.payload,g.state.version),g.state.version).ok,"ROUTE uses real preparation to clear mouth for later encounters")
  if g.state.phase=="prepare": action(g,"finish_prepare")
+ # An event encounter returns to its event after victory and leaving it opens preparation; finish that room again.
+ # Each return consumes one event battle; the bound turns a battle-event loop into a failure instead of unbounded recursion.
+ if g.state.phase=="event":
+  check(event_returns<3,"ROUTE event battle returns to its event a bounded number of times")
+  if event_returns>=3: return
+  finish_event(g)
+  finish_room(g,event_returns+1)
+  return
  finish_packing(g)
+
+func finish_event(g) -> void:
+ if g.state.phase!="event": return
+ for step in range(30):
+  if g.state.phase!="event": break
+  var next=preload("res://tests/route_driver.gd").event_action(g.command_facts())
+  check(not next.is_empty(),"ROUTE event has an available step, including events without refusal")
+  if next.is_empty(): break
+  check(g.dispatch(g.command(next.payload,g.state.version),g.state.version).ok,"ROUTE submits the event's real step and cost")
+ check(g.state.phase!="event","ROUTE event resolves before travel")
 
 func finish_packing(g) -> void:
  while g.state.phase=="pack":

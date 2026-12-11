@@ -195,11 +195,18 @@ static func run(t) -> void:
  var plastic=g.state.equipment.filter(func(e):return e.template=="cable_tie")[0]
  var shard=g.state.items[0]
  var saw=g.state.items[1]
- var cut=t.find_action(g,"item_use",{"item":shard.id,"target":plastic.id})
+ # Inventory tools act only after conversion into hand cards (core/item_cards.gd::conversion);
+ # the material gate is item_cards.gd::reason.
+ t.check(t.action(g,"item_use",{"item":shard.id}).ok and g.state.hand.back().type==shard.type,"TOOL stone converts into a hand card")
+ var shard_uid=g.state.hand.back().uid
+ t.check(t.action(g,"item_use",{"item":saw.id}).ok and g.state.hand.back().type==saw.type,"TOOL saw converts into a hand card")
+ var saw_uid=g.state.hand.back().uid
+ var cut=t.find_action(g,"card",{"uid":shard_uid,"target":plastic.id,"free":false})
  before=JSON.stringify(g.state)
- t.check(not cut.valid and cut.reason.contains("塑料"),"TOOL stone explicitly cannot cut plastic")
+ t.check(not cut.payload.is_empty() and not cut.valid and cut.reason=="请选择适用材料。","TOOL stone explicitly cannot cut plastic")
  t.check(not g.dispatch(g.command(cut.payload,g.state.version),g.state.version).ok and JSON.stringify(g.state)==before,"TOOL incompatible attempt consumes no uses")
- t.check(t.action(g,"item_use",{"item":saw.id,"target":plastic.id}).ok and g._equipment(plastic.id).is_empty() and g._item(saw.id).uses==1 and g.state.energy==3,"TOOL saw removes basic plastic through shared zero-energy action")
+ var saw_uses=g.Cards.instance(g,saw_uid).remove_left
+ t.check(t.action(g,"card",{"uid":saw_uid,"target":plastic.id,"free":false}).ok and g._equipment(plastic.id).is_empty() and g.Cards.instance(g,saw_uid).remove_left==saw_uses-1 and g.state.energy==3,"TOOL saw removes basic plastic through shared zero-energy action")
  t.check(g.state.encounter==0 and g.state.reward_count==0 and g.state.rest_left==6 and g.get_view().route.is_empty(),"PRACTICE no fake battle, rewards or route")
  for i in range(6): t.action(g,"end")
  t.check(g.state.phase=="cleared" and g.state.completed_rooms.is_empty() and g.command_facts().all(func(c):return c.payload.kind=="item_discard"),"PRACTICE ends after six real rounds without tower progress; only universal item discard remains")

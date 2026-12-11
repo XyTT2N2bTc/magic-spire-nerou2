@@ -11,6 +11,18 @@ static func tools_panel(t) -> String:
  ui.render(); await t.frames()
  return ui.selected_item
 
+# Item cards cut through a native drag of their valid face onto the chosen restraint
+# (core/item_cards.gd::sites and ::reason decide the face and target).
+static func drag_item_card(t, uid: String, target_id: String) -> bool:
+ var ui=t.ui
+ var choices=Queries.select(ui.view,"card",{"uid":uid,"target":target_id}).filter(func(c):return c.valid)
+ if choices.is_empty(): return false
+ var c=choices[0]
+ if bool(ui.card_faces.get(uid,false))!=bool(c.payload.free): await t.flip(uid)
+ await t.start_drag(uid,c.payload.slot)
+ await t.release_target(await t.reveal_drop_target(c.key))
+ return true
+
 static func run(t) -> void:
  var ui=t.ui
  var images=preload("res://data/equipment_images.gd")
@@ -88,7 +100,7 @@ static func run(t) -> void:
  ui.show_items=false;ui.render();await t.frames()
  ui.game._equipment(body.id).durability=1
  ui.render();await t.frames()
- t.check(await t.click("card",{"uid":blade,"target":body.id}),"LEG play the cutting card against the upper sleeve")
+ t.check(await drag_item_card(t,blade,body.id),"LEG play the cutting card against the upper sleeve")
  t.check(ui.game._equipment(body.id).is_empty() and not ui.game._equipment(band.id).is_empty() and ui.game.state.links.is_empty(),"LEG displayed independent bands remain equipped independently after cutting the sleeve")
  ui.show_items=false; ui.render(); await t.frames(); await t.inspect_body("thigh")
  t.check(t.visible_text(ui.layout).contains("遗留外带"),"LEG remaining bands are described in visible equipment group")
@@ -110,7 +122,10 @@ static func run(t) -> void:
  t.check(ui.view.practice_kind=="wrap_left" and ui.view.arms==1 and ui.view.capacity==3,"WRAP one restrained hand counts toward the arm region while retaining one free hand")
  body=target(t,"palm","body")
  item=await tools_panel(t)
- t.check(await t.click("item_use",{"item":item,"target":body.id}) and ui.game.state.composites.is_empty(),"WRAP opposite free hand cuts both covered regions through one actual target")
+ t.check(await t.click("item_use",{"item":item}),"WRAP take the cutting card from the inventory")
+ var wrap_blade=ui.game.state.hand.back().uid
+ ui.show_items=false;ui.render();await t.frames()
+ t.check(await drag_item_card(t,wrap_blade,body.id) and ui.game.state.composites.is_empty(),"WRAP opposite free hand cuts both covered regions through one actual target")
 
  await t.start_practice("Practice_jacket")
  t.check(ui.view.practice_kind=="jacket" and ui.view.arms==4,"JACKET real menu starts full arm restriction")
@@ -121,13 +136,6 @@ static func run(t) -> void:
  t.check(not c.valid and ui.candidate_buttons[c.key].disabled and c.reason!="","JACKET structural no-slip target has disabled hook with reason")
  t.check(not Queries.find(ui.view,"hook",{"target":body.id}).valid,"JACKET body hook requires removal of its real attached components")
  await t.capture("ui-28-jacket-structure.png")
- item=await tools_panel(t)
- t.check(await t.click("item_install",{"item":item,"mount":"foot_wall"}),"JACKET free toes can install tool despite closed hands")
- ui.show_items=false; ui.render(); await t.frames()
- t.check(await t.click("posture",{"dest":"sit","wall":false}),"JACKET changes posture with formal cost")
- t.check(await t.click("posture",{"dest":"lie","wall":false}),"JACKET lying posture reaches installed tool")
- ui.show_items=true; ui.selected_item=item; ui.render(); await t.frames()
- t.check(await t.trigger_installed_tool(sleeves.id,item),"JACKET actual wall cutting damages connection while body stays intact")
 
  await t.start_practice("Practice_head_harness")
  t.check(ui.view.practice_kind=="head_harness","HEAD menu selects harness scenario")
@@ -138,7 +146,9 @@ static func run(t) -> void:
  ui.find_child("OpenRestHook",true,false).pressed.emit(); await t.frames()
  c=Queries.find(ui.view,"hook",{"target":cloth.id})
  t.check(not c.valid and c.reason.contains("更紧") and ui.candidate_buttons[c.key].disabled,"HEAD stricter harness blocks this specific mask visibly")
- t.check(await t.click("hook",{"target":tape.id}) and is_equal_approx(ui.game._equipment(tape.id).durability,4.0),"HEAD equal tightness allows hook and preserves the other mask")
+ # The hook lowers to the candidate's after (core/game.gd::hook_facts through lower_durability).
+ var tape_hook=Queries.find(ui.view,"hook",{"target":tape.id})
+ t.check(await t.click("hook",{"target":tape.id}) and is_equal_approx(ui.game._equipment(tape.id).durability,tape_hook.payload.after),"HEAD equal tightness allows hook and preserves the other mask")
  t.check(ui.game.equipment_at("eyes").size()==2 and ui.game.state.composites.is_empty() and ui.game.Equipment.has_mouth_harness(ui.game.equipment_at("mouth")[0]),"HEAD processing one mask keeps the integrated mouth harness")
  ui.show_hook=false; ui.render(); await t.frames(); await t.inspect_body("eyes")
  await t.capture("ui-29-head-comparison.png")

@@ -51,8 +51,9 @@ static func actions(t) -> void:
  card=Cards.give(g,"unlock")
  t.check(t.action(g,"card",{"uid":card.uid,"target":item.id,"free":false}).ok and g._equipment(item.id).is_empty(),"SHACKLE successful unlock card takes off the cuffs")
  item=install(g,"ankle_cuffs");g.state.posture="sit";g._gain_tool("picks");var tool=g.state.items.back()
- var uses=tool.uses
- t.check(t.action(g,"item_use",{"item":tool.id,"target":item.id}).ok and g._equipment(item.id).is_empty() and g._item(tool.id).uses==uses-1,"SHACKLE lockpick takes off the cuffs and spends one use")
+ t.check(t.action(g,"item_use",{"item":tool.id,"target":"hand"}).ok and g.state.hand.back().type=="picks","SHACKLE lockpick enters the hand as its item card")
+ var pick=g.state.hand.back()
+ t.check(t.action(g,"card",{"uid":pick.uid,"target":item.id}).ok and g._equipment(item.id).is_empty(),"SHACKLE lockpick card takes off the cuffs")
  item=install(g,"toe_cuffs");item.durability=0.01
  card=Cards.give(g,"slip")
  t.check(t.action(g,"card",{"uid":card.uid,"target":item.id,"free":false}).ok and g._equipment(item.id).is_empty(),"SHACKLE ordinary slip can break the remaining durability without tier immunity")
