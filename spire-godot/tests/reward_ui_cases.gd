@@ -16,7 +16,7 @@ static func periodic_counter(t) -> void:
  await t.move_mouse(shortcut.get_global_rect().get_center());await t.frames()
  var badge=shortcut.find_child("RelicCounter",true,false)
  var icon=badge.get_parent()
- t.check(is_instance_valid(ui.term_popup) and t.visible_text(ui.term_popup).contains("已累计2／3") and ui.game.state==before and badge.text=="2","FA UI hover shows matching read-only detail counter")
+ t.check(is_instance_valid(ui.term_popup) and t.visible_text(ui.term_popup).contains("回合进度：2／3") and ui.game.state==before and badge.text=="2","FA UI hover shows matching read-only detail counter")
  t.check(badge.get_rect().get_center().x>=icon.size.x/2 and badge.get_rect().get_center().y>=icon.size.y/2 and badge.get_rect().end.is_equal_approx(icon.size),"FA UI counter is anchored exactly to bottom-right of relic icon")
  await t.capture("ui-relic-turn-counter.png")
  await t.move_mouse(Vector2(650,60));await t.frames()
@@ -105,7 +105,9 @@ static func run(t) -> void:
  await preload("res://tests/curse_ui_cases.gd").run(t)
  var ui=t.ui
  setup(t)
- var a=ui.game.add_fixture("wrist",6);var b=ui.game.add_fixture("wrist",6);var c=ui.game.add_fixture("wrist",6)
+ # Leather card slips deal x1.5 (data/balance.gd::LEATHER_SLIP_MULTIPLIER), so the target carries enough
+ # durability at the same 0.6 ratio to survive all three hits.
+ var a=ui.game.add_fixture("wrist",30,50);var b=ui.game.add_fixture("wrist",30,50);var c=ui.game.add_fixture("wrist",30,50)
  var uid=give(t,"peel")
  ui.render();await t.frames()
  t.check(ui.view.hand.filter(func(card):return card.uid==uid)[0].cost=="2","REWARD UI two-energy card shows actual cost")
@@ -113,7 +115,7 @@ static func run(t) -> void:
  await t.start_drag(uid,"wrist");await t.release_target(await t.reveal_drop_target(choice.key))
  t.check(ui.view.card_chain.is_empty() and ui.view.energy==1,"REWARD UI real peel drag pays once and completes automatic continuation")
  t.check(Queries.select(ui.view,"chain").is_empty() and not t.visible_text(ui.layout).contains("选择下一段目标"),"REWARD UI automatic slip shows no obsolete target picker")
- t.check(preload("res://tests/follow_through_cases.gd").hits(ui.game).size()==3 and ui.game._equipment(b.id).durability==6 and ui.game._equipment(c.id).durability==6,"REWARD UI three actual hits stay on surviving target")
+ t.check(preload("res://tests/follow_through_cases.gd").hits(ui.game).size()==3 and ui.game._equipment(b.id).durability==30 and ui.game._equipment(c.id).durability==30,"REWARD UI three actual hits stay on surviving target")
 
  setup(t);uid=give(t,"peel")
  var first=ui.game.state.hand[0].uid;var second=ui.game.state.hand[1].uid

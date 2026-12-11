@@ -199,7 +199,8 @@ static func press(t, name: String) -> void:
 static func player_interactions(t) -> void:
  var ui=t.ui
  ui.restart(42);await t.frames()
- t.check(ui.view.hand.all(func(c):return ui.card_buttons[c.uid].free_face),"DRAW UI empty body draws cards free-side")
+ # Self-faced cards always draw bound-side (core/card_effects.gd::has_escape_target).
+ t.check(ui.view.hand.all(func(c):return ui.card_buttons[c.uid].free_face==not ui.game.Cards.Rules.SPECS[c.type].has("self_faces")),"DRAW UI empty body draws cards free-side")
  var card=ui.game.state.hand.filter(func(c):return c.type=="slip")[0]
  var uid=card.uid
  await t.flip(uid);ui.render();await t.frames()

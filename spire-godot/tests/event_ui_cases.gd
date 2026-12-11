@@ -269,7 +269,9 @@ static func run(t) -> void:
  await t.capture("ui-event-portrait.png")
  text=t.visible_text(ui.layout)
  t.check(ui.view.practice_kind=="succubus_three_games" and ui.view.phase=="event" and text.contains("第一局 · 押牌") and text.contains("陪姐姐玩三把"),"EVENT UI practice entry opens with the shipped scene and first-round copy")
- t.check(Queries.select(ui.view,"event").size()==11 and text.contains("胜率2/3") and text.contains("慌乱") and event_button_count(ui)==1,"EVENT UI ten card facts stay behind one compact selector plus refusal")
+ # One wager per deck card plus refusal; the count reads the curse-free practice deck (core/room_events.gd).
+ var wagers=ui.game.state.deck.size()
+ t.check(Queries.select(ui.view,"event").size()==wagers+1 and text.contains("胜率2/3") and text.contains("慌乱") and event_button_count(ui)==1,"EVENT UI ten card facts stay behind one compact selector plus refusal")
  var artwork=ui.find_child("EventArtwork",true,false).get_global_rect()
  var prose=ui.find_child("EventNarrativeScroll",true,false).get_global_rect()
  var choices=ui.find_child("EventChoices",true,false).get_global_rect()
@@ -277,10 +279,10 @@ static func run(t) -> void:
  before=JSON.stringify(ui.game.state)
  await open_selection(t,"wager_card")
  grid=ui.find_child("EventSelectionGrid",true,false)
- t.check(grid.columns==6 and grid.get_child_count()==10 and JSON.stringify(ui.game.state)==before,"EVENT UI opens six-column physical card grid without changing game state")
+ t.check(grid.columns==6 and grid.get_child_count()==wagers and JSON.stringify(ui.game.state)==before,"EVENT UI opens six-column physical card grid without changing game state")
  var ids=[]
  for tile in grid.get_children(): ids.append(tile.get_child(0).get_meta("physical_uid"))
- t.check(ids.size()==10 and ids.all(func(id):return ids.count(id)==1) and event_button_count(ui)==11,"EVENT UI duplicate card types retain independent physical choices")
+ t.check(ids.size()==wagers and ids.all(func(id):return ids.count(id)==1) and event_button_count(ui)==wagers+1,"EVENT UI duplicate card types retain independent physical choices")
  var face=grid.get_child(0).get_child(0)
  var point=face.get_global_rect().get_center()
  await t.mouse_button(point,MOUSE_BUTTON_RIGHT,true);await t.mouse_button(point,MOUSE_BUTTON_RIGHT,false)

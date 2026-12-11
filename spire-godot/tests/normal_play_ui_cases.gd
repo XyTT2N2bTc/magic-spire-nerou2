@@ -53,6 +53,8 @@ static func run(t) -> void:
     t.check(ui.attack_forms.get(p.type,0)==p.form and ui.game.state==before,"NORMAL UI selects the actual attack form without committing a turn")
    if p.kind=="depart" and not ui.candidate_buttons.has(c.key):
     await preload("res://tests/interface_ui_cases.gd").press(t,"OpenMap")
+   # The original character first sees the capture prelude over the intake page (ui/main.gd::capture_intro_required).
+   if ui.find_child("PrisonCaptureIntroContinue",true,false)!=null: await preload("res://tests/interface_ui_cases.gd").press(t,"PrisonCaptureIntroContinue")
    if p.kind=="event":
     if p.action=="reward" and p.type!="skip":
      await preload("res://tests/event_ui_cases.gd").open_selection(t,"reward")

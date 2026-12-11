@@ -172,7 +172,7 @@
     },
     "spire-godot/tests/consumable_ui_cases.gd": {
       "owner": "ui:consumables",
-      "signals": 2
+      "signals": 3
     },
     "spire-godot/tests/content_cases.gd": {
       "owner": "rule:content",
@@ -991,7 +991,7 @@
       "signals": 2
     }
   },
-  "digest": "d11fd71e084db94930417fcfc26244692440dcf737f108d1f3824e335973fceb",
+  "digest": "4db4ce4b7103bf80071691a06adc7498896416e4c5d8105228d423a0f4f5de31",
   "domain_words": {
     "ANTI": [
       "rule:anti_mage_drone",
@@ -1309,8 +1309,7 @@
     "TOOL": [
       "rule:equipment",
       "rule:installed_tools",
-      "ui:installed_tools",
-      "ui:wall"
+      "ui:installed_tools"
     ],
     "WITCH": [
       "rule:witch_character",
@@ -1440,8 +1439,7 @@
       "suites": [
         "rule:equipment",
         "rule:installed_tools",
-        "ui:installed_tools",
-        "ui:wall"
+        "ui:installed_tools"
       ]
     },
     "spire-godot/core/iron_man.gd": {
@@ -1464,8 +1462,7 @@
         "rule:installed_tools",
         "rule:rewards",
         "ui:installed_tools",
-        "ui:rewards",
-        "ui:wall"
+        "ui:rewards"
       ]
     },
     "spire-godot/core/mana_flask.gd": {
@@ -2070,7 +2067,7 @@
       ]
     }
   },
-  "generated_from": "aa26674b67735fd09c02ab50c883d4f89b36697004c9f0872119d1a3164c3ae7",
+  "generated_from": "3570e88ba25dbb55828d7c6b31354a120b852e66db187e2afce91bc5251e9b7f",
   "registries": {
     "rule": [
       "drone_operator",
@@ -2200,7 +2197,7 @@
     "rule_suites": 60,
     "source_files": 155,
     "sources_with_edges": 152,
-    "suite_edges": 603,
+    "suite_edges": 601,
     "suites_with_edges": 108,
     "ui_suites": 51,
     "widen": 1
@@ -4246,12 +4243,6 @@
       ],
       "spire-godot/core/game.gd": [
         "symbol"
-      ],
-      "spire-godot/core/installed_tools.gd": [
-        "domain"
-      ],
-      "spire-godot/core/item_rewards.gd": [
-        "domain"
       ],
       "spire-godot/data/environments.gd": [
         "domain"

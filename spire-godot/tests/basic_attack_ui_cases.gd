@@ -410,9 +410,13 @@ static func quick_release_magic(t) -> void:
  var frozen=ui.game.export_snapshot()
  var point=t.card_point(ease.uid)
  await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.mouse_button(point,MOUSE_BUTTON_LEFT,false)
- t.check(is_equal_approx(ui.game._equipment(wrist.id).durability,c.payload.after) and ui.view.energy==frozen.energy-c.cost and ui.view.mana==frozen.mana-c.mana and not ui.view.hand.any(func(card):return card.uid==ease.uid),"QUICK MAGIC select then click lowers exact restraint once with formal spell costs")
+ # Lowering to zero removes the piece (the candidate's after from core/game.gd::lower_durability).
+ var lowered=ui.game._equipment(wrist.id)
+ t.check((lowered.is_empty() if c.payload.after<=0.0 else is_equal_approx(lowered.get("durability",-1.0),c.payload.after)) and ui.view.energy==frozen.energy-c.cost and ui.view.mana==frozen.mana-c.mana and not ui.view.hand.any(func(card):return card.uid==ease.uid),"QUICK MAGIC select then click lowers exact restraint once with formal spell costs")
  t.check(ui.game._equipment(ankle.id).durability==7 and ui.game._equipment(ankle.id).locked and ui.selected_card=="","QUICK MAGIC direct lowering leaves other equipment unchanged and no second target prompt")
- # An unlocked selected target must not fall back to the locked ankle.
+ # An unlocked selected target must not fall back to the locked ankle; the lowering above removed
+ # the first wrist piece, so a fresh unlocked one stands on the selected region.
+ ui.game.add_fixture("wrist",7);ui.render();await t.frames()
  frozen=ui.game.export_snapshot()
  c=quick.candidate(ui,"region_upper",{"card_uid":unlock.uid,"free":false,"version":ui.view.version})
  t.check(not c.is_empty() and not c.valid,"QUICK MAGIC original unlock rule rejects already-unlocked selected target")

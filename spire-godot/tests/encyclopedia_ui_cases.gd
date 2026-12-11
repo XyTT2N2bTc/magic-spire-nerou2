@@ -434,7 +434,7 @@ static func character_catalog(t) -> void:
  select_filter(groups,"道具牌");await t.frames()
  await Click.press(t,"EncyclopediaEntry_mana_potion")
  var potion=ui.find_child("DisplayCard_encyclopedia_mana_potion",true,false)
- t.check(book.list.get_child_count()==ui.game.Tools.TYPES.size() and potion!=null and potion.single_face and potion.get_node("CardCost").text=="0" and t.visible_text(potion.get_node("CardText/Content/CardRequirements")).contains("魔力低于上限"),"BOOK witch item-card filter opens the single-faced potion with its printed condition")
+ t.check(book.list.get_child_count()==ui.game.Cards.Rules.SPECS.values().filter(func(s):return s.card_type=="item").size() and potion!=null and potion.single_face and potion.get_node("CardCost").text=="0" and t.visible_text(potion.get_node("CardText/Content/CardRequirements")).contains("魔力低于上限"),"BOOK witch item-card filter opens the single-faced potion with its printed condition")
  groups.select(0);groups.item_selected.emit(0);await t.frames()
  book.show_entry(book.rows.filter(func(row):return row.id=="witch_escape_practice")[0]);await t.frames()
  var training=ui.find_child("DisplayCard_encyclopedia_witch_escape_practice",true,false)
