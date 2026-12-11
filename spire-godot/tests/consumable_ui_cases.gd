@@ -87,9 +87,10 @@ static func run(t) -> void:
  ui.game._gain_tool("draw_scroll");id=ui.game.state.items.back().id
  ui.selected_item=id;ui._close_drawers();ui.render();ui._open_drawer("show_items");await t.frames()
  # Assisted scrolls drop the finger-or-toe condition from the printed card (core/item_cards.gd::conditions);
- # the card itself stays printed with its name and draw effect (data/field_tools.gd draw_scroll, core/consumables.gd effect text).
+ # the bag row for this scroll stays shown with its name (ui/main.gd::_item_details InventoryRow_<id>, data/field_tools.gd draw_scroll).
  var printed=t.visible_text(ui.layout)
- t.check(printed.contains("应变卷轴") and printed.contains("抽3张牌") and not printed.contains("手指或脚趾可用") and not printed.contains("手指和脚趾均被拘束"),"FRIEND UI printed scroll keeps its name and effect but drops the condition the friend overrides")
+ var row=ui.find_child("InventoryRow_"+id,true,false)
+ t.check(row!=null and row.is_visible_in_tree() and t.visible_text(row).contains("应变卷轴") and printed.contains("抽3张牌") and not printed.contains("手指或脚趾可用") and not printed.contains("手指和脚趾均被拘束"),"FRIEND UI printed scroll keeps its name and effect but drops the condition the friend overrides")
  # The friend lets the scroll play while fingers and toes stay bound: draw_scroll draws 3 (data/field_tools.gd amount, core/consumables.gd::apply).
  uid=await to_hand(t,id)
  var hand_before=ui.game.state.hand.size();var draw_before=ui.game.state.draw.size()
