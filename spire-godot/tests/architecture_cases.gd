@@ -1239,6 +1239,8 @@ func _probe() -> Color: return GOLD
  t.check(palette_problems(injected,Palette.TOKENS).is_empty(),"PALETTE transparent and white-modulate forms stay exempt")
  injected["ui/arena.gd"]=String(sources["ui/arena.gd"])+"\nfunc _probe() -> Color: return Color(1,1,0.9,0.4)\n"
  t.check(palette_problems(injected,Palette.TOKENS).size()==1,"PALETTE a near-white tint is not exempt")
+ injected["ui/arena.gd"]=String(sources["ui/arena.gd"])+"\nfunc _probe() -> Color: return Color(1,1,1)\n"
+ t.check(palette_problems(injected,Palette.TOKENS).size()==1,"PALETTE a three-argument Color(1,1,1) is a literal: only the four-argument white-modulate form is exempt")
  # The single switch entry: use_palette is called only from ui/main.gd::_apply_character_palette.
  var callers=write_site_names(declaration_text(source_write_sites(["res://ui","res://core","res://data"],"(?<![A-Za-z0-9_])use_palette\\s*\\("),"func "))
  t.check(callers==["ui/main.gd::_apply_character_palette"],"PALETTE use_palette has one caller, ui/main.gd::_apply_character_palette: "+str(callers))

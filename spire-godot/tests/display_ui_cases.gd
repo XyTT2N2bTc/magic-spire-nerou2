@@ -2465,9 +2465,33 @@ static func palette_override_reaches_built_colours(t) -> void:
   action_icon.dimmed=false
   impact.play([{"field":"pressure","before":0.0,"after":10.0}],{"kind":"end"},{"pressure":{"value":6.5,"maximum":130.0}})
   return {&"card.rarity_rare":CardFace.rarity_colors["rare"],&"card.keyword":CardFace.keyword_ink,&"card.mana_cost":CardFace.mana_colors["cost"],&"action_icon.dimmed":dimmed_tint,&"action_icon.ink":action_icon.ink,&"status_icon.ink":status_icon.ink,&"equip_target.accent":target_face.accent,&"feedback.calm":Impact.border_row("calm").color,&"resource.pleasure":impact.filter_bands.color}
+ # Nodes built before the switch: one hand face's mana badge border (_write_mana) and keyword
+ # tag (_write_tags), and the page header dividers (header.configure, rebuilt by a full render).
+ var face_uid="";var badge=null;var keyword=null
+ for uid in ui.card_buttons:
+  var mana=ui.card_buttons[uid].get_node_or_null("CardMana")
+  var tags=ui.card_buttons[uid].get_node_or_null("CardText/Content/CardKeywords")
+  if mana==null or tags==null: continue
+  var panels=mana.get_children().filter(func(n):return n is PanelContainer)
+  var labels=tags.get_children().filter(func(n):return n is Label and n.visible)
+  if not panels.is_empty() and not labels.is_empty(): face_uid=uid;badge=panels[0];keyword=labels[0];break
+ t.check(face_uid!="","PALETTE the opening hand has a built card with a mana badge and a keyword tag: "+str(ui.card_buttons.keys()))
+ if face_uid=="":
+  status_icon.queue_free();impact.queue_free();action_icon.free();target_face.free();assigned_face.free()
+  return
+ var face=ui.card_buttons[face_uid]
+ var badge_token=CardFace.MANA_TOKENS[String(badge.get_meta("mana_kind"))]
+ var read_built=func() -> Dictionary:
+  var header=ui.find_child("GameHeader",true,false)
+  return {"mana_border":badge.get_theme_stylebox("panel").border_color,"keyword_ink":keyword.get_theme_color("font_color"),"divider1":header.get_node("HeaderInfo/Divider1").color,"divider2":header.get_node("HeaderInfo/Divider2").color}
+ var built_from=func(table: Dictionary) -> Dictionary:
+  return {"mana_border":table[badge_token],"keyword_ink":table[&"card.keyword"],"divider1":table[&"header.divider"],"divider2":table[&"header.divider"]}
  var override={}
  var tokens=read.call().keys()
+ for token in [badge_token,&"header.divider"]:
+  if not token in tokens: tokens.append(token)
  for index in range(tokens.size()): override[tokens[index]]=Color(0.01*(index+1),0.2,0.3,1.0)
+ t.check(read_built.call()==built_from.call(Palette.DEFAULT_PALETTE),"PALETTE before the switch the built hand face and header read the default table: "+str(read_built.call()))
  t.check(override.keys().all(func(k):return override[k]!=Palette.DEFAULT_PALETTE[k]),"PALETTE the injected table differs from the default on every probed token")
  var saved=Palette._active
  Palette._active=saved.merged(override,true)
@@ -2475,10 +2499,14 @@ static func palette_override_reaches_built_colours(t) -> void:
  var switched=read.call()
  t.check(switched==override,"PALETTE after a switch to a different table every built colour reads the new table: "+str(switched))
  t.check(assigned_face.accent==Color("0a0b0c"),"PALETTE an accent assigned by the caller survives the switch: "+str(assigned_face.accent))
+ var built=read_built.call()
+ t.check(built==built_from.call(override),"PALETTE after a switch the built hand face mana border, keyword ink and header dividers read the new table: "+str(built))
+ t.check(ui.card_buttons.get(face_uid)==face and is_instance_valid(badge) and badge.get_parent()==face.get_node("CardMana") and is_instance_valid(keyword) and keyword.get_parent()==face.get_node("CardText/Content/CardKeywords"),"PALETTE the switch rewrites the same hand face, badge and keyword nodes instead of rebuilding them")
  Palette._active=saved
  ui.render(ui.view);await t.frames()
  var restored=read.call()
  t.check(restored.keys().all(func(k):return restored[k]==Palette.DEFAULT_PALETTE[k]),"PALETTE under the default table every built colour keeps its default value: "+str(restored))
+ t.check(read_built.call()==built_from.call(Palette.DEFAULT_PALETTE) and ui.card_buttons.get(face_uid)==face,"PALETTE restoring the default table returns the same built hand face and the header to default colours: "+str(read_built.call()))
  status_icon.queue_free();impact.queue_free();action_icon.free();target_face.free();assigned_face.free()
  await t.frames()
 
