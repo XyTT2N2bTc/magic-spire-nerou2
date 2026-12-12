@@ -10,7 +10,7 @@
 
 | 文件 | 职责 |
 | --- | --- |
-| `ui/battle/battle_metrics.gd` | 纯静态：`ui/battle/battle_metrics.gd::dp_per_logical`（屏幕物理高与 dpi → 每逻辑像素的 dp；dpi ≤ 0 或屏高缺失按基准 160 换算）、`ui/battle/battle_metrics.gd::tokens`（`hit`／`font_min`／`font_body`／`font_title`／`gap_s`／`gap_m`／`gap_l`／`bar_h`／`coarse`）、`ui/battle/battle_metrics.gd::regions`（画布 → 战斗区划；宽 1600 时等于收口前的战斗几何，更宽只伸展敌方舞台） |
+| `ui/battle/battle_metrics.gd` | 纯静态：`ui/battle/battle_metrics.gd::dp_per_logical`（屏幕物理高与 dpi → 每逻辑像素的 dp；dpi ≤ 0 或屏高缺失按基准 160 换算）、`ui/battle/battle_metrics.gd::tokens`（`hit`／`font_min`／`font_body`／`font_title`／`gap_s`／`gap_m`／`gap_l`／`bar_h`／`coarse`）、`ui/battle/battle_metrics.gd::regions`（画布 → 战斗区划；宽 1600 时等于收口前的战斗几何，更宽只伸展敌方舞台）、`ui/battle/battle_metrics.gd::hero_rect` 与 `ui/battle/battle_metrics.gd::hero_status_rect`（区划、距墙格数、是否有墙 → 人像与状态行矩形） |
 | `ui/battle/hand_fan.gd` | 纯静态：`ui/battle/hand_fan.gd::slots`（张数、手牌带、卡面尺寸 → 每张的位置与倾角；放不下时步距收窄为叠放，不越出手牌带） |
 | `ui/battle/action_menu.gd` | 行动菜单呈现者：面板几何（行、格、页签、挣脱格、姿态格）与收起手势；只调用 `ui/main.gd` 交来的 `dismiss` 回调；`ui/battle/action_menu.gd::icon` 生成图标控件 |
 | `ui/battle/action_icons.gd` | 行动格图标：`ui/battle/action_icons.gd::kind_for`（行动 type 与魔女标志 → kind）与 `TEXTURES` 声明表（含菜单入口 `menu`）；只绘制，不读规则 |
@@ -39,20 +39,35 @@
 它只在 `ui/main.gd::_ready` 与视口 `size_changed` 时调用；表值不变不重绘，表值改变触发一次全量 `render`。
 点击与提交路径只读缓存，不重算（判据：`tests/display_ui_cases.gd::battle_metrics_geometry`）。
 
+第二版区划键（`docs/record/proposals/battle-rewrite-v2.md` 第 3.2、5.2 节）与上面的旧键并存，目前没有呈现者读取；旧键在其读者迁走前保持原值。
+- 两列共用：`portrait_column`、`hero_x0`、`filter`。按 `coarse` 分桌面列与粗粒度列：`body_plus`、`vitals`、`top_bar`、`items`、`nav`、`relics`、`stage`、`wall_step`、`hero_box`、`hero_status_box`、`ability_ring`、`enemy_stage`、`enemy_rows`、`ribbon`、`energy`、`mana`、`card_band`、`draw_pile`、`discard_pile`、`action_orb`、`end_turn`、`surrender`、`tree_center`、`tree_radii`、`park`、`tree_bounds`。
+- 派生：`detail_overlay` 两列都等于 `stage`；桌面列 `tree_bounds` 等于 `stage`。画布变宽只伸展 `enemy_stage`。
+- 第二版手牌带叫 `card_band`、身体详情层叫 `detail_overlay`（`hand_band`、`overlay` 是旧键）。
+- 人像中心 x＝`hero_x0`＋`wall_step`×clamp(距墙格数, 0, 4)，无墙按 2 格；矩形为 `hero_box` 平移到该中心。状态行取同一中心 x，尺寸与 y 取 `hero_status_box`。两者只由 `ui/battle/battle_metrics.gd::hero_rect`、`ui/battle/battle_metrics.gd::hero_status_rect` 计算。
+- 判据：`tests/display_ui_cases.gd::battle_metrics_geometry`（状态行与人像同中心；其辅助 `tests/display_ui_cases.gd::battle_metrics_v2_conflicts` 判常驻矩形两两不重叠、人像与状态行在每个距墙档位都落在 `stage` 内）。
+
 ## 配色令牌层
 
 颜色只经 `ui/visual_theme.gd::color`（参数为 `ui/visual_theme.gd::TOKENS` 中登记的令牌名）读取；令牌名按「部件.用途」命名，不含色名与序号。
 `ui/visual_theme.gd::DEFAULT_PALETTE` 是颜色字面量的唯一落点；`ui/visual_theme.gd::PALETTES` 按角色 id 给覆盖表，`ui/visual_theme.gd::palette` 合并默认表与覆盖表（未知角色回落默认表）。
 未登记的令牌不回落为某个默认色，而是由 `tests/architecture_cases.gd::palette_tokens_only` 判红。
 
-- 读取边：`ui/` 下的界面文件 → `ui/visual_theme.gd::color`；透明与白色调制（`Color.TRANSPARENT`、`Color.WHITE`、RGB 全为 1 的 `Color(...)`）不算颜色字面量。
+- 读取边：`ui/` 下的界面文件 → `ui/visual_theme.gd::color`。不算颜色字面量的只有：`Color.TRANSPARENT`、`Color.WHITE`、四参数 `Color(0,0,0,0)`、RGB 全为 1 的四参数 `Color(1,1,1,a)`；三参数等其它写法都算字面量（判定只由 `tests/architecture_cases.gd::palette_exempt` 给出）。
 - 尚未迁移的非战斗页按文件登记在 `tests/architecture_cases.gd::PALETTE_PENDING_LITERALS`（允许的颜色字面量处数）与 `tests/architecture_cases.gd::PALETTE_PENDING_ALIASES`（允许读取兼容别名的处数）；
-  处数超过登记值判红，迁移后实际处数低于登记值也判红（登记值须同批下调，归零即删行），新文件不得入表。
+  处数超过登记值判红，迁移后实际处数低于登记值也判红（登记值须同批下调，归零即删行）。
+  两表允许出现的文件集冻结在 `tests/architecture_cases.gd::PALETTE_PENDING_LITERAL_FILES` 与 `tests/architecture_cases.gd::PALETTE_PENDING_ALIAS_FILES`：新文件入表即判红，迁走的文件同批从冻结集删除。
   兼容别名 `ui/visual_theme.gd::GOLD` 等与 `ui/main.gd::GOLD` 等只读默认表，不随角色切换，新代码不得读取。
 - 写入面：当前表 `ui/visual_theme.gd::_active` 只由 `ui/visual_theme.gd::use_palette` 写入；
   `use_palette` 的唯一调用方是 `ui/main.gd::_apply_character_palette`（相位切换与家园选角时调用；角色不变时只做一次比较，合并表不变时不重建主题与页面）。
+- 按需读色：换表只在新开局、读档、重新开始与家园选角发生，属相位切换，随之全量 `render` 新建的节点直接按新表构建。
+  跨换表存活的节点不另建广播，也不由 `_apply_character_palette` 逐个通知，而是在已有更新点经 `ui/visual_theme.gd::changed_colours` 比对自己上次写入的颜色，不变不写：
+  `ui/first_turn_presenter.gd::sync`（令牌表 `ui/first_turn_presenter.gd::PAINT_TOKENS`）、`ui/battle_feed.gd::sync`（入口按钮，令牌表 `ui/battle_feed.gd::ENTRY_TOKENS`，颜色变化时经 `ui/main.gd::_button` 重建并保留文本与禁用态）、`ui/shell/body_sidebar.gd::configure`（令牌表 `ui/shell/body_sidebar.gd::PAINT_TOKENS`）。
+  令牌表须列出节点直接读与经辅助函数（`ui/main.gd::_button`、`ui/visual_theme.gd::style_button`、表面样式函数）间接读到的全部令牌；新增间接读取同批加进表。新增跨换表存活且取色的节点，同批走同一做法并纳入下面的判据。
 
-判据：`tests/architecture_cases.gd::palette_tokens_only`（`ui/` 颜色字面量只在 `DEFAULT_PALETTE`、令牌全部登记、`TOKENS` 与默认表键一致、`use_palette` 单一调用方、待迁表处数与实际一致）。
+判据：
+- `tests/architecture_cases.gd::palette_tokens_only`：`ui/` 颜色字面量只在 `DEFAULT_PALETTE`、令牌全部登记、`TOKENS` 与默认表键一致、`use_palette` 单一调用方、待迁表处数与实际一致、待迁表文件集不增长。
+- `tests/display_ui_cases.gd::palette_single_switch`：每次相位切换在角色改变时恰好换表一次、角色不变时不换；合并表相同时不重建主题与页面；未知角色回落默认表。
+- `tests/display_ui_cases.gd::palette_override_reaches_built_colours`：换表后新建部件读新表；对默认表的每个令牌，先回到默认表刷新一次，再单独注入该令牌，三个存活节点经真实更新点刷新后须与同表新建的同类节点逐项相等。
 
 ## 允许的依赖边
 
