@@ -2542,8 +2542,8 @@ static func palette_override_reaches_built_colours(t) -> void:
   status_icon.queue_free();impact.queue_free();action_icon.free();target_face.free();assigned_face.free()
   return
  var fresh_of=func() -> Dictionary:
-  var presenter=preload("res://ui/first_turn_presenter.gd").new();presenter.host=ui;ui.add_child(presenter)
-  var feed=preload("res://ui/battle_feed.gd").new();feed.ui=ui;ui.add_child(feed)
+  var presenter=live_presenter.get_script().new();presenter.host=ui;ui.add_child(presenter)
+  var feed=live_feed.get_script().new();feed.ui=ui;ui.add_child(feed)
   var body=live_body.scene_file_path;body=load(body).instantiate();ui.add_child(body);body.configure(ui)
   var out={"first-turn presenter":colours_of.call(presenter),"battle feed entry":colours_of.call(feed.entry),"body dock":colours_of.call(body)}
   for node in [presenter,feed,body]: ui.remove_child(node);node.free()
