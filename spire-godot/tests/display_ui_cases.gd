@@ -2326,21 +2326,25 @@ static func battle_metrics_geometry(t) -> void:
  # Layout v2 keys (docs/record/proposals/battle-rewrite-v2.md §3.2, §5.2) are pure table data:
  # both density columns keep every resident leaf rect inside the canvas and disjoint, every
  # control at least `hit`, the whole action tree inside tree_bounds, and the hero rect and its
- # status row disjoint from the rest at wall distance 0..4, 7 (clamped to 4) and no wall (2).
+ # status row inside stage and disjoint from the rest at wall distance 0..4, 7 (clamped to 4) and no wall (2).
  var desktop_regions=BattleMetrics.regions(Vector2(1600,900),BattleMetrics.tokens(BattleMetrics.dp_per_logical(1080,92)))
  var coarse_regions=BattleMetrics.regions(Vector2(1600,900),BattleMetrics.tokens(BattleMetrics.dp_per_logical(1080,405)))
  t.check(float(desktop_regions.hit)==56.0 and float(coarse_regions.hit)==102.0,"METRICS v2 fixtures are the desktop (hit 56) and coarse (hit 102) columns: "+str([desktop_regions.hit,coarse_regions.hit]))
  for regions in [desktop_regions,coarse_regions]:
   var tag="hit="+str(regions.hit)+" "
-  var bad=battle_metrics_v2_conflicts(regions,2,true)
-  t.check(bad.is_empty(),"METRICS v2 "+tag+"resident rects are inside 1600x900, disjoint (piles inside hand band) and controls >= hit: "+str(bad))
   var ring_bad=[]
   for d in [-3,-1,0,1,2,3,4,7]: ring_bad.append_array(battle_metrics_v2_conflicts(regions,d,true))
   ring_bad.append_array(battle_metrics_v2_conflicts(regions,0,false))
-  t.check(ring_bad.is_empty(),"METRICS v2 "+tag+"hero rect and status row stay clear at wall distance -3, -1, 0..4, 7 and no wall: "+str(ring_bad))
+  t.check(ring_bad.is_empty(),"METRICS v2 "+tag+"resident rects are inside 1600x900, disjoint (piles inside hand band), controls >= hit, and the hero rect and status row stay inside stage and clear of the rest at wall distance -3, -1, 0..4, 7 and no wall: "+str(ring_bad))
   var x0=BattleMetrics.hero_rect(regions,0,true).get_center().x
   var step=BattleMetrics.hero_rect(regions,1,true).get_center().x-x0
   t.check(is_equal_approx(x0,560.0) and is_equal_approx(step,30.0 if not regions.coarse else 36.0),"METRICS v2 "+tag+"hero centre is 560 plus one wall step per cell: "+str([x0,step]))
+  # The status row follows the portrait: same horizontal centre at every wall cell and with no wall.
+  var off_centre=[]
+  for pos in [[0,true],[1,true],[2,true],[3,true],[4,true],[0,false]]:
+   var status_x=BattleMetrics.hero_status_rect(regions,pos[0],pos[1]).get_center().x
+   if not is_equal_approx(status_x,BattleMetrics.hero_rect(regions,pos[0],pos[1]).get_center().x): off_centre.append(pos)
+  t.check(off_centre.is_empty(),"METRICS v2 "+tag+"hero status row centre x follows the hero centre at wall distance 0..4 and no wall: "+str(off_centre))
   var same=[]
   for pair in [[7,true,4,true],[0,false,2,true],[-1,true,0,true],[-3,true,0,true]]:
    if BattleMetrics.hero_rect(regions,pair[0],pair[1])!=BattleMetrics.hero_rect(regions,pair[2],pair[3]) or BattleMetrics.hero_status_rect(regions,pair[0],pair[1])!=BattleMetrics.hero_status_rect(regions,pair[2],pair[3]): same.append(pair)
@@ -2469,7 +2473,7 @@ const V2_LEAVES=["body_plus","vitals","items","nav","relics","enemy_stage","ribb
 const V2_CONTROLS=["body_plus","items","nav","relics","energy","mana","draw_pile","discard_pile","action_orb","end_turn","surrender"]
 # Keys of BattleMetrics.regions at commit eb0559b, before the layout v2 keys were added.
 const V2_SUPERSEDED=["action_panel","action_menu_button","canvas","hero_stage","hero_status","enemy_stage_left","enemy_stage_width","hand_band","hand_card_height","side_dock","overlay","overlay_beside_actions","hit"]
-const V2_NESTED={"body_plus":"portrait_column","vitals":"portrait_column","items":"top_bar","nav":"top_bar","draw_pile":"card_band","discard_pile":"card_band"}
+const V2_NESTED={"body_plus":"portrait_column","vitals":"portrait_column","items":"top_bar","nav":"top_bar","draw_pile":"card_band","discard_pile":"card_band","hero":"stage","hero_status":"stage"}
 static func battle_metrics_v2_conflicts(regions: Dictionary, distance: int, has_wall: bool) -> Array:
  var out=[]
  var rects={}
