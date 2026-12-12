@@ -67,6 +67,8 @@ static func regions(canvas: Vector2, tokens: Dictionary) -> Dictionary:
   # Shared hit token: action tiles (row=hit+16) and overlay tabs/parts read the same value.
   "hit":hit,
   "coarse":coarse,
+  # Layout v2 keys shared by both density columns.
+  "portrait_column":Rect2(0,0,360,900),"hero_x0":560.0,"filter":Rect2(360,0,1240,900),
  }
  # Layout v2 keys (docs/record/proposals/battle-rewrite-v2.md §3.2). No presenter reads them
  # yet; the superseded keys above keep their values until their readers move. The table has
@@ -77,32 +79,36 @@ static func regions(canvas: Vector2, tokens: Dictionary) -> Dictionary:
  # ability_ring is centred on the hero rect centre x at ability_ring.center_y.
  if coarse:
   out.merge({
-   "portrait_column":Rect2(0,0,360,900),"body_plus":Rect2(252,6,102,102),"vitals":Rect2(6,692,348,204),
+   "body_plus":Rect2(252,6,102,102),"vitals":Rect2(6,692,348,204),
    "top_bar":Rect2(360,0,1240,108),"items":Rect2(620,3,558,102),"nav":Rect2(1258,3,330,102),
    "relics":Rect2(372,114,444,102),"stage":Rect2(360,108,1240,592),
-   "hero_x0":560.0,"wall_step":36.0,"hero_box":Rect2(-90,230,180,280),"hero_status_box":Rect2(-165,520,330,102),
+   "wall_step":36.0,"hero_box":Rect2(-90,230,180,280),"hero_status_box":Rect2(-165,520,330,102),
    "ability_ring":{"center_y":370.0,"radius":160.0,"angles":[200.0,235.0,305.0,340.0,160.0,20.0]},
    "enemy_stage":Rect2(950,226,640+wide,352),"enemy_rows":{"art_top":226.0,"art_bottom":446.0,"hp_y":450.0,"status_y":476.0},
    "ribbon":Rect2(780,626,340,66),"energy":Rect2(366,628,102,102),"mana":Rect2(366,736,102,162),
    "card_band":Rect2(474,700,990,200),"draw_pile":Rect2(480,794,102,102),"discard_pile":Rect2(1356,794,102,102),
    "action_orb":Rect2(1478,584,102,102),"end_turn":Rect2(1472,692,124,102),"surrender":Rect2(1472,798,124,102),
    "tree_bounds":Rect2(360,108,1240,792),"tree_center":Vector2(980,470),"tree_radii":Vector2(150,290),
-   "park":Vector2(880,165),"filter":Rect2(360,0,1240,900),"detail_overlay":Rect2(360,108,1240,592),
+   "park":Vector2(880,165),
   })
  else:
   out.merge({
-   "portrait_column":Rect2(0,0,360,900),"body_plus":Rect2(296,8,56,56),"vitals":Rect2(8,784,344,112),
+   "body_plus":Rect2(296,8,56,56),"vitals":Rect2(8,784,344,112),
    "top_bar":Rect2(360,0,1240,72),"items":Rect2(1056,8,312,56),"nav":Rect2(1400,8,184,56),
    "relics":Rect2(376,80,560,56),"stage":Rect2(360,72,1240,652),
-   "hero_x0":560.0,"wall_step":30.0,"hero_box":Rect2(-100,236,200,300),"hero_status_box":Rect2(-180,566,360,56),
+   "wall_step":30.0,"hero_box":Rect2(-100,236,200,300),"hero_status_box":Rect2(-180,566,360,56),
    "ability_ring":{"center_y":386.0,"radius":150.0,"angles":[200.0,225.0,250.0,290.0,315.0,340.0,160.0,20.0]},
    "enemy_stage":Rect2(860,230,720+wide,392),"enemy_rows":{"art_top":230.0,"art_bottom":520.0,"hp_y":526.0,"status_y":566.0},
    "ribbon":Rect2(764,640,352,60),"energy":Rect2(372,648,80,80),"mana":Rect2(372,736,80,160),
    "card_band":Rect2(464,724,1000,176),"draw_pile":Rect2(468,836,56,56),"discard_pile":Rect2(1404,836,56,56),
    "action_orb":Rect2(1484,636,92,92),"end_turn":Rect2(1476,744,116,64),"surrender":Rect2(1476,824,116,56),
-   "tree_bounds":Rect2(360,72,1240,652),"tree_center":Vector2(980,388),"tree_radii":Vector2(110,216),
-   "park":Vector2(980,152),"filter":Rect2(360,0,1240,900),"detail_overlay":Rect2(360,72,1240,652),
+   "tree_center":Vector2(980,388),"tree_radii":Vector2(110,216),
+   "park":Vector2(980,152),
   })
+  # Desktop action tree may use the whole battle stage.
+  out.tree_bounds=out.stage
+ # The body detail layer covers exactly the battle stage in both columns.
+ out.detail_overlay=out.stage
  return out
 
 # Hero portrait rect for a wall distance (docs/record/proposals/battle-rewrite-v2.md §5.2):
