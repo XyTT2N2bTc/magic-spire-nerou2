@@ -14,7 +14,9 @@ static func move(t, position: Vector2, index: int=0) -> void:
  await t.frames()
 
 static func tap(t, control: Control) -> void:
- var point=control.get_global_rect().get_center()
+ await tap_at(t,control.get_global_rect().get_center())
+
+static func tap_at(t, point: Vector2) -> void:
  await finger(t,point,true);await finger(t,point,false)
 
 static func hold(t, position: Vector2) -> void:
@@ -62,7 +64,7 @@ static func description_reading(t) -> void:
  t.check(not face.description_expanded and area.get_rect().is_equal_approx(compact),"CARD READ leaving the expanded description restores its original size")
  await finger(t,point,true);await finger(t,point,false,0,true)
  t.check(not face.description_expanded,"CARD READ canceled touch does not expand the card")
- await finger(t,point,true);await finger(t,point,false)
+ await tap_at(t,point)
  t.check(face.description_expanded and ui.find_child("ArtInspectionImage",true,false)==null,"CARD READ tapping text expands without opening artwork")
  face.set_effect("可滚动的说明。\n".repeat(32));await t.frames()
  var pinned=area.get_rect()
@@ -71,11 +73,11 @@ static func description_reading(t) -> void:
  t.check(area.scroll_vertical>0 and area.get_rect()==pinned and area.position.y>=illustration.position.y and picture.get_rect()==illustration,"CARD READ a long expanded description scrolls inside the card")
  await finger(t,start,true);await move(t,start+Vector2(0,65));await finger(t,start+Vector2(0,65),false)
  t.check(not face.free_face and area.scroll_vertical<72 and face.description_expanded,"CARD READ downward scrolling inside expanded copy does not flip the card")
- await finger(t,point,true);await finger(t,point,false)
+ await tap_at(t,point)
  t.check(not face.description_expanded and area.scroll_vertical==0 and ui.game.export_snapshot()==snapshot,"CARD READ tapping again closes and resets the read position without gameplay")
- await finger(t,point,true);await finger(t,point,false)
+ await tap_at(t,point)
  var outside=book.find_child("EncyclopediaSearch",true,false).get_global_rect().get_center()
- await finger(t,outside,true);await finger(t,outside,false)
+ await tap_at(t,outside)
  t.check(not face.description_expanded,"CARD READ tapping another control dismisses expanded text")
  book.show_entry(book.rows.filter(func(row):return row.category=="cards" and row.id=="shared_fate")[0]);await t.frames()
  face=book.find_child("DisplayCard_encyclopedia_shared_fate",true,false)
@@ -89,7 +91,7 @@ static func description_reading(t) -> void:
  face=ui.card_buttons[card.uid];area=face.get_node("CardText")
  snapshot=ui.game.export_snapshot()
  point=area.get_global_rect().get_center()
- await finger(t,point,true);await finger(t,point,false);await t.frames(4)
+ await tap_at(t,point);await t.frames(4)
  t.check(face.description_expanded and (not is_instance_valid(ui.card_interaction) or not is_instance_valid(ui.card_interaction.preview)) and ui.game.export_snapshot()==snapshot,"CARD READ hand text tap opens inline without playing or duplicating the card")
 
 static func tap_slop_and_hold(t) -> void:
@@ -132,9 +134,8 @@ static func tap_slop_and_hold(t) -> void:
  bridge.set_process(true)
 
 static func armed_control(ui) -> Control:
- if not "armed" in ui.touch_input: return null
- var armed=ui.touch_input.armed
- return armed.get_ref() if armed!=null else null
+ if not ui.touch_input.has_method(&"armed_control"): return null
+ return ui.touch_input.armed_control()
 
 # docs/design/input-controls.md: a touch tap on an action control shows its details and selects
 # it; only a later tap on the same selected control executes, whatever the interval. Info
@@ -157,11 +158,11 @@ static func second_tap_executes(t) -> void:
  ui.restart(42);await t.frames()
  end=ui.end_button;round=int(ui.game.state.round);before=ui.game.export_snapshot()
  var blank=Vector2(800,330)
- await tap(t,end);await finger(t,blank,true);await finger(t,blank,false)
+ await tap(t,end);await tap_at(t,blank)
  var cleared=armed_control(ui)==null
  await tap(t,end)
  t.check(cleared and armed_control(ui)==end and is_instance_valid(ui.term_popup) and ui.game.export_snapshot()==before,"SECOND TAP a tap elsewhere clears the selection, so the next tap on end turn only shows details again")
- await finger(t,blank,true);await finger(t,blank,false)
+ await tap_at(t,blank)
  ui.game._discard_end()
  var held_card=preload("res://tests/curse_cases.gd").give(ui.game,"strain");ui.render();await t.frames()
  var held_face=ui.card_buttons[held_card.uid]
@@ -170,9 +171,9 @@ static func second_tap_executes(t) -> void:
  held_face=ui.card_buttons[held_card.uid]
  await finger(t,t.card_point(held_card.uid),true);await finger(t,t.card_point(held_card.uid),false)
  t.check(ui.selected_card=="" and armed_control(ui)==held_face,"SECOND TAP a view version change clears the selection: the next tap on the hand card only shows details")
- await finger(t,blank,true);await finger(t,blank,false)
+ await tap_at(t,blank)
  end=ui.end_button;round=int(ui.game.state.round)
- await finger(t,blank,true);await finger(t,blank,false)
+ await tap_at(t,blank)
  bridge.set_process(false)
  var point=end.get_global_rect().get_center()
  await finger(t,point,true);bridge._process(0.4);await t.frames(1);await finger(t,point,false)

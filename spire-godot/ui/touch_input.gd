@@ -77,7 +77,11 @@ func armed_control() -> Control:
 func allows_detail(anchor: Control) -> bool:
  if finger<0: return true
  if held or not details_allowed: return details_allowed
- return kind_of(anchor) in [&"info",&"action"]
+ return _tap_shows_details(kind_of(anchor))
+
+# A touch tap shows details for these kinds; nav controls execute at once.
+static func _tap_shows_details(kind: StringName) -> bool:
+ return kind in [&"info",&"action"]
 
 static func tap_slop(dpi: float, canvas_scale: float) -> float:
  if dpi<=0 or canvas_scale<=0: return MOVE_THRESHOLD
@@ -253,7 +257,7 @@ func release(position: Vector2) -> void:
   var live=is_instance_valid(control) and control.is_visible_in_tree()
   var target=detail_target(control) if live and not popup_context else null
   var kind=kind_of(target)
-  if kind in [&"info",&"action"] and not (kind==&"action" and armed_control()==target):
+  if _tap_shows_details(kind) and not (kind==&"action" and armed_control()==target):
    # First tap: details stay pinned, so the pointer does not leave; the next press moves it.
    disarm()
    if kind==&"action": arm(target)
