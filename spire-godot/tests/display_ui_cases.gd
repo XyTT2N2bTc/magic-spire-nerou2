@@ -2516,6 +2516,58 @@ static func palette_override_reaches_built_colours(t) -> void:
  var restored=read.call()
  t.check(restored.keys().all(func(k):return restored[k]==Palette.DEFAULT_PALETTE[k]),"PALETTE under the default table every built colour keeps its default value: "+str(restored))
  t.check(read_built.call()==built_from.call(Palette.DEFAULT_PALETTE),"PALETTE restoring the default table returns the built hand face, the header and the nodes that outlive a switch to default colours: "+str(read_built.call()))
+ # The hand-written token lists of the three long-lived nodes must cover every colour they read,
+ # directly or through ui._button, Palette.style_button and the surface helpers. For every token of
+ # the default table, inject one distinct colour, refresh the live nodes through their real update
+ # points, and compare them with nodes freshly built by the same constructors under that table: a
+ # token missing from a list leaves the live node on its old colour.
+ var colours_of=func(top: Node) -> Dictionary:
+  var out={}
+  var stack=[[top,"."]]
+  while not stack.is_empty():
+   var item=stack.pop_back();var node=item[0];var path=item[1]
+   if node is Control:
+    var base=ThemeDB.get_default_theme()
+    for name in base.get_color_list(node.get_class()): out[path+":"+name]=node.get_theme_color(name)
+    for name in base.get_stylebox_list(node.get_class()):
+     var box=node.get_theme_stylebox(name)
+     for property in ([] if box==null else box.get_property_list()):
+      if property.type==TYPE_COLOR: out[path+":"+name+"."+property.name]=box.get(property.name)
+   if node is ColorRect: out[path+":color"]=node.color
+   for index in range(node.get_child_count()): stack.append([node.get_child(index),path+"/"+str(index)])
+  return out
+ var live_presenter=ui.takeover_presenter;var live_feed=ui.battle_feed;var live_body=ui.layout.body
+ t.check(is_instance_valid(live_feed) and is_instance_valid(live_body),"PALETTE the battle page has a live battle feed and body dock to probe")
+ if not is_instance_valid(live_feed) or not is_instance_valid(live_body):
+  status_icon.queue_free();impact.queue_free();action_icon.free();target_face.free();assigned_face.free()
+  return
+ var fresh_of=func() -> Dictionary:
+  var presenter=preload("res://ui/first_turn_presenter.gd").new();presenter.host=ui;ui.add_child(presenter)
+  var feed=preload("res://ui/battle_feed.gd").new();feed.ui=ui;ui.add_child(feed)
+  var body=live_body.scene_file_path;body=load(body).instantiate();ui.add_child(body);body.configure(ui)
+  var out={"first-turn presenter":colours_of.call(presenter),"battle feed entry":colours_of.call(feed.entry),"body dock":colours_of.call(body)}
+  for node in [presenter,feed,body]: ui.remove_child(node);node.free()
+  return out
+ var refresh_live=func() -> Dictionary:
+  live_presenter.sync();live_feed.sync(ui.view,ui.show_home or ui.show_route);live_body.configure(ui)
+  return {"first-turn presenter":colours_of.call(live_presenter),"battle feed entry":colours_of.call(live_feed.entry),"body dock":colours_of.call(live_body)}
+ var fresh_default=fresh_of.call()
+ var stale=[];var sensed={}
+ for token in Palette.DEFAULT_PALETTE:
+  var probe=Palette.DEFAULT_PALETTE[token].inverted();probe.a=1.0
+  if probe.is_equal_approx(Palette.DEFAULT_PALETTE[token]): probe=Color(0.123,0.456,0.789,1.0)
+  Palette._active=saved.merged({token:probe},true)
+  var live=refresh_live.call();var fresh=fresh_of.call()
+  for node_name in fresh:
+   if fresh[node_name]!=fresh_default[node_name]: sensed[node_name]=true
+   for key in fresh[node_name]:
+    if live[node_name].get(key)!=fresh[node_name][key]: stale.append(node_name+" misses "+String(token)+" at "+key)
+ Palette._active=saved
+ var restored_live=refresh_live.call()
+ t.check(sensed.size()==3,"PALETTE injecting single tokens changes the freshly built first-turn presenter, battle feed entry and body dock colours: "+str(sensed.keys()))
+ t.check(stale.is_empty(),"PALETTE the first-turn presenter, battle feed entry and body dock repaint every token they read after a one-token switch: "+str(stale))
+ t.check(restored_live==fresh_default,"PALETTE restoring the default table returns the three long-lived nodes to freshly built default colours")
+ ui.render(ui.view);await t.frames()
  status_icon.queue_free();impact.queue_free();action_icon.free();target_face.free();assigned_face.free()
  await t.frames()
 
