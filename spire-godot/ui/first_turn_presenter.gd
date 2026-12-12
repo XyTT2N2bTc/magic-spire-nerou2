@@ -45,13 +45,15 @@ func _ready() -> void:
  _paint()
 
 # Built once by main._ready, so this node outlives palette switches: colours are read from the
-# active table on every sync, and an unchanged table writes nothing.
+# active table on every sync, and an unchanged table writes nothing. PAINT_TOKENS is exactly the
+# tokens _paint reads, directly or through host._style (Palette.surface reads shadow.panel); a new
+# indirect read must be added here.
 const PAINT_TOKENS=[&"accent.focus",&"first_turn.bubble_bg",&"accent.primary",&"text.body",&"shadow.panel"]
 var painted: Array=[]
 
 func _paint() -> void:
- var colours=PAINT_TOKENS.map(func(token):return Palette.color(token))
- if colours==painted: return
+ var colours=Palette.changed_colours(PAINT_TOKENS,painted)
+ if colours.is_empty(): return
  painted=colours
  banner.add_theme_color_override("font_color",colours[0])
  bubble.add_theme_stylebox_override("panel",host._style(colours[1],colours[0],10))

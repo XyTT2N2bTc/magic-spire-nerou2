@@ -35,12 +35,15 @@ func _ready() -> void:
 # The dock survives a palette switch when a run restarts in battle under another character, so
 # colours are read from the active table on every configure; an unchanged table writes nothing.
 # A changed table also invalidates the badge key, so the badges are rebuilt with the new colours.
-const PAINT_TOKENS=[&"surface.hud",&"line.hairline",&"shadow.panel",&"accent.primary",&"accent.focus",&"text.body",&"text.on_accent",&"button.disabled_text",&"surface.panel",&"surface.raised",&"surface.pressed",&"surface.disabled"]
+# PAINT_TOKENS is exactly the tokens read by _paint (Palette.hud_surface, the quiet hover
+# button_style) and by the badges (ui._button, quiet Palette.style_button); a new indirect read
+# must be added here.
+const PAINT_TOKENS=[&"surface.hud",&"line.hairline",&"shadow.panel",&"accent.primary",&"accent.focus",&"text.body",&"button.disabled_text",&"surface.panel",&"surface.raised",&"surface.pressed",&"surface.disabled"]
 var painted: Array=[]
 
 func _paint() -> bool:
- var colours=PAINT_TOKENS.map(func(token):return Palette.color(token))
- if colours==painted: return false
+ var colours=Palette.changed_colours(PAINT_TOKENS,painted)
+ if colours.is_empty(): return false
  painted=colours
  add_theme_stylebox_override("panel",Palette.hud_surface())
  for state in ["normal","hover","pressed","focus","disabled"]:

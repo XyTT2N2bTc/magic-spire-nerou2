@@ -437,6 +437,12 @@ static func palette(character_id: StringName) -> Dictionary:
 static func color(token: StringName) -> Color:
  return _active[token]
 
+# Read-only: the active colours of tokens, in order, or [] when they equal painted (the colours
+# the caller last wrote). The one repaint check of nodes that outlive a palette switch.
+static func changed_colours(tokens: Array, painted: Array) -> Array:
+ var colours=tokens.map(func(token):return color(token))
+ return [] if colours==painted else colours
+
 static func use_palette(character_id: StringName) -> void:
  _active=palette(character_id)
 

@@ -33,12 +33,14 @@ func _ready() -> void:
 
 # This node is reused across runs (only cleared), so it outlives palette switches. The entry button
 # is rebuilt through ui._button only when a colour it reads differs from the active table.
+# ENTRY_TOKENS is exactly the tokens ui._button reads for a default-role button (Palette.style_button,
+# button_style for every state, Palette.surface); a new indirect read must be added here.
 const ENTRY_TOKENS=[&"accent.primary",&"accent.focus",&"text.body",&"button.disabled_text",&"surface.panel",&"surface.raised",&"surface.pressed",&"surface.disabled",&"line.hairline",&"shadow.panel"]
 var painted: Array=[]
 
 func _paint_entry() -> void:
- var colours=ENTRY_TOKENS.map(func(token):return Palette.color(token))
- if colours==painted: return
+ var colours=Palette.changed_colours(ENTRY_TOKENS,painted)
+ if colours.is_empty(): return
  painted=colours
  var text="≡";var disabled=false
  if is_instance_valid(entry):
