@@ -118,7 +118,7 @@ func _offer(offer: Dictionary, rect: Rect2) -> void:
  else:
   glyph=Glyph.new();glyph.kind=offer.kind;glyph.symbol=offer.type
  if offer.kind=="relic":
-  var rarity=ui._label(offer.rarity_name,12,ui.CardFace.RARITY_COLORS[offer.rarity])
+  var rarity=ui._label(offer.rarity_name,12,ui.CardFace.rarity_colors[offer.rarity])
   rarity.name="RelicRarity"
   ui._place(rarity,Rect2(80,48,rect.size.x-90,18),button)
  ui._place(glyph,Rect2(8,22,64,64),button)

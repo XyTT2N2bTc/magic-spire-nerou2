@@ -131,7 +131,7 @@ signal description_changed(expanded: bool)
 # Rarity, keyword and mana colours are read from the active palette on every access, so a
 # character switch reaches them without rebuilding this script.
 const RARITY_TOKENS={"special":&"card.rarity_special","basic":&"card.rarity_basic","common":&"card.rarity_basic","uncommon":&"card.rarity_uncommon","rare":&"card.rarity_rare","curse":&"card.rarity_curse","status":&"card.rarity_basic"}
-static var RARITY_COLORS: Dictionary:
+static var rarity_colors: Dictionary:
  get: return token_colors(RARITY_TOKENS)
 var rarity="basic"
 var single_face=false
@@ -199,11 +199,11 @@ static func _stamp(canvas: CanvasItem, slot: int, center: Vector2, span: float) 
  canvas.draw_texture_rect_region(Insignia,Rect2(center-Vector2.ONE*span/2,Vector2.ONE*span),Rect2(slot*64,0,64,64))
 
 const PRINT_INSET=11.0
-static var KEYWORD_INK: Color:
+static var keyword_ink: Color:
  get: return Palette.color(&"card.keyword")
 const KeywordPlate=preload("res://assets/ui/card-keyword.tres")
 const MANA_TOKENS={"cost":&"card.mana_cost","gain":&"card.mana_gain","temporary":&"card.mana_temporary"}
-static var MANA_COLORS: Dictionary:
+static var mana_colors: Dictionary:
  get: return token_colors(MANA_TOKENS)
 
 # {key: token} -> {key: colour of that token in the active palette}.
@@ -396,7 +396,7 @@ func _write_mana(node: Control, entry: Array, unit: float, compact: bool) -> boo
  if node.tooltip_text!=detail: node.tooltip_text=detail;changed=true
  var bg=Palette.color(&"card.mana_badge_bg")
  if style.bg_color!=bg: style.bg_color=bg;changed=true
- if style.border_color!=MANA_COLORS[kind]: style.border_color=MANA_COLORS[kind];changed=true
+ if style.border_color!=mana_colors[kind]: style.border_color=mana_colors[kind];changed=true
  var radius=maxi(2,roundi(3*unit))
  if style.corner_radius_top_left!=radius:
   style.set_border_width_all(1)
@@ -476,7 +476,7 @@ func set_availability(text: String) -> void:
  if _content_slot("CardAvailability",_shown(text),11,Palette.color(&"text.body")): _request_fit()
 
 func set_keywords(list: Array) -> void:
- _write_tags("CardText/Content/CardKeywords","keyword",list,KEYWORD_INK,true)
+ _write_tags("CardText/Content/CardKeywords","keyword",list,keyword_ink,true)
 
 func set_requirements(list: Array) -> void:
  _write_tags("CardText/Content/CardRequirements","requirement",list,Palette.color(&"card.requirement_free") if effect_free else Palette.color(&"card.requirement_bound"),false)
@@ -664,7 +664,7 @@ func _draw_header() -> void:
   header.draw_rect(Rect2(rail,art_bottom,width,_description_rise),Color(paper,0.96))
  header.draw_rect(Rect2(rail,_strip_y,width,art_bottom-_strip_y),Palette.color(&"card.strip_free") if effect_free else Palette.color(&"card.strip_bound"))
  for y in [_strip_y,art_bottom]:
-  header.draw_line(Vector2(rail,y),Vector2(size.x-rail,y),Color(RARITY_COLORS[rarity],0.55),maxf(1.0,unit*0.65),true)
+  header.draw_line(Vector2(rail,y),Vector2(size.x-rail,y),Color(rarity_colors[rarity],0.55),maxf(1.0,unit*0.65),true)
  header.draw_texture_rect(EnergyMedallion,Rect2(Vector2(4,2)*unit,Vector2(28,28)*unit),false)
  for i in range(_gem_count()):
   _stamp(header,RARITY_ICONS.get(rarity,8),Vector2(size.x-(14+i*6)*unit,16*unit),16*unit)
@@ -790,7 +790,7 @@ func _hover(raised: bool) -> void:
  tween.tween_property(self,"rotation",angle,HOVER_SECONDS)
 
 func _draw() -> void:
- var accent=RARITY_COLORS[rarity]
+ var accent=rarity_colors[rarity]
  if size.x<=0 or size.y<=0: return
  var scale_y=size.y/252.0
  var cut=Vector2(size.x*0.052,8.0*scale_y)

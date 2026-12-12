@@ -1148,7 +1148,7 @@ static func palette_literal_sites(path: String, text: String) -> Array:
 
 static func palette_alias_sites(path: String, text: String) -> Array:
  var pattern=RegEx.create_from_string(PALETTE_ALIAS)
- var alias_line=RegEx.create_from_string("^const (GOLD|CYAN|TEXT|MUTED|RED|INK|OVERLOAD_COLOR)=Palette\\.(GOLD|CYAN|TEXT|MUTED|RED|INK|OVERLOAD)$")
+ var alias_line=RegEx.create_from_string("^const (GOLD|CYAN|TEXT|MUTED|RED|INK)=Palette\\.(GOLD|CYAN|TEXT|MUTED|RED|INK)$")
  var sites=[]
  var lines=text.split("\n")
  for index in range(lines.size()):

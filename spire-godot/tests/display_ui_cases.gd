@@ -2464,7 +2464,7 @@ static func palette_override_reaches_built_colours(t) -> void:
   var dimmed_tint=action_icon.tint()
   action_icon.dimmed=false
   impact.play([{"field":"pressure","before":0.0,"after":10.0}],{"kind":"end"},{"pressure":{"value":6.5,"maximum":130.0}})
-  return {&"card.rarity_rare":CardFace.RARITY_COLORS["rare"],&"card.keyword":CardFace.KEYWORD_INK,&"card.mana_cost":CardFace.MANA_COLORS["cost"],&"action_icon.dimmed":dimmed_tint,&"action_icon.ink":action_icon.ink,&"status_icon.ink":status_icon.ink,&"equip_target.accent":target_face.accent,&"feedback.calm":Impact.border_row("calm").color,&"resource.pleasure":impact.filter_bands.color}
+  return {&"card.rarity_rare":CardFace.rarity_colors["rare"],&"card.keyword":CardFace.keyword_ink,&"card.mana_cost":CardFace.mana_colors["cost"],&"action_icon.dimmed":dimmed_tint,&"action_icon.ink":action_icon.ink,&"status_icon.ink":status_icon.ink,&"equip_target.accent":target_face.accent,&"feedback.calm":Impact.border_row("calm").color,&"resource.pleasure":impact.filter_bands.color}
  var override={}
  var tokens=read.call().keys()
  for index in range(tokens.size()): override[tokens[index]]=Color(0.01*(index+1),0.2,0.3,1.0)

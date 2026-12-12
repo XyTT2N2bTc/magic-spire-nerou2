@@ -421,11 +421,7 @@ const RED=DEFAULT_PALETTE[&"state.danger"]
 const INK=DEFAULT_PALETTE[&"surface.bg"]
 const HUD=DEFAULT_PALETTE[&"surface.hud"]
 const HAIRLINE=DEFAULT_PALETTE[&"line.hairline"]
-const BORDER_CALM=DEFAULT_PALETTE[&"feedback.calm"]
-const BORDER_CHARGE=DEFAULT_PALETTE[&"feedback.charge"]
-const BORDER_MANA=DEFAULT_PALETTE[&"resource.mana"]
 const OVERLOAD=DEFAULT_PALETTE[&"resource.pleasure"]
-const FEEDBACK_FALLBACK=OVERLOAD
 const UI_FONT=preload("res://assets/fonts/NotoSansCJKsc-Regular.otf")
 
 # The active table. Written only by use_palette, whose only caller is

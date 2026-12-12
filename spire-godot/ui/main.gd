@@ -14,7 +14,6 @@ const TargetQueries=preload("res://ui/target_queries.gd")
 const CommandRouter=preload("res://ui/command_router.gd")
 const Backdrop=preload("res://ui/dungeon_backdrop.gd")
 const Palette=preload("res://ui/visual_theme.gd")
-const OVERLOAD_COLOR=Palette.OVERLOAD
 const CombatFeedback=preload("res://ui/combat_feedback.gd")
 const ImpactFeedback=preload("res://ui/impact_feedback.gd")
 const Queries=preload("res://ui/target_queries.gd")
