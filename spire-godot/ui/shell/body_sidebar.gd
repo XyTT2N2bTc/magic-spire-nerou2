@@ -28,11 +28,24 @@ static func expand_applied(ui, before: Dictionary, after: Dictionary) -> void:
    ui.expanded_body_regions.append(region.id)
 
 func _ready() -> void:
- add_theme_stylebox_override("panel",Palette.hud_surface())
  $Canvas/PortraitEntry.pressed.connect(func():if is_instance_valid(_ui): _ui._toggle_body_overlay())
+ _paint()
+ resized.connect(func():call_deferred("_layout"))
+
+# The dock survives a palette switch when a run restarts in battle under another character, so
+# colours are read from the active table on every configure; an unchanged table writes nothing.
+# A changed table also invalidates the badge key, so the badges are rebuilt with the new colours.
+const PAINT_TOKENS=[&"surface.hud",&"line.hairline",&"shadow.panel",&"accent.primary",&"accent.focus",&"text.body",&"text.on_accent",&"button.disabled_text",&"surface.panel",&"surface.raised",&"surface.pressed",&"surface.disabled"]
+var painted: Array=[]
+
+func _paint() -> bool:
+ var colours=PAINT_TOKENS.map(func(token):return Palette.color(token))
+ if colours==painted: return false
+ painted=colours
+ add_theme_stylebox_override("panel",Palette.hud_surface())
  for state in ["normal","hover","pressed","focus","disabled"]:
   $Canvas/PortraitEntry.add_theme_stylebox_override(state,StyleBoxEmpty.new() if state!="hover" else Palette.button_style("hover",Palette.color(&"accent.focus"),"quiet"))
- resized.connect(func():call_deferred("_layout"))
+ return true
 
 # Artwork takes the dock height above the two badge rows.
 func _layout() -> void:
@@ -52,6 +65,7 @@ func _presentation_key(ui) -> Array:
 
 func configure(ui) -> void:
  _ui=ui
+ if _paint(): _slots_key=[]
  var rect: Rect2=ui.battle_regions.side_dock
  # The scene's default offsets are not the laid-out geometry: lay out on the first configure too.
  if position!=rect.position or size!=rect.size or not _laid_out:

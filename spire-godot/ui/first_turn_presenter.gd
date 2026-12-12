@@ -33,19 +33,34 @@ func _ready() -> void:
  name="FirstTurnPresenter";z_index=4000;size=Vector2(1600,900)
  mouse_filter=Control.MOUSE_FILTER_IGNORE
  voice=AudioStreamPlayer.new();voice.name="DoubaoVoice";voice.max_polyphony=1;add_child(voice)
- banner=host._label("",23,Palette.color(&"accent.focus"));banner.name="FirstTurnControlBanner"
+ banner=host._label("",23);banner.name="FirstTurnControlBanner"
  banner.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
  host._place(banner,Rect2(560,116,950,38),self)
  bubble=PanelContainer.new();bubble.name="DoubaoSpeech"
- bubble.add_theme_stylebox_override("panel",host._style(Palette.color(&"first_turn.bubble_bg"),Palette.color(&"accent.focus"),10))
  bubble.mouse_filter=Control.MOUSE_FILTER_IGNORE
  var column=VBoxContainer.new();column.add_theme_constant_override("separation",8);bubble.add_child(column)
- caption=host._label("豆包",17,Palette.color(&"accent.primary"));column.add_child(caption)
+ caption=host._label("豆包",17);column.add_child(caption)
  speech=host._label("",20);speech.name="DoubaoSpeechText";speech.custom_minimum_size.x=440;column.add_child(speech)
  add_child(bubble);host._ignore_mouse(bubble);bubble.hide();banner.hide()
+ _paint()
+
+# Built once by main._ready, so this node outlives palette switches: colours are read from the
+# active table on every sync, and an unchanged table writes nothing.
+const PAINT_TOKENS=[&"accent.focus",&"first_turn.bubble_bg",&"accent.primary",&"text.body",&"shadow.panel"]
+var painted: Array=[]
+
+func _paint() -> void:
+ var colours=PAINT_TOKENS.map(func(token):return Palette.color(token))
+ if colours==painted: return
+ painted=colours
+ banner.add_theme_color_override("font_color",colours[0])
+ bubble.add_theme_stylebox_override("panel",host._style(colours[1],colours[0],10))
+ caption.add_theme_color_override("font_color",colours[2])
+ speech.add_theme_color_override("font_color",colours[3])
 
 func sync() -> void:
  configure_voice()
+ _paint()
  if session!=host.game or host.show_home:
   generation+=1;busy=false;session=host.game;turn_key="";intro_key=""
   _stop_voice();read_until=0;speech_phase=""
