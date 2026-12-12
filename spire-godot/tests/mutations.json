@@ -1573,8 +1573,8 @@
     },
     "palette_tokens_only": {
       "file": "ui/status_icon.gd",
-      "find": "var ink=Palette.color(&\"status_icon.ink\")\n",
-      "replace": "var ink=Palette.color(&\"status_icon.ink\")\nvar probe_tint=Color(\"123456\")\n",
+      "find": "var ink_token: StringName=&\"status_icon.ink\"\n",
+      "replace": "var ink_token: StringName=&\"status_icon.ink\"\nvar probe_tint=Color(\"123456\")\n",
       "suite": "architecture"
     }
   }

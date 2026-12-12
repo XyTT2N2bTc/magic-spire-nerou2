@@ -2,7 +2,9 @@ extends Control
 const Palette=preload("res://ui/visual_theme.gd")
 
 var equipment: Dictionary={}
-var accent=Palette.color(&"equip_target.accent")
+# null until a caller assigns a tone; unassigned faces read the token on every access.
+var accent=null:
+ get: return Palette.color(&"equip_target.accent") if accent==null else accent
 var caption=""
 
 func _ready() -> void:

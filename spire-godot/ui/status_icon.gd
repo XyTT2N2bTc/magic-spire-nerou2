@@ -5,17 +5,21 @@ const Palette=preload("res://ui/visual_theme.gd")
 const CardArt=preload("res://ui/card_face.gd")
 const KINDS=["info","flame","weakness","bind","stock","shield","armor","charge","ritual","ready","puppet","split","arms","legs","hand","foot","eye","mouth","movement","strength","dexterity","sure_cast","power","mana","energy","pressure","wall","cards","item"]
 var status: Dictionary={}
-var ink=Palette.color(&"status_icon.ink")
+# The ink token is chosen once from the status in _ready; its colour is read from the active
+# palette on every access so a character switch reaches icons built before it.
+var ink_token: StringName=&"status_icon.ink"
+var ink: Color:
+ get: return Palette.color(ink_token)
 var badge: Label
 var item_art: Control
 
 func _ready() -> void:
  mouse_filter=Control.MOUSE_FILTER_IGNORE
  if status.get("disabled",false): modulate=Palette.color(&"status_icon.disabled_tint")
- ink=Palette.color(&"status_icon.bad") if status.tone=="bad" else Palette.color(&"status_icon.good") if status.tone=="good" else Palette.color(&"status_icon.ink")
- if status.icon=="mana": ink=Palette.color(&"status_icon.mana")
- if status.icon=="armor": ink=Palette.color(&"status_icon.armor")
- if status.get("emphasized",false): ink=Palette.color(&"status_icon.emphasized")
+ ink_token=&"status_icon.bad" if status.tone=="bad" else &"status_icon.good" if status.tone=="good" else &"status_icon.ink"
+ if status.icon=="mana": ink_token=&"status_icon.mana"
+ if status.icon=="armor": ink_token=&"status_icon.armor"
+ if status.get("emphasized",false): ink_token=&"status_icon.emphasized"
  if status.icon=="power" and CardArt.ILLUSTRATIONS.has(status.get("card_type","")):
   var art=TextureRect.new();art.texture=CardArt.ILLUSTRATIONS[status.card_type]
   art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED

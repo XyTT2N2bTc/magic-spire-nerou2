@@ -128,7 +128,11 @@ signal flip_requested
 signal drag_began(data: Dictionary)
 signal description_changed(expanded: bool)
 
-static var RARITY_COLORS={"special":Palette.color(&"card.rarity_special"),"basic":Palette.color(&"card.rarity_basic"),"common":Palette.color(&"card.rarity_basic"),"uncommon":Palette.color(&"card.rarity_uncommon"),"rare":Palette.color(&"card.rarity_rare"),"curse":Palette.color(&"card.rarity_curse"),"status":Palette.color(&"card.rarity_basic")}
+# Rarity, keyword and mana colours are read from the active palette on every access, so a
+# character switch reaches them without rebuilding this script.
+const RARITY_TOKENS={"special":&"card.rarity_special","basic":&"card.rarity_basic","common":&"card.rarity_basic","uncommon":&"card.rarity_uncommon","rare":&"card.rarity_rare","curse":&"card.rarity_curse","status":&"card.rarity_basic"}
+static var RARITY_COLORS: Dictionary:
+ get: return token_colors(RARITY_TOKENS)
 var rarity="basic"
 var single_face=false
 var symbol="strain"
@@ -195,9 +199,18 @@ static func _stamp(canvas: CanvasItem, slot: int, center: Vector2, span: float) 
  canvas.draw_texture_rect_region(Insignia,Rect2(center-Vector2.ONE*span/2,Vector2.ONE*span),Rect2(slot*64,0,64,64))
 
 const PRINT_INSET=11.0
-static var KEYWORD_INK=Palette.color(&"card.keyword")
+static var KEYWORD_INK: Color:
+ get: return Palette.color(&"card.keyword")
 const KeywordPlate=preload("res://assets/ui/card-keyword.tres")
-static var MANA_COLORS={"cost":Palette.color(&"card.mana_cost"),"gain":Palette.color(&"card.mana_gain"),"temporary":Palette.color(&"card.mana_temporary")}
+const MANA_TOKENS={"cost":&"card.mana_cost","gain":&"card.mana_gain","temporary":&"card.mana_temporary"}
+static var MANA_COLORS: Dictionary:
+ get: return token_colors(MANA_TOKENS)
+
+# {key: token} -> {key: colour of that token in the active palette}.
+static func token_colors(tokens: Dictionary) -> Dictionary:
+ var colors={}
+ for key in tokens: colors[key]=Palette.color(tokens[key])
+ return colors
 
 func text_scale() -> float:
  return maxf(1.0,size.y/320.0)
