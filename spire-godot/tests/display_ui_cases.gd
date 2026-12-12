@@ -2443,6 +2443,42 @@ static func palette_single_switch(t) -> void:
  ui.selected_character="original"
  ui.restart(42);await t.frames()
 
+# A character table that differs from the default reaches every colour read after the switch:
+# the card face statics, the action icon tint and ink, and status icon and target face nodes
+# that were built before the switch. Tokens are injected into the active table only inside this
+# test and the active table is restored before the method returns.
+static func palette_override_reaches_built_colours(t) -> void:
+ var ui=t.ui;var Palette=preload("res://ui/visual_theme.gd")
+ var CardFace=preload("res://ui/card_face.gd");var ActionIcons=preload("res://ui/battle/action_icons.gd")
+ ui.restart(42);await t.frames(4)
+ var status_icon=preload("res://ui/status_icon.gd").new()
+ status_icon.status={"icon":"info","tone":"","badge":""}
+ ui.add_child(status_icon);await t.frames()
+ var action_icon=ActionIcons.new()
+ var target_face=preload("res://ui/equipment_target_face.gd").new()
+ var assigned_face=preload("res://ui/equipment_target_face.gd").new();assigned_face.accent=Color("0a0b0c")
+ var read=func() -> Dictionary:
+  action_icon.dimmed=true
+  var dimmed_tint=action_icon.tint()
+  action_icon.dimmed=false
+  return {&"card.rarity_rare":CardFace.RARITY_COLORS["rare"],&"card.keyword":CardFace.KEYWORD_INK,&"card.mana_cost":CardFace.MANA_COLORS["cost"],&"action_icon.dimmed":dimmed_tint,&"action_icon.ink":action_icon.ink,&"status_icon.ink":status_icon.ink,&"equip_target.accent":target_face.accent}
+ var override={}
+ var tokens=read.call().keys()
+ for index in range(tokens.size()): override[tokens[index]]=Color(0.01*(index+1),0.2,0.3,1.0)
+ t.check(override.keys().all(func(k):return override[k]!=Palette.DEFAULT_PALETTE[k]),"PALETTE the injected table differs from the default on every probed token")
+ var saved=Palette._active
+ Palette._active=saved.merged(override,true)
+ ui.render(ui.view);await t.frames()
+ var switched=read.call()
+ t.check(switched==override,"PALETTE after a switch to a different table every built colour reads the new table: "+str(switched))
+ t.check(assigned_face.accent==Color("0a0b0c"),"PALETTE an accent assigned by the caller survives the switch: "+str(assigned_face.accent))
+ Palette._active=saved
+ ui.render(ui.view);await t.frames()
+ var restored=read.call()
+ t.check(restored.keys().all(func(k):return restored[k]==Palette.DEFAULT_PALETTE[k]),"PALETTE under the default table every built colour keeps its default value: "+str(restored))
+ status_icon.queue_free();action_icon.free();target_face.free();assigned_face.free()
+ await t.frames()
+
 static func battle_metrics_hand_misplaced(ui) -> Array:
  var out=[]
  var count=ui.view.hand.size()
@@ -3660,6 +3696,7 @@ static func run(t) -> void:
  await battle_metrics_geometry(t)
  await battle_three_viewports(t)
  await palette_single_switch(t)
+ await palette_override_reaches_built_colours(t)
  await battle_info_budget(t)
  await portrait_refresh(t)
  var backdrop=ui.find_child("MoonlitGallery",true,false)

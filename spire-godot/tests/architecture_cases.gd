@@ -1100,6 +1100,13 @@ const PALETTE_ALIAS="\\b(GOLD|CYAN|MUTED|INK|HUD|HAIRLINE|OVERLOAD)\\b"
 # may only fall; at 0 the row is deleted; a new file never enters.
 const PALETTE_PENDING_LITERALS={"ui/art_inspection.gd":1,"ui/dungeon_backdrop.gd":6,"ui/event_screen.gd":3,"ui/feedback_report.gd":6,"ui/home_screen.gd":6,"ui/release_details.gd":1,"ui/relic_bundle_screen.gd":1,"ui/reward_backdrop.gd":1,"ui/reward_screen.gd":1,"ui/route_map.gd":8,"ui/shop_glyph.gd":19,"ui/shop_scenery.gd":8,"ui/shop_screen.gd":6}
 const PALETTE_PENDING_ALIASES={"ui/art_inspection.gd":1,"ui/deck_browser.gd":2,"ui/departure_screen.gd":6,"ui/dungeon_backdrop.gd":1,"ui/enchantment_screen.gd":7,"ui/encyclopedia.gd":11,"ui/event_screen.gd":23,"ui/feedback_report.gd":35,"ui/home_screen.gd":14,"ui/key_bindings.gd":2,"ui/keyboard_input.gd":3,"ui/release_details.gd":13,"ui/relic_bundle_screen.gd":9,"ui/reward_screen.gd":16,"ui/route_map.gd":5,"ui/run_review.gd":7,"ui/shop_screen.gd":23,"ui/tutorial_book.gd":6}
+# Key sets the pending tables may never grow past: a migrated page leaves its table, no page joins.
+const PALETTE_PENDING_LITERAL_FILES=["ui/art_inspection.gd","ui/dungeon_backdrop.gd","ui/event_screen.gd","ui/feedback_report.gd","ui/home_screen.gd","ui/release_details.gd","ui/relic_bundle_screen.gd","ui/reward_backdrop.gd","ui/reward_screen.gd","ui/route_map.gd","ui/shop_glyph.gd","ui/shop_scenery.gd","ui/shop_screen.gd"]
+const PALETTE_PENDING_ALIAS_FILES=["ui/art_inspection.gd","ui/deck_browser.gd","ui/departure_screen.gd","ui/dungeon_backdrop.gd","ui/enchantment_screen.gd","ui/encyclopedia.gd","ui/event_screen.gd","ui/feedback_report.gd","ui/home_screen.gd","ui/key_bindings.gd","ui/keyboard_input.gd","ui/release_details.gd","ui/relic_bundle_screen.gd","ui/reward_screen.gd","ui/route_map.gd","ui/run_review.gd","ui/shop_screen.gd","ui/tutorial_book.gd"]
+
+# Rows of a pending table whose file is not in the frozen key set.
+static func palette_new_rows(table: Dictionary, frozen: Array) -> Array:
+ return table.keys().filter(func(path):return not path in frozen)
 
 static func palette_exempt(expression: String) -> bool:
  if expression in ["Color.TRANSPARENT","Color.WHITE"]: return true
@@ -1195,6 +1202,11 @@ static func palette_tokens_only(t) -> void:
  for file in script_files("res://ui",[".gd",".tscn"]): sources[String(file).trim_prefix("res://")]=FileAccess.get_file_as_string(file)
  var problems=palette_problems(sources,Palette.TOKENS)
  t.check(problems.is_empty(),"PALETTE palette_tokens_only: ui/ colour literals live only in DEFAULT_PALETTE, alias names only on pending pages, every color(token) is registered: "+str(problems))
+ var joined=palette_new_rows(PALETTE_PENDING_LITERALS,PALETTE_PENDING_LITERAL_FILES)+palette_new_rows(PALETTE_PENDING_ALIASES,PALETTE_PENDING_ALIAS_FILES)
+ t.check(joined.is_empty(),"PALETTE pending tables only shrink: no file joins the frozen key sets: "+str(joined))
+ var grown=palette_new_rows(PALETTE_PENDING_LITERALS.merged({"ui/arena.gd":1}),PALETTE_PENDING_LITERAL_FILES)+palette_new_rows(PALETTE_PENDING_ALIASES.merged({"ui/arena.gd":1}),PALETTE_PENDING_ALIAS_FILES)
+ var shrunk=palette_new_rows({"ui/route_map.gd":8},PALETTE_PENDING_LITERAL_FILES)+palette_new_rows({},PALETTE_PENDING_ALIAS_FILES)
+ t.check(grown==["ui/arena.gd","ui/arena.gd"] and shrunk.is_empty(),"PALETTE a new pending row is reported on either table while a shrunk table is not: "+str(grown)+" "+str(shrunk))
  var stale=palette_stale_rows(sources)
  t.check(stale.is_empty(),"PALETTE pending rows are lowered or deleted as soon as a page migrates: "+str(stale))
  # Ratchet both ways on one pending page per table: a count that rises over its row is a problem,

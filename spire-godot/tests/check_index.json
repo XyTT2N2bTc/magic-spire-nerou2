@@ -220,7 +220,7 @@
     },
     "spire-godot/tests/display_ui_cases.gd": {
       "owner": "ui:display",
-      "signals": 13
+      "signals": 16
     },
     "spire-godot/tests/ditto_cases.gd": {
       "owner": "rule:relics",
@@ -991,7 +991,7 @@
       "signals": 2
     }
   },
-  "digest": "46068f41a43227397e01a2a2e82547b9e1a6ddcae9b77fa95438f92f2c991992",
+  "digest": "9387ded0b2dc0023a72b15c90eb1abece47b004547de95b337029de2811230c1",
   "domain_words": {
     "ANTI": [
       "rule:anti_mage_drone",
@@ -2073,7 +2073,7 @@
       ]
     }
   },
-  "generated_from": "b897edc817bacb0c6f9b60a3529de0db92a256ca12fd4fe1b135f83d910aa6bd",
+  "generated_from": "55c256f166a9b1435fe52a772c41a170ac96ba4d9e9cd951c6a575c4d98155d7",
   "registries": {
     "rule": [
       "drone_operator",
@@ -2203,7 +2203,7 @@
     "rule_suites": 60,
     "source_files": 160,
     "sources_with_edges": 157,
-    "suite_edges": 625,
+    "suite_edges": 628,
     "suites_with_edges": 108,
     "ui_suites": 51,
     "widen": 1
@@ -3364,6 +3364,9 @@
       "spire-godot/ui/art_inspection.gd": [
         "domain"
       ],
+      "spire-godot/ui/battle/action_icons.gd": [
+        "preload"
+      ],
       "spire-godot/ui/battle/battle_metrics.gd": [
         "preload"
       ],
@@ -3394,6 +3397,9 @@
       "spire-godot/ui/equipment_portrait.gd": [
         "preload"
       ],
+      "spire-godot/ui/equipment_target_face.gd": [
+        "preload"
+      ],
       "spire-godot/ui/home_screen.gd": [
         "domain"
       ],
@@ -3405,6 +3411,9 @@
       ],
       "spire-godot/ui/shell/game_layout.gd": [
         "domain"
+      ],
+      "spire-godot/ui/status_icon.gd": [
+        "preload"
       ],
       "spire-godot/ui/target_queries.gd": [
         "preload"
