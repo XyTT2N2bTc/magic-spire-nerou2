@@ -2335,25 +2335,54 @@ static func battle_metrics_geometry(t) -> void:
   var bad=battle_metrics_v2_conflicts(regions,2,true)
   t.check(bad.is_empty(),"METRICS v2 "+tag+"resident rects are inside 1600x900, disjoint (piles inside hand band) and controls >= hit: "+str(bad))
   var ring_bad=[]
-  for d in [0,1,2,3,4,7]: ring_bad.append_array(battle_metrics_v2_conflicts(regions,d,true))
+  for d in [-3,-1,0,1,2,3,4,7]: ring_bad.append_array(battle_metrics_v2_conflicts(regions,d,true))
   ring_bad.append_array(battle_metrics_v2_conflicts(regions,0,false))
-  t.check(ring_bad.is_empty(),"METRICS v2 "+tag+"hero rect and status row stay clear at wall distance 0..4, 7 and no wall: "+str(ring_bad))
+  t.check(ring_bad.is_empty(),"METRICS v2 "+tag+"hero rect and status row stay clear at wall distance -3, -1, 0..4, 7 and no wall: "+str(ring_bad))
   var x0=BattleMetrics.hero_rect(regions,0,true).get_center().x
   var step=BattleMetrics.hero_rect(regions,1,true).get_center().x-x0
   t.check(is_equal_approx(x0,560.0) and is_equal_approx(step,30.0 if not regions.coarse else 36.0),"METRICS v2 "+tag+"hero centre is 560 plus one wall step per cell: "+str([x0,step]))
-  t.check(BattleMetrics.hero_rect(regions,7,true)==BattleMetrics.hero_rect(regions,4,true) and BattleMetrics.hero_rect(regions,0,false)==BattleMetrics.hero_rect(regions,2,true) and BattleMetrics.hero_rect(regions,3,true)!=BattleMetrics.hero_rect(regions,4,true),"METRICS v2 "+tag+"distance 7 sits at 4, no wall sits at 2, 3 differs from 4")
+  var same=[]
+  for pair in [[7,true,4,true],[0,false,2,true],[-1,true,0,true],[-3,true,0,true]]:
+   if BattleMetrics.hero_rect(regions,pair[0],pair[1])!=BattleMetrics.hero_rect(regions,pair[2],pair[3]) or BattleMetrics.hero_status_rect(regions,pair[0],pair[1])!=BattleMetrics.hero_status_rect(regions,pair[2],pair[3]): same.append(pair)
+  t.check(same.is_empty() and BattleMetrics.hero_rect(regions,3,true)!=BattleMetrics.hero_rect(regions,4,true) and BattleMetrics.hero_rect(regions,-1,true)!=BattleMetrics.hero_rect(regions,1,true),"METRICS v2 "+tag+"hero and status row: distance 7 sits at 4, no wall at 2, negative at 0, 3 differs from 4: "+str(same))
   var bounds: Rect2=regions.tree_bounds
   var reach=float(regions.tree_radii.y)+float(regions.hit)/2.0
   var tree_box=Rect2(regions.tree_center-Vector2(reach,reach),Vector2(reach,reach)*2.0)
   t.check(bounds.encloses(tree_box),"METRICS v2 "+tag+"outer ring plus half a node fits in tree_bounds: "+str(tree_box)+" in "+str(bounds))
- # Superseded keys keep their pre-layout-v2 values (no reader changes in this table revision).
+ # Superseded keys keep their pre-layout-v2 values (no reader changes in this table revision);
+ # the expected literals are BattleMetrics.regions output at commit eb0559b.
  var old_desktop={"action_panel":Rect2(384,482,1000,144),"action_menu_button":Rect2(1330,629,249,56),"side_dock":Rect2(0,64,260,531),"hero_stage":Rect2(442.1,170.5,295.8,331.5),"hero_status":Rect2(386,196,52,306),"overlay":Rect2(0,64,1600,482),"overlay_beside_actions":Rect2(0,64,1600,418),"hand_band":Rect2(398,630,904,270),"hand_card_height":252.0,"enemy_stage_left":788.0,"enemy_stage_width":780.0,"canvas":Vector2(1600,900)}
- var old_coarse={"action_panel":Rect2(384,390,1000,236),"action_menu_button":Rect2(1330,629,249,102),"overlay_beside_actions":Rect2(0,64,1600,326)}
+ var old_coarse={"action_panel":Rect2(384,390,1000,236),"action_menu_button":Rect2(1330,629,249,102),"side_dock":Rect2(0,64,260,531),"overlay_beside_actions":Rect2(0,64,1600,326)}
  var drift=[]
  for pair in [[desktop_regions,old_desktop],[coarse_regions,old_coarse]]:
   for key in pair[1]:
    if pair[0].get(key)!=pair[1][key]: drift.append(key+"@"+str(pair[0].hit)+"="+str(pair[0].get(key)))
  t.check(drift.is_empty(),"METRICS v2 superseded keys keep their previous values: "+str(drift))
+ # Layout v2 keys are every key except the superseded ones.
+ var v2_keys=desktop_regions.keys().filter(func(k): return not V2_SUPERSEDED.has(k))
+ # Wide canvas (clamped to 2100) only widens enemy_stage; every other v2 key keeps its 1600 value.
+ for regions in [desktop_regions,coarse_regions]:
+  var wide=BattleMetrics.regions(Vector2(2133,900),BattleMetrics.tokens(BattleMetrics.dp_per_logical(1080,405 if regions.coarse else 92)))
+  var moved=[]
+  for key in v2_keys:
+   if key!="enemy_stage" and wide.get(key)!=regions.get(key): moved.append(key)
+  var stage: Rect2=regions.enemy_stage
+  var wide_stage: Rect2=wide.enemy_stage
+  t.check(v2_keys.size()>=20 and moved.is_empty() and wide_stage.position==stage.position and wide_stage.size==stage.size+Vector2(500,0),"METRICS v2 hit="+str(regions.hit)+" a 2133x900 canvas only widens enemy_stage by 500: moved="+str(moved)+" stage="+str(wide_stage))
+ # Density boundary: hit one below BattleMetrics.COARSE_HIT reads the desktop column, hit at it the coarse column.
+ var edge={}
+ for dpi in range(100,600):
+  var hit=int(BattleMetrics.tokens(BattleMetrics.dp_per_logical(900,dpi)).hit)
+  if (hit==BattleMetrics.COARSE_HIT-1 or hit==BattleMetrics.COARSE_HIT) and not edge.has(hit): edge[hit]=dpi
+ var columns=[]
+ for pair in [[BattleMetrics.COARSE_HIT-1,desktop_regions],[BattleMetrics.COARSE_HIT,coarse_regions]]:
+  if not edge.has(pair[0]):
+   columns.append("no dpi for hit "+str(pair[0]))
+   continue
+  var regions=BattleMetrics.regions(Vector2(1600,900),BattleMetrics.tokens(BattleMetrics.dp_per_logical(900,edge[pair[0]])))
+  for key in v2_keys:
+   if regions.get(key)!=pair[1].get(key): columns.append(str(pair[0])+":"+key)
+ t.check(columns.is_empty(),"METRICS v2 hit "+str(BattleMetrics.COARSE_HIT-1)+" reads the desktop column and hit "+str(BattleMetrics.COARSE_HIT)+" the coarse column: dpi="+str(edge)+" "+str(columns))
  var ui=t.ui
  ui.restart(42);await t.frames(8)
  ui.render(ui.view);await t.frames()
@@ -2438,6 +2467,8 @@ static func palette_single_switch(t) -> void:
 # stage, tree_bounds, filter, detail_overlay) only bound their children and join no pair.
 const V2_LEAVES=["body_plus","vitals","items","nav","relics","enemy_stage","ribbon","energy","mana","card_band","draw_pile","discard_pile","action_orb","end_turn","surrender"]
 const V2_CONTROLS=["body_plus","items","nav","relics","energy","mana","draw_pile","discard_pile","action_orb","end_turn","surrender"]
+# Keys of BattleMetrics.regions at commit eb0559b, before the layout v2 keys were added.
+const V2_SUPERSEDED=["action_panel","action_menu_button","canvas","hero_stage","hero_status","enemy_stage_left","enemy_stage_width","hand_band","hand_card_height","side_dock","overlay","overlay_beside_actions","hit"]
 const V2_NESTED={"body_plus":"portrait_column","vitals":"portrait_column","items":"top_bar","nav":"top_bar","draw_pile":"card_band","discard_pile":"card_band"}
 static func battle_metrics_v2_conflicts(regions: Dictionary, distance: int, has_wall: bool) -> Array:
  var out=[]
