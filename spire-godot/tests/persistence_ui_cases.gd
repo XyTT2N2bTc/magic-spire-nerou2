@@ -181,7 +181,8 @@ static func run(t) -> void:
  var rest_entry=ui.game.export_snapshot()
  await button(t,"OpenSaves");await button(t,"SaveCurrent");await close_saves(t)
  t.check(store.read_slot("tower").snapshot==rest_entry,"SAVE UI the explicit write freezes the rest entry before claiming")
- t.check(await t.click("rest_flask") and await t.click("end"),"SAVE UI uses a rest reward and advances a rest turn")
+ # Starting a rest opens the duration choice first (core/game.gd::_start_rest).
+ t.check(await t.click("rest_flask") and await t.click("rest_begin") and await t.click("end"),"SAVE UI uses a rest reward and advances a rest turn")
  await t.open_menu();await button(t,"QuickSL")
  t.check(ui.view.phase=="rest_choice" and Cases.same(ui.game.state,rest_entry),"SAVE UI quick SL restores the original fire reward window and all entry values")
  t.check(await t.click("rest_card",{"type":ui.game.state.rest_cards[0]}),"SAVE UI chooses a different fire reward after SL")

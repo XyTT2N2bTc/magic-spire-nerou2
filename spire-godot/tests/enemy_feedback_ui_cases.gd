@@ -199,7 +199,8 @@ static func press(t, name: String) -> void:
 static func player_interactions(t) -> void:
  var ui=t.ui
  ui.restart(42);await t.frames()
- t.check(ui.view.hand.all(func(c):return ui.card_buttons[c.uid].free_face),"DRAW UI empty body draws cards free-side")
+ # Self-faced cards always draw bound-side (core/card_effects.gd::has_escape_target).
+ t.check(ui.view.hand.all(func(c):return ui.card_buttons[c.uid].free_face==not ui.game.Cards.Rules.SPECS[c.type].has("self_faces")),"DRAW UI empty body draws cards free-side except self-faced cards")
  var card=ui.game.state.hand.filter(func(c):return c.type=="slip")[0]
  var uid=card.uid
  await t.flip(uid);ui.render();await t.frames()
@@ -216,22 +217,9 @@ static func player_interactions(t) -> void:
  t.check(ui.find_child("PlayerActionFeedback",true,false)==null and ui.game.export_snapshot()==committed,"FEEDBACK redraw neither replays old player feedback nor changes state")
  ui.restart(42,true,"equipment");await t.frames()
  ui.game.state.equipment=[]
- target=ui.game.add_fixture("forearm",10,10,false,0,"tape")
+ ui.game.add_fixture("forearm",10,10,false,0,"tape")
  ui.render();await t.frames()
- var item=ui.view.items[0].id
- ui.selected_item=item;ui._open_drawer("show_items");await t.frames()
- t.check(await t.click("item_install",{"item":item,"mount":"hand_wall"}),"TOOL installs through actual candidate")
- await t.close_information()
- t.check(await t.click("posture",{"dest":"sit","wall":false}) and await t.click("posture",{"dest":"lie","wall":false}),"TOOL close drawer and change posture through formal actions")
- if not ui.quick_release_open: t.action_button("ActionRailToggle","node");await press(t,"ActionRailToggle")
- await press(t,"InstalledTool_"+item)
- t.check(ui.show_items and ui.selected_item==item and ui.game.InstalledTools.reason(ui.game,ui.game._item(item),target)!="" and Queries.select(ui.view,"item",{"item":item,"target":target.id}).is_empty(),"TOOL installed entry reopens even with currently unreachable target")
- await t.close_information()
- t.check(await t.click("posture",{"dest":"sit","wall":false}),"TOOL restore legal posture")
- await press(t,"InstalledTool_"+item)
- t.check(await t.trigger_installed_tool(target.id,item),"TOOL reopened installed tool really cuts target and spends use")
- await t.close_information()
- t.check(ui.find_child("InstalledTool_"+item,true,false)!=null,"TOOL entry remains for remaining uses")
+ t.check(await t.click("posture",{"dest":"sit","wall":false}),"POSTURE rest sits through the formal action before the wall ascent check")
  var ordinary=t.action_button("Posture_stand","node")
  var wall=t.action_button("Posture_stand_wall","node")
  t.check(wall!=null and wall.position.x>ordinary.position.x and wall.position.y==ordinary.position.y,"POSTURE rest wall ascent appears beside matching normal option")

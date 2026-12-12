@@ -309,7 +309,15 @@ static func hogtie_recovery(t) -> void:
  t.check(t.action(g,"depart",{"room":"east"}).ok,"ROPE ordinary route works after release")
  var journey=g.state.journey.duplicate(true)
  rope=g._install_template(g.RopeArt.HOGTIE,"wrist",0.5,8.0,false,"fixture")
- t.check(not g.dispatch(g.command({"kind":"travel_step"}),g.state.version).ok and t.action(g,"end").ok and t.action(g,"card",{"target":rope.id}).ok and g.state.journey==journey and t.action(g,"travel_step").ok,"ROPE en-route recovery preserves the selected journey")
+ var blocked=not g.dispatch(g.command({"kind":"travel_step"}),g.state.version).ok
+ # Without a usable bound struggle in hand the turn ends and a new hand is drawn (docs/design/rope-master.md).
+ var ended=t.action(g,"end").ok
+ var struggle=t.find_action(g,"card",{"target":rope.id},true)
+ for i in range(10):
+  if struggle.valid or not ended: break
+  ended=t.action(g,"end").ok
+  struggle=t.find_action(g,"card",{"target":rope.id},true)
+ t.check(blocked and ended and struggle.valid and g.dispatch(g.command(struggle.payload,g.state.version),g.state.version).ok and g.state.journey==journey and t.action(g,"travel_step").ok,"ROPE en-route recovery preserves the selected journey")
  var rest=Game.new(42,true,"equipment")
  rest.state.rest_left=1
  for zone in ["deck"]+rest.Cards.ZONES: rest.state[zone]=[]

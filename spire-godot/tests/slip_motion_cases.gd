@@ -112,5 +112,6 @@ static func run(t) -> void:
  for i in range(5): t.check(t.action(g,"travel_step").ok,"MOTION actual travel tick "+str(i))
  t.check(batches(g).size()==5 and g.state.room=="east" and g.state.phase=="battle","MOTION last step settles before arrival with no extra pulse")
  for log in batches(g): t.check(log.data.has("travel") and log.data.passive_slip.results[0].target==id,"MOTION route log retains passive outcome and old target")
+ # Rows format core/slip_motion.gd::FACTORS through data/display_numbers.gd::factor, which drops trailing zeros.
  var tutorial=preload("res://data/tutorial.gd").entries().filter(func(row):return row.id=="slip_position")[0].text
- t.check(tutorial.contains("肩部：站×1.20／坐×1.20／躺×1.20") and tutorial.contains("脚趾：站×1.00／坐×1.20／躺×1.20"),"MOTION tutorial reads actual authored values")
+ t.check(tutorial.contains("肩部：站×1.2／坐×1.2／躺×1.2") and tutorial.contains("脚趾：站×1／坐×1.2／躺×1.2"),"MOTION tutorial reads actual authored values")

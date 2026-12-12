@@ -409,7 +409,9 @@ static func stock_layout(t) -> void:
   for offer in tools:
    if offer.type not in seen_tools: seen_tools.append(offer.type)
    if g.Tools.TYPES[offer.type].get("category","") in ["potion","scroll"]:
-    t.check(offer.price==15 and g.Consumables.description(g,offer.type) in g.Services.detail(g,offer),"SHOP consumable price and actual effect description")
+    # Shop details carry the item-card summary (core/room_services.gd::detail through core/tool_rules.gd::description).
+    var summary=g.Cards.ItemCards.Presentation.summary(g,offer.type)
+    t.check(offer.price==15 and summary!="" and summary in g.Services.detail(g,offer),"SHOP consumable price and actual effect description")
   var before=stock.duplicate(true);var seen=g.state.relic_seen.duplicate();g.Services.start(g)
   t.check(stock==before and g.state.relic_seen==seen,"SHOP reopening does not refill or reserve new relics")
  t.check(preload("res://data/room_services.gd").TOOLS.all(func(id):return id in seen_tools),"SHOP seeded matrix covers all nine tools including six consumables")

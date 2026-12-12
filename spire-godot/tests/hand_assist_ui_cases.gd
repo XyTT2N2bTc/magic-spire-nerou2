@@ -10,7 +10,7 @@ static func run(t) -> void:
  ui.render();await t.frames()
  await Navigation.press(t,"OpenStatus")
  var description=await preload("res://tests/status_ui_cases.gd").inspect(t,"hand_assist")
- t.check(description.contains("左手辅助＋0.5") and description.contains("手指受限"),"ASSIST UI status preserves fraction and blocked finger reason")
+ t.check(description.contains("左手辅助＋0.5") and description.contains("右手：手部辅助需要手指自由"),"ASSIST UI status preserves fraction and blocked finger reason")
  await Navigation.press(t,"CloseDrawer")
  var uid=ui.view.hand.filter(func(c):return c.type=="strain")[0].uid
  if ui.card_faces.get(uid,false): await t.flip(uid)

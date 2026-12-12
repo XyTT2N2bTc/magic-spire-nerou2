@@ -321,7 +321,7 @@ static func real_border(t) -> void:
  t.check(is_equal_approx(float(layer.last_impact.get("border_peak",0.0)),float(Impact.border_row("calm").alpha)) and is_equal_approx(float(layer.last_impact.get("border_fade",0.0)),float(Impact.border_row("calm").fade)) and layer.border_bands.color==Impact.border_row("calm").color,"IMPACT BORDER the deep breath border uses the long soft white parameters")
  t.check(float(layer.last_impact.get("filter_peak",0.0))==0.0,"IMPACT FILTER a deep breath lowers pressure and never draws the filter")
  await t.frames(60)
- ui.game.state.charge=1
+ preload("res://tests/charge_cases.gd").unlock_single(ui.game);ui.game.state.charge=1
  ui.render();await t.frames()
  var toggle=ui.view.display_facts.filter(func(c):return c.payload.kind=="status_toggle" and c.valid)
  t.check(not toggle.is_empty(),"IMPACT BORDER the charge-all toggle is a real candidate")

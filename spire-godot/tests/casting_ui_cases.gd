@@ -53,7 +53,8 @@ static func run(t) -> void:
  await t.mouse_button(t.card_point(magic.uid),MOUSE_BUTTON_RIGHT,false)
  t.check(ui.card_faces[magic.uid]!=old_face and ui.card_buttons[magic.uid].modulate.r==1,"CARD UI dim paid face flips to available free preparation")
  t.check(t.visible_text(ui.card_buttons[magic.uid]).contains(ui.game.Cards.face_text(ui.game,magic.type,true,magic.uid)),"CARD UI preparation remains explicit beside its mana badge")
- t.check(ui.find_child("TermExplanation",true,false)!=null and not t.visible_text(ui.term_popup).contains("施法部位：") and t.visible_text(ui.term_popup).contains("每层可抵扣5点"),"CAST UI free face replaces casting explanation with its keyword: "+(t.visible_text(ui.term_popup) if is_instance_valid(ui.term_popup) else "missing"))
+ # The free face keeps only its reserve-mana term box (data/card_text.gd TERMS.reserve_mana).
+ t.check(ui.find_child("TermExplanation",true,false)!=null and not t.visible_text(ui.term_popup).contains("施法部位：") and t.visible_text(ui.term_popup).contains("每层提供5点临时魔力"),"CAST UI free face replaces casting explanation with its keyword: "+(t.visible_text(ui.term_popup) if is_instance_valid(ui.term_popup) else "missing"))
  t.check(ui.layout.get_instance_id()==layout_id and ui.card_buttons[magic.uid].get_instance_id()==card_id and is_instance_valid(other) and other.get_instance_id()==other_id and ui.game.view_reads==reads,"CARD UI flip preserves scene/card controls and does not reproject rules")
  t.check(ui.card_buttons[magic.uid].drag_payload.free==ui.card_faces[magic.uid] and ui.card_buttons[magic.uid].drag_payload.version==ui.view.version,"CARD UI partial flip updates drag face without changing version")
  ui.game.state.equipment.clear();ui.game.state.pressure=0

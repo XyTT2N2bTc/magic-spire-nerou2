@@ -34,7 +34,7 @@ static func restraint_mechs(t) -> void:
  await t.start_practice("Practice_restraint_mech_pair")
  var ui=t.ui
  var enemies=ui.view.enemies
- t.check(enemies.size()==2 and enemies.map(func(e):return e.maximum)==[32,30],"MECH UI real practice opens the fixed mechanical pair")
+ t.check(enemies.size()==2 and enemies.map(func(e):return e.maximum)==[32.0,30.0],"MECH UI real practice opens the fixed mechanical pair")
  if enemies.size()!=2:
   t.node_added.disconnect(observe);return
  for e in enemies:
@@ -130,7 +130,7 @@ static func run(t) -> void:
  await restraint_mechs(t)
  await t.start_practice("Practice_mana_smuggler_pair")
  var smugglers=t.ui.view.enemies
- t.check(smugglers.size()==2 and smugglers.all(func(e):return e.template=="mana_smuggler" and e.maximum==45),"SMUGGLER UI practice spawns the real pair")
+ t.check(smugglers.size()==2 and smugglers.all(func(e):return e.template=="mana_smuggler" and e.maximum==float(t.ui.game.Enemies.TYPES.mana_smuggler.hp)),"SMUGGLER UI practice spawns the real pair")
  for e in smugglers:
   var actor=t.ui.find_child("EnemyArt_"+e.id,true,false)
   t.check(is_instance_valid(actor) and is_instance_valid(actor.enemy_sprite) and actor.enemy_sprite.texture.resource_path.ends_with("mana_smuggler.svg"),"SMUGGLER UI uses the dedicated portrait")

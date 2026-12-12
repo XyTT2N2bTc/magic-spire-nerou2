@@ -126,14 +126,6 @@ static func run(t) -> void:
   t.check(t.find_action(g,"posture",{"dest":"stand","wall":wall}).cost==plain+1,"EXP blind sit stand extra after discounts")
   t.check(t.find_action(g,"posture",{"dest":"lie","wall":false}).cost==0,"EXP blind other posture no extra fee")
 
- g=fresh();g._gain_tool("shard");var item=g.state.items[0]
- t.check(t.action(g,"item_install",{"item":item.id,"mount":"hand_wall"}).ok,"EXP install records physical location")
- var mounted=g._item(item.id).prison_position.duplicate();Fixture.position(g,[6,6])
- t.check(not t.find_action(g,"item_retrieve",{"item":item.id}).valid,"EXP another wall is not mounted tool location")
- t.check(Space.view(g).sites.any(func(site):return site.id=="tool_"+item.id),"EXP installed tool has return destination")
- Fixture.position(g,mounted)
- t.check(t.action(g,"item_retrieve",{"item":item.id}).ok and not g._item(item.id).has("prison_position"),"EXP retrieval clears spatial attachment")
-
  g=fresh(true);Fixture.position(g,[3,2]);g._install_template("belt","thigh",10,10,false,"fixture")
  aim_roll(g,4000);before=g.export_snapshot()
  t.check(g.wall_movement_profile().distance==2 and t.action(g,"prison",{"action":"explore","direction":"south","steps":2}).ok,"EXP two-grid action is one paid movement")
@@ -155,16 +147,13 @@ static func run(t) -> void:
  g._install_template("eye_cloth","eyes",4,10,false,"fixture")
  t.check(t.find_action(g,"posture",{"dest":"stand","wall":true}).cost==plain+1,"EXP combat wall rise shares blind surcharge")
 
- # Prison battle tools retain a concrete location when returning to exploration.
+ # A prison battle returns to the paused exploration position.
  g=fresh();Fixture.position(g,[3,3]);g.state.prison.left=1;t.action(g,"end")
  t.check(t.action(g,"prison",{"action":"resist"}).ok,"EXP actual resistance keeps exploration position paused")
- g.state.wall_distance=0;g._gain_tool("shard");item=g.state.items[0]
- t.check(t.action(g,"item_install",{"item":item.id,"mount":"hand_wall"}).ok,"EXP prison battle tool installs through normal command")
- mounted=g._item(item.id).prison_position
- t.check(Space.wall_distance(mounted)==0 and g.validate()=="","EXP prison combat tool anchors to real reachable exploration wall")
+ g.state.wall_distance=0
  g.state.enemies[0].hp=1;g.state.energy=3;t.action(g,"attack",{"type":"strike","enemy":g.state.enemies[0].id})
  t.action(g,"reward",{"type":"skip"});t.action(g,"finish_prepare")
- t.check(g.state.phase=="prison" and g.state.prison.space.position==[3,3] and g.state.wall_distance==3 and not t.find_action(g,"item_retrieve",{"item":item.id}).valid,"EXP return restores position and spatial tool reach")
+ t.check(g.state.phase=="prison" and g.state.prison.space.position==[3,3] and g.state.wall_distance==3,"EXP return restores the exploration position")
 
  g=fresh();var original=g.export_snapshot();var invalid=[]
  var bad=original.duplicate(true);bad.prison.erase("space");invalid.append(bad)
@@ -200,17 +189,3 @@ static func distance_and_warning(t) -> void:
  t.check(actions.any(func(c):return c.payload.kind=="prison" and c.payload.get("direction","")=="east" and c.payload.get("wall_warning","")!=""),"EXP blind direction warns before leaving wall")
  t.check(Space.view(g).sites.all(func(site):return not site.has("initial_distance") and not site.has("distance") and not site.has("installed")),"EXP blind bars and installed metadata do not disclose remote geometry")
  t.check(g.export_snapshot()==before,"EXP distance and wall warnings never roll or mutate state")
- g=fresh();Fixture.position(g,[0,3]);g._gain_tool("shard");var item=g.state.items[0]
- t.check(t.action(g,"item_install",{"item":item.id,"mount":"hand_wall"}).ok,"EXP tool location uses real installation")
- var installed=Space.view(g).sites.filter(func(site):return site.id=="tool_"+item.id)[0]
- t.check(installed.here and installed.installed.uses==3 and installed.installed.mount==g.Tools.mount_label("hand_wall") and installed.interaction.item==item.id,"EXP mounted card identifies the actual tool and mount")
- Fixture.position(g,[6,6]);installed=Space.view(g).sites.filter(func(site):return site.id=="tool_"+item.id)[0]
- t.check(installed.distance>installed.initial_distance and installed.initial_distance==3,"EXP mounted distance can exceed fixed entry baseline")
- var saved=g.export_snapshot();var copy=Game.new(9)
- t.check(copy.restore_snapshot(saved).ok and Space.view(copy).sites.filter(func(site):return site.id=="tool_"+item.id)[0].initial_distance==3,"EXP mounted baseline remains stable after restore")
- g._install_template("eye_cloth","eyes",4,10,false,"fixture")
- installed=Space.view(g).sites.filter(func(site):return site.id=="tool_"+item.id)[0]
- t.check(installed.label=="？？？" and not installed.has("installed") and installed.interaction.is_empty(),"EXP blind remote mounted tool remains unknown")
- Fixture.position(g,[0,3]);installed=Space.view(g).sites.filter(func(site):return site.id=="tool_"+item.id)[0]
- t.check(installed.has("installed") and installed.interaction.item==item.id and not installed.has("distance"),"EXP blind arrival shows tool without revealing distance")
- t.check(t.action(g,"item_retrieve",{"item":item.id}).ok and not Space.view(g).sites.any(func(site):return site.id=="tool_"+item.id),"EXP retrieval removes extra mounted destination")

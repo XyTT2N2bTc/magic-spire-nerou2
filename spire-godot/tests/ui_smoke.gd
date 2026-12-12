@@ -463,7 +463,7 @@ func _actor_drag_tests() -> void:
 
 func _instant_free_tests() -> void:
  ui.restart(20260906); await frames()
- var uid=ui.view.hand[0].uid
+ var uid=ui.view.hand.filter(func(c):return c.type=="slip")[0].uid
  if not ui.card_faces.get(uid,false): await flip(uid)
  ui.card_buttons[uid].pressed.emit(); await frames()
  check(ui.view.energy==2 and ui.game.state.next_energy==1 and not ui.player_pick,"click free card instant use")
@@ -486,7 +486,7 @@ func _instant_free_tests() -> void:
  await drop_card_on_actor(uid,"hero")
  check(JSON.stringify(ui.game.state)==before,"invalid free spell drag does not pay")
  ui.restart(20260906); await frames()
- uid=ui.view.hand[0].uid
+ uid=ui.view.hand.filter(func(c):return c.type=="slip")[0].uid
  if not ui.card_faces.get(uid,false): await flip(uid)
  ui.game.state.energy=0; ui.render(); await frames()
  before=JSON.stringify(ui.game.state)
@@ -519,18 +519,8 @@ func _rest_ui_tests() -> void:
  await capture("ui-12-hook-targets.png")
  ui.show_hook=false; ui.render(); await frames()
  ui.game._gain_tool("saw");ui.render();await frames()
- check(ui.view.items.size()==1,"tool fixture available for installation check")
+ check(ui.view.items.size()==1,"tool fixture available in the rest room")
  await capture("ui-13-field-tool.png")
- # The tool must stay usable through installation; inject only a target for this contact boundary.
- var target=ui.game.add_fixture("thigh",30,30)
- ui.render(); await frames()
- var item=ui.view.items[0].id
- check(await click("item_install",{"item":item,"mount":"foot_wall"}),"install tool at wall-foot slot")
- check(await click("posture",{"dest":"sit","wall":false}),"sit to change contact")
- check(await click("posture",{"dest":"lie","wall":false}),"lie reaches installed tool")
- check(await trigger_installed_tool(target.id,item),"installed saw triggers from actual card damage")
- check(ui.game._equipment(target.id).durability<23 and ui.view.items[0].uses==1,"tool wear and damage visible")
- check(await trigger_installed_tool(target.id,item) and ui.view.items.is_empty(),"second card trigger removes exhausted tool")
  ui.show_items=false; ui.render(); await frames()
  check(await click("finish_rest") and ui.view.phase=="map","leave rest early")
  check(await click("depart",{"room":ui.game.room_data("rest").next[0]}),"rest connects back to tower")
@@ -571,7 +561,7 @@ func _equipment_practice_tests() -> void:
  var entry=ui.find_child("StartEquipmentPractice",true,false)
  check(entry!=null and entry.is_visible_in_tree(),"practice entry visible in restart menu")
  ui.seed_field.text="invalid"; ui.seed_field.text_changed.emit("invalid"); await frames()
- check(entry.disabled and visible_text(ui.layout).contains("需要填写整数"),"invalid practice seed disables start with explanation")
+ check(entry.disabled and visible_text(ui.layout).contains("有效的整数种子"),"invalid practice seed disables start with explanation")
  ui.seed_field.text="42"; ui.seed_field.text_changed.emit("42"); await frames()
  check(not entry.disabled,"valid seed restores practice entry")
  var point=entry.get_global_rect().get_center()
@@ -583,20 +573,30 @@ func _equipment_practice_tests() -> void:
  check(ui.view.practice and ui.view.phase=="rest" and ui.view.rest_left==6 and ui.view.items.size()==2,"real practice button starts configured room")
  check(ui.view.encounter==0 and ui.view.reward_count==0 and ui.view.route.is_empty(),"practice UI isolated from tower progress")
  await inspect_body("calf")
- check(visible_text(ui.layout).contains("纸质胶带") and visible_text(ui.layout).contains("胶带不能徒手"),"single equipment details retain material and exact unavailable manual reason")
+ check(visible_text(ui.layout).contains("纸质胶带") and visible_text(ui.layout).contains("胶带请使用适用的解除牌或工具。"),"single equipment details retain material and exact unavailable manual reason")
  await capture("ui-14-equipment-practice.png")
  var plastic=ui.game.state.equipment.filter(func(e):return e.template=="cable_tie")[0].id
  var stone=ui.view.items[0].id
  var saw=ui.view.items[1].id
+ # Inventory tools act only after conversion into hand cards (core/item_cards.gd::conversion);
+ # the material gate of the played card is core/item_cards.gd::reason.
  ui.show_items=true; ui.selected_item=stone; ui.render(); await frames()
- var cut=Queries.find(ui.view,"item",{"kind":"item_use","item":stone,"target":plastic})
- check(not cut.valid and cut.reason.contains("不能切割塑料") and not ui.candidate_buttons.has(cut.key),"incompatible stone target is excluded from valid position menu with formal reason retained")
- await capture("ui-15-material-tools.png")
+ check(await click("item_use",{"item":stone}) and ui.game._item(stone).is_empty(),"stone converts into a hand card from the bag")
+ var stone_card=ui.game.state.hand.back().uid
  ui.selected_item=saw; ui.render(); await frames()
- check(await click("item_use",{"item":saw,"target":plastic}),"saw action cuts plastic from UI")
- check(ui.game._equipment(plastic).durability==1 and ui.view.energy==3,"plastic damage and zero energy charge visible")
- check(await click("item_use",{"item":saw,"target":plastic}) and ui.game._equipment(plastic).is_empty(),"second saw cut removes actual plastic equipment")
+ check(await click("item_use",{"item":saw}) and ui.game._item(saw).is_empty(),"saw converts into a hand card from the bag")
+ var saw_card=ui.game.state.hand.back().uid
  ui.show_items=false; ui.render(); await frames()
+ var cut=Queries.find(ui.view,"card",{"uid":stone_card,"target":plastic,"free":false})
+ check(not cut.is_empty() and not cut.valid and cut.reason=="请选择适用材料。","incompatible stone card keeps the formal material reason on plastic")
+ await capture("ui-15-material-tools.png")
+ if ui.card_faces.get(saw_card,false): await flip(saw_card)
+ var saw_cut=Queries.find(ui.view,"card",{"uid":saw_card,"target":plastic,"free":false})
+ check(not saw_cut.is_empty() and saw_cut.valid,"saw card offers its hand-held cut on plastic")
+ await start_drag(saw_card,ui.game._equipment(plastic).slot)
+ await release_target(await reveal_drop_target(saw_cut.key))
+ # The card deals the saw's full damage in one cut (core/item_cards.gd::resolve), removing the basic tie.
+ check(ui.game._equipment(plastic).is_empty() and ui.view.energy==3,"saw card cuts plastic from UI at zero energy")
  var slip=ui.view.hand.filter(func(c):return c.type=="slip")[0].uid
  await start_drag(slip,"calf")
  await release_target()
@@ -702,7 +702,8 @@ func _baseline_tests() -> void:
  check(ui.body_buttons.wrist.get_global_rect().position.x<355,"equipment on left")
  check(ui.find_child("MoonlitGallery",true,false)!=null and preload("res://ui/pixel_art.gd").HERO_POSES.size()==3,"ART gallery and three supplied pose cutouts are loaded")
  await capture("ui-01-battle.png")
- var uid=ui.view.hand[0].uid
+ # The free-face slip grants next-turn energy for one energy (data/card_rules.gd SPECS.slip free_effects).
+ var uid=ui.view.hand.filter(func(c):return c.type=="slip")[0].uid
  var before=JSON.stringify(ui.game.state)
  await flip(uid)
  check(not ui.card_faces.get(uid,false),"right click switches drawn free card to bound face")
@@ -855,35 +856,13 @@ func _composite_ui_tests() -> void:
  check(not Queries.find(ui.view,"hook",{"target":cross.id}).valid and ui.view.hook_uses==3,"COMPOSITE crossed shoulder cannot use hook before reaching tier1")
  ui.show_hook=false; ui.show_items=true; ui.selected_item=ui.view.items[0].id; ui.render(); await frames()
  var item=ui.selected_item
- blocked=Queries.find(ui.view,"item",{"kind":"item_use","item":item,"target":body.id})
- check(not blocked.valid and blocked.reason.contains("手指"),"COMPOSITE handheld cutting correctly unavailable")
- check(await click("item_install",{"item":item,"mount":"foot_wall"}),"COMPOSITE toe wall installation remains available")
+ check(await click("item_use",{"item":item}),"COMPOSITE cutter converts into a hand card")
+ var cutter=ui.game.state.hand.back().uid
  ui.show_items=false; ui.render(); await frames()
+ # Covered fingers block the hand-held face (core/item_cards.gd::reason).
+ blocked=Queries.find(ui.view,"card",{"uid":cutter,"target":body.id,"free":false})
+ check(not blocked.is_empty() and not blocked.valid and blocked.reason.contains("手指"),"COMPOSITE handheld cutting correctly unavailable")
+ check(Queries.find(ui.view,"card",{"uid":cutter,"target":body.id,"free":true}).get("valid",false),"COMPOSITE wall face still cuts despite covered hands")
  check(await click("posture",{"dest":"sit","wall":false}),"COMPOSITE sit through shared posture action")
  check(await click("posture",{"dest":"lie","wall":false}),"COMPOSITE lie through shared posture action")
- ui.show_items=true; ui.selected_item=item; ui.render(); await frames()
- check(await trigger_installed_tool(body.id,item),"COMPOSITE actual damage card triggers installed cutting despite covered hands")
  await capture("ui-26-long-glove-tool.png")
-
-# Fixture resources isolate installed contact tests; execution remains a native card drag.
-func trigger_installed_tool(target_id: String, item_id: String) -> bool:
- ui.game.state.energy=3
- if not ui.game.state.hand.any(func(c):return c.type=="strain"):
-  var card=ui.game.state.discard.filter(func(c):return c.type=="strain")
-  if card.is_empty():
-   ui.game._gain_card("strain")
-   card=ui.game.state.discard.filter(func(c):return c.type=="strain")
-  if card.is_empty(): return false
-  ui.game.state.discard.erase(card[0]);ui.game.state.hand.append(card[0])
- ui.show_items=false;ui.render();await frames()
- var target=ui.game._equipment(target_id)
- var uid=ui.view.hand.filter(func(c):return c.type=="strain")[0].uid
- var c=Queries.find(ui.view,"card",{"uid":uid,"target":target_id})
- if c.is_empty() or not c.valid or c.payload.get("tool_bonus",{}).get("item","")!=item_id: return false
- var expected=maxf(0,target.durability-c.payload.preview.damage-c.payload.tool_bonus.damage)
- var uses=ui.game._item(item_id).uses
- await start_drag(uid,c.payload.slot)
- await release_target(await reveal_drop_target(c.key))
- var after=ui.game._equipment(target_id)
- var tool=ui.game._item(item_id)
- return (after.is_empty() if expected==0 else not after.is_empty() and is_equal_approx(after.durability,expected)) and (tool.is_empty() if uses==1 else tool.uses==uses-1) and ui.view.energy==2

@@ -6,7 +6,6 @@ static func run(t) -> void:
  capture_blocks_movement(t)
  little_pig(t)
  true_bonus(t)
- mouth_installation(t)
  var distances={}
  for seed_value in range(12):
   var g=Game.new(seed_value,true,"guard")
@@ -53,16 +52,8 @@ static func run(t) -> void:
   t.check(g.wall_movement_profile()=={"distance":config[2],"cost":config[3]},"WALL movement capability table: "+str(config))
  g=Game.new(42,true,"equipment")
  t.check(g.at_wall(),"WALL rest starts adjacent")
- var item=g.state.items[0]
  g.state.wall_distance=1
- t.check(not t.find_action(g,"item_install",{"item":item.id}).valid and not t.find_action(g,"hook").valid,"WALL installation and hook require contact")
- g.state.wall_distance=0
- t.check(t.action(g,"item_install",{"item":item.id,"mount":"hand_wall"}).ok,"WALL actual tool can be mounted adjacent")
- g.state.wall_distance=1
- t.check(not t.find_action(g,"item_retrieve",{"item":item.id}).valid and g.command_facts().filter(func(a):return a.payload.kind=="item_use" and a.payload.item==item.id).all(func(a):return not a.valid),"WALL mounted use and retrieval gated after leaving")
- t.check(g.state.items.any(func(i):return i.id==item.id and i.mount=="hand_wall"),"WALL leaving does not delete installed tool")
- g.state.wall_distance=0
- t.check(t.find_action(g,"item_retrieve",{"item":item.id}).valid,"WALL return restores tool interaction")
+ t.check(not t.find_action(g,"hook").valid,"WALL hook requires contact")
  g=Game.new(42,true,"guard");g.Guard.capture(g,g.state.enemies[0])
  t.check(t.action(g,"prison",{"action":"enter"}).ok and g.at_wall(),"WALL prison starts adjacent")
  g.state.phase="inspection";g.state.prison.stage="arrival"
@@ -107,12 +98,7 @@ static func little_pig(t) -> void:
  g.state.wall="none";g.state.posture="lie"
  t.check(g.at_wall() and g._wall_bonus()==0 and t.find_action(g,"posture",{"dest":"sit","wall":true}).valid,"PIG support also works without a room wall but creates no rough surface")
  g=Game.new(42,true,"equipment");g.state.relics=["little_pig"];g.state.wall_distance=1
- var item=g.state.items[0]
- t.check(not t.find_action(g,"item_install",{"item":item.id}).valid and not t.find_action(g,"hook").valid,"PIG cannot reach actual wall tools or hook remotely")
- g.state.wall_distance=0
- t.check(t.action(g,"item_install",{"item":item.id,"mount":"hand_wall"}).ok,"PIG actual wall installation still works")
- g.state.wall_distance=1
- t.check(not t.find_action(g,"item_retrieve",{"item":item.id}).valid and g.InstalledTools.reason(g,g._item(item.id),g.action_targets()[0]).contains("墙边"),"PIG installed use and retrieval retain real contact requirement")
+ t.check(not t.find_action(g,"hook").valid,"PIG cannot reach the actual wall hook remotely")
  var Explore=preload("res://tests/exploration_cases.gd")
  var SpaceFixture=preload("res://tests/exploration_fixture.gd")
  g=Explore.fresh(true);Explore.set_legs(g,2);SpaceFixture.position(g,[3,3])
@@ -121,47 +107,7 @@ static func little_pig(t) -> void:
  before=g.export_snapshot()
  t.check(t.action(g,"prison",{"action":"explore","direction":"west","steps":1}).ok and g.state.posture=="stand" and g.state.rng.fall==before.rng.fall and g.state.prison.space.position!=before.prison.space.position,"PIG actual blind exploration moves but does not roll a fall")
  SpaceFixture.position(g,[0,3])
- t.check(g.Prison.Space.wall_warning(g,[[1,3],[2,3]]).contains("仍提供贴墙"),"PIG physical departure warning preserves virtual support")
-
-static func mouth_installation(t) -> void:
- for type in ["shard","saw"]:
-  for pose in ["stand","sit","lie"]:
-   var g=Fixture.new(42);g.state.equipment.clear();g.state.posture=pose
-   g.add_fixture("fingers",4);g.add_fixture("toes",4);g._gain_tool(type)
-   var target=g.add_fixture("upper_arm",4);var item=g.state.items[0]
-   var mount={"stand":"high_wall","sit":"hand_wall","lie":"foot_wall"}[pose]
-   var c=t.find_action(g,"item_install",{"item":item.id,"mount":mount})
-   var before=g.export_snapshot()
-   t.check(c.valid and c.payload.operator=="mouth" and c.detail.contains("嘴部"),"MOUTH each tool has the correct posture-specific mouth route")
-   t.check(not t.find_action(g,"item_use",{"item":item.id,"target":target.id}).valid,"MOUTH installation permission does not allow mouth-held cutting")
-   t.check(not g.dispatch(g.command(c.payload,g.state.version-1),g.state.version-1).ok and g.export_snapshot()==before,"MOUTH stale install is atomic")
-   t.check(g.dispatch(g.command(c.payload,g.state.version),g.state.version).ok and g.state.energy==before.energy-1 and g._item(item.id).mount==mount and g._item(item.id).uses==before.items[0].uses,"MOUTH installation pays once and preserves tool charges")
-   t.check(g.state.logs.any(func(log):return log.data.get("installation",{}).get("operator","")=="mouth" and log.text.contains("用嘴部")),"MOUTH actual installation operator reaches the log")
-   t.check(t.find_action(g,"item_retrieve",{"item":item.id}).valid,"MOUTH height route also allows retrieval")
-   g.add_fixture("mouth",4)
-   t.check(g.InstalledTools.reason(g,g._item(item.id),target)=="","MOUTH fixed tool contact remains when mouth becomes blocked")
-   t.check(not g.Tools.install_operators(g,mount,type).has("mouth"),"MOUTH blocked mouth removes installation route")
- var g=Fixture.new(42);g.state.equipment.clear();g.add_fixture("fingers",4);g.add_fixture("toes",4);g._gain_tool("shard")
- var item=g.state.items[0];var before=g.export_snapshot()
- t.check(not t.action(g,"item_install",{"item":item.id,"mount":"foot_wall"}).ok and g.export_snapshot()==before,"MOUTH standing cannot reach floor slot by mouth")
- for pose in ["sit","lie"]:
-  g.state.posture=pose;before=g.export_snapshot()
-  var bad="foot_wall" if pose=="sit" else "hand_wall"
-  t.check(not t.action(g,"item_install",{"item":item.id,"mount":bad}).ok and g.export_snapshot()==before,"MOUTH wrong installation height cannot be bypassed")
- g.state.posture="stand";g.state.wall_distance=1;before=g.export_snapshot()
- t.check(not t.action(g,"item_install",{"item":item.id,"mount":"high_wall"}).ok and g.export_snapshot()==before,"MOUTH still requires wall contact")
- g.state.wall_distance=0;g.state.energy=0;before=g.export_snapshot()
- t.check(not t.action(g,"item_install",{"item":item.id,"mount":"high_wall"}).ok and g.export_snapshot()==before,"MOUTH insufficient energy leaves all state unchanged")
- g.state.energy=3;g.state.wall="none"
- t.check(not t.find_action(g,"item_install",{"item":item.id,"mount":"high_wall"}).valid,"MOUTH cannot invent a wall slot")
- g.state.wall="rough"
- t.check(g.Tools.install_operators(g,"high_wall","picks").is_empty() and g.Tools.install_operators(g,"high_wall","return_seal").is_empty(),"MOUTH whitelist includes only two declared tools")
- t.check(t.action(g,"item_install",{"item":item.id,"mount":"high_wall"}).ok,"MOUTH real first installation succeeds")
- g._gain_tool("saw");before=g.export_snapshot()
- t.check(not t.action(g,"item_install",{"item":g.state.items[-1].id,"mount":"high_wall"}).ok and g.export_snapshot()==before,"MOUTH existing slot capacity is preserved")
- for e in g.equipment_at("fingers"): e.durability=0
- g._cleanup();g.add_fixture("mouth",4)
- t.check(g.Tools.install_operators(g,"hand_wall","saw")==["hand"],"MOUTH blockage does not close an existing hand route")
+ t.check(g.Prison.Space.wall_warning(g,[[1,3],[2,3]]).contains("继续提供贴墙"),"PIG physical departure warning preserves virtual support")
 
 static func true_bonus(t) -> void:
  var g=Fixture.new(42)

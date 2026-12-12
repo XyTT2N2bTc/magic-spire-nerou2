@@ -119,10 +119,11 @@ static func run(t) -> void:
  ui.restart(42,true,"equipment");await t.frames()
  await t.inspect_body("wrist")
  var text=t.visible_text(ui.find_child("EquipmentDetails",true,false))
- t.check(text.contains("耐久 3.20 / 8") and text.contains("紧度1档"),"BODY UI equipment keeps explicit basic labels")
+ t.check(text.contains("耐久 3.2 / 8") and text.contains("紧度1档"),"BODY UI equipment keeps explicit basic labels")
  var single=ui.view.bodies.filter(func(body):return body.id=="wrist")[0].equipment[0].id
+ # An unavailable manual release shows only its reason, without a button (ui/main.gd::_equipment_actions).
  var blocked=Queries.find(ui.view,"manual",{"target":single})
- t.check(not blocked.valid and text.contains(blocked.reason) and ui.candidate_buttons[blocked.key].disabled,"BODY UI single equipment opens its unavailable action and exact reason")
+ t.check(not blocked.valid and text.contains(blocked.reason) and t.candidate_button(blocked)==null,"BODY UI single equipment opens its unavailable action and exact reason")
  # A free-handed legal target exposes the same formal command.
  ui.restart(42,true,"equipment")
  ui.game.state.equipment=[];ui.game.add_fixture("thigh",4)

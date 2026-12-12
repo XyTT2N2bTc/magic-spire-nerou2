@@ -694,7 +694,7 @@ static func tutorial(t) -> void:
  var ui=t.ui
  var before=ui.game.export_snapshot()
  var header_book=ui.find_child("OpenTutorial",true,false)
- t.check(header_book!=null and header_book.get_global_rect().position.y<62 and header_book.get_global_rect().end.y<=62 and header_book.get_theme_stylebox("normal").bg_color!=ui.find_child("OpenStatus",true,false).get_theme_stylebox("normal").bg_color,"BOOK tutorial is a highlighted permanent header button")
+ t.check(header_book!=null and header_book.get_global_rect().position.y<62 and header_book.get_global_rect().end.y<=62 and header_book.get_theme_color("font_color")==ui.GOLD and ui.find_child("OpenStatus",true,false).get_theme_color("font_color")!=ui.GOLD,"BOOK tutorial is a highlighted permanent header button")
  await t.open_menu()
  t.check(ui.drawer_layer.find_child("OpenTutorial",true,false)==null,"BOOK menu no longer duplicates the header tutorial entry")
  await press(t,"OpenTutorial")
@@ -725,7 +725,7 @@ static func tutorial(t) -> void:
   search.text=query;search.text_changed.emit(query);await t.frames()
   t.check(t.visible_text(book.results).contains("匹配结果：0项"),"BOOK search does not resurface specific card or relic explanations: "+query)
  search.text="乌龟壳";search.text_changed.emit(search.text);await t.frames()
- t.check(t.visible_text(book.results).contains("跨战能量") and t.visible_text(book.results).contains("30点") and t.visible_text(book.results).contains("4层"),"BOOK shared resource rules remain searchable by their turtle-shell modifier")
+ t.check(t.visible_text(book.results).contains("跨战能量") and t.visible_text(book.results).contains("乌龟壳提高至3点") and t.visible_text(book.results).contains("4层"),"BOOK shared resource rules remain searchable by their turtle-shell modifier")
  search.text="力量与灵巧";search.text_changed.emit(search.text);await t.frames()
  t.check(t.visible_text(book.results).contains("每段基础伤害") and t.visible_text(book.results).contains("移动滑脱"),"BOOK concise attributes still explain the affected damage")
  search.text="";search.text_changed.emit("");await t.frames()
