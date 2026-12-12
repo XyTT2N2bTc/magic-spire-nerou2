@@ -2488,20 +2488,15 @@ static func palette_override_reaches_built_colours(t) -> void:
  var read_built=func() -> Dictionary:
   var header=ui.find_child("GameHeader",true,false)
   var found=parts.call(face_uid)
-  var presenter=ui.takeover_presenter;var feed=ui.battle_feed;var body=ui.layout.body
-  return {"mana_border":found[0].get_theme_stylebox("panel").border_color if not found.is_empty() and String(found[0].get_meta("mana_kind"))==badge_kind else null,"keyword_ink":found[1].get_theme_color("font_color") if not found.is_empty() else null,"divider1":header.get_node("HeaderInfo/Divider1").color,"divider2":header.get_node("HeaderInfo/Divider2").color,
-   "takeover_banner":presenter.banner.get_theme_color("font_color"),"takeover_bubble_bg":presenter.bubble.get_theme_stylebox("panel").bg_color,"takeover_bubble_border":presenter.bubble.get_theme_stylebox("panel").border_color,"takeover_caption":presenter.caption.get_theme_color("font_color"),
-   "feed_entry_hover":feed.entry.get_theme_stylebox("hover").border_color,"body_dock_bg":body.get_theme_stylebox("panel").bg_color,"body_portrait_hover":body.get_node("Canvas/PortraitEntry").get_theme_stylebox("hover").border_color}
+  return {"mana_border":found[0].get_theme_stylebox("panel").border_color if not found.is_empty() and String(found[0].get_meta("mana_kind"))==badge_kind else null,"keyword_ink":found[1].get_theme_color("font_color") if not found.is_empty() else null,"divider1":header.get_node("HeaderInfo/Divider1").color,"divider2":header.get_node("HeaderInfo/Divider2").color}
  var built_from=func(table: Dictionary) -> Dictionary:
-  return {"mana_border":table[badge_token],"keyword_ink":table[&"card.keyword"],"divider1":table[&"header.divider"],"divider2":table[&"header.divider"],
-   "takeover_banner":table[&"accent.focus"],"takeover_bubble_bg":table[&"first_turn.bubble_bg"],"takeover_bubble_border":table[&"accent.focus"],"takeover_caption":table[&"accent.primary"],
-   "feed_entry_hover":table[&"accent.primary"],"body_dock_bg":table[&"surface.hud"],"body_portrait_hover":table[&"accent.focus"]}
+  return {"mana_border":table[badge_token],"keyword_ink":table[&"card.keyword"],"divider1":table[&"header.divider"],"divider2":table[&"header.divider"]}
  var override={}
  var tokens=read.call().keys()
- for token in [badge_token,&"header.divider",&"accent.focus",&"accent.primary",&"first_turn.bubble_bg",&"surface.hud"]:
+ for token in [badge_token,&"header.divider"]:
   if not token in tokens: tokens.append(token)
  for index in range(tokens.size()): override[tokens[index]]=Color(0.01*(index+1),0.2,0.3,1.0)
- t.check(read_built.call()==built_from.call(Palette.DEFAULT_PALETTE),"PALETTE before the switch the built hand face, header and long-lived nodes read the default table: "+str(read_built.call()))
+ t.check(read_built.call()==built_from.call(Palette.DEFAULT_PALETTE),"PALETTE before the switch the built hand face and header read the default table: "+str(read_built.call()))
  t.check(override.keys().all(func(k):return override[k]!=Palette.DEFAULT_PALETTE[k]),"PALETTE the injected table differs from the default on every probed token")
  var saved=Palette._active
  Palette._active=saved.merged(override,true)
@@ -2510,17 +2505,19 @@ static func palette_override_reaches_built_colours(t) -> void:
  t.check(switched.keys().all(func(k):return switched[k]==override[k]),"PALETTE after a switch to a different table every built colour reads the new table: "+str(switched))
  t.check(assigned_face.accent==Color("0a0b0c"),"PALETTE an accent assigned by the caller survives the switch: "+str(assigned_face.accent))
  var built=read_built.call()
- t.check(built==built_from.call(override),"PALETTE after a switch the built hand face, header dividers and the nodes that outlive a switch (takeover banner, bubble and caption, battle feed entry, body dock) read the new table: "+str(built))
+ t.check(built==built_from.call(override),"PALETTE after a switch the built hand face and header dividers read the new table: "+str(built))
  Palette._active=saved
  ui.render(ui.view);await t.frames()
  var restored=read.call()
  t.check(restored.keys().all(func(k):return restored[k]==Palette.DEFAULT_PALETTE[k]),"PALETTE under the default table every built colour keeps its default value: "+str(restored))
- t.check(read_built.call()==built_from.call(Palette.DEFAULT_PALETTE),"PALETTE restoring the default table returns the built hand face, the header and the nodes that outlive a switch to default colours: "+str(read_built.call()))
+ t.check(read_built.call()==built_from.call(Palette.DEFAULT_PALETTE),"PALETTE restoring the default table returns the built hand face and the header to default colours: "+str(read_built.call()))
  # The hand-written token lists of the three long-lived nodes must cover every colour they read,
  # directly or through ui._button, Palette.style_button and the surface helpers. For every token of
  # the default table, inject one distinct colour, refresh the live nodes through their real update
  # points, and compare them with nodes freshly built by the same constructors under that table: a
- # token missing from a list leaves the live node on its old colour.
+ # token missing from a list leaves the live node on its old colour. Each injection starts from
+ # live nodes repainted under the default table, so a repaint triggered by the previous token
+ # reverting cannot pick up the next token and hide its absence from a list.
  var colours_of=func(top: Node) -> Dictionary:
   var out={}
   var stack=[[top,"."]]
@@ -2556,6 +2553,8 @@ static func palette_override_reaches_built_colours(t) -> void:
  for token in Palette.DEFAULT_PALETTE:
   var probe=Palette.DEFAULT_PALETTE[token].inverted();probe.a=1.0
   if probe.is_equal_approx(Palette.DEFAULT_PALETTE[token]): probe=Color(0.123,0.456,0.789,1.0)
+  Palette._active=saved
+  refresh_live.call()
   Palette._active=saved.merged({token:probe},true)
   var live=refresh_live.call();var fresh=fresh_of.call()
   for node_name in fresh:
