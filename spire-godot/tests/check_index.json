@@ -220,7 +220,7 @@
     },
     "spire-godot/tests/display_ui_cases.gd": {
       "owner": "ui:display",
-      "signals": 16
+      "signals": 17
     },
     "spire-godot/tests/ditto_cases.gd": {
       "owner": "rule:relics",
@@ -991,7 +991,7 @@
       "signals": 2
     }
   },
-  "digest": "9387ded0b2dc0023a72b15c90eb1abece47b004547de95b337029de2811230c1",
+  "digest": "974718d4bb47dd28dab2760f345b04e59a2c5c2cb66149dfa0b95d737cd153fb",
   "domain_words": {
     "ANTI": [
       "rule:anti_mage_drone",
@@ -2073,7 +2073,7 @@
       ]
     }
   },
-  "generated_from": "55c256f166a9b1435fe52a772c41a170ac96ba4d9e9cd951c6a575c4d98155d7",
+  "generated_from": "7f97eda82bfd94091446d5b7dc7a06eea77fc09dc2dc7590da110b9fc6211b03",
   "registries": {
     "rule": [
       "drone_operator",
@@ -2203,7 +2203,7 @@
     "rule_suites": 60,
     "source_files": 160,
     "sources_with_edges": 157,
-    "suite_edges": 628,
+    "suite_edges": 629,
     "suites_with_edges": 108,
     "ui_suites": 51,
     "widen": 1
@@ -3402,6 +3402,9 @@
       ],
       "spire-godot/ui/home_screen.gd": [
         "domain"
+      ],
+      "spire-godot/ui/impact_feedback.gd": [
+        "preload"
       ],
       "spire-godot/ui/main.gd": [
         "symbol_ui"

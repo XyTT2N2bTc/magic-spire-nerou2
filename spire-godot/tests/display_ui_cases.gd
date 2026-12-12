@@ -2444,8 +2444,8 @@ static func palette_single_switch(t) -> void:
  ui.restart(42);await t.frames()
 
 # A character table that differs from the default reaches every colour read after the switch:
-# the card face statics, the action icon tint and ink, and status icon and target face nodes
-# that were built before the switch. Tokens are injected into the active table only inside this
+# the card face statics, the action icon tint and ink, the impact border rows, and status icon,
+# target face and impact filter nodes that were built before the switch. Tokens are injected into the active table only inside this
 # test and the active table is restored before the method returns.
 static func palette_override_reaches_built_colours(t) -> void:
  var ui=t.ui;var Palette=preload("res://ui/visual_theme.gd")
@@ -2457,11 +2457,14 @@ static func palette_override_reaches_built_colours(t) -> void:
  var action_icon=ActionIcons.new()
  var target_face=preload("res://ui/equipment_target_face.gd").new()
  var assigned_face=preload("res://ui/equipment_target_face.gd").new();assigned_face.accent=Color("0a0b0c")
+ var Impact=preload("res://ui/impact_feedback.gd")
+ var impact=Impact.new();impact.host=ui;ui.add_child(impact);await t.frames()
  var read=func() -> Dictionary:
   action_icon.dimmed=true
   var dimmed_tint=action_icon.tint()
   action_icon.dimmed=false
-  return {&"card.rarity_rare":CardFace.RARITY_COLORS["rare"],&"card.keyword":CardFace.KEYWORD_INK,&"card.mana_cost":CardFace.MANA_COLORS["cost"],&"action_icon.dimmed":dimmed_tint,&"action_icon.ink":action_icon.ink,&"status_icon.ink":status_icon.ink,&"equip_target.accent":target_face.accent}
+  impact.play([{"field":"pressure","before":0.0,"after":10.0}],{"kind":"end"},{"pressure":{"value":6.5,"maximum":130.0}})
+  return {&"card.rarity_rare":CardFace.RARITY_COLORS["rare"],&"card.keyword":CardFace.KEYWORD_INK,&"card.mana_cost":CardFace.MANA_COLORS["cost"],&"action_icon.dimmed":dimmed_tint,&"action_icon.ink":action_icon.ink,&"status_icon.ink":status_icon.ink,&"equip_target.accent":target_face.accent,&"feedback.calm":Impact.border_row("calm").color,&"resource.pleasure":impact.filter_bands.color}
  var override={}
  var tokens=read.call().keys()
  for index in range(tokens.size()): override[tokens[index]]=Color(0.01*(index+1),0.2,0.3,1.0)
@@ -2476,7 +2479,7 @@ static func palette_override_reaches_built_colours(t) -> void:
  ui.render(ui.view);await t.frames()
  var restored=read.call()
  t.check(restored.keys().all(func(k):return restored[k]==Palette.DEFAULT_PALETTE[k]),"PALETTE under the default table every built colour keeps its default value: "+str(restored))
- status_icon.queue_free();action_icon.free();target_face.free();assigned_face.free()
+ status_icon.queue_free();impact.queue_free();action_icon.free();target_face.free();assigned_face.free()
  await t.frames()
 
 static func battle_metrics_hand_misplaced(ui) -> Array:
