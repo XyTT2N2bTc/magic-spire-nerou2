@@ -2401,6 +2401,173 @@ static func palette_single_switch(t) -> void:
  for n in range(10): ui.render(ui.view)
  t.check(int(ui.palette_switches)==before+1 and ui.applied_palette=="original","PALETTE ten renders of one run switch the palette exactly once: "+str(int(ui.palette_switches)-before))
  t.check(Palette.palette(&"nobody")==Palette.palette(&"default") and Palette.palette(&"witch")==Palette.palette(&"default"),"PALETTE an unknown character falls back to the default table and witch has no overrides yet")
+ # Every phase switch (restart, home pick, new run, load) switches exactly once when the character
+ # changes and not at all when it stays. Both character tables equal the default today, so no switch
+ # may rebuild the theme or the page (boundary: equal merged table).
+ var theme=ui.theme
+ var switches=func():return int(ui.palette_switches)-before
+ ui.restart(42);await t.frames(4)
+ t.check(switches.call()==1 and ui.theme==theme,"PALETTE a restart with the same character does not switch: "+str(switches.call()))
+ var original_run=ui.game.export_snapshot()
+ ui._return_home();await t.frames(4)
+ var pick=ui.find_child("CharacterSelect",true,false)
+ t.check(pick!=null and switches.call()==1,"PALETTE returning home with the same character does not switch")
+ if pick==null: return
+ pick.select(1);pick.item_selected.emit(1);await t.frames()
+ t.check(switches.call()==2 and ui.applied_palette=="witch" and ui.theme==theme,"PALETTE picking witch on home switches once without rebuilding the theme: "+str(switches.call())+" "+ui.applied_palette)
+ pick.item_selected.emit(1);await t.frames()
+ ui.restart(42);await t.frames(4)
+ t.check(String(ui.view.character_id)=="witch" and switches.call()==2,"PALETTE re-picking witch and starting a witch run do not switch again: "+str(switches.call()))
+ ui._resume_snapshot(original_run);await t.frames(4)
+ t.check(String(ui.view.character_id)=="original" and ui.applied_palette=="original" and switches.call()==3,"PALETTE loading an original run from a witch run switches once: "+str(switches.call()))
+ ui._resume_snapshot(original_run);await t.frames(4)
+ ui._quick_sl();await t.frames(4)
+ t.check(switches.call()==3,"PALETTE loading again and quick restart with the same character do not switch: "+str(switches.call()))
+ ui.selected_character="witch"
+ ui.restart(42);await t.frames(4)
+ t.check(ui.applied_palette=="witch" and switches.call()==4 and ui.theme==theme,"PALETTE a new run with another character switches once: "+str(switches.call()))
+ # The rail exists only while the action menu is open; restart closes it, so open it first.
+ ui._set_action_menu(true);await t.frames()
+ var rail=ui.find_child("BasicActionRail",true,false)
+ ui._apply_character_palette("nobody");await t.frames()
+ t.check(ui.applied_palette=="nobody" and switches.call()==5 and Palette.TOKENS.all(func(k):return Palette.color(k)==Palette.DEFAULT_PALETTE[k]),"PALETTE an unregistered character id switches to the default table: "+ui.applied_palette)
+ t.check(rail!=null and ui.theme==theme and is_instance_valid(rail) and ui.find_child("BasicActionRail",true,false)==rail,"PALETTE a switch whose merged table is unchanged rebuilds neither the theme nor the page")
+ ui._set_action_menu(false);await t.frames()
+ # Colours do not depend on density: desktop and coarse density read the same value for every token.
+ var by_density=[]
+ for dp in [0.0,BattleMetrics.dp_per_logical(1080,405)]:
+  ui.density_override=dp;ui.get_viewport().size_changed.emit();await t.frames()
+  by_density.append(Palette.TOKENS.map(func(k):return Palette.color(k)))
+ ui.density_override=0.0;ui.get_viewport().size_changed.emit()
+ t.check(by_density[0]==by_density[1],"PALETTE desktop and coarse density read the same colour for every token")
+ ui.selected_character="original"
+ ui.restart(42);await t.frames()
+
+# A character table that differs from the default reaches every colour read after the switch:
+# the card face statics, the action icon tint and ink, the impact border rows, and status icon,
+# target face and impact filter nodes that were built before the switch, and the nodes that outlive
+# a switch (first-turn takeover presenter, battle feed entry, body dock). Tokens are injected into the active table only inside this
+# test and the active table is restored before the method returns.
+static func palette_override_reaches_built_colours(t) -> void:
+ var ui=t.ui;var Palette=preload("res://ui/visual_theme.gd")
+ var CardFace=preload("res://ui/card_face.gd");var ActionIcons=preload("res://ui/battle/action_icons.gd")
+ ui.restart(42);await t.frames(4)
+ var status_icon=preload("res://ui/status_icon.gd").new()
+ status_icon.status={"icon":"info","tone":"","badge":""}
+ ui.add_child(status_icon);await t.frames()
+ var action_icon=ActionIcons.new()
+ var target_face=preload("res://ui/equipment_target_face.gd").new()
+ var assigned_face=preload("res://ui/equipment_target_face.gd").new();assigned_face.accent=Color("0a0b0c")
+ var Impact=preload("res://ui/impact_feedback.gd")
+ var impact=Impact.new();impact.host=ui;ui.add_child(impact);await t.frames()
+ var read=func() -> Dictionary:
+  action_icon.dimmed=true
+  var dimmed_tint=action_icon.tint()
+  action_icon.dimmed=false
+  impact.play([{"field":"pressure","before":0.0,"after":10.0}],{"kind":"end"},{"pressure":{"value":6.5,"maximum":130.0}})
+  return {&"card.rarity_rare":CardFace.rarity_colors["rare"],&"card.keyword":CardFace.keyword_ink,&"card.mana_cost":CardFace.mana_colors["cost"],&"action_icon.dimmed":dimmed_tint,&"action_icon.ink":action_icon.ink,&"status_icon.ink":status_icon.ink,&"equip_target.accent":target_face.accent,&"feedback.calm":Impact.border_row("calm").color,&"resource.pleasure":impact.filter_bands.color}
+ # One hand face's mana badge border (_write_mana) and keyword tag (_write_tags), and the page
+ # header dividers (header.configure). A full render rebuilds the hand faces and the header,
+ # so every read looks the nodes up again: the face by uid, the badge by its mana kind.
+ var parts=func(uid) -> Array:
+  var mana=ui.card_buttons[uid].get_node_or_null("CardMana") if ui.card_buttons.has(uid) else null
+  var tags=ui.card_buttons[uid].get_node_or_null("CardText/Content/CardKeywords") if ui.card_buttons.has(uid) else null
+  if mana==null or tags==null: return []
+  var panels=mana.get_children().filter(func(n):return n is PanelContainer)
+  var labels=tags.get_children().filter(func(n):return n is Label and n.visible)
+  return [] if panels.is_empty() or labels.is_empty() else [panels[0],labels[0]]
+ var face_uid=""
+ for uid in ui.card_buttons:
+  if not parts.call(uid).is_empty(): face_uid=uid;break
+ t.check(face_uid!="","PALETTE the opening hand has a built card with a mana badge and a keyword tag: "+str(ui.card_buttons.keys()))
+ if face_uid=="":
+  status_icon.queue_free();impact.queue_free();action_icon.free();target_face.free();assigned_face.free()
+  return
+ var badge_kind=String(parts.call(face_uid)[0].get_meta("mana_kind"))
+ var badge_token=CardFace.MANA_TOKENS[badge_kind]
+ var read_built=func() -> Dictionary:
+  var header=ui.find_child("GameHeader",true,false)
+  var found=parts.call(face_uid)
+  return {"mana_border":found[0].get_theme_stylebox("panel").border_color if not found.is_empty() and String(found[0].get_meta("mana_kind"))==badge_kind else null,"keyword_ink":found[1].get_theme_color("font_color") if not found.is_empty() else null,"divider1":header.get_node("HeaderInfo/Divider1").color,"divider2":header.get_node("HeaderInfo/Divider2").color}
+ var built_from=func(table: Dictionary) -> Dictionary:
+  return {"mana_border":table[badge_token],"keyword_ink":table[&"card.keyword"],"divider1":table[&"header.divider"],"divider2":table[&"header.divider"]}
+ var override={}
+ var tokens=read.call().keys()
+ for token in [badge_token,&"header.divider"]:
+  if not token in tokens: tokens.append(token)
+ for index in range(tokens.size()): override[tokens[index]]=Color(0.01*(index+1),0.2,0.3,1.0)
+ t.check(read_built.call()==built_from.call(Palette.DEFAULT_PALETTE),"PALETTE before the switch the built hand face and header read the default table: "+str(read_built.call()))
+ t.check(override.keys().all(func(k):return override[k]!=Palette.DEFAULT_PALETTE[k]),"PALETTE the injected table differs from the default on every probed token")
+ var saved=Palette._active
+ Palette._active=saved.merged(override,true)
+ ui.render(ui.view);await t.frames()
+ var switched=read.call()
+ t.check(switched.keys().all(func(k):return switched[k]==override[k]),"PALETTE after a switch to a different table every built colour reads the new table: "+str(switched))
+ t.check(assigned_face.accent==Color("0a0b0c"),"PALETTE an accent assigned by the caller survives the switch: "+str(assigned_face.accent))
+ var built=read_built.call()
+ t.check(built==built_from.call(override),"PALETTE after a switch the built hand face and header dividers read the new table: "+str(built))
+ Palette._active=saved
+ ui.render(ui.view);await t.frames()
+ var restored=read.call()
+ t.check(restored.keys().all(func(k):return restored[k]==Palette.DEFAULT_PALETTE[k]),"PALETTE under the default table every built colour keeps its default value: "+str(restored))
+ t.check(read_built.call()==built_from.call(Palette.DEFAULT_PALETTE),"PALETTE restoring the default table returns the built hand face and the header to default colours: "+str(read_built.call()))
+ # The hand-written token lists of the three long-lived nodes must cover every colour they read,
+ # directly or through ui._button, Palette.style_button and the surface helpers. For every token of
+ # the default table, inject one distinct colour, refresh the live nodes through their real update
+ # points, and compare them with nodes freshly built by the same constructors under that table: a
+ # token missing from a list leaves the live node on its old colour. Each injection starts from
+ # live nodes repainted under the default table, so a repaint triggered by the previous token
+ # reverting cannot pick up the next token and hide its absence from a list.
+ var colours_of=func(top: Node) -> Dictionary:
+  var out={}
+  var stack=[[top,"."]]
+  while not stack.is_empty():
+   var item=stack.pop_back();var node=item[0];var path=item[1]
+   if node is Control:
+    var base=ThemeDB.get_default_theme()
+    for name in base.get_color_list(node.get_class()): out[path+":"+name]=node.get_theme_color(name)
+    for name in base.get_stylebox_list(node.get_class()):
+     var box=node.get_theme_stylebox(name)
+     for property in ([] if box==null else box.get_property_list()):
+      if property.type==TYPE_COLOR: out[path+":"+name+"."+property.name]=box.get(property.name)
+   if node is ColorRect: out[path+":color"]=node.color
+   for index in range(node.get_child_count()): stack.append([node.get_child(index),path+"/"+str(index)])
+  return out
+ var live_presenter=ui.takeover_presenter;var live_feed=ui.battle_feed;var live_body=ui.layout.body
+ t.check(is_instance_valid(live_feed) and is_instance_valid(live_body),"PALETTE the battle page has a live battle feed and body dock to probe")
+ if not is_instance_valid(live_feed) or not is_instance_valid(live_body):
+  status_icon.queue_free();impact.queue_free();action_icon.free();target_face.free();assigned_face.free()
+  return
+ var fresh_of=func() -> Dictionary:
+  var presenter=live_presenter.get_script().new();presenter.host=ui;ui.add_child(presenter)
+  var feed=live_feed.get_script().new();feed.ui=ui;ui.add_child(feed)
+  var body=live_body.scene_file_path;body=load(body).instantiate();ui.add_child(body);body.configure(ui)
+  var out={"first-turn presenter":colours_of.call(presenter),"battle feed entry":colours_of.call(feed.entry),"body dock":colours_of.call(body)}
+  for node in [presenter,feed,body]: ui.remove_child(node);node.free()
+  return out
+ var refresh_live=func() -> Dictionary:
+  live_presenter.sync();live_feed.sync(ui.view,ui.show_home or ui.show_route);live_body.configure(ui)
+  return {"first-turn presenter":colours_of.call(live_presenter),"battle feed entry":colours_of.call(live_feed.entry),"body dock":colours_of.call(live_body)}
+ var fresh_default=fresh_of.call()
+ var stale=[];var sensed={}
+ for token in Palette.DEFAULT_PALETTE:
+  var probe=Palette.DEFAULT_PALETTE[token].inverted();probe.a=1.0
+  if probe.is_equal_approx(Palette.DEFAULT_PALETTE[token]): probe=Color(0.123,0.456,0.789,1.0)
+  Palette._active=saved
+  refresh_live.call()
+  Palette._active=saved.merged({token:probe},true)
+  var live=refresh_live.call();var fresh=fresh_of.call()
+  for node_name in fresh:
+   if fresh[node_name]!=fresh_default[node_name]: sensed[node_name]=true
+   for key in fresh[node_name]:
+    if live[node_name].get(key)!=fresh[node_name][key]: stale.append(node_name+" misses "+String(token)+" at "+key)
+ Palette._active=saved
+ var restored_live=refresh_live.call()
+ t.check(sensed.size()==3,"PALETTE injecting single tokens changes the freshly built first-turn presenter, battle feed entry and body dock colours: "+str(sensed.keys()))
+ t.check(stale.is_empty(),"PALETTE the first-turn presenter, battle feed entry and body dock repaint every token they read after a one-token switch: "+str(stale))
+ t.check(restored_live==fresh_default,"PALETTE restoring the default table returns the three long-lived nodes to freshly built default colours")
+ ui.render(ui.view);await t.frames()
+ status_icon.queue_free();impact.queue_free();action_icon.free();target_face.free();assigned_face.free()
  await t.frames()
 
 static func battle_metrics_hand_misplaced(ui) -> Array:
@@ -3620,6 +3787,7 @@ static func run(t) -> void:
  await battle_metrics_geometry(t)
  await battle_three_viewports(t)
  await palette_single_switch(t)
+ await palette_override_reaches_built_colours(t)
  await battle_info_budget(t)
  await portrait_refresh(t)
  var backdrop=ui.find_child("MoonlitGallery",true,false)

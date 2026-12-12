@@ -1100,6 +1100,13 @@ const PALETTE_ALIAS="\\b(GOLD|CYAN|MUTED|INK|HUD|HAIRLINE|OVERLOAD)\\b"
 # may only fall; at 0 the row is deleted; a new file never enters.
 const PALETTE_PENDING_LITERALS={"ui/art_inspection.gd":1,"ui/dungeon_backdrop.gd":6,"ui/event_screen.gd":3,"ui/feedback_report.gd":6,"ui/home_screen.gd":6,"ui/release_details.gd":1,"ui/relic_bundle_screen.gd":1,"ui/reward_backdrop.gd":1,"ui/reward_screen.gd":1,"ui/route_map.gd":8,"ui/shop_glyph.gd":19,"ui/shop_scenery.gd":8,"ui/shop_screen.gd":6}
 const PALETTE_PENDING_ALIASES={"ui/art_inspection.gd":1,"ui/deck_browser.gd":2,"ui/departure_screen.gd":6,"ui/dungeon_backdrop.gd":1,"ui/enchantment_screen.gd":7,"ui/encyclopedia.gd":11,"ui/event_screen.gd":23,"ui/feedback_report.gd":35,"ui/home_screen.gd":14,"ui/key_bindings.gd":2,"ui/keyboard_input.gd":3,"ui/release_details.gd":13,"ui/relic_bundle_screen.gd":9,"ui/reward_screen.gd":16,"ui/route_map.gd":5,"ui/run_review.gd":7,"ui/shop_screen.gd":23,"ui/tutorial_book.gd":6}
+# Key sets the pending tables may never grow past: a migrated page leaves its table, no page joins.
+const PALETTE_PENDING_LITERAL_FILES=["ui/art_inspection.gd","ui/dungeon_backdrop.gd","ui/event_screen.gd","ui/feedback_report.gd","ui/home_screen.gd","ui/release_details.gd","ui/relic_bundle_screen.gd","ui/reward_backdrop.gd","ui/reward_screen.gd","ui/route_map.gd","ui/shop_glyph.gd","ui/shop_scenery.gd","ui/shop_screen.gd"]
+const PALETTE_PENDING_ALIAS_FILES=["ui/art_inspection.gd","ui/deck_browser.gd","ui/departure_screen.gd","ui/dungeon_backdrop.gd","ui/enchantment_screen.gd","ui/encyclopedia.gd","ui/event_screen.gd","ui/feedback_report.gd","ui/home_screen.gd","ui/key_bindings.gd","ui/keyboard_input.gd","ui/release_details.gd","ui/relic_bundle_screen.gd","ui/reward_screen.gd","ui/route_map.gd","ui/run_review.gd","ui/shop_screen.gd","ui/tutorial_book.gd"]
+
+# Rows of a pending table whose file is not in the frozen key set.
+static func palette_new_rows(table: Dictionary, frozen: Array) -> Array:
+ return table.keys().filter(func(path):return not path in frozen)
 
 static func palette_exempt(expression: String) -> bool:
  if expression in ["Color.TRANSPARENT","Color.WHITE"]: return true
@@ -1141,7 +1148,7 @@ static func palette_literal_sites(path: String, text: String) -> Array:
 
 static func palette_alias_sites(path: String, text: String) -> Array:
  var pattern=RegEx.create_from_string(PALETTE_ALIAS)
- var alias_line=RegEx.create_from_string("^const (GOLD|CYAN|TEXT|MUTED|RED|INK|OVERLOAD_COLOR)=Palette\\.(GOLD|CYAN|TEXT|MUTED|RED|INK|OVERLOAD)$")
+ var alias_line=RegEx.create_from_string("^const (GOLD|CYAN|TEXT|MUTED|RED|INK)=Palette\\.(GOLD|CYAN|TEXT|MUTED|RED|INK)$")
  var sites=[]
  var lines=text.split("\n")
  for index in range(lines.size()):
@@ -1172,19 +1179,51 @@ static func palette_problems(sources: Dictionary, tokens: Array) -> Array:
   for token in palette_unknown_tokens(text,tokens): problems.append("token "+path+" "+token)
  return problems
 
+# Pending rows whose file is gone or whose count fell under the row (row not lowered).
+static func palette_stale_rows(sources: Dictionary) -> Array:
+ var stale=[]
+ for path in PALETTE_PENDING_LITERALS:
+  if not sources.has(path) or palette_literal_sites(path,sources[path]).size()<int(PALETTE_PENDING_LITERALS[path]): stale.append(path)
+ for path in PALETTE_PENDING_ALIASES:
+  if not sources.has(path) or palette_alias_sites(path,sources[path]).size()<int(PALETTE_PENDING_ALIASES[path]): stale.append(path)
+ return stale
+
+# Text without the line named by a "path:line" site.
+static func palette_drop_line(text: String, site: String) -> String:
+ var lines=Array(text.split("
+"))
+ lines.remove_at(int(site.get_slice(":",site.get_slice_count(":")-1))-1)
+ return "
+".join(lines)
+
 static func palette_tokens_only(t) -> void:
  var Palette=preload("res://ui/visual_theme.gd")
  var sources={}
  for file in script_files("res://ui",[".gd",".tscn"]): sources[String(file).trim_prefix("res://")]=FileAccess.get_file_as_string(file)
  var problems=palette_problems(sources,Palette.TOKENS)
  t.check(problems.is_empty(),"PALETTE palette_tokens_only: ui/ colour literals live only in DEFAULT_PALETTE, alias names only on pending pages, every color(token) is registered: "+str(problems))
- # Ratchet rows: every pending row names an existing file whose count has not fallen.
- var stale=[]
- for path in PALETTE_PENDING_LITERALS:
-  if not sources.has(path) or palette_literal_sites(path,sources[path]).size()<int(PALETTE_PENDING_LITERALS[path]): stale.append(path)
- for path in PALETTE_PENDING_ALIASES:
-  if not sources.has(path) or palette_alias_sites(path,sources[path]).size()<int(PALETTE_PENDING_ALIASES[path]): stale.append(path)
+ var joined=palette_new_rows(PALETTE_PENDING_LITERALS,PALETTE_PENDING_LITERAL_FILES)+palette_new_rows(PALETTE_PENDING_ALIASES,PALETTE_PENDING_ALIAS_FILES)
+ t.check(joined.is_empty(),"PALETTE pending tables only shrink: no file joins the frozen key sets: "+str(joined))
+ var grown=palette_new_rows(PALETTE_PENDING_LITERALS.merged({"ui/arena.gd":1}),PALETTE_PENDING_LITERAL_FILES)+palette_new_rows(PALETTE_PENDING_ALIASES.merged({"ui/arena.gd":1}),PALETTE_PENDING_ALIAS_FILES)
+ var shrunk=palette_new_rows({"ui/route_map.gd":8},PALETTE_PENDING_LITERAL_FILES)+palette_new_rows({},PALETTE_PENDING_ALIAS_FILES)
+ t.check(grown==["ui/arena.gd","ui/arena.gd"] and shrunk.is_empty(),"PALETTE a new pending row is reported on either table while a shrunk table is not: "+str(grown)+" "+str(shrunk))
+ var stale=palette_stale_rows(sources)
  t.check(stale.is_empty(),"PALETTE pending rows are lowered or deleted as soon as a page migrates: "+str(stale))
+ # Ratchet both ways on one pending page per table: a count that rises over its row is a problem,
+ # a count that falls under its row (row not lowered) is stale; the untouched count is neither.
+ var ratchet=sources.duplicate()
+ ratchet["ui/route_map.gd"]=String(sources["ui/route_map.gd"])+"
+func _probe() -> Color: return Color(\"123456\")
+"
+ ratchet["ui/shop_screen.gd"]=String(sources["ui/shop_screen.gd"])+"
+func _probe() -> Color: return GOLD
+"
+ var risen=palette_problems(ratchet,Palette.TOKENS)
+ t.check(risen.size()==2 and risen.any(func(p):return String(p).begins_with("literal ui/route_map.gd 9>8")) and risen.any(func(p):return String(p).begins_with("alias ui/shop_screen.gd 24>23")) and palette_stale_rows(ratchet).is_empty(),"PALETTE a pending page whose literal or alias count rises over its row is reported: "+str(risen))
+ var fallen=sources.duplicate()
+ fallen["ui/route_map.gd"]=palette_drop_line(String(sources["ui/route_map.gd"]),palette_literal_sites("ui/route_map.gd",sources["ui/route_map.gd"])[0])
+ fallen["ui/shop_screen.gd"]=palette_drop_line(String(sources["ui/shop_screen.gd"]),palette_alias_sites("ui/shop_screen.gd",sources["ui/shop_screen.gd"])[0])
+ t.check(palette_stale_rows(fallen)==["ui/route_map.gd","ui/shop_screen.gd"] and palette_problems(fallen,Palette.TOKENS).is_empty(),"PALETTE a pending page whose count falls without lowering its row is stale: "+str(palette_stale_rows(fallen)))
  t.check(Palette.TOKENS==Palette.DEFAULT_PALETTE.keys() and Palette.PALETTES.keys().all(func(id):return Palette.PALETTES[id].keys().all(func(k):return k in Palette.TOKENS)),"PALETTE TOKENS is exactly the default table and overrides only use registered tokens")
  t.check(Palette.PALETTES[&"original"].is_empty() and Palette.PALETTES[&"witch"].is_empty(),"PALETTE both characters render the default table until colours are decided")
  # Nearest counterexample and boundary: one hex literal on a battle file, one unregistered token,
@@ -1200,6 +1239,8 @@ static func palette_tokens_only(t) -> void:
  t.check(palette_problems(injected,Palette.TOKENS).is_empty(),"PALETTE transparent and white-modulate forms stay exempt")
  injected["ui/arena.gd"]=String(sources["ui/arena.gd"])+"\nfunc _probe() -> Color: return Color(1,1,0.9,0.4)\n"
  t.check(palette_problems(injected,Palette.TOKENS).size()==1,"PALETTE a near-white tint is not exempt")
+ injected["ui/arena.gd"]=String(sources["ui/arena.gd"])+"\nfunc _probe() -> Color: return Color(1,1,1)\n"
+ t.check(palette_problems(injected,Palette.TOKENS).size()==1,"PALETTE a three-argument Color(1,1,1) is a literal: only the four-argument white-modulate form is exempt")
  # The single switch entry: use_palette is called only from ui/main.gd::_apply_character_palette.
  var callers=write_site_names(declaration_text(source_write_sites(["res://ui","res://core","res://data"],"(?<![A-Za-z0-9_])use_palette\\s*\\("),"func "))
  t.check(callers==["ui/main.gd::_apply_character_palette"],"PALETTE use_palette has one caller, ui/main.gd::_apply_character_palette: "+str(callers))

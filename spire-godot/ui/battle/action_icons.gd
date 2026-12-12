@@ -18,7 +18,9 @@ const TEXTURES={
  "wall":"res://assets/ui/icons/icon-wall-move.png",
  "witch":"res://assets/ui/icons/icon-witch-action.png",
  "menu":"res://assets/ui/icons/icon-actions-menu.png"}
-static var DIMMED_TINT=Palette.color(&"action_icon.dimmed")
+# Read from the active palette on every access so a character switch reaches live icons.
+static var dimmed_tint: Color:
+ get: return Palette.color(&"action_icon.dimmed")
 
 # Loaded only when `kind` changes, never inside _draw (one load per tile build).
 var texture: Texture2D=null
@@ -31,7 +33,8 @@ var dimmed=false:
  set(value):
   dimmed=value
   queue_redraw()
-var ink=Palette.color(&"action_icon.ink")
+var ink: Color:
+ get: return Palette.color(&"action_icon.ink")
 
 static func kind_for(action_type: String, witch_action: bool) -> String:
  if witch_action: return "witch"
@@ -45,7 +48,7 @@ static func load_texture(path: String) -> Texture2D:
 
 # Texture modulate: full colour when active, greyed and faded when dimmed.
 func tint() -> Color:
- return DIMMED_TINT if dimmed else Color.WHITE
+ return dimmed_tint if dimmed else Color.WHITE
 
 func _ready() -> void:
  mouse_filter=Control.MOUSE_FILTER_IGNORE

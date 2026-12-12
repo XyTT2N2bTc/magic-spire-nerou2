@@ -28,13 +28,32 @@ func _ready() -> void:
  name="BattleFeed";z_index=180
  position=Vector2(1280,148);size=Vector2(304,256)
  mouse_filter=Control.MOUSE_FILTER_IGNORE;clip_contents=true
+ _paint_entry()
+ set_process(false)
+
+# This node is reused across runs (only cleared), so it outlives palette switches. The entry button
+# is rebuilt through ui._button only when a colour it reads differs from the active table.
+# ENTRY_TOKENS is exactly the tokens ui._button reads for a default-role button (Palette.style_button,
+# button_style for every state, Palette.surface); a new indirect read must be added here.
+const ENTRY_TOKENS=[&"accent.primary",&"accent.focus",&"text.body",&"button.disabled_text",&"surface.panel",&"surface.raised",&"surface.pressed",&"surface.disabled",&"line.hairline",&"shadow.panel"]
+var painted: Array=[]
+
+func _paint_entry() -> void:
+ var colours=Palette.changed_colours(ENTRY_TOKENS,painted)
+ if colours.is_empty(): return
+ painted=colours
+ var text="≡";var disabled=false
+ if is_instance_valid(entry):
+  text=entry.text;disabled=entry.disabled
+  remove_child(entry);entry.queue_free()
  entry=ui._button("≡",func():ui._open_drawer("show_log"),Palette.color(&"accent.primary"))
  entry.name="OpenBattleLog";entry.tooltip_text=ui.localization.display("行动日志")
  entry.position=Vector2(264,0);entry.size=Vector2(40,36)
+ entry.text=text;entry.disabled=disabled
  add_child(entry)
- set_process(false)
 
 func sync(view: Dictionary, hidden: bool) -> void:
+ _paint_entry()
  phase=view.phase;scene_hidden=hidden
  if encounter!=view.encounter or (seen_end>=0 and view.logs.size()<seen_end):
   clear();encounter=view.encounter

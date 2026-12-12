@@ -73,7 +73,7 @@ static func committed_triggers(t) -> void:
  # coefficient reads stronger than the gain at the same normalised change (rule 2).
  var loss_spec=Impact.border_spec("mana",{"mana":-10.0},{"mana_max":100.0})
  var gain_spec=Impact.border_spec("mana",{"temporary_mana":10.0},{})
- t.check(loss_spec.variant=="loss" and gain_spec.variant=="gain" and loss_spec.color==gain_spec.color and loss_spec.color==preload("res://ui/visual_theme.gd").BORDER_MANA,"IMPACT BORDER the blue gain and loss variants share the one mana palette token")
+ t.check(loss_spec.variant=="loss" and gain_spec.variant=="gain" and loss_spec.color==gain_spec.color and loss_spec.color==preload("res://ui/visual_theme.gd").DEFAULT_PALETTE[&"resource.mana"],"IMPACT BORDER the blue gain and loss variants share the one mana palette token")
  t.check(float(loss_spec.attack)==0.0 and float(gain_spec.attack)>0.0 and float(gain_spec.fade)>0.0 and float(loss_spec.fade)>float(gain_spec.fade) and float(gain_spec.extent)>float(loss_spec.extent),"IMPACT BORDER gain ramps up and covers a wider band while loss peaks at once and retreats longer over a narrower band")
  t.check(is_equal_approx(float(loss_spec.peak),0.046) and is_equal_approx(float(gain_spec.peak),0.17),"IMPACT BORDER each peak is the variant coefficient times the normalised change (loss 0.46x(10/100), gain 0.34x(10/20))")
  t.check(Impact.mana_peak("loss",0.25)>Impact.mana_peak("gain",0.25) and is_equal_approx(Impact.mana_peak("loss",0.25),0.115) and is_equal_approx(Impact.mana_peak("gain",0.25),0.085),"IMPACT BORDER the loss variant outranks the gain variant at the same committed change")
@@ -87,8 +87,8 @@ static func committed_triggers(t) -> void:
  t.check(Impact.border_kind_of([{"field":"mana","before":0,"after":5},{"field":"temporary_mana","before":0,"after":2}],{"kind":"calm"})=="calm","IMPACT BORDER the deep-breath payload outranks every field family in the same submission")
  t.check(Impact.will_play([{"field":"witch_focus","before":0,"after":1}],{"kind":"end"}),"IMPACT BORDER a lone focus rise still asks for the layer")
  var Palette=preload("res://ui/visual_theme.gd")
- t.check(Impact.border_row("calm").color==Palette.BORDER_CALM and Impact.border_row("charge").color==Palette.BORDER_CHARGE and Impact.border_row("mana").color==Palette.BORDER_MANA,"IMPACT BORDER each family reads its colour from the palette token, never an inline hex")
- t.check(Palette.BORDER_CALM!=Palette.BORDER_CHARGE and Palette.BORDER_CHARGE!=Palette.BORDER_MANA and Palette.BORDER_MANA!=Palette.BORDER_CALM,"IMPACT BORDER the three family tokens are distinct colours")
+ t.check(Impact.border_row("calm").color==Palette.DEFAULT_PALETTE[&"feedback.calm"] and Impact.border_row("charge").color==Palette.DEFAULT_PALETTE[&"feedback.charge"] and Impact.border_row("mana").color==Palette.DEFAULT_PALETTE[&"resource.mana"],"IMPACT BORDER each family reads its colour from the palette token, never an inline hex")
+ t.check(Palette.DEFAULT_PALETTE[&"feedback.calm"]!=Palette.DEFAULT_PALETTE[&"feedback.charge"] and Palette.DEFAULT_PALETTE[&"feedback.charge"]!=Palette.DEFAULT_PALETTE[&"resource.mana"] and Palette.DEFAULT_PALETTE[&"resource.mana"]!=Palette.DEFAULT_PALETTE[&"feedback.calm"],"IMPACT BORDER the three family tokens are distinct colours")
  t.check(float(Impact.border_row("charge").fade)<float(Impact.border_row("calm").fade) and float(Impact.border_row("charge").alpha)>float(Impact.border_row("calm").alpha),"IMPACT BORDER charge is shorter and firmer than the deep breath")
  # Real payload shapes: card payloads carry `mode` and only damage cards carry
  # `preview.damage`, while basic attacks carry a flat `damage`. The modes below come
@@ -123,7 +123,7 @@ static func layer_contract(t) -> void:
  var first_ends=layer.filter.ends
  t.check(layer.visible and layer.filter.active() and is_equal_approx(layer.filter_bands.modulate.a,layer.filter.peak),"IMPACT FILTER a committed rise draws the vignette at its peak")
  t.check(is_equal_approx(layer.filter.peak,0.1525) and is_equal_approx(layer.filter.fade,Impact.filter_fade(10.0/130.0)),"IMPACT FILTER low pressure follows the ratio formula and its own fade length")
- t.check(layer.filter_bands.color==ui.OVERLOAD_COLOR and layer.border_bands.color==Impact.border_row("calm").color,"IMPACT FILTER the filter keeps the climax tint while the border wears its family token")
+ t.check(layer.filter_bands.color==preload("res://ui/visual_theme.gd").DEFAULT_PALETTE[&"resource.pleasure"] and layer.border_bands.color==Impact.border_row("calm").color,"IMPACT FILTER the filter keeps the climax tint while the border wears its family token")
  t.check(layer.border_kind=="" and not layer.border.active() and layer.shake_pulses==0,"IMPACT NO-OP a pressure-only submission starts nothing else")
  layer.play([{"field":"pressure","before":0.0,"after":60.0}],{"kind":"end"},snapshot)
  t.check(is_equal_approx(layer.filter.peak,Impact.filter_peak(0.05,60.0/130.0)),"IMPACT FILTER a rise during the fade refreshes the intensity")

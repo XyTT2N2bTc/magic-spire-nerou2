@@ -421,11 +421,6 @@ const RED=DEFAULT_PALETTE[&"state.danger"]
 const INK=DEFAULT_PALETTE[&"surface.bg"]
 const HUD=DEFAULT_PALETTE[&"surface.hud"]
 const HAIRLINE=DEFAULT_PALETTE[&"line.hairline"]
-const BORDER_CALM=DEFAULT_PALETTE[&"feedback.calm"]
-const BORDER_CHARGE=DEFAULT_PALETTE[&"feedback.charge"]
-const BORDER_MANA=DEFAULT_PALETTE[&"resource.mana"]
-const OVERLOAD=DEFAULT_PALETTE[&"resource.pleasure"]
-const FEEDBACK_FALLBACK=OVERLOAD
 const UI_FONT=preload("res://assets/fonts/NotoSansCJKsc-Regular.otf")
 
 # The active table. Written only by use_palette, whose only caller is
@@ -441,6 +436,12 @@ static func palette(character_id: StringName) -> Dictionary:
 # An unregistered token is a defect caught by palette_tokens_only, never a silent fallback colour.
 static func color(token: StringName) -> Color:
  return _active[token]
+
+# Read-only: the active colours of tokens, in order, or [] when they equal painted (the colours
+# the caller last wrote). The one repaint check of nodes that outlive a palette switch.
+static func changed_colours(tokens: Array, painted: Array) -> Array:
+ var colours=tokens.map(func(token):return color(token))
+ return [] if colours==painted else colours
 
 static func use_palette(character_id: StringName) -> void:
  _active=palette(character_id)

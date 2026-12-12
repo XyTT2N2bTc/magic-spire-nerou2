@@ -47,9 +47,9 @@ const FEEDBACK_FILTER_FADE_MAX=0.40
 # fade and band from the signed variant row below. Rows are read-only: callers read
 # values out, never mutate the table.
 const FEEDBACK_BORDERS={
- "calm":{"color":Palette.BORDER_CALM,"alpha":0.30,"fade":0.60},
- "charge":{"color":Palette.BORDER_CHARGE,"alpha":0.50,"fade":0.22},
- "mana":{"color":Palette.BORDER_MANA},
+ "calm":{"token":&"feedback.calm","alpha":0.30,"fade":0.60},
+ "charge":{"token":&"feedback.charge","alpha":0.50,"fade":0.22},
+ "mana":{"token":&"resource.mana"},
 }
 # Blue-family envelope variants, one row per sign of the committed family change. `alpha`
 # is the peak at a full reference-scale change; the drawn peak is `alpha*|ratio|` (see
@@ -102,7 +102,6 @@ const FEEDBACK_SHAKE_PULSE_DECAY=0.35
 # Geometry: band count and the weight below which a band is transparent enough to skip.
 const FEEDBACK_VIGNETTE_BANDS=18
 const FEEDBACK_BAND_WEIGHT_CUTOFF=0.04
-const FEEDBACK_FALLBACK_COLOR=Palette.FEEDBACK_FALLBACK
 # Layering: above the keyboard hint layer (216) and below every popout, panel and
 # float (220 and up), so drawers, drop hints, card motion, feedback and floats stay
 # untinted. The only committed layer it covers is `KeyboardTargets`, a read-only hint
@@ -222,10 +221,12 @@ static func border_spec(kind: String, totals: Dictionary, snapshot: Dictionary) 
  var spec=FEEDBACK_MANA_VARIANTS[variant]
  return {"kind":kind,"variant":variant,"ratio":ratio,"peak":mana_peak(variant,ratio),"fade":float(spec.fade),"attack":float(spec.attack),"extent":float(spec.extent),"color":row.color}
 
-## Read-only row of a border family (see FEEDBACK_BORDERS). An unknown kind falls back
-## to the mana row; the only caller passes a kind produced by border_kind_of.
+## Read-only row of a border family (see FEEDBACK_BORDERS) with `color` read from the
+## active palette. An unknown kind falls back to the mana row; the only caller passes a
+## kind produced by border_kind_of.
 static func border_row(kind: String) -> Dictionary:
- return FEEDBACK_BORDERS.get(kind,FEEDBACK_BORDERS["mana"])
+ var row: Dictionary=FEEDBACK_BORDERS.get(kind,FEEDBACK_BORDERS["mana"])
+ return row.merged({"color":Palette.color(row.token)})
 
 static func will_play(events: Array, payload: Dictionary) -> bool:
  return pressure_rise(events)>0.0 or border_kind_of(events,payload)!="" or not shake_spec(payload).is_empty()
@@ -241,7 +242,7 @@ func _ready() -> void:
  set_process(false)
  # The filter keeps the climax tint from the host; the border takes its family token
  # (calm until a committed trigger says otherwise) and is retinted by _play_border.
- var tint=FEEDBACK_FALLBACK_COLOR if host==null else host.OVERLOAD_COLOR
+ var tint=Palette.color(&"resource.pleasure")
  bands_host=Control.new()
  bands_host.name="ImpactBandsHost"
  bands_host.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -290,6 +291,7 @@ func _play_filter(rise: float, snapshot: Dictionary) -> void:
  var ratio_rise=rise/maximum
  # A rise arriving mid-fade only refreshes strength: the clock and the original fade
  # length stay, so repeated gains inside one turn never flash twice.
+ filter_bands.set_tint(Palette.color(&"resource.pleasure"))
  if filter.active(): filter.refresh(filter_peak(ratio_now,ratio_rise))
  else: filter.start(filter_peak(ratio_now,ratio_rise),filter_fade(ratio_rise))
 
@@ -350,7 +352,7 @@ func _hide_when_idle() -> void:
 class Bands extends Control:
  var reach_ratio=1.0
  var bands=1
- var color=Palette.FEEDBACK_FALLBACK
+ var color: Color
  var weight_cutoff=0.04
 
  func _init(extent: float, tint: Color, count: int, cutoff: float) -> void:
