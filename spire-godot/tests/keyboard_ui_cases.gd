@@ -74,7 +74,7 @@ static func quick_region_keys(t) -> void:
  var codes=[KEY_Z,KEY_X,KEY_V,KEY_F]
  for i in range(codes.size()):
   var button=t.action_button("QuickRelease_"+quick.ORDER[i],"node")
-  t.check(button.get_node("KeyboardHint").text==input.settings.caption(quick.SLOT_ACTIONS[i]),"QUICK KEYS local toggle shows matching slot shortcut "+quick.ORDER[i])
+  t.check(button.get_node("KeyboardHint").text==input.settings.caption("page_%d" % (i+1)),"QUICK KEYS local toggle shows matching slot shortcut "+quick.ORDER[i])
   await tap(t,codes[i])
   t.check(ui.quick_release_region==quick.ORDER[i] and input.selection.is_empty() and ui.game.export_snapshot()==frozen,"QUICK KEYS slot selects region without attacking or spending "+quick.ORDER[i])
   var details=ui.find_child("EquipmentDetails",true,false)
@@ -86,7 +86,7 @@ static func quick_region_keys(t) -> void:
  await tap(t,KEY_I);await tap(t,KEY_Z)
  t.check(ui.show_items and ui.quick_release_region=="region_lower" and ui.game.export_snapshot()==frozen,"QUICK KEYS drawer blocks background region shortcuts")
  await tap(t,KEY_I)
- t.check(input.settings.assign("strike",0,KEY_Q),"QUICK KEYS custom slot binding accepted")
+ t.check(input.settings.assign("page_1",0,KEY_Q),"QUICK KEYS custom slot binding accepted")
  input.refresh_hints();await t.frames()
  t.check(t.action_button("QuickRelease_region_head","node").get_node("KeyboardHint").text=="Q","QUICK KEYS hint follows custom action binding")
  await tap(t,KEY_Z)
@@ -102,10 +102,9 @@ static func quick_region_keys(t) -> void:
 
 # Key-bindings import parity (docs/spec/save-fixed-points.md legacy import section): one key-bindings.cfg read by initialize() and
 # imported by import_from() leaves both owners with the same table and hold setting. A legal table is taken
-# whole; a reused, Escape, missing-slot, non-integer or non-positive key, a missing action, a table of the
-# wrong type or a missing section leaves both on the defaults they held before the read. The old heavy/kick
-# pair is migrated by initialize() alone (import_from keeps it as read and the next launch migrates it), so
-# no row uses that pair; hold_end is only ever written as a bool, so the rows keep it a bool or leave it out.
+# whole and a missing action takes its default; a reused, Escape, missing-slot, non-integer or non-positive
+# key, a table of the wrong type or a missing section leaves both on the defaults they held before the read.
+# hold_end is only ever written as a bool, so the rows keep it a bool or leave it out.
 static func keyboard_import_matches_initialize(t) -> void:
  var root="res://build/keyboard-parity-%d-%d" % [OS.get_process_id(),Time.get_ticks_usec()]
  DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(root))
@@ -146,6 +145,48 @@ static func keyboard_import_matches_initialize(t) -> void:
   reader.path=source
   reader.initialize(true)
   t.check(reader.bindings==importer.bindings and reader.hold_end==importer.hold_end,"KEYS keyboard_import_matches_initialize ["+String(row.name)+"]: import_from() keeps exactly the bindings and hold setting initialize() reads from the same file: same_table="+str(reader.bindings==importer.bindings)+" initialize_hold="+str(reader.hold_end)+" import_hold="+str(importer.hold_end))
+ # Reader migration (docs/design/input-controls.md key table): a file without a version is a first-format table;
+ # its old heavy/kick pair is swapped back, its four attack keys become page_1..page_4 with their key codes,
+ # missing entries take their defaults, a default already used by the file is left unbound, and the file is
+ # written back as version 2. Any illegal entry still drops the whole table, pinned_category included; an
+ # unknown category reads as empty. Restoring defaults after a migrated read matches a fresh install.
+ var write=func(name: String, values: Dictionary) -> String:
+  var file=root.path_join(name)
+  var config=ConfigFile.new()
+  for key in values: config.set_value("keyboard",key,values[key])
+  config.save(file)
+  return file
+ var fresh=Settings.new()
+ var old={}
+ for id in ["card_1","card_2","card_3","card_4","card_5","card_6","card_7","card_8","card_9","card_10","flip","confirm","next","previous","end","draw","discard","deck","powers","items","body","status","map","log"]: old[id]=fresh.bindings[id].duplicate()
+ old.strike=[KEY_Q];old.heavy=[KEY_V];old.kick=[KEY_X];old.fireball=[KEY_F]
+ var source=write.call("old.cfg",{"bindings":old,"hold_end":true})
+ var reader=Settings.new();reader.path=source;reader.initialize(true)
+ var written=ConfigFile.new();written.load(source)
+ t.check(reader.bindings.get("page_1")==[KEY_Q] and reader.bindings.get("page_2")==[KEY_X] and reader.bindings.get("page_3")==[KEY_V] and reader.bindings.get("page_4")==[KEY_F] and reader.bindings.get("leaf_strike_1")==[KEY_Z|KEY_MASK_CTRL] and reader.bindings.get("leaf_kick_2")==[KEY_X|KEY_MASK_CTRL|KEY_MASK_SHIFT] and reader.bindings.get("leaf_kick_4")==[0] and reader.bindings.get("leaf_strike_0")==[0] and reader.hold_end and not reader.bindings.has("strike") and written.get_value("keyboard","version",0)==2,"KEYS keyboard_import_matches_initialize migration, old file: attack keys become page keys with their codes, leaves take default chords, hold kept, version 2 written: page_1="+str(reader.bindings.get("page_1"))+" version="+str(written.get_value("keyboard","version",0)))
+ var importer=Settings.new();importer.path=root.path_join("old-imported.cfg");importer.import_from(source)
+ var imported=ConfigFile.new();imported.load(importer.path)
+ t.check(importer.bindings==reader.bindings and imported.get_value("keyboard","version",0)==2,"KEYS keyboard_import_matches_initialize migration, old file: import_from() migrates through the same reader and writes version 2")
+ var swapped=old.duplicate(true);swapped.heavy=[KEY_X];swapped.kick=[KEY_V];swapped.strike=[KEY_Z]
+ var pair=Settings.new();pair.path=write.call("pair.cfg",{"bindings":swapped});pair.initialize(true)
+ t.check(pair.bindings.get("page_2")==[KEY_X] and pair.bindings.get("page_3")==[KEY_V],"KEYS keyboard_import_matches_initialize migration, old file: the first-format heavy/kick pair is swapped back before the rename")
+ var taken=old.duplicate(true);taken.strike=[KEY_Z];taken.map=[KEY_W|KEY_MASK_CTRL]
+ var clash=Settings.new();clash.path=write.call("clash.cfg",{"bindings":taken});clash.initialize(true)
+ t.check(clash.bindings.get("leaf_wall_toward")==[0] and clash.bindings.map==[KEY_W|KEY_MASK_CTRL] and clash.bindings.get("leaf_deep_breath")==[KEY_Q|KEY_MASK_CTRL],"KEYS keyboard_import_matches_initialize migration, default clash: a new leaf whose default the player already uses is unbound and the player's key stays")
+ var current=fresh.bindings.duplicate(true)
+ current["leaf_strike_1"]=[0];current["page_1"]=[KEY_G]
+ var pinned=Settings.new();pinned.path=write.call("legal.cfg",{"bindings":current,"version":2,"pinned_category":"self"});pinned.initialize(true)
+ t.check(pinned.bindings.get("leaf_strike_1")==[0] and pinned.bindings.get("page_1")==[KEY_G] and pinned.get("pinned_category")=="self","KEYS keyboard_import_matches_initialize migration, version 2: an unbound leaf and the pinned category read back")
+ var odd=Settings.new();odd.path=write.call("odd.cfg",{"bindings":current,"version":2,"pinned_category":"bogus"});odd.initialize(true)
+ t.check(odd.get("pinned_category")=="" and odd.bindings.get("page_1")==[KEY_G],"KEYS keyboard_import_matches_initialize migration, version 2: an unknown pinned category reads as empty and keeps the table")
+ for bad in [{"page_1":[0]},{"card_3":[KEY_ESCAPE]},{"strike":[KEY_Z]}]:
+  var broken=current.duplicate(true)
+  for id in bad: broken[id]=bad[id]
+  var dropped=Settings.new();dropped.path=write.call("bad.cfg",{"bindings":broken,"version":2,"pinned_category":"self","hold_end":true});dropped.initialize(true)
+  t.check(dropped.bindings==fresh.bindings and dropped.get("pinned_category")=="" and not dropped.hold_end,"KEYS keyboard_import_matches_initialize migration, illegal entry "+str(bad)+": the whole table is dropped and pinned_category stays empty")
+ reader.defaults();reader.save()
+ var restarted=Settings.new();restarted.path=source;restarted.initialize(true)
+ t.check(restarted.bindings==fresh.bindings and restarted.get("pinned_category")=="" and not restarted.hold_end and fresh.bindings.has("page_1"),"KEYS keyboard_import_matches_initialize migration, rollback: restoring defaults after a migrated read and restarting matches a fresh install")
 
 static func run(t) -> void:
  keyboard_import_matches_initialize(t)
@@ -275,6 +316,10 @@ static func run(t) -> void:
  t.check(ui.view.round>before.round,"KEYS default end key submits on a single press")
  await t.open_menu();await Click.press(t,"OpenOptions");await Click.press(t,"SettingsTab_keys")
  t.check(ui.find_child("KeyBinding_card_1_0",true,false)!=null and ui.find_child("HoldEndTurn",true,false)!=null,"KEYS settings has an independent keys tab and hold preference")
+ t.check(ui.find_child("ClearKeyBinding_leaf_strike_1",true,false)!=null and ui.find_child("ClearKeyBinding_page_1",true,false)==null and ui.find_child("ClearKeyBinding_card_1",true,false)==null,"KEYS only leaf entries offer a clear button")
+ await Click.press(t,"ClearKeyBinding_leaf_strike_1")
+ t.check(input.settings.bindings.get("leaf_strike_1")==[0] and not input.settings.call("clear","page_1") and input.settings.bindings.get("page_1")==[KEY_Z],"KEYS clear unbinds a leaf entry and refuses a page key")
+ input.settings.set("pinned_category","self")
  ui.find_child("HoldEndTurn",true,false).grab_focus();await tap(t,KEY_SPACE)
  t.check(input.settings.hold_end,"KEYS focused settings checkbox uses native keyboard activation")
  await tap(t,KEY_SPACE)
@@ -299,7 +344,7 @@ static func run(t) -> void:
  await tap(t,KEY_ESCAPE);await t.open_menu();await Click.press(t,"OpenOptions")
  # Reset control is below the scroll list but outside its clipping region.
  await Click.press(t,"ResetKeyBindings")
- t.check(input.settings.bindings.card_1[0]==KEY_1 and not input.settings.hold_end and ui.game.state==before,"KEYS restore defaults preserves the game")
+ t.check(input.settings.bindings.card_1[0]==KEY_1 and input.settings.bindings.get("leaf_strike_1")==[KEY_Z|KEY_MASK_CTRL] and input.settings.get("pinned_category")=="" and not input.settings.hold_end and ui.game.state==before,"KEYS restore defaults preserves the game, rebinds cleared leaves and clears the pinned category")
  await tap(t,KEY_ESCAPE);await tap(t,KEY_C)
  var search=ui.find_child("DeckSearch",true,false);search.grab_focus();before=ui.game.export_snapshot()
  await tap(t,KEY_E);await tap(t,KEY_F);await tap(t,KEY_1)

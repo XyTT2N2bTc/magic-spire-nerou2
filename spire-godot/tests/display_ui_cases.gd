@@ -3815,9 +3815,9 @@ static func display_import_matches_initialize(t) -> void:
  var fps=Engine.max_fps
  var vsync=DisplayServer.window_get_vsync_mode(t.root.get_window_id())
  var rows=[
-  {"name":"legal values off their defaults","given":{"display/mode":1,"display/frame_limit":240,"display/vsync_enabled":false,"display/reduced_card_motion":true,"localization/locale":"ja_JP","display/resolution":Vector2i(1366,768),"art/choices":{"cards":{"strain":"test","binding_enthusiast":"fixed","hannya_2":"test"},"enemies":{"six_bind":"test"}},"art/fixed_hero_portrait":false,"gameplay/chastity_locks_enabled":true,"gameplay/chastity_lock_chance":40,"gameplay/cursed_plate_start":true,"gameplay/cursed_plate_masochist_mode":true,"onboarding/first_battle_tutorial_seen":true,"audio/card_music_enabled":false,"audio/card_music_volume":0.35,"audio/doubao_voice_enabled":false,"audio/doubao_voice_volume":0.5,"audio/interaction_audio_enabled":false,"audio/interaction_audio_volume":0.25}},
+  {"name":"legal values off their defaults","given":{"display/mode":1,"display/frame_limit":240,"display/vsync_enabled":false,"display/reduced_card_motion":true,"display/action_tree_both_rings":true,"localization/locale":"ja_JP","display/resolution":Vector2i(1366,768),"art/choices":{"cards":{"strain":"test","binding_enthusiast":"fixed","hannya_2":"test"},"enemies":{"six_bind":"test"}},"art/fixed_hero_portrait":false,"gameplay/chastity_locks_enabled":true,"gameplay/chastity_lock_chance":40,"gameplay/cursed_plate_start":true,"gameplay/cursed_plate_masochist_mode":true,"onboarding/first_battle_tutorial_seen":true,"audio/card_music_enabled":false,"audio/card_music_volume":0.35,"audio/doubao_voice_enabled":false,"audio/doubao_voice_volume":0.5,"audio/interaction_audio_enabled":false,"audio/interaction_audio_volume":0.25}},
   {"name":"legal values clamped or closed by another key","given":{"display/mode":2,"display/frame_limit":0,"display/resolution":Vector2i(5000,3000),"art/fixed_hero_portrait":true,"gameplay/chastity_locks_enabled":true,"gameplay/chastity_lock_chance":0,"gameplay/cursed_plate_start":true,"gameplay/cursed_plate_masochist_mode":true,"audio/card_music_volume":1.7,"audio/doubao_voice_volume":-0.5,"audio/interaction_audio_volume":3}},
-  {"name":"illegal values for every key","given":{"display/mode":9,"display/frame_limit":90,"display/vsync_enabled":"invalid","display/reduced_card_motion":1,"localization/locale":"xx_XX","display/resolution":Vector2i(100,50),"art/choices":{"cards":{"strain":"bogus","slip":7},"enemies":"test"},"art/fixed_hero_portrait":"yes","gameplay/chastity_locks_enabled":"invalid","gameplay/chastity_lock_chance":27,"gameplay/cursed_plate_start":"invalid","gameplay/cursed_plate_masochist_mode":0,"onboarding/first_battle_tutorial_seen":"true","audio/card_music_enabled":"no","audio/card_music_volume":"loud","audio/doubao_voice_enabled":1,"audio/doubao_voice_volume":[0.5],"audio/interaction_audio_enabled":[],"audio/interaction_audio_volume":Vector2(1,1)}},
+  {"name":"illegal values for every key","given":{"display/mode":9,"display/frame_limit":90,"display/vsync_enabled":"invalid","display/reduced_card_motion":1,"display/action_tree_both_rings":1,"localization/locale":"xx_XX","display/resolution":Vector2i(100,50),"art/choices":{"cards":{"strain":"bogus","slip":7},"enemies":"test"},"art/fixed_hero_portrait":"yes","gameplay/chastity_locks_enabled":"invalid","gameplay/chastity_lock_chance":27,"gameplay/cursed_plate_start":"invalid","gameplay/cursed_plate_masochist_mode":0,"onboarding/first_battle_tutorial_seen":"true","audio/card_music_enabled":"no","audio/card_music_volume":"loud","audio/doubao_voice_enabled":1,"audio/doubao_voice_volume":[0.5],"audio/interaction_audio_enabled":[],"audio/interaction_audio_volume":Vector2(1,1)}},
   {"name":"illegal value types for mode, resolution, frame budget, chance and the art table","given":{"display/mode":"全屏","display/resolution":"1920x1080","display/frame_limit":240.0,"gameplay/chastity_lock_chance":"40","art/choices":"test"}},
   {"name":"every owner key missing","given":{"unrelated/key":1}},
   {"name":"some keys present, the rest missing","given":{"display/frame_limit":120,"gameplay/chastity_locks_enabled":true,"gameplay/cursed_plate_start":true,"audio/card_music_volume":0.6}},
@@ -3842,6 +3842,8 @@ static func display_import_matches_initialize(t) -> void:
   var read_back=Persistence.legacy_cfg_values(reader.path)
   var differing=Persistence.legacy_cfg_diff(read_back,Persistence.legacy_cfg_values(importer.path))
   t.check(imported and not read_back.is_empty() and differing.is_empty(),"DISPLAY display_import_matches_initialize ["+String(row.name)+"]: import_from() keeps exactly the values initialize() reads from the same file, key for key: differing="+str(differing))
+  var rings=row.given.get("display/action_tree_both_rings") is bool and row.given.get("display/action_tree_both_rings")
+  t.check(reader.get("action_tree_both_rings")==rings and read_back.get("display/action_tree_both_rings")==rings,"DISPLAY display_import_matches_initialize ["+String(row.name)+"]: action_tree_both_rings reads back only a saved bool and is written back: "+str(reader.get("action_tree_both_rings")))
  Engine.max_fps=fps
  DisplayServer.window_set_vsync_mode(vsync,t.root.get_window_id())
 
@@ -3906,6 +3908,13 @@ static func run(t) -> void:
  await choose(t,"FrameLimit",1)
  await Navigation.press(t,"VSyncEnabled")
  t.check(ui.display_settings.vsync_enabled and Engine.max_fps==120 and DisplayServer.window_get_vsync_mode(t.root.get_window_id())==DisplayServer.VSYNC_ENABLED,"DISPLAY vertical sync re-enables without replacing the chosen frame cap")
+ var rings=ui.find_child("ActionTreeBothRings",true,false)
+ var motion=ui.find_child("ReducedCardMotion",true,false)
+ t.check(rings is CheckButton and not rings.button_pressed and motion!=null and motion.text=="减弱动效" and rings.text=="一次展开两圈","DISPLAY settings offer the both-rings toggle off by default beside the renamed reduced-motion toggle")
+ await Navigation.press(t,"ActionTreeBothRings")
+ t.check(ui.display_settings.get("action_tree_both_rings")==true and ui.game.export_snapshot()==before,"DISPLAY both-rings toggle turns the setting on without touching the game")
+ await Navigation.press(t,"ActionTreeBothRings")
+ t.check(ui.display_settings.get("action_tree_both_rings")==false,"DISPLAY both-rings toggle turns the setting back off")
  var picker=ui.find_child("DisplayMode",true,false)
  t.check(picker.item_count==3 and range(3).map(func(index):return picker.get_item_text(index))==["窗口","无边框窗口","全屏"],"DISPLAY three distinct native window modes")
  var sizes=ui.display_settings.choices()

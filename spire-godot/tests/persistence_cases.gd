@@ -1543,6 +1543,7 @@ static func legacy_settings(directory: String) -> void:
  display.frame_limit=120
  display.vsync_enabled=false
  display.reduced_card_motion=true
+ display.set("action_tree_both_rings",true)
  display.update_check_enabled=false
  display.update_auto_download=false
  display.locale="ja_JP"
@@ -1559,6 +1560,7 @@ static func legacy_settings(directory: String) -> void:
  var keys=KeyBindings.new()
  keys.path=directory.path_join("key-bindings.cfg")
  keys.hold_end=true
+ keys.set("pinned_category","self")
  keys.assign("card_1",0,KEY_F1)
 
 # 整份 cfg 的「节/键 → 值」表（读回比对用，键集合与值都要相等）。
@@ -1654,8 +1656,8 @@ static func legacy_source_is_the_newest_directory_with_a_readable_save(t) -> voi
  for key in display_defaults:
   if String(key)!="art/fixed_hero_portrait" and legacy_display.get(key)==display_defaults[key]: at_default.append(String(key))
  for key in key_defaults:
-  if legacy_keys.get(key)==key_defaults[key]: at_default.append(String(key))
- t.check(display_defaults.size()==legacy_display.size() and key_defaults.size()==legacy_keys.size() and at_default.is_empty(),"LEGACY legacy_source_is_the_newest_directory_with_a_readable_save: the legacy fixture carries every owner key and moves each off its default (fixed_hero_portrait excepted): at_default="+str(at_default))
+  if String(key)!="keyboard/version" and legacy_keys.get(key)==key_defaults[key]: at_default.append(String(key))
+ t.check(display_defaults.size()==legacy_display.size() and key_defaults.size()==legacy_keys.size() and at_default.is_empty(),"LEGACY legacy_source_is_the_newest_directory_with_a_readable_save: the legacy fixture carries every owner key and moves each off its default (fixed_hero_portrait and the key-file format version excepted): at_default="+str(at_default))
  var listed=legacy_marker(marker)
  t.check(int(listed.get("schema",0))==1 and listed.get("copied",[])==["saves/tower.json","saves/tower.json.bak","display-settings.cfg","key-bindings.cfg"],"LEGACY legacy_source_is_the_newest_directory_with_a_readable_save: the marker declares schema 1 and lists the four copied files: "+str(listed))
 
