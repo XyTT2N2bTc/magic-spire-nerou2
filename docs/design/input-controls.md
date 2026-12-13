@@ -33,7 +33,7 @@
 - 读取（唯一读取函数 `spire-godot/ui/key_bindings.gd::_read_bindings`，启动与旧目录导入共用）：
   1. 无 `version` 视为 1：先执行旧的 heavy／kick 对调，再把 `strike`、`kick`、`heavy`、`fireball` 改名为 `page_1`、`page_2`、`page_3`、`page_4`，键码原样保留；启动时读到版本 1 即按版本 2 写回。
   2. 文件里的条目逐项校验；缺失的条目取默认，默认键已被文件占用时该叶条目记为未绑定，玩家的键不变（非叶条目无法未绑定时整表不取）。
-  3. 任一非法条目（未知条目、槽数不符、非整数、负数或 0、Esc、重复）整表丢弃，`pinned_category` 一并保持为空；`pinned_category` 不在四个类键内时读为空。
+  3. 以下任一情况整表丢弃，`pinned_category` 一并保持为空：`version` 不是整数或不在 {1, 2}；无 `version` 的文件已含 `page_*` 条目；任一非法条目（未知条目、槽数不符、非整数、负数、非叶条目为 0、Esc、重复）。叶条目为 0 表示未绑定，是合法值。`pinned_category` 不在四个类键内时读为空。
 - Android 继续使用触屏操作，键盘规则不适用。
 
 ## 2. 默认按键
