@@ -320,6 +320,7 @@ static func run(t) -> void:
  var scroller=ui.find_child("ClearKeyBinding_leaf_strike_1",true,false)
  while scroller!=null and not scroller is ScrollContainer: scroller=scroller.get_parent()
  scroller.ensure_control_visible(ui.find_child("ClearKeyBinding_leaf_strike_1",true,false));await t.frames()
+ await t.capture("ui-key-bindings-clear.png")
  await Click.press(t,"ClearKeyBinding_leaf_strike_1")
  t.check(input.settings.bindings.get("leaf_strike_1")==[0] and not input.settings.call("clear","page_1") and input.settings.bindings.get("page_1")==[KEY_Z],"KEYS clear unbinds a leaf entry and refuses a page key")
  input.settings.set("pinned_category","self")

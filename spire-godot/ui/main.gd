@@ -4982,11 +4982,17 @@ func _options_drawer() -> void:
  motion.toggled.connect(func(enabled):
   display_settings.reduced_card_motion=enabled;display_settings.save()
   if is_instance_valid(card_interaction): card_interaction.clear())
- content.add_child(motion)
  var rings=CheckButton.new();rings.name="ActionTreeBothRings"
  rings.text=_text("ui.settings.action_tree_both_rings","一次展开两圈");rings.button_pressed=display_settings.action_tree_both_rings
  rings.toggled.connect(func(enabled):display_settings.action_tree_both_rings=enabled;display_settings.save())
- content.add_child(rings)
+ # The two motion preferences share one row so the tab keeps its height; a long translation is
+ # trimmed with an ellipsis and stays readable in the tooltip.
+ var motion_row=HBoxContainer.new();motion_row.name="MotionPreferences"
+ for toggle in [motion,rings]:
+  toggle.size_flags_horizontal=Control.SIZE_EXPAND_FILL;toggle.clip_text=true
+  toggle.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS;toggle.tooltip_text=toggle.text
+  motion_row.add_child(toggle)
+ content.add_child(motion_row)
  content.add_child(_label(_text("ui.settings.vsync_note","开启垂直同步可减少画面撕裂；即使选择无上限，帧率仍可能受显示器刷新率限制。"),13,Palette.color(&"text.muted")))
  # docs/spec/update-check.md「开关」: the same CheckButton pattern as the options
  # above; the note is the exact promise the player is asked to accept.
