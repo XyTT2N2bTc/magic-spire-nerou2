@@ -348,7 +348,7 @@
     },
     "spire-godot/tests/equipment_audio_ui_cases.gd": {
       "owner": "ui:enemy_feedback",
-      "signals": 5
+      "signals": 6
     },
     "spire-godot/tests/equipment_cases.gd": {
       "owner": "rule:equipment",
@@ -424,7 +424,7 @@
     },
     "spire-godot/tests/girl_sound_ui_cases.gd": {
       "owner": "ui:enemy_feedback",
-      "signals": 5
+      "signals": 6
     },
     "spire-godot/tests/graduate_certificate_cases.gd": {
       "owner": "rule:relics",
@@ -991,7 +991,7 @@
       "signals": 2
     }
   },
-  "digest": "d63e6aab630c7400c9a3d92f82357d9cd72e986424145d4ca5e6eb31b62cba6f",
+  "digest": "0bd43f71c62ac23ad9326a0753877a5390ffc3a83691a2ea37051a2afd4fa873",
   "domain_words": {
     "ANTI": [
       "rule:anti_mage_drone",
@@ -2073,7 +2073,7 @@
       ]
     }
   },
-  "generated_from": "fe90369a2fa1330b492b7b8c762075a6017720c2459c96846b240d587f665882",
+  "generated_from": "7d1118fdf3fe37fa76cfa4a63c58f348271e49467d36514c205b38e120123456",
   "registries": {
     "rule": [
       "drone_operator",
@@ -2203,7 +2203,7 @@
     "rule_suites": 60,
     "source_files": 161,
     "sources_with_edges": 158,
-    "suite_edges": 630,
+    "suite_edges": 631,
     "suites_with_edges": 108,
     "ui_suites": 51,
     "widen": 1
@@ -3578,6 +3578,9 @@
         "domain"
       ],
       "spire-godot/ui/combat_feedback.gd": [
+        "preload"
+      ],
+      "spire-godot/ui/display_settings.gd": [
         "preload"
       ],
       "spire-godot/ui/drop_target.gd": [
