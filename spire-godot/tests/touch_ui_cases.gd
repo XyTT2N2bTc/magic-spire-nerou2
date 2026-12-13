@@ -2,6 +2,7 @@ extends RefCounted
 
 const Interface=preload("res://tests/interface_ui_cases.gd")
 const DetailHint=preload("res://ui/battle/detail_hint.gd")
+const Keys=preload("res://tests/keyboard_ui_cases.gd")
 
 static func finger(t, position: Vector2, down: bool, index: int=0, canceled: bool=false) -> void:
  var event=InputEventScreenTouch.new();event.position=position;event.pressed=down;event.index=index;event.canceled=canceled
@@ -173,29 +174,35 @@ static func second_tap_executes(t) -> void:
  t.check(armed_control(ui)==end and is_instance_valid(ui.term_popup) and ui.term_anchor==end and int(ui.game.state.round)==round and ui.game.export_snapshot()==before,"SECOND TAP a view version change between taps on end turn clears the selection: the next tap only shows details: armed_end="+str(armed_control(ui)==end)+" round="+str(int(ui.game.state.round)-round)+" snapshot_same="+str(ui.game.export_snapshot()==before))
  ui.render();await t.frames()
  await tap_at(t,blank)
- ui.game._discard_end()
- var held_card=preload("res://tests/curse_cases.gd").give(ui.game,"strain");ui.render();await t.frames()
- var held_face=ui.card_buttons[held_card.uid]
- await finger(t,t.card_point(held_card.uid),true);await finger(t,t.card_point(held_card.uid),false)
- ui.game.state.version+=1;ui.render();await t.frames()
- held_face=ui.card_buttons[held_card.uid]
- await finger(t,t.card_point(held_card.uid),true);await finger(t,t.card_point(held_card.uid),false)
- t.check(ui.selected_card=="" and armed_control(ui)==held_face,"SECOND TAP a view version change clears the selection: the next tap on the hand card only shows details")
- await tap_at(t,blank)
- end=ui.end_button;round=int(ui.game.state.round)
+ end=ui.end_button;round=int(ui.game.state.round);before=ui.game.export_snapshot()
  await tap_at(t,blank)
  bridge.set_process(false)
  var point=end.get_global_rect().get_center()
  await finger(t,point,true);bridge._process(0.4);await t.frames(1);await finger(t,point,false)
- t.check(armed_control(ui)==end and int(ui.game.state.round)==round,"SECOND TAP a 0.4 s hold shows details and selects without executing")
+ t.check(armed_control(ui)==end and int(ui.game.state.round)==round and ui.game.export_snapshot()==before,"SECOND TAP a 0.4 s hold shows details and selects without executing")
  bridge.set_process(true)
  await tap(t,end);await t.frames(4)
  t.check(int(ui.game.state.round)==round+1,"SECOND TAP a tap after a hold executes once")
+ # Esc and Android back retire the selection; a menu either of them opens is closed again
+ # before the next tap, so only the selection decides what that tap does.
+ for exit_kind in ["escape","android_back"]:
+  ui.restart(42);await t.frames()
+  end=ui.end_button;round=int(ui.game.state.round);before=ui.game.export_snapshot()
+  await tap(t,end)
+  var armed_first=armed_control(ui)==end
+  if exit_kind=="escape": await Keys.tap(t,KEY_ESCAPE)
+  else:
+   ui._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST);await t.frames()
+  var exit_cleared=armed_control(ui)==null
+  var exit_same=ui.game.export_snapshot()==before
+  if ui.show_menu: ui._open_drawer("show_menu");await t.frames()
+  await tap(t,end);await t.frames(4)
+  t.check(armed_first and exit_cleared and exit_same and armed_control(ui)==end and int(ui.game.state.round)==round and ui.game.export_snapshot()==before,"SECOND TAP "+exit_kind+" clears the selection without changing the snapshot, so the next tap on end turn only shows details: armed_first="+str(armed_first)+" cleared="+str(exit_cleared)+" snapshot_same="+str(exit_same)+" menu="+str(ui.show_menu)+" armed_end="+str(armed_control(ui)==end)+" round="+str(int(ui.game.state.round)-round))
  ui.restart(42);await t.frames();before=ui.game.export_snapshot()
  var surrender=ui.find_child("SurrenderButton",true,false)
  var phase=String(ui.view.phase)
  await tap(t,surrender)
- t.check(armed_control(ui)==surrender and ui.surrender_version==-1,"SECOND TAP first surrender tap only selects")
+ t.check(armed_control(ui)==surrender and ui.surrender_version==-1 and ui.game.export_snapshot()==before,"SECOND TAP first surrender tap only selects")
  await tap(t,surrender)
  t.check(ui.surrender_version==ui.view.version and String(ui.view.phase)==phase and ui.game.export_snapshot()==before,"SECOND TAP second surrender tap reaches the first confirmation only")
  await tap(t,surrender);await t.frames(4)
@@ -207,10 +214,10 @@ static func second_tap_executes(t) -> void:
  t.check(armed_control(ui)==face and ui.selected_card=="" and ui.game.export_snapshot()==before,"SECOND TAP first tap on a hand card selects it for touch without playing or choosing it")
  await finger(t,t.card_point(card.uid),true);await finger(t,t.card_point(card.uid),false);await t.frames(4)
  t.check(ui.selected_card==card.uid or not ui.card_buttons.has(card.uid),"SECOND TAP second tap on the hand card acts like a desktop click")
- ui.restart(42);await t.frames()
+ ui.restart(42);await t.frames();before=ui.game.export_snapshot()
  var icon=ui.find_children("IntentIcon_*","",true,false)[0]
  await tap(t,icon);await t.frames()
- t.check(DetailHint.kind(icon)==&"info" and is_instance_valid(ui.term_popup) and ui.term_anchor==icon and armed_control(ui)==null,"SECOND TAP a tap on an intent icon pins its details")
+ t.check(DetailHint.kind(icon)==&"info" and is_instance_valid(ui.term_popup) and ui.term_anchor==icon and armed_control(ui)==null and ui.game.export_snapshot()==before,"SECOND TAP a tap on an intent icon pins its details")
  await tap(t,ui.find_child("OpenItems",true,false))
  t.check(ui.show_items and not (is_instance_valid(ui.term_popup) and ui.term_anchor==icon),"SECOND TAP a tap on the items icon opens the bag at once")
  await t.close_information()

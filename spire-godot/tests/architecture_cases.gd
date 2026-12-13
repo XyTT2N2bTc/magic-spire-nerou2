@@ -6713,13 +6713,23 @@ static func battle_presenters_never_write_host_fields(t) -> void:
 # add a function here when its controls move onto attach.
 const DETAIL_HINT_FUNCTIONS=["_status_control","_relic_row","_sync_enemy_intent_icons"]
 
-# Comment-stripped lines that assign tooltip_text (`=` or `+=`; reads and `==`/`!=` excluded).
+# Comment-stripped lines that assign tooltip_text (`=`, `+=`, set_tooltip_text or set("tooltip_text"); reads and `==`/`!=` excluded).
 static func tooltip_assignments(text: String) -> Array:
  var regex=RegEx.new()
- regex.compile("(?<![A-Za-z0-9_])tooltip_text\\s*\\+?=(?!=)")
+ regex.compile("(?<![A-Za-z0-9_])tooltip_text\\s*\\+?=(?!=)|(?<![A-Za-z0-9_])set_tooltip_text\\s*\\(|(?<![A-Za-z0-9_])set\\s*\\(\\s*&?\"tooltip_text\"")
  var lines=[]
  for line in text.split("\n"):
-  var code=String(line).split("#")[0].strip_edges()
+  # A comment starts at the first # outside a string literal.
+  var code=String(line);var quote="";var escaped=false
+  for index in code.length():
+   var ch=code[index]
+   if escaped: escaped=false
+   elif quote!="":
+    if ch=="\\": escaped=true
+    elif ch==quote: quote=""
+   elif ch=="\"" or ch=="'": quote=ch
+   elif ch=="#": code=code.substr(0,index);break
+  code=code.strip_edges()
   if regex.search(code)!=null: lines.append(code)
  return lines
 
@@ -6746,6 +6756,12 @@ static func slice_dependency_directions(t) -> void:
  for token in ["extends Control","extends Node","Control.new","get_tree","view.","get_viewport","DisplayServer","preload("]:
   if metrics_text.contains(token): impure.append(token)
  t.check(metrics_text!="" and impure.is_empty(),"DEP slice_dependency_directions: ui/battle/battle_metrics.gd is pure (no controls, View, tree, display server or preloads): "+str(impure))
+ # docs/spec/battle-ui-dependencies.md forbidden edges: detail_hint.gd reaches neither the target
+ # queries nor the key bindings; it only calls the host's _show_term/_hide_term.
+ var hint_edges=[]
+ for token in ["res://ui/target_queries.gd","res://ui/key_bindings.gd"]:
+  if source_text("ui/battle/detail_hint.gd").contains(token): hint_edges.append("ui/battle/detail_hint.gd references "+token)
+ t.check("res://ui/battle/detail_hint.gd" in battle_files and hint_edges.is_empty(),"DEP slice_dependency_directions: ui/battle/detail_hint.gd never references target_queries or key_bindings: "+str(hint_edges))
  # The feedback service runs outside the game: it never references game source paths.
  var service_references=[]
  for path in script_files("res://tools/feedback-service",[".gs",".cjs",".js"]):
@@ -6755,8 +6771,8 @@ static func slice_dependency_directions(t) -> void:
  # Battle controls moved onto ui/battle/detail_hint.gd::attach show details only through
  # _show_term; a native tooltip_text assignment there would reopen the second detail path.
  # The scan itself must flag an assignment, and must not flag a read or a comparison.
- var probe="func probe() -> void:\n x.tooltip_text=\"detail\"\n # tooltip_text=\"comment\"\n if x.tooltip_text!=\"\" and x.tooltip_text==\"a\": y=x.tooltip_text\n"
- t.check(tooltip_assignments(probe)==["x.tooltip_text=\"detail\""],"DEP slice_dependency_directions: the tooltip_text scan flags an assignment and ignores reads, comparisons and comments: "+str(tooltip_assignments(probe)))
+ var probe="func probe() -> void:\n x.tooltip_text=\"detail\"\n # tooltip_text=\"comment\"\n if x.tooltip_text!=\"\" and x.tooltip_text==\"a\": y=x.tooltip_text\n x.set_tooltip_text(\"a\")\n x.set(\"tooltip_text\",\"a\")\n x.set(&\"tooltip_text\",\"a\")\n x.text=\"#1\";x.tooltip_text=\"a\"\n y=x.get(\"tooltip_text\")\n"
+ t.check(tooltip_assignments(probe)==["x.tooltip_text=\"detail\"","x.set_tooltip_text(\"a\")","x.set(\"tooltip_text\",\"a\")","x.set(&\"tooltip_text\",\"a\")","x.text=\"#1\";x.tooltip_text=\"a\""],"DEP slice_dependency_directions: the tooltip_text scan flags an assignment and ignores reads, comparisons and comments: "+str(tooltip_assignments(probe)))
  var tooltip_sites=[]
  var hint_text=source_text("ui/battle/detail_hint.gd")
  for line in tooltip_assignments(hint_text): tooltip_sites.append("ui/battle/detail_hint.gd: "+line)
