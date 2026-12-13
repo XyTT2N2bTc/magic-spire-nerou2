@@ -4978,11 +4978,15 @@ func _options_drawer() -> void:
  vsync.toggled.connect(func(enabled):display_settings.set_vsync(enabled);_refresh_drawers())
  content.add_child(vsync)
  var motion=CheckButton.new();motion.name="ReducedCardMotion"
- motion.text=_text("ui.settings.reduced_card_motion","减弱卡牌动效");motion.button_pressed=display_settings.reduced_card_motion
+ motion.text=_text("ui.settings.reduced_card_motion","减弱动效");motion.button_pressed=display_settings.reduced_card_motion
  motion.toggled.connect(func(enabled):
   display_settings.reduced_card_motion=enabled;display_settings.save()
   if is_instance_valid(card_interaction): card_interaction.clear())
  content.add_child(motion)
+ var rings=CheckButton.new();rings.name="ActionTreeBothRings"
+ rings.text=_text("ui.settings.action_tree_both_rings","一次展开两圈");rings.button_pressed=display_settings.action_tree_both_rings
+ rings.toggled.connect(func(enabled):display_settings.action_tree_both_rings=enabled;display_settings.save())
+ content.add_child(rings)
  content.add_child(_label(_text("ui.settings.vsync_note","开启垂直同步可减少画面撕裂；即使选择无上限，帧率仍可能受显示器刷新率限制。"),13,Palette.color(&"text.muted")))
  # docs/spec/update-check.md「开关」: the same CheckButton pattern as the options
  # above; the note is the exact promise the player is asked to accept.

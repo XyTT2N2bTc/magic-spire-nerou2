@@ -73,8 +73,12 @@
       "text": "Cast failed · {card}"
     },
     "ui.settings.reduced_card_motion": {
-      "source": "减弱卡牌动效",
-      "text": "Reduce card motion"
+      "source": "减弱动效",
+      "text": "Reduce motion"
+    },
+    "ui.settings.action_tree_both_rings": {
+      "source": "一次展开两圈",
+      "text": "Open both rings at once"
     },
     "ui.art.inspect.fit": {
       "source": "适应屏幕",

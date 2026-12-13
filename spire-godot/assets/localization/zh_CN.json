@@ -73,8 +73,12 @@
       "context": "已提交的施法失败反馈"
     },
     "ui.settings.reduced_card_motion": {
-      "text": "减弱卡牌动效",
+      "text": "减弱动效",
       "context": "显示偏好，关闭翻面和归堆演出、保留操作反馈"
+    },
+    "ui.settings.action_tree_both_rings": {
+      "text": "一次展开两圈",
+      "context": "显示偏好，打开行动菜单时同时展开类与各类的行动"
     },
     "ui.art.inspect.fit": {
       "text": "适应屏幕",
