@@ -100,7 +100,7 @@ func _read_bindings(file: String) -> int:
   if not keys is Array or keys.size()!=ACTIONS[id].size()-1: return 0
   for key in keys:
    if not key is int: return 0
-   if key==0 and id.begins_with("leaf_"): continue
+   if key==0 and is_leaf(id): continue
    if key<=0 or (key & KEY_CODE_MASK)==KEY_ESCAPE or used.has(key): return 0
    used[key]=true
  var table={}
@@ -110,7 +110,7 @@ func _read_bindings(file: String) -> int:
   var keys=[]
   for key in ACTIONS[id].slice(1):
    if key!=0 and used.has(key):
-    if not id.begins_with("leaf_"): return 0
+    if not is_leaf(id): return 0
     key=0
    if key!=0: used[key]=true
    keys.append(key)
@@ -133,9 +133,13 @@ func assign(id: String, slot: int, key: int) -> bool:
 
 # Unbinds every slot of a leaf entry; any other entry always keeps a key.
 func clear(id: String) -> bool:
- if not id.begins_with("leaf_") or not bindings.has(id): return false
+ if not is_leaf(id) or not bindings.has(id): return false
  bindings[id]=bindings[id].map(func(_key):return 0);save()
  return true
+
+# Whether an entry is an action-tree leaf; LEAVES is the one declaration of leaf entries.
+func is_leaf(id) -> bool:
+ return LEAVES.has(id)
 
 func save() -> void:
  error=""
@@ -148,7 +152,7 @@ func save() -> void:
 # with its default-page attack type, the name the keyboard path dispatches.
 func match_key(key: int) -> String:
  for id in bindings:
-  if id.begins_with("leaf_") or key not in bindings[id]: continue
+  if is_leaf(id) or key not in bindings[id]: continue
   return PAGE_TYPES.get(id,id)
  return ""
 
@@ -170,7 +174,7 @@ func build(host, content: VBoxContainer, input) -> void:
    var text="按键…" if input.capture_id==id and input.capture_slot==slot else ("未绑定" if key==0 else OS.get_keycode_string(key))
    var button=host._button(text,func():input.capture_id=id;input.capture_slot=slot;input.binding_message="请按新按键，Esc取消。";host._refresh_drawers(),host.CYAN)
    button.name="KeyBinding_"+id+"_"+str(slot);button.custom_minimum_size=Vector2(90,34);row.add_child(button)
-  if id.begins_with("leaf_"):
+  if is_leaf(id):
    var unbind=host._button("清除",func():
     if input.capture_id==id: input.capture_id=""
     input.binding_message="";clear(id);host._refresh_drawers(),Palette.color(&"text.muted"))
