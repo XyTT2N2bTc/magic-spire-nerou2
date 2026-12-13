@@ -1,9 +1,13 @@
 extends RefCounted
 
 const Palette=preload("res://ui/visual_theme.gd")
+const BasicAttacks=preload("res://data/basic_attacks.gd")
 
 # Entry -> [display name, default key codes...]. A code is a key code OR-ed with its modifier mask (the
 # form ui/keyboard_input.gd::handle builds); 0 is an unbound slot, which only leaf_* entries may hold.
+# Leaf names declared in data/basic_attacks.gd::TYPES are read from it so they cannot drift; the kick
+# variants of core/game.gd::kick_profile and the witch forms of core/witch_character.gd::attack_offer_fact
+# are built inside core functions, so those leaves repeat the game names and must follow them by hand.
 const ACTIONS={
  "card_1":["手牌1",KEY_1],"card_2":["手牌2",KEY_2],"card_3":["手牌3",KEY_3],"card_4":["手牌4",KEY_4],"card_5":["手牌5",KEY_5],
  "card_6":["手牌6",KEY_6],"card_7":["手牌7",KEY_7],"card_8":["手牌8",KEY_8],"card_9":["手牌9",KEY_9],"card_10":["手牌10",KEY_0],
@@ -11,11 +15,11 @@ const ACTIONS={
  "end":["结束回合",KEY_E],"page_1":["行动页第一键",KEY_Z],"page_2":["行动页第二键",KEY_X],"page_3":["行动页第三键",KEY_V],"page_4":["行动页第四键",KEY_F],
  "draw":["抽牌堆",KEY_A],"discard":["弃牌堆",KEY_D],"deck":["完整卡组",KEY_C],"powers":["能力区",KEY_P],"items":["道具",KEY_I],
  "body":["身体与拘束具",KEY_B],"status":["角色状态",KEY_S],"map":["地图",KEY_M],"log":["行动日志",KEY_L],
- "leaf_strike_0":["肘击",0],"leaf_strike_1":["肘击 · 连击",KEY_Z|KEY_MASK_CTRL],
- "leaf_heavy_0":["近身短打",0],"leaf_heavy_1":["近身短打 · 连击",KEY_V|KEY_MASK_CTRL],
- "leaf_kick_0":["正义飞踢",0],"leaf_kick_1":["横扫",KEY_X|KEY_MASK_CTRL],"leaf_kick_2":["站着踢／坐着踢",KEY_X|KEY_MASK_CTRL|KEY_MASK_SHIFT],"leaf_kick_3":["连续踢！",KEY_X|KEY_MASK_CTRL|KEY_MASK_ALT],
- "leaf_kick_4":["并拢飞踢",0],"leaf_kick_5":["并腿蹬击",0],"leaf_kick_6":["坐姿踢击",0],"leaf_kick_7":["坐着踢",0],
- "leaf_fireball_0":["火球术",0],
+ "leaf_strike_0":[BasicAttacks.TYPES.strike[0].name,0],"leaf_strike_1":[BasicAttacks.TYPES.strike[1].name,KEY_Z|KEY_MASK_CTRL],
+ "leaf_heavy_0":[BasicAttacks.TYPES.heavy[0].name,0],"leaf_heavy_1":[BasicAttacks.TYPES.heavy[1].name,KEY_V|KEY_MASK_CTRL],
+ "leaf_kick_0":[BasicAttacks.TYPES.kick[0].name,0],"leaf_kick_1":[BasicAttacks.TYPES.kick[1].name,KEY_X|KEY_MASK_CTRL],"leaf_kick_2":[BasicAttacks.TYPES.kick[2].postures.stand.name+"／"+BasicAttacks.TYPES.kick[2].postures.sit.name,KEY_X|KEY_MASK_CTRL|KEY_MASK_SHIFT],"leaf_kick_3":[BasicAttacks.TYPES.kick[3].name,KEY_X|KEY_MASK_CTRL|KEY_MASK_ALT],
+ "leaf_kick_4":["并拢飞踢",0],"leaf_kick_5":["并腿蹬击",0],"leaf_kick_6":["坐姿踢击",0],"leaf_kick_7":[BasicAttacks.TYPES.kick[2].postures.sit.name,0],
+ "leaf_fireball_0":[BasicAttacks.TYPES.fireball[0].name,0],
  "leaf_witch_hand_0":["手部施法",KEY_1|KEY_MASK_CTRL],"leaf_witch_mouth_0":["嘴部施法",KEY_2|KEY_MASK_CTRL],"leaf_witch_legs_0":["腿部施法",KEY_3|KEY_MASK_CTRL],"leaf_witch_mind_0":["精神施法",KEY_4|KEY_MASK_CTRL],
  "leaf_witch_hand_1":["火焰箭／烈焰箭／炎枪术",KEY_1|KEY_MASK_CTRL|KEY_MASK_SHIFT],"leaf_witch_mouth_1":["吹雪／冰风／暴风雪",KEY_2|KEY_MASK_CTRL|KEY_MASK_SHIFT],"leaf_witch_legs_1":["魔女飞踹！",KEY_3|KEY_MASK_CTRL|KEY_MASK_SHIFT],"leaf_witch_mind_1":["思维侵入／思维扰乱／思维破坏",KEY_4|KEY_MASK_CTRL|KEY_MASK_SHIFT],
  "leaf_release_region_head":["挣脱 · 头颈",KEY_1|KEY_MASK_CTRL|KEY_MASK_ALT],"leaf_release_region_upper":["挣脱 · 手胸",KEY_2|KEY_MASK_CTRL|KEY_MASK_ALT],"leaf_release_region_intimate":["挣脱 · 性器",KEY_3|KEY_MASK_CTRL|KEY_MASK_ALT],"leaf_release_region_lower":["挣脱 · 臀腿",KEY_4|KEY_MASK_CTRL|KEY_MASK_ALT],

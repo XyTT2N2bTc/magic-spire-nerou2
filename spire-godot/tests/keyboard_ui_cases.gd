@@ -248,6 +248,12 @@ static func keyboard_import_matches_initialize(t) -> void:
  var restarted=Settings.new();restarted.path=source;restarted.initialize(true)
  t.check(restarted.bindings==fresh.bindings and restarted.get("pinned_category")=="" and not restarted.hold_end and fresh.bindings.has("page_1"),"KEYS keyboard_import_matches_initialize migration, rollback: restoring defaults after a migrated read and restarting matches a fresh install")
 
+# Nearest ScrollContainer ancestor of a settings control; null when the control is not scrolled.
+static func scroll_box(node: Node) -> ScrollContainer:
+ var box=node
+ while box!=null and not box is ScrollContainer: box=box.get_parent()
+ return box
+
 static func run(t) -> void:
  keyboard_import_matches_initialize(t)
  await menu_keys(t)
@@ -379,12 +385,10 @@ static func run(t) -> void:
  t.check(ui.find_child("ClearKeyBinding_leaf_strike_1",true,false)!=null and ui.find_child("ClearKeyBinding_page_1",true,false)==null and ui.find_child("ClearKeyBinding_card_1",true,false)==null,"KEYS only leaf entries offer a clear button")
  # A control counts as shown when its whole rect lies inside its scroll container and the window.
  var on_screen=func(node_name):
-  var node=ui.find_child(node_name,true,false);var box=node
-  while box!=null and not box is ScrollContainer: box=box.get_parent()
+  var node=ui.find_child(node_name,true,false);var box=scroll_box(node)
   return node!=null and box!=null and box.get_global_rect().encloses(node.get_global_rect()) and t.root.get_visible_rect().encloses(node.get_global_rect())
- var scroller=ui.find_child("ClearKeyBinding_leaf_strike_1",true,false)
- while scroller!=null and not scroller is ScrollContainer: scroller=scroller.get_parent()
- scroller.ensure_control_visible(ui.find_child("ClearKeyBinding_leaf_strike_1",true,false));await t.frames()
+ var clear_button=ui.find_child("ClearKeyBinding_leaf_strike_1",true,false)
+ scroll_box(clear_button).ensure_control_visible(clear_button);await t.frames()
  t.check(on_screen.call("ClearKeyBinding_leaf_strike_1"),"KEYS the leaf clear button is on screen before the clear capture")
  await t.capture("ui-key-bindings-clear.png")
  await Click.press(t,"ClearKeyBinding_leaf_strike_1")
@@ -408,9 +412,8 @@ static func run(t) -> void:
  DirAccess.remove_absolute(path)
  t.check(on_screen.call("KeyBinding_page_1_0"),"KEYS the page key rows are on screen before the key-bindings capture")
  await t.capture("ui-key-bindings.png")
- var leaves=ui.find_child("KeyBinding_leaf_witch_hand_1_0",true,false);var leaf_box=leaves
- while leaf_box!=null and not leaf_box is ScrollContainer: leaf_box=leaf_box.get_parent()
- leaf_box.ensure_control_visible(leaves);await t.frames()
+ var leaves=ui.find_child("KeyBinding_leaf_witch_hand_1_0",true,false)
+ scroll_box(leaves).ensure_control_visible(leaves);await t.frames()
  t.check(on_screen.call("KeyBinding_leaf_witch_hand_1_0") and on_screen.call("ClearKeyBinding_leaf_witch_hand_1"),"KEYS the leaf rows are on screen before the leaves capture")
  await t.capture("ui-key-bindings-leaves.png")
  await tap(t,KEY_ESCAPE);await tap(t,KEY_1)
