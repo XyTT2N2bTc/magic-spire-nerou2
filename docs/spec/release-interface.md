@@ -284,6 +284,9 @@ flowchart LR
   源文本判据＝`tests/architecture_cases.gd::target_queries_stay_stateless`（`ui/target_queries.gd` 不出现
   `game.`／`Game.`／`.state`／`dispatch(`／`_submit(`）。
 - 界面输入为真实 viewport 输入（鼠标、键盘、触屏）；提交一律走**指令路由（`ui/command_router.gd::emit` 唯一入口）＋ 版本复核**的正式入口（R2 起）。
+- 触屏轻点与长按只在 `ui/touch_input.gd` 分类：控件类别读 `ui/battle/detail_hint.gd::attach` 写的元数据 `detail_kind`，未接线的手牌、结束回合、投降按操作件处理。
+  操作件首次轻点或长按只显示详情并写入 `ui/touch_input.gd::armed`（只经 `arm`／`disarm`），再点同一项时合成与桌面相同的单击，经原入口提交；`armed` 不进 GameState、存档与快照。
+  详情面板只经 `ui/main.gd::_show_term`，其触屏放行只经 `ui/touch_input.gd::allows_detail`；鼠标与键盘路径不变。
 - 行动键（肘击、踢击、近身短打、火球术）在行动菜单收起时先按当前页展开：行动页选中该行动等待目标确认，
   挣脱页选择同位置区域；Esc 先收起展开的行动菜单（有待确认的选择时先取消选择）。行动菜单暂无独立快捷键。
 - 挣脱页按键只选择区域，选中后再用牌；格内显示真实绑定，自定义键位即时跟随。固定 ←／→ 只在
