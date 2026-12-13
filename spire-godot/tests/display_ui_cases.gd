@@ -2641,6 +2641,42 @@ const V2_CONTROLS=["body_plus","items","nav","relics","energy","mana","draw_pile
 # Keys of BattleMetrics.regions at commit eb0559b, before the layout v2 keys were added.
 const V2_SUPERSEDED=["action_panel","action_menu_button","canvas","hero_stage","hero_status","enemy_stage_left","enemy_stage_width","hand_band","hand_card_height","side_dock","overlay","overlay_beside_actions","hit"]
 const V2_NESTED={"body_plus":"portrait_column","vitals":"portrait_column","items":"top_bar","nav":"top_bar","draw_pile":"card_band","discard_pile":"card_band","hero":"stage","hero_status":"stage"}
+# The palette-switch survivor (MoonlitGallery) repaints through its rest setter only when a token
+# it paints changed. The test writes rest directly with its current value: that is the exact write
+# ui/main.gd makes on every in-run render, without a full render rebuilding unrelated nodes.
+static func palette_override_repaints_surviving_backdrop(t) -> void:
+ var ui=t.ui;var Palette=preload("res://ui/visual_theme.gd")
+ ui.restart(42);await t.frames(4)
+ var backdrop=ui.find_child("MoonlitGallery",true,false)
+ t.check(backdrop!=null,"DISPLAY palette repaint: the run keeps a MoonlitGallery backdrop")
+ if backdrop==null: return
+ var saved: Dictionary=Palette._active
+ var default_colours=backdrop.PAINT_TOKENS.map(func(token):return saved[token])
+ var draws=[0]
+ var count=func():draws[0]+=1
+ backdrop.draw.connect(count)
+ var poke=func() -> int:
+  await t.frames(2)
+  draws[0]=0
+  backdrop.rest=backdrop.rest
+  await t.frames(2)
+  return draws[0]
+ t.check(backdrop.painted==default_colours,"DISPLAY palette repaint: the backdrop starts painted with the default colours")
+ var shifted=Color("0a0b0c")
+ Palette._active=saved.merged({&"dungeon.dust":shifted},true)
+ var off_token_draws=await poke.call()
+ t.check(off_token_draws==0 and backdrop.painted==default_colours,"DISPLAY palette repaint: a token the backdrop does not paint leaves it unredrawn and unchanged")
+ Palette._active=saved.merged({&"dungeon.base":shifted},true)
+ var expected=backdrop.PAINT_TOKENS.map(func(token):return Palette._active[token])
+ var on_token_draws=await poke.call()
+ t.check(on_token_draws>=1 and backdrop.painted==expected and backdrop.painted[0]==shifted,"DISPLAY palette repaint: a changed painted token redraws the backdrop with the new colour")
+ var steady_draws=await poke.call()
+ t.check(steady_draws==0,"DISPLAY palette repaint: an unchanged table does not redraw the backdrop again")
+ Palette._active=saved
+ var restored_draws=await poke.call()
+ t.check(restored_draws>=1 and backdrop.painted==default_colours,"DISPLAY palette repaint: restoring the table repaints the backdrop with the default colours")
+ backdrop.draw.disconnect(count)
+
 static func battle_metrics_v2_conflicts(regions: Dictionary, distance: int, has_wall: bool) -> Array:
  var out=[]
  var rects={}
@@ -3883,6 +3919,7 @@ static func run(t) -> void:
  await battle_three_viewports(t)
  await palette_single_switch(t)
  await palette_override_reaches_built_colours(t)
+ await palette_override_repaints_surviving_backdrop(t)
  await battle_info_budget(t)
  await portrait_refresh(t)
  var backdrop=ui.find_child("MoonlitGallery",true,false)

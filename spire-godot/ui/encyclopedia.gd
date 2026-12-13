@@ -1,6 +1,7 @@
 extends HBoxContainer
 const Catalog=preload("res://data/encyclopedia.gd")
 const RelicIcon=preload("res://ui/relic_icon.gd")
+const Palette=preload("res://ui/visual_theme.gd")
 const CARD_HEIGHT=480.0
 var host
 var rows=[]
@@ -30,7 +31,7 @@ func setup(ui) -> void:
   rows=Catalog.entries(host.game,character)
   group="";grade=0;rarity="";selected="";update_filters();refresh())
  for id in Catalog.CATEGORIES:
-  var button=host._button(Catalog.CATEGORIES[id],func():category=id;group="";grade=0;rarity="";selected="";update_filters();refresh(),host.GOLD)
+  var button=host._button(Catalog.CATEGORIES[id],func():category=id;group="";grade=0;rarity="";selected="";update_filters();refresh(),Palette.color(&"accent.primary"))
   button.name="EncyclopediaCategory_"+id;sidebar.add_child(button)
  var middle=VBoxContainer.new();middle.custom_minimum_size.x=360;add_child(middle)
  var search=LineEdit.new();search.name="EncyclopediaSearch";search.placeholder_text="搜索名称、部位或效果";search.clear_button_enabled=true;middle.add_child(search)
@@ -44,7 +45,7 @@ func setup(ui) -> void:
   if category in ["cards","relics"]: rarity=str(grades.get_item_metadata(index))
   else: grade=index
   selected="";refresh())
- count=host._label("",14,host.MUTED);count.name="EncyclopediaCount";middle.add_child(count)
+ count=host._label("",14,Palette.color(&"text.muted"));count.name="EncyclopediaCount";middle.add_child(count)
  list=host._scroll(middle);list.name="EncyclopediaEntries"
  var right=VBoxContainer.new();right.size_flags_horizontal=Control.SIZE_EXPAND_FILL;add_child(right)
  detail=host._scroll(right);detail.name="EncyclopediaDetail"
@@ -78,7 +79,7 @@ func refresh() -> void:
  count.text=Catalog.CATEGORIES[category]+" · %d条" % matching.size()
  for entry in matching:
   var label=entry.title+(" · "+entry.rarity_name if entry.has("rarity_name") else (" · "+Catalog.E.GRADES[entry.grade] if entry.grade>0 else ""))
-  var button=host._button(label,func():selected=entry.id;show_entry(entry),host.GOLD)
+  var button=host._button(label,func():selected=entry.id;show_entry(entry),Palette.color(&"accent.primary"))
   if entry.category=="relics" and RelicIcon.ART.has(entry.id):
    button.icon=RelicIcon.ART[entry.id];button.expand_icon=true
    button.add_theme_constant_override("icon_max_width",40)
@@ -89,16 +90,16 @@ func refresh() -> void:
    button.icon_alignment=HORIZONTAL_ALIGNMENT_LEFT
   button.name="EncyclopediaEntry_"+entry.id;button.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;list.add_child(button)
  if matching.is_empty():
-  clear_children(detail);detail.add_child(host._label("此筛选下条目为0。",18,host.MUTED));return
+  clear_children(detail);detail.add_child(host._label("此筛选下条目为0。",18,Palette.color(&"text.muted")));return
  var chosen=matching.filter(func(e):return e.id==selected)
  show_entry(chosen[0] if not chosen.is_empty() else matching[0])
 
 func show_entry(entry: Dictionary) -> void:
  host._hide_term()
  selected=entry.id;clear_children(detail)
- detail.add_child(host._label(entry.title,24,host.GOLD))
+ detail.add_child(host._label(entry.title,24,Palette.color(&"accent.primary")))
  if entry.category!="cards" or Catalog.Cards.SPECS[entry.card].card_type!=entry.rarity:
-  detail.add_child(host._label(entry.group+(" · "+entry.rarity_name if entry.has("rarity_name") else (" · "+Catalog.E.GRADES[entry.grade] if entry.grade>0 else "")),15,host.CYAN))
+  detail.add_child(host._label(entry.group+(" · "+entry.rarity_name if entry.has("rarity_name") else (" · "+Catalog.E.GRADES[entry.grade] if entry.grade>0 else "")),15,Palette.color(&"accent.focus")))
  if entry.category=="enemies" or (entry.category=="cards" and (not Catalog.Tools.TYPES.has(entry.id) or host.display_settings.has_formal_art("cards",entry.id))): _art_selector(entry)
  if entry.has("card"):
   _card_family(entry)
@@ -117,17 +118,17 @@ func show_entry(entry: Dictionary) -> void:
    var picture=preload("res://ui/arena.gd").new();picture.mode=entry.visual;picture.custom_minimum_size=Vector2(240,300)
    picture.name="EncyclopediaEnemyImage";picture.template=entry.id;picture.art_settings=host.display_settings
    picture.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN;detail.add_child(picture)
-  var description=host._label(entry.text,18 if entry.category=="equipment" else 17,host.TEXT)
+  var description=host._label(entry.text,18 if entry.category=="equipment" else 17,Palette.color(&"text.body"))
   description.name="EncyclopediaDescription"
   if entry.category=="equipment": description.add_theme_constant_override("line_spacing",6)
   detail.add_child(description)
   for form in entry.get("related_relics",[]):
    detail.add_child(HSeparator.new())
-   detail.add_child(host._label(form.name,24,host.GOLD))
+   detail.add_child(host._label(form.name,24,Palette.color(&"accent.primary")))
    var icon=RelicIcon.new();icon.relic={"id":entry.id,"icon":form.icon}
    icon.name="EncyclopediaRelicIcon_"+form.icon;icon.custom_minimum_size=Vector2(112,112)
    icon.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN;detail.add_child(icon)
-   var text=host._label(form.detail,17,host.TEXT);text.name="EncyclopediaRelicDescription_"+form.icon
+   var text=host._label(form.detail,17,Palette.color(&"text.body"));text.name="EncyclopediaRelicDescription_"+form.icon
    detail.add_child(text)
  detail.get_parent().scroll_vertical=0
 
@@ -142,12 +143,12 @@ func _card_family(entry: Dictionary) -> void:
   column.name="EncyclopediaCardSection_"+type;flow.add_child(column)
   if not related.is_empty():
    var label="当前卡牌" if type==entry.card else Catalog.VARIANT_SOURCES.get(type,"衍生牌")
-   column.add_child(host._label(label,15,host.CYAN if type==entry.card else host.GOLD))
+   column.add_child(host._label(label,15,Palette.color(&"accent.focus") if type==entry.card else Palette.color(&"accent.primary")))
   var face=host._display_card(type,column,Callable(),"encyclopedia_"+type,dimensions,"",false)
   face.pressed.connect(func():_inspect_card(face))
   var note=Catalog.card(type).note
   if note!="":
-   var text=host._label(note,14,host.MUTED);text.custom_minimum_size.x=dimensions.x
+   var text=host._label(note,14,Palette.color(&"text.muted"));text.custom_minimum_size.x=dimensions.x
    text.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;column.add_child(text)
 
 func _inspect_card(face: Button) -> void:
@@ -174,7 +175,7 @@ func _art_selector(entry: Dictionary) -> void:
  picker.set_item_disabled(1,not settings.has_formal_art(entry.category,entry.id))
  picker.select(options.keys().find(settings.art_style(entry.category,entry.id)))
  picker.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN;detail.add_child(picker)
- var note=host._label("立绘待添加" if not settings.has_formal_art(entry.category,entry.id) else "",14,host.MUTED)
+ var note=host._label("立绘待添加" if not settings.has_formal_art(entry.category,entry.id) else "",14,Palette.color(&"text.muted"))
  note.name="EncyclopediaArtNote";note.visible=not note.text.is_empty();detail.add_child(note)
  picker.item_selected.connect(func(index):
   settings.set_art_style(entry.category,entry.id,picker.get_item_metadata(index))

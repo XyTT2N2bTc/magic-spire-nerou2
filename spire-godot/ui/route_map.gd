@@ -1,4 +1,5 @@
 extends Control
+const Palette=preload("res://ui/visual_theme.gd")
 
 
 signal room_selected(id: String)
@@ -21,7 +22,6 @@ var panning=false
 var strokes: Array=[]
 var drawing=false
 var active_stroke=-1
-const PENCIL=Color("933e46")
 
 func clear_strokes() -> void:
  strokes.clear();drawing=false;active_stroke=-1;queue_redraw()
@@ -113,11 +113,6 @@ const ICONS={
  "rest":preload("res://assets/art/map-icons-v1/rest.png"),
  "entry":preload("res://assets/art/map-parts-v2/entrance.png"),
  "exit":preload("res://assets/art/map-icons-v1/exit.png")}
-const PAPER_TINT=Color(0.78,0.78,0.78,1.0)
-const INK=Color("26303e")
-const FADED=Color("656362")
-const ACTIVE=Color("29646c")
-const GOLD=Color("81612e")
 
 const STATUS={"completed":"已走过","current":"当前","available":"可前往","destination":"正在前往","skipped":"待选择","ahead":"待到达"}
 
@@ -178,7 +173,7 @@ func _path(a: Vector2,b: Vector2,color: Color,solid: bool) -> void:
 func _icon(point: Vector2,kind: String,opacity: float=1.0) -> void:
  var key="battle" if kind in ["weak","strong"] else kind
  var extent=30.0 if compact else 64.0
- draw_texture_rect(ICONS[key],Rect2(point-Vector2.ONE*extent/2,Vector2.ONE*extent),false,Color(1,1,1,opacity))
+ draw_texture_rect(ICONS[key],Rect2(point-Vector2.ONE*extent/2,Vector2.ONE*extent),false,Color(Color.WHITE,opacity))
 
 func _background() -> void:
  # Keep the paper and side art at viewport proportions while only the graph scrolls.
@@ -189,13 +184,13 @@ func _background() -> void:
  var scale=maxf(visible.size.x/PAPER_TEXTURE.get_width(),visible.size.y/PAPER_TEXTURE.get_height())
  var source_size=visible.size/scale
  var source=Rect2((PAPER_TEXTURE.get_size()-source_size)/2,source_size)
- draw_texture_rect_region(PAPER_TEXTURE,visible,source,PAPER_TINT)
+ draw_texture_rect_region(PAPER_TEXTURE,visible,source,Palette.color(&"route_map.paper_tint"))
  var art_height=visible.size.y*0.94
  var art_size=Vector2(art_height*2.0/3.0,art_height)
  draw_texture_rect(LEFT_TOWER,Rect2(Vector2(-art_size.x*0.32,visible.end.y-art_height),art_size),false,Color(1,1,1,0.23))
  var right_size=art_size*0.8
  draw_texture_rect(RIGHT_ARCADE,Rect2(Vector2(size.x-right_size.x*0.57,visible.end.y-right_size.y),right_size),false,Color(1,1,1,0.18))
- draw_rect(visible.grow(-8),Color("8d7957"),false,1)
+ draw_rect(visible.grow(-8),Palette.color(&"route_map.frame"),false,1)
 
 func _draw() -> void:
  _background()
@@ -204,8 +199,8 @@ func _draw() -> void:
  for room in rooms:
   for path in room.paths:
    var chosen=path.status in ["travelled","travelling"]
-   var color=GOLD if chosen else (ACTIVE if path.status=="available" else Color(FADED,0.65))
-   if hovered==path.to and path.status=="available": color=ACTIVE
+   var color=Palette.color(&"route_map.travelled") if chosen else (Palette.color(&"route_map.available") if path.status=="available" else Color(Palette.color(&"route_map.faded"),0.65))
+   if hovered==path.to and path.status=="available": color=Palette.color(&"route_map.available")
    _path(points[room.id],points[path.to],color,chosen)
  var font=get_theme_default_font()
  var drawn_floors=[]
@@ -213,11 +208,11 @@ func _draw() -> void:
   if drawn_floors.has(room.floor): continue
   drawn_floors.append(room.floor)
   var y=points[room.id].y
-  draw_string(font,Vector2(20,y+5),("塔底" if room.floor<0 else "%02d" % [room.floor+1]),HORIZONTAL_ALIGNMENT_LEFT,-1,14,FADED)
+  draw_string(font,Vector2(20,y+5),("塔底" if room.floor<0 else "%02d" % [room.floor+1]),HORIZONTAL_ALIGNMENT_LEFT,-1,14,Palette.color(&"route_map.faded"))
  for room in rooms:
   var point=points[room.id]
   var opacity=0.42 if room.status=="skipped" else 1.0
-  var color=FADED if room.status=="skipped" else INK
+  var color=Palette.color(&"route_map.faded") if room.status=="skipped" else Palette.color(&"route_map.label")
   var marker_size=42.0 if compact else 98.0
   if room.current:
    draw_texture_rect(CURRENT_MARKER,Rect2(point-Vector2.ONE*marker_size/2,Vector2.ONE*marker_size),false)
@@ -225,7 +220,7 @@ func _draw() -> void:
    var extent=35.0 if compact else 82.0
    draw_texture_rect(AVAILABLE_RING,Rect2(point-Vector2.ONE*extent/2,Vector2.ONE*extent),false)
   if selected==room.id or hovered==room.id:
-   draw_arc(point,18 if compact else 39,0,TAU,48,ACTIVE,1.5,true)
+   draw_arc(point,18 if compact else 39,0,TAU,48,Palette.color(&"route_map.available"),1.5,true)
   _icon(point,room.icon,opacity)
   if room.status=="completed":
    var extent=16.0 if compact else 26.0
@@ -238,7 +233,7 @@ func _draw() -> void:
   draw_string(font,point+Vector2(-width/2,53),title,HORIZONTAL_ALIGNMENT_LEFT,-1,14,color)
   var status="当前所在" if room.current else STATUS[room.status]
   var sw=font.get_string_size(status,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x
-  var status_color=GOLD if room.current or room.status=="completed" else (ACTIVE if room.status in ["available","destination"] else FADED)
+  var status_color=Palette.color(&"route_map.travelled") if room.current or room.status=="completed" else (Palette.color(&"route_map.available") if room.status in ["available","destination"] else Palette.color(&"route_map.faded"))
   draw_string(font,point+Vector2(-sw/2,70),status,HORIZONTAL_ALIGNMENT_LEFT,-1,12,status_color)
 
  # Draw above route artwork; invisible node buttons still own left-click navigation.
@@ -246,6 +241,6 @@ func _draw() -> void:
   if stroke.is_empty(): continue
   var points_on_map=PackedVector2Array()
   for point in stroke: points_on_map.append(ink_position(point))
-  if points_on_map.size()>1: draw_polyline(points_on_map,PENCIL,2.5,true)
-  draw_circle(points_on_map[0],1.25,PENCIL)
-  draw_circle(points_on_map[points_on_map.size()-1],1.25,PENCIL)
+  if points_on_map.size()>1: draw_polyline(points_on_map,Palette.color(&"route_map.pencil"),2.5,true)
+  draw_circle(points_on_map[0],1.25,Palette.color(&"route_map.pencil"))
+  draw_circle(points_on_map[points_on_map.size()-1],1.25,Palette.color(&"route_map.pencil"))

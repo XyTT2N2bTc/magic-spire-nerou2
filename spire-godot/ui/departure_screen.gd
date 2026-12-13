@@ -1,5 +1,6 @@
 extends RefCounted
 const Queries=preload("res://ui/target_queries.gd")
+const Palette=preload("res://ui/visual_theme.gd")
 
 static func build(ui) -> void:
  var panel=ui.view.reward_panel
@@ -8,9 +9,9 @@ static func build(ui) -> void:
  preload("res://ui/reward_backdrop.gd").build(ui,root,0.94)
  var crest=TextureRect.new();crest.texture=preload("res://assets/ui/crest.svg");crest.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
  ui._place(crest,Rect2(773,34,54,54),root);crest.mouse_filter=Control.MOUSE_FILTER_IGNORE
- var title=ui._label(panel.title,36,ui.GOLD);title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+ var title=ui._label(panel.title,36,Palette.color(&"accent.primary"));title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
  ui._place(title,Rect2(250,104,1100,56),root)
- var subtitle=ui._label(panel.destination,19,ui.TEXT if panel.stage=="done" else ui.MUTED)
+ var subtitle=ui._label(panel.destination,19,Palette.color(&"text.body") if panel.stage=="done" else Palette.color(&"text.muted"))
  subtitle.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;subtitle.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
  ui._place(subtitle,Rect2(270,184,1060,260 if panel.stage=="done" else 68),root)
  if panel.stage=="card":
@@ -32,18 +33,18 @@ static func build(ui) -> void:
  for entry in panel.entries:
   var choice=Queries.fact_by_key(ui.view,entry.action_key)
   if entry.op in ["skip","finish"]:
-   var button=ui._button(entry.label,func():ui.command_router.emit(String(choice.payload.get("kind","")),choice),ui.GOLD)
+   var button=ui._button(entry.label,func():ui.command_router.emit(String(choice.payload.get("kind","")),choice),Palette.color(&"accent.primary"))
    button.name="DepartureContinue";ui._place(button,Rect2(650,750 if option_count==5 else 692,300,54),root)
    ui.candidate_buttons[choice.key]=button
    continue
-  var color=ui.GOLD if index in [2,3] else ui.CYAN
+  var color=Palette.color(&"accent.primary") if index in [2,3] else Palette.color(&"accent.focus")
   var button=ui._button("",func():ui.command_router.emit(String(choice.payload.get("kind","")),choice),color);button.disabled=not entry.valid
   button.name="DepartureOption_"+str(index)
   if index==4:
    ui._place(button,Rect2(start_x+3*352,636,324,98),root)
-   var extra_title=ui._label("05 · "+entry.label,20,ui.GOLD)
+   var extra_title=ui._label("05 · "+entry.label,20,Palette.color(&"accent.primary"))
    ui._place(extra_title,Rect2(16,8,292,28),button)
-   var extra_detail=ui._label(entry.detail if entry.valid else entry.reason,17,ui.TEXT if entry.valid else ui.RED)
+   var extra_detail=ui._label(entry.detail if entry.valid else entry.reason,17,Palette.color(&"text.body") if entry.valid else Palette.color(&"state.danger"))
    extra_detail.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
    ui._place(extra_detail,Rect2(16,38,292,54),button)
    for child in button.get_children(): ui._ignore_mouse(child)
@@ -55,7 +56,7 @@ static func build(ui) -> void:
   ui._place(number,Rect2(24,22,100,54),button)
   var category=ui._label(entry.label,25,color)
   ui._place(category,Rect2(24,90,276,40),button)
-  var detail=ui._label(entry.detail if entry.reason=="" else entry.reason,21,ui.TEXT if entry.valid else ui.RED)
+  var detail=ui._label(entry.detail if entry.reason=="" else entry.reason,21,Palette.color(&"text.body") if entry.valid else Palette.color(&"state.danger"))
   detail.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
   ui._place(detail,Rect2(24,148,276,136),button)
   var select=ui._label("选择  ›",17,color);select.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT

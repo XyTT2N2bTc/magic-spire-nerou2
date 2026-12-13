@@ -2,6 +2,7 @@ extends VBoxContainer
 
 const Catalog=preload("res://data/encyclopedia.gd")
 const NameOrder=preload("res://ui/chinese_collation.gd")
+const Palette=preload("res://ui/visual_theme.gd")
 var host
 var cards: Array=[]
 var query=""
@@ -31,7 +32,7 @@ func setup(ui, physical_cards: Array, powers_only: bool=false, empty_message: St
   if powers_only: host.card_faces["display_deck_"+physical.uid+"_"+physical.type]=physical.power_face=="free"
   cards.append(card)
  var toolbar=HBoxContainer.new();toolbar.add_theme_constant_override("separation",16);add_child(toolbar)
- counter=host._label("",18,host.GOLD);counter.name="DeckCount";counter.size_flags_horizontal=Control.SIZE_EXPAND_FILL;toolbar.add_child(counter)
+ counter=host._label("",18,Palette.color(&"accent.primary"));counter.name="DeckCount";counter.size_flags_horizontal=Control.SIZE_EXPAND_FILL;toolbar.add_child(counter)
  var search=LineEdit.new();search.name="DeckSearch";search.placeholder_text="搜索卡牌名称";search.clear_button_enabled=true;search.custom_minimum_size.x=250;toolbar.add_child(search)
  search.text_changed.connect(func(value):query=value;refresh())
  var costs=OptionButton.new();costs.name="DeckCostFilter";costs.custom_minimum_size.x=140;toolbar.add_child(costs)
@@ -55,7 +56,7 @@ func setup(ui, physical_cards: Array, powers_only: bool=false, empty_message: St
  for side in ["left","right","top","bottom"]: margin.add_theme_constant_override("margin_"+side,14)
  scroll.add_child(margin)
  var column=VBoxContainer.new();margin.add_child(column)
- empty=host._label("筛选结果：0张卡牌。",22,host.MUTED);empty.name="DeckEmpty";empty.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;column.add_child(empty)
+ empty=host._label("筛选结果：0张卡牌。",22,Palette.color(&"text.muted"));empty.name="DeckEmpty";empty.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;column.add_child(empty)
  if cards.is_empty(): empty.text=empty_message
  var center=CenterContainer.new();center.size_flags_horizontal=Control.SIZE_EXPAND_FILL;column.add_child(center)
  grid=GridContainer.new();grid.name="DeckGrid";grid.columns=6;grid.add_theme_constant_override("h_separation",24);grid.add_theme_constant_override("v_separation",26);center.add_child(grid)

@@ -1,5 +1,6 @@
 extends RefCounted
 const Queries=preload("res://ui/target_queries.gd")
+const Palette=preload("res://ui/visual_theme.gd")
 
 const ARTWORK={
  "succubus_three_games":preload("res://assets/art/event-fortune-teller-v1.png"),
@@ -25,7 +26,7 @@ static func build(ui) -> void:
  var row=HBoxContainer.new();row.add_theme_constant_override("separation",24);panel.add_child(row)
  var left=VBoxContainer.new();left.custom_minimum_size.x=300;row.add_child(left)
  var artwork=PanelContainer.new();artwork.name="EventArtwork";artwork.custom_minimum_size=Vector2(300,360)
- artwork.add_theme_stylebox_override("panel",ui._style(Color("111923"),ui.GOLD.darkened(0.5)));left.add_child(artwork)
+ artwork.add_theme_stylebox_override("panel",ui._style(Palette.color(&"screen.artwork_bg"),Palette.color(&"accent.primary").darkened(0.5)));left.add_child(artwork)
  if ARTWORK.has(event.id):
   artwork.custom_minimum_size.y=450
   var portrait=TextureRect.new();portrait.name="EventPortrait";portrait.texture=ARTWORK[event.id]
@@ -37,10 +38,10 @@ static func build(ui) -> void:
   var emblem=TextureRect.new();emblem.texture=preload("res://assets/ui/crest.svg");emblem.custom_minimum_size=Vector2(168,168)
   emblem.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;emblem.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;emblem.mouse_filter=Control.MOUSE_FILTER_IGNORE;art_center.add_child(emblem)
  var right=VBoxContainer.new();right.name="EventContent";right.size_flags_horizontal=Control.SIZE_EXPAND_FILL;right.add_theme_constant_override("separation",14);row.add_child(right)
- right.add_child(ui._label(event.name,25,ui.GOLD))
+ right.add_child(ui._label(event.name,25,Palette.color(&"accent.primary")))
  if result_pending or event.stage=="result":
   var status=event.result_status
-  var tone=Color("8fdfba") if status=="success" else (Color("ff8797") if status=="failure" else ui.GOLD)
+  var tone=Palette.color(&"screen.success") if status=="success" else (Palette.color(&"screen.failure") if status=="failure" else Palette.color(&"accent.primary"))
   var banner=PanelContainer.new();banner.name="EventResultBanner";banner.custom_minimum_size.y=70
   banner.set_meta("result_status",status)
   banner.add_theme_stylebox_override("panel",ui._style(Color(tone.r*0.14,tone.g*0.14,tone.b*0.14,1),tone))
@@ -49,9 +50,9 @@ static func build(ui) -> void:
   label.name="EventResultLabel";label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER;banner.add_child(label)
  var prose=ui._scroll(right);prose.name="EventNarrative";prose.get_parent().name="EventNarrativeScroll"
  if result_pending or event.stage=="result":
-  prose.add_child(ui._label(event.report,18,ui.TEXT))
+  prose.add_child(ui._label(event.report,18,Palette.color(&"text.body")))
  elif event.stage!="reward":
-  prose.add_child(ui._label(event.intro,18,ui.TEXT))
+  prose.add_child(ui._label(event.intro,18,Palette.color(&"text.body")))
  right.add_child(HSeparator.new())
  var options=VBoxContainer.new();options.name="EventChoices";options.add_theme_constant_override("separation",10);right.add_child(options)
  if result_pending:
@@ -81,11 +82,11 @@ static func selector_button(ui, parent: Node, id: String, label: String, kind: S
  # One shared public preview, while target-specific details remain beside each
  # actual choice inside the modal. No secret winning result is projected.
  var preview=offers[0].detail if id!="reward" else ""
- if preview!="" and offers.all(func(c):return c.detail==preview): parent.add_child(ui._label(preview,14,ui.MUTED))
+ if preview!="" and offers.all(func(c):return c.detail==preview): parent.add_child(ui._label(preview,14,Palette.color(&"text.muted")))
 
 static func action(ui, parent: Node, c: Dictionary, version: int=-1, show_detail: bool=true) -> Button:
  var fee=(" · %s能量" % c.cost if c.cost>0 else "")+(" · %s魔力" % ui.game.number(c.mana) if c.mana>0 else "")
- var button=ui._button(c.label+fee,func():ui.command_router.emit(String(c.payload.get("kind","")),c,version),ui.RED if c.risk!="" else ui.GOLD)
+ var button=ui._button(c.label+fee,func():ui.command_router.emit(String(c.payload.get("kind","")),c,version),Palette.color(&"state.danger") if c.risk!="" else Palette.color(&"accent.primary"))
  button.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;button.custom_minimum_size.y=42;button.disabled=not c.valid
  parent.add_child(button);ui.candidate_buttons[c.key]=button
  var secondary_reason=not c.valid and c.get("reason_surface","")=="secondary"
@@ -94,16 +95,16 @@ static func action(ui, parent: Node, c: Dictionary, version: int=-1, show_detail
   var entry={"label":c.label,"detail":c.reason}
   button.mouse_entered.connect(func():ui._show_term(button,entry));button.mouse_exited.connect(ui._hide_term)
   button.focus_entered.connect(func():ui._show_term(button,entry));button.focus_exited.connect(ui._hide_term)
- if (show_detail and c.detail!="") or (not c.valid and not secondary_reason): parent.add_child(ui._label(c.detail if c.valid else c.reason,14,ui.MUTED if c.valid else ui.RED))
- if c.risk!="" and c.valid: parent.add_child(ui._label(c.risk,14,ui.RED))
+ if (show_detail and c.detail!="") or (not c.valid and not secondary_reason): parent.add_child(ui._label(c.detail if c.valid else c.reason,14,Palette.color(&"text.muted") if c.valid else Palette.color(&"state.danger")))
+ if c.risk!="" and c.valid: parent.add_child(ui._label(c.risk,14,Palette.color(&"state.danger")))
  return button
 
 static func drawer(ui) -> void:
  var selection=ui.event_selection
- var content=ui._drawer_shell(selection.title,Rect2(60,78,1480,780),ui.GOLD)
+ var content=ui._drawer_shell(selection.title,Rect2(60,78,1480,780),Palette.color(&"accent.primary"))
  var shared_detail=selection.offers[0].detail
  if not selection.offers.all(func(c):return c.detail==shared_detail): shared_detail=""
- if shared_detail!="": content.add_child(ui._label(shared_detail,15,ui.GOLD))
+ if shared_detail!="": content.add_child(ui._label(shared_detail,15,Palette.color(&"accent.primary")))
  var scroll=ui._scroll(content);scroll.get_parent().name="EventSelectionScroll"
  var grid=GridContainer.new();grid.name="EventSelectionGrid";grid.columns=6 if selection.kind=="card" else 3
  grid.add_theme_constant_override("h_separation",22);grid.add_theme_constant_override("v_separation",22);scroll.add_child(grid)
@@ -118,18 +119,18 @@ static func drawer(ui) -> void:
    var type=selected.type if not selected.is_empty() else c.payload.type
    var face=ui._display_card(type,tile,func():ui.command_router.emit(String(c.payload.get("kind","")),c,selection.version),"event_"+Queries.fact_key(c),Vector2(216,286))
    face.disabled=not c.valid;face.set_meta("physical_uid",selected.get("id",""));ui.candidate_buttons[c.key]=face
-   tile.add_child(ui._label(c.label,16,ui.GOLD))
-   if shared_detail=="" or not c.valid: tile.add_child(ui._label(c.detail if c.valid else c.reason,14,ui.MUTED if c.valid else ui.RED))
-   if c.risk!="" and c.valid: tile.add_child(ui._label(c.risk,14,ui.RED))
+   tile.add_child(ui._label(c.label,16,Palette.color(&"accent.primary")))
+   if shared_detail=="" or not c.valid: tile.add_child(ui._label(c.detail if c.valid else c.reason,14,Palette.color(&"text.muted") if c.valid else Palette.color(&"state.danger")))
+   if c.risk!="" and c.valid: tile.add_child(ui._label(c.risk,14,Palette.color(&"state.danger")))
   else:
-   var box=PanelContainer.new();box.add_theme_stylebox_override("panel",ui._style(ui.INK));tile.add_child(box)
+   var box=PanelContainer.new();box.add_theme_stylebox_override("panel",ui._style(Palette.color(&"surface.bg")));tile.add_child(box)
    var body=VBoxContainer.new();box.add_child(body)
-   body.add_child(ui._label(selected.name,20,ui.GOLD))
-   body.add_child(ui._label(selected.slot,16,ui.MUTED))
+   body.add_child(ui._label(selected.name,20,Palette.color(&"accent.primary")))
+   body.add_child(ui._label(selected.slot,16,Palette.color(&"text.muted")))
    if selected.has("durability"):
-    body.add_child(ui._bar(selected.durability,selected.maximum,ui.CYAN))
+    body.add_child(ui._bar(selected.durability,selected.maximum,Palette.color(&"accent.focus")))
     var condition=HBoxContainer.new();body.add_child(condition)
-    var numbers=ui._label(("耐久 %s / %s · 无紧度" % [ui.game.number(selected.durability),ui.game.number(selected.maximum)]) if selected.get("no_tightness",false) else ("耐久 %s / %s  ·  紧度%d" % [ui.game.number(selected.durability),ui.game.number(selected.maximum),selected.tier]),16,ui.TEXT)
+    var numbers=ui._label(("耐久 %s / %s · 无紧度" % [ui.game.number(selected.durability),ui.game.number(selected.maximum)]) if selected.get("no_tightness",false) else ("耐久 %s / %s  ·  紧度%d" % [ui.game.number(selected.durability),ui.game.number(selected.maximum),selected.tier]),16,Palette.color(&"text.body"))
     numbers.size_flags_horizontal=Control.SIZE_EXPAND_FILL
     condition.add_child(numbers)
     ui._equipment_lock(condition,selected.locked,selected.id,selected.lockable)
@@ -137,14 +138,14 @@ static func drawer(ui) -> void:
 
 static func restraint_box(ui, parent: Node, selected: Dictionary) -> VBoxContainer:
  var tile=VBoxContainer.new();tile.custom_minimum_size.x=420;parent.add_child(tile)
- var box=PanelContainer.new();box.add_theme_stylebox_override("panel",ui._style(ui.INK));tile.add_child(box)
+ var box=PanelContainer.new();box.add_theme_stylebox_override("panel",ui._style(Palette.color(&"surface.bg")));tile.add_child(box)
  var body=VBoxContainer.new();box.add_child(body)
- body.add_child(ui._label(selected.name,20,ui.GOLD))
- body.add_child(ui._label(selected.slot,16,ui.MUTED))
+ body.add_child(ui._label(selected.name,20,Palette.color(&"accent.primary")))
+ body.add_child(ui._label(selected.slot,16,Palette.color(&"text.muted")))
  if selected.has("durability"):
-  body.add_child(ui._bar(selected.durability,selected.maximum,ui.CYAN))
+  body.add_child(ui._bar(selected.durability,selected.maximum,Palette.color(&"accent.focus")))
   var condition=HBoxContainer.new();body.add_child(condition)
-  var numbers=ui._label(("耐久 %s / %s · 无紧度" % [ui.game.number(selected.durability),ui.game.number(selected.maximum)]) if selected.get("no_tightness",false) else ("耐久 %s / %s  ·  紧度%d" % [ui.game.number(selected.durability),ui.game.number(selected.maximum),selected.tier]),16,ui.TEXT)
+  var numbers=ui._label(("耐久 %s / %s · 无紧度" % [ui.game.number(selected.durability),ui.game.number(selected.maximum)]) if selected.get("no_tightness",false) else ("耐久 %s / %s  ·  紧度%d" % [ui.game.number(selected.durability),ui.game.number(selected.maximum),selected.tier]),16,Palette.color(&"text.body"))
   numbers.size_flags_horizontal=Control.SIZE_EXPAND_FILL
   condition.add_child(numbers)
   ui._equipment_lock(condition,selected.locked,selected.id,selected.lockable)
@@ -168,9 +169,9 @@ static func multi_restraint_selector(ui, content: VBoxContainer, grid: GridConta
    elif ids.size()<required: ids.append(target_id)
    ui.event_selection.selected_ids=ids
    ui.render(ui.view)
-  var toggle=ui._button("取消选择" if selected_now else "选择",toggle_action.bind(id),ui.CYAN if selected_now else ui.GOLD)
+  var toggle=ui._button("取消选择" if selected_now else "选择",toggle_action.bind(id),Palette.color(&"accent.focus") if selected_now else Palette.color(&"accent.primary"))
   toggle.name="EventToggle_"+id;body.add_child(toggle)
- var count_label=ui._label("已选择 %d / %d 件拘束具" % [chosen.size(),required],16,ui.MUTED if chosen.size()!=required else ui.CYAN)
+ var count_label=ui._label("已选择 %d / %d 件拘束具" % [chosen.size(),required],16,Palette.color(&"text.muted") if chosen.size()!=required else Palette.color(&"accent.focus"))
  count_label.name="EventSelectionCount";content.add_child(count_label)
  var matched={}
  if chosen.size()==required:
@@ -184,6 +185,6 @@ static func multi_restraint_selector(ui, content: VBoxContainer, grid: GridConta
     break
  var confirm_action=func():
   if not matched.is_empty(): ui.command_router.emit(String(matched.payload.get("kind","")),matched,selection.version)
- var confirm=ui._button("解除所选拘束具",confirm_action,ui.GOLD)
+ var confirm=ui._button("解除所选拘束具",confirm_action,Palette.color(&"accent.primary"))
  confirm.name="EventConfirmSelection";confirm.disabled=matched.is_empty() or not matched.valid;content.add_child(confirm)
  if not matched.is_empty(): ui.candidate_buttons[matched.key]=confirm

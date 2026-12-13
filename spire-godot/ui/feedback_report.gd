@@ -3,6 +3,7 @@ extends Node
 const DRAFT="user://feedback-draft.json"
 const MAX_IMAGES=3
 const UpdateStore=preload("res://update/update_store.gd")
+const Palette=preload("res://ui/visual_theme.gd")
 const MAX_IMAGE_BYTES=2*1024*1024
 # docs/spec/feedback-deployment.md「存档附件」: decoded limit 2 MiB (base64 stays under 2796204 chars).
 const MAX_SAVE_BYTES=2*1024*1024
@@ -145,83 +146,83 @@ func refresh() -> void:
 func build(column: VBoxContainer) -> void:
  column.add_theme_constant_override("separation",14)
  var steps=HBoxContainer.new();steps.add_theme_constant_override("separation",24);column.add_child(steps)
- steps.add_child(host._label("01  填写内容",15,host.MUTED if confirming else host.CYAN))
- steps.add_child(host._label("—",15,host.MUTED))
- steps.add_child(host._label("02  确认提交",15,host.CYAN if confirming else host.MUTED))
+ steps.add_child(host._label("01  填写内容",15,Palette.color(&"text.muted") if confirming else Palette.color(&"accent.focus")))
+ steps.add_child(host._label("—",15,Palette.color(&"text.muted")))
+ steps.add_child(host._label("02  确认提交",15,Palette.color(&"accent.focus") if confirming else Palette.color(&"text.muted")))
  for label in steps.get_children(): label.autowrap_mode=TextServer.AUTOWRAP_OFF
  var workspace=HBoxContainer.new();workspace.add_theme_constant_override("separation",18);workspace.size_flags_vertical=Control.SIZE_EXPAND_FILL;column.add_child(workspace)
  var form=_section(workspace,1.7,"FeedbackForm")
  var attachments=_section(workspace,1.0,"FeedbackAttachments")
  if confirming:
-  form.add_child(host._label("确认这次反馈",18,host.GOLD))
+  form.add_child(host._label("确认这次反馈",18,Palette.color(&"accent.primary")))
   var preview=host._scroll(form)
-  preview.add_child(host._label(("Bug反馈" if draft.kind=="bug" else "修改建议")+" · "+draft.title,22,host.CYAN))
+  preview.add_child(host._label(("Bug反馈" if draft.kind=="bug" else "修改建议")+" · "+draft.title,22,Palette.color(&"accent.focus")))
   preview.add_child(host._label(draft.description,17))
   preview.add_child(HSeparator.new())
   var context=draft.context
-  preview.add_child(host._label("版本%s · %s · %s · 第%s回合\n%s · %s · 种子%s" % [context.version,context.platform,context.floor,str(context.round),context.scene,context.phase,str(context.seed)],14,host.MUTED))
-  if draft.include_logs: preview.add_child(host._label("行动日志：\n"+(draft.logs if not draft.logs.is_empty() else "暂无记录"),14,host.MUTED))
-  else: preview.add_child(host._label("行动日志为空",14,host.MUTED))
+  preview.add_child(host._label("版本%s · %s · %s · 第%s回合\n%s · %s · 种子%s" % [context.version,context.platform,context.floor,str(context.round),context.scene,context.phase,str(context.seed)],14,Palette.color(&"text.muted")))
+  if draft.include_logs: preview.add_child(host._label("行动日志：\n"+(draft.logs if not draft.logs.is_empty() else "暂无记录"),14,Palette.color(&"text.muted")))
+  else: preview.add_child(host._label("行动日志为空",14,Palette.color(&"text.muted")))
  else:
   var tabs=HBoxContainer.new();tabs.add_theme_constant_override("separation",10);form.add_child(tabs)
   for kind in ["bug","suggestion"]:
-   var tab=host._button("Bug反馈" if kind=="bug" else "修改建议",func():draft.kind=kind;changed();refresh(),host.CYAN if draft.kind==kind else host.MUTED)
+   var tab=host._button("Bug反馈" if kind=="bug" else "修改建议",func():draft.kind=kind;changed();refresh(),Palette.color(&"accent.focus") if draft.kind==kind else Palette.color(&"text.muted"))
    tab.name="FeedbackKind_"+kind;tab.size_flags_horizontal=Control.SIZE_EXPAND_FILL;tab.custom_minimum_size.y=40
-   if draft.kind==kind: tab.add_theme_stylebox_override("normal",host._style(Color("23403f"),host.CYAN.darkened(0.25)))
+   if draft.kind==kind: tab.add_theme_stylebox_override("normal",host._style(Palette.color(&"feedback_report.tab_selected_bg"),Palette.color(&"accent.focus").darkened(0.25)))
    tabs.add_child(tab)
-  form.add_child(host._label("标题",16,host.GOLD))
+  form.add_child(host._label("标题",16,Palette.color(&"accent.primary")))
   var title=LineEdit.new();title.name="FeedbackTitle";title.placeholder_text="用一句话概括问题或建议";title.max_length=100;title.text=draft.title;title.custom_minimum_size.y=42;form.add_child(title)
   title.text_changed.connect(func(value):draft.title=value;changed())
   var caption=HBoxContainer.new();form.add_child(caption)
-  var heading=host._label("详细描述",16,host.GOLD);heading.size_flags_horizontal=Control.SIZE_EXPAND_FILL;caption.add_child(heading)
-  var count=host._label("%d / 4000" % draft.description.length(),13,host.MUTED);count.custom_minimum_size.x=90;count.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;caption.add_child(count)
+  var heading=host._label("详细描述",16,Palette.color(&"accent.primary"));heading.size_flags_horizontal=Control.SIZE_EXPAND_FILL;caption.add_child(heading)
+  var count=host._label("%d / 4000" % draft.description.length(),13,Palette.color(&"text.muted"));count.custom_minimum_size.x=90;count.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;caption.add_child(count)
   var description=TextEdit.new();description.name="FeedbackDescription";description.placeholder_text="发生了什么？\n\n可以写下操作步骤、实际结果，以及你期望的表现。" if draft.kind=="bug" else "你希望游戏怎样改进？\n\n可以说说想法，以及这样修改的原因。";description.text=draft.description
   description.custom_minimum_size=Vector2(0,180);description.size_flags_vertical=Control.SIZE_EXPAND_FILL;description.wrap_mode=TextEdit.LINE_WRAPPING_BOUNDARY
-  description.add_theme_stylebox_override("normal",host._style(Color("0b141d"),Color("354751"),6));description.add_theme_stylebox_override("focus",host._style(Color("0d1922"),host.CYAN.darkened(0.4),6));form.add_child(description)
+  description.add_theme_stylebox_override("normal",host._style(Palette.color(&"feedback_report.input_bg"),Palette.color(&"feedback_report.input_border"),6));description.add_theme_stylebox_override("focus",host._style(Palette.color(&"feedback_report.input_focus_bg"),Palette.color(&"accent.focus").darkened(0.4),6));form.add_child(description)
   description.text_changed.connect(func():
    if description.text.length()>4000: description.text=description.text.left(4000)
    draft.description=description.text;count.text="%d / 4000" % draft.description.length();changed())
   var include=CheckBox.new();include.name="FeedbackLogs";include.text="附带最近40条行动日志";include.button_pressed=draft.include_logs;include.add_theme_stylebox_override("normal",StyleBoxEmpty.new());form.add_child(include)
   include.toggled.connect(func(value):draft.include_logs=value;changed())
  var image_heading=HBoxContainer.new();attachments.add_child(image_heading)
- var image_label=host._label("截图附件",18,host.GOLD);image_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL;image_heading.add_child(image_label)
- var image_count=host._label("%d / 3" % draft.images.size(),15,host.MUTED);image_count.custom_minimum_size.x=50;image_count.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;image_heading.add_child(image_count)
+ var image_label=host._label("截图附件",18,Palette.color(&"accent.primary"));image_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL;image_heading.add_child(image_label)
+ var image_count=host._label("%d / 3" % draft.images.size(),15,Palette.color(&"text.muted"));image_count.custom_minimum_size.x=50;image_count.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;image_heading.add_child(image_count)
  if not confirming:
   var actions=HBoxContainer.new();actions.add_theme_constant_override("separation",8);attachments.add_child(actions)
   var capture=host._button("截取游戏画面",capture_screen);capture.name="FeedbackCapture";capture.disabled=draft.images.size()>=MAX_IMAGES;actions.add_child(capture)
-  var attach=host._button("本地图片",choose_image,host.MUTED);attach.name="FeedbackAttach";attach.disabled=draft.images.size()>=MAX_IMAGES;actions.add_child(attach)
+  var attach=host._button("本地图片",choose_image,Palette.color(&"text.muted"));attach.name="FeedbackAttach";attach.disabled=draft.images.size()>=MAX_IMAGES;actions.add_child(attach)
   for button in [capture,attach]: button.size_flags_horizontal=Control.SIZE_EXPAND_FILL;button.add_theme_font_size_override("font_size",14)
  var gallery=host._scroll(attachments)
  if draft.images.is_empty():
-  var empty=host._label("＋\n\n添加截图\n\nPNG / JPEG · 最多3张",18,host.MUTED)
+  var empty=host._label("＋\n\n添加截图\n\nPNG / JPEG · 最多3张",18,Palette.color(&"text.muted"))
   empty.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;empty.custom_minimum_size.y=220;gallery.add_child(empty)
  else: _pictures(gallery,not confirming)
- attachments.add_child(host._label("点击截图可放大查看。" if confirming else "截图时会隐藏此窗口，图片自动压缩。",13,host.MUTED))
+ attachments.add_child(host._label("点击截图可放大查看。" if confirming else "截图时会隐藏此窗口，图片自动压缩。",13,Palette.color(&"text.muted")))
  var save_heading=HBoxContainer.new();attachments.add_child(save_heading)
- var save_label=host._label("进度存档",18,host.GOLD);save_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL;save_heading.add_child(save_label)
+ var save_label=host._label("进度存档",18,Palette.color(&"accent.primary"));save_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL;save_heading.add_child(save_label)
  if not confirming:
   var include_save=CheckBox.new();include_save.name="FeedbackIncludeSave";include_save.text="一并附带当前进度存档";include_save.button_pressed=draft.include_save
   include_save.add_theme_stylebox_override("normal",StyleBoxEmpty.new());save_heading.add_child(include_save)
   include_save.toggled.connect(func(value):draft.include_save=value;changed();_capture_save_once();save_draft();refresh())
-  attachments.add_child(host._label("反馈会连同当前进度存档一起发送；取消勾选则只发送上面的内容。",13,host.MUTED))
- if save_status_text()!="": attachments.add_child(host._label(save_status_text(),14,host.CYAN if _save_included() else host.MUTED))
+  attachments.add_child(host._label("反馈会连同当前进度存档一起发送；取消勾选则只发送上面的内容。",13,Palette.color(&"text.muted")))
+ if save_status_text()!="": attachments.add_child(host._label(save_status_text(),14,Palette.color(&"accent.focus") if _save_included() else Palette.color(&"text.muted")))
  column.add_child(HSeparator.new())
- column.add_child(host._label("提交反馈需要开启梯子（能访问 Google 服务）。",14,host.GOLD))
- var notice=host._label(message if not message.is_empty() else "关闭会保留草稿；确认后仅发送本次预览内容。",14,host.CYAN if message.begins_with("提交成功") else host.MUTED)
+ column.add_child(host._label("提交反馈需要开启梯子（能访问 Google 服务）。",14,Palette.color(&"accent.primary")))
+ var notice=host._label(message if not message.is_empty() else "关闭会保留草稿；确认后仅发送本次预览内容。",14,Palette.color(&"accent.focus") if message.begins_with("提交成功") else Palette.color(&"text.muted"))
  notice.name="FeedbackNotice";column.add_child(notice)
  var buttons=HBoxContainer.new();buttons.add_theme_constant_override("separation",12);column.add_child(buttons)
  var spacer=Control.new();spacer.size_flags_horizontal=Control.SIZE_EXPAND_FILL
  if confirming:
-  var edit=host._button("← 返回修改",func():confirming=false;refresh(),host.MUTED);edit.disabled=busy;buttons.add_child(edit);buttons.add_child(spacer)
-  var send=host._button("发送中…" if busy else "确认提交",submit,host.CYAN);send.name="FeedbackSend";send.disabled=busy;send.custom_minimum_size=Vector2(190,44);buttons.add_child(send)
+  var edit=host._button("← 返回修改",func():confirming=false;refresh(),Palette.color(&"text.muted"));edit.disabled=busy;buttons.add_child(edit);buttons.add_child(spacer)
+  var send=host._button("发送中…" if busy else "确认提交",submit,Palette.color(&"accent.focus"));send.name="FeedbackSend";send.disabled=busy;send.custom_minimum_size=Vector2(190,44);buttons.add_child(send)
  else:
-  var clear=host._button("清空草稿",clear_draft,host.MUTED);clear.name="FeedbackClear";buttons.add_child(clear)
+  var clear=host._button("清空草稿",clear_draft,Palette.color(&"text.muted"));clear.name="FeedbackClear";buttons.add_child(clear)
   buttons.add_child(spacer)
-  var review_button=host._button("预览并提交 →",review,host.CYAN);review_button.name="FeedbackReview";review_button.custom_minimum_size=Vector2(190,44);buttons.add_child(review_button)
+  var review_button=host._button("预览并提交 →",review,Palette.color(&"accent.focus"));review_button.name="FeedbackReview";review_button.custom_minimum_size=Vector2(190,44);buttons.add_child(review_button)
 
 func _section(parent: HBoxContainer, ratio: float, id: String) -> VBoxContainer:
  var panel=PanelContainer.new();panel.name=id;panel.size_flags_horizontal=Control.SIZE_EXPAND_FILL;panel.size_flags_stretch_ratio=ratio
- panel.add_theme_stylebox_override("panel",host._style(Color("0e1923"),Color("35464c"),8));parent.add_child(panel)
+ panel.add_theme_stylebox_override("panel",host._style(Palette.color(&"feedback_report.section_bg"),Palette.color(&"feedback_report.section_border"),8));parent.add_child(panel)
  var content=VBoxContainer.new();content.add_theme_constant_override("separation",12);panel.add_child(content)
  return content
 
@@ -230,9 +231,9 @@ func _pictures(column: VBoxContainer, removable: bool) -> void:
  for index in range(draft.images.size()):
   var box=VBoxContainer.new();column.add_child(box)
   var heading=HBoxContainer.new();box.add_child(heading)
-  var label=host._label("截图 %02d" % (index+1),13,host.MUTED);label.size_flags_horizontal=Control.SIZE_EXPAND_FILL;heading.add_child(label)
+  var label=host._label("截图 %02d" % (index+1),13,Palette.color(&"text.muted"));label.size_flags_horizontal=Control.SIZE_EXPAND_FILL;heading.add_child(label)
   if removable:
-   var remove=host._button("删除",func():draft.images.remove_at(index);changed();save_draft();refresh(),host.MUTED);remove.name="FeedbackRemove%d" % index;remove.custom_minimum_size.y=25;remove.add_theme_font_size_override("font_size",12);heading.add_child(remove)
+   var remove=host._button("删除",func():draft.images.remove_at(index);changed();save_draft();refresh(),Palette.color(&"text.muted"));remove.name="FeedbackRemove%d" % index;remove.custom_minimum_size.y=25;remove.add_theme_font_size_override("font_size",12);heading.add_child(remove)
   var image=_decode(draft.images[index].data)
   var button=TextureButton.new();button.name="FeedbackImage%d" % index;button.texture_normal=ImageTexture.create_from_image(image)
   button.ignore_texture_size=true;button.stretch_mode=TextureButton.STRETCH_KEEP_ASPECT_CENTERED;button.custom_minimum_size=Vector2(240,180 if draft.images.size()==1 else 105);box.add_child(button)
