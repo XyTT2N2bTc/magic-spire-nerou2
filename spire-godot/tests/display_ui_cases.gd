@@ -3844,6 +3844,20 @@ static func display_import_matches_initialize(t) -> void:
   t.check(imported and not read_back.is_empty() and differing.is_empty(),"DISPLAY display_import_matches_initialize ["+String(row.name)+"]: import_from() keeps exactly the values initialize() reads from the same file, key for key: differing="+str(differing))
   var rings=row.given.get("display/action_tree_both_rings") is bool and row.given.get("display/action_tree_both_rings")
   t.check(reader.get("action_tree_both_rings")==rings and read_back.get("display/action_tree_both_rings")==rings,"DISPLAY display_import_matches_initialize ["+String(row.name)+"]: action_tree_both_rings reads back only a saved bool and is written back: "+str(reader.get("action_tree_both_rings")))
+ # An owner already holding both rings on is reset by initialize(): a string "true" or a missing key reads
+ # as the default off, a saved bool true reads back on.
+ for given in [["true",false],[null,false],[true,true]]:
+  var rings_source=root.path_join("rings.cfg")
+  var rings_config=ConfigFile.new()
+  rings_config.set_value("unrelated","key",1)
+  if given[0]!=null: rings_config.set_value("display","action_tree_both_rings",given[0])
+  rings_config.save(rings_source)
+  var rings_owner=Settings.new()
+  rings_owner.mobile=true
+  rings_owner.set("action_tree_both_rings",true)
+  rings_owner.path=rings_source
+  rings_owner.initialize(t.root)
+  t.check(rings_owner.get("action_tree_both_rings")==given[1],"DISPLAY display_import_matches_initialize both rings saved as "+var_to_str(given[0])+": initialize() resets the owner and keeps only a saved bool: "+str(rings_owner.get("action_tree_both_rings")))
  Engine.max_fps=fps
  DisplayServer.window_set_vsync_mode(vsync,t.root.get_window_id())
 

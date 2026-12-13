@@ -184,6 +184,56 @@ static func keyboard_import_matches_initialize(t) -> void:
   for id in bad: broken[id]=bad[id]
   var dropped=Settings.new();dropped.path=write.call("bad.cfg",{"bindings":broken,"version":2,"pinned_category":"self","hold_end":true});dropped.initialize(true)
   t.check(dropped.bindings==fresh.bindings and dropped.get("pinned_category")=="" and not dropped.hold_end,"KEYS keyboard_import_matches_initialize migration, illegal entry "+str(bad)+": the whole table is dropped and pinned_category stays empty")
+ # Leaf declaration: the leaf_* entries of ACTIONS and the keys of LEAVES are one set, so is_leaf() and the
+ # key table never disagree about which entries may be unbound.
+ var action_leaves=Settings.ACTIONS.keys().filter(func(id):return String(id).begins_with("leaf_"))
+ action_leaves.sort()
+ var leaf_keys=Settings.LEAVES.keys()
+ leaf_keys.sort()
+ t.check(not leaf_keys.is_empty() and action_leaves==leaf_keys,"KEYS keyboard_import_matches_initialize leaves: the leaf_* entries of ACTIONS are exactly the keys of LEAVES: actions_only="+str(action_leaves.filter(func(id):return id not in leaf_keys))+" leaves_only="+str(leaf_keys.filter(func(id):return id not in action_leaves)))
+ # A file the reader refuses leaves the owner on its defaults and is never written back: its bytes stay.
+ var refused=func(label: String, values: Dictionary) -> void:
+  values["pinned_category"]="self";values["hold_end"]=true
+  var file=write.call("refused.cfg",values)
+  var bytes=FileAccess.get_file_as_bytes(file)
+  var owner=Settings.new();owner.path=file;owner.initialize(true)
+  var same=FileAccess.get_file_as_bytes(file)==bytes
+  t.check(owner.bindings==fresh.bindings and owner.get("pinned_category")=="" and not owner.hold_end and same,"KEYS keyboard_import_matches_initialize migration, refused file ["+label+"]: the whole table is dropped, defaults stay and the file is not rewritten: defaults="+str(owner.bindings==fresh.bindings)+" bytes_kept="+str(same))
+ for version in ["2",2.5,3,0]: refused.call("version "+var_to_str(version),{"bindings":current,"version":version})
+ var paged=old.duplicate(true);paged["page_1"]=[KEY_G]
+ refused.call("first format already holding page_1",{"bindings":paged})
+ var typed_key=current.duplicate(true);typed_key.card_4=["4"]
+ refused.call("non-integer key",{"bindings":typed_key,"version":2})
+ var twice=current.duplicate(true);twice.card_2=twice.card_1.duplicate()
+ refused.call("a key used twice",{"bindings":twice,"version":2})
+ var slots=current.duplicate(true);slots.confirm=[KEY_ENTER]
+ refused.call("wrong slot count",{"bindings":slots,"version":2})
+ var negative_leaf=current.duplicate(true);negative_leaf.leaf_strike_0=[-1]
+ refused.call("negative leaf key",{"bindings":negative_leaf,"version":2})
+ var occupied=current.duplicate(true);occupied.erase("log");occupied.draw=[KEY_L]
+ refused.call("missing non-leaf entry whose default the file uses",{"bindings":occupied,"version":2})
+ var free=current.duplicate(true);free.erase("log")
+ var filled=Settings.new();filled.path=write.call("free.cfg",{"bindings":free,"version":2,"pinned_category":"self"});filled.initialize(true)
+ t.check(filled.bindings.get("log")==[KEY_L] and filled.bindings.get("page_1")==[KEY_G] and filled.get("pinned_category")=="self","KEYS keyboard_import_matches_initialize migration, missing non-leaf entry with a free default: it takes the default and the table is kept")
+ for half in [{"heavy":[KEY_X],"kick":[KEY_G]},{"heavy":[KEY_G],"kick":[KEY_V]}]:
+  var one=old.duplicate(true);one.strike=[KEY_Z]
+  for id in half: one[id]=half[id]
+  var kept=Settings.new();kept.path=write.call("half.cfg",{"bindings":one});kept.initialize(true)
+  t.check(kept.bindings.get("page_3")==half.heavy and kept.bindings.get("page_2")==half.kick,"KEYS keyboard_import_matches_initialize migration, old file "+str(half)+": heavy/kick are swapped back only when both hold the old pair: page_2="+str(kept.bindings.get("page_2"))+" page_3="+str(kept.bindings.get("page_3")))
+ # Write-back: a first-format file is written as version 2 once; reading the written file again leaves it.
+ var once=write.call("once.cfg",{"bindings":old})
+ var migrated=Settings.new();migrated.path=once;migrated.initialize(true)
+ var marked=ConfigFile.new();marked.load(once);marked.set_value("unrelated","key",2);marked.save(once)
+ var before_bytes=FileAccess.get_file_as_bytes(once)
+ var again=Settings.new();again.path=once;again.initialize(true)
+ t.check(marked.get_value("keyboard","version",0)==2 and FileAccess.get_file_as_bytes(once)==before_bytes and again.bindings==migrated.bindings,"KEYS keyboard_import_matches_initialize write-back: a migrated file is written as version 2 once and a second initialize() leaves its bytes alone")
+ # A refused import leaves the import target untouched.
+ var target=write.call("target.cfg",{"bindings":current,"version":2})
+ var target_bytes=FileAccess.get_file_as_bytes(target)
+ for bad_source in [write.call("bad-source.cfg",{"bindings":twice,"version":2}),root.path_join("no-such-source.cfg")]:
+  var failed=Settings.new();failed.path=target
+  var answer=failed.import_from(bad_source)
+  t.check(not answer and FileAccess.get_file_as_bytes(target)==target_bytes,"KEYS keyboard_import_matches_initialize write-back: a refused import_from() returns false and leaves the target file's bytes: source="+bad_source.get_file()+" answer="+str(answer))
  reader.defaults();reader.save()
  var restarted=Settings.new();restarted.path=source;restarted.initialize(true)
  t.check(restarted.bindings==fresh.bindings and restarted.get("pinned_category")=="" and not restarted.hold_end and fresh.bindings.has("page_1"),"KEYS keyboard_import_matches_initialize migration, rollback: restoring defaults after a migrated read and restarting matches a fresh install")
