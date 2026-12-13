@@ -124,23 +124,28 @@ static func keyboard_import_matches_initialize(t) -> void:
  var typed=legal.duplicate(true);typed.card_4=["4"]
  var zero=legal.duplicate(true);zero.card_5=[0]
  var missing=legal.duplicate(true);missing.erase("log")
+ # Each row is a current-format file; "expected" is the table both readers must land on: the file's own
+ # table when it is accepted (a missing entry takes its default), the defaults when it is refused.
+ var defaults=Settings.new().bindings
+ var filled_log=missing.duplicate(true);filled_log.log=defaults.log.duplicate()
  var rows=[
-  {"name":"legal table with hold-to-end","bindings":legal,"hold_end":true},
-  {"name":"legal table without the hold key","bindings":legal},
-  {"name":"a key used twice","bindings":reused,"hold_end":true},
-  {"name":"Escape bound","bindings":escape,"hold_end":true},
-  {"name":"wrong slot count","bindings":short,"hold_end":true},
-  {"name":"non-integer key","bindings":typed,"hold_end":true},
-  {"name":"non-positive key","bindings":zero,"hold_end":true},
-  {"name":"an action missing","bindings":missing,"hold_end":true},
-  {"name":"bindings that are not a table","bindings":"F1","hold_end":true},
-  {"name":"no keyboard section"},
+  {"name":"legal table with hold-to-end","bindings":legal,"hold_end":true,"expected":legal},
+  {"name":"legal table without the hold key","bindings":legal,"expected":legal},
+  {"name":"a key used twice","bindings":reused,"hold_end":true,"expected":defaults},
+  {"name":"Escape bound","bindings":escape,"hold_end":true,"expected":defaults},
+  {"name":"wrong slot count","bindings":short,"hold_end":true,"expected":defaults},
+  {"name":"non-integer key","bindings":typed,"hold_end":true,"expected":defaults},
+  {"name":"non-positive key","bindings":zero,"hold_end":true,"expected":defaults},
+  {"name":"an action missing","bindings":missing,"hold_end":true,"expected":filled_log},
+  {"name":"bindings that are not a table","bindings":"F1","hold_end":true,"expected":defaults},
+  {"name":"no keyboard section","expected":defaults},
  ]
  for index in range(rows.size()):
   var row=rows[index]
   var values={}
   for key in ["bindings","hold_end"]:
    if row.has(key): values[key]=row[key]
+  if row.has("bindings"): values["version"]=Settings.VERSION
   var source=write.call("source-%d.cfg" % index,values)
   var importer=Settings.new()
   importer.path=root.path_join("absent-%d.cfg" % index)
@@ -151,6 +156,8 @@ static func keyboard_import_matches_initialize(t) -> void:
   reader.path=source
   reader.initialize(true)
   t.check(reader.bindings==importer.bindings and reader.hold_end==importer.hold_end,"KEYS keyboard_import_matches_initialize ["+String(row.name)+"]: import_from() keeps exactly the bindings and hold setting initialize() reads from the same file: same_table="+str(reader.bindings==importer.bindings)+" initialize_hold="+str(reader.hold_end)+" import_hold="+str(importer.hold_end))
+  var verdict="accepted" if row.expected!=defaults else "refused"
+  t.check(reader.bindings==row.expected and importer.bindings==row.expected and reader.hold_end==(verdict=="accepted" and row.get("hold_end",false)),"KEYS keyboard_import_matches_initialize ["+String(row.name)+"]: the file is "+verdict+" by both readers: initialize_expected="+str(reader.bindings==row.expected)+" import_expected="+str(importer.bindings==row.expected)+" initialize_defaults="+str(reader.bindings==defaults)+" initialize_hold="+str(reader.hold_end))
  # Reader migration (docs/design/input-controls.md key table): a file without a version is a first-format table;
  # its old heavy/kick pair is swapped back, its four attack keys become page_1..page_4 with their key codes,
  # missing entries take their defaults, a default already used by the file is left unbound, and the file is
@@ -167,8 +174,8 @@ static func keyboard_import_matches_initialize(t) -> void:
  var importer=Settings.new();importer.path=root.path_join("old-imported.cfg");importer.import_from(source)
  var imported=ConfigFile.new();imported.load(importer.path)
  t.check(importer.bindings==reader.bindings and imported.get_value("keyboard","version",0)==2,"KEYS keyboard_import_matches_initialize migration, old file: import_from() migrates through the same reader and writes version 2")
- # Every parity row above is refused (a first-format file must not hold page keys), so the hold setting an
- # accepted import carries is pinned here on the migrated file.
+ # The parity rows pin that import_from() keeps the hold setting of an accepted current-format file in memory;
+ # this check pins it for a migrated first-format file and for the hold_end value import_from() writes out.
  t.check(importer.hold_end and importer.hold_end==reader.hold_end and imported.get_value("keyboard","hold_end",false)==true,"KEYS keyboard_import_matches_initialize migration, old file: import_from() keeps the hold setting initialize() reads and writes it: import_hold="+str(importer.hold_end)+" initialize_hold="+str(reader.hold_end))
  var swapped=old.duplicate(true);swapped.heavy=[KEY_X];swapped.kick=[KEY_V];swapped.strike=[KEY_Z]
  var pair=Settings.new();pair.path=write.call("pair.cfg",{"bindings":swapped});pair.initialize(true)
