@@ -108,6 +108,14 @@ static func quick_region_keys(t) -> void:
 static func keyboard_import_matches_initialize(t) -> void:
  var root="res://build/keyboard-parity-%d-%d" % [OS.get_process_id(),Time.get_ticks_usec()]
  DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(root))
+ # Every fixture file carries an unrelated section, so a file without keyboard keys still loads.
+ var write=func(name: String, values: Dictionary) -> String:
+  var file=root.path_join(name)
+  var config=ConfigFile.new()
+  config.set_value("unrelated","key",1)
+  for key in values: config.set_value("keyboard",key,values[key])
+  config.save(file)
+  return file
  var legal=Settings.new().bindings.duplicate(true)
  legal.card_1=[KEY_F1];legal.end=[KEY_Q];legal.confirm=[KEY_KP_ENTER,KEY_ENTER]
  var reused=legal.duplicate(true);reused.card_2=[KEY_F1]
@@ -130,12 +138,10 @@ static func keyboard_import_matches_initialize(t) -> void:
  ]
  for index in range(rows.size()):
   var row=rows[index]
-  var source=root.path_join("source-%d.cfg" % index)
-  var config=ConfigFile.new()
-  config.set_value("unrelated","key",1)
-  if row.has("bindings"): config.set_value("keyboard","bindings",row.bindings)
-  if row.has("hold_end"): config.set_value("keyboard","hold_end",row.hold_end)
-  config.save(source)
+  var values={}
+  for key in ["bindings","hold_end"]:
+   if row.has(key): values[key]=row[key]
+  var source=write.call("source-%d.cfg" % index,values)
   var importer=Settings.new()
   importer.path=root.path_join("absent-%d.cfg" % index)
   importer.initialize(true)
@@ -150,12 +156,6 @@ static func keyboard_import_matches_initialize(t) -> void:
  # missing entries take their defaults, a default already used by the file is left unbound, and the file is
  # written back as version 2. Any illegal entry still drops the whole table, pinned_category included; an
  # unknown category reads as empty. Restoring defaults after a migrated read matches a fresh install.
- var write=func(name: String, values: Dictionary) -> String:
-  var file=root.path_join(name)
-  var config=ConfigFile.new()
-  for key in values: config.set_value("keyboard",key,values[key])
-  config.save(file)
-  return file
  var fresh=Settings.new()
  var old={}
  for id in ["card_1","card_2","card_3","card_4","card_5","card_6","card_7","card_8","card_9","card_10","flip","confirm","next","previous","end","draw","discard","deck","powers","items","body","status","map","log"]: old[id]=fresh.bindings[id].duplicate()
