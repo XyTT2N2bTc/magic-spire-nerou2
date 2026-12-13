@@ -1,6 +1,7 @@
 extends HBoxContainer
 
 const Book=preload("res://data/tutorial.gd")
+const Palette=preload("res://ui/visual_theme.gd")
 var host
 var category=""
 var query=""
@@ -18,7 +19,7 @@ func setup(ui, initial: String="") -> void:
  var labels={"basics":Book.CATEGORIES.basics,"":"全部条目"};labels.merge(Book.CATEGORIES)
  for id in labels:
   var key=str(id)
-  var button=host._button(labels[key],func():category=key;refresh(),host.GOLD)
+  var button=host._button(labels[key],func():category=key;refresh(),Palette.color(&"accent.primary"))
   button.name="TutorialCategory_"+("all" if key=="" else key)
   button.add_theme_font_size_override("font_size",16)
   button.custom_minimum_size.y=37;categories[key]=button;left.add_child(button)
@@ -30,7 +31,7 @@ func setup(ui, initial: String="") -> void:
  search.add_theme_font_size_override("font_size",18);right.add_child(search)
  # Update only results: native typing focus and caret survive every keystroke.
  search.text_changed.connect(func(value):query=value;refresh())
- caption=host._label("",14,host.MUTED);caption.name="TutorialResultCount";right.add_child(caption)
+ caption=host._label("",14,Palette.color(&"text.muted"));caption.name="TutorialResultCount";right.add_child(caption)
  results=host._scroll(right);results.name="TutorialResults";scroll=results.get_parent()
  refresh()
 
@@ -41,14 +42,14 @@ func refresh() -> void:
   if category!="" and row.category!=category: continue
   if query.strip_edges()!="" and not (row.title+" "+row.text).containsn(query.strip_edges()): continue
   count+=1
-  var title=host._label(row.title,20,host.GOLD);results.add_child(title)
-  if category=="": results.add_child(host._label(Book.CATEGORIES[row.category],12,host.CYAN))
-  var body=host._label(row.text,16,host.TEXT)
+  var title=host._label(row.title,20,Palette.color(&"accent.primary"));results.add_child(title)
+  if category=="": results.add_child(host._label(Book.CATEGORIES[row.category],12,Palette.color(&"accent.focus")))
+  var body=host._label(row.text,16,Palette.color(&"text.body"))
   # This introduction explicitly teaches both platforms; preserve their names.
   if row.id in ["basics0","basics1"]: body.text=row.text
   results.add_child(body)
   results.add_child(HSeparator.new())
  caption.text=("全部分类" if category=="" else Book.CATEGORIES[category])+" · %d条" % count
- if count==0: results.add_child(host._label("匹配结果：0项。请尝试其他关键词。",17,host.MUTED))
- for id in categories: categories[id].modulate=host.CYAN if id==category else Color.WHITE
+ if count==0: results.add_child(host._label("匹配结果：0项。请尝试其他关键词。",17,Palette.color(&"text.muted")))
+ for id in categories: categories[id].modulate=Palette.color(&"accent.focus") if id==category else Color.WHITE
  scroll.scroll_vertical=0

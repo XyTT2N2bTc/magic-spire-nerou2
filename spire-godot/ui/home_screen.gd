@@ -2,6 +2,7 @@ extends Control
 
 # A presentation screen only; starting/resuming uses the existing controller.
 const Art=preload("res://ui/pixel_art.gd")
+const Palette=preload("res://ui/visual_theme.gd")
 var ui
 # The right column's single geometry declaration: rows stack top-down inside this frame, which
 # _draw paints. Invariant: every row fits the frame and the frame stays within the 900-high canvas.
@@ -25,58 +26,58 @@ func _ready() -> void:
  elite.text=ui._text("ui.home.elite_magical_girl","精英魔法少女")
  elite.tooltip_text=ui._text("ui.home.elite_magical_girl_hint","新局的初始卡组加入1张 henshin。")
  elite.add_theme_font_size_override("font_size",16)
- elite.add_theme_color_override("font_color",ui.GOLD)
+ elite.add_theme_color_override("font_color",Palette.color(&"accent.primary"))
  elite.toggled.connect(func(enabled):ui.elite_magical_girl_start=enabled)
- var title=ui._label(ui._text("ui.home.title","紧缚尖塔"),96,ui.GOLD);title.name="HomeTitle"
+ var title=ui._label(ui._text("ui.home.title","紧缚尖塔"),96,Palette.color(&"accent.primary"));title.name="HomeTitle"
  ui._place(title,Rect2(145,330,720,140),self)
  var language=ui._language_selector()
  language.add_theme_font_size_override("font_size",18)
  ui._place(language,Rect2(145,475,365,42),self)
- var disclaimer=ui._label(ui._text("ui.home.disclaimer","免责声明：本游戏为爱发电，免费发布。\n如果你花钱购买了本游戏，说明你上当了。"),14,Color("858585"))
+ var disclaimer=ui._label(ui._text("ui.home.disclaimer","免责声明：本游戏为爱发电，免费发布。\n如果你花钱购买了本游戏，说明你上当了。"),14,Palette.color(&"home.disclaimer"))
  disclaimer.name="HomeDisclaimer";disclaimer.mouse_filter=Control.MOUSE_FILTER_IGNORE
  ui._place(disclaimer,Rect2(100,825,850,50),self)
  var entry=ui.save_summaries.get("tower",{"available":false,"text":"开始塔路冒险"})
  var resume_text=ui._text("ui.home.continue_practice","继续练习") if ui.session_started and ui.view.practice else ui._text("ui.home.continue","继续游戏")
- var resume=ui._button(resume_text,ui._home_continue,ui.CYAN)
+ var resume=ui._button(resume_text,ui._home_continue,Palette.color(&"accent.focus"))
  resume.name="HomeContinue";resume.disabled=(not ui.session_started and not entry.available) or (ui.session_started and ui.view.demo_finished)
- var start=ui._button(ui._text("ui.home.new_game","开始新游戏"),func():ui.restart(int(randi())),ui.GOLD);start.name="HomeNewGame"
+ var start=ui._button(ui._text("ui.home.new_game","开始新游戏"),func():ui.restart(int(randi())),Palette.color(&"accent.primary"));start.name="HomeNewGame"
  var buttons=[resume,start,
   ui._button(ui._text("ui.home.encyclopedia","图鉴"),func():ui._open_drawer("show_encyclopedia")),
   ui._button(ui._text("ui.home.tutorial","教程书"),func():ui._open_tutorial()),
   ui._button(ui._text("ui.home.practice","练习与自定义"),func():ui._open_drawer("show_settings")),
   ui._button(ui._text("ui.settings.title","设置"),func():ui._open_drawer("show_options")),
-  ui._button(ui._text("ui.home.quit","退出游戏"),func():get_tree().quit(),ui.MUTED)]
+  ui._button(ui._text("ui.home.quit","退出游戏"),func():get_tree().quit(),Palette.color(&"text.muted"))]
  var names=["HomeContinue","HomeNewGame","HomeEncyclopedia","HomeTutorial","HomePractice","HomeOptions","HomeQuit"]
  for i in range(buttons.size()):
   var button=buttons[i];button.name=names[i]
   button.add_theme_font_size_override("font_size",20 if i<2 else 17)
- var seeded=ui._button(ui._text("ui.seed.open","种子开局"),func():ui._open_drawer("show_settings","seed"),ui.CYAN)
+ var seeded=ui._button(ui._text("ui.seed.open","种子开局"),func():ui._open_drawer("show_settings","seed"),Palette.color(&"accent.focus"))
  seeded.name="HomeSeedGame";seeded.add_theme_font_size_override("font_size",17)
  var progress=(ui.view.room_name+" · "+("练习进度" if ui.view.practice else "当前进度")) if ui.session_started else entry.text
  if not ui.session_started and not ui.saves.has_files("tower"): progress="首次来到尖塔？从「开始新游戏」出发。"
  if ui.save_failed: progress=ui.save_notice
  elif ui.session_started and ui.view.demo_finished: progress="本次demo已结束。"
- var progress_label=ui._label(progress,14,ui.RED if ui.save_failed else ui.MUTED)
- var saved=ui._button(ui._text("ui.home.saves","存档与继续"),ui._open_saves,ui.MUTED);saved.name="HomeSaves"
- var save_notice=ui._label(ui.display_settings.save_error,13,ui.RED)
+ var progress_label=ui._label(progress,14,Palette.color(&"state.danger") if ui.save_failed else Palette.color(&"text.muted"))
+ var saved=ui._button(ui._text("ui.home.saves","存档与继续"),ui._open_saves,Palette.color(&"text.muted"));saved.name="HomeSaves"
+ var save_notice=ui._label(ui.display_settings.save_error,13,Palette.color(&"state.danger"))
  save_notice.name="HomeSettingsSaveNotice"
- var fixed=ui._button("扶她出去",func():pass,ui.CYAN)
+ var fixed=ui._button("扶她出去",func():pass,Palette.color(&"accent.focus"))
  fixed.name="HomeFixedPortrait";fixed.toggle_mode=true
  fixed.button_pressed=ui.display_settings.fixed_hero_portrait
  fixed.text="扶她出去 · "+("开" if fixed.button_pressed else "关")
  fixed.tooltip_text="装备与战斗立绘固定为初始站姿。"
- var chastity=ui._button("",func():pass,ui.GOLD);chastity.name="HomeChastityLocks";chastity.toggle_mode=true
- var down=ui._button("▼",func():pass,ui.MUTED);down.name="HomeChastityChanceDown"
- var up=ui._button("▲",func():pass,ui.MUTED);up.name="HomeChastityChanceUp"
+ var chastity=ui._button("",func():pass,Palette.color(&"accent.primary"));chastity.name="HomeChastityLocks";chastity.toggle_mode=true
+ var down=ui._button("▼",func():pass,Palette.color(&"text.muted"));down.name="HomeChastityChanceDown"
+ var up=ui._button("▲",func():pass,Palette.color(&"text.muted"));up.name="HomeChastityChanceUp"
  var custom=CheckBox.new();custom.name="HomeCursedPlateStart"
  custom.text="用「诅咒平板锁」替换初始遗物"
  custom.add_theme_font_size_override("font_size",16)
- custom.add_theme_color_override("font_color",ui.GOLD)
+ custom.add_theme_color_override("font_color",Palette.color(&"accent.primary"))
  var masochist=CheckBox.new();masochist.name="HomeCursedPlateMasochist"
  masochist.text=ui._text("ui.home.masochist_mode","抖M专用版")
  masochist.add_theme_font_size_override("font_size",16)
- masochist.add_theme_color_override("font_color",ui.RED)
- var custom_hint=ui._label("",13,ui.MUTED);custom_hint.name="HomeCursedPlateHint"
+ masochist.add_theme_color_override("font_color",Palette.color(&"state.danger"))
+ var custom_hint=ui._label("",13,Palette.color(&"text.muted"));custom_hint.name="HomeCursedPlateHint"
  var refresh_opening_options=func():
   var witch=ui.selected_character=="witch"
   elite.disabled=witch
@@ -153,13 +154,13 @@ func _place_column(rows: Array) -> void:
  panel_rect=Rect2(COLUMN_X-PANEL_PAD.x,PANEL_TOP,COLUMN_WIDTH+PANEL_PAD.x*2,y-ROW_GAP+PANEL_PAD.y-PANEL_TOP)
 
 func _draw() -> void:
- draw_texture_rect(Art.BACKGROUND,Rect2(0,0,1600,900),false,Color(0.6,0.68,0.8))
- draw_rect(Rect2(0,0,1600,900),Color(0.02,0.035,0.06,0.34))
+ draw_texture_rect(Art.BACKGROUND,Rect2(0,0,1600,900),false,Palette.color(&"home.art_tint"))
+ draw_rect(Rect2(0,0,1600,900),Palette.color(&"home.veil"))
  for i in range(80):
   var x=i*20.0
   var opacity=0.68+0.20*absf(x-800)/800
-  draw_rect(Rect2(x,0,20,900),Color(0.025,0.035,0.055,opacity))
- draw_style_box(ui.Palette.window_frame(),panel_rect)
+  draw_rect(Rect2(x,0,20,900),Color(Palette.color(&"home.pillar_shade"),opacity))
+ draw_style_box(Palette.window_frame(),panel_rect)
  for x in [65,1535]:
-  draw_line(Vector2(x,65),Vector2(x,835),Color(0.78,0.66,0.43,0.22),1)
-  draw_line(Vector2(x,65),Vector2(x+(35 if x<800 else -35),65),Color(0.78,0.66,0.43,0.5),2)
+  draw_line(Vector2(x,65),Vector2(x,835),Palette.color(&"home.rule_faint"),1)
+  draw_line(Vector2(x,65),Vector2(x+(35 if x<800 else -35),65),Palette.color(&"home.rule"),2)

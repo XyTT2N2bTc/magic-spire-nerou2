@@ -1,4 +1,5 @@
 extends Control
+const Palette=preload("res://ui/visual_theme.gd")
 
 var host
 var texture: Texture2D
@@ -13,7 +14,7 @@ func _ready() -> void:
  name="CardArtInspection";z_index=300;mouse_filter=Control.MOUSE_FILTER_STOP
  set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
  var shade=Button.new();shade.name="ArtInspectionBackdrop";shade.focus_mode=Control.FOCUS_NONE
- var style=StyleBoxFlat.new();style.bg_color=Color(0.01,0.015,0.025,0.94)
+ var style=StyleBoxFlat.new();style.bg_color=Palette.color(&"art_inspection.backdrop")
  for state in ["normal","hover","pressed","focus"]: shade.add_theme_stylebox_override(state,style)
  add_child(shade);shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
  shade.pressed.connect(dismiss)
@@ -26,7 +27,7 @@ func _ready() -> void:
  picture.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;picture.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
  picture.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR;picture.mouse_filter=Control.MOUSE_FILTER_STOP
  canvas.add_child(picture)
- zoom=host._button("",func():native_size=not native_size;_arrange(),host.GOLD)
+ zoom=host._button("",func():native_size=not native_size;_arrange(),Palette.color(&"accent.primary"))
  zoom.name="ArtInspectionZoom";add_child(zoom)
  resized.connect(_arrange)
  get_viewport().size_changed.connect(_arrange.call_deferred)

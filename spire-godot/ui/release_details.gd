@@ -1,12 +1,13 @@
 extends RefCounted
+const Palette=preload("res://ui/visual_theme.gd")
 
 static func region_summary(ui, parent: Node, body: Dictionary) -> void:
  var regions=ui.view.body_regions.filter(func(region):return region.id==body.id or region.members.any(func(member):return member.id==body.id))
  if regions.is_empty() or regions[0].severity.is_empty(): return
  var severity=regions[0].severity
  var row=HBoxContainer.new();row.name="RegionSeverity";row.add_theme_constant_override("separation",12);parent.add_child(row)
- var caption=ui._label(severity.label,14,ui.MUTED);caption.autowrap_mode=TextServer.AUTOWRAP_OFF;row.add_child(caption)
- var color=ui.RED if severity.value>=3 else ui.GOLD
+ var caption=ui._label(severity.label,14,Palette.color(&"text.muted"));caption.autowrap_mode=TextServer.AUTOWRAP_OFF;row.add_child(caption)
+ var color=Palette.color(&"state.danger") if severity.value>=3 else Palette.color(&"accent.primary")
  var value=ui._label("%s / %s" % [ui.game.number(severity.value),ui.game.number(severity.maximum)],17,color)
  value.autowrap_mode=TextServer.AUTOWRAP_OFF;row.add_child(value)
 
@@ -20,12 +21,12 @@ static func equipment_header(ui, parent: Node, e: Dictionary, location: String, 
  var text=VBoxContainer.new();text.size_flags_horizontal=Control.SIZE_EXPAND_FILL;text.add_theme_constant_override("separation",3);row.add_child(text)
  text.alignment=BoxContainer.ALIGNMENT_CENTER
  var heading=HBoxContainer.new();text.add_child(heading)
- var title=ui._label(e.name,17,ui.TEXT);title.size_flags_horizontal=Control.SIZE_EXPAND_FILL;heading.add_child(title)
- var badge=ui._label(e.layer_label+" · "+e.material_name if e.get("layer_label","")!="" else e.material_name,12,ui.MUTED if not e.get("covers",[]).is_empty() else ui.CYAN)
+ var title=ui._label(e.name,17,Palette.color(&"text.body"));title.size_flags_horizontal=Control.SIZE_EXPAND_FILL;heading.add_child(title)
+ var badge=ui._label(e.layer_label+" · "+e.material_name if e.get("layer_label","")!="" else e.material_name,12,Palette.color(&"text.muted") if not e.get("covers",[]).is_empty() else Palette.color(&"accent.focus"))
  var material=HBoxContainer.new();text.add_child(material)
  badge.size_flags_horizontal=Control.SIZE_EXPAND_FILL;material.add_child(badge)
  ui._equipment_lock(material,e.locked,e.id,e.lockable)
- text.add_child(ui._label(location,12,ui.MUTED))
+ text.add_child(ui._label(location,12,Palette.color(&"text.muted")))
  var state=HBoxContainer.new();text.add_child(state)
  var meter="耐久 %s / %s · " % [ui.game.number(e.durability),ui.game.number(e.maximum)]+("无紧度" if e.get("no_tightness",false) else "紧度%d档" % e.tier)
  var label=ui._label("无耐久" if e.get("lock_only",false) else meter,13,accent)
@@ -35,23 +36,23 @@ static func equipment_header(ui, parent: Node, e: Dictionary, location: String, 
  for state_name in ["normal","hover","pressed","hover_pressed"]:
   toggle.add_theme_stylebox_override(state_name,StyleBoxEmpty.new())
  toggle.alignment=HORIZONTAL_ALIGNMENT_RIGHT
- if not e.get("covers",[]).is_empty(): parent.add_child(ui._label("外层覆盖："+"、".join(e.covers),12,ui.MUTED))
- if e.card_status!="": parent.add_child(ui._label(e.card_status,12,ui.CYAN))
+ if not e.get("covers",[]).is_empty(): parent.add_child(ui._label("外层覆盖："+"、".join(e.covers),12,Palette.color(&"text.muted")))
+ if e.card_status!="": parent.add_child(ui._label(e.card_status,12,Palette.color(&"accent.focus")))
 
 static func preview(ui, parent: Node, candidate: Dictionary) -> void:
  var p=candidate.release_preview
  if p.headline=="": return
  var panel=PanelContainer.new();panel.name="ReleasePreview"
- panel.add_theme_stylebox_override("panel",ui._style(Color("102c32"),ui.CYAN.darkened(0.65),8));parent.add_child(panel)
+ panel.add_theme_stylebox_override("panel",ui._style(Palette.color(&"release.preview_bg"),Palette.color(&"accent.focus").darkened(0.65),8));parent.add_child(panel)
  var box=VBoxContainer.new();box.add_theme_constant_override("separation",5);panel.add_child(box)
- if p.method!="": box.add_child(ui._label(p.method,12,ui.CYAN))
+ if p.method!="": box.add_child(ui._label(p.method,12,Palette.color(&"accent.focus")))
  var row=HBoxContainer.new();box.add_child(row)
- var main=ui._label(p.headline,20,ui.TEXT);main.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(main)
- var change=ui._label(p.change,20,ui.CYAN);change.autowrap_mode=TextServer.AUTOWRAP_OFF;row.add_child(change)
- if p.note!="": box.add_child(ui._label(p.note,13,ui.CYAN))
- if not p.modifiers.is_empty(): box.add_child(ui._label(" · ".join(p.modifiers),12,ui.RED))
+ var main=ui._label(p.headline,20,Palette.color(&"text.body"));main.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(main)
+ var change=ui._label(p.change,20,Palette.color(&"accent.focus"));change.autowrap_mode=TextServer.AUTOWRAP_OFF;row.add_child(change)
+ if p.note!="": box.add_child(ui._label(p.note,13,Palette.color(&"accent.focus")))
+ if not p.modifiers.is_empty(): box.add_child(ui._label(" · ".join(p.modifiers),12,Palette.color(&"state.danger")))
  # Original effect text remains reachable, including secondary effects and chains.
- var detail=ui._label(ui.detail_of(candidate),12,ui.MUTED);detail.visible=false
- var toggle=ui._button("效果详情 ＋",func():detail.visible=not detail.visible,ui.MUTED)
+ var detail=ui._label(ui.detail_of(candidate),12,Palette.color(&"text.muted"));detail.visible=false
+ var toggle=ui._button("效果详情 ＋",func():detail.visible=not detail.visible,Palette.color(&"text.muted"))
  toggle.name="ReleaseEffectDetails";toggle.custom_minimum_size.y=22;toggle.add_theme_font_size_override("font_size",11)
  parent.add_child(toggle);parent.add_child(detail)
