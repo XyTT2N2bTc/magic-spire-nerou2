@@ -6709,6 +6709,20 @@ static func battle_presenters_never_write_host_fields(t) -> void:
  var sites=source_write_sites(["res://ui/battle"],"(?<![A-Za-z0-9_.])(?:ui|host)\\.[A-Za-z_][A-Za-z0-9_]*\\s*(?:[-+*/]?=)(?!=)")
  t.check("res://ui/battle/action_menu.gd" in files and sites.is_empty(),"DEP battle_presenters_never_write_host_fields: ui/battle/* assigns no ui.<field> or host.<field>: "+str(sites))
 
+# ui/main.gd functions whose battle controls are wired through ui/battle/detail_hint.gd::attach;
+# add a function here when its controls move onto attach.
+const DETAIL_HINT_FUNCTIONS=["_status_control","_relic_row","_sync_enemy_intent_icons"]
+
+# Comment-stripped lines that assign tooltip_text (`=` or `+=`; reads and `==`/`!=` excluded).
+static func tooltip_assignments(text: String) -> Array:
+ var regex=RegEx.new()
+ regex.compile("(?<![A-Za-z0-9_])tooltip_text\\s*\\+?=(?!=)")
+ var lines=[]
+ for line in text.split("\n"):
+  var code=String(line).split("#")[0].strip_edges()
+  if regex.search(code)!=null: lines.append(code)
+ return lines
+
 static func slice_dependency_directions(t) -> void:
  var inherited=[]
  for root in ["res://core","res://data"]:
@@ -6738,6 +6752,20 @@ static func slice_dependency_directions(t) -> void:
   for token in ["res://core","res://ui","res://data"]:
    if source_text(path.trim_prefix("res://")).contains(token): service_references.append(path.trim_prefix("res://")+" references "+token)
  t.check(service_references.is_empty(),"DEP slice_dependency_directions: tools/feedback-service never references game source paths (res://core, res://ui, res://data): "+str(service_references))
+ # Battle controls moved onto ui/battle/detail_hint.gd::attach show details only through
+ # _show_term; a native tooltip_text assignment there would reopen the second detail path.
+ # The scan itself must flag an assignment, and must not flag a read or a comparison.
+ var probe="func probe() -> void:\n x.tooltip_text=\"detail\"\n # tooltip_text=\"comment\"\n if x.tooltip_text!=\"\" and x.tooltip_text==\"a\": y=x.tooltip_text\n"
+ t.check(tooltip_assignments(probe)==["x.tooltip_text=\"detail\""],"DEP slice_dependency_directions: the tooltip_text scan flags an assignment and ignores reads, comparisons and comments: "+str(tooltip_assignments(probe)))
+ var tooltip_sites=[]
+ var hint_text=source_text("ui/battle/detail_hint.gd")
+ for line in tooltip_assignments(hint_text): tooltip_sites.append("ui/battle/detail_hint.gd: "+line)
+ var bodies_found=true
+ for name in DETAIL_HINT_FUNCTIONS:
+  var body=source_func_body_code("res://ui/main.gd",name)
+  if body=="": bodies_found=false
+  for line in tooltip_assignments(body): tooltip_sites.append("ui/main.gd::"+name+": "+line)
+ t.check(hint_text!="" and bodies_found and tooltip_sites.is_empty(),"DEP slice_dependency_directions: detail_hint.gd and the main.gd functions wired through attach assign no tooltip_text: bodies_found="+str(bodies_found)+" "+str(tooltip_sites))
 
 # docs/spec/update-check-dependencies.md: update/ is a leaf module. It owns the only update
 # network entry and the only manifest judgement, and it never reaches into ui, core, data or

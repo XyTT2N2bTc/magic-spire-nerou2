@@ -155,6 +155,7 @@ static func second_tap_executes(t) -> void:
  end=ui.end_button;round=int(ui.game.state.round)
  await tap(t,end);await t.frames(300);await tap(t,end);await t.frames(4)
  t.check(int(ui.game.state.round)==round+1 and armed_control(ui)==null,"SECOND TAP a second tap 5 s later still ends the turn once: no time window")
+ t.check(not is_instance_valid(ui.term_popup) or ui.term_anchor!=end,"SECOND TAP a second tap 5 s later also hides the end turn details")
  ui.restart(42);await t.frames()
  end=ui.end_button;round=int(ui.game.state.round);before=ui.game.export_snapshot()
  var blank=Vector2(800,330)
@@ -162,6 +163,15 @@ static func second_tap_executes(t) -> void:
  var cleared=armed_control(ui)==null
  await tap(t,end)
  t.check(cleared and armed_control(ui)==end and is_instance_valid(ui.term_popup) and ui.game.export_snapshot()==before,"SECOND TAP a tap elsewhere clears the selection, so the next tap on end turn only shows details again")
+ await tap_at(t,blank)
+ # A render rebuilds the end turn button, which would retire the selection on its own; bumping
+ # only the presented version keeps the same button, so only the version retires the selection.
+ await tap(t,end)
+ ui.view.version=int(ui.view.version)+1
+ round=int(ui.game.state.round);before=ui.game.export_snapshot()
+ await tap(t,end);await t.frames(4)
+ t.check(armed_control(ui)==end and is_instance_valid(ui.term_popup) and ui.term_anchor==end and int(ui.game.state.round)==round and ui.game.export_snapshot()==before,"SECOND TAP a view version change between taps on end turn clears the selection: the next tap only shows details: armed_end="+str(armed_control(ui)==end)+" round="+str(int(ui.game.state.round)-round)+" snapshot_same="+str(ui.game.export_snapshot()==before))
+ ui.render();await t.frames()
  await tap_at(t,blank)
  ui.game._discard_end()
  var held_card=preload("res://tests/curse_cases.gd").give(ui.game,"strain");ui.render();await t.frames()
