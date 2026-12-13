@@ -156,10 +156,11 @@ func _place_column(rows: Array) -> void:
 func _draw() -> void:
  draw_texture_rect(Art.BACKGROUND,Rect2(0,0,1600,900),false,Palette.color(&"home.art_tint"))
  draw_rect(Rect2(0,0,1600,900),Palette.color(&"home.veil"))
+ var pillar_shade=Palette.color(&"home.pillar_shade")
  for i in range(80):
   var x=i*20.0
   var opacity=0.68+0.20*absf(x-800)/800
-  draw_rect(Rect2(x,0,20,900),Color(Palette.color(&"home.pillar_shade"),opacity))
+  draw_rect(Rect2(x,0,20,900),Color(pillar_shade,opacity))
  draw_style_box(Palette.window_frame(),panel_rect)
  for x in [65,1535]:
   draw_line(Vector2(x,65),Vector2(x,835),Palette.color(&"home.rule_faint"),1)
