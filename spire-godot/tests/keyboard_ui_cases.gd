@@ -167,6 +167,9 @@ static func keyboard_import_matches_initialize(t) -> void:
  var importer=Settings.new();importer.path=root.path_join("old-imported.cfg");importer.import_from(source)
  var imported=ConfigFile.new();imported.load(importer.path)
  t.check(importer.bindings==reader.bindings and imported.get_value("keyboard","version",0)==2,"KEYS keyboard_import_matches_initialize migration, old file: import_from() migrates through the same reader and writes version 2")
+ # Every parity row above is refused (a first-format file must not hold page keys), so the hold setting an
+ # accepted import carries is pinned here on the migrated file.
+ t.check(importer.hold_end and importer.hold_end==reader.hold_end and imported.get_value("keyboard","hold_end",false)==true,"KEYS keyboard_import_matches_initialize migration, old file: import_from() keeps the hold setting initialize() reads and writes it: import_hold="+str(importer.hold_end)+" initialize_hold="+str(reader.hold_end))
  var swapped=old.duplicate(true);swapped.heavy=[KEY_X];swapped.kick=[KEY_V];swapped.strike=[KEY_Z]
  var pair=Settings.new();pair.path=write.call("pair.cfg",{"bindings":swapped});pair.initialize(true)
  t.check(pair.bindings.get("page_2")==[KEY_X] and pair.bindings.get("page_3")==[KEY_V],"KEYS keyboard_import_matches_initialize migration, old file: the first-format heavy/kick pair is swapped back before the rename")
