@@ -77,8 +77,8 @@
       "text": "Reduce motion"
     },
     "ui.settings.action_tree_both_rings": {
-      "source": "一次展开两圈",
-      "text": "Open both rings at once"
+      "source": "默认展开行动",
+      "text": "Expand actions by default"
     },
     "ui.art.inspect.fit": {
       "source": "适应屏幕",

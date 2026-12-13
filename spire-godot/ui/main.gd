@@ -4983,7 +4983,7 @@ func _options_drawer() -> void:
   display_settings.reduced_card_motion=enabled;display_settings.save()
   if is_instance_valid(card_interaction): card_interaction.clear())
  var rings=CheckButton.new();rings.name="ActionTreeBothRings"
- rings.text=_text("ui.settings.action_tree_both_rings","一次展开两圈");rings.button_pressed=display_settings.action_tree_both_rings
+ rings.text=_text("ui.settings.action_tree_both_rings","默认展开行动");rings.button_pressed=display_settings.action_tree_both_rings
  rings.toggled.connect(func(enabled):display_settings.action_tree_both_rings=enabled;display_settings.save())
  # The two motion preferences share one row so the tab keeps its height; a long translation is
  # trimmed with an ellipsis and stays readable in the tooltip.

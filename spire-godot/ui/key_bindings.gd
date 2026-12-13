@@ -8,16 +8,16 @@ const ACTIONS={
  "card_1":["手牌1",KEY_1],"card_2":["手牌2",KEY_2],"card_3":["手牌3",KEY_3],"card_4":["手牌4",KEY_4],"card_5":["手牌5",KEY_5],
  "card_6":["手牌6",KEY_6],"card_7":["手牌7",KEY_7],"card_8":["手牌8",KEY_8],"card_9":["手牌9",KEY_9],"card_10":["手牌10",KEY_0],
  "flip":["翻面／切换",KEY_R],"confirm":["使用／确认目标",KEY_SPACE,KEY_ENTER],"next":["下一个目标",KEY_TAB],"previous":["上一个目标",KEY_TAB|KEY_MASK_SHIFT],
- "end":["结束回合",KEY_E],"page_1":["行动页第1键",KEY_Z],"page_2":["行动页第2键",KEY_X],"page_3":["行动页第3键",KEY_V],"page_4":["行动页第4键",KEY_F],
+ "end":["结束回合",KEY_E],"page_1":["行动页第一键",KEY_Z],"page_2":["行动页第二键",KEY_X],"page_3":["行动页第三键",KEY_V],"page_4":["行动页第四键",KEY_F],
  "draw":["抽牌堆",KEY_A],"discard":["弃牌堆",KEY_D],"deck":["完整卡组",KEY_C],"powers":["能力区",KEY_P],"items":["道具",KEY_I],
  "body":["身体与拘束具",KEY_B],"status":["角色状态",KEY_S],"map":["地图",KEY_M],"log":["行动日志",KEY_L],
  "leaf_strike_0":["肘击",0],"leaf_strike_1":["肘击 · 连击",KEY_Z|KEY_MASK_CTRL],
  "leaf_heavy_0":["近身短打",0],"leaf_heavy_1":["近身短打 · 连击",KEY_V|KEY_MASK_CTRL],
- "leaf_kick_0":["正义飞踢",0],"leaf_kick_1":["横扫",KEY_X|KEY_MASK_CTRL],"leaf_kick_2":["站着踢／坐着踢",KEY_X|KEY_MASK_CTRL|KEY_MASK_SHIFT],"leaf_kick_3":["连续踢",KEY_X|KEY_MASK_CTRL|KEY_MASK_ALT],
- "leaf_kick_4":["腿部动作 · 变体1",0],"leaf_kick_5":["腿部动作 · 变体2",0],"leaf_kick_6":["腿部动作 · 变体3",0],"leaf_kick_7":["腿部动作 · 变体4",0],
+ "leaf_kick_0":["正义飞踢",0],"leaf_kick_1":["横扫",KEY_X|KEY_MASK_CTRL],"leaf_kick_2":["站着踢／坐着踢",KEY_X|KEY_MASK_CTRL|KEY_MASK_SHIFT],"leaf_kick_3":["连续踢！",KEY_X|KEY_MASK_CTRL|KEY_MASK_ALT],
+ "leaf_kick_4":["并拢飞踢",0],"leaf_kick_5":["并腿蹬击",0],"leaf_kick_6":["坐姿踢击",0],"leaf_kick_7":["坐着踢",0],
  "leaf_fireball_0":["火球术",0],
- "leaf_witch_hand_0":["手部 · 形态1",KEY_1|KEY_MASK_CTRL],"leaf_witch_mouth_0":["嘴部 · 形态1",KEY_2|KEY_MASK_CTRL],"leaf_witch_legs_0":["腿部 · 形态1",KEY_3|KEY_MASK_CTRL],"leaf_witch_mind_0":["精神 · 形态1",KEY_4|KEY_MASK_CTRL],
- "leaf_witch_hand_1":["手部 · 形态2",KEY_1|KEY_MASK_CTRL|KEY_MASK_SHIFT],"leaf_witch_mouth_1":["嘴部 · 形态2",KEY_2|KEY_MASK_CTRL|KEY_MASK_SHIFT],"leaf_witch_legs_1":["腿部 · 形态2",KEY_3|KEY_MASK_CTRL|KEY_MASK_SHIFT],"leaf_witch_mind_1":["精神 · 形态2",KEY_4|KEY_MASK_CTRL|KEY_MASK_SHIFT],
+ "leaf_witch_hand_0":["手部施法",KEY_1|KEY_MASK_CTRL],"leaf_witch_mouth_0":["嘴部施法",KEY_2|KEY_MASK_CTRL],"leaf_witch_legs_0":["腿部施法",KEY_3|KEY_MASK_CTRL],"leaf_witch_mind_0":["精神施法",KEY_4|KEY_MASK_CTRL],
+ "leaf_witch_hand_1":["火焰箭／烈焰箭／炎枪术",KEY_1|KEY_MASK_CTRL|KEY_MASK_SHIFT],"leaf_witch_mouth_1":["吹雪／冰风／暴风雪",KEY_2|KEY_MASK_CTRL|KEY_MASK_SHIFT],"leaf_witch_legs_1":["魔女飞踹！",KEY_3|KEY_MASK_CTRL|KEY_MASK_SHIFT],"leaf_witch_mind_1":["思维侵入／思维扰乱／思维破坏",KEY_4|KEY_MASK_CTRL|KEY_MASK_SHIFT],
  "leaf_release_region_head":["挣脱 · 头颈",KEY_1|KEY_MASK_CTRL|KEY_MASK_ALT],"leaf_release_region_upper":["挣脱 · 手胸",KEY_2|KEY_MASK_CTRL|KEY_MASK_ALT],"leaf_release_region_intimate":["挣脱 · 性器",KEY_3|KEY_MASK_CTRL|KEY_MASK_ALT],"leaf_release_region_lower":["挣脱 · 臀腿",KEY_4|KEY_MASK_CTRL|KEY_MASK_ALT],
  "leaf_posture_stand":["站起",KEY_UP|KEY_MASK_CTRL],"leaf_posture_sit":["坐下／坐起",KEY_LEFT|KEY_MASK_CTRL],"leaf_posture_lie":["躺下",KEY_DOWN|KEY_MASK_CTRL],"leaf_posture_stand_wall":["贴墙站起",KEY_UP|KEY_MASK_CTRL|KEY_MASK_SHIFT],
  "leaf_wall_toward":["向墙移动",KEY_W|KEY_MASK_CTRL],"leaf_deep_breath":["深呼吸",KEY_Q|KEY_MASK_CTRL]}
@@ -175,7 +175,7 @@ func build(host, content: VBoxContainer, input) -> void:
    var button=host._button(text,func():input.capture_id=id;input.capture_slot=slot;input.binding_message="请按新按键，Esc取消。";host._refresh_drawers(),host.CYAN)
    button.name="KeyBinding_"+id+"_"+str(slot);button.custom_minimum_size=Vector2(90,34);row.add_child(button)
   if is_leaf(id):
-   var unbind=host._button("清除",func():
+   var unbind=host._button("清除绑定",func():
     if input.capture_id==id: input.capture_id=""
     input.binding_message="";clear(id);host._refresh_drawers(),Palette.color(&"text.muted"))
    unbind.name="ClearKeyBinding_"+id;unbind.custom_minimum_size=Vector2(56,34);unbind.disabled=bindings[id].all(func(key):return key==0);row.add_child(unbind)

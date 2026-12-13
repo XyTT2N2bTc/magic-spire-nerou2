@@ -3924,7 +3924,7 @@ static func run(t) -> void:
  t.check(ui.display_settings.vsync_enabled and Engine.max_fps==120 and DisplayServer.window_get_vsync_mode(t.root.get_window_id())==DisplayServer.VSYNC_ENABLED,"DISPLAY vertical sync re-enables without replacing the chosen frame cap")
  var rings=ui.find_child("ActionTreeBothRings",true,false)
  var motion=ui.find_child("ReducedCardMotion",true,false)
- t.check(rings is CheckButton and not rings.button_pressed and motion!=null and motion.text=="减弱动效" and rings.text=="一次展开两圈","DISPLAY settings offer the both-rings toggle off by default beside the renamed reduced-motion toggle")
+ t.check(rings is CheckButton and not rings.button_pressed and motion!=null and motion.text=="减弱动效" and rings.text=="默认展开行动","DISPLAY settings offer the both-rings toggle off by default beside the renamed reduced-motion toggle")
  await Navigation.press(t,"ActionTreeBothRings")
  t.check(ui.display_settings.get("action_tree_both_rings")==true and ui.game.export_snapshot()==before,"DISPLAY both-rings toggle turns the setting on without touching the game")
  await Navigation.press(t,"ActionTreeBothRings")
@@ -3945,6 +3945,8 @@ static func run(t) -> void:
  t.check(t.root.mode==Window.MODE_WINDOWED and not t.root.borderless and t.root.size==Vector2i(1280,720),"DISPLAY leaving fullscreen restores chosen size and clears forced borderless flag")
  t.check(Engine.max_fps==120 and ui.display_settings.vsync_enabled,"DISPLAY window transitions retain frame and sync preferences")
  t.check(ui.game.export_snapshot()==before,"DISPLAY changing resolution and modes never changes game or turn state")
+ rings=ui.find_child("ActionTreeBothRings",true,false)
+ t.check(rings!=null and rings.is_visible_in_tree() and t.root.get_visible_rect().encloses(rings.get_global_rect()),"DISPLAY the default-expand toggle is on screen before the settings capture")
  await t.capture("ui-display-settings.png")
  # The same preference reader/writer uses a test-only file, never the player's settings.
  var path="res://build/display-settings-%s.cfg" % OS.get_process_id()

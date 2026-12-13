@@ -32623,94 +32623,9 @@
       "text": "\"互換性ツールで交換する"
     },
     {
-      "id": "legacy.hac8c7712f684067f8a731e18",
-      "source": "行动页第1键",
-      "text": "行動ページ第1キー"
-    },
-    {
-      "id": "legacy.hf27ad4277c9b545cc36a5148",
-      "source": "行动页第2键",
-      "text": "行動ページ第2キー"
-    },
-    {
-      "id": "legacy.h91efaa7d48ff8a11b3c25b9c",
-      "source": "行动页第3键",
-      "text": "行動ページ第3キー"
-    },
-    {
-      "id": "legacy.h32d648280328cd18df0e44e3",
-      "source": "行动页第4键",
-      "text": "行動ページ第4キー"
-    },
-    {
       "id": "legacy.h3f770d892a52909e9bd35e28",
       "source": "站着踢／坐着踢",
       "text": "立ち蹴り／座り蹴り"
-    },
-    {
-      "id": "legacy.h399326e6ac15cb9e50ccd6db",
-      "source": "连续踢",
-      "text": "連続蹴り"
-    },
-    {
-      "id": "legacy.h36d0ecd2c3ac7ca51759c59d",
-      "source": "腿部动作 · 变体1",
-      "text": "脚技・変形1"
-    },
-    {
-      "id": "legacy.h5475cfad5964326d62668b21",
-      "source": "腿部动作 · 变体2",
-      "text": "脚技・変形2"
-    },
-    {
-      "id": "legacy.hc0600ee13bf131db4636c862",
-      "source": "腿部动作 · 变体3",
-      "text": "脚技・変形3"
-    },
-    {
-      "id": "legacy.h3fa85ab86571fe446a7a5d6e",
-      "source": "腿部动作 · 变体4",
-      "text": "脚技・変形4"
-    },
-    {
-      "id": "legacy.h282b37defad2ea303fdcfac1",
-      "source": "手部 · 形态1",
-      "text": "手・形態1"
-    },
-    {
-      "id": "legacy.h88ed7108e8040e9209bc9df0",
-      "source": "嘴部 · 形态1",
-      "text": "口・形態1"
-    },
-    {
-      "id": "legacy.he979949b9e0acd74aff525b5",
-      "source": "腿部 · 形态1",
-      "text": "脚・形態1"
-    },
-    {
-      "id": "legacy.hd271375fcaa7c4b08483c532",
-      "source": "精神 · 形态1",
-      "text": "精神・形態1"
-    },
-    {
-      "id": "legacy.h617b553cc22a978fe0fe6d0e",
-      "source": "手部 · 形态2",
-      "text": "手・形態2"
-    },
-    {
-      "id": "legacy.h71e5d4ba811a05464aa7ce86",
-      "source": "嘴部 · 形态2",
-      "text": "口・形態2"
-    },
-    {
-      "id": "legacy.h792fc9f94b73cabf64d7932d",
-      "source": "腿部 · 形态2",
-      "text": "脚・形態2"
-    },
-    {
-      "id": "legacy.he633f70aa543199a388ad317",
-      "source": "精神 · 形态2",
-      "text": "精神・形態2"
     },
     {
       "id": "legacy.h6008937d26c6fd2dec0d8040",
@@ -32748,9 +32663,44 @@
       "text": "未設定"
     },
     {
-      "id": "legacy.hbce2377283c2455ab8b1deb7",
-      "source": "清除",
-      "text": "クリア"
+      "id": "legacy.hc981f63a88c47a17d3621774",
+      "source": "行动页第一键",
+      "text": "行動ページ第1キー"
+    },
+    {
+      "id": "legacy.h4249b70e0862658bd90ac6f7",
+      "source": "行动页第二键",
+      "text": "行動ページ第2キー"
+    },
+    {
+      "id": "legacy.hf64b36189d520f716100cf07",
+      "source": "行动页第三键",
+      "text": "行動ページ第3キー"
+    },
+    {
+      "id": "legacy.hdb991187de4833ee9a86bf03",
+      "source": "行动页第四键",
+      "text": "行動ページ第4キー"
+    },
+    {
+      "id": "legacy.h1eec6c23425e065025c85bd4",
+      "source": "火焰箭／烈焰箭／炎枪术",
+      "text": "炎の矢／炎の矢／発砲術"
+    },
+    {
+      "id": "legacy.hf237db65fee610721fbf9907",
+      "source": "吹雪／冰风／暴风雪",
+      "text": "雪が吹いている／氷の風／雪の嵐"
+    },
+    {
+      "id": "legacy.h232c9f870d2ccbea9b1d2e19",
+      "source": "思维侵入／思维扰乱／思维破坏",
+      "text": "思考の侵入／思考障害／思考破壊"
+    },
+    {
+      "id": "legacy.h057b5f5fe635e1c9c18850dd",
+      "source": "清除绑定",
+      "text": "割り当てを解除"
     }
   ]
 }

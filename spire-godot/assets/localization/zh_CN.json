@@ -77,8 +77,8 @@
       "context": "显示偏好，关闭翻面和归堆演出、保留操作反馈"
     },
     "ui.settings.action_tree_both_rings": {
-      "text": "一次展开两圈",
-      "context": "显示偏好，打开行动菜单时同时展开类与各类的行动"
+      "text": "默认展开行动",
+      "context": "显示偏好：打开行动菜单时同时展开全部类别的行动"
     },
     "ui.art.inspect.fit": {
       "text": "适应屏幕",

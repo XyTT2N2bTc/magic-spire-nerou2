@@ -9,11 +9,11 @@
 - 设置分为“显示”和“键位”两个页面。键位页支持修改按键、组合键、冲突提示、恢复默认，以及可选的长按0.5秒结束回合。
 - Esc 固定用于取消和返回；改键时按 Esc 只取消当前改键。
 - 键位保存到独立的 `user://key-bindings.cfg`，不写入游戏存档；显示与画风偏好另存 `display-settings.cfg`。
-- 显示页的“一次展开两圈”（`display-settings.cfg` 的 `[display] action_tree_both_rings`，布尔，默认关，非布尔读回关）与“减弱动效”（键名仍是 `reduced_card_motion`）并列，安卓同样显示；唯一写入是 `spire-godot/ui/display_settings.gd::save`。
+- 显示页的“默认展开行动”（`display-settings.cfg` 的 `[display] action_tree_both_rings`，布尔，默认关，非布尔读回关）与“减弱动效”（键名仍是 `reduced_card_motion`）并列，安卓同样显示；唯一写入是 `spire-godot/ui/display_settings.gd::save`。
 
 ### 1.1 键位表（`spire-godot/ui/key_bindings.gd::ACTIONS`）
 
-- 四个页键 `page_1`…`page_4`（键位页“行动页第1键”…“第4键”）默认 Z、X、V、F，不允许未绑定；默认页依次是肘击、腿部动作、近身短打、火球术（`spire-godot/ui/key_bindings.gd::PAGE_TYPES`），行为见第 2 节。
+- 四个页键 `page_1`…`page_4`（键位页“行动页第一键”…“第四键”）默认 Z、X、V、F，不允许未绑定；默认页依次是肘击、腿部动作、近身短打、火球术（`spire-godot/ui/key_bindings.gd::PAGE_TYPES`），行为见第 2 节。
 - 每片行动叶有自己的 `leaf_*` 条目，叶条目与叶节点的对应只写在 `spire-godot/ui/key_bindings.gd::LEAVES`。默认值：
 
 | 条目 | 默认 |
@@ -27,7 +27,7 @@
 | `leaf_wall_toward`、`leaf_deep_breath` | Ctrl+W、Ctrl+Q |
 
 - 叶键目前只建表与改键，按下不触发行动（`spire-godot/ui/key_bindings.gd::match_key` 跳过 `leaf_*`）。
-- 冲突：全表唯一，Esc 不可绑定，冲突时报「%s已用于「%s」。」并拒绝（`spire-godot/ui/key_bindings.gd::assign`）。只有 `leaf_*` 可以未绑定（键码 0），键位页给它们“清除”按钮（`spire-godot/ui/key_bindings.gd::clear`）。
+- 冲突：全表唯一，Esc 不可绑定，冲突时报「%s已用于「%s」。」并拒绝（`spire-godot/ui/key_bindings.gd::assign`）。只有 `leaf_*` 可以未绑定（键码 0），键位页给它们“清除绑定”按钮（`spire-godot/ui/key_bindings.gd::clear`）。
 - “恢复默认键位”恢复全部条目，并把钉住的类 `pinned_category` 清为空（默认页）。
 - 文件格式：`[keyboard]` 节的 `bindings`（条目 → 键码数组）、`hold_end`、`pinned_category`（`attack`／`cast`／`release`／`self`／空）与 `version`（2），唯一写入 `spire-godot/ui/key_bindings.gd::save`。
 - 读取（唯一读取函数 `spire-godot/ui/key_bindings.gd::_read_bindings`，启动与旧目录导入共用）：
