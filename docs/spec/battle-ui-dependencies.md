@@ -125,4 +125,4 @@
 
 `ui/key_bindings.gd` 的公开符号：`ui/key_bindings.gd::ACTIONS`、`ui/key_bindings.gd::LEAVES`（叶条目与叶节点的唯一对应表）、`ui/key_bindings.gd::PAGE_TYPES`、`ui/key_bindings.gd::CATEGORIES`、`ui/key_bindings.gd::VERSION`、`ui/key_bindings.gd::pinned_category`、`ui/key_bindings.gd::assign`、`ui/key_bindings.gd::clear`、`ui/key_bindings.gd::is_leaf`、`ui/key_bindings.gd::match_key`、`ui/key_bindings.gd::caption`、`ui/key_bindings.gd::import_from`、`ui/key_bindings.gd::save`。
 `ui/key_bindings.gd::match_key` 跳过叶条目；页键返回默认页的基本攻击类型名，由 `ui/keyboard_input.gd::handle` 沿原分支执行。
-叶条目显示名由 `data/basic_attacks.gd::TYPES` 派生；数据里没有声明的局部名（与 `core/game.gd::kick_profile`、`core/witch_character.gd::attack_offer_fact` 中的局部名对应）在 `ui/key_bindings.gd::LEAVES` 手工跟随，无机械判据，靠人审。
+叶条目显示名写在 `ui/key_bindings.gd::ACTIONS`：`data/basic_attacks.gd::TYPES` 已声明的名字由其派生；数据里没有声明的局部名（与 `core/game.gd::kick_profile`、`core/witch_character.gd::attack_offer_fact` 中的局部名对应）在 `ui/key_bindings.gd::ACTIONS` 中手工跟随，无机械判据，靠人审。
