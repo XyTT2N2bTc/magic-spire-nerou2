@@ -1246,6 +1246,20 @@ func _probe() -> Color: return host.CYAN
  t.check(palette_problems(injected,Palette.TOKENS).size()==1,"PALETTE a near-white tint is not exempt")
  injected["ui/arena.gd"]=String(sources["ui/arena.gd"])+"\nfunc _probe() -> Color: return Color(1,1,1)\n"
  t.check(palette_problems(injected,Palette.TOKENS).size()==1,"PALETTE a three-argument Color(1,1,1) is a literal: only the four-argument white-modulate form is exempt")
+ # Every other spelling of a colour literal is reported too: a space before the quote, the named
+ # constructors, named constants other than the exempt two, and a call split over lines (reported on
+ # its first line); a split call that only re-alphas a colour or modulates white stays exempt.
+ for probe in ["Color( \"123456\")","Color.from_string(\"123456\",Color.WHITE)","Color.hex(0x123456ff)","Color.from_rgba8(18,52,86)","Color.from_hsv(0.5,0.5,0.5)","Color.html(\"123456\")","Color.ORANGE","Color.BLACK","Color(\n  0.1,0.2,0.3)","Color(\n  \"123456\")"]:
+  injected["ui/arena.gd"]=String(sources["ui/arena.gd"])+"\nfunc _probe() -> Color: return "+probe+"\n"
+  hit=palette_problems(injected,Palette.TOKENS)
+  t.check(hit.size()==1 and String(hit[0]).begins_with("literal ui/arena.gd 1>0"),"PALETTE the literal spelling "+probe.c_escape()+" added to ui/arena.gd is reported: "+str(hit))
+ injected["ui/arena.gd"]=String(sources["ui/arena.gd"])+"\nfunc _probe() -> Array: return [Color(\n  Color.WHITE,0.5),Color(\n  1,1,1,0.4)]\n"
+ t.check(palette_problems(injected,Palette.TOKENS).is_empty(),"PALETTE a split call that re-alphas white or modulates white stays exempt")
+ # Every compatibility alias counts, TEXT and RED included, bare or read through the host.
+ for probe in ["TEXT","RED","host.TEXT","host.RED"]:
+  injected["ui/arena.gd"]=String(sources["ui/arena.gd"])+"\nfunc _probe() -> Color: return "+probe+"\n"
+  hit=palette_problems(injected,Palette.TOKENS)
+  t.check(hit==["alias ui/arena.gd 1>0"],"PALETTE the alias "+probe+" added to ui/arena.gd is reported: "+str(hit))
  # The single switch entry: use_palette is called only from ui/main.gd::_apply_character_palette.
  var callers=write_site_names(declaration_text(source_write_sites(["res://ui","res://core","res://data"],"(?<![A-Za-z0-9_])use_palette\\s*\\("),"func "))
  t.check(callers==["ui/main.gd::_apply_character_palette"],"PALETTE use_palette has one caller, ui/main.gd::_apply_character_palette: "+str(callers))
