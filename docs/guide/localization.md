@@ -29,6 +29,8 @@
 2. `python tools/build_english_catalog.py` 从本机离线模型与缓存重建兼容英文目录；`python tools/build_japanese_catalog.py` 从中文源文重建语义 ID 与日文兼容目录。日文生成器使用 `build/nllb-200-distilled-600M-ct2-int8/` 下的 CTranslate2 模型；模型与缓存均在被忽略的 `build/` 下工作，不随游戏资源发布。高频界面和关键规则使用生成器内的人工日文，自动生成内容仍须按本次改动涉及的界面人工复核。所有源文已有缓存时，重建无需加载离线模型。
 3. 新增或修改中文时按「盘点 → 生成 → 人工检查关键界面」执行；成功加载中文源目录后清空旧兼容缓存，缺失／损坏的兼容包回退原文。
 
+维护注意：`tools/build_japanese_catalog.py::UI_OVERRIDES` 尚未收录 `ui.settings.action_tree_both_rings`，且 `ui.settings.reduced_card_motion` 仍映射旧源文；`tools/build_english_catalog.py` 的缓存缺键位页与声音设置新增的兼容条目。这些条目目前在 `ja_JP.json`、`legacy-en_US.json`、`legacy-ja_JP.json` 中手工维护；重建目录前先同步两个生成器，否则重建会覆盖手译。
+
 条目数（共用语义 ID 数、兼容目录条数、覆盖的中文串数）用上面两条命令复算，不写死在本文。
 
 ## 判据

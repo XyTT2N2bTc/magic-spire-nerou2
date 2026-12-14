@@ -15,6 +15,7 @@
 | `ui/battle/action_menu.gd` | 行动菜单呈现者：面板几何（行、格、页签、挣脱格、姿态格）与收起手势；只调用 `ui/main.gd` 交来的 `dismiss` 回调；`ui/battle/action_menu.gd::icon` 生成图标控件 |
 | `ui/battle/action_icons.gd` | 行动格图标：`ui/battle/action_icons.gd::kind_for`（行动 type 与魔女标志 → kind）与 `TEXTURES` 声明表（含菜单入口 `menu`）；只绘制，不读规则 |
 | `ui/battle/body_overlay.gd` | 身体详情层呈现者：四区页签与当前区部位按钮；行、查询与回调都由 `ui/main.gd` 交入；只在 `ui/battle/body_overlay.gd::presentation_key` 变化时重建 |
+| `ui/battle/detail_hint.gd` | 战斗常驻控件详情的唯一连线点：`ui/battle/detail_hint.gd::attach` 是元数据 `detail_kind`／`detail_entry` 的唯一写入者（类别取 `ui/battle/detail_hint.gd::KINDS` 的 `info`／`nav`／`action`），`ui/battle/detail_hint.gd::kind` 与 `ui/battle/detail_hint.gd::entry` 只读；显示与收起只经祖先中第一个定义 `_show_term` 的节点的 `_show_term`／`_hide_term` |
 
 ## 令牌
 
@@ -52,16 +53,17 @@
 `ui/visual_theme.gd::DEFAULT_PALETTE` 是颜色字面量的唯一落点；`ui/visual_theme.gd::PALETTES` 按角色 id 给覆盖表，`ui/visual_theme.gd::palette` 合并默认表与覆盖表（未知角色回落默认表）。
 未登记的令牌不回落为某个默认色，而是由 `tests/architecture_cases.gd::palette_tokens_only` 判红。
 
-- 读取边：`ui/` 下的界面文件 → `ui/visual_theme.gd::color`。不算颜色字面量的只有：`Color.TRANSPARENT`、`Color.WHITE`、四参数 `Color(0,0,0,0)`、RGB 全为 1 的四参数 `Color(1,1,1,a)`；三参数等其它写法都算字面量（判定只由 `tests/architecture_cases.gd::palette_exempt` 给出）。
+- 读取边：`ui/` 下的界面文件 → `ui/visual_theme.gd::color`；页面经 `const Palette=preload("res://ui/visual_theme.gd")` 读 `ui/visual_theme.gd::color`、`ui/visual_theme.gd::surface`、`ui/visual_theme.gd::window_frame`，不另设页面级颜色常量。不算颜色字面量的只有：`Color.TRANSPARENT`、`Color.WHITE`、四参数 `Color(0,0,0,0)`、RGB 全为 1 的四参数 `Color(1,1,1,a)`；三参数等其它写法都算字面量（判定只由 `tests/architecture_cases.gd::palette_exempt` 给出）。
 - 尚未迁移的非战斗页按文件登记在 `tests/architecture_cases.gd::PALETTE_PENDING_LITERALS`（允许的颜色字面量处数）与 `tests/architecture_cases.gd::PALETTE_PENDING_ALIASES`（允许读取兼容别名的处数）；
   处数超过登记值判红，迁移后实际处数低于登记值也判红（登记值须同批下调，归零即删行）。
+  现状：字面量表为空；别名表只剩 `ui/key_bindings.gd` 与 `ui/keyboard_input.gd` 两行（处数以 `PALETTE_PENDING_ALIASES` 为准）。
   两表允许出现的文件集冻结在 `tests/architecture_cases.gd::PALETTE_PENDING_LITERAL_FILES` 与 `tests/architecture_cases.gd::PALETTE_PENDING_ALIAS_FILES`：新文件入表即判红，迁走的文件同批从冻结集删除。
   兼容别名 `ui/visual_theme.gd::GOLD` 等与 `ui/main.gd::GOLD` 等只读默认表，不随角色切换，新代码不得读取。
 - 写入面：当前表 `ui/visual_theme.gd::_active` 只由 `ui/visual_theme.gd::use_palette` 写入；
   `use_palette` 的唯一调用方是 `ui/main.gd::_apply_character_palette`（相位切换与家园选角时调用；角色不变时只做一次比较，合并表不变时不重建主题与页面）。
 - 按需读色：换表只在新开局、读档、重新开始与家园选角发生，属相位切换，随之全量 `render` 新建的节点直接按新表构建。
   跨换表存活的节点不另建广播，也不由 `_apply_character_palette` 逐个通知，而是在已有更新点经 `ui/visual_theme.gd::changed_colours` 比对自己上次写入的颜色，不变不写：
-  `ui/first_turn_presenter.gd::sync`（令牌表 `ui/first_turn_presenter.gd::PAINT_TOKENS`）、`ui/battle_feed.gd::sync`（入口按钮，令牌表 `ui/battle_feed.gd::ENTRY_TOKENS`，颜色变化时经 `ui/main.gd::_button` 重建并保留文本与禁用态）、`ui/shell/body_sidebar.gd::configure`（令牌表 `ui/shell/body_sidebar.gd::PAINT_TOKENS`）。
+  `ui/first_turn_presenter.gd::sync`（令牌表 `ui/first_turn_presenter.gd::PAINT_TOKENS`）、`ui/battle_feed.gd::sync`（入口按钮，令牌表 `ui/battle_feed.gd::ENTRY_TOKENS`，颜色变化时经 `ui/main.gd::_button` 重建并保留文本与禁用态）、`ui/shell/body_sidebar.gd::configure`（令牌表 `ui/shell/body_sidebar.gd::PAINT_TOKENS`）、`ui/dungeon_backdrop.gd` 的 `rest` 属性 setter（由 `ui/main.gd::render` 写入，令牌表 `ui/dungeon_backdrop.gd::PAINT_TOKENS`）。
   令牌表须列出节点直接读与经辅助函数（`ui/main.gd::_button`、`ui/visual_theme.gd::style_button`、表面样式函数）间接读到的全部令牌；新增间接读取同批加进表。新增跨换表存活且取色的节点，同批走同一做法并纳入下面的判据。
 
 判据：
@@ -80,6 +82,11 @@
 | `ui/battle/action_menu.gd` | `ui/battle/action_icons.gd`、`ui/visual_theme.gd` | 排版与图标 |
 | `ui/battle/body_overlay.gd` | `ui/visual_theme.gd` | 配色；行与查询由 `ui/main.gd` 交入 |
 | `ui/card_face.gd` | 无新增 | 悬停放大只读 host 的显示设置 |
+| `ui/main.gd` | `ui/battle/detail_hint.gd` | `ui/main.gd::_status_control`、`ui/main.gd::_relic_row`、`ui/main.gd::_sync_enemy_intent_icons` 经 `ui/battle/detail_hint.gd::attach` 挂详情 |
+| `ui/touch_input.gd` | `ui/battle/detail_hint.gd` | 读类别（`ui/battle/detail_hint.gd::kind`）与条目（`ui/battle/detail_hint.gd::entry`） |
+| `ui/key_bindings.gd` | `ui/visual_theme.gd` | 键位页「清除」按钮读 `ui/visual_theme.gd::color` |
+| `ui/key_bindings.gd` | `data/basic_attacks.gd` | 叶条目显示名由 `data/basic_attacks.gd::TYPES` 派生（只读常量） |
+| `ui/keyboard_input.gd` | `ui/key_bindings.gd::PAGE_TYPES` | `ui/keyboard_input.gd::refresh_hints` 读页键 → 基本攻击类型 |
 | `ui/battle/action_icons.gd` | `assets/ui/icons/*.png` | 声明表纹理＋缺图回落程序绘制：`TEXTURES` 是 kind → 图标的唯一来源，只在 `kind` 变化时加载；无表项或加载失败的 kind 回落程序绘制 |
 
 上表以外的新增边（例如提案第 8 节为 `ui/battle/body_overlay.gd` 预留的查询边）落地时同批写进上表。
@@ -90,8 +97,12 @@
 - `ui/battle/*` → `ui/command_router.gd`（提交只经 `ui/main.gd` 交来的回调）。
 - `ui/battle/battle_metrics.gd` 与 `ui/battle/hand_fan.gd` → 任何控件或 View（纯函数）。
 - 任何文件读 `game.state`。
+- `ui/battle/detail_hint.gd` → `ui/target_queries.gd`、`ui/key_bindings.gd`（不引用）。
+- `ui/battle/detail_hint.gd` → `ui/main.gd`（不 preload；只调用祖先节点的 `_show_term`／`_hide_term`）。
+- `ui/battle/detail_hint.gd` 与 `tests/architecture_cases.gd::DETAIL_HINT_FUNCTIONS` 列出的 `ui/main.gd` 函数不赋值 `tooltip_text`；其余控件仍用 `tooltip_text`，迁到 `attach` 时同批加入该表。
 
-判据：`tests/architecture_cases.gd::slice_dependency_directions`（`ui/battle/` 不引用 core、data、路由与 `game.state`；`ui/battle/battle_metrics.gd` 无控件、View、场景树、显示服务器与 preload）。
+判据：`tests/architecture_cases.gd::slice_dependency_directions`（`ui/battle/` 不引用 core、data、路由与 `game.state`；`ui/battle/battle_metrics.gd` 无控件、View、场景树、显示服务器与 preload；`ui/battle/detail_hint.gd` 不引用 `ui/target_queries.gd`、`ui/key_bindings.gd`；`tooltip_text` 赋值经 `tests/architecture_cases.gd::tooltip_assignments` 扫描）。
+`ui/battle/detail_hint.gd` 不 preload `ui/main.gd` 一条没有机械判据，靠人审。
 
 ## 写入面
 
@@ -105,3 +116,13 @@
 - Esc 与安卓返回键只经 `ui/main.gd::_dismiss_top_layer`（调用方 `ui/keyboard_input.gd::cancel`、`ui/main.gd::_notification`），
   每次只收起最上层：抽屉／模态 → 详情层 → 展开的行动菜单；都没有时走原回退。
 区划缓存只在 `ui/main.gd::_ready` 与视口 `size_changed` 回调写入（见「区划」）。
+- 触屏选中项：`ui/touch_input.gd::armed` 与 `ui/touch_input.gd::armed_context` 只经 `ui/touch_input.gd::arm`／`ui/touch_input.gd::disarm` 写入；是显示态，不进 GameState、存档与快照。
+- 触屏详情放行：`ui/main.gd::_show_term` 的触屏放行只经 `ui/touch_input.gd::allows_detail`。
+- 过渡：尚未调用 `attach` 的战斗动作按节点名兜底分类（`ui/touch_input.gd::ACTION_NODES`、`ui/touch_input.gd::CONFIRM_NODES`）；这些控件重建时删除兜底表。
+- 「默认展开行动」：`ui/main.gd::_options_drawer` 读写 `ui/display_settings.gd::action_tree_both_rings`，写后经 `ui/display_settings.gd::save` 落盘。
+
+## 键位表公开接口
+
+`ui/key_bindings.gd` 的公开符号：`ui/key_bindings.gd::ACTIONS`、`ui/key_bindings.gd::LEAVES`（叶条目与叶节点的唯一对应表）、`ui/key_bindings.gd::PAGE_TYPES`、`ui/key_bindings.gd::CATEGORIES`、`ui/key_bindings.gd::VERSION`、`ui/key_bindings.gd::pinned_category`、`ui/key_bindings.gd::assign`、`ui/key_bindings.gd::clear`、`ui/key_bindings.gd::is_leaf`、`ui/key_bindings.gd::match_key`、`ui/key_bindings.gd::caption`、`ui/key_bindings.gd::import_from`、`ui/key_bindings.gd::save`。
+`ui/key_bindings.gd::match_key` 跳过叶条目；页键返回默认页的基本攻击类型名，由 `ui/keyboard_input.gd::handle` 沿原分支执行。
+叶条目显示名由 `data/basic_attacks.gd::TYPES` 派生；数据里没有声明的局部名（与 `core/game.gd::kick_profile`、`core/witch_character.gd::attack_offer_fact` 中的局部名对应）在 `ui/key_bindings.gd::LEAVES` 手工跟随，无机械判据，靠人审。

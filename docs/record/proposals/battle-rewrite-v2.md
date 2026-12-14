@@ -1239,3 +1239,10 @@ flowchart LR
 - `ui/key_bindings.gd::match_key` 按键码全等匹配，组合键与单键互不干扰（现有 Shift+Tab 已是此用法）。
 - 静态变量 `ui/visual_theme.gd::_active` 依赖 Godot 4.4 的 `static var`（仓内 `ui/card_energy_text.gd` 已在用）；令牌读取是一次字典查找，不在高频路径上新增全量计算。
 - 片零要求截图逐像素不变：若个别颜色经 `darkened`／`lightened` 运算后与令牌初值有舍入差，以令牌保存运算后的值，不改像素。
+
+## 16. 状态记录（只追加）
+
+### 2026-12-14 · 域：第 10.4 节 C 组颜色迁移
+- 第 10.4 节 C 组文件已迁到令牌，`ui/key_bindings.gd`、`ui/keyboard_input.gd` 两个键位文件除外。
+- 证据：HEAD `ad4785a` 上 `tests/architecture_cases.gd::PALETTE_PENDING_LITERALS` 为 `{}`、`PALETTE_PENDING_LITERAL_FILES` 为 `[]`；`PALETTE_PENDING_ALIASES` 只剩 `ui/key_bindings.gd`（2 处）与 `ui/keyboard_input.gd`（3 处）。现行契约见 `docs/spec/battle-ui-dependencies.md`「配色令牌层」。
+- 未跑：本条只读源码核对，没有运行 Godot 门禁。

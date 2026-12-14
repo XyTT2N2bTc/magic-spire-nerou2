@@ -129,6 +129,12 @@ state.route_history: Array   # 塔路历史：每条 {enter,cycle,generation,reg
   `ui/display_settings.gd::choices` 的那一句在两个调用方各留一行，两行由 `display_import_matches_initialize`
   钉住一致。坏档与新修订号档不落地，记入标记的 `skipped`（键 `code`，值 `invalid`／`version`）。不复制
   `feedback-draft.json` 等其他文件。
+- 显示设置文件的 `[audio]` 节（属主 `ui/display_settings.gd`）：`master_muted`（默认 false）、`master_volume`（默认 1.0）、
+  `equipment_sound_enabled`、`hero_voice_enabled`（默认 true）、`equipment_sound_volume`、`hero_voice_volume`（默认
+  `db_to_linear(CUE_DEFAULT_DB)`，约 0.3548），与既有的卡牌音乐、豆包语音、交互音效键同节。开关只收布尔值，音量只收有限数并夹到 0—1，
+  其它取值保持读前值（`ui/display_settings.gd::_audio_flag`、`ui/display_settings.gd::_audio_volume`）；`import_from` 经同一读取函数照常携带这些键。
+  Master 总线只由 `ui/display_settings.gd::apply_master_bus` 写入，调用方是 `ui/main.gd::_ready`（仅持久化开启时）与
+  `ui/display_settings.gd::set_master_audio`；`initialize` 不写总线。
 - 唯一原子写：`.tmp` → 回读 → 改名 全仓只有 `core/save_store.gd::commit_file` 一份。`write_game`
   （改名前把可读主档轮换进 `.bak`）、`adopt_legacy`（回读即 `read_file(temp).ok`）与迁移标记（逐字节回读）
   都经它提交。提交失败时返回失败的那一步，改名之前的失败不动主档，`.bak` 只在改名前的轮换里换成主档；
