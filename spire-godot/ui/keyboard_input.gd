@@ -303,7 +303,8 @@ func _notification(what: int) -> void:
 
 func refresh_hints() -> void:
  if OS.has_feature("android"): return
- var nodes={"draw":"DrawPileButton","discard":"DiscardPileButton","deck":"OpenDeck","powers":"OpenPowers","items":"OpenItems","status":"OpenStatus","map":"OpenMap","strike":"BasicAttack_strike","heavy":"BasicAttack_heavy","kick":"BasicAttack_kick","fireball":"BasicAttack_fireball"}
+ var nodes={"draw":"DrawPileButton","discard":"DiscardPileButton","deck":"OpenDeck","powers":"OpenPowers","items":"OpenItems","status":"OpenStatus","map":"OpenMap"}
+ for page in settings.PAGE_TYPES: nodes[page]="BasicAttack_"+settings.PAGE_TYPES[page]
  for id in nodes:
   var button=host.find_child(nodes[id],true,false)
   if button!=null: hint(button,settings.caption(id))
@@ -311,7 +312,7 @@ func refresh_hints() -> void:
  for i in range(quick.ORDER.size()):
   var button=host.find_child("QuickRelease_"+quick.ORDER[i],true,false)
   if button==null:continue
-  hint(button,settings.caption(quick.SLOT_ACTIONS[i]))
+  hint(button,settings.caption(settings.PAGE_TYPES.find_key(quick.SLOT_ACTIONS[i])))
   var label=button.get_node("KeyboardHint")
   label.position=Vector2(button.size.x-quick.ARROW_WIDTH-4-label.get_minimum_size().x,0)
   button.get_node("Title").size.x=maxf(0,label.position.x-button.get_node("Title").position.x-4)

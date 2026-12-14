@@ -32621,6 +32621,86 @@
       "id": "legacy.h5214d2b6aeb3be0a46c4a494",
       "source": "；请换用兼容的工具。",
       "text": "; Please switch to compatible tools."
+    },
+    {
+      "id": "legacy.h3f770d892a52909e9bd35e28",
+      "source": "站着踢／坐着踢",
+      "text": "Standing / Seated Kick"
+    },
+    {
+      "id": "legacy.h6008937d26c6fd2dec0d8040",
+      "source": "挣脱 · 头颈",
+      "text": "Break Free · Head & Neck"
+    },
+    {
+      "id": "legacy.h06ffb690fd160f8727f86d60",
+      "source": "挣脱 · 手胸",
+      "text": "Break Free · Arms & Chest"
+    },
+    {
+      "id": "legacy.h7c02f1fe6bfeae9ef244395c",
+      "source": "挣脱 · 性器",
+      "text": "Break Free · Intimate"
+    },
+    {
+      "id": "legacy.hd6bdf113462a06c0c19984dd",
+      "source": "挣脱 · 臀腿",
+      "text": "Break Free · Hips & Legs"
+    },
+    {
+      "id": "legacy.h82ed9d15d32e85ef32cdd01e",
+      "source": "坐下／坐起",
+      "text": "Sit Down / Sit Up"
+    },
+    {
+      "id": "legacy.ha70e210578b7c048e888f7e5",
+      "source": "向墙移动",
+      "text": "Move Toward the Wall"
+    },
+    {
+      "id": "legacy.he026c6693dc517e4a600f2bf",
+      "source": "未绑定",
+      "text": "Unbound"
+    },
+    {
+      "id": "legacy.hc981f63a88c47a17d3621774",
+      "source": "行动页第一键",
+      "text": "Action page key 1"
+    },
+    {
+      "id": "legacy.h4249b70e0862658bd90ac6f7",
+      "source": "行动页第二键",
+      "text": "Action page key 2"
+    },
+    {
+      "id": "legacy.hf64b36189d520f716100cf07",
+      "source": "行动页第三键",
+      "text": "Action page key 3"
+    },
+    {
+      "id": "legacy.hdb991187de4833ee9a86bf03",
+      "source": "行动页第四键",
+      "text": "Action page key 4"
+    },
+    {
+      "id": "legacy.h1eec6c23425e065025c85bd4",
+      "source": "火焰箭／烈焰箭／炎枪术",
+      "text": "Fire Arrow / Blazing Arrow / Flame Lance"
+    },
+    {
+      "id": "legacy.hf237db65fee610721fbf9907",
+      "source": "吹雪／冰风／暴风雪",
+      "text": "Flurry / Ice Wind / Blizzard"
+    },
+    {
+      "id": "legacy.h232c9f870d2ccbea9b1d2e19",
+      "source": "思维侵入／思维扰乱／思维破坏",
+      "text": "Mind Intrusion / Mind Disruption / Mind Shatter"
+    },
+    {
+      "id": "legacy.h057b5f5fe635e1c9c18850dd",
+      "source": "清除绑定",
+      "text": "Clear Binding"
     }
   ]
 }

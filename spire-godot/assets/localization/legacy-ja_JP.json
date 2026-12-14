@@ -32621,6 +32621,86 @@
       "id": "legacy.h5214d2b6aeb3be0a46c4a494",
       "source": "；请换用兼容的工具。",
       "text": "\"互換性ツールで交換する"
+    },
+    {
+      "id": "legacy.h3f770d892a52909e9bd35e28",
+      "source": "站着踢／坐着踢",
+      "text": "立ち蹴り／座り蹴り"
+    },
+    {
+      "id": "legacy.h6008937d26c6fd2dec0d8040",
+      "source": "挣脱 · 头颈",
+      "text": "脱出・頭首"
+    },
+    {
+      "id": "legacy.h06ffb690fd160f8727f86d60",
+      "source": "挣脱 · 手胸",
+      "text": "脱出・腕胸"
+    },
+    {
+      "id": "legacy.h7c02f1fe6bfeae9ef244395c",
+      "source": "挣脱 · 性器",
+      "text": "脱出・秘部"
+    },
+    {
+      "id": "legacy.hd6bdf113462a06c0c19984dd",
+      "source": "挣脱 · 臀腿",
+      "text": "脱出・尻脚"
+    },
+    {
+      "id": "legacy.h82ed9d15d32e85ef32cdd01e",
+      "source": "坐下／坐起",
+      "text": "座る／起き上がる"
+    },
+    {
+      "id": "legacy.ha70e210578b7c048e888f7e5",
+      "source": "向墙移动",
+      "text": "壁へ移動"
+    },
+    {
+      "id": "legacy.he026c6693dc517e4a600f2bf",
+      "source": "未绑定",
+      "text": "未設定"
+    },
+    {
+      "id": "legacy.hc981f63a88c47a17d3621774",
+      "source": "行动页第一键",
+      "text": "行動ページ第1キー"
+    },
+    {
+      "id": "legacy.h4249b70e0862658bd90ac6f7",
+      "source": "行动页第二键",
+      "text": "行動ページ第2キー"
+    },
+    {
+      "id": "legacy.hf64b36189d520f716100cf07",
+      "source": "行动页第三键",
+      "text": "行動ページ第3キー"
+    },
+    {
+      "id": "legacy.hdb991187de4833ee9a86bf03",
+      "source": "行动页第四键",
+      "text": "行動ページ第4キー"
+    },
+    {
+      "id": "legacy.h1eec6c23425e065025c85bd4",
+      "source": "火焰箭／烈焰箭／炎枪术",
+      "text": "炎の矢／炎の矢／発砲術"
+    },
+    {
+      "id": "legacy.hf237db65fee610721fbf9907",
+      "source": "吹雪／冰风／暴风雪",
+      "text": "雪が吹いている／氷の風／雪の嵐"
+    },
+    {
+      "id": "legacy.h232c9f870d2ccbea9b1d2e19",
+      "source": "思维侵入／思维扰乱／思维破坏",
+      "text": "思考の侵入／思考障害／思考破壊"
+    },
+    {
+      "id": "legacy.h057b5f5fe635e1c9c18850dd",
+      "source": "清除绑定",
+      "text": "割り当てを解除"
     }
   ]
 }

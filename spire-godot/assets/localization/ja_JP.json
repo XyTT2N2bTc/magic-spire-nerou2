@@ -88,8 +88,12 @@
       "text": "詠唱失敗・{card}"
     },
     "ui.settings.reduced_card_motion": {
-      "source": "减弱卡牌动效",
-      "text": "カード演出を控えめに"
+      "source": "减弱动效",
+      "text": "演出を控えめに"
+    },
+    "ui.settings.action_tree_both_rings": {
+      "source": "默认展开行动",
+      "text": "行動を既定で展開する"
     },
     "ui.art.inspect.fit": {
       "source": "适应屏幕",

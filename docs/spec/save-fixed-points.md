@@ -123,7 +123,9 @@ state.route_history: Array   # 塔路历史：每条 {enter,cycle,generation,reg
   `ui/display_settings.gd::import_from` 与 `ui/key_bindings.gd::import_from`：各自与 `initialize()` 调用同一个
   读取函数（`ui/display_settings.gd::_read_settings`、`ui/key_bindings.gd::_read_bindings`，属主的取值规则只写
   这一份），读入属主 `save()` 写出的全部键（含 `display/mode`、`display/resolution`）；不合法或缺失的键保持
-  属主读前的取值（新实例与 `initialize()` 重置之后即默认值），再经各自的 `save()` 写自己的路径。分辨率收进
+  属主读前的取值（新实例与 `initialize()` 重置之后即默认值），再经各自的 `save()` 写自己的路径。键位文件的
+  读取含格式迁移（无 `version` 的旧表改名为页键、键码保留，缺失条目取默认、默认撞键的叶条目记为未绑定，任一非法
+  条目整表不取；规则见 `docs/design/input-controls.md`「键位表」），导入因此同样写出版本 2，玩家已改的键不变。分辨率收进
   `ui/display_settings.gd::choices` 的那一句在两个调用方各留一行，两行由 `display_import_matches_initialize`
   钉住一致。坏档与新修订号档不落地，记入标记的 `skipped`（键 `code`，值 `invalid`／`version`）。不复制
   `feedback-draft.json` 等其他文件。
@@ -196,7 +198,7 @@ state.route_history: Array   # 塔路历史：每条 {enter,cycle,generation,reg
 | LEGACY-20 存档或标记的原子提交失败（`.tmp` 打不开、改不了名）时不写终结标记：存档失败结果 `write`，标记失败结果 `marker`（`ok` 为假）；障碍撤掉后下一次启动收敛，残留的 `.tmp` 被那次提交替换 | `legacy_commit_failures_keep_the_import_retryable` |
 | `commit_file` 的四种失败（`.tmp` 打不开、回读不一致、`.bak` 轮换失败、改名失败）经真实 `write_game` 触发：返回该步文案、主档字节与 mtime 不变、残留的临时文件由下一次提交替换 | `save_commit_failures_keep_the_previous_save` |
 | 同一份 `display-settings.cfg` 经 `initialize()` 读入与经 `import_from()` 导入，属主写出的每个键相同（合法值、非法值、缺键） | `display_import_matches_initialize` |
-| 同一份 `key-bindings.cfg` 经 `initialize()` 读入与经 `import_from()` 导入，键位表与长按设置相同（合法表、各类非法表、缺节） | `keyboard_import_matches_initialize` |
+| 同一份 `key-bindings.cfg` 经 `initialize()` 读入与经 `import_from()` 导入，键位表与长按设置相同（合法表、各类非法表、缺节）；旧格式迁移、默认撞键记未绑定、非法条目整表丢弃、恢复默认后与全新安装一致 | `keyboard_import_matches_initialize` |
 
 LEGACY-1 至 LEGACY-20 与 `save_commit_failures_keep_the_previous_save` 在 `tests/persistence_cases.gd`，五条
 架构判据在 `tests/architecture_cases.gd`，两条平价判据分别在 `tests/display_ui_cases.gd` 与
