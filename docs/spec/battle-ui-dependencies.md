@@ -53,21 +53,24 @@
 未登记的令牌不回落为某个默认色，而是由 `tests/architecture_cases.gd::palette_tokens_only` 判红。
 
 - 读取边：`ui/` 下的界面文件 → `ui/visual_theme.gd::color`。不算颜色字面量的只有：`Color.TRANSPARENT`、`Color.WHITE`、四参数 `Color(0,0,0,0)`、RGB 全为 1 的四参数 `Color(1,1,1,a)`；三参数等其它写法都算字面量（判定只由 `tests/architecture_cases.gd::palette_exempt` 给出）。
-- 尚未迁移的非战斗页按文件登记在 `tests/architecture_cases.gd::PALETTE_PENDING_LITERALS`（允许的颜色字面量处数）与 `tests/architecture_cases.gd::PALETTE_PENDING_ALIASES`（允许读取兼容别名的处数）；
-  处数超过登记值判红，迁移后实际处数低于登记值也判红（登记值须同批下调，归零即删行）。
-  两表允许出现的文件集冻结在 `tests/architecture_cases.gd::PALETTE_PENDING_LITERAL_FILES` 与 `tests/architecture_cases.gd::PALETTE_PENDING_ALIAS_FILES`：新文件入表即判红，迁走的文件同批从冻结集删除。
-  兼容别名 `ui/visual_theme.gd::GOLD` 等与 `ui/main.gd::GOLD` 等只读默认表，不随角色切换，新代码不得读取。
+- 字面量的写法由 `tests/architecture_cases.gd::PALETTE_LITERAL` 列出：数字或十六进制串开头的 `Color(`（括号与引号之间可有空白）、`Color.html`／`Color.hex`／`Color.hex64`／`Color.from_*` 构造、`Color8(`、`Color.` 后接任一命名常量；
+  `Color(` 在行尾未闭合时，按 `tests/architecture_cases.gd::PALETTE_OPEN_CALL` 把后续行接到右括号为止（至多 8 行）再判定，算在起始行。
+- 兼容别名 `ui/visual_theme.gd::GOLD`、`CYAN`、`TEXT`、`MUTED`、`RED`、`INK`、`HUD`、`HAIRLINE` 与 `ui/main.gd::GOLD`、`CYAN`、`TEXT`、`MUTED`、`RED`、`INK` 只读默认表，不随角色切换；
+  `ui/` 下的读取全部已迁到令牌，`tests/architecture_cases.gd::PALETTE_ALIAS` 列出全部别名名，除别名定义行外出现一处即判红。
+- 待迁表 `tests/architecture_cases.gd::PALETTE_PENDING_LITERALS`、`tests/architecture_cases.gd::PALETTE_PENDING_ALIASES` 及其冻结文件集 `tests/architecture_cases.gd::PALETTE_PENDING_LITERAL_FILES`、`tests/architecture_cases.gd::PALETTE_PENDING_ALIAS_FILES` 均为空：任何文件入表即判红。
 - 写入面：当前表 `ui/visual_theme.gd::_active` 只由 `ui/visual_theme.gd::use_palette` 写入；
   `use_palette` 的唯一调用方是 `ui/main.gd::_apply_character_palette`（相位切换与家园选角时调用；角色不变时只做一次比较，合并表不变时不重建主题与页面）。
 - 按需读色：换表只在新开局、读档、重新开始与家园选角发生，属相位切换，随之全量 `render` 新建的节点直接按新表构建。
   跨换表存活的节点不另建广播，也不由 `_apply_character_palette` 逐个通知，而是在已有更新点经 `ui/visual_theme.gd::changed_colours` 比对自己上次写入的颜色，不变不写：
-  `ui/first_turn_presenter.gd::sync`（令牌表 `ui/first_turn_presenter.gd::PAINT_TOKENS`）、`ui/battle_feed.gd::sync`（入口按钮，令牌表 `ui/battle_feed.gd::ENTRY_TOKENS`，颜色变化时经 `ui/main.gd::_button` 重建并保留文本与禁用态）、`ui/shell/body_sidebar.gd::configure`（令牌表 `ui/shell/body_sidebar.gd::PAINT_TOKENS`）。
+  `ui/first_turn_presenter.gd::sync`（令牌表 `ui/first_turn_presenter.gd::PAINT_TOKENS`）、`ui/battle_feed.gd::sync`（入口按钮，令牌表 `ui/battle_feed.gd::ENTRY_TOKENS`，颜色变化时经 `ui/main.gd::_button` 重建并保留文本与禁用态）、`ui/shell/body_sidebar.gd::configure`（令牌表 `ui/shell/body_sidebar.gd::PAINT_TOKENS`）、`ui/dungeon_backdrop.gd::rest` 的写入（令牌表 `ui/dungeon_backdrop.gd::PAINT_TOKENS`，颜色变化时重绘）。
   令牌表须列出节点直接读与经辅助函数（`ui/main.gd::_button`、`ui/visual_theme.gd::style_button`、表面样式函数）间接读到的全部令牌；新增间接读取同批加进表。新增跨换表存活且取色的节点，同批走同一做法并纳入下面的判据。
 
 判据：
-- `tests/architecture_cases.gd::palette_tokens_only`：`ui/` 颜色字面量只在 `DEFAULT_PALETTE`、令牌全部登记、`TOKENS` 与默认表键一致、`use_palette` 单一调用方、待迁表处数与实际一致、待迁表文件集不增长。
+- `tests/architecture_cases.gd::palette_tokens_only`：`ui/` 颜色字面量只在 `DEFAULT_PALETTE`、别名不被读取、令牌全部登记、`TOKENS` 与默认表键一致、`use_palette` 单一调用方、待迁表与冻结文件集为空；上面列出的每种字面量写法与每个别名名各有一条注入探针。
 - `tests/display_ui_cases.gd::palette_single_switch`：每次相位切换在角色改变时恰好换表一次、角色不变时不换；合并表相同时不重建主题与页面；未知角色回落默认表。
 - `tests/display_ui_cases.gd::palette_override_reaches_built_colours`：换表后新建部件读新表；对默认表的每个令牌，先回到默认表刷新一次，再单独注入该令牌，三个存活节点经真实更新点刷新后须与同表新建的同类节点逐项相等。
+- `tests/display_ui_cases.gd::palette_override_repaints_surviving_backdrop`：改 `PAINT_TOKENS` 中的令牌时背景重绘为新色，改表外令牌或表不变时不重绘，还原后重绘回默认色。
+- 套件入口复位：`tests/ui_smoke.gd::module_checks` 在每个 UI 套件开始时把当前表复位为默认表并断言每个令牌取值等于 `DEFAULT_PALETTE`，改写当前表的用例中途出脚本错误时，覆盖表不会带进下一个套件。
 
 ## 允许的依赖边
 

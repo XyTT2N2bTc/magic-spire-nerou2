@@ -164,10 +164,10 @@ func caption(id: String) -> String:
  return " / ".join(bindings[id].filter(func(key):return key!=0).map(func(key):return OS.get_keycode_string(key)))
 
 func build(host, content: VBoxContainer, input) -> void:
- var note=host._label("Esc 固定用于取消选择、关闭窗口或菜单。",14,host.MUTED);content.add_child(note)
+ var note=host._label("Esc 固定用于取消选择、关闭窗口或菜单。",14,Palette.color(&"text.muted"));content.add_child(note)
  var hold=CheckBox.new();hold.name="HoldEndTurn";hold.text="结束回合需长按 0.5 秒";hold.button_pressed=hold_end;content.add_child(hold)
  hold.toggled.connect(func(value):hold_end=value;save())
- var message=host._label(input.binding_message if input.binding_message!="" else error,15,host.RED);message.name="KeyBindingMessage";content.add_child(message)
+ var message=host._label(input.binding_message if input.binding_message!="" else error,15,Palette.color(&"state.danger"));message.name="KeyBindingMessage";content.add_child(message)
  var list=host._scroll(content)
  var grid=GridContainer.new();grid.columns=2;grid.size_flags_horizontal=Control.SIZE_EXPAND_FILL;grid.add_theme_constant_override("h_separation",24);list.add_child(grid)
  for id in ACTIONS:
@@ -176,7 +176,7 @@ func build(host, content: VBoxContainer, input) -> void:
   for slot in range(bindings[id].size()):
    var key=bindings[id][slot]
    var text="等待按键…" if input.capture_id==id and input.capture_slot==slot else ("未绑定" if key==0 else OS.get_keycode_string(key))
-   var button=host._button(text,func():input.capture_id=id;input.capture_slot=slot;input.binding_message="请按下新按键，按 Esc 取消。";host._refresh_drawers(),host.CYAN)
+   var button=host._button(text,func():input.capture_id=id;input.capture_slot=slot;input.binding_message="请按下新按键，按 Esc 取消。";host._refresh_drawers(),Palette.color(&"accent.focus"))
    button.name="KeyBinding_"+id+"_"+str(slot);button.custom_minimum_size=Vector2(90,34);row.add_child(button)
   if is_leaf(id):
    var unbind=host._button("清除绑定",func():

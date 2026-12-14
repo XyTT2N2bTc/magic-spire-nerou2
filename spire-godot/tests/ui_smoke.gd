@@ -56,6 +56,7 @@ func module_checks(selected: Array) -> void:
   var previous_failures=failures.size();var previous_errors=engine_errors.count()
   # A suite stopped mid-override must not hand its palette to the next one.
   var Palette=preload("res://ui/visual_theme.gd")
+  Palette._active=Palette.palette(&"default")
   check(Palette.DEFAULT_PALETTE.keys().all(func(token):return Palette.color(token)==Palette.DEFAULT_PALETTE[token]),"PALETTE UI suite "+name+" starts on the default palette table")
   ui.game_factory=preload("res://core/game.gd") if name in ["services","normal_play","route"] else preload("res://tests/game_fixture.gd")
   # Ordinary scenarios use a returning player; home tests exercise first launch explicitly.
