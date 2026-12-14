@@ -4972,7 +4972,7 @@ func _options_drawer() -> void:
  content.add_child(_label(_text("ui.settings.frame_limit","帧率上限"),17,Palette.color(&"accent.primary")))
  var frame_limit=OptionButton.new();frame_limit.name="FrameLimit"
  for value in display_settings.FRAME_LIMITS:
-  frame_limit.add_item(_text("ui.settings.frame_unlimited","无上限") if value==0 else _text("ui.settings.frame_value","{fps}帧",{"fps":value}))
+  frame_limit.add_item(_text("ui.settings.frame_unlimited","无上限") if value==0 else _text("ui.settings.frame_value","{fps} 帧/秒",{"fps":value}))
  frame_limit.select(display_settings.FRAME_LIMITS.find(display_settings.frame_limit))
  frame_limit.item_selected.connect(func(index):display_settings.set_frame_limit(display_settings.FRAME_LIMITS[index]);_refresh_drawers())
  content.add_child(frame_limit)
@@ -5018,7 +5018,7 @@ func _options_drawer() -> void:
  if display_settings.save_error!="": content.add_child(_label(display_settings.save_error,14,Palette.color(&"state.danger")))
  content.add_child(_label(_text("ui.settings.feedback_speed","敌方行动展示速度"),17,Palette.color(&"accent.primary")))
  var speed=OptionButton.new();speed.name="FeedbackSpeed"
- for index in range(3): speed.add_item(_text("ui.settings.speed."+["fast","normal","slow"][index],["快速","标准","舒缓"][index]))
+ for index in range(3): speed.add_item(_text("ui.settings.speed."+["fast","normal","slow"][index],["快速","标准","慢速"][index]))
  speed.select(0 if feedback_duration<1.0 else (1 if feedback_duration<1.6 else 2))
  speed.item_selected.connect(func(index):feedback_duration=[0.8,1.3,1.8][index])
  content.add_child(speed)

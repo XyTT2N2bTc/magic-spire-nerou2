@@ -1453,9 +1453,9 @@
       "text": "Escはキャンセル・返却に使用される."
     },
     {
-      "id": "legacy.h8576f07e34e69af23dfa9e46",
-      "source": "Esc：取消选择／关闭窗口／菜单（固定）",
-      "text": "エスク:選択を削除/閉じるウィンドウ/メニュー (固定)"
+      "id": "legacy.h8fc5f3689f92737e64deda14",
+      "source": "Esc 固定用于取消选择、关闭窗口或菜单。",
+      "text": "Esc は選択の取り消しと、ウィンドウやメニューを閉じる操作に固定されています。"
     },
     {
       "id": "legacy.h6d12e2ab61a00949c8c1da96",
@@ -2725,7 +2725,7 @@
     {
       "id": "legacy.hf7762bb65b08e5606eeb6425",
       "source": "上一个目标",
-      "text": "過去の対象"
+      "text": "前の対象"
     },
     {
       "id": "legacy.h7ed2de59506a8f9656794d6a",
@@ -5495,7 +5495,7 @@
     {
       "id": "legacy.h4385e9e7f9311fd4b0c06a39",
       "source": "使用／确认目标",
-      "text": "使用/確認対象"
+      "text": "使用／対象を確定"
     },
     {
       "id": "legacy.h85a7c36b807ad60dc28cff21",
@@ -11365,7 +11365,7 @@
     {
       "id": "legacy.h8e3262716414041e90c53bfa",
       "source": "完整卡组",
-      "text": "完全なカードグループ"
+      "text": "デッキ全体"
     },
     {
       "id": "legacy.h0a0de1034dd5b33b4378f506",
@@ -13765,7 +13765,7 @@
     {
       "id": "legacy.hd471ded2367d85fe6678d608",
       "source": "恢复默认键位",
-      "text": "デフォルトボタンを復元する"
+      "text": "キー設定を初期状態に戻す"
     },
     {
       "id": "legacy.h81db824dd91e4ec40fff56a2",
@@ -14458,54 +14458,54 @@
       "text": "手札"
     },
     {
-      "id": "legacy.h23e268633eba8881cf71d05f",
-      "source": "手牌1",
-      "text": "手札 1"
+      "id": "legacy.h5d22b3d8aad1e6a4a7f88a59",
+      "source": "第1张手牌",
+      "text": "手札の1枚目"
     },
     {
-      "id": "legacy.hefb3195460c3119bbbced715",
-      "source": "手牌10",
-      "text": "手札10"
+      "id": "legacy.h3423f816adad00fe0a1d73ae",
+      "source": "第10张手牌",
+      "text": "手札の10枚目"
     },
     {
-      "id": "legacy.h25a75cee857d0ae2e8716a7b",
-      "source": "手牌2",
-      "text": "手札 2"
+      "id": "legacy.hd92027ecd6925538d7ce7ea5",
+      "source": "第2张手牌",
+      "text": "手札の2枚目"
     },
     {
-      "id": "legacy.hcd7aee4e1db712ff5041d305",
-      "source": "手牌3",
-      "text": "手札3"
+      "id": "legacy.h80f961b8bfeef3ce1f2ce252",
+      "source": "第3张手牌",
+      "text": "手札の3枚目"
     },
     {
-      "id": "legacy.hb03785ae53807e69540d5028",
-      "source": "手牌4",
-      "text": "手札4"
+      "id": "legacy.he891dfc9b615dac161d3aee8",
+      "source": "第4张手牌",
+      "text": "手札の4枚目"
     },
     {
-      "id": "legacy.h03b6e5e94e35ea2d93dad677",
-      "source": "手牌5",
-      "text": "手札5"
+      "id": "legacy.hb11705e72896f2bf28e5924e",
+      "source": "第5张手牌",
+      "text": "手札の5枚目"
     },
     {
-      "id": "legacy.h23ea01c51487fd3b48ac4742",
-      "source": "手牌6",
-      "text": "手札6"
+      "id": "legacy.h9241a9f13b7f8e9ccddb9559",
+      "source": "第6张手牌",
+      "text": "手札の6枚目"
     },
     {
-      "id": "legacy.h90799c26d6873fe8e37063b3",
-      "source": "手牌7",
-      "text": "手札7"
+      "id": "legacy.h65c439dbb83958dd506b0e00",
+      "source": "第7张手牌",
+      "text": "手札の7枚目"
     },
     {
-      "id": "legacy.h034a7ea714d6a536691a893c",
-      "source": "手牌8",
-      "text": "手札8"
+      "id": "legacy.h3951cf68e8439a390e01e125",
+      "source": "第8张手牌",
+      "text": "手札の8枚目"
     },
     {
-      "id": "legacy.hbb0ff917ea8b8b4b3d4e4af5",
-      "source": "手牌9",
-      "text": "手札9"
+      "id": "legacy.h40f8d210143b74867a44b3e3",
+      "source": "第9张手牌",
+      "text": "手札の9枚目"
     },
     {
       "id": "legacy.hc5c59403488e83844c4acd42",
@@ -15693,9 +15693,9 @@
       "text": "選択肢に従って代価を支払い、効果を得る。一部のイベントはそのまま退出できない。後続の報酬を見送っても、すでに支払った代価は返還されない。"
     },
     {
-      "id": "legacy.h83990b13b030bc4cc5945dc0",
-      "source": "按键…",
-      "text": "… ボタンを押す"
+      "id": "legacy.h77f17b723372578ccc36e24e",
+      "source": "等待按键…",
+      "text": "キー入力待ち…"
     },
     {
       "id": "legacy.h6a88e6c3b0d5b5d321ac05d4",
@@ -24090,7 +24090,7 @@
     {
       "id": "legacy.h224fe4ee4df6e76cccc0a4a9",
       "source": "翻面／切换",
-      "text": "逆転/切り替え"
+      "text": "裏返す／切り替え"
     },
     {
       "id": "legacy.h8536cb11e08798a5d3112339",
@@ -27018,9 +27018,9 @@
       "text": "タイトルを記入してください."
     },
     {
-      "id": "legacy.h625d41e258243e9738d83279",
-      "source": "请按新按键，Esc取消。",
-      "text": "ESCを削除するには,新しいボタンを押してください."
+      "id": "legacy.h9a1bcf86cc9d3e3b01b04232",
+      "source": "请按下新按键，按 Esc 取消。",
+      "text": "新しいキーを押してください。Esc でキャンセルします。"
     },
     {
       "id": "legacy.h7134aeff35a5eff3952c4243",
@@ -29583,9 +29583,9 @@
       "text": "長い"
     },
     {
-      "id": "legacy.hb5abe3aa1cd99dec072e1759",
-      "source": "长按0.5秒结束回合",
-      "text": "ターンは0.5秒で終わります"
+      "id": "legacy.hf0b9a92926a44d3a1fe7d248",
+      "source": "结束回合需长按 0.5 秒",
+      "text": "ターン終了に0.5秒の長押しが必要"
     },
     {
       "id": "legacy.hbe74349f47ba2fc24c37ccf5",
@@ -32663,23 +32663,23 @@
       "text": "未設定"
     },
     {
-      "id": "legacy.hc981f63a88c47a17d3621774",
-      "source": "行动页第一键",
+      "id": "legacy.hac8c7712f684067f8a731e18",
+      "source": "行动页第1键",
       "text": "行動ページ第1キー"
     },
     {
-      "id": "legacy.h4249b70e0862658bd90ac6f7",
-      "source": "行动页第二键",
+      "id": "legacy.hf27ad4277c9b545cc36a5148",
+      "source": "行动页第2键",
       "text": "行動ページ第2キー"
     },
     {
-      "id": "legacy.hf64b36189d520f716100cf07",
-      "source": "行动页第三键",
+      "id": "legacy.h91efaa7d48ff8a11b3c25b9c",
+      "source": "行动页第3键",
       "text": "行動ページ第3キー"
     },
     {
-      "id": "legacy.hdb991187de4833ee9a86bf03",
-      "source": "行动页第四键",
+      "id": "legacy.h32d648280328cd18df0e44e3",
+      "source": "行动页第4键",
       "text": "行動ページ第4キー"
     },
     {

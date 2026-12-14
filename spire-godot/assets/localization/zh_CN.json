@@ -197,7 +197,7 @@
       "context": "显示设置；即时应用并独立保存，帧数占位符fps仅用于显示"
     },
     "ui.settings.frame_value": {
-      "text": "{fps}帧",
+      "text": "{fps} 帧/秒",
       "context": "显示设置；即时应用并独立保存，帧数占位符fps仅用于显示"
     },
     "ui.settings.vsync": {
@@ -325,7 +325,7 @@
       "context": "标准速度"
     },
     "ui.settings.speed.slow": {
-      "text": "舒缓",
+      "text": "慢速",
       "context": "慢速度"
     },
     "ui.settings.music_enabled": {

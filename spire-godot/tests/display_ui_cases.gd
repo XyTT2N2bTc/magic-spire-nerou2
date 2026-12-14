@@ -3950,7 +3950,7 @@ static func run(t) -> void:
  var before=ui.game.export_snapshot()
  await t.open_menu();await Navigation.press(t,"OpenOptions")
  var fps=ui.find_child("FrameLimit",true,false)
- t.check(fps.item_count==4 and range(4).map(func(index):return fps.get_item_text(index))==["60帧","120帧","240帧","无上限"],"DISPLAY exposes all four frame budgets")
+ t.check(fps.item_count==4 and range(4).map(func(index):return fps.get_item_text(index))==["60 帧/秒","120 帧/秒","240 帧/秒","无上限"],"DISPLAY exposes all four frame budgets")
  for index in range(4):
   await choose(t,"FrameLimit",index)
   t.check(Engine.max_fps==[60,120,240,0][index] and ui.display_settings.frame_limit==Engine.max_fps,"DISPLAY frame selection immediately changes the actual engine budget")
