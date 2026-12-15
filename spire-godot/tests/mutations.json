@@ -1460,8 +1460,8 @@
     },
     "web_download_opens_full_page": {
       "file": "ui/main.gd",
-      "find": "func():update_check.download_patch(patch),CYAN)\n   _update_notice_button(row,\"HomeUpdateWeb\",_text(\"ui.update.patch.web\",\"网页下载\"),func():_open_update_url(String(offer.get(\"url\",\"\"))),MUTED)\n  \"downloading\":",
-      "replace": "func():update_check.download_patch(patch),CYAN)\n   _update_notice_button(row,\"HomeUpdateWeb\",_text(\"ui.update.patch.web\",\"网页下载\"),func():_open_update_url(String(offer.get(\"mirror\",\"\"))),MUTED)\n  \"downloading\":",
+      "find": "func():update_check.download_patch(patch),Palette.color(&\"accent.focus\"))\n   _update_notice_button(row,\"HomeUpdateWeb\",_text(\"ui.update.patch.web\",\"网页下载\"),func():_open_update_url(String(offer.get(\"url\",\"\"))),Palette.color(&\"text.muted\"))\n  \"downloading\":",
+      "replace": "func():update_check.download_patch(patch),Palette.color(&\"accent.focus\"))\n   _update_notice_button(row,\"HomeUpdateWeb\",_text(\"ui.update.patch.web\",\"网页下载\"),func():_open_update_url(String(offer.get(\"mirror\",\"\"))),Palette.color(&\"text.muted\"))\n  \"downloading\":",
       "suite": "update",
       "execution": "ui"
     },
