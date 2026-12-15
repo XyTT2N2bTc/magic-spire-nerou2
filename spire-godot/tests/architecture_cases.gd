@@ -1094,15 +1094,20 @@ static func projection_integrity_gate_is_declared_once(t) -> void:
 # docs/record/proposals/battle-rewrite-v2.md §10.4: colour literals in ui/ live only in
 # ui/visual_theme.gd::DEFAULT_PALETTE; drawing reads ui/visual_theme.gd::color(token). Exempt: fully
 # transparent Color(0,0,0,0)/Color.TRANSPARENT and white modulates Color(1,1,1,a)/Color.WHITE.
-const PALETTE_LITERAL="Color\\(\\s*[0-9.]|Color\\(\"|Color\\.html\\(|Color8\\(|Color\\.(WHITE|BLACK|RED|TRANSPARENT)\\b"
-const PALETTE_ALIAS="\\b(GOLD|CYAN|MUTED|INK|HUD|HAIRLINE|OVERLOAD)\\b"
+# Literal spellings: Color(<number>, signed or not, Color("hex"), Color('hex') or Color(r"hex") with or without a
+# space before the quote, the named constructors, Color8, and every named constant (the exempt two are
+# let through by palette_exempt); whitespace may stand between a constructor and its parenthesis. Aliases: every compatibility constant of ui/visual_theme.gd and ui/main.gd.
+const PALETTE_LITERAL="Color\\s*\\(\\s*([-+0-9.]|r?['\"])|Color\\.(html|hex|hex64|from_[a-z0-9_]+)\\s*\\(|Color8\\s*\\(|Color\\.[A-Z][A-Z0-9_]*\\b"
+const PALETTE_ALIAS="\\b(GOLD|CYAN|TEXT|MUTED|RED|INK|HUD|HAIRLINE|OVERLOAD)\\b"
+# A Color( (or Color () left open at the end of a line; the call is read joined up to its closing parenthesis.
+const PALETTE_OPEN_CALL="Color\\s*\\([^()]*$"
 # Pages not yet migrated: file -> literal count / alias-reference count today. Ratchet: a count
-# may only fall; at 0 the row is deleted; a new file never enters.
+# may only fall; at 0 the row is deleted; a new file never enters. Every page has migrated.
 const PALETTE_PENDING_LITERALS={}
-const PALETTE_PENDING_ALIASES={"ui/key_bindings.gd":2,"ui/keyboard_input.gd":3}
+const PALETTE_PENDING_ALIASES={}
 # Key sets the pending tables may never grow past: a migrated page leaves its table, no page joins.
 const PALETTE_PENDING_LITERAL_FILES=[]
-const PALETTE_PENDING_ALIAS_FILES=["ui/key_bindings.gd","ui/keyboard_input.gd"]
+const PALETTE_PENDING_ALIAS_FILES=[]
 
 # Rows of a pending table whose file is not in the frozen key set.
 static func palette_new_rows(table: Dictionary, frozen: Array) -> Array:
@@ -1120,16 +1125,26 @@ static func palette_exempt(expression: String) -> bool:
 # ui/visual_theme.gd is the one place literals are allowed.
 static func palette_literal_sites(path: String, text: String) -> Array:
  var pattern=RegEx.create_from_string(PALETTE_LITERAL)
+ var open_call=RegEx.create_from_string(PALETTE_OPEN_CALL)
  var sites=[]
  var in_table=false
+ var joined_to=-1
  var lines=text.split("\n")
  for index in range(lines.size()):
+  if index<=joined_to: continue
   var line=String(lines[index])
   if path=="ui/visual_theme.gd" and line.begins_with("const DEFAULT_PALETTE={"): in_table=true
   if in_table:
    if line.strip_edges()=="}": in_table=false
    continue
   if line.strip_edges().begins_with("#"): continue
+  # A split call is scanned as one line and reported on its first line; at most eight lines are
+  # joined so an unbalanced parenthesis cannot hide the rest of the file.
+  if open_call.search(line)!=null:
+   joined_to=index
+   while line.count("(")>line.count(")") and joined_to+1<lines.size() and joined_to-index<8:
+    joined_to+=1
+    line+=String(lines[joined_to]).strip_edges()
   for found in pattern.search_all(line):
    var start=found.get_start()
    var end=found.get_end()
@@ -1164,37 +1179,30 @@ static func palette_unknown_tokens(text: String, tokens: Array) -> Array:
   if StringName(found.get_string(1)) not in tokens: unknown.append(found.get_string(1))
  return unknown
 
-# Problems of a ui/ source map {relative path: text}; one entry per offending file or token.
-static func palette_problems(sources: Dictionary, tokens: Array) -> Array:
+# Problems of a ui/ source map {relative path: text} against pending rows (the frozen tables by
+# default); one entry per offending file or token.
+static func palette_problems(sources: Dictionary, tokens: Array, literal_rows: Dictionary=PALETTE_PENDING_LITERALS, alias_rows: Dictionary=PALETTE_PENDING_ALIASES) -> Array:
  var problems=[]
  for path in sources:
   var text=String(sources[path])
-  var literals=palette_literal_sites(path,text).size()
-  var allowed=int(PALETTE_PENDING_LITERALS.get(path,0))
-  if literals>allowed: problems.append("literal "+path+" "+str(literals)+">"+str(allowed)+" "+str(palette_literal_sites(path,text)))
+  var literals=palette_literal_sites(path,text)
+  var allowed=int(literal_rows.get(path,0))
+  if literals.size()>allowed: problems.append("literal "+path+" "+str(literals.size())+">"+str(allowed)+" "+str(literals))
   if path!="ui/visual_theme.gd":
    var aliases=palette_alias_sites(path,text).size()
-   var alias_allowed=int(PALETTE_PENDING_ALIASES.get(path,0))
+   var alias_allowed=int(alias_rows.get(path,0))
    if aliases>alias_allowed: problems.append("alias "+path+" "+str(aliases)+">"+str(alias_allowed))
   for token in palette_unknown_tokens(text,tokens): problems.append("token "+path+" "+token)
  return problems
 
 # Pending rows whose file is gone or whose count fell under the row (row not lowered).
-static func palette_stale_rows(sources: Dictionary) -> Array:
+static func palette_stale_rows(sources: Dictionary, literal_rows: Dictionary=PALETTE_PENDING_LITERALS, alias_rows: Dictionary=PALETTE_PENDING_ALIASES) -> Array:
  var stale=[]
- for path in PALETTE_PENDING_LITERALS:
-  if not sources.has(path) or palette_literal_sites(path,sources[path]).size()<int(PALETTE_PENDING_LITERALS[path]): stale.append(path)
- for path in PALETTE_PENDING_ALIASES:
-  if not sources.has(path) or palette_alias_sites(path,sources[path]).size()<int(PALETTE_PENDING_ALIASES[path]): stale.append(path)
+ for path in literal_rows:
+  if not sources.has(path) or palette_literal_sites(path,sources[path]).size()<int(literal_rows[path]): stale.append(path)
+ for path in alias_rows:
+  if not sources.has(path) or palette_alias_sites(path,sources[path]).size()<int(alias_rows[path]): stale.append(path)
  return stale
-
-# Text without the line named by a "path:line" site.
-static func palette_drop_line(text: String, site: String) -> String:
- var lines=Array(text.split("
-"))
- lines.remove_at(int(site.get_slice(":",site.get_slice_count(":")-1))-1)
- return "
-".join(lines)
 
 static func palette_tokens_only(t) -> void:
  var Palette=preload("res://ui/visual_theme.gd")
@@ -1204,16 +1212,16 @@ static func palette_tokens_only(t) -> void:
  t.check(problems.is_empty(),"PALETTE palette_tokens_only: ui/ colour literals live only in DEFAULT_PALETTE, alias names only on pending pages, every color(token) is registered: "+str(problems))
  var joined=palette_new_rows(PALETTE_PENDING_LITERALS,PALETTE_PENDING_LITERAL_FILES)+palette_new_rows(PALETTE_PENDING_ALIASES,PALETTE_PENDING_ALIAS_FILES)
  t.check(joined.is_empty(),"PALETTE pending tables only shrink: no file joins the frozen key sets: "+str(joined))
- # Every page but the two key-binding files has migrated: the literal table is empty and only those
- # two alias rows remain.
- t.check(PALETTE_PENDING_LITERALS.is_empty() and PALETTE_PENDING_ALIASES.keys()==["ui/key_bindings.gd","ui/keyboard_input.gd"],"PALETTE the pending tables hold only the two key-binding alias rows: "+str(PALETTE_PENDING_LITERALS)+" "+str(PALETTE_PENDING_ALIASES))
- var grown=palette_new_rows(PALETTE_PENDING_LITERALS.merged({"ui/route_map.gd":1}),PALETTE_PENDING_LITERAL_FILES)+palette_new_rows(PALETTE_PENDING_ALIASES.merged({"ui/shop_screen.gd":1}),PALETTE_PENDING_ALIAS_FILES)
- var shrunk=palette_new_rows({},PALETTE_PENDING_LITERAL_FILES)+palette_new_rows({"ui/keyboard_input.gd":3},PALETTE_PENDING_ALIAS_FILES)
- t.check(grown==["ui/route_map.gd","ui/shop_screen.gd"] and shrunk.is_empty(),"PALETTE a migrated page rejoining either table is reported while a shrunk table is not: "+str(grown)+" "+str(shrunk))
+ # Every page has migrated: both pending tables and both frozen key sets are empty.
+ t.check(PALETTE_PENDING_LITERALS.is_empty() and PALETTE_PENDING_ALIASES.is_empty() and PALETTE_PENDING_LITERAL_FILES.is_empty() and PALETTE_PENDING_ALIAS_FILES.is_empty(),"PALETTE the pending tables and their frozen key sets are empty: "+str(PALETTE_PENDING_LITERALS)+" "+str(PALETTE_PENDING_ALIASES))
+ var grown=palette_new_rows({"ui/route_map.gd":1},PALETTE_PENDING_LITERAL_FILES)+palette_new_rows({"ui/shop_screen.gd":1},PALETTE_PENDING_ALIAS_FILES)
+ var shrunk=palette_new_rows({},PALETTE_PENDING_LITERAL_FILES)+palette_new_rows({},PALETTE_PENDING_ALIAS_FILES)
+ t.check(grown==["ui/route_map.gd","ui/shop_screen.gd"] and shrunk.is_empty(),"PALETTE a migrated page rejoining either table is reported while an empty table is not: "+str(grown)+" "+str(shrunk))
  var stale=palette_stale_rows(sources)
  t.check(stale.is_empty(),"PALETTE pending rows are lowered or deleted as soon as a page migrates: "+str(stale))
- # Ratchet: a count over its row is a problem, on a pending page (alias 4>3) as on a migrated page
- # (literal 1>0, alias 1>0); a count under its row (row not lowered) is stale; untouched is neither.
+ # Ratchet: a count over its row is a problem, on a pending page (a sample row of 1 alias, now 2) as
+ # on a migrated page (literal 1>0, alias 1>0); a count under its row (row not lowered) is stale;
+ # a count equal to its row is neither.
  var ratchet=sources.duplicate()
  ratchet["ui/route_map.gd"]=String(sources["ui/route_map.gd"])+"
 func _probe() -> Color: return Color(\"123456\")
@@ -1222,13 +1230,16 @@ func _probe() -> Color: return Color(\"123456\")
 func _probe() -> Color: return GOLD
 "
  ratchet["ui/keyboard_input.gd"]=String(sources["ui/keyboard_input.gd"])+"
+func _probe() -> Array: return [host.CYAN,host.MUTED]
+"
+ var sample_rows={"ui/keyboard_input.gd":1}
+ var risen=palette_problems(ratchet,Palette.TOKENS,PALETTE_PENDING_LITERALS,sample_rows)
+ t.check(risen.size()==3 and risen.any(func(p):return String(p).begins_with("literal ui/route_map.gd 1>0")) and risen.any(func(p):return String(p).begins_with("alias ui/shop_screen.gd 1>0")) and risen.any(func(p):return String(p).begins_with("alias ui/keyboard_input.gd 2>1")) and palette_stale_rows(ratchet,PALETTE_PENDING_LITERALS,sample_rows).is_empty(),"PALETTE a page whose literal or alias count rises over its row is reported: "+str(risen))
+ var level=sources.duplicate()
+ level["ui/keyboard_input.gd"]=String(sources["ui/keyboard_input.gd"])+"
 func _probe() -> Color: return host.CYAN
 "
- var risen=palette_problems(ratchet,Palette.TOKENS)
- t.check(risen.size()==3 and risen.any(func(p):return String(p).begins_with("literal ui/route_map.gd 1>0")) and risen.any(func(p):return String(p).begins_with("alias ui/shop_screen.gd 1>0")) and risen.any(func(p):return String(p).begins_with("alias ui/keyboard_input.gd 4>3")) and palette_stale_rows(ratchet).is_empty(),"PALETTE a page whose literal or alias count rises over its row is reported: "+str(risen))
- var fallen=sources.duplicate()
- fallen["ui/keyboard_input.gd"]=palette_drop_line(String(sources["ui/keyboard_input.gd"]),palette_alias_sites("ui/keyboard_input.gd",sources["ui/keyboard_input.gd"])[0])
- t.check(palette_stale_rows(fallen)==["ui/keyboard_input.gd"] and palette_problems(fallen,Palette.TOKENS).is_empty(),"PALETTE a pending page whose count falls without lowering its row is stale: "+str(palette_stale_rows(fallen)))
+ t.check(palette_stale_rows(sources,PALETTE_PENDING_LITERALS,sample_rows)==["ui/keyboard_input.gd"] and palette_stale_rows(level,PALETTE_PENDING_LITERALS,sample_rows).is_empty() and palette_problems(level,Palette.TOKENS,PALETTE_PENDING_LITERALS,sample_rows).is_empty(),"PALETTE a pending page whose count falls without lowering its row is stale, one at its row is not: "+str(palette_stale_rows(sources,PALETTE_PENDING_LITERALS,sample_rows)))
  t.check(Palette.TOKENS==Palette.DEFAULT_PALETTE.keys() and Palette.PALETTES.keys().all(func(id):return Palette.PALETTES[id].keys().all(func(k):return k in Palette.TOKENS)),"PALETTE TOKENS is exactly the default table and overrides only use registered tokens")
  t.check(Palette.PALETTES[&"original"].is_empty() and Palette.PALETTES[&"witch"].is_empty(),"PALETTE both characters render the default table until colours are decided")
  # Nearest counterexample and boundary: one hex literal on a battle file, one unregistered token,
@@ -1240,12 +1251,27 @@ func _probe() -> Color: return host.CYAN
  injected["ui/arena.gd"]=String(sources["ui/arena.gd"])+"\nfunc _probe() -> Color: return Palette.color(&\"surface.unknown\")\n"
  hit=palette_problems(injected,Palette.TOKENS)
  t.check(hit==["token ui/arena.gd surface.unknown"],"PALETTE an unregistered color(&\"surface.unknown\") is reported: "+str(hit))
- injected["ui/arena.gd"]=String(sources["ui/arena.gd"])+"\nfunc _probe() -> Array: return [Color(0,0,0,0),Color(1,1,1,0.4),Color.TRANSPARENT,Color.WHITE]\n"
+ injected["ui/arena.gd"]=String(sources["ui/arena.gd"])+"\nfunc _probe() -> Array: return [Color(0,0,0,0),Color(1,1,1,0.4),Color.TRANSPARENT,Color.WHITE,Color (1,1,1,0.5),Color (0,0,0,0)]\n"
  t.check(palette_problems(injected,Palette.TOKENS).is_empty(),"PALETTE transparent and white-modulate forms stay exempt")
  injected["ui/arena.gd"]=String(sources["ui/arena.gd"])+"\nfunc _probe() -> Color: return Color(1,1,0.9,0.4)\n"
  t.check(palette_problems(injected,Palette.TOKENS).size()==1,"PALETTE a near-white tint is not exempt")
  injected["ui/arena.gd"]=String(sources["ui/arena.gd"])+"\nfunc _probe() -> Color: return Color(1,1,1)\n"
  t.check(palette_problems(injected,Palette.TOKENS).size()==1,"PALETTE a three-argument Color(1,1,1) is a literal: only the four-argument white-modulate form is exempt")
+ # Every other spelling of a colour literal is reported too: a space before the quote, single-quoted
+ # and raw strings, whitespace before a constructor's parenthesis, the named
+ # constructors, named constants other than the exempt two, and a call split over lines (reported on
+ # its first line); a split call that only re-alphas a colour or modulates white stays exempt.
+ for probe in ["Color( \"123456\")","Color.from_string(\"123456\",Color.WHITE)","Color.hex(0x123456ff)","Color.from_rgba8(18,52,86)","Color.from_hsv(0.5,0.5,0.5)","Color.html(\"123456\")","Color.ORANGE","Color.BLACK","Color(\n  0.1,0.2,0.3)","Color(\n  \"123456\")","Color(-0.0,0.2,0.3)","Color(+1,0.2,0.3)","Color( -0.5,0.2,0.3)","Color(\n  -0.1,0.2,0.3)","Color('123456')","Color (1,0,0)","Color(r\"123456\")","Color8 (18,52,86)","Color.html (\"123456\")"]:
+  injected["ui/arena.gd"]=String(sources["ui/arena.gd"])+"\nfunc _probe() -> Color: return "+probe+"\n"
+  hit=palette_problems(injected,Palette.TOKENS)
+  t.check(hit.size()==1 and String(hit[0]).begins_with("literal ui/arena.gd 1>0"),"PALETTE the literal spelling "+probe.c_escape()+" added to ui/arena.gd is reported: "+str(hit))
+ injected["ui/arena.gd"]=String(sources["ui/arena.gd"])+"\nfunc _probe() -> Array: return [Color(\n  Color.WHITE,0.5),Color(\n  1,1,1,0.4)]\n"
+ t.check(palette_problems(injected,Palette.TOKENS).is_empty(),"PALETTE a split call that re-alphas white or modulates white stays exempt")
+ # Every compatibility alias counts, TEXT and RED included, bare or read through the host.
+ for probe in ["TEXT","RED","host.TEXT","host.RED"]:
+  injected["ui/arena.gd"]=String(sources["ui/arena.gd"])+"\nfunc _probe() -> Color: return "+probe+"\n"
+  hit=palette_problems(injected,Palette.TOKENS)
+  t.check(hit==["alias ui/arena.gd 1>0"],"PALETTE the alias "+probe+" added to ui/arena.gd is reported: "+str(hit))
  # The single switch entry: use_palette is called only from ui/main.gd::_apply_character_palette.
  var callers=write_site_names(declaration_text(source_write_sites(["res://ui","res://core","res://data"],"(?<![A-Za-z0-9_])use_palette\\s*\\("),"func "))
  t.check(callers==["ui/main.gd::_apply_character_palette"],"PALETTE use_palette has one caller, ui/main.gd::_apply_character_palette: "+str(callers))

@@ -41,13 +41,10 @@ var show_home=true
 var session_started=false
 var show_options=false
 var save_summaries={}
-# Default-table aliases kept only for pages not yet on color(token); this file reads tokens.
+# Aliases read only by tests as ui.GOLD/ui.CYAN/ui.RED (tests/interface_ui_cases.gd, display_ui_cases.gd, basic_attack_ui_cases.gd, encyclopedia_ui_cases.gd, exploration_ui_cases.gd); this file itself reads tokens.
 const GOLD=Palette.GOLD
 const CYAN=Palette.CYAN
-const TEXT=Palette.TEXT
-const MUTED=Palette.MUTED
 const RED=Palette.RED
-const INK=Palette.INK
 const BattleMetrics=preload("res://ui/battle/battle_metrics.gd")
 const ActionMenu=preload("res://ui/battle/action_menu.gd")
 const ActionIcons=preload("res://ui/battle/action_icons.gd")

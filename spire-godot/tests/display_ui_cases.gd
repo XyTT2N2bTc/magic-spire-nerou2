@@ -3983,7 +3983,7 @@ static func run(t) -> void:
  t.check(Engine.max_fps==120 and ui.display_settings.vsync_enabled,"DISPLAY window transitions retain frame and sync preferences")
  t.check(ui.game.export_snapshot()==before,"DISPLAY changing resolution and modes never changes game or turn state")
  rings=ui.find_child("ActionTreeBothRings",true,false)
- t.check(rings!=null and rings.is_visible_in_tree() and t.root.get_visible_rect().encloses(rings.get_global_rect()),"DISPLAY the default-expand toggle is on screen before the settings capture")
+ t.check(rings!=null and rings.is_visible_in_tree() and preload("res://tests/keyboard_ui_cases.gd").on_screen(t,rings),"DISPLAY the default-expand toggle is on screen before the settings capture")
  await t.capture("ui-display-settings.png")
  # The same preference reader/writer uses a test-only file, never the player's settings.
  var path="res://build/display-settings-%s.cfg" % OS.get_process_id()

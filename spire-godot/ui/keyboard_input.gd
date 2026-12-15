@@ -1,5 +1,6 @@
 extends Node
 const Queries=preload("res://ui/target_queries.gd")
+const Palette=preload("res://ui/visual_theme.gd")
 
 var host
 var settings=preload("res://ui/key_bindings.gd").new()
@@ -172,10 +173,10 @@ func draw_targets() -> void:
  target_panel=host._panel(Rect2(770,486,790,58));target_panel.name="KeyboardTargets";target_panel.z_index=216
  var row=HBoxContainer.new();target_panel.add_child(row)
  var prev=host._button("‹",func():cycle(-1));prev.name="KeyboardPrevious";row.add_child(prev)
- var button=host._button(target_name(c)+"  ·  "+settings.caption("confirm"),confirm,host.CYAN);button.name="KeyboardConfirm";button.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(button)
+ var button=host._button(target_name(c)+"  ·  "+settings.caption("confirm"),confirm,Palette.color(&"accent.focus"));button.name="KeyboardConfirm";button.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(button)
  button.mouse_entered.connect(func():host._show_term(button,{"label":c.label,"detail":host.detail_of(c)}))
  var next=host._button("›",func():cycle(1));next.name="KeyboardNext";row.add_child(next)
- row.add_child(host._label("%d/%d" % [choice_index+1,choices.size()],13,host.MUTED))
+ row.add_child(host._label("%d/%d" % [choice_index+1,choices.size()],13,Palette.color(&"text.muted")))
  for id in host.actor_targets:
   var actor=host.actor_targets[id]
   if not actor.has_meta("keyboard_receive"):
@@ -324,6 +325,6 @@ func refresh_hints() -> void:
 func hint(button: Control, text: String, card: bool=false) -> void:
  var label=button.get_node_or_null("KeyboardHint")
  if label==null:
-  label=host._label("",11,host.GOLD);label.name="KeyboardHint";label.autowrap_mode=TextServer.AUTOWRAP_OFF;button.add_child(label)
+  label=host._label("",11,Palette.color(&"accent.primary"));label.name="KeyboardHint";label.autowrap_mode=TextServer.AUTOWRAP_OFF;button.add_child(label)
  label.text=text
  label.position=Vector2(8,43) if card else Vector2(maxf(2,button.size.x-label.get_minimum_size().x-6),maxf(0,button.size.y-13))
