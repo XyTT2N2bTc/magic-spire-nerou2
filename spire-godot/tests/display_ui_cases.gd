@@ -258,6 +258,43 @@ static func portrait_composite_boundary(t) -> void:
   t.check(retained==Portrait.snapshot(ui.view) and not retained.has("facts") and ui.game.export_snapshot()==before,"DISPLAY retained appearance is detached from mutable input and does not retain gameplay facts: "+practice)
  ui.display_settings.fixed_hero_portrait=saved_fixed;ui.restart(42);await t.frames()
 
+# Anchor tables: coverage and opaque landing per base, witch without special_2, and the
+# display conversion sharing _align_layers' formula (mouth origin lands on Overlay_mouth).
+static func portrait_anchor_table(t) -> void:
+ var script=Portrait
+ var portrait=Portrait.new()
+ portrait.size=Vector2(178,454)
+ t.root.add_child(portrait)
+ var ids=preload("res://data/equipment.gd").panel_groups().map(func(group):return group.id)
+ var cases=[["original","free",Portrait.FREE,-1,false],["original","bound",Portrait.BOUND_BASE,0,false],["witch","sidebar",Portrait.WITCH_SIDEBAR,-1,true]]
+ for row in cases:
+  portrait.witch_portrait=row[4];portrait.variant=row[3];portrait.texture=row[2];portrait._align_layers()
+  var base=script.anchor_tables[row[0]].bases[row[1]]
+  var points=portrait.anchor_points()
+  var expected=ids.filter(func(id):return row[0]!="witch" or id!="special_2")
+  var keys=points.keys();keys.sort();expected.sort()
+  t.check(keys==expected,"DISPLAY anchor table %s.%s covers every body group id: %s" % [row[0],row[1],keys])
+  t.check((row[0]=="witch")!=points.has("special_2"),"DISPLAY anchor table %s.%s has special_2 only for the original character" % [row[0],row[1]])
+  var image=row[2].get_image()
+  var crop=Vector2(base.crop[0],base.crop[1])
+  for id in base.anchors:
+   var source=Vector2(base.anchors[id][0],base.anchors[id][1])
+   var opaque=image.get_pixelv(Vector2i(source-crop)).a>0.5
+   # Bound legs are drawn by the leg slices on top of the torso-only base.
+   for key in Portrait.leg_layers if row[1]=="bound" else []:
+    var slice=Portrait.leg_layers[key].styles.plain.free.get_image()
+    var local=Vector2i(source-Portrait.leg_layers[key].origin)
+    if Rect2i(Vector2i.ZERO,slice.get_size()).has_point(local) and slice.get_pixelv(local).a>0.5:opaque=true
+   t.check(opaque,"DISPLAY anchor %s.%s.%s lands on an opaque base pixel" % [row[0],row[1],id])
+ var bound=script.anchor_tables.original.bases.bound
+ var saved=bound.anchors.mouth
+ bound.anchors.mouth=[Portrait.LAYERS.mouth.origin.x,Portrait.LAYERS.mouth.origin.y]
+ portrait.witch_portrait=false;portrait.variant=0;portrait.texture=Portrait.BOUND_BASE;portrait._align_layers()
+ var mouth=portrait.anchor_points().get("mouth",Vector2.INF)
+ bound.anchors.mouth=saved
+ t.check(mouth.is_equal_approx(portrait.get_node("Overlay_mouth").position),"DISPLAY anchor at LAYERS.mouth origin converts to the Overlay_mouth position: %s vs %s" % [mouth,portrait.get_node("Overlay_mouth").position])
+ portrait.queue_free();await t.frames()
+
 static func portrait_refresh(t) -> void:
  var ui=t.ui
  ui.restart(20260906);await t.frames(8)
@@ -3911,6 +3948,7 @@ static func run(t) -> void:
  await submit_unmounts_closed_overlay_sections(t)
  await takeover_path_unchanged(t)
  await portrait_composite_boundary(t)
+ await portrait_anchor_table(t)
  await copy_missing_key_never_crashes(t)
  var ui=t.ui
  await sidebar_refresh(t)
