@@ -50,6 +50,7 @@ var active_materials: Dictionary={}
 static var leg_layers: Dictionary=_load_leg_layers()
 static var single_leg_layers: Dictionary=_load_single_leg_layers()
 static var single_leg_bases: Dictionary=_load_single_leg_bases()
+static var anchor_tables: Dictionary=_load_anchor_tables()
 var appearance: Array=[]
 
 # Shared display policy for the arena and sidebar; never query the live game here.
@@ -247,3 +248,37 @@ func _align_layers() -> void:
   layer.visible=not witch_portrait and variant>=0 and not fixed_portrait and key in active_composite_layers and not hidden_by_long
   layer.position=offset+(single_leg_layers[key].origin-BOUND_CROP)*factor
   layer.scale=factor
+
+# Body-group anchors in source-image pixels, one table per character keyed by base.
+static func _load_anchor_tables() -> Dictionary:
+ var out={}
+ for character in ["original","witch"]:
+  out[character]=JSON.parse_string(FileAccess.get_file_as_string("res://assets/art/portrait-anchors-%s.json" % character))
+ return out
+
+# Display-space anchor per body group id for the base this instance draws now.
+# Same mapping as _align_layers: offset+(anchor-crop)*factor. Bases without a table yield {}.
+func anchor_points() -> Dictionary:
+ var key=_anchor_base_key()
+ if key=="" or texture==null:return {}
+ var base=anchor_tables["witch" if witch_portrait else "original"].bases[key]
+ var frame=_base_frame()
+ var crop=Vector2(base.crop[0],base.crop[1])
+ var out={}
+ for id in base.anchors:
+  out[id]=frame[1]+(Vector2(base.anchors[id][0],base.anchors[id][1])-crop)*frame[0]
+ return out
+
+# Every bound texture shares one source frame, so all bound variants use the "bound" table.
+func _anchor_base_key() -> String:
+ if witch_portrait:return "sidebar"
+ if variant>=0:return "bound"
+ return "free" if texture==FREE else ""
+
+# [factor, offset] of the KEEP_ASPECT_CENTERED base, computed exactly as in _align_layers.
+func _base_frame() -> Array:
+ var base_size=Vector2(floorf(texture.get_width()*size.y/texture.get_height()),floorf(size.y))
+ if base_size.x>size.x:
+  base_size.x=floorf(size.x)
+  base_size.y=floorf(texture.get_height()*base_size.x/texture.get_width())
+ return [base_size/texture.get_size(),(size-base_size)/2]

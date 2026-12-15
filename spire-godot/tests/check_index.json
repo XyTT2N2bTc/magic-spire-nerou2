@@ -220,7 +220,7 @@
     },
     "spire-godot/tests/display_ui_cases.gd": {
       "owner": "ui:display",
-      "signals": 17
+      "signals": 18
     },
     "spire-godot/tests/ditto_cases.gd": {
       "owner": "rule:relics",
@@ -991,7 +991,7 @@
       "signals": 2
     }
   },
-  "digest": "0bd43f71c62ac23ad9326a0753877a5390ffc3a83691a2ea37051a2afd4fa873",
+  "digest": "548430ce4520c6882855708fb6c2730c36c3a206a555d08a4b6dd9a4a8483242",
   "domain_words": {
     "ANTI": [
       "rule:anti_mage_drone",
@@ -2073,7 +2073,7 @@
       ]
     }
   },
-  "generated_from": "6f5c270fe69e6840ec83280727dd64df49c99ff151dff838a26be160761e32df",
+  "generated_from": "ca38244d1cd55668ece51cdaf3921ad597b76916d8492c57dc963fbbb214ed59",
   "registries": {
     "rule": [
       "drone_operator",
@@ -2203,7 +2203,7 @@
     "rule_suites": 60,
     "source_files": 161,
     "sources_with_edges": 158,
-    "suite_edges": 631,
+    "suite_edges": 632,
     "suites_with_edges": 108,
     "ui_suites": 51,
     "widen": 1
@@ -3359,6 +3359,9 @@
         "symbol"
       ],
       "spire-godot/core/witch_character.gd": [
+        "preload"
+      ],
+      "spire-godot/data/equipment.gd": [
         "preload"
       ],
       "spire-godot/ui/art_inspection.gd": [

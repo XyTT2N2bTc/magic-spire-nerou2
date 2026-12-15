@@ -532,3 +532,12 @@ assets/ui/relics/masochist_mark.svg、doubao.svg、deepseek.svg 为本次手工�
 - 处理：在纯色 `#1A1626` 底上生成后抠成透明背景（512 × 512 RGBA），入库前等比缩为 256 × 256，保留透明通道。
 - `icon-flying-kick.png` 与 `icon-release.png` 暂未接入任何行动。
 - 行动菜单入口图标 `icon-actions-menu.png`：同一来源批次的 512 × 512 RGBA 原图，入库前等比缩为 256 × 256，保留透明通道；接在入口按钮 `ActionMenuButton`。
+
+## 2026-12-16｜立绘部位锚点表
+
+`portrait-anchors-original.json`（底图键 `free`、`bound`）与 `portrait-anchors-witch.json`（底图键 `sidebar`）记录每个身体分组 id 在立绘上的锚点，供脱缚选择界面的靶环定位；显示坐标只由 `ui/equipment_portrait.gd::anchor_points` 换算。
+
+- 格式：`{"version":1,"bases":{"<底图键>":{"texture","crop","anchors":{"<部位 id>":[x,y]}}}}`；部位 id 取 `data/equipment.gd::PANEL_GROUPS` 派生的身体分组 id，小魔女没有 `special_2`。
+- 坐标系：未裁剪的源图像素，与 `*-layer.json` 的 `origin`、`source_bounds` 相同；纹理像素＝锚点 − `crop`。`free` 的 crop 为 `(463,164)`（`FREE_CROP`），`bound` 为 `(390,90)`（`BOUND_CROP`，全部束缚底图同源同坐标，量取用 `equipment-material-body-plain-rope-free-v1.png`），`sidebar` 为 `(460,0)`（见上文小魔女身体栏裁框）。
+- 量取：在各底图上按源坐标画 50 像素网格放大目视，取部位的视觉中心；眼、口取眼睛与嘴唇本身。每个点再核对纹理 alpha 大于 0.5。`bound` 底图只含躯干，大腿以下由腿部切片 `equipment-material-layers.json` 的 `legs.*.styles.plain.free` 补齐，腿部锚点按“底图＋腿部切片”的合成像素核对。
+- 修订锚点时同批更新叠加核对图（不入库），并跑 `tests/display_ui_cases.gd::portrait_anchor_table`。
