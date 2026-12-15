@@ -44,10 +44,7 @@ var save_summaries={}
 # Default-table aliases kept only for pages not yet on color(token); this file reads tokens.
 const GOLD=Palette.GOLD
 const CYAN=Palette.CYAN
-const TEXT=Palette.TEXT
-const MUTED=Palette.MUTED
 const RED=Palette.RED
-const INK=Palette.INK
 const BattleMetrics=preload("res://ui/battle/battle_metrics.gd")
 const ActionMenu=preload("res://ui/battle/action_menu.gd")
 const ActionIcons=preload("res://ui/battle/action_icons.gd")

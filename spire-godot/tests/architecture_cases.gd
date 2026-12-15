@@ -1094,10 +1094,10 @@ static func projection_integrity_gate_is_declared_once(t) -> void:
 # docs/record/proposals/battle-rewrite-v2.md §10.4: colour literals in ui/ live only in
 # ui/visual_theme.gd::DEFAULT_PALETTE; drawing reads ui/visual_theme.gd::color(token). Exempt: fully
 # transparent Color(0,0,0,0)/Color.TRANSPARENT and white modulates Color(1,1,1,a)/Color.WHITE.
-# Literal spellings: Color(<number>, Color("hex") with or without a space before the quote, the
+# Literal spellings: Color(<number>, signed or not, Color("hex") with or without a space before the quote, the
 # named constructors, Color8, and every named constant (the exempt two are let through by
 # palette_exempt). Aliases: every compatibility constant of ui/visual_theme.gd and ui/main.gd.
-const PALETTE_LITERAL="Color\\(\\s*[0-9.\"]|Color\\.(html|hex|hex64|from_[a-z0-9_]+)\\(|Color8\\(|Color\\.[A-Z][A-Z0-9_]*\\b"
+const PALETTE_LITERAL="Color\\(\\s*[-+0-9.\"]|Color\\.(html|hex|hex64|from_[a-z0-9_]+)\\(|Color8\\(|Color\\.[A-Z][A-Z0-9_]*\\b"
 const PALETTE_ALIAS="\\b(GOLD|CYAN|TEXT|MUTED|RED|INK|HUD|HAIRLINE|OVERLOAD)\\b"
 # A Color( left open at the end of a line; the call is read joined up to its closing parenthesis.
 const PALETTE_OPEN_CALL="Color\\([^()]*$"
@@ -1260,7 +1260,7 @@ func _probe() -> Color: return host.CYAN
  # Every other spelling of a colour literal is reported too: a space before the quote, the named
  # constructors, named constants other than the exempt two, and a call split over lines (reported on
  # its first line); a split call that only re-alphas a colour or modulates white stays exempt.
- for probe in ["Color( \"123456\")","Color.from_string(\"123456\",Color.WHITE)","Color.hex(0x123456ff)","Color.from_rgba8(18,52,86)","Color.from_hsv(0.5,0.5,0.5)","Color.html(\"123456\")","Color.ORANGE","Color.BLACK","Color(\n  0.1,0.2,0.3)","Color(\n  \"123456\")"]:
+ for probe in ["Color( \"123456\")","Color.from_string(\"123456\",Color.WHITE)","Color.hex(0x123456ff)","Color.from_rgba8(18,52,86)","Color.from_hsv(0.5,0.5,0.5)","Color.html(\"123456\")","Color.ORANGE","Color.BLACK","Color(\n  0.1,0.2,0.3)","Color(\n  \"123456\")","Color(-0.0,0.2,0.3)","Color(+1,0.2,0.3)","Color( -0.5,0.2,0.3)","Color(\n  -0.1,0.2,0.3)"]:
   injected["ui/arena.gd"]=String(sources["ui/arena.gd"])+"\nfunc _probe() -> Color: return "+probe+"\n"
   hit=palette_problems(injected,Palette.TOKENS)
   t.check(hit.size()==1 and String(hit[0]).begins_with("literal ui/arena.gd 1>0"),"PALETTE the literal spelling "+probe.c_escape()+" added to ui/arena.gd is reported: "+str(hit))

@@ -254,6 +254,13 @@ static func scroll_box(node: Node) -> ScrollContainer:
  while box!=null and not box is ScrollContainer: box=box.get_parent()
  return box
 
+# A settings control counts as shown when its whole rect lies inside its nearest scroll container and
+# the window; the keys page and the display page both judge their captures through this one check.
+static func on_screen(t, node: Node) -> bool:
+ if node==null: return false
+ var box=scroll_box(node)
+ return box!=null and box.get_global_rect().encloses(node.get_global_rect()) and t.root.get_visible_rect().encloses(node.get_global_rect())
+
 static func run(t) -> void:
  keyboard_import_matches_initialize(t)
  await menu_keys(t)
@@ -383,13 +390,9 @@ static func run(t) -> void:
  await t.open_menu();await Click.press(t,"OpenOptions");await Click.press(t,"SettingsTab_keys")
  t.check(ui.find_child("KeyBinding_card_1_0",true,false)!=null and ui.find_child("HoldEndTurn",true,false)!=null,"KEYS settings has an independent keys tab and hold preference")
  t.check(ui.find_child("ClearKeyBinding_leaf_strike_1",true,false)!=null and ui.find_child("ClearKeyBinding_page_1",true,false)==null and ui.find_child("ClearKeyBinding_card_1",true,false)==null,"KEYS only leaf entries offer a clear button")
- # A control counts as shown when its whole rect lies inside its scroll container and the window.
- var on_screen=func(node_name):
-  var node=ui.find_child(node_name,true,false);var box=scroll_box(node)
-  return node!=null and box!=null and box.get_global_rect().encloses(node.get_global_rect()) and t.root.get_visible_rect().encloses(node.get_global_rect())
  var clear_button=ui.find_child("ClearKeyBinding_leaf_strike_1",true,false)
  scroll_box(clear_button).ensure_control_visible(clear_button);await t.frames()
- t.check(on_screen.call("ClearKeyBinding_leaf_strike_1"),"KEYS the leaf clear button is on screen before the clear capture")
+ t.check(on_screen(t,ui.find_child("ClearKeyBinding_leaf_strike_1",true,false)),"KEYS the leaf clear button is on screen before the clear capture")
  await t.capture("ui-key-bindings-clear.png")
  await Click.press(t,"ClearKeyBinding_leaf_strike_1")
  t.check(input.settings.bindings.get("leaf_strike_1")==[0] and not input.settings.call("clear","page_1") and input.settings.bindings.get("page_1")==[KEY_Z],"KEYS clear unbinds a leaf entry and refuses a page key")
@@ -410,11 +413,11 @@ static func run(t) -> void:
  var loaded=Settings.new();loaded.path=path;loaded.initialize(true)
  t.check(loaded.bindings.card_1[0]==KEY_G and loaded.hold_end,"KEYS independent settings persist across a fresh instance")
  DirAccess.remove_absolute(path)
- t.check(on_screen.call("KeyBinding_page_1_0"),"KEYS the page key rows are on screen before the key-bindings capture")
+ t.check(on_screen(t,ui.find_child("KeyBinding_page_1_0",true,false)),"KEYS the page key rows are on screen before the key-bindings capture")
  await t.capture("ui-key-bindings.png")
  var leaves=ui.find_child("KeyBinding_leaf_witch_hand_1_0",true,false)
  scroll_box(leaves).ensure_control_visible(leaves);await t.frames()
- t.check(on_screen.call("KeyBinding_leaf_witch_hand_1_0") and on_screen.call("ClearKeyBinding_leaf_witch_hand_1"),"KEYS the leaf rows are on screen before the leaves capture")
+ t.check(on_screen(t,ui.find_child("KeyBinding_leaf_witch_hand_1_0",true,false)) and on_screen(t,ui.find_child("ClearKeyBinding_leaf_witch_hand_1",true,false)),"KEYS the leaf rows are on screen before the leaves capture")
  await t.capture("ui-key-bindings-leaves.png")
  await tap(t,KEY_ESCAPE);await tap(t,KEY_1)
  t.check(input.selection.is_empty(),"KEYS previous key no longer selects a card after rebinding")

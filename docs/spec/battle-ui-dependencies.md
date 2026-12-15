@@ -53,10 +53,10 @@
 未登记的令牌不回落为某个默认色，而是由 `tests/architecture_cases.gd::palette_tokens_only` 判红。
 
 - 读取边：`ui/` 下的界面文件 → `ui/visual_theme.gd::color`。不算颜色字面量的只有：`Color.TRANSPARENT`、`Color.WHITE`、四参数 `Color(0,0,0,0)`、RGB 全为 1 的四参数 `Color(1,1,1,a)`；三参数等其它写法都算字面量（判定只由 `tests/architecture_cases.gd::palette_exempt` 给出）。
-- 字面量的写法由 `tests/architecture_cases.gd::PALETTE_LITERAL` 列出：数字或十六进制串开头的 `Color(`（括号与引号之间可有空白）、`Color.html`／`Color.hex`／`Color.hex64`／`Color.from_*` 构造、`Color8(`、`Color.` 后接任一命名常量；
+- 字面量的写法由 `tests/architecture_cases.gd::PALETTE_LITERAL` 列出：数字（可带正负号）或十六进制串开头的 `Color(`（括号与参数之间可有空白）、`Color.html`／`Color.hex`／`Color.hex64`／`Color.from_*` 构造、`Color8(`、`Color.` 后接任一命名常量；
   `Color(` 在行尾未闭合时，按 `tests/architecture_cases.gd::PALETTE_OPEN_CALL` 把后续行接到右括号为止（至多 8 行）再判定，算在起始行。
-- 兼容别名 `ui/visual_theme.gd::GOLD`、`CYAN`、`TEXT`、`MUTED`、`RED`、`INK`、`HUD`、`HAIRLINE` 与 `ui/main.gd::GOLD`、`CYAN`、`TEXT`、`MUTED`、`RED`、`INK` 只读默认表，不随角色切换；
-  `ui/` 下的读取全部已迁到令牌，`tests/architecture_cases.gd::PALETTE_ALIAS` 列出全部别名名，除别名定义行外出现一处即判红。
+- 兼容别名 `ui/visual_theme.gd::GOLD`、`CYAN`、`TEXT`、`MUTED`、`RED`、`INK`、`HUD`、`HAIRLINE` 与 `ui/main.gd::GOLD`、`CYAN`、`RED` 只读默认表，不随角色切换；
+  `ui/` 下的读取全部已迁到令牌；`ui/main.gd` 的三个别名只剩 `tests/` 里 `ui.GOLD`、`ui.CYAN`、`ui.RED` 的读者，`tests/architecture_cases.gd::PALETTE_ALIAS` 列出全部别名名，除别名定义行外出现一处即判红。
 - 待迁表 `tests/architecture_cases.gd::PALETTE_PENDING_LITERALS`、`tests/architecture_cases.gd::PALETTE_PENDING_ALIASES` 及其冻结文件集 `tests/architecture_cases.gd::PALETTE_PENDING_LITERAL_FILES`、`tests/architecture_cases.gd::PALETTE_PENDING_ALIAS_FILES` 均为空：任何文件入表即判红。
 - 写入面：当前表 `ui/visual_theme.gd::_active` 只由 `ui/visual_theme.gd::use_palette` 写入；
   `use_palette` 的唯一调用方是 `ui/main.gd::_apply_character_palette`（相位切换与家园选角时调用；角色不变时只做一次比较，合并表不变时不重建主题与页面）。
