@@ -1185,9 +1185,9 @@ static func palette_problems(sources: Dictionary, tokens: Array, literal_rows: D
  var problems=[]
  for path in sources:
   var text=String(sources[path])
-  var literals=palette_literal_sites(path,text).size()
+  var literals=palette_literal_sites(path,text)
   var allowed=int(literal_rows.get(path,0))
-  if literals>allowed: problems.append("literal "+path+" "+str(literals)+">"+str(allowed)+" "+str(palette_literal_sites(path,text)))
+  if literals.size()>allowed: problems.append("literal "+path+" "+str(literals.size())+">"+str(allowed)+" "+str(literals))
   if path!="ui/visual_theme.gd":
    var aliases=palette_alias_sites(path,text).size()
    var alias_allowed=int(alias_rows.get(path,0))
