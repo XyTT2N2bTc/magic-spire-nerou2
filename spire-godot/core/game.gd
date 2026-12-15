@@ -3219,7 +3219,9 @@ func _attack_battle_families_ready(g) -> bool:
 # 守卫与转换前两条生产者逐条对应：基础／巫女经 _attack_battle_families_ready；装备自解＝非巫女＋factor>0＋
 # target 为可自解的非特殊装备。重复归一化 params（同 id 的第二个敌人／目标）复用首条行，
 # 与 attack_point_fact 按 id 解析到首个对象的内容面同序（行是 params 的纯函数，见 attack_duplicate_params_fixture）。
-func attack_point_walk(g) -> Array:
+# refusals（可选收集参数，docs/spec/ondemand-copy.md「只读入口」target_refusals）：为 null 时行为与走查次数不变；
+# 传入字典时只在装备自解循环的既有跳过处记下特殊束具 → special_equipment。
+func attack_point_walk(g, refusals=null) -> Array:
  var pairs: Array=[]
  if not g._phase_action_tail(): return pairs
  var first={}
@@ -3241,7 +3243,9 @@ func attack_point_walk(g) -> Array:
  if factor>0.0:
   var usage=BasicAttacks.usage(g,"fireball")
   for target in g.action_targets():
-   if not _is_fireball_release_target(target): continue
+   if not _is_fireball_release_target(target):
+    if refusals!=null and not target.is_empty() and not refusals.has(String(target.id)): refusals[String(target.id)]={"code":"special_equipment","args":{}}
+    continue
    pairs.append(_attack_point_pair(g,g._equipment_spell_fact(target,factor,usage),first))
  return pairs
 
@@ -3355,6 +3359,36 @@ func _attack_point_release_target(g, target_id: String) -> Dictionary:
 
 func _is_fireball_release_target(target: Dictionary) -> bool:
  return not target.is_empty() and not SpecialEquipment.is_special(target)
+
+# 「不能指向」的原因（docs/spec/ondemand-copy.md「只读入口」Game.target_refusals）：键＝action_targets 中该来源
+# 没有显示事实行的束具 id；原因只取两条既有走查的收集结果，走查没记到的是 no_route。行经候选键枚举与点查询（card_point_keys／attack_point_keys＋command_fact）判定，与 View 同一来源。
+# 只读：不写 state、不推进随机、不改 version、不产事件与日志；每次返回新容器。未知 kind 返回空字典。
+func target_refusals(kind: String, params: Dictionary) -> Dictionary:
+ if kind not in ["card","attack"]: return {}
+ var rowed={}
+ var collected={}
+ if kind=="card":
+  var uid=String(params.get("uid",""))
+  var free=bool(params.get("free",false))
+  for p in card_point_keys(self):
+   if String(p.get("uid",""))==uid and bool(p.get("free",false))==free and not command_fact({"kind":"card","params":p}).is_empty(): rowed[String(p.get("target",""))]=true
+  var card=_card(uid)
+  if not card.is_empty(): Cards._card_point_sites(self,card,collected)
+ else:
+  var type=String(params.get("type",""))
+  var form=int(params.get("form",0))
+  for p in attack_point_keys(self):
+   if String(p.get("type",""))==type and int(p.get("form",0))==form and not command_fact({"kind":"attack","params":p}).is_empty(): rowed[String(p.get("target",""))]=true
+  if type=="fireball": attack_point_walk(self,collected)
+ var out={}
+ for target in action_targets():
+  var id=String(target.get("id",""))
+  if id=="" or rowed.has(id) or out.has(id): continue
+  var hit=collected.get(id,{"code":"no_route","args":{}})
+  var args=(hit.args as Dictionary).duplicate(true)
+  args.code=hit.code
+  out[id]={"code":String(hit.code),"reason":CopyRouter.text(self,{"kind":"game.target_refusal","args":args,"fallback":""})}
+ return out
 
 # 卡牌域 point 登记面的 g 方法转发（S3）：枚举与构造的唯一实现在 core/card_effects.gd（登记项只存 g 上
 # 的方法名，见切片计划 §3），本三处不含第二套逻辑；行为与 core/card_effects.gd::card_point_* 同一实现。

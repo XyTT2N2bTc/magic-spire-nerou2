@@ -32701,6 +32701,21 @@
       "id": "legacy.h057b5f5fe635e1c9c18850dd",
       "source": "清除绑定",
       "text": "Clear Binding"
+    },
+    {
+      "id": "legacy.h064afc2924b5ac014441a6ee",
+      "source": "这张牌只能指向%s。",
+      "text": "This card can only target {p0}."
+    },
+    {
+      "id": "legacy.hc32a8ce9f7d8fd1ce4d59ea4",
+      "source": "火球术只能指向普通拘束具。",
+      "text": "Fireball can only target ordinary restraints."
+    },
+    {
+      "id": "legacy.h9b5b5166f6638229d2d417c7",
+      "source": "这件拘束具需用其他方式解除。",
+      "text": "Remove this restraint another way."
     }
   ]
 }

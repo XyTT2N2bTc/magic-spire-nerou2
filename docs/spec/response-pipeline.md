@@ -43,8 +43,8 @@
 | `game.number(n) -> String`、`game.Prison.*` 常量 | 显示格式化与立绘选择 | M3／M5 节函数 | 只读显示调用，不参与判定 |
 | `TargetQueries` | static查询只吃View与载荷，无查询缓存。唯一调试例外为 `ui/target_queries.gd::debug_exchange_read_observer` 的瞬时Callable交换（返回旧观察者）；两叶结果经 `_debug_observe_read` 只在debug且已安装时通知隔离数据/函数栈，release或未装不捕栈/复制 | 各节查询；观察仅测试独占生命周期 | 返回显示事实（不复制、不改写）；`RELEASE_MODES` 是唯一模式定义处；`first_usable` 全不可用返回**首项**，末项回退由 `fallback="last"` 显式声明，两者不得按名字相近合并；原返回值/顺序不因观察改变 |
 
-**三个按需只读入口不属于 `get_view` 白名单**：`game.live_card_text`、`game.live_card_text_set`、
-`game.candidate_detail`（语义见 `docs/spec/ondemand-copy.md`）。它们不改白名单，也不得经 `get_view`
+**四个按需只读入口不属于 `get_view` 白名单**：`game.live_card_text`、`game.live_card_text_set`、
+`game.candidate_detail`、`game.target_refusals`（语义见 `docs/spec/ondemand-copy.md`）。`game.target_refusals` 只在脱缚选择界面的布局键变化时调用（打开或框集合变化），点击与提交路径不调用。它们不改白名单，也不得经 `get_view`
 参数化实现。
 
 **shell／输入／反馈消费方契约**（后一个 agent 据此调用，不必读内部）：

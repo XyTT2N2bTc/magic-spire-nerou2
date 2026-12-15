@@ -1106,14 +1106,22 @@ static func card_point_keys(g) -> Array:
 # 每项＝{family, base, item, enabled}。base＝该族的声明面键（bind／槽位的 preview 在构造行时现算），
 # item 携带槽位项或 bind 的面别，enabled＝该族的选择展开开关。free_slots 为前缀（不早退），
 # self_faces／single_face 之后不再走捕缚与槽位。候选键、成员判断与点构造都从这里取，条件不另写。
-static func _card_point_sites(g, card: Dictionary) -> Array:
+# refusals（可选收集参数，docs/spec/ondemand-copy.md「只读入口」target_refusals）：为 null 时行为与查询次数不变；
+# 传入字典时只在既有跳过处记下被跳过的束具 id → {code, args}（先记先得），不改跳过条件的写法与顺序。
+static func _card_point_sites(g, card: Dictionary, refusals=null) -> Array:
  var sites=[]
  if g.RopeArt.struggle_only(g):
   var rope=g.worn_hogtie()
   var spec=Rules.SPECS[card.type]
+  if refusals!=null:
+   for other in g.action_targets():
+    var other_id=String(other.get("id",""))
+    if other_id!=String(rope.get("id","")) and not refusals.has(other_id): refusals[other_id]={"code":"hogtie_first","args":{}}
   if rope.is_empty() or spec.mode!="strain" or spec.get("sweep_slots",false) or g.B.CARD_TRAITS.get(card.type,{}).get("unplayable",false): return sites
   for slot in g.Equipment.coverage(rope):
-   if spec.has("target_slots") and slot not in spec.target_slots: continue
+   if spec.has("target_slots") and slot not in spec.target_slots:
+    if refusals!=null and not refusals.has(String(rope.id)): refusals[String(rope.id)]={"code":"outside_target_slots","args":{"slots":spec.target_slots}}
+    continue
    var item={"slot":slot,"target":rope,"second":false}
    sites.append({"family":"slots","base":_card_slot_key(card,item),"item":item,"enabled":spec.get("exhaust_hand",false)})
   return sites
@@ -1135,7 +1143,7 @@ static func _card_point_sites(g, card: Dictionary) -> Array:
  if can_target_bind(card.type) and g.CaptureBind.has_bind(g):
   for second in ([false,true] if spec.has("bound_modes") else [false]):
    sites.append({"family":"bind","base":{"kind":"card","uid":card.uid,"type":card.type,"slot":g.CaptureBind.BIND_TARGET,"target":g.CaptureBind.BIND_TARGET,"free":second,"mode":Rules.face_mode(card.type,second)},"item":{"second":second},"enabled":spec.get("exhaust_hand",false)})
- for item in _card_slot_walk(g,card):
+ for item in _card_slot_walk(g,card,refusals):
   sites.append({"family":"slots","base":_card_slot_key(card,item),"item":item,"enabled":spec.get("exhaust_hand",false)})
  return sites
 
@@ -1157,7 +1165,8 @@ static func _card_point_card_keys(g, card: Dictionary) -> Array:
 # 槽位走查（原 card_facts 槽位遍历的唯一步骤表）：只产出「槽位＋目标＋面」定位项，不构造 preview 与行；
 # 跳过条件逐条保留（声明外槽位、特殊装备 seen_special 去重、空目标补位、bound_modes 无目标跳过、
 # 自由面与 free_slots 互斥）。keys 枚举与点构造共用本走查，不得另行复制。
-static func _card_slot_walk(g, card: Dictionary) -> Array:
+# refusals 同 _card_point_sites：为 null 时不多问一次槽位；传入时把声明外槽位上被跳过的束具记为 outside_target_slots。
+static func _card_slot_walk(g, card: Dictionary, refusals=null) -> Array:
  var items=[]
  if not g.B.card_collects_slots(card.type): return items
  var spec=Rules.SPECS[card.type]
@@ -1170,7 +1179,11 @@ static func _card_slot_walk(g, card: Dictionary) -> Array:
   var declared=not spec.has("target_slots") or slot in spec.target_slots
   var targets
   if not declared:
-   if special or spec.has("bound_modes") or g.occupied(slot): continue
+   if special or spec.has("bound_modes") or g.occupied(slot):
+    if refusals!=null:
+     for skipped in g.targets_at(slot):
+      if not refusals.has(String(skipped.id)): refusals[String(skipped.id)]={"code":"outside_target_slots","args":{"slots":spec.target_slots}}
+    continue
    targets=[{}]
   else:
    if not g.has_targets_at(slot):

@@ -734,9 +734,9 @@ class PointFamilyCountingGame extends "res://tests/game_fixture.gd":
   fact_calls+=1
   fact_payloads.append(payload.duplicate())
   return super._fact(payload,label,copy,cost,mana,reason,risk,group)
- func attack_point_walk(g) -> Array:
+ func attack_point_walk(g, refusals=null) -> Array:
   walk_calls+=1
-  return super.attack_point_walk(g)
+  return super.attack_point_walk(g,refusals)
  func reset_point_family_counts() -> void:
   fact_calls=0
   fact_payloads.clear()
@@ -2800,6 +2800,7 @@ const VERDICT_REASON_CARRIERS=[
  "core/game.gd::_debug_check",
  "core/game.gd::_prepare_installation",
  "core/game.gd::kick_profile",
+ "core/game.gd::target_refusals",
  "core/game_view.gd::battle_rewards",
  "core/game_view.gd::reward_card_row",
  "core/game_view.gd::reward_panel",

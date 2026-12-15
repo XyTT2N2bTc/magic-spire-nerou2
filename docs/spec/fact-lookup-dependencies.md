@@ -37,6 +37,9 @@
 
 ## 仍靠人审（无机械判据，本批保留）
 
+- **走查的收集参数**：`core/card_effects.gd::_card_slot_walk`、`core/card_effects.gd::_card_point_sites` 与 `core/game.gd::attack_point_walk` 的收集参数为空时
+  （表 pass、候选键枚举、点查询），走查形状、次数与候选键不变；收集分支只在跳过处记录，不改跳过条件的写法与顺序。
+  单卡夹具的槽位问询序列由 `tests/architecture_cases.gd::slot_walk_unchanged_without_collector` 钉住，其余形状靠人审。
 - **S4 未开工**：其余 37 条 kind 仍走 table 形（`form` 显式登记、来源为既有域函数）；把未转换 kind 写成已转换、
   或按 kind 另开切片时未重列本文件，均算未完成。
 - **`payload` 写点判据的射程**（不是「共享行只读」的证明）：`tests/architecture_cases.gd::payload_write_sites_are_pinned`
