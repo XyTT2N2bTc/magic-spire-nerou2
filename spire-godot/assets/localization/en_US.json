@@ -49,7 +49,7 @@
     "ui.feed.ritual": {"source": "仪式生效：施加数量 +{gain}（累计 +{bonus}）", "text": "Ritual: +{gain} restraints (total bonus +{bonus})"},
     "ui.feed.round": {"source": "第 {round} 回合 · {order}", "text": "Turn {round} · {order}"},
     "ui.feed.join": {"source": "、", "text": ", "},
-    "ui.settings.interaction_audio_enabled": {"source": "播放交互音效", "text": "Play Interaction Sounds"},
+    "ui.settings.interaction_audio_enabled": {"source": "交互音效", "text": "Interaction Sounds"},
     "ui.settings.interaction_audio_volume": {"source": "音效音量 · {percent}%", "text": "Sound Effects Volume · {percent}%"},
     "ui.seed.open": {"source": "种子开局", "text": "Seeded run"},
     "ui.seed.copy": {"source": "复制本局种子", "text": "Copy run seed"},
@@ -197,7 +197,7 @@
       "text": "Unlimited"
     },
     "ui.settings.frame_value": {
-      "source": "{fps} 帧/秒",
+      "source": "{fps} 帧",
       "text": "{fps} FPS"
     },
     "ui.settings.vsync": {
@@ -329,8 +329,8 @@
       "text": "Slow"
     },
     "ui.settings.music_enabled": {
-      "source": "打出卡牌时播放音乐",
-      "text": "Play Music When Playing Cards"
+      "source": "出牌音乐",
+      "text": "Card Music"
     },
     "ui.settings.music_volume": {
       "source": "音乐音量 · {percent}%",
@@ -405,8 +405,8 @@
       "text": "Copy Run ID"
     },
     "ui.settings.doubao_voice_enabled": {
-      "source": "播放豆包语音",
-      "text": "Play Doubao Voice"
+      "source": "豆包语音",
+      "text": "Doubao Voice"
     },
     "ui.settings.doubao_voice_volume": {
       "source": "豆包语音音量 · {percent}%",
@@ -421,16 +421,16 @@
       "text": "Master Volume · {percent}%"
     },
     "ui.settings.equipment_sound_enabled": {
-      "source": "播放装备音效",
-      "text": "Play Equipment Sounds"
+      "source": "装备音效",
+      "text": "Equipment Sounds"
     },
     "ui.settings.equipment_sound_volume": {
       "source": "装备音效音量 · {percent}%",
       "text": "Equipment Sound Volume · {percent}%"
     },
     "ui.settings.hero_voice_enabled": {
-      "source": "播放角色语音",
-      "text": "Play Character Voice"
+      "source": "角色语音",
+      "text": "Character Voice"
     },
     "ui.settings.hero_voice_volume": {
       "source": "角色语音音量 · {percent}%",
@@ -537,8 +537,8 @@
       "text": "cancelled"
     },
     "ui.settings.update_auto_download": {
-      "source": "发现补丁时自动下载",
-      "text": "Download Patches Automatically"
+      "source": "自动下载补丁",
+      "text": "Auto-Download Patches"
     },
     "ui.update.checking": {
       "source": "正在检查更新…",

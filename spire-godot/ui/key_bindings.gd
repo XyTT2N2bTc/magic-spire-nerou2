@@ -9,10 +9,10 @@ const BasicAttacks=preload("res://data/basic_attacks.gd")
 # variants of core/game.gd::kick_profile and the witch forms of core/witch_character.gd::attack_offer_fact
 # are built inside core functions, so those leaves repeat the game names and must follow them by hand.
 const ACTIONS={
- "card_1":["第1张手牌",KEY_1],"card_2":["第2张手牌",KEY_2],"card_3":["第3张手牌",KEY_3],"card_4":["第4张手牌",KEY_4],"card_5":["第5张手牌",KEY_5],
- "card_6":["第6张手牌",KEY_6],"card_7":["第7张手牌",KEY_7],"card_8":["第8张手牌",KEY_8],"card_9":["第9张手牌",KEY_9],"card_10":["第10张手牌",KEY_0],
- "flip":["翻面／切换",KEY_R],"confirm":["使用／确认目标",KEY_SPACE,KEY_ENTER],"next":["下一个目标",KEY_TAB],"previous":["上一个目标",KEY_TAB|KEY_MASK_SHIFT],
- "end":["结束回合",KEY_E],"page_1":["行动页第1键",KEY_Z],"page_2":["行动页第2键",KEY_X],"page_3":["行动页第3键",KEY_V],"page_4":["行动页第4键",KEY_F],
+ "card_1":["手牌 1",KEY_1],"card_2":["手牌 2",KEY_2],"card_3":["手牌 3",KEY_3],"card_4":["手牌 4",KEY_4],"card_5":["手牌 5",KEY_5],
+ "card_6":["手牌 6",KEY_6],"card_7":["手牌 7",KEY_7],"card_8":["手牌 8",KEY_8],"card_9":["手牌 9",KEY_9],"card_10":["手牌 10",KEY_0],
+ "flip":["翻面",KEY_R],"confirm":["使用／确认目标",KEY_SPACE,KEY_ENTER],"next":["下一个目标",KEY_TAB],"previous":["上一个目标",KEY_TAB|KEY_MASK_SHIFT],
+ "end":["结束回合",KEY_E],"page_1":["行动 1",KEY_Z],"page_2":["行动 2",KEY_X],"page_3":["行动 3",KEY_V],"page_4":["行动 4",KEY_F],
  "draw":["抽牌堆",KEY_A],"discard":["弃牌堆",KEY_D],"deck":["完整卡组",KEY_C],"powers":["能力区",KEY_P],"items":["道具",KEY_I],
  "body":["身体与拘束具",KEY_B],"status":["角色状态",KEY_S],"map":["地图",KEY_M],"log":["行动日志",KEY_L],
  "leaf_strike_0":[BasicAttacks.TYPES.strike[0].name,0],"leaf_strike_1":[BasicAttacks.TYPES.strike[1].name,KEY_Z|KEY_MASK_CTRL],
@@ -164,8 +164,8 @@ func caption(id: String) -> String:
  return " / ".join(bindings[id].filter(func(key):return key!=0).map(func(key):return OS.get_keycode_string(key)))
 
 func build(host, content: VBoxContainer, input) -> void:
- var note=host._label("Esc 固定用于取消选择、关闭窗口或菜单。",14,host.MUTED);content.add_child(note)
- var hold=CheckBox.new();hold.name="HoldEndTurn";hold.text="结束回合需长按 0.5 秒";hold.button_pressed=hold_end;content.add_child(hold)
+ var note=host._label("Esc（固定）：取消选择、关闭窗口与菜单",14,host.MUTED);content.add_child(note)
+ var hold=CheckBox.new();hold.name="HoldEndTurn";hold.text="长按 0.5 秒结束回合";hold.button_pressed=hold_end;content.add_child(hold)
  hold.toggled.connect(func(value):hold_end=value;save())
  var message=host._label(input.binding_message if input.binding_message!="" else error,15,host.RED);message.name="KeyBindingMessage";content.add_child(message)
  var list=host._scroll(content)
@@ -175,8 +175,8 @@ func build(host, content: VBoxContainer, input) -> void:
   var label=host._label(ACTIONS[id][0],15);label.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(label)
   for slot in range(bindings[id].size()):
    var key=bindings[id][slot]
-   var text="等待按键…" if input.capture_id==id and input.capture_slot==slot else ("未绑定" if key==0 else OS.get_keycode_string(key))
-   var button=host._button(text,func():input.capture_id=id;input.capture_slot=slot;input.binding_message="请按下新按键，按 Esc 取消。";host._refresh_drawers(),host.CYAN)
+   var text="请按键…" if input.capture_id==id and input.capture_slot==slot else ("未绑定" if key==0 else OS.get_keycode_string(key))
+   var button=host._button(text,func():input.capture_id=id;input.capture_slot=slot;input.binding_message="请按新按键 · Esc 取消";host._refresh_drawers(),host.CYAN)
    button.name="KeyBinding_"+id+"_"+str(slot);button.custom_minimum_size=Vector2(90,34);row.add_child(button)
   if is_leaf(id):
    var unbind=host._button("清除绑定",func():

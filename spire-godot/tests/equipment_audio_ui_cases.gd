@@ -28,7 +28,7 @@ static func run(t) -> void:
  t.check(not player.playing,"AUDIO zero equipment volume drops later cues")
  player.configure(true,quiet)
  Sfx.channel_persists(t,"equipment_sound_enabled",true,"equipment_sound_volume",quiet)
- await Sfx.channel_row(t,"EquipmentSound","equipment_sound",player,"播放装备音效","装备音效音量 · {percent}%")
+ await Sfx.channel_row(t,"EquipmentSound","equipment_sound",player,"装备音效","装备音效音量 · {percent}%")
  var before=ui.game.export_snapshot()
  player.consume([]);player.consume(["unrelated"])
  t.check(not player.playing,"AUDIO empty and unrelated receipts are silent")

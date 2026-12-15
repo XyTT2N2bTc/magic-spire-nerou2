@@ -49,7 +49,7 @@
     "ui.feed.ritual": {"source": "仪式生效：施加数量 +{gain}（累计 +{bonus}）", "text": "儀式発動：装着数 +{gain}（累計 +{bonus}）"},
     "ui.feed.round": {"source": "第 {round} 回合 · {order}", "text": "第{round}ターン · {order}"},
     "ui.feed.join": {"source": "、", "text": "、"},
-    "ui.settings.interaction_audio_enabled": {"source": "播放交互音效", "text": "操作効果音を再生"},
+    "ui.settings.interaction_audio_enabled": {"source": "交互音效", "text": "操作音"},
     "ui.settings.interaction_audio_volume": {"source": "音效音量 · {percent}%", "text": "効果音の音量 · {percent}%"},
     "ui.seed.open": {
       "source": "种子开局",
@@ -89,7 +89,7 @@
     },
     "ui.settings.reduced_card_motion": {
       "source": "减弱动效",
-      "text": "演出の軽減"
+      "text": "モーションを減らす"
     },
     "ui.settings.action_tree_both_rings": {
       "source": "默认展开行动",
@@ -212,7 +212,7 @@
       "text": "無制限"
     },
     "ui.settings.frame_value": {
-      "source": "{fps} 帧/秒",
+      "source": "{fps} 帧",
       "text": "{fps} FPS"
     },
     "ui.settings.vsync": {
@@ -344,12 +344,12 @@
       "text": "低速"
     },
     "ui.settings.music_enabled": {
-      "source": "打出卡牌时播放音乐",
-      "text": "カード使用時に音楽を再生"
+      "source": "出牌音乐",
+      "text": "カード演奏BGM"
     },
     "ui.settings.music_volume": {
       "source": "音乐音量 · {percent}%",
-      "text": "音楽の音量 · {percent}%"
+      "text": "音楽音量 · {percent}%"
     },
     "ui.map.seed": {
       "source": "初始种子 {initial} · 第 {iteration} 次塔路",
@@ -420,12 +420,12 @@
       "text": "ランIDをコピー"
     },
     "ui.settings.doubao_voice_enabled": {
-      "source": "播放豆包语音",
-      "text": "豆包ボイスを再生"
+      "source": "豆包语音",
+      "text": "豆包ボイス"
     },
     "ui.settings.doubao_voice_volume": {
       "source": "豆包语音音量 · {percent}%",
-      "text": "豆包ボイスの音量 · {percent}%"
+      "text": "豆包ボイス音量 · {percent}%"
     },
     "ui.settings.master_muted": {
       "source": "全部静音",
@@ -436,16 +436,16 @@
       "text": "マスター音量 · {percent}%"
     },
     "ui.settings.equipment_sound_enabled": {
-      "source": "播放装备音效",
-      "text": "装備効果音を再生"
+      "source": "装备音效",
+      "text": "装備効果音"
     },
     "ui.settings.equipment_sound_volume": {
       "source": "装备音效音量 · {percent}%",
       "text": "装備効果音の音量 · {percent}%"
     },
     "ui.settings.hero_voice_enabled": {
-      "source": "播放角色语音",
-      "text": "キャラクターボイスを再生"
+      "source": "角色语音",
+      "text": "キャラクターボイス"
     },
     "ui.settings.hero_voice_volume": {
       "source": "角色语音音量 · {percent}%",
@@ -552,8 +552,8 @@
       "text": "キャンセルしました"
     },
     "ui.settings.update_auto_download": {
-      "source": "发现补丁时自动下载",
-      "text": "パッチを自動でダウンロード"
+      "source": "自动下载补丁",
+      "text": "パッチを自動ダウンロード"
     },
     "ui.update.checking": {
       "source": "正在检查更新…",

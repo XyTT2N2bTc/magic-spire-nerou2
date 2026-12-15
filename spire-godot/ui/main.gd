@@ -4972,7 +4972,7 @@ func _options_drawer() -> void:
  content.add_child(_label(_text("ui.settings.frame_limit","帧率上限"),17,Palette.color(&"accent.primary")))
  var frame_limit=OptionButton.new();frame_limit.name="FrameLimit"
  for value in display_settings.FRAME_LIMITS:
-  frame_limit.add_item(_text("ui.settings.frame_unlimited","无上限") if value==0 else _text("ui.settings.frame_value","{fps} 帧/秒",{"fps":value}))
+  frame_limit.add_item(_text("ui.settings.frame_unlimited","无上限") if value==0 else _text("ui.settings.frame_value","{fps} 帧",{"fps":value}))
  frame_limit.select(display_settings.FRAME_LIMITS.find(display_settings.frame_limit))
  frame_limit.item_selected.connect(func(index):display_settings.set_frame_limit(display_settings.FRAME_LIMITS[index]);_refresh_drawers())
  content.add_child(frame_limit)
@@ -5005,7 +5005,7 @@ func _options_drawer() -> void:
  update.toggled.connect(func(enabled):display_settings.set_update_check(enabled);_refresh_drawers())
  content.add_child(update)
  var auto_download=CheckButton.new();auto_download.name="UpdateAutoDownload"
- auto_download.text=_text("ui.settings.update_auto_download","发现补丁时自动下载")
+ auto_download.text=_text("ui.settings.update_auto_download","自动下载补丁")
  auto_download.button_pressed=display_settings.update_auto_download
  auto_download.toggled.connect(func(enabled):display_settings.set_update_auto_download(enabled);_refresh_drawers())
  content.add_child(auto_download)
@@ -5028,15 +5028,15 @@ func _audio_options(content: Control) -> void:
  content.get_parent().name="AudioOptionsScroll"
  _audio_option(content,{"name":"Master","key":"master","toggle_name":"MasterMuted","toggle_key":"master_muted","enabled_text":"全部静音","volume_text":"主音量 · {percent}%","enabled":display_settings.master_muted,"volume":display_settings.master_volume},func(muted,value):
   display_settings.set_master_audio(muted,value))
- _audio_option(content,{"name":"InteractionAudio","key":"interaction_audio","enabled_text":"播放交互音效","volume_text":"音效音量 · {percent}%","enabled":display_settings.interaction_audio_enabled,"volume":display_settings.interaction_audio_volume},func(enabled,value):
+ _audio_option(content,{"name":"InteractionAudio","key":"interaction_audio","enabled_text":"交互音效","volume_text":"音效音量 · {percent}%","enabled":display_settings.interaction_audio_enabled,"volume":display_settings.interaction_audio_volume},func(enabled,value):
   display_settings.set_interaction_audio(enabled,value);interaction_audio.configure(enabled,value))
- _audio_option(content,{"name":"CardMusic","key":"music","enabled_text":"打出卡牌时播放音乐","volume_text":"音乐音量 · {percent}%","enabled":display_settings.card_music_enabled,"volume":display_settings.card_music_volume},func(enabled,value):
+ _audio_option(content,{"name":"CardMusic","key":"music","enabled_text":"出牌音乐","volume_text":"音乐音量 · {percent}%","enabled":display_settings.card_music_enabled,"volume":display_settings.card_music_volume},func(enabled,value):
   display_settings.set_card_music(enabled,value);card_music.configure(enabled,value))
- _audio_option(content,{"name":"DoubaoVoice","key":"doubao_voice","enabled_text":"播放豆包语音","volume_text":"豆包语音音量 · {percent}%","enabled":display_settings.doubao_voice_enabled,"volume":display_settings.doubao_voice_volume},func(enabled,value):
+ _audio_option(content,{"name":"DoubaoVoice","key":"doubao_voice","enabled_text":"豆包语音","volume_text":"豆包语音音量 · {percent}%","enabled":display_settings.doubao_voice_enabled,"volume":display_settings.doubao_voice_volume},func(enabled,value):
   display_settings.set_doubao_voice(enabled,value);takeover_presenter.configure_voice())
- _audio_option(content,{"name":"EquipmentSound","key":"equipment_sound","enabled_text":"播放装备音效","volume_text":"装备音效音量 · {percent}%","enabled":display_settings.equipment_sound_enabled,"volume":display_settings.equipment_sound_volume},func(enabled,value):
+ _audio_option(content,{"name":"EquipmentSound","key":"equipment_sound","enabled_text":"装备音效","volume_text":"装备音效音量 · {percent}%","enabled":display_settings.equipment_sound_enabled,"volume":display_settings.equipment_sound_volume},func(enabled,value):
   display_settings.set_equipment_sound(enabled,value);equipment_audio.configure(enabled,value))
- _audio_option(content,{"name":"HeroVoice","key":"hero_voice","enabled_text":"播放角色语音","volume_text":"角色语音音量 · {percent}%","enabled":display_settings.hero_voice_enabled,"volume":display_settings.hero_voice_volume},func(enabled,value):
+ _audio_option(content,{"name":"HeroVoice","key":"hero_voice","enabled_text":"角色语音","volume_text":"角色语音音量 · {percent}%","enabled":display_settings.hero_voice_enabled,"volume":display_settings.hero_voice_volume},func(enabled,value):
   display_settings.set_hero_voice(enabled,value);hero_voice.configure(enabled,value))
  if display_settings.save_error!="": content.add_child(_label(display_settings.save_error,14,Palette.color(&"state.danger")))
 

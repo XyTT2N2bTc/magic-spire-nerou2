@@ -1453,9 +1453,9 @@
       "text": "Escはキャンセル・返却に使用される."
     },
     {
-      "id": "legacy.h8fc5f3689f92737e64deda14",
-      "source": "Esc 固定用于取消选择、关闭窗口或菜单。",
-      "text": "Esc は選択の取り消しと、ウィンドウやメニューを閉じる操作に固定されています。"
+      "id": "legacy.h3eb8af6783bfcfe0c1bedbb0",
+      "source": "Esc（固定）：取消选择、关闭窗口与菜单",
+      "text": "Esc（固定）：選択解除、ウィンドウ／メニューを閉じる"
     },
     {
       "id": "legacy.h6d12e2ab61a00949c8c1da96",
@@ -13765,7 +13765,7 @@
     {
       "id": "legacy.hd471ded2367d85fe6678d608",
       "source": "恢复默认键位",
-      "text": "キー設定を初期状態に戻す"
+      "text": "初期設定に戻す"
     },
     {
       "id": "legacy.h81db824dd91e4ec40fff56a2",
@@ -14458,54 +14458,54 @@
       "text": "手札"
     },
     {
-      "id": "legacy.h5d22b3d8aad1e6a4a7f88a59",
-      "source": "第1张手牌",
-      "text": "手札の1枚目"
+      "id": "legacy.h1221a9afc8aca7a1240a8347",
+      "source": "手牌 1",
+      "text": "手札 1"
     },
     {
-      "id": "legacy.h3423f816adad00fe0a1d73ae",
-      "source": "第10张手牌",
-      "text": "手札の10枚目"
+      "id": "legacy.hbe7be5eb6dd424083738a384",
+      "source": "手牌 10",
+      "text": "手札 10"
     },
     {
-      "id": "legacy.hd92027ecd6925538d7ce7ea5",
-      "source": "第2张手牌",
-      "text": "手札の2枚目"
+      "id": "legacy.hc345e8475d07600abb9c27e9",
+      "source": "手牌 2",
+      "text": "手札 2"
     },
     {
-      "id": "legacy.h80f961b8bfeef3ce1f2ce252",
-      "source": "第3张手牌",
-      "text": "手札の3枚目"
+      "id": "legacy.ha4e5ba3861e4ab46790c51a4",
+      "source": "手牌 3",
+      "text": "手札 3"
     },
     {
-      "id": "legacy.he891dfc9b615dac161d3aee8",
-      "source": "第4张手牌",
-      "text": "手札の4枚目"
+      "id": "legacy.he8367960d3d13807396e795f",
+      "source": "手牌 4",
+      "text": "手札 4"
     },
     {
-      "id": "legacy.hb11705e72896f2bf28e5924e",
-      "source": "第5张手牌",
-      "text": "手札の5枚目"
+      "id": "legacy.he8240b29f6d2acbbe83f7284",
+      "source": "手牌 5",
+      "text": "手札 5"
     },
     {
-      "id": "legacy.h9241a9f13b7f8e9ccddb9559",
-      "source": "第6张手牌",
-      "text": "手札の6枚目"
+      "id": "legacy.hffe56cf6452b5db4435b2fec",
+      "source": "手牌 6",
+      "text": "手札 6"
     },
     {
-      "id": "legacy.h65c439dbb83958dd506b0e00",
-      "source": "第7张手牌",
-      "text": "手札の7枚目"
+      "id": "legacy.h7f94fda227fd64ce59718ee1",
+      "source": "手牌 7",
+      "text": "手札 7"
     },
     {
-      "id": "legacy.h3951cf68e8439a390e01e125",
-      "source": "第8张手牌",
-      "text": "手札の8枚目"
+      "id": "legacy.h5b216fc5e7cca7cf066b42ae",
+      "source": "手牌 8",
+      "text": "手札 8"
     },
     {
-      "id": "legacy.h40f8d210143b74867a44b3e3",
-      "source": "第9张手牌",
-      "text": "手札の9枚目"
+      "id": "legacy.ha61702879073d1ff4471cfdb",
+      "source": "手牌 9",
+      "text": "手札 9"
     },
     {
       "id": "legacy.hc5c59403488e83844c4acd42",
@@ -15693,9 +15693,9 @@
       "text": "選択肢に従って代価を支払い、効果を得る。一部のイベントはそのまま退出できない。後続の報酬を見送っても、すでに支払った代価は返還されない。"
     },
     {
-      "id": "legacy.h77f17b723372578ccc36e24e",
-      "source": "等待按键…",
-      "text": "キー入力待ち…"
+      "id": "legacy.h3f65b0adabf4084ccd771df4",
+      "source": "请按键…",
+      "text": "キーを入力…"
     },
     {
       "id": "legacy.h6a88e6c3b0d5b5d321ac05d4",
@@ -24088,11 +24088,6 @@
       "text": "裏返す"
     },
     {
-      "id": "legacy.h224fe4ee4df6e76cccc0a4a9",
-      "source": "翻面／切换",
-      "text": "裏返す／切り替え"
-    },
-    {
       "id": "legacy.h8536cb11e08798a5d3112339",
       "source": "老化薄皮革",
       "text": "薄皮の老化"
@@ -27018,9 +27013,9 @@
       "text": "タイトルを記入してください."
     },
     {
-      "id": "legacy.h9a1bcf86cc9d3e3b01b04232",
-      "source": "请按下新按键，按 Esc 取消。",
-      "text": "新しいキーを押してください。Esc でキャンセルします。"
+      "id": "legacy.h876ddfc9ccdf353c471c4a68",
+      "source": "请按新按键 · Esc 取消",
+      "text": "新しいキーを入力 · Esc でキャンセル"
     },
     {
       "id": "legacy.h7134aeff35a5eff3952c4243",
@@ -29583,9 +29578,9 @@
       "text": "長い"
     },
     {
-      "id": "legacy.hf0b9a92926a44d3a1fe7d248",
-      "source": "结束回合需长按 0.5 秒",
-      "text": "ターン終了に0.5秒の長押しが必要"
+      "id": "legacy.h06e0aba9e5e64b95d8bcf231",
+      "source": "长按 0.5 秒结束回合",
+      "text": "長押し（0.5秒）でターン終了"
     },
     {
       "id": "legacy.hbe74349f47ba2fc24c37ccf5",
@@ -32663,24 +32658,24 @@
       "text": "未設定"
     },
     {
-      "id": "legacy.hac8c7712f684067f8a731e18",
-      "source": "行动页第1键",
-      "text": "行動ページ第1キー"
+      "id": "legacy.h353fcce8130110016970e27c",
+      "source": "行动 1",
+      "text": "行動 1"
     },
     {
-      "id": "legacy.hf27ad4277c9b545cc36a5148",
-      "source": "行动页第2键",
-      "text": "行動ページ第2キー"
+      "id": "legacy.h24632e1ee88fc2eb9e197cb3",
+      "source": "行动 2",
+      "text": "行動 2"
     },
     {
-      "id": "legacy.h91efaa7d48ff8a11b3c25b9c",
-      "source": "行动页第3键",
-      "text": "行動ページ第3キー"
+      "id": "legacy.h608944ff1e7002ffac5f5319",
+      "source": "行动 3",
+      "text": "行動 3"
     },
     {
-      "id": "legacy.h32d648280328cd18df0e44e3",
-      "source": "行动页第4键",
-      "text": "行動ページ第4キー"
+      "id": "legacy.hd5ab965cd38c8740153370c4",
+      "source": "行动 4",
+      "text": "行動 4"
     },
     {
       "id": "legacy.h1eec6c23425e065025c85bd4",

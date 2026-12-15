@@ -49,7 +49,7 @@
     "ui.feed.ritual": {"text": "仪式生效：施加数量 +{gain}（累计 +{bonus}）", "context": "战斗即时记录"},
     "ui.feed.round": {"text": "第 {round} 回合 · {order}", "context": "战斗即时记录"},
     "ui.feed.join": {"text": "、", "context": "战斗即时记录"},
-    "ui.settings.interaction_audio_enabled": {"text": "播放交互音效", "context": "交互音效开关"},
+    "ui.settings.interaction_audio_enabled": {"text": "交互音效", "context": "交互音效开关"},
     "ui.settings.interaction_audio_volume": {"text": "音效音量 · {percent}%", "context": "交互音效音量"},
     "ui.seed.open": {"text": "种子开局", "context": "主页及局内菜单的指定种子开局入口"},
     "ui.seed.copy": {"text": "复制本局种子", "context": "复制纯数字初始种子"},
@@ -197,7 +197,7 @@
       "context": "显示设置；即时应用并独立保存，帧数占位符fps仅用于显示"
     },
     "ui.settings.frame_value": {
-      "text": "{fps} 帧/秒",
+      "text": "{fps} 帧",
       "context": "显示设置；即时应用并独立保存，帧数占位符fps仅用于显示"
     },
     "ui.settings.vsync": {
@@ -329,7 +329,7 @@
       "context": "慢速度"
     },
     "ui.settings.music_enabled": {
-      "text": "打出卡牌时播放音乐",
+      "text": "出牌音乐",
       "context": "卡牌音乐开关"
     },
     "ui.settings.music_volume": {
@@ -405,7 +405,7 @@
       "context": "标识块的复制按钮；点击调用 ui.copy_seed()，「已复制」分支复用 ui.map.seed_copied"
     },
     "ui.settings.doubao_voice_enabled": {
-      "text": "播放豆包语音",
+      "text": "豆包语音",
       "context": "豆包对白语音独立开关"
     },
     "ui.settings.doubao_voice_volume": {
@@ -421,7 +421,7 @@
       "context": "主音量百分比，作用于全部声音"
     },
     "ui.settings.equipment_sound_enabled": {
-      "text": "播放装备音效",
+      "text": "装备音效",
       "context": "装备音效独立开关"
     },
     "ui.settings.equipment_sound_volume": {
@@ -429,7 +429,7 @@
       "context": "装备音效独立音量百分比"
     },
     "ui.settings.hero_voice_enabled": {
-      "text": "播放角色语音",
+      "text": "角色语音",
       "context": "角色语音独立开关"
     },
     "ui.settings.hero_voice_volume": {
@@ -537,7 +537,7 @@
       "context": "补丁下载失败原因：玩家取消"
     },
     "ui.settings.update_auto_download": {
-      "text": "发现补丁时自动下载",
+      "text": "自动下载补丁",
       "context": "设置页：发现补丁时自动下载的开关"
     },
     "ui.update.checking": {
