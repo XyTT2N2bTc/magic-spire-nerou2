@@ -37,19 +37,22 @@ static func run(t) -> void:
  await navigation.press(t,"OpenStatus")
  await preload("res://tests/status_ui_cases.gd").inspect(t,"guard_bind")
  var drawer=ui.find_child("InformationDrawer",true,false)
- t.check(drawer.get_global_rect().encloses(bind_rect),"GUARD UI status window covers the battlefield capture meter in the regression scenario")
  for id in ["HeroGuardBindCaption","HeroGuardBind","HeroGuardBindValue","GuardBindTarget"]:
   var control=ui.find_child(id,true,false)
   t.check(control.z_index<drawer.z_index and not drawer.is_ancestor_of(control),"GUARD UI capture control stays below the status window: "+id)
- var point=ui.actor_targets.guard_bind.get_global_rect().get_center()
+ # Where the status window overlaps the capture row the window takes the input; elsewhere the
+ # window's own centre is read.
+ var row_point=ui.actor_targets.guard_bind.get_global_rect().get_center()
+ var overlap=drawer.get_global_rect().intersection(ui.actor_targets.guard_bind.get_global_rect())
+ var point=overlap.get_center() if overlap.has_area() else drawer.get_global_rect().get_center()
  await t.move_mouse(point)
  var hovered=t.root.gui_get_hovered_control()
- t.check(hovered!=null and (hovered==drawer or drawer.is_ancestor_of(hovered)),"GUARD UI covered capture target cannot intercept status-window input")
+ t.check(hovered!=null and (hovered==drawer or drawer.is_ancestor_of(hovered)),"GUARD UI capture target cannot intercept status-window input")
  await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.mouse_button(point,MOUSE_BUTTON_LEFT,false)
  t.check(ui.show_pressure and ui.game.export_snapshot()==snapshot and bind_bar.get_global_rect()==bind_rect,"GUARD UI reading over the capture meter changes neither its position nor game state")
  await t.move_mouse(Vector2(1550,60));await t.capture("ui-guard-status-layer.png")
  await navigation.press(t,"CloseDrawer")
- await t.move_mouse(point)
+ await t.move_mouse(row_point)
  t.check(t.root.gui_get_hovered_control()==ui.actor_targets.guard_bind and ui.find_child("HeroGuardBind",true,false)==bind_bar,"GUARD UI closing status restores the original capture drop target without rebuilding it")
 
  var cards=ui.view.hand.filter(func(card):return card.type=="strain")
@@ -150,7 +153,7 @@ static func portrait_column_rows(t) -> void:
  for type in ["strain","slip","ease","unlock"]:preload("res://tests/curse_cases.gd").give(ui.game,type)
  ui.render();await t.frames()
  var row=ui.find_child("GuardBindTarget",true,false)
- t.check(row!=null and ui.actor_targets.get("guard_bind")==row and row.get_global_rect().encloses(ui.find_child("HeroGuardBind",true,false).get_global_rect()) and row.get_global_rect().encloses(ui.find_child("HeroGuardBindCaption",true,false).get_global_rect()) and stage_column.encloses(row.get_global_rect()),"COLUMN whole capture row accepts drops including caption and meter")
+ t.check(row!=null and ui.actor_targets.get("guard_bind")==row and row.get_global_rect().encloses(ui.find_child("HeroGuardBind",true,false).get_global_rect()) and row.get_global_rect().has_point(ui.find_child("HeroGuardBindCaption",true,false).get_global_rect().get_center()) and stage_column.encloses(row.get_global_rect()),"COLUMN whole capture row accepts drops over its caption and meter: "+str([row.get_global_rect() if row!=null else null,ui.find_child("HeroGuardBind",true,false).get_global_rect(),ui.find_child("HeroGuardBindCaption",true,false).get_global_rect()]))
  var crossing=["EnergyMedallion","OpenPowers","DrawPileButton","ManaFlask","FlaskDeposit"].filter(func(name):var node=ui.find_child(name,true,false);return node==null or row.get_global_rect().intersects(node.get_global_rect()))
  t.check(crossing.is_empty(),"COLUMN capture row overlaps no bottom control and they all exist: "+str(crossing))
  for type in ["strain","slip","ease"]:

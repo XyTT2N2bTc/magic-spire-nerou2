@@ -934,9 +934,9 @@ const PHASE_OPEN_DEMAND={
 # member add/remove (removal first), geometry last), _build_action_rail (["actions"] local),
 # _refresh_posture_section (["posture"]
 # local), _refresh_resource_section (["resources"] local; it also calls
-# _sync_hero_stage_meters, the one routine that builds and updates the hero-stage
-# overload, mana and capture meters, the capture drop target and the casting-chance
-# offset), _refresh_log_section
+# _sync_hero_stage_meters, the one routine that builds and updates the portrait-column
+# pleasure and capture rows, the capture drop target, the hero-stage mana meter and
+# the casting-chance label), _refresh_log_section
 # (["show_log"] local), _refresh_body_details_section (["body_details"] local),
 # _refresh_picker_section (["pickers"] local), _refresh_speech_section (["speech"]
 # local), _refresh_notice_section (["notice"] local), _refresh_drawer_section
@@ -1488,17 +1488,39 @@ func _stage_control(node_name: String) -> Control:
  if not is_instance_valid(node) or node.is_queued_for_deletion() or not node.is_inside_tree(): return null
  return node
 
-# The hero-stage meters (overload, mana, and the capture meter with its drop receiver)
-# and the casting-chance label whose offset follows the capture meter's presence. One
-# routine owns create/update/remove for both the full _battle_scene and the
-# ["resources"] local refresh (docs/spec/response-pipeline.md): live nodes are reused
-# by name so a refresh never replaces a receiver, values update in place, and an
-# emptied bind removes its meter, its target and the target's actor entry.
+# The portrait-column pleasure and capture rows (the capture row is also the capture drop
+# receiver), the hero-stage mana meter and the casting-chance label. One routine owns
+# create/update/remove for both the full _battle_scene and the ["resources"] local refresh
+# (docs/spec/response-pipeline.md): live nodes are reused by name so a refresh never replaces a
+# receiver, values update in place, a pleasure row at 0 is hidden, and an emptied bind removes
+# its row, its target and the target's actor entry. The rows are drawn above the portrait column
+# (z_index above ui/shell/body_sidebar.tscn) at the bottom of battle_regions.portrait_transit.
 func _sync_hero_stage_meters() -> void:
  var meter_x=HERO_STAGE_RECT.get_center().x-80
- _sync_stage_meter("HeroOverload",Rect2(meter_x,502,160,13),view.pressure.value,view.pressure.maximum,Palette.color(&"resource.pleasure"))
+ # Rows draw above the portrait column (ui/shell/body_sidebar.tscn z_index 20).
+ var row_z=21
+ var rows: Rect2=battle_regions.vitals
+ var row_h=rows.size.y/2.0
+ var row_top=battle_regions.portrait_transit.end.y-rows.size.y
+ var caption_w=56.0;var bar_x=rows.position.x+caption_w;var bar_w=rows.size.x-caption_w
+ var bar_h=minf(24.0,row_h-8.0)
+ var pleasure_y=row_top+row_h*0.5
+ _sync_stage_meter("HeroOverload",Rect2(bar_x,pleasure_y-bar_h/2,bar_w,bar_h),view.pressure.value,view.pressure.maximum,Palette.color(&"resource.pleasure"))
+ var pleasure_caption=_stage_control("HeroOverloadCaption")
+ if not is_instance_valid(pleasure_caption):
+  pleasure_caption=_place(_label(localization.display("快感"),16,Palette.color(&"resource.pleasure")),Rect2(rows.position.x,pleasure_y-12,caption_w,24));pleasure_caption.name="HeroOverloadCaption"
+  pleasure_caption.autowrap_mode=TextServer.AUTOWRAP_OFF;pleasure_caption.vertical_alignment=VERTICAL_ALIGNMENT_CENTER;pleasure_caption.size=Vector2(caption_w,24)
+  # Centre the caption on its bar whatever height its font gives it.
+  pleasure_caption.position.y=pleasure_y-maxf(24.0,pleasure_caption.get_combined_minimum_size().y)/2
+ var pleasure_shown=view.pressure.value>0
+ for node in [pleasure_caption,_stage_control("HeroOverload"),_stage_control("HeroOverloadValue")]:
+  if is_instance_valid(node): node.visible=pleasure_shown;node.z_index=row_z
  _sync_stage_meter("HeroMana",Rect2(meter_x,520,160,13),view.mana,view.mana_max,Palette.color(&"accent.focus"))
+ var mana_bar=_stage_control("HeroMana")
+ if is_instance_valid(mana_bar):
+  mana_bar.mouse_filter=Control.MOUSE_FILTER_STOP;mana_bar.tooltip_text="嘴部施法成功率 · "+view.casting.percent+"\n临时魔力优先抵扣法术和卡牌耗魔，上限无限；存瓶使用自身魔力；购物使用自身或魔瓶魔力。本场结束清空。"
  var bind=view.guard_bind
+ var bind_y=row_top+row_h*1.5
  if bind.is_empty():
   var stale_target=_stage_control("GuardBindTarget")
   if is_instance_valid(stale_target) and actor_targets.get("guard_bind")==stale_target: actor_targets.erase("guard_bind")
@@ -1507,20 +1529,26 @@ func _sync_hero_stage_meters() -> void:
  else:
   var caption=_stage_control("HeroGuardBindCaption")
   if not is_instance_valid(caption):
-   var caption_label=_place(_label(localization.display("捕缚"),11,Palette.color(&"state.danger")),Rect2(meter_x-40,537,40,15));caption_label.name="HeroGuardBindCaption"
+   var caption_label=_place(_label(localization.display("捕缚"),16,Palette.color(&"state.danger")),Rect2(rows.position.x,bind_y-12,caption_w,24));caption_label.name="HeroGuardBindCaption"
+   caption_label.autowrap_mode=TextServer.AUTOWRAP_OFF;caption_label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER;caption_label.size=Vector2(caption_w,24)
+   caption_label.position.y=bind_y-maxf(24.0,caption_label.get_combined_minimum_size().y)/2
+   caption_label.z_index=row_z
   var bar=_stage_control("HeroGuardBind")
   if not is_instance_valid(bar):
-   _resource_meter("HeroGuardBind",Rect2(meter_x,538,160,13),bind.value,bind.maximum,Palette.color(&"state.danger"))
+   _resource_meter("HeroGuardBind",Rect2(bar_x,bind_y-bar_h/2,bar_w,bar_h),bind.value,bind.maximum,Palette.color(&"state.danger"))
+   for node in [_stage_control("HeroGuardBind"),_stage_control("HeroGuardBindValue")]:
+    if is_instance_valid(node): node.z_index=row_z
   else:
    bar.max_value=bind.maximum;bar.value=bind.value
    var value=_stage_control("HeroGuardBindValue")
    if is_instance_valid(value): value.text=_meter_value_text("HeroGuardBind",bind.value,bind.maximum)
   var target=_stage_control("GuardBindTarget")
-  if not is_instance_valid(target): target=_guard_bind_drop_target(Rect2(meter_x-40,535,200,19),"GuardBindTarget")
+  if not is_instance_valid(target):
+   target=_guard_bind_drop_target(Rect2(rows.position.x,row_top+row_h,rows.size.x,row_h),"GuardBindTarget");target.z_index=row_z
   else: target.tooltip_text=bind.detail
   actor_targets["guard_bind"]=target
  var cast=_stage_control("HeroCastingChance")
- var cast_rect=Rect2(meter_x+183,537,180,14) if not bind.is_empty() else Rect2(meter_x-10,533,180,14)
+ var cast_rect=Rect2(meter_x-10,537,180,14)
  if not is_instance_valid(cast):
   cast=_label(_hero_casting_text(),11,Palette.color(&"accent.focus"))
   cast.name="HeroCastingChance";cast.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
@@ -2726,8 +2754,12 @@ func _resource_live_count(node_name: String) -> int:
 func _resource_key_hit(key) -> bool:
  if _resource_key!=key: return false
  if not is_instance_valid(layout): return false
- for node_name in ["MainResourcePanel","ResourceToolsPanel","EnergyMedallion","EnergyValue","DrawPileButton","DiscardPileButton","OpenPowers"]:
+ for node_name in ["EnergyMedallion","EnergyValue","DrawPileButton","DiscardPileButton","OpenPowers"]:
   if _resource_live_count(node_name)!=1: return false
+ # The left resource frame exists only off the battle scene (_build_resource_bar).
+ var frames=0 if actor_targets.has("hero") else 1
+ for node_name in ["MainResourcePanel","ResourceToolsPanel"]:
+  if _resource_live_count(node_name)!=frames: return false
  var ends=layout.find_children("EndTurnButton","",true,false)
  if ends.size()>1: return false
  if not ends.is_empty():
@@ -2776,38 +2808,42 @@ func _refresh_resource_section() -> void:
 
 func _build_resource_bar(include_tools: bool=true) -> void:
  var has_turn_controls=view.hogtie_recovery or (not show_route and view.phase in ["battle","prepare","rest","prison"])
- var resource_back=Panel.new();resource_back.mouse_filter=Control.MOUSE_FILTER_IGNORE
- resource_back.name="MainResourcePanel"
- var resource_style=Palette.hud_surface(true)
- resource_back.add_theme_stylebox_override("panel",resource_style)
- _place(resource_back,Rect2(0,599,375,96))
- if include_tools:
-  var tool_back=Panel.new();tool_back.mouse_filter=Control.MOUSE_FILTER_IGNORE
-  var tool_style=Palette.hud_surface(true)
-  tool_back.add_theme_stylebox_override("panel",tool_style)
-  tool_back.name="ResourceToolsPanel"
-  _place(tool_back,Rect2(0,699,375,201))
- if has_turn_controls:
-  var divider=ColorRect.new();divider.name="ResourceTurnDivider";divider.color=Palette.color(&"resource_bar.turn_divider");divider.mouse_filter=Control.MOUSE_FILTER_IGNORE
-  _place(divider,Rect2(160,781,199,1))
- var meters=[
-  {"id":"MainOverload","label":"快感","value":view.pressure.value,"maximum":view.pressure.maximum,"color":Palette.color(&"resource.pleasure")},
-  {"id":"MainMana","label":"魔力","value":view.mana,"maximum":view.mana_max,"color":Palette.color(&"accent.focus")}]
- if not view.guard_bind.is_empty():
-  meters.append({"id":"MainGuardBind","label":"捕缚","value":view.guard_bind.value,"maximum":view.guard_bind.maximum,"color":Palette.color(&"state.danger")})
- var row_height=resource_back.size.y/meters.size()
- var bar_height=24.0 if meters.size()==2 else 17.0
- for i in range(meters.size()):
-  var meter=meters[i]
-  var center=resource_back.position.y+row_height*(i+0.5)
-  var caption=_label(meter.label,13,meter.color);caption.name=meter.id+"Caption"
-  caption.autowrap_mode=TextServer.AUTOWRAP_OFF
-  caption.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
-  _place(caption,Rect2(18,center-12,64,24))
-  _resource_meter(meter.id,Rect2(90,center-bar_height/2,269,bar_height),meter.value,meter.maximum,meter.color)
-  if meter.id=="MainGuardBind": _guard_bind_drop_target(Rect2(12,center-14,351,28),"SidebarGuardBindTarget")
- var mana_bar=find_child("MainMana",true,false)
- mana_bar.mouse_filter=Control.MOUSE_FILTER_STOP;mana_bar.tooltip_text="嘴部施法成功率 · "+view.casting.percent+"\n临时魔力优先抵扣法术和卡牌耗魔，上限无限；存瓶使用自身魔力；购物使用自身或魔瓶魔力。本场结束清空。"
+ # The left resource frame stays on every page without the battle scene (map, event, shop
+ # sidebar, inspection); the battle scene (its hero drop target registered this render) shows
+ # pleasure and capture in the portrait column instead (_sync_hero_stage_meters).
+ if not actor_targets.has("hero"):
+  var resource_back=Panel.new();resource_back.mouse_filter=Control.MOUSE_FILTER_IGNORE
+  resource_back.name="MainResourcePanel"
+  var resource_style=Palette.hud_surface(true)
+  resource_back.add_theme_stylebox_override("panel",resource_style)
+  _place(resource_back,Rect2(0,599,375,96))
+  if include_tools:
+   var tool_back=Panel.new();tool_back.mouse_filter=Control.MOUSE_FILTER_IGNORE
+   var tool_style=Palette.hud_surface(true)
+   tool_back.add_theme_stylebox_override("panel",tool_style)
+   tool_back.name="ResourceToolsPanel"
+   _place(tool_back,Rect2(0,699,375,201))
+  if has_turn_controls:
+   var divider=ColorRect.new();divider.name="ResourceTurnDivider";divider.color=Palette.color(&"resource_bar.turn_divider");divider.mouse_filter=Control.MOUSE_FILTER_IGNORE
+   _place(divider,Rect2(160,781,199,1))
+  var meters=[
+   {"id":"MainOverload","label":"快感","value":view.pressure.value,"maximum":view.pressure.maximum,"color":Palette.color(&"resource.pleasure")},
+   {"id":"MainMana","label":"魔力","value":view.mana,"maximum":view.mana_max,"color":Palette.color(&"accent.focus")}]
+  if not view.guard_bind.is_empty():
+   meters.append({"id":"MainGuardBind","label":"捕缚","value":view.guard_bind.value,"maximum":view.guard_bind.maximum,"color":Palette.color(&"state.danger")})
+  var row_height=resource_back.size.y/meters.size()
+  var bar_height=24.0 if meters.size()==2 else 17.0
+  for i in range(meters.size()):
+   var meter=meters[i]
+   var center=resource_back.position.y+row_height*(i+0.5)
+   var caption=_label(meter.label,13,meter.color);caption.name=meter.id+"Caption"
+   caption.autowrap_mode=TextServer.AUTOWRAP_OFF
+   caption.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+   _place(caption,Rect2(18,center-12,64,24))
+   _resource_meter(meter.id,Rect2(90,center-bar_height/2,269,bar_height),meter.value,meter.maximum,meter.color)
+   if meter.id=="MainGuardBind": _guard_bind_drop_target(Rect2(12,center-14,351,28),"SidebarGuardBindTarget")
+  var mana_bar=find_child("MainMana",true,false)
+  mana_bar.mouse_filter=Control.MOUSE_FILTER_STOP;mana_bar.tooltip_text="嘴部施法成功率 · "+view.casting.percent+"\n临时魔力优先抵扣法术和卡牌耗魔，上限无限；存瓶使用自身魔力；购物使用自身或魔瓶魔力。本场结束清空。"
  if include_tools: preload("res://ui/mana_flask.gd").build(self)
  if not has_turn_controls:
   _resource_key=_resource_presentation_key()
@@ -2967,10 +3003,18 @@ func _body_overlay_sync() -> void:
  _register_body_buttons()
 
 # The overlay rect on show: the expanded action panel takes the rows below the overlay
-# (battle_metrics.gd::regions overlay_beside_actions), otherwise the full overlay rect.
+# (battle_metrics.gd::regions overlay_beside_actions), otherwise the full overlay rect. Browsing
+# starts right of the portrait column, which it never covers. A drag lays the layer over the
+# portrait column instead (same rows), so it never covers an enemy or the prison door on the
+# stage or the hero's stage target.
 # Read by _body_overlay_sync and by the detail columns placed inside the overlay.
 func _body_overlay_area() -> Rect2:
- return battle_regions.overlay_beside_actions if action_menu_open and _action_rail_phase() else battle_regions.overlay
+ var area: Rect2=battle_regions.overlay_beside_actions if action_menu_open and _action_rail_phase() else battle_regions.overlay
+ if body_overlay_drag_region!="":
+  var column: Rect2=battle_regions.portrait_column
+  return Rect2(column.position.x,area.position.y,column.size.x,area.size.y)
+ var left=maxf(area.position.x,battle_regions.portrait_column.end.x)
+ return Rect2(left,area.position.y,maxf(0.0,area.end.x-left),area.size.y)
 
 func _register_body_buttons() -> void:
  body_buttons.clear()
@@ -3006,8 +3050,9 @@ func _dismiss_top_layer() -> bool:
 func _toggle_body_overlay() -> void:
  if _close_body_overlay():
   render(view);return
- # Looking at the portrait cancels a pending end-turn hold and held shortcuts.
- if is_instance_valid(keyboard_input): keyboard_input.clear(true)
+ # Opening the body cancels a pending end-turn hold and held shortcuts; like a region
+ # badge it leaves the selected card and its chosen target untouched.
+ if is_instance_valid(keyboard_input): keyboard_input.clear(true,true)
  # The newest region with a new-restraint hint is the default tab.
  _open_body_overlay(String(expanded_body_regions.back()) if not expanded_body_regions.is_empty() else _body_overlay_region())
 
@@ -3045,13 +3090,18 @@ func _pick_player_part(body_id: String) -> void:
  render(view)
  if _single_body_card_action(body_id,selected_card).is_empty(): _show_drop_targets(body_id,data,true)
 
-# Body drop receiver shared by dock badges and overlay tabs/parts: hovering shows that body's
-# targets in the overlay; dropping a free-face card on it submits through the router.
+# Body drop receiver shared by the battle "+" (id "", dwell only), the off-battle dock badges and
+# overlay tabs/parts: hovering shows that body's targets in the overlay; dropping a free-face card
+# on it submits through the router. The "+" has no body, so it never accepts a drop.
 func _body_drop_target(button: Button, id: String) -> void:
  button.set_meta("body_id",id);button.accepted_kind="any"
+ var plus=String(button.name)=="BodyPlus"
+ var dwells=plus or String(button.name).begins_with("BodyBadge_")
  button.hover_card=func(data):
-  # A drag that did not open the overlay (mixed targets) opens it only after dwelling on a dock badge.
-  if body_overlay_drag_region=="" and String(button.name).begins_with("BodyBadge_") and get_viewport().gui_is_dragging(): _dwell_body_overlay(button,id,data);return
+  # A drag that did not open the overlay (mixed targets) opens it only after dwelling on the "+"
+  # or a dock badge.
+  if dwells and body_overlay_drag_region=="" and get_viewport().gui_is_dragging(): _dwell_body_overlay(button,id,data);return
+  if plus: return
   _show_drop_targets(id,data)
  button.accept_card=func(data):
   var candidate=_free_player_candidate(data,id)
@@ -3060,12 +3110,23 @@ func _body_drop_target(button: Button, id: String) -> void:
   var candidate=_free_player_candidate(data,id)
   if not candidate.is_empty() and candidate.valid:command_router.emit_deferred(String(candidate.payload.get("kind","")),candidate,int(data.version))
 
-# The overlay opens when the pointer is still over the same badge BODY_OVERLAY_DWELL seconds
+# The overlay opens when the pointer is still over the same control BODY_OVERLAY_DWELL seconds
 # after the drag first hovered it; leaving earlier (or ending the drag) cancels the dwell.
-# A badge without targets for this drag rejects at once (no dwell). The timer holds only the
-# badge's instance id, so a badge rebuilt meanwhile is never called through a freed capture.
+# An empty id (the "+") resolves to the first region, in overlay tab order
+# (BodyOverlay.ordered_regions), with targets for this drag. A control without targets for this
+# drag rejects at once (no dwell). The timer holds only the control's instance id, so a control
+# rebuilt meanwhile is never called through a freed capture.
 func _dwell_body_overlay(button: Button, id: String, data: Dictionary) -> void:
- var choices=_body_card_actions(id,data.card_uid) if data.has("card_uid") else DragTargets.equipment_choices(self,data,_body_at(id))
+ var choices_of=func(region_id: String) -> Array:
+  return _body_card_actions(region_id,data.card_uid) if data.has("card_uid") else DragTargets.equipment_choices(self,data,_body_at(region_id))
+ if id=="":
+  var ordered=BodyOverlay.ordered_regions(view)
+  if ordered.is_empty(): return
+  id=String(ordered[0].id)
+  for region in ordered:
+   if not choices_of.call(String(region.id)).is_empty():
+    id=String(region.id);break
+ var choices=choices_of.call(id)
  if choices.is_empty():
   _show_drop_targets(id,data);return
  var button_id=button.get_instance_id()

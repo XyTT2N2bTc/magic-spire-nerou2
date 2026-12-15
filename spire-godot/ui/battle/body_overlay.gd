@@ -28,23 +28,28 @@ var _index: Dictionary={}
 static func row_height(regions: Dictionary) -> float:
  return float(regions.get("hit",56))
 
-# Detail column inside the overlay rectangle `area` (ui/main.gd::_body_overlay_area): right of the
-# dock column, the region tabs above it.
+# Detail column inside the overlay rectangle `area` (ui/main.gd::_body_overlay_area): the first
+# column under the region tabs; the parts column sits right of it (configure). Browsing, the area
+# starts right of the portrait column and the column is DETAIL_WIDTH wide. A drag lays the area
+# over the portrait column (it ends at or before portrait_column.end.x): the detail and parts
+# columns then share its width (detail 75%, parts the rest), so neither leaves the column.
 static func detail_rect(regions: Dictionary, area: Rect2) -> Rect2:
- var left=area.position.x+regions.side_dock.size.x+GAP*2+PARTS_WIDTH+GAP
+ var left=area.position.x+GAP*2
  var top=area.position.y+GAP+row_height(regions)+GAP
- return Rect2(left,top,DETAIL_WIDTH,area.end.y-top-GAP)
+ var width=DETAIL_WIDTH
+ if area.end.x<=Rect2(regions.get("portrait_column",Rect2())).end.x: width=floorf((area.size.x-GAP*4)*0.75)
+ return Rect2(left,top,width,area.end.y-top-GAP)
 
-# Card column right of the detail column: the selected card's large face and cancel, or the
-# region summary and tutorial while browsing.
+# Card column right of the parts column (detail, parts, card from left to right): the selected
+# card's large face and cancel, or the region summary and tutorial while browsing.
 static func card_rect(regions: Dictionary, area: Rect2) -> Rect2:
  var detail=detail_rect(regions,area)
- var left=detail.end.x+GAP
+ var left=detail.end.x+GAP+PARTS_WIDTH+GAP
  return Rect2(left,detail.position.y,maxf(0.0,area.end.x-GAP-left),detail.size.y)
 
 # Full-width column for the pick mode grid (parts and details together).
 static func pick_rect(regions: Dictionary, area: Rect2) -> Rect2:
- var left=area.position.x+regions.side_dock.size.x+GAP*2
+ var left=area.position.x+GAP*2
  var top=area.position.y+GAP+row_height(regions)+GAP
  return Rect2(left,top,PARTS_WIDTH+GAP+DETAIL_WIDTH,area.end.y-top-GAP)
 
@@ -108,13 +113,28 @@ func configure(ui, next_mode: String, shown_region: String, rect: Rect2) -> void
   if String(child.name) in keep: continue
   remove_child(child);child.queue_free()
  _index.clear()
- var dock: Rect2=ui.battle_regions.side_dock
  var backdrop=ColorRect.new();backdrop.name="BodyOverlayBackdrop"
  backdrop.color=Palette.color(&"body_overlay.backdrop")
- add_child(backdrop);move_child(backdrop,0);backdrop.position=Vector2(dock.size.x,0);backdrop.size=Vector2(size.x-dock.size.x,size.y)
- var left=dock.size.x+GAP*2
+ add_child(backdrop);move_child(backdrop,0);backdrop.position=Vector2.ZERO;backdrop.size=size
+ var left=GAP*2
  if mode=="pick": _build_pick(ui,left)
- else: _build_regions(ui,left)
+ else:
+  _build_regions(ui,left)
+  # Tabs span the detail and parts columns from `left`; the parts column moves right of the
+  # detail column (see detail_rect). Inside the portrait column (drag) the parts column takes
+  # what the detail column leaves and the tabs share the column width.
+  var detail=detail_rect(ui.battle_regions,rect)
+  var parts=get_node_or_null("BodyRegionContent_"+region_id)
+  if parts!=null: parts.position.x=left+detail.size.x+GAP
+  if detail.size.x<DETAIL_WIDTH:
+   if parts!=null: parts.size.x=maxf(0.0,size.x-GAP-parts.position.x)
+   var tabs=ordered_regions(ui.view)
+   var tab_width=(size.x-left-GAP-GAP*(tabs.size()-1))/maxf(1.0,tabs.size())
+   var x=left
+   for region in tabs:
+    var tab=get_node_or_null("BodyRegion_"+region.id)
+    if tab==null: continue
+    tab.position.x=x;tab.size.x=tab_width;x+=tab_width+GAP
  _apply_mode()
 
 # Drag mode lets drops fall through the backdrop to stage receivers (free cards cast on the

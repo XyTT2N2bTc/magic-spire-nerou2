@@ -141,13 +141,19 @@ func inspect_body(slot: String) -> void:
  await mouse_button(point,MOUSE_BUTTON_LEFT,false)
  check(ui.show_body and ui._body_at(ui.selected_slot).id==ui._body_at(slot).id and ui.find_child("EquipmentDetails",true,false)!=null,"BODY native click opens selected body details")
 
+# Real clicks from the portrait column "+" (opens the overlay) through the region tab to the point
+# where body_buttons[slot] is the part itself; at most the "+" and one tab are pressed, and the
+# same control is never pressed twice (a second "+" press would close a page without the overlay).
 func reveal_body(slot: String) -> void:
- var button=ui.body_buttons[slot]
- if button.get_meta("body_id",slot)==ui._body_at(slot).id: return
- var point=button.get_global_rect().get_center()
- await move_mouse(point)
- await mouse_button(point,MOUSE_BUTTON_LEFT,true)
- await mouse_button(point,MOUSE_BUTTON_LEFT,false)
+ var pressed=null
+ for step in 2:
+  var button=ui.body_buttons[slot]
+  if button.get_meta("body_id",slot)==ui._body_at(slot).id or button==pressed: return
+  pressed=button
+  var point=button.get_global_rect().get_center()
+  await move_mouse(point)
+  await mouse_button(point,MOUSE_BUTTON_LEFT,true)
+  await mouse_button(point,MOUSE_BUTTON_LEFT,false)
 
 # 显示键（R3 域）优先、行身份键（R4／R5 域）回落：按钮注册键随批迁移，测试语义不变。
 func candidate_button(c: Dictionary) -> Button:
@@ -250,6 +256,46 @@ func start_drag(uid: String, slot: String) -> void:
  check(root.gui_is_dragging(),"native card drag starts")
  await move_mouse(ui.body_buttons[slot].get_global_rect().get_center(),true)
  check(ui.active_drag.get("card_uid","")==uid,"native drag keeps its readonly target context across body hover")
+
+# Starts a real drag of `uid` in each of the three battle viewports (1920x1080, 1280x720 desktop,
+# 2400x1080 coarse) and checks the drag-mode body overlay: its tabs, parts and detail columns
+# (layout coordinates) stay inside the portrait column and miss every enemy and prison door
+# receiver and the hero's stage target. Cancels over the header and restores the window. Domain
+# tag prefixes the assertion; the failure message carries the column and receiver rects.
+func drag_overlay_clear_in_viewports(uid: String, domain: String) -> void:
+ var old_size=root.size
+ for entry in preload("res://tests/display_ui_cases.gd").VIEWPORT_SHOTS:
+  var size: Vector2i=entry[0]
+  ui.density_override=preload("res://ui/battle/battle_metrics.gd").dp_per_logical(1080,405) if entry[1] else 0.0
+  root.size=size;await frames(8)
+  ui.render();await frames()
+  var point=card_point(uid)
+  await move_mouse(point);await mouse_button(point,MOUSE_BUTTON_LEFT,true);await move_mouse(point+Vector2(0,-42),true);await frames()
+  var overlay=ui.find_child("BodyOverlay",true,false)
+  var to_layout=ui.layout.get_global_transform().affine_inverse()
+  var columns=[]
+  if overlay!=null:
+   for node in overlay.get_children():
+    if node is Control and node.visible and String(node.name)!="BodyOverlayBackdrop": columns.append([String(node.name),to_layout*node.get_global_rect()])
+   columns.append(["detail",preload("res://ui/battle/body_overlay.gd").detail_rect(ui.battle_regions,ui._body_overlay_area())])
+  var targets=[]
+  for id in ui.actor_targets:
+   var actor=ui.actor_targets[id]
+   if id=="guard_bind" or not is_instance_valid(actor) or not actor.is_visible_in_tree(): continue
+   targets.append([String(id),to_layout*actor.get_global_rect()])
+  var door=ui.find_child("DoorDragTarget",true,false)
+  if door!=null: targets.append(["DoorDragTarget",to_layout*door.get_global_rect()])
+  var column_end=Rect2(ui.battle_regions.portrait_column).end.x
+  var hits=[]
+  for column in columns:
+   if column[1].end.x>column_end+0.5: hits.append([column[0],"portrait column"])
+   for target in targets:
+    if column[1].intersects(target[1]): hits.append([column[0],target[0]])
+  check(root.gui_is_dragging() and overlay!=null and overlay.mode=="drag" and targets.size()>1 and hits.is_empty(),domain+" %dx%d drag overlay stays in the portrait column and covers no hero, enemy or door receiver: " % [size.x,size.y]+str([hits,columns,targets]))
+  await move_mouse(Vector2(800,40),true);await mouse_button(Vector2(800,40),MOUSE_BUTTON_LEFT,false);await frames()
+ ui.density_override=0.0
+ root.size=old_size;await frames(8)
+ ui.render();await frames()
 
 func release_target(index: int=-1) -> void:
  if ui.drop_targets.is_empty():

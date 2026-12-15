@@ -142,10 +142,15 @@ static func _region_of(ui, c: Dictionary) -> String:
 static func focus_bodies(ui, data: Dictionary) -> void:
  preload("res://ui/quick_release_bar.gd").refresh(ui,data)
  var available=choices(ui,data)
+ # Several bodies can share one control (the closed overlay maps every region and part to the
+ # portrait column "+"): a shared control is usable when any of its bodies is.
+ var usable_of={}
  for body in ui.view.body_groups+ui.view.body_regions:
   if not ui.body_buttons.has(body.id): continue
   var usable=available.any(func(c):return c.payload.get("slot","") in body.slots or body.targets.has(c.payload.get("target","")))
-  focus(ui,ui.body_buttons[body.id],usable)
+  var control=ui.body_buttons[body.id]
+  usable_of[control]=usable_of.get(control,false) or usable
+ for control in usable_of: focus(ui,control,usable_of[control])
 
 static func focus(ui, control: Control, selectable: bool) -> void:
  highlight(ui,control)

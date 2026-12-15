@@ -288,6 +288,8 @@ static func shop_presentation(t) -> void:
  t.root.size=Vector2i(1280,720);await t.frames()
  check_stock_layout(t)
  await t.capture("ui-shop-sidebar.png")
+ var dock=ui.find_child("BodyEquipmentPanel",true,false)
+ t.check(dock.find_children("BodyBadge_*","Button",true,false).size()==4 and not dock.get_node("Canvas/BodyPlus").visible and String(ui.body_buttons.wrist.name)=="BodyBadge_"+ui._body_region_for("wrist"),"SHOP off-battle dock keeps its four region badges and no + entry")
  await t.inspect_body("wrist")
  t.check(ui.find_child("EquipmentDetails",true,false)!=null,"SHOP expanded sidebar opens existing body details")
  await Pointer.press(t,ui.find_child("ShopSidebarToggle",true,false))

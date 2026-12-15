@@ -27,7 +27,7 @@ static func run(t) -> void:
  ui.game.state.mana=23.456
  var mana_snapshot=ui.game.export_snapshot()
  ui.render();await t.frames()
- var meter=ui.find_child("MainManaValue",true,false)
+ var meter=ui.find_child("HeroManaValue",true,false)
  t.check(meter!=null and meter.text.begins_with("23.5/") and ui.game.state==mana_snapshot,"LOCALE UI resource meter rounds the label while preserving exact mana and state")
  ui.options_tab="display"
  ui._return_home();await t.frames()

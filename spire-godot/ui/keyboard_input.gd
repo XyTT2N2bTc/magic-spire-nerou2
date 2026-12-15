@@ -277,8 +277,12 @@ func _index_of_selected() -> int:
   if Queries.fact_key(choices[i])==key: return i
  return -1
 
-func clear(release_keys: bool=false) -> void:
+# keep_selection: only drop held shortcuts and the end-turn hold; the chosen card, its
+# candidates and the target panel stay (browsing the body keeps the keyboard choice).
+func clear(release_keys: bool=false,keep_selection: bool=false) -> void:
  if release_keys: held_keys.clear()
+ if keep_selection:
+  end_hold={};return
  if not selection.is_empty() and host.active_drag.is_empty(): host.DragTargets.clear(host)
  selection={};choices=[];end_hold={}
  if is_instance_valid(target_panel): target_panel.hide();target_panel.queue_free()

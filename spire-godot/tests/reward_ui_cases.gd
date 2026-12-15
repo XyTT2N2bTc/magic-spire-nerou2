@@ -321,7 +321,7 @@ static func resource_feedback(t) -> void:
    saw_decrease=true
    await t.capture("ui-resource-feedback-spend.png")
   await t.process_frame
- t.check(saw_decrease and ui.find_child("MainManaValue",true,false).text=="50/100","FX UI mana visibly decreases to actual payment total")
+ t.check(saw_decrease and ui.find_child("HeroManaValue",true,false).text=="50/100","FX UI mana visibly decreases to actual payment total")
  t.check(ui.game.export_snapshot()==committed and presenter.pending.is_empty() and presenter.active.is_empty(),"FX UI animation never modifies committed state")
  await t.capture("ui-resource-feedback-complete.png")
 

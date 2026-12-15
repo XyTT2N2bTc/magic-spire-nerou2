@@ -338,7 +338,8 @@ static func run(t) -> void:
  ui.restart(42);await t.frames();ui.game._discard_end()
  var first=ui.game.add_fixture("wrist",300,1000);var second=ui.game.add_fixture("ankle",300,1000)
  card=preload("res://tests/curse_cases.gd").give(ui.game,"strain")
- ui.render();await t.frames();before=ui.game.export_snapshot()
+ ui.render();await t.frames()
+ before=ui.game.export_snapshot()
  await tap(t,KEY_1)
  t.check(input.choices.size()>=2 and ui.body_buttons.values().any(func(button):return button.get_meta("target_selectable",false)),"KEYS restraint card reuses the shared legal targets and body highlighting")
  var queries=preload("res://ui/target_queries.gd")
@@ -348,6 +349,7 @@ static func run(t) -> void:
  await tap(t,KEY_TAB,true)
  t.check(queries.fact_key(input.choices[input.choice_index])==initial,"KEYS Shift Tab returns to the previous target")
  c=input.choices[input.choice_index]
+ await t.reveal_body("ankle")
  var ankle=ui.body_buttons.ankle.get_global_rect().get_center()
  await t.move_mouse(ankle);await t.mouse_button(ankle,MOUSE_BUTTON_LEFT,true);await t.mouse_button(ankle,MOUSE_BUTTON_LEFT,false)
  await tap(t,KEY_SPACE)

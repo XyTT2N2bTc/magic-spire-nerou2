@@ -69,7 +69,7 @@ static func run(t) -> void:
  await Navigation.press(t,"CloseDrawer")
  ui.game.state.charge=2;ui.game.state.temporary_mana=5;ui.game.state.next_energy=1
  ui.render();await t.frames()
- t.check(ui.find_child("MainManaValue",true,false).text.contains("临时5"),"TEMP UI shows temporary pool alongside permanent mana")
+ t.check(ui.find_child("HeroManaValue",true,false).text.contains("临时5"),"TEMP UI shows temporary pool alongside permanent mana")
  await Navigation.press(t,"OpenStatus")
  t.check((await inspect(t,"temporary_mana")).contains("整备结束最多保留20点"),"TEMP UI selected status explains independent point balance and lifetime")
  t.check(ui.find_child("Status_charge",true,false)!=null and ui.find_child("Status_temporary_mana",true,false)!=null,"STATUS stacked buffs appear using current projection")
