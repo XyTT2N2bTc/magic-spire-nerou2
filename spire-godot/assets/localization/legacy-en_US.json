@@ -1688,11 +1688,6 @@
       "text": "When condition objects are required."
     },
     {
-      "id": "legacy.hbb404440ce292b75ab3e4da6",
-      "source": "{fps}帧",
-      "text": "{p0} frame"
-    },
-    {
       "id": "legacy.h1e3ba47286497465c7873b82",
       "source": "{mana_cost}下一次手部体术获得打断。",
       "text": "{p0} was interrupted by the next hand exercise."
@@ -14718,11 +14713,6 @@
       "text": "\"{p0}\". {p1}."
     },
     {
-      "id": "legacy.h18132a62de6bb1683751fb19",
-      "source": "打出卡牌时播放音乐",
-      "text": "Plays music when playing Card"
-    },
-    {
       "id": "legacy.h5173b9682d5a795122f1d24a",
       "source": "打出后回到手牌1次；每场重置。手牌满时弃置。",
       "text": "Return to hand after playing, 1 time per encounter. Discard if the hand is full."
@@ -16191,11 +16181,6 @@
       "id": "legacy.hec73af2c9a7f2cfc701f801d",
       "source": "撕开传送符，离开牢房",
       "text": "Rip the transmitter and get out of the cell."
-    },
-    {
-      "id": "legacy.h91bf26ef6ac6d98485009451",
-      "source": "播放豆包语音",
-      "text": "Play Doubao voice lines"
     },
     {
       "id": "legacy.h75a581c8ddb7bc32198d60db",
@@ -25181,11 +25166,6 @@
       "id": "legacy.h0032b61a03ca8ab38083b842",
       "source": "至少需要1点能量。",
       "text": "Requires at least 1 energy."
-    },
-    {
-      "id": "legacy.h0e302b4b333822bb3cf2ef87",
-      "source": "舒缓",
-      "text": "Relax."
     },
     {
       "id": "legacy.h9abcb8cbf78f0898d59d8781",

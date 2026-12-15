@@ -538,7 +538,7 @@
     },
     "ui.settings.update_auto_download": {
       "text": "自动下载补丁",
-      "context": "设置页：发现补丁时自动下载的开关"
+      "context": "设置页：自动下载补丁的开关"
     },
     "ui.update.checking": {
       "text": "正在检查更新…",
