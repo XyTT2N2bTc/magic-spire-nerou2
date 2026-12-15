@@ -59,6 +59,9 @@ const REMOVED_SOURCES=[
   "不支持的 reward。"]
 
 const REQUIRED_SOURCES={
+ "这张牌只能指向%s。": "This card can only target {p0}.",
+ "火球术只能指向普通拘束具。": "Fireball can only target ordinary restraints.",
+ "这件拘束具需用其他方式解除。": "Remove this restraint another way.",
  "事件介绍长度需在允许范围内。": "The event introduction is empty or too long.",
   "事件必须填写 start_node。": "The event needs start_node.",
   "事件需要1—12个节点。": "An event needs 1-12 nodes.",
