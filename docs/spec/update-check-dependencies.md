@@ -150,7 +150,7 @@
 | 「重试」从主链重新下载；再失败时仍换镜像一次，`attempts` 从主链重新计 | `tests/update_ui_cases.gd::retry_restarts_from_main`（窗口分类 `update`） |
 | `available` 与 `failed` 阶段的「网页下载」都只打开整包主链 `offer.url`，不发下载请求；非 `https://` 不跳转 | `tests/update_ui_cases.gd::web_download_opens_full_page`（窗口分类 `update`） |
 | 没有补丁且整包主链与镜像同址时只有一个「下载」按钮，点它打开 `offer.url` | `tests/update_ui_cases.gd::full_notice_single_button_when_same_link`（窗口分类 `update`） |
-| 设置页真实点击「发现补丁时自动下载」写既有设置文件的 `update/auto_download`，同文件仍有 `update/check_on_start`；两个开关互不影响；下次启动读回；关着时手动「立即更新」照常下载 | `tests/update_ui_cases.gd::auto_download_toggle_persists`（窗口分类 `update`） |
+| 设置页真实点击「自动下载补丁」写既有设置文件的 `update/auto_download`，同文件仍有 `update/check_on_start`；两个开关互不影响；下次启动读回；关着时手动「立即更新」照常下载 | `tests/update_ui_cases.gd::auto_download_toggle_persists`（窗口分类 `update`） |
 | 读取 `application/config/version` 的只有 `spire-godot/update/update_store.gd::baseline_version`（扫描全部 `.gd`） | `tests/architecture_cases.gd::version_read_single_entry`（规则分类 `architecture`） |
 | `user://updates` 只由 `spire-godot/update/update_store.gd` 提及（扫描全部 `.gd`） | `tests/architecture_cases.gd::update_store_is_single_writer`（规则分类 `architecture`） |
 | 主链下载完成并校验通过后登记为 pending：`patches/<to>.pck` 通过 `verify_patch_file`、`staging/` 为空、`state.pending` 与 `from`（基线）正确、`download.state==ready` | `tests/update_cases.gd::download_streams_verifies_and_stages`（规则分类 `update`） |

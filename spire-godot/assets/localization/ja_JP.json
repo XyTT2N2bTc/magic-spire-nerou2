@@ -50,7 +50,7 @@
     "ui.feed.round": {"source": "第 {round} 回合 · {order}", "text": "第{round}ターン · {order}"},
     "ui.feed.join": {"source": "、", "text": "、"},
     "ui.settings.interaction_audio_enabled": {"source": "交互音效", "text": "操作音"},
-    "ui.settings.interaction_audio_volume": {"source": "音效音量 · {percent}%", "text": "効果音の音量 · {percent}%"},
+    "ui.settings.interaction_audio_volume": {"source": "音效音量 · {percent}%", "text": "効果音音量 · {percent}%"},
     "ui.seed.open": {
       "source": "种子开局",
       "text": "シードで開始"
@@ -345,7 +345,7 @@
     },
     "ui.settings.music_enabled": {
       "source": "出牌音乐",
-      "text": "カード演奏BGM"
+      "text": "カード使用時BGM"
     },
     "ui.settings.music_volume": {
       "source": "音乐音量 · {percent}%",
@@ -441,7 +441,7 @@
     },
     "ui.settings.equipment_sound_volume": {
       "source": "装备音效音量 · {percent}%",
-      "text": "装備効果音の音量 · {percent}%"
+      "text": "装備効果音音量 · {percent}%"
     },
     "ui.settings.hero_voice_enabled": {
       "source": "角色语音",
@@ -449,7 +449,7 @@
     },
     "ui.settings.hero_voice_volume": {
       "source": "角色语音音量 · {percent}%",
-      "text": "キャラクターボイスの音量 · {percent}%"
+      "text": "キャラクターボイス音量 · {percent}%"
     },
     "ui.settings.update_check": {
       "source": "启动时检查更新",
