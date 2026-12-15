@@ -32,7 +32,7 @@ static func run(t) -> void:
  t.check(not player.playing,"VOICE zero hero voice volume drops later cues")
  player.configure(true,quiet)
  Sfx.channel_persists(t,"hero_voice_enabled",true,"hero_voice_volume",quiet)
- await Sfx.channel_row(t,"HeroVoice","hero_voice",player,"播放角色语音","角色语音音量 · {percent}%")
+ await Sfx.channel_row(t,"HeroVoice","hero_voice",player,"角色语音","角色语音音量 · {percent}%")
  player.consume([]);player.consume(["rope_leather_tension"])
  t.check(not player.playing,"VOICE unrelated receipts are silent")
  for family in expected:

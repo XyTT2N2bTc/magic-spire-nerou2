@@ -6,14 +6,14 @@
 
 ## 1. 设置页与保存
 
-- 设置分为“显示”和“键位”两个页面。键位页支持修改按键、组合键、冲突提示、恢复默认，以及可选的长按0.5秒结束回合。
+- 设置分为“显示”和“键位”两个页面。键位页支持修改按键、组合键、冲突提示、恢复默认，以及可选的“长按 0.5 秒结束回合”。
 - Esc 固定用于取消和返回；改键时按 Esc 只取消当前改键。
 - 键位保存到独立的 `user://key-bindings.cfg`，不写入游戏存档；显示与画风偏好另存 `display-settings.cfg`。
 - 显示页的“默认展开行动”（`display-settings.cfg` 的 `[display] action_tree_both_rings`，布尔，默认关，非布尔读回关）与“减弱动效”（键名仍是 `reduced_card_motion`）并列，安卓同样显示；唯一写入是 `spire-godot/ui/display_settings.gd::save`。
 
 ### 1.1 键位表（`spire-godot/ui/key_bindings.gd::ACTIONS`）
 
-- 四个页键 `page_1`…`page_4`（键位页“行动页第一键”…“第四键”）默认 Z、X、V、F，不允许未绑定；默认页依次是肘击、腿部动作、近身短打、火球术（`spire-godot/ui/key_bindings.gd::PAGE_TYPES`），行为见第 2 节。
+- 四个页键 `page_1`…`page_4`（键位页“行动 1”…“行动 4”）默认 Z、X、V、F，不允许未绑定；默认页依次是肘击、腿部动作、近身短打、火球术（`spire-godot/ui/key_bindings.gd::PAGE_TYPES`），行为见第 2 节。
 - 每片行动叶有自己的 `leaf_*` 条目，叶条目与叶节点的对应只写在 `spire-godot/ui/key_bindings.gd::LEAVES`。默认值：
 
 | 条目 | 默认 |

@@ -1453,9 +1453,9 @@
       "text": "Esc for cancellation and return."
     },
     {
-      "id": "legacy.h8576f07e34e69af23dfa9e46",
-      "source": "Esc：取消选择／关闭窗口／菜单（固定）",
-      "text": "Esc: Unselect/Close Window/menu (fixed)"
+      "id": "legacy.h3eb8af6783bfcfe0c1bedbb0",
+      "source": "Esc（固定）：取消选择、关闭窗口与菜单",
+      "text": "Esc (Fixed): Deselect, Close Window or Menu"
     },
     {
       "id": "legacy.h6d12e2ab61a00949c8c1da96",
@@ -1686,11 +1686,6 @@
       "id": "legacy.hed2f4144aeb71cf6d41e2a80",
       "source": "when 需要条件对象。",
       "text": "When condition objects are required."
-    },
-    {
-      "id": "legacy.hbb404440ce292b75ab3e4da6",
-      "source": "{fps}帧",
-      "text": "{p0} frame"
     },
     {
       "id": "legacy.h1e3ba47286497465c7873b82",
@@ -2890,7 +2885,7 @@
     {
       "id": "legacy.h0d8bf2cc2fe4f61536c85cc5",
       "source": "下一个目标",
-      "text": "Next target."
+      "text": "Next Target"
     },
     {
       "id": "legacy.h522b344b1dc857853dd21951",
@@ -5495,7 +5490,7 @@
     {
       "id": "legacy.h4385e9e7f9311fd4b0c06a39",
       "source": "使用／确认目标",
-      "text": "Use/validation of targets"
+      "text": "Use/Confirm Target"
     },
     {
       "id": "legacy.h85a7c36b807ad60dc28cff21",
@@ -13765,7 +13760,7 @@
     {
       "id": "legacy.hd471ded2367d85fe6678d608",
       "source": "恢复默认键位",
-      "text": "Restore Default Key"
+      "text": "Restore Defaults"
     },
     {
       "id": "legacy.h81db824dd91e4ec40fff56a2",
@@ -14458,54 +14453,54 @@
       "text": "Hand"
     },
     {
-      "id": "legacy.h23e268633eba8881cf71d05f",
-      "source": "手牌1",
-      "text": "Hand 1"
+      "id": "legacy.h1221a9afc8aca7a1240a8347",
+      "source": "手牌 1",
+      "text": "Card 1"
     },
     {
-      "id": "legacy.hefb3195460c3119bbbced715",
-      "source": "手牌10",
-      "text": "Hand 10"
+      "id": "legacy.hbe7be5eb6dd424083738a384",
+      "source": "手牌 10",
+      "text": "Card 10"
     },
     {
-      "id": "legacy.h25a75cee857d0ae2e8716a7b",
-      "source": "手牌2",
-      "text": "Hand 2"
+      "id": "legacy.hc345e8475d07600abb9c27e9",
+      "source": "手牌 2",
+      "text": "Card 2"
     },
     {
-      "id": "legacy.hcd7aee4e1db712ff5041d305",
-      "source": "手牌3",
-      "text": "Hand 3"
+      "id": "legacy.ha4e5ba3861e4ab46790c51a4",
+      "source": "手牌 3",
+      "text": "Card 3"
     },
     {
-      "id": "legacy.hb03785ae53807e69540d5028",
-      "source": "手牌4",
-      "text": "Hand 4"
+      "id": "legacy.he8367960d3d13807396e795f",
+      "source": "手牌 4",
+      "text": "Card 4"
     },
     {
-      "id": "legacy.h03b6e5e94e35ea2d93dad677",
-      "source": "手牌5",
-      "text": "Hand 5"
+      "id": "legacy.he8240b29f6d2acbbe83f7284",
+      "source": "手牌 5",
+      "text": "Card 5"
     },
     {
-      "id": "legacy.h23ea01c51487fd3b48ac4742",
-      "source": "手牌6",
-      "text": "Hand 6"
+      "id": "legacy.hffe56cf6452b5db4435b2fec",
+      "source": "手牌 6",
+      "text": "Card 6"
     },
     {
-      "id": "legacy.h90799c26d6873fe8e37063b3",
-      "source": "手牌7",
-      "text": "Hand 7"
+      "id": "legacy.h7f94fda227fd64ce59718ee1",
+      "source": "手牌 7",
+      "text": "Card 7"
     },
     {
-      "id": "legacy.h034a7ea714d6a536691a893c",
-      "source": "手牌8",
-      "text": "Hand 8"
+      "id": "legacy.h5b216fc5e7cca7cf066b42ae",
+      "source": "手牌 8",
+      "text": "Card 8"
     },
     {
-      "id": "legacy.hbb0ff917ea8b8b4b3d4e4af5",
-      "source": "手牌9",
-      "text": "Hand 9"
+      "id": "legacy.ha61702879073d1ff4471cfdb",
+      "source": "手牌 9",
+      "text": "Card 9"
     },
     {
       "id": "legacy.hc5c59403488e83844c4acd42",
@@ -14716,11 +14711,6 @@
       "id": "legacy.h787cce52a21255c2d586f798",
       "source": "打出「%s」。%s。",
       "text": "\"{p0}\". {p1}."
-    },
-    {
-      "id": "legacy.h18132a62de6bb1683751fb19",
-      "source": "打出卡牌时播放音乐",
-      "text": "Plays music when playing Card"
     },
     {
       "id": "legacy.h5173b9682d5a795122f1d24a",
@@ -15693,9 +15683,9 @@
       "text": "Pays the price and gets the effect of the option. Some events cannot go directly; skips the subsequent incentive and does not return the paid price."
     },
     {
-      "id": "legacy.h83990b13b030bc4cc5945dc0",
-      "source": "按键…",
-      "text": "Button..."
+      "id": "legacy.h3f65b0adabf4084ccd771df4",
+      "source": "请按键…",
+      "text": "Press a Key…"
     },
     {
       "id": "legacy.h6a88e6c3b0d5b5d321ac05d4",
@@ -16191,11 +16181,6 @@
       "id": "legacy.hec73af2c9a7f2cfc701f801d",
       "source": "撕开传送符，离开牢房",
       "text": "Rip the transmitter and get out of the cell."
-    },
-    {
-      "id": "legacy.h91bf26ef6ac6d98485009451",
-      "source": "播放豆包语音",
-      "text": "Play Doubao voice lines"
     },
     {
       "id": "legacy.h75a581c8ddb7bc32198d60db",
@@ -24088,11 +24073,6 @@
       "text": "Flip"
     },
     {
-      "id": "legacy.h224fe4ee4df6e76cccc0a4a9",
-      "source": "翻面／切换",
-      "text": "Flip/toggle"
-    },
-    {
       "id": "legacy.h8536cb11e08798a5d3112339",
       "source": "老化薄皮革",
       "text": "Old leather."
@@ -25186,11 +25166,6 @@
       "id": "legacy.h0032b61a03ca8ab38083b842",
       "source": "至少需要1点能量。",
       "text": "Requires at least 1 energy."
-    },
-    {
-      "id": "legacy.h0e302b4b333822bb3cf2ef87",
-      "source": "舒缓",
-      "text": "Relax."
     },
     {
       "id": "legacy.h9abcb8cbf78f0898d59d8781",
@@ -27018,9 +26993,9 @@
       "text": "Please fill in the title."
     },
     {
-      "id": "legacy.h625d41e258243e9738d83279",
-      "source": "请按新按键，Esc取消。",
-      "text": "Please press the new button, Esc cancel."
+      "id": "legacy.h876ddfc9ccdf353c471c4a68",
+      "source": "请按新按键 · Esc 取消",
+      "text": "Press a new key · Esc to cancel"
     },
     {
       "id": "legacy.h7134aeff35a5eff3952c4243",
@@ -29583,9 +29558,9 @@
       "text": "Long press"
     },
     {
-      "id": "legacy.hb5abe3aa1cd99dec072e1759",
-      "source": "长按0.5秒结束回合",
-      "text": "End of turn at 0.5 seconds long."
+      "id": "legacy.h06e0aba9e5e64b95d8bcf231",
+      "source": "长按 0.5 秒结束回合",
+      "text": "Hold to End Turn (0.5 s)"
     },
     {
       "id": "legacy.hbe74349f47ba2fc24c37ccf5",
@@ -32663,24 +32638,24 @@
       "text": "Unbound"
     },
     {
-      "id": "legacy.hc981f63a88c47a17d3621774",
-      "source": "行动页第一键",
-      "text": "Action page key 1"
+      "id": "legacy.h353fcce8130110016970e27c",
+      "source": "行动 1",
+      "text": "Action 1"
     },
     {
-      "id": "legacy.h4249b70e0862658bd90ac6f7",
-      "source": "行动页第二键",
-      "text": "Action page key 2"
+      "id": "legacy.h24632e1ee88fc2eb9e197cb3",
+      "source": "行动 2",
+      "text": "Action 2"
     },
     {
-      "id": "legacy.hf64b36189d520f716100cf07",
-      "source": "行动页第三键",
-      "text": "Action page key 3"
+      "id": "legacy.h608944ff1e7002ffac5f5319",
+      "source": "行动 3",
+      "text": "Action 3"
     },
     {
-      "id": "legacy.hdb991187de4833ee9a86bf03",
-      "source": "行动页第四键",
-      "text": "Action page key 4"
+      "id": "legacy.hd5ab965cd38c8740153370c4",
+      "source": "行动 4",
+      "text": "Action 4"
     },
     {
       "id": "legacy.h1eec6c23425e065025c85bd4",
