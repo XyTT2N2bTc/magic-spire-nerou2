@@ -3244,7 +3244,7 @@ func attack_point_walk(g, refusals=null) -> Array:
   var usage=BasicAttacks.usage(g,"fireball")
   for target in g.action_targets():
    if not _is_fireball_release_target(target):
-    if refusals!=null and not target.is_empty() and not refusals.has(String(target.id)): refusals[String(target.id)]={"code":"special_equipment","args":{}}
+    if refusals!=null and not target.is_empty(): Cards._record_refusal(refusals,String(target.id),"special_equipment",{})
     continue
    pairs.append(_attack_point_pair(g,g._equipment_spell_fact(target,factor,usage),first))
  return pairs

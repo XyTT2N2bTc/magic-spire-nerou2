@@ -1116,11 +1116,11 @@ static func _card_point_sites(g, card: Dictionary, refusals=null) -> Array:
   if refusals!=null:
    for other in g.action_targets():
     var other_id=String(other.get("id",""))
-    if other_id!=String(rope.get("id","")) and not refusals.has(other_id): refusals[other_id]={"code":"hogtie_first","args":{}}
+    if other_id!=String(rope.get("id","")): _record_refusal(refusals,other_id,"hogtie_first",{})
   if rope.is_empty() or spec.mode!="strain" or spec.get("sweep_slots",false) or g.B.CARD_TRAITS.get(card.type,{}).get("unplayable",false): return sites
   for slot in g.Equipment.coverage(rope):
    if spec.has("target_slots") and slot not in spec.target_slots:
-    if refusals!=null and not refusals.has(String(rope.id)): refusals[String(rope.id)]={"code":"outside_target_slots","args":{"slots":spec.target_slots}}
+    if refusals!=null: _record_refusal(refusals,String(rope.id),"outside_target_slots",{"slots":spec.target_slots})
     continue
    var item={"slot":slot,"target":rope,"second":false}
    sites.append({"family":"slots","base":_card_slot_key(card,item),"item":item,"enabled":spec.get("exhaust_hand",false)})
@@ -1162,6 +1162,11 @@ static func _card_point_card_keys(g, card: Dictionary) -> Array:
  for item in _card_point_site_choices(g,card): keys.append(item.params)
  return keys
 
+# Single write for the refusal collector of the walks above and Game.attack_point_walk: callers guard
+# refusals!=null themselves (a null collector costs no call), and the first recorded reason wins.
+static func _record_refusal(refusals: Dictionary, id: String, code: String, args: Dictionary) -> void:
+ if not refusals.has(id): refusals[id]={"code":code,"args":args}
+
 # 槽位走查（原 card_facts 槽位遍历的唯一步骤表）：只产出「槽位＋目标＋面」定位项，不构造 preview 与行；
 # 跳过条件逐条保留（声明外槽位、特殊装备 seen_special 去重、空目标补位、bound_modes 无目标跳过、
 # 自由面与 free_slots 互斥）。keys 枚举与点构造共用本走查，不得另行复制。
@@ -1182,7 +1187,7 @@ static func _card_slot_walk(g, card: Dictionary, refusals=null) -> Array:
    if special or spec.has("bound_modes") or g.occupied(slot):
     if refusals!=null:
      for skipped in g.targets_at(slot):
-      if not refusals.has(String(skipped.id)): refusals[String(skipped.id)]={"code":"outside_target_slots","args":{"slots":spec.target_slots}}
+      _record_refusal(refusals,String(skipped.id),"outside_target_slots",{"slots":spec.target_slots})
     continue
    targets=[{}]
   else:
