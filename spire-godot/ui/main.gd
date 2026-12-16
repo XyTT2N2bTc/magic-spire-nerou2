@@ -3100,12 +3100,15 @@ func _pick_player_part(body_id: String) -> void:
  render(view)
  if rows.size()>1: _show_drop_targets(body_id,data,true)
 
-# Parts (overlay part button ids) where the card has at least one usable row.
-func _card_usable_parts(uid: String) -> Array:
+# Parts (overlay part button ids) where the card has rows. usable_only keeps only the current
+# face's valid rows (body menu focus); otherwise any row counts, so a single-face item whose rows
+# are all invalid still opens the body menu (single_face_notice) and shows why.
+func _card_parts(uid: String, usable_only: bool) -> Array:
  var parts=[]
  for region in view.body_regions:
   for body in region.members:
-   if not _card_part_rows(body.id,uid,card_faces.get(uid,false)).is_empty(): parts.append(body.id)
+   var rows=_card_part_rows(body.id,uid,card_faces.get(uid,false)) if usable_only else _body_card_actions(body.id,uid)
+   if not rows.is_empty(): parts.append(body.id)
  return parts
 
 # Usable rows of a card on one part: the current face, valid only.
@@ -4787,9 +4790,7 @@ func hand_selection_source(uid: String) -> Dictionary:
 func single_face_notice(uid: String) -> bool:
  var card=view.hand.filter(func(c):return c.uid==uid)
  if card.is_empty() or not card[0].get("single_face",false): return false
- for region in view.body_regions:
-  for body in region.members:
-   if not _body_card_actions(body.id,uid).is_empty(): return false
+ if not _card_parts(uid,false).is_empty(): return false
  notice=String(card[0].bound)
  render(view)
  return true
@@ -4843,7 +4844,7 @@ func _activate_card(uid: String) -> void:
  # the touch second tap all come here). Entering sends no command; a part click picks
  # (_pick_player_part). A card with one usable part opens with that part focused.
  selected_card=uid; selected_candidate=""; show_body=true; show_route=false; show_log=false; show_deck=false
- var usable=_card_usable_parts(uid)
+ var usable=_card_parts(uid,true)
  if usable.size()==1: selected_slot=usable[0]
  render(view)
 
