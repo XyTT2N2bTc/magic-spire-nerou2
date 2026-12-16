@@ -185,6 +185,7 @@ flowchart LR
   点「+」打开详情层，定位到最新提示区域或默认区域；有新拘束时「+」右上角显示提示点 `BodyPlusHint`。
 - 详情层一次显示一个区域：顶部四个区域页签 `BodyRegion_<区域>`，页签下自左向右为详情栏、部位栏、牌栏。
   详情栏（`ui/battle/body_overlay.gd::detail_rect`）展示装备卡、选牌时的目标卡或拖牌时的目标格 `EquipmentDropCard_*`；
+  目标格列数由详情栏宽度推出（每格最小宽 100，至多 5 列），目标多时换行，不撑宽详情栏（`ui/main.gd::_show_drop_targets`）；
   部位栏是该区的精准部位按钮 `BodySlot_<部位>`（注册进 `body_buttons`，其它区域的部位与别名指向对应页签；收起时战斗场景全部指向「+」，非战斗页指向该区角标），
   放在详情栏右侧。拖牌模式下页签、详情栏与部位栏同在立绘列内：详情栏取列宽扣除边距后的四分之三，部位栏取其余（`ui/battle/body_overlay.gd::detail_rect`、`configure`）。
   立绘列的立绘留在详情层左侧作为大图，不另建组合。

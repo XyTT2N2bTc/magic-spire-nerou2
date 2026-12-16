@@ -4544,7 +4544,8 @@ func _show_drop_targets(slot: String, data: Dictionary, click_to_use: bool=false
  # A drag (or a picked part) shows its targets in the body overlay's detail column. An overlay
  # open for the drag switches region in place (region tabs survive, see body_overlay.configure).
  if get_viewport().gui_is_dragging(): _open_body_overlay_for_drag(_body_region_for(slot))
- drop_panel=_panel(BodyOverlay.detail_rect(battle_regions,_body_overlay_area()))
+ var detail_area=BodyOverlay.detail_rect(battle_regions,_body_overlay_area())
+ drop_panel=_panel(detail_area)
  drop_panel.name="EquipmentDropTargets"
  drop_panel.set_meta("body_id",_body_at(slot).id)
  drop_panel.add_theme_stylebox_override("panel",_style(Palette.color(&"drop.panel_bg"),Palette.color(&"line.border"),5))
@@ -4561,8 +4562,10 @@ func _show_drop_targets(slot: String, data: Dictionary, click_to_use: bool=false
  var targets=GridContainer.new();targets.add_theme_constant_override("h_separation",6);targets.add_theme_constant_override("v_separation",6);scroller.add_child(targets)
  var count=0
  choices.sort_custom(func(a,b):return body.targets.get(a.payload.target,{"sort_order":999}).sort_order<body.targets.get(b.payload.target,{"sort_order":999}).sort_order)
- var columns=5
- targets.columns=columns
+ # Columns follow the detail column's inner width (cells stay at least 100 wide) so a long target
+ # list wraps instead of widening the panel past its column; five at most, as in the browse width.
+ var inner=detail_area.size.x-drop_panel.get_theme_stylebox("panel").get_minimum_size().x-scroller.get_parent().get_v_scroll_bar().get_combined_minimum_size().x
+ targets.columns=clampi(int((inner+6)/106),1,5)
  for c in choices:
   var reason=c.reason
   if data.has("card_uid") and c.payload.free!=data.free:
