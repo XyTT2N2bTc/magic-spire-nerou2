@@ -3361,7 +3361,8 @@ func _is_fireball_release_target(target: Dictionary) -> bool:
  return not target.is_empty() and not SpecialEquipment.is_special(target)
 
 # 「不能指向」的原因（docs/spec/ondemand-copy.md「只读入口」Game.target_refusals）：键＝action_targets 中该来源
-# 没有显示事实行的束具 id；原因只取两条既有走查的收集结果，走查没记到的是 no_route。行经候选键枚举与点查询（card_point_keys／attack_point_keys＋command_fact）判定，与 View 同一来源。
+# 没有显示事实行的束具 id；原因只取两条既有走查的收集结果，走查没记到的是 no_route。card 来源的原因只按所请求的面
+# 收集，且先过 card_point_keys 的同一回合守卫（Cards._card_turn_open），守卫不过时全部 no_route。行经候选键枚举与点查询（card_point_keys／attack_point_keys＋command_fact）判定，与 View 同一来源。
 # 只读：不写 state、不推进随机、不改 version、不产事件与日志；每次返回新容器。未知 kind 返回空字典。
 func target_refusals(kind: String, params: Dictionary) -> Dictionary:
  if kind not in ["card","attack"]: return {}
@@ -3373,7 +3374,7 @@ func target_refusals(kind: String, params: Dictionary) -> Dictionary:
   for p in card_point_keys(self):
    if String(p.get("uid",""))==uid and bool(p.get("free",false))==free and not command_fact({"kind":"card","params":p}).is_empty(): rowed[String(p.get("target",""))]=true
   var card=_card(uid)
-  if not card.is_empty(): Cards._card_point_sites(self,card,collected)
+  if not card.is_empty() and Cards._card_turn_open(self,card): Cards._card_point_sites(self,card,collected,free)
  else:
   var type=String(params.get("type",""))
   var form=int(params.get("form",0))
