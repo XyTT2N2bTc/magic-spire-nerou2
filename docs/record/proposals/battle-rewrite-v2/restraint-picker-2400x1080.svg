@@ -20,39 +20,39 @@
 <path d="M771.5,168.8 L862.6,168.8 L857.0,492.6 L834.2,850.4 L771.5,850.4 L754.4,492.6 Z" fill="#41323b" stroke="#b892a8" stroke-width="2"/>
 <text x="800.0" y="663.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="26" fill="#d1bdc0" text-anchor="middle" font-weight="normal" fill-opacity="1.0">立绘（居中）</text>
 <text x="800.0" y="693.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="12" fill="#d1bdc0" text-anchor="middle" font-weight="normal" fill-opacity="1.0">与立绘列同一底图</text>
-<polyline points="839.9,96.4 993.4,96.4 1044.4,96.4" fill="none" stroke="#6f86ff" stroke-width="4"/>
-<polyline points="857.0,130.5 993.4,210.4 1044.4,210.4" fill="none" stroke="#6f86ff" stroke-width="4"/>
-<polyline points="817.1,164.6 993.4,324.4 1044.4,324.4" fill="none" stroke="#6f86ff" stroke-width="4" stroke-opacity="0.45"/>
-<polyline points="777.2,249.8 606.6,249.8 555.6,249.8" fill="none" stroke="#6f86ff" stroke-width="4"/>
-<polyline points="760.1,390.4 606.6,390.4 555.6,390.4" fill="none" stroke="#6f86ff" stroke-width="4" stroke-opacity="0.45"/>
-<polyline points="845.6,450.0 993.4,450.0 1044.4,450.0" fill="none" stroke="#6f86ff" stroke-width="4" stroke-opacity="0.45"/>
-<polyline points="805.7,535.2 993.4,564.0 1044.4,564.0" fill="none" stroke="#6f86ff" stroke-width="4"/>
-<polyline points="805.7,535.2 993.4,678.0 1044.4,678.0" fill="none" stroke="#6f86ff" stroke-width="4"/>
-<polyline points="788.6,790.8 606.6,790.8 555.6,790.8" fill="none" stroke="#6f86ff" stroke-width="4"/>
-<circle cx="839.9" cy="96.4" r="28.6" fill="none" stroke="#6f86ff" stroke-width="3"/>
-<circle cx="839.9" cy="96.4" r="14.3" fill="none" stroke="#6f86ff" stroke-width="3"/>
-<circle cx="839.9" cy="96.4" r="4.6" fill="#6f86ff"/>
-<circle cx="857.0" cy="130.5" r="28.6" fill="none" stroke="#6f86ff" stroke-width="3"/>
-<circle cx="857.0" cy="130.5" r="14.3" fill="none" stroke="#6f86ff" stroke-width="3"/>
-<circle cx="857.0" cy="130.5" r="4.6" fill="#6f86ff"/>
-<circle cx="817.1" cy="164.6" r="28.6" fill="none" stroke="#6f86ff" stroke-width="3"/>
-<circle cx="817.1" cy="164.6" r="14.3" fill="none" stroke="#6f86ff" stroke-width="3"/>
-<circle cx="817.1" cy="164.6" r="4.6" fill="#6f86ff"/>
-<circle cx="777.2" cy="249.8" r="28.6" fill="none" stroke="#6f86ff" stroke-width="3"/>
-<circle cx="777.2" cy="249.8" r="14.3" fill="none" stroke="#6f86ff" stroke-width="3"/>
-<circle cx="777.2" cy="249.8" r="4.6" fill="#6f86ff"/>
-<circle cx="760.1" cy="390.4" r="28.6" fill="none" stroke="#6f86ff" stroke-width="3"/>
-<circle cx="760.1" cy="390.4" r="14.3" fill="none" stroke="#6f86ff" stroke-width="3"/>
-<circle cx="760.1" cy="390.4" r="4.6" fill="#6f86ff"/>
-<circle cx="845.6" cy="450.0" r="28.6" fill="none" stroke="#6f86ff" stroke-width="3"/>
-<circle cx="845.6" cy="450.0" r="14.3" fill="none" stroke="#6f86ff" stroke-width="3"/>
-<circle cx="845.6" cy="450.0" r="4.6" fill="#6f86ff"/>
-<circle cx="805.7" cy="535.2" r="28.6" fill="none" stroke="#6f86ff" stroke-width="3"/>
-<circle cx="805.7" cy="535.2" r="14.3" fill="none" stroke="#6f86ff" stroke-width="3"/>
-<circle cx="805.7" cy="535.2" r="4.6" fill="#6f86ff"/>
-<circle cx="788.6" cy="790.8" r="28.6" fill="none" stroke="#6f86ff" stroke-width="3"/>
-<circle cx="788.6" cy="790.8" r="14.3" fill="none" stroke="#6f86ff" stroke-width="3"/>
-<circle cx="788.6" cy="790.8" r="4.6" fill="#6f86ff"/>
+<polyline points="868.4,96.4 993.4,96.4 1044.4,96.4" fill="none" stroke="#c9ad79" stroke-width="3" stroke-opacity="0.45"/>
+<polyline points="881.6,144.9 993.4,210.4 1044.4,210.4" fill="none" stroke="#c9ad79" stroke-width="3" stroke-opacity="0.45"/>
+<polyline points="838.2,183.8 993.4,324.4 1044.4,324.4" fill="none" stroke="#c9ad79" stroke-width="3" stroke-opacity="0.23"/>
+<polyline points="748.7,249.8 606.6,249.8 555.6,249.8" fill="none" stroke="#c9ad79" stroke-width="3" stroke-opacity="0.45"/>
+<polyline points="731.6,390.4 606.6,390.4 555.6,390.4" fill="none" stroke="#c9ad79" stroke-width="3" stroke-opacity="0.23"/>
+<polyline points="874.1,450.0 993.4,450.0 1044.4,450.0" fill="none" stroke="#c9ad79" stroke-width="3" stroke-opacity="0.23"/>
+<polyline points="833.9,539.5 993.4,564.0 1044.4,564.0" fill="none" stroke="#c9ad79" stroke-width="3" stroke-opacity="0.80"/>
+<polyline points="828.4,552.5 993.4,678.0 1044.4,678.0" fill="none" stroke="#c9ad79" stroke-width="3" stroke-opacity="0.45"/>
+<polyline points="760.0,790.8 606.6,790.8 555.6,790.8" fill="none" stroke="#c9ad79" stroke-width="3" stroke-opacity="0.45"/>
+<circle cx="839.9" cy="96.4" r="28.6" fill="none" stroke="#c9ad79" stroke-width="3" stroke-opacity="0.35"/>
+<circle cx="839.9" cy="96.4" r="14.3" fill="none" stroke="#c9ad79" stroke-width="3" stroke-opacity="0.35"/>
+<circle cx="839.9" cy="96.4" r="3.0" fill="#c9ad79" fill-opacity="0.35"/>
+<circle cx="857.0" cy="130.5" r="28.6" fill="none" stroke="#c9ad79" stroke-width="3" stroke-opacity="0.35"/>
+<circle cx="857.0" cy="130.5" r="14.3" fill="none" stroke="#c9ad79" stroke-width="3" stroke-opacity="0.35"/>
+<circle cx="857.0" cy="130.5" r="3.0" fill="#c9ad79" fill-opacity="0.35"/>
+<circle cx="817.1" cy="164.6" r="28.6" fill="none" stroke="#c9ad79" stroke-width="3" stroke-opacity="0.35"/>
+<circle cx="817.1" cy="164.6" r="14.3" fill="none" stroke="#c9ad79" stroke-width="3" stroke-opacity="0.35"/>
+<circle cx="817.1" cy="164.6" r="3.0" fill="#c9ad79" fill-opacity="0.35"/>
+<circle cx="777.2" cy="249.8" r="28.6" fill="none" stroke="#c9ad79" stroke-width="3" stroke-opacity="0.35"/>
+<circle cx="777.2" cy="249.8" r="14.3" fill="none" stroke="#c9ad79" stroke-width="3" stroke-opacity="0.35"/>
+<circle cx="777.2" cy="249.8" r="3.0" fill="#c9ad79" fill-opacity="0.35"/>
+<circle cx="760.1" cy="390.4" r="28.6" fill="none" stroke="#c9ad79" stroke-width="3" stroke-opacity="0.35"/>
+<circle cx="760.1" cy="390.4" r="14.3" fill="none" stroke="#c9ad79" stroke-width="3" stroke-opacity="0.35"/>
+<circle cx="760.1" cy="390.4" r="3.0" fill="#c9ad79" fill-opacity="0.35"/>
+<circle cx="845.6" cy="450.0" r="28.6" fill="none" stroke="#c9ad79" stroke-width="3" stroke-opacity="0.35"/>
+<circle cx="845.6" cy="450.0" r="14.3" fill="none" stroke="#c9ad79" stroke-width="3" stroke-opacity="0.35"/>
+<circle cx="845.6" cy="450.0" r="3.0" fill="#c9ad79" fill-opacity="0.35"/>
+<circle cx="805.7" cy="535.2" r="28.6" fill="none" stroke="#c9ad79" stroke-width="3" stroke-opacity="0.80"/>
+<circle cx="805.7" cy="535.2" r="14.3" fill="none" stroke="#c9ad79" stroke-width="3" stroke-opacity="0.80"/>
+<circle cx="805.7" cy="535.2" r="3.0" fill="#c9ad79" fill-opacity="0.80"/>
+<circle cx="788.6" cy="790.8" r="28.6" fill="none" stroke="#c9ad79" stroke-width="3" stroke-opacity="0.35"/>
+<circle cx="788.6" cy="790.8" r="14.3" fill="none" stroke="#c9ad79" stroke-width="3" stroke-opacity="0.35"/>
+<circle cx="788.6" cy="790.8" r="3.0" fill="#c9ad79" fill-opacity="0.35"/>
 <rect x="249.6" y="198.8" width="306.0" height="102.0" fill="#53373c" fill-opacity="0.82"/>
 <rect x="249.6" y="198.8" width="306.0" height="102.0" fill="none" stroke="#8a8a8a" stroke-width="6"/>
 <line x1="402.6" y1="300.8" x2="385.1" y2="300.8" stroke="#ec9492" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
@@ -412,13 +412,15 @@
 <text x="1366.0" y="580.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="14" fill="#d1bdc0" text-anchor="start" font-weight="normal" fill-opacity="1.0">靶环：部位锚点</text>
 <text x="1366.0" y="600.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="14" fill="#d1bdc0" text-anchor="start" font-weight="normal" fill-opacity="1.0">（锚点表，原图坐标）</text>
 <text x="1366.0" y="620.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="14" fill="#d1bdc0" text-anchor="start" font-weight="normal" fill-opacity="1.0">引线：靶环→折点→框</text>
-<text x="1366.0" y="640.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="14" fill="#d1bdc0" text-anchor="start" font-weight="normal" fill-opacity="1.0">底框、靶环、引线：</text>
-<text x="1366.0" y="660.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="14" fill="#d1bdc0" text-anchor="start" font-weight="normal" fill-opacity="1.0">令牌，色值待人定</text>
-<text x="1366.0" y="680.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="14" fill="#d1bdc0" text-anchor="start" font-weight="normal" fill-opacity="1.0">描线：起点＝下边中点</text>
-<text x="1366.0" y="700.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="14" fill="#d1bdc0" text-anchor="start" font-weight="normal" fill-opacity="1.0">（白点），顺时针</text>
-<text x="1366.0" y="720.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="14" fill="#d1bdc0" text-anchor="start" font-weight="normal" fill-opacity="1.0">红→黄→绿沿线渐变，</text>
-<text x="1366.0" y="740.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="14" fill="#d1bdc0" text-anchor="start" font-weight="normal" fill-opacity="1.0">可见长度＝耐久比</text>
-<text x="1366.0" y="760.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="14" fill="#d1bdc0" text-anchor="start" font-weight="normal" fill-opacity="1.0">灰框：有判定不可选或</text>
-<text x="1366.0" y="780.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="14" fill="#d1bdc0" text-anchor="start" font-weight="normal" fill-opacity="1.0">指不到，悬停／长按</text>
-<text x="1366.0" y="800.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="14" fill="#d1bdc0" text-anchor="start" font-weight="normal" fill-opacity="1.0">看规则层给的原因</text>
+<text x="1366.0" y="640.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="14" fill="#d1bdc0" text-anchor="start" font-weight="normal" fill-opacity="1.0">靶环、引线：主题色，</text>
+<text x="1366.0" y="660.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="14" fill="#d1bdc0" text-anchor="start" font-weight="normal" fill-opacity="1.0">细线、高透明，不遮立绘</text>
+<text x="1366.0" y="680.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="14" fill="#d1bdc0" text-anchor="start" font-weight="normal" fill-opacity="1.0">（焦点框的靶环加深）</text>
+<text x="1366.0" y="700.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="14" fill="#d1bdc0" text-anchor="start" font-weight="normal" fill-opacity="1.0">底框：令牌，色值待人定</text>
+<text x="1366.0" y="720.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="14" fill="#d1bdc0" text-anchor="start" font-weight="normal" fill-opacity="1.0">描线：起点＝下边中点</text>
+<text x="1366.0" y="740.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="14" fill="#d1bdc0" text-anchor="start" font-weight="normal" fill-opacity="1.0">（白点），顺时针</text>
+<text x="1366.0" y="760.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="14" fill="#d1bdc0" text-anchor="start" font-weight="normal" fill-opacity="1.0">红→黄→绿沿线渐变，</text>
+<text x="1366.0" y="780.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="14" fill="#d1bdc0" text-anchor="start" font-weight="normal" fill-opacity="1.0">可见长度＝耐久比</text>
+<text x="1366.0" y="800.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="14" fill="#d1bdc0" text-anchor="start" font-weight="normal" fill-opacity="1.0">灰框：有判定不可选或</text>
+<text x="1366.0" y="820.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="14" fill="#d1bdc0" text-anchor="start" font-weight="normal" fill-opacity="1.0">指不到，悬停／长按</text>
+<text x="1366.0" y="840.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="14" fill="#d1bdc0" text-anchor="start" font-weight="normal" fill-opacity="1.0">看规则层给的原因</text>
 </g></svg>
