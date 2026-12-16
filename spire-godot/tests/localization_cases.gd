@@ -32,6 +32,7 @@ static func numeric_literals(text: String, source_format: bool) -> Array:
 # match the validator wording this slice rewrote — retired sources deleted, rewritten
 # sources translated.
 const REMOVED_SOURCES=[
+ "火球术只能指向普通拘束具。",
  "事件必须在普通 choices 与多阶段 stages 中选择一种结构。",
   "普通事件需要1—6个选项，allow_refuse 必须为布尔值。",
   "多阶段事件分别在每个阶段填写 allow_refuse。",
@@ -60,7 +61,9 @@ const REMOVED_SOURCES=[
 
 const REQUIRED_SOURCES={
  "这张牌只能指向%s。": "This card can only target {p0}.",
- "火球术只能指向普通拘束具。": "Fireball can only target ordinary restraints.",
+ "这张牌只能指向普通部位。": "This card can only target ordinary positions.",
+ "这张牌只能指向%s、%s。": "This card can only target {p0}, {p1}.",
+ "火球术只能指向普通装备。": "Fireball can only target common equipment.",
  "这件拘束具需用其他方式解除。": "Remove this restraint another way.",
  "事件介绍长度需在允许范围内。": "The event introduction is empty or too long.",
   "事件必须填写 start_node。": "The event needs start_node.",
