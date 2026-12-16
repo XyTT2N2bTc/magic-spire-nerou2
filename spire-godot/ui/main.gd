@@ -4782,9 +4782,14 @@ func hand_selection_source(uid: String) -> Dictionary:
  return choice.payload if not choice.is_empty() else {}
 
 # 单面卡面的原文提示（点击链）：命中即给出提示并重绘，没有可提交的形状。
+# A single-face card with rows on a body part (a body-group item) is a body-target card: the
+# click goes on to the body menu (_activate_card) instead of this notice.
 func single_face_notice(uid: String) -> bool:
  var card=view.hand.filter(func(c):return c.uid==uid)
  if card.is_empty() or not card[0].get("single_face",false): return false
+ for region in view.body_regions:
+  for body in region.members:
+   if not _body_card_actions(body.id,uid).is_empty(): return false
  notice=String(card[0].bound)
  render(view)
  return true

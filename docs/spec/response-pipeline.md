@@ -183,9 +183,9 @@ func render(snapshot: Dictionary = {}) -> void
 - `impact_feedback.play`：`events` 只接受 `dispatch` 返回值的 `resource_feedback` 数组；`payload` 只接受本次已提交
   候选的载荷（普攻读扁平 `damage`，伤害卡读 `preview.damage` 与 `mode`）；`snapshot` 只接受提交后 View。
   三条输入都不是资格判定来源：与当前 View 不一致时按「照实表现已提交结果」处理，不做规则推演、不重算、不拒绝。
-- 选择类点击（`_activate_card`、`_card_target`、`_select_enemy`、`_player_picker`、
+- 选择类点击（`_activate_card`、`_select_enemy`、`_player_picker`、
   `_hand_target_picker`、`body_sidebar._toggle`、`keyboard_input` 的 `select_card`／`cancel`、`quick_release_bar.select`）：
-  只改本地选中态，不 `dispatch`／`get_view`／`save`。
+  只改本地选中态，不 `dispatch`／`get_view`／`save`；`_card_target` 只绘制部位层详情栏的显示行，不接点击。
 - 提交类点击（状态控件、行动格、姿态控制、底栏、墙面控制、装备格、行动行、卡牌目标、监狱控件、
   紧凑行动、路线屏、拖放接收器、键盘）最终都进同一提交入口，不得各自实现提交或保存。
 
