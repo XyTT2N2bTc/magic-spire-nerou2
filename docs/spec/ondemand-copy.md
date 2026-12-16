@@ -46,7 +46,7 @@
   与 `core/game.gd::attack_point_walk` 各带一个可选收集参数，传入字典时在跳过处记下被跳过的束具 id，不另写判定；
   「有没有行」经候选键枚举与点查询（`core/game.gd::card_point_keys`／`core/game.gd::attack_point_keys`＋`core/game.gd::command_fact`）判定，不调用整表 `command_facts`。
   card 来源的原因按所请求的面（`params.free`）收集：跳过处只在该束具落在这个面上时记码，面由 `core/card_effects.gd::_card_slot_key` 的既有 `free` 判断给出（`core/card_effects.gd::_card_slot_on_face`），所以同一面上的原因都对这个面成立；
-  card 来源先过与 `core/card_effects.gd::card_point_keys` 同一个回合守卫 `core/card_effects.gd::_card_turn_open`，守卫不过时不收集具体原因，全部为 `no_route`。稳定原因码只增不改名，测试与界面只按 `code` 识别，不按文案：
+  card 来源先过与 `core/card_effects.gd::card_point_keys` 同一个回合守卫 `core/card_effects.gd::_card_phase_open`＋`core/card_effects.gd::_card_turn_open`，守卫不过时不收集具体原因，全部为 `no_route`。稳定原因码只增不改名，测试与界面只按 `code` 识别，不按文案：
 
   | `code` | 走查里的跳过条件 |
   | --- | --- |

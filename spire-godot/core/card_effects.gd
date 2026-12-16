@@ -1096,15 +1096,21 @@ static func target_detail(g, args: Dictionary) -> String:
 # exhaust_hand 的选择展开由 core/card_effects.gd::_target_choices 唯一提供。
 static func card_point_keys(g) -> Array:
  var keys=[]
+ if g.state.hand.is_empty(): return keys
+ var phase_open=_card_phase_open(g)
  for card in g.state.hand:
-  if not _card_turn_open(g,card): continue
+  if not _card_turn_open(g,card,phase_open): continue
   keys.append_array(_card_point_card_keys(g,card))
  return keys
 
 # Turn guard of a hand card (single place for the condition): card_point_keys and Game.target_refusals both ask
-# here, so a card outside the guard has neither candidate keys nor slot reasons.
-static func _card_turn_open(g, card: Dictionary) -> bool:
- return g._phase_action_tail() or g.RopeArt.struggle_only(g) or ItemCards.outside_turn(g,card)
+# here, so a card outside the guard has neither candidate keys nor slot reasons. The phase part does not depend on
+# the card (and runs the debug domain checks), so callers evaluate _card_phase_open once per call and pass it in.
+static func _card_phase_open(g) -> bool:
+ return g._phase_action_tail() or g.RopeArt.struggle_only(g)
+
+static func _card_turn_open(g, card: Dictionary, phase_open: bool) -> bool:
+ return phase_open or ItemCards.outside_turn(g,card)
 
 # 单张手牌的定位项序列（转换前 card_facts 的逐行分支，条件只写一处；preview 不在本函数构造）：
 # 每项＝{family, base, item, enabled}。base＝该族的声明面键（bind／槽位的 preview 在构造行时现算），
