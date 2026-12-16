@@ -307,8 +307,7 @@ static func real_border(t) -> void:
  var card=Queries.find(ui.view,"card",{"uid":uid,"slot":"wrist","target":belt})
  t.check(not card.is_empty() and card.valid,"IMPACT SHAKE the pressure practice exposes a real strain drag")
  if card.is_empty() or not card.valid: return
- await t.start_drag(uid,"wrist")
- await t.release_target(await t.reveal_drop_target(card.key))
+ await t.play_body_card(uid,"wrist",card.key)
  var layer=ui.impact_feedback
  t.check(is_instance_valid(layer) and int(layer.last_impact.get("shake_pulses",0))==2 and is_equal_approx(float(layer.last_impact.get("shake_step",0.0)),Impact.FEEDBACK_SHAKE_STRAIN_STEP),"IMPACT SHAKE a real strain drag double-pulses")
  t.check(is_instance_valid(layer) and float(layer.last_impact.get("filter_peak",0.0))>0.0,"IMPACT FILTER the same strain commit raises pressure and asks for the filter")

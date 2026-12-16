@@ -317,9 +317,7 @@ static func release_preview(t) -> void:
  t.check(text.contains(result.headline) and not text.contains("手部辅助）") and details.find_child("ReleasePreview",true,false)!=null,"RELEASE numeric before/after replaces default formula text")
  await t.capture("ui-release-numeric-preview.png")
  await capture_panel(t,"ui-release-numeric-panel.png")
- var commit=ui.find_child("PlaySelectedCard",true,false)
- t.check(details.get_global_rect().encloses(commit.get_global_rect()) and commit.get_parent()==details.get_child(0),"RELEASE confirm stays in the fixed footer outside scrolling effects")
- await Pointer.press(t,commit)
+ await t.pick_body_part("wrist")
  t.check(is_equal_approx(ui.game._equipment(target.id).durability,result.after) and ui.game.state.energy==before.energy-c.cost,"RELEASE actual commit equals numeric prediction and charges exactly once")
  # Display order follows physical layers, not action eligibility: a highest-tightness
  # inner piece can still be a legitimate strain target under the original rules.
@@ -403,9 +401,8 @@ static func selection_focus(t) -> void:
  t.check(ui.selected_card==card.uid and ui.game.export_snapshot()==before,"FOCUS native card selection does not execute an action")
  t.check(ui.body_buttons.ankle.get_meta("target_selectable",false) and not ui.body_buttons.wrist.get_meta("target_selectable",true),"FOCUS leg-only card highlights a usable leg and dims occupied but ineligible wrists")
  t.check(ui.body_buttons.ankle.modulate.r>ui.body_buttons.wrist.modulate.r,"FOCUS valid and invalid body targets differ visibly")
- await Pointer.press(t,ui.body_buttons.ankle)
  var candidate=Queries.find(ui.view,"card",{"uid":card.uid,"target":ankle.id,"free":false})
- t.check(candidate.valid and ui.selected_candidate==String(candidate.get("key","")) and ui.find_child("PlaySelectedCard",true,false)!=null and ui.find_child("CardTarget_"+ankle.id,true,false)==null,"FOCUS single restraint skips selection and exposes the formal play action")
+ t.check(candidate.valid and ui._body_at(ui.selected_slot).id==ui._body_at("ankle").id and ui.selected_candidate==String(candidate.get("key","")),"FOCUS the single usable part opens focused with its formal row")
  t.check(ui.game.export_snapshot()==before,"FOCUS opening single target preserves resources, card and random state")
  await t.capture("ui-card-target-focus.png")
  var hand_id=ui.card_buttons[card.uid].get_instance_id()
@@ -417,7 +414,10 @@ static func selection_focus(t) -> void:
  t.check(ui.card_buttons[card.uid].get_instance_id()==hand_id and ui.game.export_snapshot()==before,"FOCUS face flip retains the hand control and gameplay state")
  await t.flip(card.uid)
  ui.game.state.energy=0;ui.render();await t.frames()
- t.check(not ui.body_buttons.ankle.get_meta("target_selectable",true) and ui.find_child("PlaySelectedCard",true,false)==null,"FOCUS insufficient energy dims the otherwise valid target and prevents play")
+ t.check(not ui.body_buttons.ankle.get_meta("target_selectable",true),"FOCUS insufficient energy dims the otherwise valid target")
+ before=ui.game.export_snapshot()
+ await t.pick_body_part("ankle")
+ t.check(ui.game.export_snapshot()==before and ui.card_buttons.has(card.uid),"FOCUS insufficient energy: a part click prevents play")
  candidate=Queries.find(ui.view,"card",{"uid":card.uid,"target":ankle.id,"free":false})
  t.check(t.visible_text(ui.find_child("EquipmentDetails",true,false)).contains(candidate.reason),"FOCUS auto-selected blocked equipment keeps its exact unavailable reason")
  await Pointer.press(t,ui.find_child("CloseEquipmentDetails",true,false))
@@ -427,16 +427,12 @@ static func selection_focus(t) -> void:
  ui.render();await t.frames()
  before=ui.game.export_snapshot()
  await preload("res://tests/curse_ui_cases.gd").click_card(t,card.uid)
- t.check(ui.selected_candidate=="" and ui.find_child("PlaySelectedCard",true,false)==null,"FOCUS multiple physical restraints retain target selection")
- var buttons=ui.find_child("EquipmentDetails",true,false).find_children("CardTarget_*","Button",true,false)
- t.check(buttons.size()==2,"FOCUS multiple restraints each have a selectable or dimmed entry")
- for button in buttons:
-  t.check(button.get_meta("target_selectable")==not button.disabled,"FOCUS item brightness follows the actual candidate")
- var valid=ui._body_card_actions("ankle",card.uid).filter(func(c):return c.payload.free==false and c.valid)[0]
- await Pointer.press(t,ui.find_child("CardTarget_"+valid.payload.target,true,false))
- t.check(ui.selected_candidate==preload("res://ui/target_queries.gd").fact_key(valid) and ui.game.export_snapshot()==before,"FOCUS selecting one of several targets spends nothing")
- await Pointer.press(t,ui.find_child("PlaySelectedCard",true,false))
- t.check(ui.view.energy==before.energy-valid.cost and not ui.card_buttons.has(card.uid),"FOCUS play submits exactly the selected formal candidate once")
+ t.check(ui.selected_card==card.uid and ui.game.export_snapshot()==before,"FOCUS multiple physical restraints open the menu without a command")
+ t.check(ui._body_card_actions("ankle",card.uid).filter(func(c):return c.payload.free==false).size()==2,"FOCUS multiple restraints each have a selectable or dimmed entry")
+ var usable=ui._body_card_actions("ankle",card.uid).filter(func(c):return c.payload.free==false and c.valid)
+ await t.pick_body_part("ankle")
+ if usable.size()>1 and ui.drop_targets.has(Queries.fact_key(usable[0])): await t.click_control(ui.drop_targets[Queries.fact_key(usable[0])])
+ t.check(not usable.is_empty() and ui.view.energy==before.energy-usable[0].cost and not ui.card_buttons.has(card.uid),"FOCUS play submits exactly one formal candidate once")
 
 static func shared_hand_target(t) -> void:
  var ui=t.ui
@@ -467,10 +463,8 @@ static func shared_hand_target(t) -> void:
  var details=ui.find_child("EquipmentDetails",true,false)
  t.check(shell.reason.contains("肩带") and not shell.reason.contains("最外层") and t.visible_text(details).contains(shell.reason),"BODY glove entry names the shoulder restriction instead of labeling every hand target inner")
  t.check(inner.reason.contains(body.name) and inner.reason.contains("覆盖") and t.visible_text(details).contains(inner.reason),"BODY inner tape entry identifies the glove covering it")
- var blocked=ui.find_child("CardTarget_"+tape.id,true,false)
- t.check(blocked.disabled and not blocked.get_meta("target_selectable",true),"BODY blocked inner equipment remains visible and dimmed")
- await Pointer.press(t,blocked)
- t.check(ui.game.export_snapshot()==before,"BODY rejected inner-tape click does not spend energy, consume card or change RNG")
+ await t.pick_body_part("hands")
+ t.check(ui.game.export_snapshot()==before and t.visible_text(ui.find_child("EquipmentDetails",true,false)).contains(inner.reason),"BODY rejected inner-tape part click does not spend energy, consume card or change RNG")
  await Pointer.press(t,ui.find_child("CloseEquipmentDetails",true,false))
  # Clear actual blockers through the existing damage/cleanup path, then use
  # the same deduplicated candidate in a real card drop.
@@ -593,7 +587,8 @@ static func card_menu_pick(t) -> void:
  t.check(ui._body_overlay_mode()=="browse" and ui.game.export_snapshot()==before and ui.card_buttons.has(card.uid),"MENU PICK browsing a part never submits")
  await keys.tap(t,KEY_ESCAPE)
  # Out of scope: an enemy-target card click selects an enemy target, never the body menu.
- ui.restart(42);await t.frames()
+ ui.restart(42);ui.game.state.equipment.clear();ui.game.state.relics=["pocket_knife"]
+ ui.game._start_battle();ui.render();await t.frames()
  var enemy_cards=ui.view.hand.filter(func(h):return not Queries.find(ui.view,"card",{"uid":h.uid,"free":ui.card_faces.get(h.uid,false),"mode":"enemy"}).is_empty())
  t.check(not enemy_cards.is_empty(),"MENU PICK fixture hand has an enemy-target card")
  if not enemy_cards.is_empty():

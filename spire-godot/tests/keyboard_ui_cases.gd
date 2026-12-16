@@ -263,8 +263,10 @@ static func run(t) -> void:
  var ui=t.ui;var input=ui.keyboard_input
  input.settings.defaults();input.held_keys.clear();input.clear()
  ui.restart(42);await t.frames()
- var before=ui.game.export_snapshot();var uid=ui.view.hand[0].uid
- await tap(t,KEY_1)
+ # A card outside the body menu: number keys on body cards open the menu (body_card_menu).
+ var index=ui.view.hand.map(func(h):return input.body_card(h.uid)).find(false)
+ var before=ui.game.export_snapshot();var uid=ui.view.hand[index].uid
+ await tap(t,KEY_1+index)
  t.check(ui.selected_card==uid and ui.game.state==before,"KEYS number selects a card without paying or playing")
  var old_face=ui.card_faces.get(uid,false)
  await tap(t,KEY_R)

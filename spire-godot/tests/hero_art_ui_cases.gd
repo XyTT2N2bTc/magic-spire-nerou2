@@ -135,8 +135,7 @@ static func hogtie_pose(t) -> void:
    t.check(await t.click("end"),"ROPE UI new hand")
    continue
   var c=cards[0]
-  await t.start_drag(c.payload.uid,c.payload.slot)
-  await t.release_target(await t.reveal_drop_target(id));await t.frames()
+  await t.play_body_card(c.payload.uid,c.payload.slot,id);await t.frames()
  t.check(ui.view.phase=="map" and not ui.view.hogtie_recovery,"ROPE UI last dragged card returns directly to the ordinary route")
 
 static func witch_portraits(t) -> void:

@@ -10,8 +10,10 @@ extends RefCounted
 #  nav    - executes on click; a touch tap executes at once.
 #  action - executes on click; a touch tap first shows details and selects, the next tap on
 #           the same control executes.
+#  target - a pick in a choosing layer (body menu parts): click submits, hover only shows
+#           details; a touch tap submits at once, a touch hold only shows details, never armed.
 
-const KINDS=[&"info",&"nav",&"action"]
+const KINDS=[&"info",&"nav",&"action",&"target"]
 
 static func attach(control: Control, entry_fn: Callable, kind: StringName) -> void:
  assert(kind in KINDS,"detail_hint.attach: unknown kind "+String(kind))

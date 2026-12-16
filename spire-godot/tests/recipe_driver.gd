@@ -151,8 +151,7 @@ func _drive(c: Dictionary, v: Dictionary) -> void:
   if ui._card_is_free(p.uid,p.free) or p.get("self_target",false):
    ui.card_buttons[p.uid].pressed.emit();await frames()
   else:
-   await start_drag(p.uid,p.slot)
-   await release_target(await reveal_drop_target(c.key))
+   await play_body_card(p.uid,p.slot,c.key)
   if p.has("hand_uid"):
    if not ui._selecting_hand(): return
    ui.card_buttons[p.hand_uid].pressed.emit();await frames()

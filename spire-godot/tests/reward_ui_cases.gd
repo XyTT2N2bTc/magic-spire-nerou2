@@ -112,7 +112,7 @@ static func run(t) -> void:
  ui.render();await t.frames()
  t.check(ui.view.hand.filter(func(card):return card.uid==uid)[0].cost=="2","REWARD UI two-energy card shows actual cost")
  var choice=Queries.select(ui.view,"card",{"uid":uid,"slot":"wrist","target":a.id})[0]
- await t.start_drag(uid,"wrist");await t.release_target(await t.reveal_drop_target(choice.key))
+ await t.play_body_card(uid,"wrist",choice.key)
  t.check(ui.view.card_chain.is_empty() and ui.view.energy==1,"REWARD UI real peel drag pays once and completes automatic continuation")
  t.check(Queries.select(ui.view,"chain").is_empty() and not t.visible_text(ui.layout).contains("选择下一段目标"),"REWARD UI automatic slip shows no obsolete target picker")
  t.check(preload("res://tests/follow_through_cases.gd").hits(ui.game).size()==3 and ui.game._equipment(b.id).durability==30 and ui.game._equipment(c.id).durability==30,"REWARD UI three actual hits stay on surviving target")
@@ -136,7 +136,7 @@ static func run(t) -> void:
  setup(t);a=ui.game.add_fixture("thigh",4,10,true);b=ui.game.add_fixture("ankle",4,10,true);uid=give(t,"double_unlock")
  ui.render();await t.frames()
  choice=Queries.select(ui.view,"card",{"uid":uid,"slot":"thigh","target":a.id})[0]
- await t.start_drag(uid,"thigh");await t.release_target(await t.reveal_drop_target(choice.key))
+ await t.play_body_card(uid,"thigh",choice.key)
  t.check(not ui.game._equipment(a.id).locked and ui.view.mana==90 and not ui.view.card_chain.is_empty(),"REWARD UI spell drag opens first real lock and pays mana once")
  var chain_before=ui.game.export_snapshot()
  await preload("res://tests/interface_ui_cases.gd").press(t,"ReleaseEffectDetails")

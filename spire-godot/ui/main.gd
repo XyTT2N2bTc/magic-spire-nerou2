@@ -3076,19 +3076,41 @@ func _open_body_overlay_for_drag(region_id: String) -> void:
  DragTargets.yield_to_overlay(self,BodyOverlay.detail_rect(battle_regions,_body_overlay_area()))
  if not active_drag.is_empty(): DragTargets.focus_bodies(self,active_drag)
 
-# Overlay part button: pressing the inspected part again toggles the detail column, another
-# part switches the inspection to it. Inspection only: no command, payment or card choice.
+# Overlay part button while browsing (no chosen card): pressing the inspected part again toggles
+# the detail column, another part switches the inspection to it. Inspection only: no command,
+# payment or card choice. Card mode parts pick through _pick_player_part instead.
 func _inspect_overlay_body(body_id: String) -> void:
  show_body=not show_body if _body_at(selected_slot).id==body_id else true
  selected_slot=body_id;selected_candidate="";player_pick=false;render(view)
 
-# Free-face pick: the chosen part lists its targets as click-to-use cards in the detail column.
+# The one click-to-pick entry of the body overlay, shared by the free-face pick grid and the card
+# mode part buttons. The chosen card's usable rows on that part (current face, valid) decide:
+# exactly one submits through the router (the only payment); several list as click-to-use cells
+# in the detail column, a cell click submits; none submits nothing and the part's details show.
 func _pick_player_part(body_id: String) -> void:
- selected_slot=body_id
+ var data=player_pick_data.duplicate(true) if player_pick else {"card_uid":selected_card,"free":card_faces.get(selected_card,false),"version":view.version}
+ var rows=_card_part_rows(body_id,String(data.get("card_uid","")),bool(data.get("free",false)))
+ if rows.size()==1:
+  command_router.emit(String(rows[0].payload.get("kind","")),rows[0],int(data.get("version",view.version)))
+  return
+ selected_slot=body_id;selected_candidate=""
  player_pick=false;show_body=true
- var data=player_pick_data.duplicate(true)
+ # Cells listed for a previously picked part never outlive the pick of another part.
+ _clear_drop_targets()
  render(view)
- if _single_body_card_action(body_id,selected_card).is_empty(): _show_drop_targets(body_id,data,true)
+ if rows.size()>1: _show_drop_targets(body_id,data,true)
+
+# Parts (overlay part button ids) where the card has at least one usable row.
+func _card_usable_parts(uid: String) -> Array:
+ var parts=[]
+ for region in view.body_regions:
+  for body in region.members:
+   if not _card_part_rows(body.id,uid,card_faces.get(uid,false)).is_empty(): parts.append(body.id)
+ return parts
+
+# Usable rows of a card on one part: the current face, valid only.
+func _card_part_rows(body_id: String, uid: String, free: bool) -> Array:
+ return _body_card_actions(body_id,uid).filter(func(c):return c.payload.free==free and c.valid)
 
 # Body drop receiver shared by the battle "+" (id "", dwell only), the off-battle dock badges and
 # overlay tabs/parts: hovering shows that body's targets in the overlay; dropping a free-face card
@@ -3238,13 +3260,13 @@ func _body_details() -> void:
   content.add_child(_label(card.name,22,Palette.color(&"accent.focus")))
   var bind_action=TargetQueries.find(view,"card",{"uid":selected_card,"target":"guard_bind","free":card_faces.get(selected_card,false)})
   if not bind_action.is_empty():
-   _card_target(content,bind_action,false,v)
+   _guard_bind_row(content,bind_action)
    content.add_child(HSeparator.new())
   var choices=_body_card_actions(selected_slot,selected_card)
   var single=_single_body_card_action(selected_slot,selected_card)
   if not single.is_empty(): selected_candidate=TargetQueries.fact_key(single)
   for c in choices:
-   if c.payload.free==card_faces.get(selected_card,false): _card_target(content,c,not single.is_empty(),v)
+   if c.payload.free==card_faces.get(selected_card,false): _card_target(content,c)
    elif not choices.any(func(other):return other.payload.free==card_faces.get(selected_card,false)):
     var face_name=card_face_name(card.type,card.uid,c.payload.free)
     if face_name!="": content.add_child(_label("请右键切换到"+face_name+"。",14,Palette.color(&"state.danger")))
@@ -3398,26 +3420,25 @@ func _action_row(parent: Node,c: Dictionary,label: String="") -> void:
  else: parent.add_child(_label(detail_of(c) if c.valid else c.reason,14,Palette.color(&"text.muted") if c.valid else Palette.color(&"state.danger")))
  if c.risk!="" and c.valid: parent.add_child(_label(c.risk,13,Palette.color(&"state.danger")))
 
-func _card_target(parent: Node,c: Dictionary, automatic: bool=false, footer: Node=null) -> void:
- var key=TargetQueries.fact_key(c)
- if automatic:
-  parent.add_child(_label(c.label,16,Palette.color(&"accent.focus") if c.valid else Palette.color(&"text.muted")))
- else:
-  var b=_button(c.label,func(): selected_candidate=key; render(view),Palette.color(&"accent.focus"))
-  b.name="CardTarget_"+c.payload.target;b.disabled=not c.valid
-  DragTargets.focus(self,b,c.valid)
-  parent.add_child(b)
+# Capture-bind row: the same receiver as the stage bar (click or drop submits through it), at the
+# top of a detail column. Shared by the drop/click-to-use cells and card mode's detail column.
+func _guard_bind_row(parent: Node,bind: Dictionary) -> void:
+ var row=_guard_bind_drop_target(Rect2(0,0,1,48),"OverlayGuardBindTarget")
+ row.get_parent().remove_child(row);parent.add_child(row)
+ row.custom_minimum_size=Vector2(0,48);row.text=localization.display("捕缚 · ")+(game.number(bind.payload.preview.damage)+localization.display("点伤害") if bind.payload.has("preview") else bind.label)
+
+# One row of the chosen card on the inspected part in card mode's detail column. Display only:
+# the row is picked by clicking the part (_pick_player_part) or a listed cell, never here.
+func _card_target(parent: Node,c: Dictionary) -> void:
+ var fee=str(c.cost)+"能量"+(" / "+game.number(c.mana)+"魔力" if c.mana>0 else "")
+ parent.add_child(_label(c.label+" · "+fee,16,Palette.color(&"accent.focus") if c.valid else Palette.color(&"text.muted")))
  var equipment=_body_at(selected_slot).targets.get(c.payload.target,{})
  if not equipment.is_empty(): parent.add_child(_label(equipment.position_text+" · "+equipment.get("layer_label",""),12,Palette.color(&"text.muted")))
  if not c.valid: parent.add_child(_label(c.reason,14,Palette.color(&"state.danger")))
  elif c.risk!="": parent.add_child(_label(c.risk,14,Palette.color(&"state.danger")))
- if selected_candidate==key and c.valid:
+ if selected_candidate==TargetQueries.fact_key(c) and c.valid:
   if c.has("release_preview"): preload("res://ui/release_details.gd").preview(self,parent,c)
   else: parent.add_child(_label(detail_of(c),15,Palette.color(&"text.body")))
-  var fee=str(c.cost)+"能量"+(" / "+game.number(c.mana)+"魔力" if c.mana>0 else "")
-  var commit=_button("打出 · "+fee,func(): command_router.emit(String(c.payload.get("kind","")),c),Palette.color(&"accent.focus"))
-  commit.name="PlaySelectedCard"
-  (footer if footer!=null else parent).add_child(commit); candidate_buttons[key]=commit
 
 func _rewards() -> void:
  preload("res://ui/reward_screen.gd").build(self)
@@ -4554,10 +4575,7 @@ func _show_drop_targets(slot: String, data: Dictionary, click_to_use: bool=false
  v.add_child(_label(body.name,18,Palette.color(&"accent.primary")))
  var bind=_guard_bind_card_candidate(data) if data.has("card_uid") and not view.guard_bind.is_empty() else {}
  if not bind.is_empty():
-  # Capture-bind row: the same receiver as the stage bar, at the top of the detail column.
-  var row=_guard_bind_drop_target(Rect2(0,0,1,48),"OverlayGuardBindTarget")
-  row.get_parent().remove_child(row);v.add_child(row)
-  row.custom_minimum_size=Vector2(0,48);row.text=localization.display("捕缚 · ")+(game.number(bind.payload.preview.damage)+localization.display("点伤害") if bind.payload.has("preview") else bind.label)
+  _guard_bind_row(v,bind)
  var scroller=_scroll(v)
  var targets=GridContainer.new();targets.add_theme_constant_override("h_separation",6);targets.add_theme_constant_override("v_separation",6);scroller.add_child(targets)
  var count=0
@@ -4816,7 +4834,12 @@ func _activate_card(uid: String) -> void:
   return
  # 卡牌意图的解析与改道在分类子路由（ui/command_routes.gd）；未解析时按默认显示转换处理。
  if command_router.emit("card",{"kind":"card","uid":uid,"free":card_faces.get(uid,false),"click":true},int(view.version)).handled: return
+ # The only entry of the body menu (body overlay card mode; mouse click, keyboard number key and
+ # the touch second tap all come here). Entering sends no command; a part click picks
+ # (_pick_player_part). A card with one usable part opens with that part focused.
  selected_card=uid; selected_candidate=""; show_body=true; show_route=false; show_log=false; show_deck=false
+ var usable=_card_usable_parts(uid)
+ if usable.size()==1: selected_slot=usable[0]
  render(view)
 
 func _player_picker() -> void:

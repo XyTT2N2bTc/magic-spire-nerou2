@@ -331,8 +331,7 @@ static func run(t) -> void:
  var candidate=Queries.find(ui.view,"card",{"uid":card.uid,"slot":"mouth","target":target.id})
  var damage=candidate.payload.preview.damage
  var original=target.durability
- await t.start_drag(card.uid,"mouth")
- await t.release_target(await t.reveal_drop_target(candidate.key))
+ await t.play_body_card(card.uid,"mouth",candidate.key)
  var remaining=ui.view.bodies.filter(func(b):return b.id=="mouth")[0].equipment
  t.check((remaining.is_empty() and damage>=original) or (not remaining.is_empty() and is_equal_approx(remaining[0].durability,original-damage)),"MOUTH native drag applies actual equipment damage")
  await t.start_practice("Practice_belt_gag")
@@ -352,8 +351,7 @@ static func run(t) -> void:
  if ui.card_faces.get(slip.uid,false): await t.flip(slip.uid)
  var escape=Queries.find(ui.view,"card",{"uid":slip.uid,"slot":"eyes","target":mask.id})
  var plans=ui.game.state.enemies.duplicate(true)
- await t.start_drag(slip.uid,"eyes")
- await t.release_target(await t.reveal_drop_target(escape.key))
+ await t.play_body_card(slip.uid,"eyes",escape.key)
  t.check(ui.view.enemies.all(func(e):return e.intent_visible) and ui.game.state.enemies==plans,"VISION native escape reveals unchanged intent in same turn")
  await t.capture("ui-67-restored-intents.png")
  var attack=Queries.select(ui.view,"attack").filter(func(c):return c.valid)[0]

@@ -274,7 +274,6 @@ static func run(t) -> void:
  t.check(ui.player_pick and ui.game.state==before,"TOUCH native drag opens original player target picker")
  if not ui.player_pick: return
  await tap(t,ui.find_child("PlayerPart_ankle",true,false))
- await tap(t,ui.find_child("PlaySelectedCard",true,false))
  t.check(not ui.card_buttons.has(card.uid) and ui.view.energy==before.energy-1 and ui.game._equipment(target.id).durability<400,"TOUCH target taps submit the original action exactly once")
  ui.restart(42);await t.frames()
  var attack=t.action_button("BasicAttack_strike","node")
@@ -386,7 +385,7 @@ static func body_card_menu(t) -> void:
  var card=await preload("res://tests/body_layout_ui_cases.gd").menu_fixture(t,["wrist","ankle"])
  var before=ui.game.export_snapshot()
  await tap_at(t,t.card_point(card.uid))
- t.check(ui._body_overlay_mode()=="" and is_instance_valid(ui.term_popup) and ui.game.export_snapshot()==before,"TOUCH MENU first tap on a body card only shows its details")
+ t.check(ui._body_overlay_mode()=="" and armed_control(ui)==ui.card_buttons[card.uid] and ui.game.export_snapshot()==before,"TOUCH MENU first tap on a body card only shows and selects it")
  await tap_at(t,t.card_point(card.uid))
  t.check(ui._body_overlay_mode()=="card" and ui.selected_card==card.uid and ui.game.export_snapshot()==before,"TOUCH MENU second tap opens the body menu without a command: mode="+ui._body_overlay_mode())
  if ui._body_overlay_mode()=="card":

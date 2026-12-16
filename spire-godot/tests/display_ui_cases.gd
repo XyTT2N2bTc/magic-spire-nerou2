@@ -2449,6 +2449,20 @@ static func battle_three_viewports(t) -> void:
   await t.capture("ui-v2-"+tag+"-target.png")
   await t.move_mouse(Vector2(800,40),true);await t.mouse_button(Vector2(800,40),MOUSE_BUTTON_LEFT,false);await t.frames()
   t.check(ui.game.export_snapshot()==frozen,"VIEWPORTS "+tag+" capturing the three states leaves the game snapshot unchanged")
+  # Body menu: a real click on a body card opens card mode; the pointer rests on a part with a row.
+  await preload("res://tests/body_layout_ui_cases.gd").menu_fixture(t,["wrist","ankle"])
+  var body_cards=ui.view.hand.filter(func(h):return h.type=="strain" and ui.keyboard_input.body_card(h.uid))
+  t.check(not body_cards.is_empty(),"VIEWPORTS "+tag+" the fixture hand has a body-target card")
+  if not body_cards.is_empty():
+   await t.open_body_menu(body_cards[0].uid);await t.frames(10)
+   if ui._body_overlay_mode()=="card": await t.reveal_body("ankle")
+   var parts=ui.find_child("BodyOverlay",true,false).find_children("BodySlot_*","Button",true,false) if ui._body_overlay_mode()=="card" else []
+   var usable=parts.filter(func(b):return not ui._card_part_rows(String(b.name).trim_prefix("BodySlot_"),body_cards[0].uid,ui.card_faces.get(body_cards[0].uid,false)).is_empty())
+   if usable.is_empty(): usable=parts
+   if not usable.is_empty(): await t.move_mouse(usable[0].get_global_rect().get_center());await t.frames(30)
+   t.check(ui._body_overlay_mode()=="card" and not usable.is_empty() and ui.term_anchor==usable[0],"VIEWPORTS "+tag+" a real click opens the body menu and hovering a part shows its details")
+   await t.capture("ui-v2-"+tag+"-body-menu.png")
+   await preload("res://tests/keyboard_ui_cases.gd").tap(t,KEY_ESCAPE)
  ui.density_override=0.0
  t.root.size=old_size;await t.frames(8)
 

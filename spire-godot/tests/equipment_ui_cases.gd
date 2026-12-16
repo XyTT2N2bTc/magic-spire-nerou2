@@ -19,8 +19,7 @@ static func drag_item_card(t, uid: String, target_id: String) -> bool:
  if choices.is_empty(): return false
  var c=choices[0]
  if bool(ui.card_faces.get(uid,false))!=bool(c.payload.free): await t.flip(uid)
- await t.start_drag(uid,c.payload.slot)
- await t.release_target(await t.reveal_drop_target(c.key))
+ await t.play_body_card(uid,c.payload.slot,c.key)
  return true
 
 static func run(t) -> void:

@@ -79,8 +79,7 @@ static func run(t) -> void:
   var uid=ui.view.hand.filter(func(c):return c.type=="strain")[0].uid
   var c=Queries.find(ui.view,"card",{"uid":uid,"slot":"wrist","target":belt})
   t.check(c.risk.contains("20快感"),"PRESSURE strain preview reveals its source risk")
-  await t.start_drag(uid,"wrist")
-  await t.release_target(await t.reveal_drop_target(c.key))
+  await t.play_body_card(uid,"wrist",c.key)
  t.check(ui.view.pressure.overloaded and ui.view.pressure.value==10 and ui.view.mana==80 and ui.view.energy==0 and not ui.show_pressure,"PRESSURE second native card drag triggers interruption without opening the character-status drawer")
  t.check(ui.find_child("StatusDetail",true,false)==null,"PRESSURE climax presentation is not covered by a status detail window")
  var climax_panel=ui.find_child("ClimaxNarration",true,false)

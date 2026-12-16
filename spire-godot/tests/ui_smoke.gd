@@ -432,8 +432,7 @@ func finish_ui_room() -> void:
   var p=preparation.payload
   if p.kind=="card":
    if ui.card_faces.get(p.uid,false): await flip(p.uid)
-   await start_drag(p.uid,p.slot)
-   await release_target(await reveal_drop_target(preparation.key))
+   await play_body_card(p.uid,p.slot,preparation.key)
    check(not ui.card_buttons.has(p.uid),"UI ROUTE preparation consumes actual escape card")
   else:
    if p.kind=="manual":
@@ -694,8 +693,7 @@ func _equipment_practice_tests() -> void:
  if ui.card_faces.get(saw_card,false): await flip(saw_card)
  var saw_cut=Queries.find(ui.view,"card",{"uid":saw_card,"target":plastic,"free":false})
  check(not saw_cut.is_empty() and saw_cut.valid,"saw card offers its hand-held cut on plastic")
- await start_drag(saw_card,ui.game._equipment(plastic).slot)
- await release_target(await reveal_drop_target(saw_cut.key))
+ await play_body_card(saw_card,ui.game._equipment(plastic).slot,saw_cut.key)
  # The card deals the saw's full damage in one cut (core/item_cards.gd::resolve), removing the basic tie.
  check(ui.game._equipment(plastic).is_empty() and ui.view.energy==3,"saw card cuts plastic from UI at zero energy")
  var slip=ui.view.hand.filter(func(c):return c.type=="slip")[0].uid
