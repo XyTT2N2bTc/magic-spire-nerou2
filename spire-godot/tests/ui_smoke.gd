@@ -262,7 +262,8 @@ func start_drag(uid: String, slot: String) -> void:
 # (layout coordinates) stay inside the portrait column and miss every enemy and prison door
 # receiver and the hero's stage target. Cancels over the header and restores the window. Domain
 # tag prefixes the assertion; the failure message carries the column and receiver rects.
-func drag_overlay_clear_in_viewports(uid: String, domain: String) -> void:
+# With a slot, the drag also hovers that part so its target grid (at least min_targets) is measured too.
+func drag_overlay_clear_in_viewports(uid: String, domain: String, slot: String="", min_targets: int=0) -> void:
  var old_size=root.size
  for entry in preload("res://tests/display_ui_cases.gd").VIEWPORT_SHOTS:
   var size: Vector2i=entry[0]
@@ -271,6 +272,7 @@ func drag_overlay_clear_in_viewports(uid: String, domain: String) -> void:
   ui.render();await frames()
   var point=card_point(uid)
   await move_mouse(point);await mouse_button(point,MOUSE_BUTTON_LEFT,true);await move_mouse(point+Vector2(0,-42),true);await frames()
+  if slot!="": await move_mouse(ui.body_buttons[slot].get_global_rect().get_center(),true);await frames()
   var overlay=ui.find_child("BodyOverlay",true,false)
   var to_layout=ui.layout.get_global_transform().affine_inverse()
   var columns=[]
@@ -278,6 +280,7 @@ func drag_overlay_clear_in_viewports(uid: String, domain: String) -> void:
    for node in overlay.get_children():
     if node is Control and node.visible and String(node.name)!="BodyOverlayBackdrop": columns.append([String(node.name),to_layout*node.get_global_rect()])
    columns.append(["detail",preload("res://ui/battle/body_overlay.gd").detail_rect(ui.battle_regions,ui._body_overlay_area())])
+  if slot!="" and is_instance_valid(ui.drop_panel): columns.append(["EquipmentDropTargets",to_layout*ui.drop_panel.get_global_rect()])
   var targets=[]
   for id in ui.actor_targets:
    var actor=ui.actor_targets[id]
@@ -289,9 +292,10 @@ func drag_overlay_clear_in_viewports(uid: String, domain: String) -> void:
   var hits=[]
   for column in columns:
    if column[1].end.x>column_end+0.5: hits.append([column[0],"portrait column"])
+   if column[0]=="EquipmentDropTargets" and not columns[-2][1].grow(0.5).encloses(column[1]): hits.append([column[0],"detail column"])
    for target in targets:
     if column[1].intersects(target[1]): hits.append([column[0],target[0]])
-  check(root.gui_is_dragging() and overlay!=null and overlay.mode=="drag" and targets.size()>1 and hits.is_empty(),domain+" %dx%d drag overlay stays in the portrait column and covers no hero, enemy or door receiver: " % [size.x,size.y]+str([hits,columns,targets]))
+  check(root.gui_is_dragging() and overlay!=null and overlay.mode=="drag" and targets.size()>1 and ui.drop_targets.size()>=min_targets and hits.is_empty(),domain+" %dx%d drag overlay stays in the portrait column, its target grid in the detail column, and covers no hero, enemy or door receiver: " % [size.x,size.y]+str([hits,columns,targets]))
   await move_mouse(Vector2(800,40),true);await mouse_button(Vector2(800,40),MOUSE_BUTTON_LEFT,false);await frames()
  ui.density_override=0.0
  root.size=old_size;await frames(8)

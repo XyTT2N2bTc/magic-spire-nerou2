@@ -527,16 +527,24 @@ static func card_overlay(t) -> void:
  await Pointer.press(t,ui.find_child("PlaySelectedCard",true,false))
  t.check(ui.find_child("BodyOverlay",true,false)==null and ui.game.state.energy==before.energy-c.cost and ui.game.state.version==before.version+1 and not ui.card_buttons.has(card.uid),"CARD OVERLAY committing a target submits once and closes the overlay")
 
+static func drag_overlay_fixture(t, wrists: int) -> Dictionary:
+ var ui=t.ui
+ ui.restart(42);ui.game.state.equipment.clear();ui.game._discard_end()
+ ui.game.state.wall="normal"
+ for i in wrists: ui.game.add_fixture("wrist",4,10)
+ var card=preload("res://tests/curse_cases.gd").give(ui.game,"strain")
+ ui.card_faces[card.uid]=false
+ ui.render();await t.frames()
+ return card
+
 # Drag mode: a release-card drag opens the overlay without rebuilding the hand; hovering a part
 # lists its targets; releasing over the header cancels; a stale view rejects; a target commits once.
 static func drag_overlay(t) -> void:
  var ui=t.ui
- ui.restart(42);ui.game.state.equipment.clear();ui.game._discard_end()
- ui.game.state.wall="normal"
- ui.game.add_fixture("wrist",4,10);ui.game.add_fixture("wrist",4,10)
- var card=preload("res://tests/curse_cases.gd").give(ui.game,"strain")
- ui.card_faces[card.uid]=false
- ui.render();await t.frames()
+ # A part with three or more targets: its target grid wraps inside its detail column.
+ var card=await drag_overlay_fixture(t,4)
+ await t.drag_overlay_clear_in_viewports(card.uid,"DRAG OVERLAY battle three or more targets","wrist",3)
+ card=await drag_overlay_fixture(t,2)
  await t.drag_overlay_clear_in_viewports(card.uid,"DRAG OVERLAY battle")
  var before=ui.game.export_snapshot()
  var hand_ids=ui.card_buttons.values().map(func(button):return button.get_instance_id())
