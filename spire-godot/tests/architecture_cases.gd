@@ -5639,7 +5639,7 @@ static func slot_walk_unchanged_without_collector(t) -> void:
  var single=card_exhaust_fallback_fixture(t,"strong_elbow",SlotWalkCountingGame)
  single.slot_walk_slots.clear()
  single.command_facts()
- t.check(not SLOT_WALK_BASELINE_SLOTS.is_empty() and single.slot_walk_slots==SLOT_WALK_BASELINE_SLOTS,"SLOT WALK the table pass without a collector asks the pre-collector slot sequence: "+JSON.stringify(single.slot_walk_slots))
+ t.check(not SLOT_WALK_BASELINE_SLOTS.is_empty() and single.slot_walk_slots==SLOT_WALK_BASELINE_SLOTS,"SLOT WALK slot_walk_unchanged_without_collector: the table pass without a collector asks the pre-collector slot sequence: "+JSON.stringify(single.slot_walk_slots))
 
 # Display rows of one source, keyed by target id (expected side of the refusal partition; read from the View rows).
 static func target_refusal_offers(g, kind: String, params: Dictionary) -> Dictionary:
@@ -5674,7 +5674,7 @@ static func target_refusal_partition_problems(g, label: String) -> Array:
 static func target_refusals_reasons(t) -> void:
  var g=r1_build("battle",0)
  if not g.has_method("target_refusals"):
-  t.check(false,"TARGET REFUSALS Game.target_refusals exists")
+  t.check(false,"TARGET REFUSALS target_refusals_reasons: Game.target_refusals exists")
   return
  var card=Rewards.give(t,g,"strong_elbow")
  g.state.hand=[card]
@@ -5682,15 +5682,15 @@ static func target_refusals_reasons(t) -> void:
  var outside=g._install_template("rope","thigh",7,10,false,"fixture")
  var source={"uid":card.uid,"free":false}
  var refusals=g.target_refusals("card",source)
- t.check(refusals.has(outside.id) and String(refusals[outside.id].code)=="outside_target_slots" and String(refusals[outside.id].reason)!="" and not refusals.has(inside.id),"TARGET REFUSALS a piece outside target_slots gets outside_target_slots; the piece with a row is absent: "+str(refusals))
+ t.check(refusals.has(outside.id) and String(refusals[outside.id].code)=="outside_target_slots" and String(refusals[outside.id].reason)!="" and not refusals.has(inside.id),"TARGET REFUSALS target_refusals_reasons: a piece outside target_slots gets outside_target_slots; the piece with a row is absent: "+str(refusals))
  var snapshot=g.export_snapshot();var rng=var_to_str(g.state.rng);var version=g.state.version;var logs=g.state.logs.size()
  var again=g.target_refusals("card",source)
  g.target_refusals("attack",{"type":"fireball","form":0})
  again[outside.id].code="mutated"
- t.check(g.export_snapshot()==snapshot and var_to_str(g.state.rng)==rng and g.state.version==version and g.state.logs.size()==logs and String(g.target_refusals("card",source)[outside.id].code)=="outside_target_slots","TARGET REFUSALS the entry is read-only and returns a new container each call")
+ t.check(g.export_snapshot()==snapshot and var_to_str(g.state.rng)==rng and g.state.version==version and g.state.logs.size()==logs and String(g.target_refusals("card",source)[outside.id].code)=="outside_target_slots","TARGET REFUSALS target_refusals_reasons: the entry is read-only and returns a new container each call")
  g.state.energy=0
  var row=target_refusal_offers(g,"card",source).get(inside.id,{})
- t.check(not row.is_empty() and not bool(row.valid) and not g.target_refusals("card",source).has(inside.id),"TARGET REFUSALS a row with valid=false keeps its piece out of the refusals (its reason stays on the row)")
+ t.check(not row.is_empty() and not bool(row.valid) and not g.target_refusals("card",source).has(inside.id),"TARGET REFUSALS target_refusals_reasons: a row with valid=false keeps its piece out of the refusals (its reason stays on the row)")
  var problems=[]
  for count in [0,1,26]: problems.append_array(target_refusal_partition_problems(r1_build("battle",count),"battle:%d" % count))
  var tied=r1_build("battle",0)
@@ -5699,16 +5699,16 @@ static func target_refusals_reasons(t) -> void:
  tied.state.phase="map"
  tied.RopeArt.recovery_hand(tied)
  problems.append_array(target_refusal_partition_problems(tied,"hogtie"))
- t.check(problems.is_empty(),"TARGET REFUSALS offers and refusals partition the action targets for every source: "+str(problems.slice(0,6)))
+ t.check(problems.is_empty(),"TARGET REFUSALS target_refusals_reasons: offers and refusals partition the action targets for every source: "+str(problems.slice(0,6)))
  var hogtie_codes=[]
  for held in tied.state.hand: hogtie_codes.append(String(tied.target_refusals("card",{"uid":held.uid,"free":false}).get(loose.id,{}).get("code","")))
- t.check(tied.RopeArt.struggle_only(tied) and not tied.state.hand.is_empty() and hogtie_codes.all(func(code):return code=="hogtie_first") and not rope.is_empty(),"TARGET REFUSALS under the hogtie every other piece gets hogtie_first: "+str(hogtie_codes))
+ t.check(tied.RopeArt.struggle_only(tied) and not tied.state.hand.is_empty() and hogtie_codes.all(func(code):return code=="hogtie_first") and not rope.is_empty(),"TARGET REFUSALS target_refusals_reasons: under the hogtie every other piece gets hogtie_first: "+str(hogtie_codes))
  var fire=attack_self_release_fixture("battle",0)
  var plain=fire._install_template("rope","thigh",7,10,false,"fixture")
  var special=fire._install_special("crotch_rope_low","special_3_a")
  var fire_source={"type":"fireball","form":0}
  var fire_refusals=fire.target_refusals("attack",fire_source)
- t.check(fire_refusals.keys()==[special.id] and String(fire_refusals[special.id].code)=="special_equipment" and target_refusal_offers(fire,"attack",fire_source).has(plain.id),"TARGET REFUSALS the fireball source refuses only the special piece with special_equipment: "+str(fire_refusals))
+ t.check(fire_refusals.keys()==[special.id] and String(fire_refusals[special.id].code)=="special_equipment" and target_refusal_offers(fire,"attack",fire_source).has(plain.id),"TARGET REFUSALS target_refusals_reasons: the fireball source refuses only the special piece with special_equipment: "+str(fire_refusals))
  # Copy: a full-body card names the ordinary slots in one word, a narrower card lists its slots, and the joiner
  # follows the display language (en ", ", ja/zh "、") for every narrower target_slots declared in the card specs.
  var locale=preload("res://ui/localization.gd").new()
@@ -5727,7 +5727,7 @@ static func target_refusals_reasons(t) -> void:
   if slots.size()>1 and slots!=g.Cards.Rules.FOLLOW_THROUGH_SLOTS:
    var english=shown.call("en_US",slot_reason.call(slots))
    if english.contains("、") or english.count(", ")!=slots.size()-1: joined.append(type+": "+english)
- t.check(whole=="这张牌只能指向普通部位。" and shown.call("en_US",whole)=="This card can only target ordinary positions." and shown.call("ja_JP",whole)=="このカードは一般部位にのみ使える。" and slot_reason.call(g.Cards.Rules.FOLLOW_THROUGH_SLOTS.slice(1))!=whole and elbow=="这张牌只能指向大臂、小臂。" and shown.call("en_US",elbow)=="This card can only target Upper Arms, Forearms." and shown.call("ja_JP",elbow).contains("、") and not shown.call("ja_JP",elbow).contains(", ") and fire_reason=="火球术只能指向普通装备。" and shown.call("en_US",fire_reason)=="Fireball can only target common equipment." and shown.call("ja_JP",fire_reason)=="ファイアボールは通常装備にのみ使える。" and joined.is_empty(),"TARGET REFUSALS copy: full-body sentence, listed slots with per-language joiner, fireball names common equipment: "+str([whole,elbow,fire_reason,shown.call("en_US",elbow),joined]))
+ t.check(whole=="这张牌只能指向普通部位。" and shown.call("en_US",whole)=="This card can only target ordinary positions." and shown.call("ja_JP",whole)=="このカードは一般部位にのみ使える。" and slot_reason.call(g.Cards.Rules.FOLLOW_THROUGH_SLOTS.slice(1))!=whole and elbow=="这张牌只能指向大臂、小臂。" and shown.call("en_US",elbow)=="This card can only target Upper Arms, Forearms." and shown.call("ja_JP",elbow).contains("、") and not shown.call("ja_JP",elbow).contains(", ") and fire_reason=="火球术只能指向普通装备。" and shown.call("en_US",fire_reason)=="Fireball can only target common equipment." and shown.call("ja_JP",fire_reason)=="ファイアボールは通常装備にのみ使える。" and joined.is_empty(),"TARGET REFUSALS target_refusals_reasons: copy: full-body sentence, listed slots with per-language joiner, fireball names common equipment: "+str([whole,elbow,fire_reason,shown.call("en_US",elbow),joined]))
 
 # C-C-2（K3；gherkin C-3）：点形家族的表生产者只有一个走查入口（源码文本）——三个生产者体内各恰出现走查
 # 入口一次，且不出现「先取键再构造」的两步形态；走查与单行构造各只有一处实现（keys／build／member 仍各自
