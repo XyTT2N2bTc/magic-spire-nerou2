@@ -279,7 +279,11 @@ static func portrait_anchor_table(t) -> void:
   var crop=Vector2(base.crop[0],base.crop[1])
   for id in base.anchors:
    var source=Vector2(base.anchors[id][0],base.anchors[id][1])
-   var opaque=image.get_pixelv(Vector2i(source-crop)).a>0.5
+   # Bounds first: get_pixelv outside the image returns an opaque default Color.
+   var local_base=Vector2i(source-crop)
+   var inside=Rect2i(Vector2i.ZERO,image.get_size()).has_point(local_base)
+   t.check(inside,"DISPLAY anchor %s.%s.%s lies inside the %s base image %s: %s" % [row[0],row[1],id,row[1],image.get_size(),local_base])
+   var opaque=inside and image.get_pixelv(local_base).a>0.5
    # Bound legs are drawn by the leg slices on top of the torso-only base.
    for key in Portrait.leg_layers if row[1]=="bound" else []:
     var slice=Portrait.leg_layers[key].styles.plain.free.get_image()
