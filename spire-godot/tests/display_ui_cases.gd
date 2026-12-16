@@ -286,7 +286,12 @@ static func portrait_anchor_table(t) -> void:
     var local=Vector2i(source-Portrait.leg_layers[key].origin)
     if Rect2i(Vector2i.ZERO,slice.get_size()).has_point(local) and slice.get_pixelv(local).a>0.5:opaque=true
    t.check(opaque,"DISPLAY anchor %s.%s.%s lands on an opaque base pixel" % [row[0],row[1],id])
- var bound=script.anchor_tables.original.bases.bound
+ # The original table repeats the overlay crops; both registrations must move together.
+ var original=script.anchor_tables.original.bases
+ for pair in [["free",Portrait.FREE_CROP],["bound",Portrait.BOUND_CROP]]:
+  var table_crop=Vector2(original[pair[0]].crop[0],original[pair[0]].crop[1])
+  t.check(table_crop==pair[1],"DISPLAY anchor table original.%s crop matches the overlay crop constant: %s vs %s" % [pair[0],table_crop,pair[1]])
+ var bound=original.bound
  var saved=bound.anchors.mouth
  bound.anchors.mouth=[Portrait.LAYERS.mouth.origin.x,Portrait.LAYERS.mouth.origin.y]
  portrait.witch_portrait=false;portrait.variant=0;portrait.texture=Portrait.BOUND_BASE;portrait._align_layers()
