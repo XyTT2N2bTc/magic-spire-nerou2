@@ -5703,6 +5703,33 @@ static func target_refusals_reasons(t) -> void:
  var hogtie_codes=[]
  for held in tied.state.hand: hogtie_codes.append(String(tied.target_refusals("card",{"uid":held.uid,"free":false}).get(loose.id,{}).get("code","")))
  t.check(tied.RopeArt.struggle_only(tied) and not tied.state.hand.is_empty() and hogtie_codes.all(func(code):return code=="hogtie_first") and not rope.is_empty(),"TARGET REFUSALS target_refusals_reasons: under the hogtie every other piece gets hogtie_first: "+str(hogtie_codes))
+ # Face: the free face of strong_elbow only points at empty slots, so neither the inside nor the outside piece is
+ # reachable on that face and both get the same reason (no_route: no slot reason holds on the free face); the bound
+ # face keeps outside_target_slots for the thigh and a row for the upper arm.
+ var free_refusals=g.target_refusals("card",{"uid":card.uid,"free":true})
+ var bound_refusals=g.target_refusals("card",source)
+ t.check(String(free_refusals.get(outside.id,{}).get("code",""))=="no_route" and String(free_refusals.get(inside.id,{}).get("code",""))=="no_route" and String(bound_refusals.get(outside.id,{}).get("code",""))=="outside_target_slots" and not bound_refusals.has(inside.id),"TARGET REFUSALS target_refusals_reasons: reasons follow the requested face (free face: both pieces no_route; bound face: thigh outside_target_slots, upper arm has a row): "+str([free_refusals,bound_refusals]))
+ # A self-face card never walks the slots: every piece is no_route by code.
+ var selfish=Rewards.give(t,g,"self_satisfaction")
+ g.state.hand=[card,selfish]
+ var self_refusals=g.target_refusals("card",{"uid":selfish.uid,"free":false})
+ t.check(self_refusals.has(inside.id) and self_refusals.has(outside.id) and self_refusals.values().all(func(hit):return String(hit.code)=="no_route"),"TARGET REFUSALS target_refusals_reasons: a self-face card refuses every piece with no_route: "+str(self_refusals))
+ g.state.hand=[card]
+ # Turn guard: outside the action tail with no hogtie the card has no rows and no slot reason, so every piece is
+ # no_route; the hogtie run above (struggle_only) still gives hogtie_first.
+ var idle=r1_build("battle",0)
+ var idle_card=Rewards.give(t,idle,"strong_elbow")
+ idle.state.hand=[idle_card]
+ idle._install_template("rope","upper_arm",7,10,false,"fixture")
+ idle._install_template("rope","thigh",7,10,false,"fixture")
+ idle.state.phase="map"
+ var idle_refusals=idle.target_refusals("card",{"uid":idle_card.uid,"free":false})
+ t.check(not idle._phase_action_tail() and not idle.RopeArt.struggle_only(idle) and idle_refusals.size()==2 and idle_refusals.values().all(func(hit):return String(hit.code)=="no_route"),"TARGET REFUSALS target_refusals_reasons: outside the turn guard every piece is no_route: "+str(idle_refusals))
+ # Hogtie: the hogtie itself, outside a strain card's target_slots, gets outside_target_slots.
+ var tied_card=Rewards.give(t,tied,"strong_elbow")
+ tied.state.hand=[tied_card]
+ var tied_refusals=tied.target_refusals("card",{"uid":tied_card.uid,"free":false})
+ t.check(String(tied_refusals.get(String(rope.id),{}).get("code",""))=="outside_target_slots" and String(tied_refusals.get(loose.id,{}).get("code",""))=="hogtie_first","TARGET REFUSALS target_refusals_reasons: under the hogtie the hogtie outside a strain card's target_slots gets outside_target_slots: "+str(tied_refusals))
  var fire=attack_self_release_fixture("battle",0)
  var plain=fire._install_template("rope","thigh",7,10,false,"fixture")
  var special=fire._install_special("crotch_rope_low","special_3_a")
