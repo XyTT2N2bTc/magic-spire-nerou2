@@ -535,32 +535,32 @@ static func card_menu_pick(t) -> void:
  var before=ui.game.export_snapshot()
  await t.open_body_menu(card.uid)
  var overlay=ui.find_child("BodyOverlay",true,false)
- t.check(overlay!=null and overlay.mode=="card" and ui.selected_card==card.uid and ui.card_buttons.has(card.uid) and ui.game.export_snapshot()==before,"MENU PICK clicking a body card opens card mode without a command")
+ t.check(overlay!=null and overlay.mode=="card" and ui.selected_card==card.uid and ui.card_buttons.has(card.uid) and ui.game.export_snapshot()==before,"MENU PICK card_menu_pick: clicking a body card opens card mode without a command")
  # Hover only: the term shows the part's equipment and this card's row; nothing is picked.
  await t.reveal_body("ankle")
  var slot_before=ui.selected_slot
  var row=Queries.find(ui.view,"card",{"uid":card.uid,"target":ankle.id,"free":false})
  var part=ui.body_buttons.ankle
- t.check(hint.kind(part)==&"target","MENU PICK card mode parts are wired as target controls: "+String(hint.kind(part)))
+ t.check(hint.kind(part)==&"target","MENU PICK card_menu_pick: card mode parts are wired as target controls: "+String(hint.kind(part)))
  await t.move_mouse(part.get_global_rect().get_center())
  var term=ui.find_child("TermExplanation",true,false)
  var shown=t.visible_text(term) if term!=null else ""
- t.check(ui.term_anchor==part and shown.contains(ui.game._equipment_name(ankle)) and shown.contains(row.label) and ui.selected_slot==slot_before and ui.game.export_snapshot()==before,"MENU PICK hovering a part shows its equipment and the card's row without picking: "+shown)
+ t.check(ui.term_anchor==part and shown.contains(ui.game._equipment_name(ankle)) and shown.contains(row.label) and ui.selected_slot==slot_before and ui.game.export_snapshot()==before,"MENU PICK card_menu_pick: hovering a part shows its equipment and the card's row without picking: "+shown)
  await t.move_mouse(Vector2(1500,70))
- t.check(ui.term_anchor!=part and ui.game.export_snapshot()==before,"MENU PICK leaving the part hides its details")
+ t.check(ui.term_anchor!=part and ui.game.export_snapshot()==before,"MENU PICK card_menu_pick: leaving the part hides its details")
  await keys.tap(t,KEY_ESCAPE)
- t.check(ui.find_child("BodyOverlay",true,false)==null and ui.selected_card=="" and ui.card_buttons.has(card.uid) and ui.game.export_snapshot()==before,"MENU PICK Escape closes the menu and keeps the card")
+ t.check(ui.find_child("BodyOverlay",true,false)==null and ui.selected_card=="" and ui.card_buttons.has(card.uid) and ui.game.export_snapshot()==before,"MENU PICK card_menu_pick: Escape closes the menu and keeps the card")
  # A part with one usable row submits on click.
  await t.open_body_menu(card.uid)
  var c=Queries.find(ui.view,"card",{"uid":card.uid,"target":wrist.id,"free":false})
  await t.pick_body_part("wrist")
- t.check(c.valid and ui.game.state.version==before.version+1 and ui.game.state.energy==before.energy-c.cost and not ui.card_buttons.has(card.uid) and ui.find_child("BodyOverlay",true,false)==null,"MENU PICK clicking a part submits its only row once and closes the menu")
+ t.check(c.valid and ui.game.state.version==before.version+1 and ui.game.state.energy==before.energy-c.cost and not ui.card_buttons.has(card.uid) and ui.find_child("BodyOverlay",true,false)==null,"MENU PICK card_menu_pick: clicking a part submits its only row once and closes the menu")
  # A part without rows: no command, its details show.
  card=await menu_fixture(t,["wrist","ankle"])
  before=ui.game.export_snapshot()
  await t.open_body_menu(card.uid)
  await t.pick_body_part("eyes")
- t.check(ui.game.export_snapshot()==before and ui._body_overlay_mode()=="card" and ui._body_at(ui.selected_slot).id==ui._body_at("eyes").id and ui.find_child("EquipmentDetails",true,false)!=null,"MENU PICK a part without rows only shows its details")
+ t.check(ui.game.export_snapshot()==before and ui._body_overlay_mode()=="card" and ui._body_at(ui.selected_slot).id==ui._body_at("eyes").id and ui.find_child("EquipmentDetails",true,false)!=null,"MENU PICK card_menu_pick: a part without rows only shows its details")
  await keys.tap(t,KEY_ESCAPE)
  # A part with two usable rows lists them; a row click submits exactly one.
  card=await menu_fixture(t,["palm","fingers","ankle"])
@@ -568,18 +568,18 @@ static func card_menu_pick(t) -> void:
  var rows=ui._body_card_actions("hands",card.uid).filter(func(r):return r.valid and not r.payload.free)
  await t.open_body_menu(card.uid)
  await t.pick_body_part("hands")
- t.check(rows.size()==2 and ui.drop_targets.size()==2 and ui.game.export_snapshot()==before,"MENU PICK a part with two rows lists both without a command: rows="+str(rows.size())+" listed="+str(ui.drop_targets.size()))
+ t.check(rows.size()==2 and ui.drop_targets.size()==2 and ui.game.export_snapshot()==before,"MENU PICK card_menu_pick: a part with two rows lists both without a command: rows="+str(rows.size())+" listed="+str(ui.drop_targets.size()))
  if rows.size()==2 and ui.drop_targets.has(Queries.fact_key(rows[1])):
   await t.click_control(ui.drop_targets[Queries.fact_key(rows[1])])
-  t.check(ui.game.state.version==before.version+1 and ui.game.state.energy==before.energy-rows[1].cost and not ui.card_buttons.has(card.uid),"MENU PICK a listed row click submits that row once")
+  t.check(ui.game.state.version==before.version+1 and ui.game.state.energy==before.energy-rows[1].cost and not ui.card_buttons.has(card.uid),"MENU PICK card_menu_pick: a listed row click submits that row once")
  # One usable part: the menu opens with it focused; the click on it submits.
  card=await menu_fixture(t,["wrist","ankle"],"crossed_legs")
  before=ui.game.export_snapshot()
  c=Queries.find(ui.view,"card",{"uid":card.uid,"target":ui.game.state.equipment.filter(func(e):return e.slot=="ankle")[0].id,"free":false})
  await t.open_body_menu(card.uid)
- t.check(ui._body_overlay_mode()=="card" and ui._body_at(ui.selected_slot).id==ui._body_at("ankle").id and ui.game.export_snapshot()==before,"MENU PICK a card with one usable part opens with that part focused: "+String(ui.selected_slot))
+ t.check(ui._body_overlay_mode()=="card" and ui._body_at(ui.selected_slot).id==ui._body_at("ankle").id and ui.game.export_snapshot()==before,"MENU PICK card_menu_pick: a card with one usable part opens with that part focused: "+String(ui.selected_slot))
  await t.pick_body_part("ankle")
- t.check(c.valid and ui.game.state.version==before.version+1 and not ui.card_buttons.has(card.uid),"MENU PICK clicking the focused part submits once")
+ t.check(c.valid and ui.game.state.version==before.version+1 and not ui.card_buttons.has(card.uid),"MENU PICK card_menu_pick: clicking the focused part submits once")
  # Browsing (no card): a part click only inspects.
  card=await menu_fixture(t,["wrist","ankle"])
  before=ui.game.export_snapshot()

@@ -1576,6 +1576,34 @@
       "find": "var ink_token: StringName=&\"status_icon.ink\"\n",
       "replace": "var ink_token: StringName=&\"status_icon.ink\"\nvar probe_tint=Color(\"123456\")\n",
       "suite": "architecture"
+    },
+    "card_menu_pick": {
+      "file": "ui/main.gd",
+      "find": " if rows.size()==1:\n  command_router.emit(String(rows[0].payload.get(\"kind\",\"\")),rows[0],int(data.get(\"version\",view.version)))",
+      "replace": " if rows.size()>=1:\n  command_router.emit(String(rows[0].payload.get(\"kind\",\"\")),rows[0],int(data.get(\"version\",view.version)))",
+      "suite": "body_layout",
+      "execution": "ui"
+    },
+    "keyboard_body_card_menu": {
+      "file": "ui/keyboard_input.gd",
+      "find": "  choice_index=index\n var version=int(selection.version);var c=choices[choice_index]\n clear();host.command_router.emit(String(c.payload.get(\"kind\",\"\")),c,version)",
+      "replace": "  choice_index=index\n var version=int(selection.version);var c=choices[choice_index]\n clear()",
+      "suite": "keyboard",
+      "execution": "ui"
+    },
+    "touch_body_card_menu": {
+      "file": "ui/touch_input.gd",
+      "find": " return kind in [&\"info\",&\"action\"]\n",
+      "replace": " return kind in [&\"info\",&\"action\",&\"target\"]\n",
+      "suite": "touch",
+      "execution": "ui"
+    },
+    "body_group_item": {
+      "file": "ui/main.gd",
+      "find": " if not _card_parts(uid,false).is_empty(): return false\n",
+      "replace": " pass\n",
+      "suite": "consumables",
+      "execution": "ui"
     }
   }
 }

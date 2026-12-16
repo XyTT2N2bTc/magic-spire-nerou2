@@ -30,23 +30,23 @@ static func body_group_item(t) -> void:
  # The inventory card prints the item summary, its removal count and the unrestricted condition
  # (core/item_presentation.gd::_summary, data/card_rules.gd::remove_label, core/item_cards.gd::conditions).
  var shown=t.visible_text(ui.layout)
- t.check(shown.contains("润滑油") and shown.contains("滑脱伤害×2") and shown.contains("移除3") and shown.contains("选择部位"),"OIL UI bag card shows its summary, removal count and target condition")
+ t.check(shown.contains("润滑油") and shown.contains("滑脱伤害×2") and shown.contains("移除3") and shown.contains("选择部位"),"OIL UI body_group_item: bag card shows its summary, removal count and target condition")
  await t.capture("ui-lubricant-groups.png")
  var uid=await to_hand(t,id)
- t.check(uid!="","OIL UI converts the bottle into its hand card")
+ t.check(uid!="","OIL UI body_group_item: converts the bottle into its hand card")
  if uid=="": return
  ui._close_drawers();ui.render();await t.frames()
  var groups=Queries.select(ui.view,"card",{"uid":uid}).map(func(c):return c.payload.target)
  var distinct=[]
  for group in groups:
   if group not in distinct: distinct.append(group)
- t.check(distinct.size()==14 and distinct.size()==ui.game.Equipment.panel_groups().size(),"OIL UI projects all fourteen sidebar groups including empty ones")
+ t.check(distinct.size()==14 and distinct.size()==ui.game.Equipment.panel_groups().size(),"OIL UI body_group_item: projects all fourteen sidebar groups including empty ones")
  var state=ui.game.export_snapshot()
  var c=Queries.find(ui.view,"card",{"uid":uid,"target":"hands"})
  await t.play_body_card(uid,c.payload.slot,c.key)
- t.check(ui.game.state.version==state.version+1 and ui.game.state.body_buffs==[{"type":"lubricant_potion","group":"hands"}],"OIL UI dragging the card onto one body group submits once without equipment selection")
- t.check(ui.view.statuses.any(func(s):return s.id=="body_buff_lubricant_potion_hands" and s.value=="滑脱×2"),"OIL UI status exposes actual coated group and multiplier")
- t.check(int(ui.game.Cards.instance(ui.game,uid).get("remove_left",0))==2,"OIL UI hand card keeps its current remaining removals")
+ t.check(ui.game.state.version==state.version+1 and ui.game.state.body_buffs==[{"type":"lubricant_potion","group":"hands"}],"OIL UI body_group_item: dragging the card onto one body group submits once without equipment selection")
+ t.check(ui.view.statuses.any(func(s):return s.id=="body_buff_lubricant_potion_hands" and s.value=="滑脱×2"),"OIL UI body_group_item: status exposes actual coated group and multiplier")
+ t.check(int(ui.game.Cards.instance(ui.game,uid).get("remove_left",0))==2,"OIL UI body_group_item: hand card keeps its current remaining removals")
 
 static func run(t) -> void:
  await noncombat_recovery(t)

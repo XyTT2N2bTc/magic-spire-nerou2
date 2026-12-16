@@ -259,11 +259,11 @@ static func run(t) -> void:
  await menu_keys(t)
  await quick_region_keys(t)
  await reward_navigation(t)
- await body_card_menu(t)
+ await keyboard_body_card_menu(t)
  var ui=t.ui;var input=ui.keyboard_input
  input.settings.defaults();input.held_keys.clear();input.clear()
  ui.restart(42);await t.frames()
- # A card outside the body menu: number keys on body cards open the menu (body_card_menu).
+ # A card outside the body menu: number keys on body cards open the menu (keyboard_body_card_menu).
  var index=ui.view.hand.map(func(h):return input.body_card(h.uid)).find(false)
  var before=ui.game.export_snapshot();var uid=ui.view.hand[index].uid
  await tap(t,KEY_1+index)
@@ -451,21 +451,21 @@ static func run(t) -> void:
 # Keyboard in the body menu: the number key opens card mode without a command; Tab moves the
 # focus to a candidate's part (focus outline, its details) without submitting; Space submits
 # the focused row once.
-static func body_card_menu(t) -> void:
+static func keyboard_body_card_menu(t) -> void:
  var ui=t.ui;var input=ui.keyboard_input
  input.settings.defaults();input.held_keys.clear();input.clear()
  var card=await preload("res://tests/body_layout_ui_cases.gd").menu_fixture(t,["wrist","ankle"])
  var before=ui.game.export_snapshot()
  await tap(t,KEY_1+ui.view.hand.find(ui.view.hand.filter(func(h):return h.uid==card.uid)[0]))
- t.check(ui._body_overlay_mode()=="card" and ui.selected_card==card.uid and input.choices.size()==2 and ui.game.export_snapshot()==before,"KEYS MENU number key opens the body menu without a command: mode="+ui._body_overlay_mode())
+ t.check(ui._body_overlay_mode()=="card" and ui.selected_card==card.uid and input.choices.size()==2 and ui.game.export_snapshot()==before,"KEYS MENU keyboard_body_card_menu: number key opens the body menu without a command: mode="+ui._body_overlay_mode())
  await tap(t,KEY_TAB)
  var focused=input.choices[input.choice_index] if not input.choices.is_empty() else {}
  var part=ui._body_at(ui.selected_slot)
  var button=ui.body_buttons.get(part.get("id",""))
  var style=button.get_theme_stylebox("normal") if button!=null else null
- t.check(not focused.is_empty() and part.targets.has(String(focused.payload.get("target",""))) and style!=null and style.border_color==preload("res://ui/visual_theme.gd").color(&"accent.focus") and style.border_width_left>0 and ui.term_anchor==button and ui.game.export_snapshot()==before,"KEYS MENU Tab focuses a candidate's part with the focus outline and its details, without a command")
+ t.check(not focused.is_empty() and part.targets.has(String(focused.payload.get("target",""))) and style!=null and style.border_color==preload("res://ui/visual_theme.gd").color(&"accent.focus") and style.border_width_left>0 and ui.term_anchor==button and ui.game.export_snapshot()==before,"KEYS MENU keyboard_body_card_menu: Tab focuses a candidate's part with the focus outline and its details, without a command")
  await key(t,KEY_SPACE);await key(t,KEY_SPACE,false)
- t.check(not focused.is_empty() and ui.game.state.version==before.version+1 and ui.game.state.energy==before.energy-focused.cost and not ui.card_buttons.has(card.uid),"KEYS MENU Space submits the focused row once")
+ t.check(not focused.is_empty() and ui.game.state.version==before.version+1 and ui.game.state.energy==before.energy-focused.cost and not ui.card_buttons.has(card.uid),"KEYS MENU keyboard_body_card_menu: Space submits the focused row once")
  input.clear()
 
 static func reward_navigation(t) -> void:
