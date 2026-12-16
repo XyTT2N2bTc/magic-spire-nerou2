@@ -276,10 +276,11 @@ func drag_overlay_clear_in_viewports(uid: String, domain: String, slot: String="
   var overlay=ui.find_child("BodyOverlay",true,false)
   var to_layout=ui.layout.get_global_transform().affine_inverse()
   var columns=[]
+  var detail=preload("res://ui/battle/body_overlay.gd").detail_rect(ui.battle_regions,ui._body_overlay_area())
   if overlay!=null:
    for node in overlay.get_children():
     if node is Control and node.visible and String(node.name)!="BodyOverlayBackdrop": columns.append([String(node.name),to_layout*node.get_global_rect()])
-   columns.append(["detail",preload("res://ui/battle/body_overlay.gd").detail_rect(ui.battle_regions,ui._body_overlay_area())])
+   columns.append(["detail",detail])
   if slot!="" and is_instance_valid(ui.drop_panel): columns.append(["EquipmentDropTargets",to_layout*ui.drop_panel.get_global_rect()])
   var targets=[]
   for id in ui.actor_targets:
@@ -292,7 +293,7 @@ func drag_overlay_clear_in_viewports(uid: String, domain: String, slot: String="
   var hits=[]
   for column in columns:
    if column[1].end.x>column_end+0.5: hits.append([column[0],"portrait column"])
-   if column[0]=="EquipmentDropTargets" and not columns[-2][1].grow(0.5).encloses(column[1]): hits.append([column[0],"detail column"])
+   if column[0]=="EquipmentDropTargets" and not detail.grow(0.5).encloses(column[1]): hits.append([column[0],"detail column"])
    for target in targets:
     if column[1].intersects(target[1]): hits.append([column[0],target[0]])
   check(root.gui_is_dragging() and overlay!=null and overlay.mode=="drag" and targets.size()>1 and ui.drop_targets.size()>=min_targets and hits.is_empty(),domain+" %dx%d drag overlay stays in the portrait column, its target grid in the detail column, and covers no hero, enemy or door receiver: " % [size.x,size.y]+str([hits,columns,targets]))

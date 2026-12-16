@@ -37,8 +37,14 @@ static func detail_rect(regions: Dictionary, area: Rect2) -> Rect2:
  var left=area.position.x+GAP*2
  var top=area.position.y+GAP+row_height(regions)+GAP
  var width=DETAIL_WIDTH
- if area.end.x<=Rect2(regions.get("portrait_column",Rect2())).end.x: width=floorf((area.size.x-GAP*4)*0.75)
+ if _in_portrait_column(regions,area): width=floorf((area.size.x-GAP*4)*0.75)
  return Rect2(left,top,width,area.end.y-top-GAP)
+
+# The one test for the drag layout: an overlay area ending at or before the portrait column's
+# right edge lies over that column (ui/main.gd::_body_overlay_area during a drag); detail_rect and
+# configure both size their columns from it.
+static func _in_portrait_column(regions: Dictionary, area: Rect2) -> bool:
+ return area.end.x<=Rect2(regions.get("portrait_column",Rect2())).end.x
 
 # Card column right of the parts column (detail, parts, card from left to right): the selected
 # card's large face and cancel, or the region summary and tutorial while browsing.
@@ -126,7 +132,7 @@ func configure(ui, next_mode: String, shown_region: String, rect: Rect2) -> void
   var detail=detail_rect(ui.battle_regions,rect)
   var parts=get_node_or_null("BodyRegionContent_"+region_id)
   if parts!=null: parts.position.x=left+detail.size.x+GAP
-  if detail.size.x<DETAIL_WIDTH:
+  if _in_portrait_column(ui.battle_regions,rect):
    if parts!=null: parts.size.x=maxf(0.0,size.x-GAP-parts.position.x)
    var tabs=ordered_regions(ui.view)
    var tab_width=(size.x-left-GAP-GAP*(tabs.size()-1))/maxf(1.0,tabs.size())
