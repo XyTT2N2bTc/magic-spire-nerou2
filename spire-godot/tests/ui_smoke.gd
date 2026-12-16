@@ -322,6 +322,50 @@ func release_target(index: int=-1) -> void:
  await move_mouse(point,true)
  await mouse_button(point,MOUSE_BUTTON_LEFT,false)
 
+# Real left click at the center of a control (pointer moves there first, so hover runs too).
+func click_control(control: Control) -> void:
+ var point=control.get_global_rect().get_center()
+ await move_mouse(point)
+ await mouse_button(point,MOUSE_BUTTON_LEFT,true)
+ await mouse_button(point,MOUSE_BUTTON_LEFT,false)
+
+# A real click on a hand card: a body-target card opens the body overlay's card mode (or
+# resolves a unique target at once through the router).
+func open_body_menu(uid: String) -> void:
+ await close_information()
+ await move_mouse(card_point(uid))
+ var point=card_point(uid)
+ await mouse_button(point,MOUSE_BUTTON_LEFT,true)
+ await mouse_button(point,MOUSE_BUTTON_LEFT,false)
+
+# A real click on the part holding `slot` in the open overlay (its region tab first when that
+# region is not on show); the free-face pick grid clicks its PlayerPart_* button instead.
+func pick_body_part(slot: String) -> void:
+ if ui._body_overlay_mode()=="pick":
+  var part=ui.find_child("PlayerPart_"+ui._body_at(slot).id,true,false)
+  check(part!=null,"MENU PICK pick grid shows the part "+slot)
+  if part!=null: await click_control(part)
+  return
+ await reveal_body(slot)
+ await click_control(ui.body_buttons[slot])
+
+# Plays a body-target card by real clicks only: click the card, click the part, and when the
+# part lists several rows click the row `id` (a fact key or physical target id; empty picks the
+# first row on that part). Stops as soon as a click submitted (the view version moved).
+func play_body_card(uid: String, slot: String, id: String="") -> void:
+ var version=ui.view.version
+ await open_body_menu(uid)
+ if ui.view.version!=version or ui._body_overlay_mode() not in ["card","pick"]: return
+ await pick_body_part(slot)
+ if ui.view.version!=version or ui.drop_targets.is_empty(): return
+ var index=0
+ if id!="": index=await reveal_drop_target(id)
+ else:
+  var body=ui._body_at(slot)
+  var matching=ui.drop_targets.keys().filter(func(key):return Queries.fact_by_key(ui.view,key).payload.get("slot","") in body.slots)
+  if not matching.is_empty(): index=ui.drop_targets.keys().find(matching[0])
+ await click_control(ui.drop_targets.values()[index])
+
 func reveal_drop_target(id: String) -> int:
  var key=id
  if not ui.drop_targets.has(key):

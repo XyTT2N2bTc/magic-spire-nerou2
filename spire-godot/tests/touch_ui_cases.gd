@@ -234,6 +234,7 @@ static func run(t) -> void:
  await tap_slop_and_hold(t)
  await description_reading(t)
  await full_hand_flip(t)
+ await body_card_menu(t)
  ui.restart(42);await t.frames();ui.game._discard_end()
  ui.game.state.wall="normal";ui.game.state.wall_distance=0
  var target=ui.game.add_fixture("ankle",400.0,1000.0)
@@ -373,6 +374,35 @@ static func run(t) -> void:
  t.check(ui.game.export_snapshot()==before,"TOUCH hold term boxes change no state")
  await t.close_information()
  await noncard_drag(t)
+
+# Touch in the body menu (2400x1080 coarse): the first tap on a body card only shows its details;
+# the second tap opens the menu; holding a part 0.4 s only shows its details and never arms it;
+# a tap on a usable part submits once.
+static func body_card_menu(t) -> void:
+ var ui=t.ui
+ var old_size=t.root.size
+ t.root.size=Vector2i(2400,1080);ui.density_override=preload("res://ui/battle/battle_metrics.gd").dp_per_logical(1080,405)
+ await t.frames(8)
+ var card=await preload("res://tests/body_layout_ui_cases.gd").menu_fixture(t,["wrist","ankle"])
+ var before=ui.game.export_snapshot()
+ await tap_at(t,t.card_point(card.uid))
+ t.check(ui._body_overlay_mode()=="" and is_instance_valid(ui.term_popup) and ui.game.export_snapshot()==before,"TOUCH MENU first tap on a body card only shows its details")
+ await tap_at(t,t.card_point(card.uid))
+ t.check(ui._body_overlay_mode()=="card" and ui.selected_card==card.uid and ui.game.export_snapshot()==before,"TOUCH MENU second tap opens the body menu without a command: mode="+ui._body_overlay_mode())
+ if ui._body_overlay_mode()=="card":
+  await t.reveal_body("ankle")
+  var part=ui.body_buttons.ankle
+  var point=part.get_global_rect().get_center()
+  await hold(t,point)
+  t.check(ui.term_anchor==part and armed_control(ui)!=part and ui.game.export_snapshot()==before,"TOUCH MENU holding a part shows its details without arming or submitting")
+  await finger(t,point,false)
+  t.check(ui.game.export_snapshot()==before and ui._body_overlay_mode()=="card","TOUCH MENU lifting a part hold submits nothing")
+  var c=preload("res://ui/target_queries.gd").find(ui.view,"card",{"uid":card.uid,"target":ui.game.state.equipment.filter(func(e):return e.slot=="ankle")[0].id,"free":false})
+  await tap(t,ui.body_buttons.ankle)
+  t.check(c.valid and ui.game.state.version==before.version+1 and ui.game.state.energy==before.energy-c.cost and not ui.card_buttons.has(card.uid),"TOUCH MENU one tap on a usable part submits once")
+ ui.density_override=0.0
+ t.root.size=old_size;await t.frames(8)
+ ui.render();await t.frames()
 
 static func noncard_drag(t) -> void:
  var ui=t.ui
