@@ -192,13 +192,9 @@ func _ready() -> void:
  resized.connect(_align_layers);_align_layers()
 
 func _align_layers() -> void:
- # KEEP_ASPECT_CENTERED draws the base into integer dimensions.
- var base_size=Vector2(floorf(texture.get_width()*size.y/texture.get_height()),floorf(size.y))
- if base_size.x>size.x:
-  base_size.x=floorf(size.x)
-  base_size.y=floorf(texture.get_height()*base_size.x/texture.get_width())
- var factor=base_size/texture.get_size()
- var offset=(size-base_size)/2
+ var frame=_base_frame()
+ var factor:Vector2=frame[0]
+ var offset:Vector2=frame[1]
  var layers=LAYERS.merged(leg_layers)
  for key in layers:
   var layer=get_node("Overlay_"+key)
@@ -257,7 +253,7 @@ static func _load_anchor_tables() -> Dictionary:
  return out
 
 # Display-space anchor per body group id for the base this instance draws now.
-# Same mapping as _align_layers: offset+(anchor-crop)*factor. Bases without a table yield {}.
+# Same mapping as the overlays: offset+(anchor-crop)*factor. Bases without a table yield {}.
 func anchor_points() -> Dictionary:
  var key=_anchor_base_key()
  if key=="" or texture==null:return {}
@@ -275,7 +271,8 @@ func _anchor_base_key() -> String:
  if variant>=0:return "bound"
  return "free" if texture==FREE else ""
 
-# [factor, offset] of the KEEP_ASPECT_CENTERED base, computed exactly as in _align_layers.
+# [factor, offset] of the base texture; the single frame source for overlays and anchors.
+# KEEP_ASPECT_CENTERED draws the base into integer dimensions.
 func _base_frame() -> Array:
  var base_size=Vector2(floorf(texture.get_width()*size.y/texture.get_height()),floorf(size.y))
  if base_size.x>size.x:
