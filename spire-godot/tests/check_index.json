@@ -32,7 +32,7 @@
     },
     "spire-godot/tests/architecture_cases.gd": {
       "owner": "rule:architecture",
-      "signals": 18
+      "signals": 19
     },
     "spire-godot/tests/axe_amulet_cases.gd": {
       "owner": "rule:relics",
@@ -991,7 +991,7 @@
       "signals": 2
     }
   },
-  "digest": "0bd43f71c62ac23ad9326a0753877a5390ffc3a83691a2ea37051a2afd4fa873",
+  "digest": "dfb405398e903325536f3e4d09aa98caeb46284843b4dcb7b864d02959598774",
   "domain_words": {
     "ANTI": [
       "rule:anti_mage_drone",
@@ -2073,7 +2073,7 @@
       ]
     }
   },
-  "generated_from": "0c5fb97ce4d8761205b91b952fda1a08f0a4872cedc46d6a4faeca77d8a74252",
+  "generated_from": "c3e282d7bd373e9dc1a3d2f6c3dcc0e0575abd55fd9da331684690b655a042e1",
   "registries": {
     "rule": [
       "drone_operator",
@@ -2203,7 +2203,7 @@
     "rule_suites": 60,
     "source_files": 161,
     "sources_with_edges": 158,
-    "suite_edges": 631,
+    "suite_edges": 632,
     "suites_with_edges": 108,
     "ui_suites": 51,
     "widen": 1
@@ -2299,6 +2299,9 @@
         "preload"
       ],
       "spire-godot/ui/command_router.gd": [
+        "preload"
+      ],
+      "spire-godot/ui/localization.gd": [
         "preload"
       ],
       "spire-godot/ui/main.gd": [

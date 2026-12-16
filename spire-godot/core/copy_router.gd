@@ -109,9 +109,14 @@ static func _builders() -> Dictionary:
   # Reasons for Game.target_refusals; identified by the stable code, never by this text.
   _table["game.target_refusal"]=func(g,args):
    match String(args.get("code","")):
-    "outside_target_slots": return "这张牌只能指向%s。" % "、".join(Array(args.get("slots",[])).map(func(slot):return String(g.B.SLOT_NAMES.get(slot,g.SpecialEquipment.SLOT_NAMES.get(slot,slot)))))
+    "outside_target_slots":
+     # Full-body cards declare exactly FOLLOW_THROUGH_SLOTS (every ordinary slot; the card face uses the same test).
+     var slots=Array(args.get("slots",[]))
+     if slots==g.Cards.Rules.FOLLOW_THROUGH_SLOTS: return "这张牌只能指向普通部位。"
+     # "、" is the source joiner; the English catalog maps the joined sentence per slot count.
+     return "这张牌只能指向%s。" % "、".join(slots.map(func(slot):return String(g.B.SLOT_NAMES.get(slot,g.SpecialEquipment.SLOT_NAMES.get(slot,slot)))))
     "hogtie_first": return g.RopeArt.HOGTIE_REASON
-    "special_equipment": return "火球术只能指向普通拘束具。"
+    "special_equipment": return "火球术只能指向普通装备。"
    return "这件拘束具需用其他方式解除。"
  return _table
 
