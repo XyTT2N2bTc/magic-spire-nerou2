@@ -106,6 +106,18 @@ static func _builders() -> Dictionary:
   _table["game.item_install"]=Callable(Game,"copy_item_install")
   _table["game.item_retrieve"]=Callable(Game,"copy_item_retrieve")
   _table["game.depart"]=Callable(Game,"copy_depart")
+  # Reasons for Game.target_refusals; identified by the stable code, never by this text.
+  _table["game.target_refusal"]=func(g,args):
+   match String(args.get("code","")):
+    "outside_target_slots":
+     # Full-body cards declare exactly FOLLOW_THROUGH_SLOTS (every ordinary slot; the card face uses the same test).
+     var slots=Array(args.get("slots",[]))
+     if slots==g.Cards.Rules.FOLLOW_THROUGH_SLOTS: return "这张牌只能指向普通部位。"
+     # "、" is the source joiner; the English catalog maps the joined sentence per slot count.
+     return "这张牌只能指向%s。" % "、".join(slots.map(func(slot):return String(g.B.SLOT_NAMES.get(slot,g.SpecialEquipment.SLOT_NAMES.get(slot,slot)))))
+    "hogtie_first": return g.RopeArt.HOGTIE_REASON
+    "special_equipment": return "火球术只能指向普通装备。"
+   return "这件拘束具需用其他方式解除。"
  return _table
 
 # 可枚举的类别清单；未迁移的生产者走字符串直传通道，不在此列（docs/ondemand-copy.md「文案路由（收口阶段）」的 categories() 据此核对已收口范围）。

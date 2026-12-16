@@ -734,9 +734,9 @@ class PointFamilyCountingGame extends "res://tests/game_fixture.gd":
   fact_calls+=1
   fact_payloads.append(payload.duplicate())
   return super._fact(payload,label,copy,cost,mana,reason,risk,group)
- func attack_point_walk(g) -> Array:
+ func attack_point_walk(g, refusals=null) -> Array:
   walk_calls+=1
-  return super.attack_point_walk(g)
+  return super.attack_point_walk(g,refusals)
  func reset_point_family_counts() -> void:
   fact_calls=0
   fact_payloads.clear()
@@ -1328,6 +1328,11 @@ static func run(t) -> void:
  prefix_branch_tables_are_frozen(t)
  domain_arm_branch_ids_are_pinned(t)
  table_rows_constructed_once(t)
+ slot_walk_unchanged_without_collector(t)
+ target_refusals_reasons(t)
+ target_refusals_follow_face(t)
+ target_refusals_share_turn_guard(t)
+ target_refusals_share_skip_conditions(t)
  table_walk_single_entry(t)
  point_family_rows_respect_read_scope(t)
  fact_table_reuse_within_batch(t)
@@ -2158,7 +2163,7 @@ static func copy_single_entry_matches_projection(t) -> void:
 static func copy_route_bytes_unchanged(t) -> void:
  var router=preload("res://core/copy_router.gd")
  var catalog=preload("res://data/encyclopedia.gd")
- t.check(router.categories()==["card.catalog","card.face","card.face_text","card.target","card.two_face","consumables.description","demo_exit.continue","demo_exit.end","departure.description","departure.finish","departure.skip","event.choice","event.prepare","event.reward_skip","game.attack","game.attack_release","game.calm","game.depart","game.end_climax","game.end_turn","game.finish_pack","game.finish_prepare","game.finish_rest","game.hook","game.item_cut","game.item_discard","game.item_door_lock","game.item_escape","game.item_install","game.item_retrieve","game.item_unlock","game.manual_collar","game.manual_release","game.manual_retrieve","game.posture","game.posture_wall","game.rest_begin","game.rest_card","game.rest_flask","game.rest_rare","game.retain","game.retain_skip","game.reward_flask","game.reward_item","game.reward_item_skip","game.reward_other","game.reward_relic","game.reward_skip","game.reward_skip_category","game.status_toggle","game.surrender","game.travel_step","game.wall_move","mana_flask.deposit","mana_flask.withdraw","prison.door_exit","prison.enter","prison.inspection","prison.key","prison.resist","prison.unlock_door","prison.vent_exit","prison.vent_kick","prison_space.explore_blind","prison_space.explore_site","relic.control_done","relic.control_toggle","relic.discharge","relic_bundle.claim","relic_bundle.finish","relic_bundle.skip","service.leave","service.offer","service.refresh","service.release_job","service.remove_card","witch.attack","witch.card_log"],"COPY ROUTER enumerates its registered categories: "+str(router.categories()))
+ t.check(router.categories()==["card.catalog","card.face","card.face_text","card.target","card.two_face","consumables.description","demo_exit.continue","demo_exit.end","departure.description","departure.finish","departure.skip","event.choice","event.prepare","event.reward_skip","game.attack","game.attack_release","game.calm","game.depart","game.end_climax","game.end_turn","game.finish_pack","game.finish_prepare","game.finish_rest","game.hook","game.item_cut","game.item_discard","game.item_door_lock","game.item_escape","game.item_install","game.item_retrieve","game.item_unlock","game.manual_collar","game.manual_release","game.manual_retrieve","game.posture","game.posture_wall","game.rest_begin","game.rest_card","game.rest_flask","game.rest_rare","game.retain","game.retain_skip","game.reward_flask","game.reward_item","game.reward_item_skip","game.reward_other","game.reward_relic","game.reward_skip","game.reward_skip_category","game.status_toggle","game.surrender","game.target_refusal","game.travel_step","game.wall_move","mana_flask.deposit","mana_flask.withdraw","prison.door_exit","prison.enter","prison.inspection","prison.key","prison.resist","prison.unlock_door","prison.vent_exit","prison.vent_kick","prison_space.explore_blind","prison_space.explore_site","relic.control_done","relic.control_toggle","relic.discharge","relic_bundle.claim","relic_bundle.finish","relic_bundle.skip","service.leave","service.offer","service.refresh","service.release_job","service.remove_card","witch.attack","witch.card_log"],"COPY ROUTER enumerates its registered categories: "+str(router.categories()))
  for phase in ["battle","departure"]:
   for count in [0,12,26]:
    var key="%s:%d" % [phase,count]
@@ -2824,6 +2829,7 @@ const VERDICT_REASON_CARRIERS=[
  "core/game.gd::_debug_check",
  "core/game.gd::_prepare_installation",
  "core/game.gd::kick_profile",
+ "core/game.gd::target_refusals",
  "core/game_view.gd::battle_rewards",
  "core/game_view.gd::reward_card_row",
  "core/game_view.gd::reward_panel",
@@ -5654,6 +5660,160 @@ static func table_rows_constructed_once(t) -> void:
  t.check(not slots.is_empty() and repeated.is_empty(),"table_rows_constructed_once: one card is walked once per table pass (a slot asked twice means the walk ran again): repeated="+str(repeated)+" slots="+str(slots))
  t.check(single_rows.any(func(row):return String(row.payload.get("kind",""))=="card"),"table_rows_constructed_once: the single-card fixture exposes card rows")
  print("POINT FAMILY ONCE fixtures=%d rows=%d attack=%d witch=%d equipment_spell=%d card=%d walk_slots=%d" % [fixtures.size(),rows_total,totals.attack,totals.witch,totals.equipment_spell,totals.card,slots.size()])
+
+# Slot walk without a collector: the single-card fixture asks the same slots, in the same order, as
+# before the refusal collector existed (sequence captured from the unchanged walk, not from the implementation).
+const SLOT_WALK_BASELINE_SLOTS=["upper_arm","forearm"]
+static func slot_walk_unchanged_without_collector(t) -> void:
+ var single=card_exhaust_fallback_fixture(t,"strong_elbow",SlotWalkCountingGame)
+ single.slot_walk_slots.clear()
+ single.command_facts()
+ t.check(not SLOT_WALK_BASELINE_SLOTS.is_empty() and single.slot_walk_slots==SLOT_WALK_BASELINE_SLOTS,"SLOT WALK slot_walk_unchanged_without_collector: the table pass without a collector asks the pre-collector slot sequence: "+JSON.stringify(single.slot_walk_slots))
+
+# Display rows of one source, keyed by target id (expected side of the refusal partition; read from the View rows).
+static func target_refusal_offers(g, kind: String, params: Dictionary) -> Dictionary:
+ var out={}
+ for row in g.command_facts():
+  var p=row.payload
+  if String(p.get("kind",""))!=kind: continue
+  if kind=="card" and (String(p.get("uid",""))!=String(params.uid) or bool(p.get("free",false))!=bool(params.free)): continue
+  if kind=="attack" and (String(p.get("type",""))!=String(params.type) or int(p.get("form",0))!=int(params.form)): continue
+  out[String(p.get("target",""))]=row
+ return out
+
+# Partition per source: every action target is either offered (has a row) or refused, never both; refusals name only action targets.
+static func target_refusal_partition_problems(g, label: String) -> Array:
+ var ids=g.action_targets().map(func(e):return String(e.get("id","")))
+ var sources=[["attack",{"type":"fireball","form":0}]]
+ for card in g.state.hand:
+  for free in [false,true]: sources.append(["card",{"uid":card.uid,"free":free}])
+ var problems=[]
+ for source in sources:
+  var offers=target_refusal_offers(g,source[0],source[1])
+  var refusals=g.target_refusals(source[0],source[1])
+  for id in ids:
+   if offers.has(id)==refusals.has(id): problems.append("%s %s %s offered=%s refused=%s" % [label,source[0],JSON.stringify(source[1]),offers.has(id),refusals.has(id)])
+  for id in refusals:
+   if id not in ids: problems.append("%s %s refuses a non-target %s" % [label,source[0],id])
+   elif String(refusals[id].get("code",""))=="" or String(refusals[id].get("reason",""))=="": problems.append("%s %s empty code or reason for %s" % [label,source[0],id])
+ return problems
+
+# Game.target_refusals (read-only entry): positive, nearest negative (row with valid=false), partition at
+# 0/1/26 pieces and hogtie, the fireball source, and no side effects.
+static func target_refusals_reasons(t) -> void:
+ var g=r1_build("battle",0)
+ if not g.has_method("target_refusals"):
+  t.check(false,"TARGET REFUSALS target_refusals_reasons: Game.target_refusals exists")
+  return
+ var card=Rewards.give(t,g,"strong_elbow")
+ g.state.hand=[card]
+ var inside=g._install_template("rope","upper_arm",7,10,false,"fixture")
+ var outside=g._install_template("rope","thigh",7,10,false,"fixture")
+ var source={"uid":card.uid,"free":false}
+ var refusals=g.target_refusals("card",source)
+ t.check(String(refusals.get(outside.id,{}).get("code",""))!="" and String(refusals.get(outside.id,{}).get("reason",""))!="","TARGET REFUSALS target_refusals_reasons: an entry carries a code and a non-empty reason: "+str(refusals))
+ var snapshot=g.export_snapshot();var rng=var_to_str(g.state.rng);var version=g.state.version;var logs=g.state.logs.size()
+ var again=g.target_refusals("card",source)
+ g.target_refusals("attack",{"type":"fireball","form":0})
+ if again.has(outside.id): again[outside.id].code="mutated"
+ t.check(g.export_snapshot()==snapshot and var_to_str(g.state.rng)==rng and g.state.version==version and g.state.logs.size()==logs and String(g.target_refusals("card",source).get(outside.id,{}).get("code",""))=="outside_target_slots","TARGET REFUSALS target_refusals_reasons: the entry is read-only and returns a new container each call")
+ g.state.energy=0
+ var row=target_refusal_offers(g,"card",source).get(inside.id,{})
+ t.check(not row.is_empty() and not bool(row.valid) and not g.target_refusals("card",source).has(inside.id),"TARGET REFUSALS target_refusals_reasons: a row with valid=false keeps its piece out of the refusals (its reason stays on the row)")
+ var problems=[]
+ for count in [0,1,26]: problems.append_array(target_refusal_partition_problems(r1_build("battle",count),"battle:%d" % count))
+ var tied=r1_build("battle",0)
+ var loose=tied.add_fixture("thigh",7,10)
+ var rope=tied._install_template(tied.RopeArt.HOGTIE,"wrist",4,8,false,"fixture")
+ tied.state.phase="map"
+ tied.RopeArt.recovery_hand(tied)
+ problems.append_array(target_refusal_partition_problems(tied,"hogtie"))
+ t.check(problems.is_empty(),"TARGET REFUSALS target_refusals_reasons: offers and refusals partition the action targets for every source: "+str(problems.slice(0,6)))
+ var hogtie_codes=[]
+ for held in tied.state.hand: hogtie_codes.append(String(tied.target_refusals("card",{"uid":held.uid,"free":false}).get(loose.id,{}).get("code","")))
+ t.check(tied.RopeArt.struggle_only(tied) and not tied.state.hand.is_empty() and hogtie_codes.all(func(code):return code=="hogtie_first") and not rope.is_empty(),"TARGET REFUSALS target_refusals_reasons: under the hogtie every other piece gets hogtie_first: "+str(hogtie_codes))
+ # A self-face card never walks the slots: every piece is no_route by code.
+ var selfish=Rewards.give(t,g,"self_satisfaction")
+ g.state.hand=[card,selfish]
+ var self_refusals=g.target_refusals("card",{"uid":selfish.uid,"free":false})
+ t.check(self_refusals.has(inside.id) and self_refusals.has(outside.id) and self_refusals.values().all(func(hit):return String(hit.code)=="no_route"),"TARGET REFUSALS target_refusals_reasons: a self-face card refuses every piece with no_route: "+str(self_refusals))
+ g.state.hand=[card]
+ # Hogtie: the hogtie itself, outside a strain card's target_slots, gets outside_target_slots.
+ var tied_card=Rewards.give(t,tied,"strong_elbow")
+ tied.state.hand=[tied_card]
+ var tied_refusals=tied.target_refusals("card",{"uid":tied_card.uid,"free":false})
+ t.check(String(tied_refusals.get(String(rope.id),{}).get("code",""))=="outside_target_slots" and String(tied_refusals.get(loose.id,{}).get("code",""))=="hogtie_first","TARGET REFUSALS target_refusals_reasons: under the hogtie the hogtie outside a strain card's target_slots gets outside_target_slots: "+str(tied_refusals))
+ var fire=attack_self_release_fixture("battle",0)
+ var plain=fire._install_template("rope","thigh",7,10,false,"fixture")
+ var special=fire._install_special("crotch_rope_low","special_3_a")
+ var fire_source={"type":"fireball","form":0}
+ var fire_refusals=fire.target_refusals("attack",fire_source)
+ t.check(fire_refusals.keys()==[special.id] and String(fire_refusals[special.id].code)=="special_equipment" and target_refusal_offers(fire,"attack",fire_source).has(plain.id),"TARGET REFUSALS target_refusals_reasons: the fireball source refuses only the special piece with special_equipment: "+str(fire_refusals))
+ # Copy: a full-body card names the ordinary slots in one word, a narrower card lists its slots, and the joiner
+ # follows the display language (en ", ", ja/zh "、") for every narrower target_slots declared in the card specs.
+ var locale=preload("res://ui/localization.gd").new()
+ locale.load_directory()
+ var shown=func(language,text):
+  locale.set_locale(language)
+  return locale.display(text)
+ var router=preload("res://core/copy_router.gd")
+ var slot_reason=func(slots):return router.text(g,{"kind":"game.target_refusal","args":{"code":"outside_target_slots","slots":slots},"fallback":""})
+ var whole=slot_reason.call(g.Cards.Rules.FOLLOW_THROUGH_SLOTS)
+ var elbow=String(refusals.get(outside.id,{}).get("reason",""))
+ var fire_reason=String(fire_refusals.get(special.id,{}).get("reason",""))
+ var joined=[]
+ for type in g.Cards.Rules.SPECS:
+  var slots=g.Cards.Rules.SPECS[type].get("target_slots",[])
+  if slots.size()>1 and slots!=g.Cards.Rules.FOLLOW_THROUGH_SLOTS:
+   var english=shown.call("en_US",slot_reason.call(slots))
+   if english.contains("、") or english.count(", ")!=slots.size()-1: joined.append(type+": "+english)
+ t.check(whole=="这张牌只能指向普通部位。" and shown.call("en_US",whole)=="This card can only target ordinary positions." and shown.call("ja_JP",whole)=="このカードは一般部位にのみ使える。" and slot_reason.call(g.Cards.Rules.FOLLOW_THROUGH_SLOTS.slice(1))!=whole and elbow=="这张牌只能指向大臂、小臂。" and shown.call("en_US",elbow)=="This card can only target Upper Arms, Forearms." and shown.call("ja_JP",elbow).contains("、") and not shown.call("ja_JP",elbow).contains(", ") and fire_reason=="火球术只能指向普通装备。" and shown.call("en_US",fire_reason)=="Fireball can only target common equipment." and shown.call("ja_JP",fire_reason)=="ファイアボールは通常装備にのみ使える。" and joined.is_empty(),"TARGET REFUSALS target_refusals_reasons: copy: full-body sentence, listed slots with per-language joiner, fireball names common equipment: "+str([whole,elbow,fire_reason,shown.call("en_US",elbow),joined]))
+
+# Game.target_refusals collects reasons only on the requested face: the free face of strong_elbow only points at
+# empty slots, so neither piece is reachable there and both get no_route (no slot reason holds on the free face).
+# The bound face of the same fixture is owned by target_refusals_share_skip_conditions.
+static func target_refusals_follow_face(t) -> void:
+ var g=r1_build("battle",0)
+ var card=Rewards.give(t,g,"strong_elbow")
+ g.state.hand=[card]
+ var inside=g._install_template("rope","upper_arm",7,10,false,"fixture")
+ var outside=g._install_template("rope","thigh",7,10,false,"fixture")
+ var free_refusals=g.target_refusals("card",{"uid":card.uid,"free":true})
+ t.check(String(free_refusals.get(outside.id,{}).get("code",""))=="no_route" and String(free_refusals.get(inside.id,{}).get("code",""))=="no_route","TARGET REFUSALS target_refusals_follow_face: on the free face both pieces are no_route: "+str(free_refusals))
+
+# Candidates and reasons share one turn guard: inside the action tail the card has candidate keys and a slot reason;
+# outside it (no hogtie) the card has no candidate keys and every piece is no_route, asked together on one state.
+static func target_refusals_share_turn_guard(t) -> void:
+ var g=r1_build("battle",0)
+ var card=Rewards.give(t,g,"strong_elbow")
+ g.state.hand=[card]
+ g._install_template("rope","upper_arm",7,10,false,"fixture")
+ var outside=g._install_template("rope","thigh",7,10,false,"fixture")
+ var open_keys=g.card_point_keys(g).filter(func(p):return String(p.get("uid",""))==String(card.uid))
+ var open_refusals=g.target_refusals("card",{"uid":card.uid,"free":false})
+ t.check(g._phase_action_tail() and not open_keys.is_empty() and String(open_refusals.get(outside.id,{}).get("code",""))=="outside_target_slots","TARGET REFUSALS target_refusals_share_turn_guard: inside the action tail the card has candidate keys and the thigh keeps its slot reason: "+str([open_keys.size(),open_refusals]))
+ g.state.phase="map"
+ var idle_keys=g.card_point_keys(g).filter(func(p):return String(p.get("uid",""))==String(card.uid))
+ var idle_refusals=g.target_refusals("card",{"uid":card.uid,"free":false})
+ var all_no_route=idle_refusals.size()==2 and idle_refusals.values().all(func(hit):return String(hit.code)=="no_route")
+ t.check(not g._phase_action_tail() and not g.RopeArt.struggle_only(g) and idle_keys.is_empty() and all_no_route,"TARGET REFUSALS target_refusals_share_turn_guard: outside the turn guard the card has no candidate keys and every piece is no_route: "+str([idle_keys.size(),idle_refusals]))
+
+# Candidates and reasons share the slot skip conditions: on one state, the thigh (outside strong_elbow's
+# target_slots, occupied) has no row and has outside_target_slots, while the upper arm has a row and no reason.
+# Loosening the skip flips both halves for the thigh together.
+static func target_refusals_share_skip_conditions(t) -> void:
+ var g=r1_build("battle",0)
+ var card=Rewards.give(t,g,"strong_elbow")
+ g.state.hand=[card]
+ var inside=g._install_template("rope","upper_arm",7,10,false,"fixture")
+ var outside=g._install_template("rope","thigh",7,10,false,"fixture")
+ # Rows of the bound face, derived like Game.target_refusals: candidate keys + command_fact.
+ var rowed={}
+ for p in g.card_point_keys(g):
+  if String(p.get("uid",""))==String(card.uid) and not bool(p.get("free",false)) and not g.command_fact({"kind":"card","params":p}).is_empty(): rowed[String(p.get("target",""))]=true
+ var refusals=g.target_refusals("card",{"uid":card.uid,"free":false})
+ t.check(not rowed.has(String(outside.id)) and String(refusals.get(outside.id,{}).get("code",""))=="outside_target_slots","TARGET REFUSALS target_refusals_share_skip_conditions: the skipped thigh has no row and has outside_target_slots: "+str([rowed.keys(),refusals]))
+ t.check(rowed.has(String(inside.id)) and not refusals.has(inside.id),"TARGET REFUSALS target_refusals_share_skip_conditions: the walked upper arm has a row and no reason: "+str([rowed.keys(),refusals]))
 
 # C-C-2（K3；gherkin C-3）：点形家族的表生产者只有一个走查入口（源码文本）——三个生产者体内各恰出现走查
 # 入口一次，且不出现「先取键再构造」的两步形态；走查与单行构造各只有一处实现（keys／build／member 仍各自

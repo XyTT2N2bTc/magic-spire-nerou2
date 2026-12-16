@@ -1096,24 +1096,43 @@ static func target_detail(g, args: Dictionary) -> String:
 # exhaust_hand 的选择展开由 core/card_effects.gd::_target_choices 唯一提供。
 static func card_point_keys(g) -> Array:
  var keys=[]
- var turn=g._phase_action_tail() or g.RopeArt.struggle_only(g)
+ if g.state.hand.is_empty(): return keys
+ var phase_open=_card_phase_open(g)
  for card in g.state.hand:
-  if not turn and not ItemCards.outside_turn(g,card): continue
+  if not _card_turn_open(g,card,phase_open): continue
   keys.append_array(_card_point_card_keys(g,card))
  return keys
+
+# Turn guard of a hand card (single place for the condition): card_point_keys and Game.target_refusals both ask
+# here, so a card outside the guard has neither candidate keys nor slot reasons. The phase part does not depend on
+# the card (and runs the debug domain checks), so callers evaluate _card_phase_open once per call and pass it in.
+static func _card_phase_open(g) -> bool:
+ return g._phase_action_tail() or g.RopeArt.struggle_only(g)
+
+static func _card_turn_open(g, card: Dictionary, phase_open: bool) -> bool:
+ return phase_open or ItemCards.outside_turn(g,card)
 
 # 单张手牌的定位项序列（转换前 card_facts 的逐行分支，条件只写一处；preview 不在本函数构造）：
 # 每项＝{family, base, item, enabled}。base＝该族的声明面键（bind／槽位的 preview 在构造行时现算），
 # item 携带槽位项或 bind 的面别，enabled＝该族的选择展开开关。free_slots 为前缀（不早退），
 # self_faces／single_face 之后不再走捕缚与槽位。候选键、成员判断与点构造都从这里取，条件不另写。
-static func _card_point_sites(g, card: Dictionary) -> Array:
+# refusals（可选收集参数，docs/spec/ondemand-copy.md「只读入口」target_refusals）：为 null 时行为与查询次数不变；
+# 传入字典时只在既有跳过处记下被跳过的束具 id → {code, args}（先记先得），不改跳过条件的写法与顺序。
+# on_face（与 refusals 同用）：只记该面上成立的原因；面由 _card_slot_key 的既有 free 判断给出。
+static func _card_point_sites(g, card: Dictionary, refusals=null, on_face=null) -> Array:
  var sites=[]
  if g.RopeArt.struggle_only(g):
   var rope=g.worn_hogtie()
   var spec=Rules.SPECS[card.type]
+  if refusals!=null:
+   for other in g.action_targets():
+    var other_id=String(other.get("id",""))
+    if other_id!=String(rope.get("id","")): _record_refusal(refusals,other_id,"hogtie_first",{})
   if rope.is_empty() or spec.mode!="strain" or spec.get("sweep_slots",false) or g.B.CARD_TRAITS.get(card.type,{}).get("unplayable",false): return sites
   for slot in g.Equipment.coverage(rope):
-   if spec.has("target_slots") and slot not in spec.target_slots: continue
+   if spec.has("target_slots") and slot not in spec.target_slots:
+    if refusals!=null and _card_slot_on_face(card,slot,rope,on_face): _record_refusal(refusals,String(rope.id),"outside_target_slots",{"slots":spec.target_slots})
+    continue
    var item={"slot":slot,"target":rope,"second":false}
    sites.append({"family":"slots","base":_card_slot_key(card,item),"item":item,"enabled":spec.get("exhaust_hand",false)})
   return sites
@@ -1135,7 +1154,7 @@ static func _card_point_sites(g, card: Dictionary) -> Array:
  if can_target_bind(card.type) and g.CaptureBind.has_bind(g):
   for second in ([false,true] if spec.has("bound_modes") else [false]):
    sites.append({"family":"bind","base":{"kind":"card","uid":card.uid,"type":card.type,"slot":g.CaptureBind.BIND_TARGET,"target":g.CaptureBind.BIND_TARGET,"free":second,"mode":Rules.face_mode(card.type,second)},"item":{"second":second},"enabled":spec.get("exhaust_hand",false)})
- for item in _card_slot_walk(g,card):
+ for item in _card_slot_walk(g,card,refusals,on_face):
   sites.append({"family":"slots","base":_card_slot_key(card,item),"item":item,"enabled":spec.get("exhaust_hand",false)})
  return sites
 
@@ -1154,10 +1173,16 @@ static func _card_point_card_keys(g, card: Dictionary) -> Array:
  for item in _card_point_site_choices(g,card): keys.append(item.params)
  return keys
 
+# Single write for the refusal collector of the walks above and Game.attack_point_walk: callers guard
+# refusals!=null themselves (a null collector costs no call), and the first recorded reason wins.
+static func _record_refusal(refusals: Dictionary, id: String, code: String, args: Dictionary) -> void:
+ if not refusals.has(id): refusals[id]={"code":code,"args":args}
+
 # 槽位走查（原 card_facts 槽位遍历的唯一步骤表）：只产出「槽位＋目标＋面」定位项，不构造 preview 与行；
 # 跳过条件逐条保留（声明外槽位、特殊装备 seen_special 去重、空目标补位、bound_modes 无目标跳过、
 # 自由面与 free_slots 互斥）。keys 枚举与点构造共用本走查，不得另行复制。
-static func _card_slot_walk(g, card: Dictionary) -> Array:
+# refusals 同 _card_point_sites：为 null 时不多问一次槽位；传入时把声明外槽位上被跳过的束具记为 outside_target_slots。
+static func _card_slot_walk(g, card: Dictionary, refusals=null, on_face=null) -> Array:
  var items=[]
  if not g.B.card_collects_slots(card.type): return items
  var spec=Rules.SPECS[card.type]
@@ -1170,7 +1195,11 @@ static func _card_slot_walk(g, card: Dictionary) -> Array:
   var declared=not spec.has("target_slots") or slot in spec.target_slots
   var targets
   if not declared:
-   if special or spec.has("bound_modes") or g.occupied(slot): continue
+   if special or spec.has("bound_modes") or g.occupied(slot):
+    if refusals!=null:
+     for skipped in g.targets_at(slot):
+      if _card_slot_on_face(card,slot,skipped,on_face): _record_refusal(refusals,String(skipped.id),"outside_target_slots",{"slots":spec.target_slots})
+    continue
    targets=[{}]
   else:
    if not g.has_targets_at(slot):
@@ -1189,6 +1218,14 @@ static func _card_slot_walk(g, card: Dictionary) -> Array:
     if free and spec.has("free_slots"): continue
     items.append({"slot":slot,"target":target,"second":second})
  return items
+
+# Whether a skipped piece would sit on the requested face (null = any face): the face comes from _card_slot_key's
+# free judgment over the same second-face expansion as the walk, so a reason is only recorded where it holds.
+static func _card_slot_on_face(card: Dictionary, slot: String, target: Dictionary, face) -> bool:
+ if face==null: return true
+ for second in ([false,true] if Rules.SPECS[card.type].has("bound_modes") else [false]):
+  if bool(_card_slot_key(card,{"slot":slot,"target":target,"second":second}).free)==bool(face): return true
+ return false
 
 # 槽位定位项 → 候选键（字段面与 target_payload 的声明面一致；不构造 preview）。
 static func _card_slot_key(card: Dictionary, item: Dictionary) -> Dictionary:

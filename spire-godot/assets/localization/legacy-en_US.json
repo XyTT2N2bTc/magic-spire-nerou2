@@ -32676,6 +32676,46 @@
       "id": "legacy.h057b5f5fe635e1c9c18850dd",
       "source": "清除绑定",
       "text": "Clear Binding"
+    },
+    {
+      "id": "legacy.h064afc2924b5ac014441a6ee",
+      "source": "这张牌只能指向%s。",
+      "text": "This card can only target {p0}."
+    },
+    {
+      "id": "legacy.h9b5b5166f6638229d2d417c7",
+      "source": "这件拘束具需用其他方式解除。",
+      "text": "Remove this restraint another way."
+    },
+    {
+      "id": "legacy.h577e89ab55b976496bb25bac",
+      "source": "这张牌只能指向普通部位。",
+      "text": "This card can only target ordinary positions."
+    },
+    {
+      "id": "legacy.h68d3d7d5122510a99f78eae3",
+      "source": "火球术只能指向普通装备。",
+      "text": "Fireball can only target common equipment."
+    },
+    {
+      "id": "legacy.h8a2e8111ed0bb4366c1eac6d",
+      "source": "这张牌只能指向%s、%s。",
+      "text": "This card can only target {p0}, {p1}."
+    },
+    {
+      "id": "legacy.hab4a371dc61ee5e0d1f33279",
+      "source": "这张牌只能指向%s、%s、%s。",
+      "text": "This card can only target {p0}, {p1}, {p2}."
+    },
+    {
+      "id": "legacy.hf45f2bdd41d216dc52056d26",
+      "source": "这张牌只能指向%s、%s、%s、%s。",
+      "text": "This card can only target {p0}, {p1}, {p2}, {p3}."
+    },
+    {
+      "id": "legacy.h50f24122ce56c244dfd27b08",
+      "source": "这张牌只能指向%s、%s、%s、%s、%s。",
+      "text": "This card can only target {p0}, {p1}, {p2}, {p3}, {p4}."
     }
   ]
 }
