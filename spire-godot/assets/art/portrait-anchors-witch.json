@@ -1,0 +1,15 @@
+{"version":1,"bases":{
+ "sidebar":{"texture":"res://assets/art/witch-sidebar-cutout-v1.png","crop":[460,0],"anchors":{
+   "eyes":[840,405],
+   "mouth":[828,492],
+   "neck":[795,538],
+   "upper_arm":[610,800],
+   "special_1":[840,680],
+   "forearm":[620,1100],
+   "wrist":[570,1340],
+   "hands":[550,1360],
+   "special_3":[910,1180],
+   "thigh":[890,1400],
+   "calf":[985,1720],
+   "ankle":[962,2080],
+   "feet":[880,2200]}}}}
