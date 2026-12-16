@@ -5709,6 +5709,25 @@ static func target_refusals_reasons(t) -> void:
  var fire_source={"type":"fireball","form":0}
  var fire_refusals=fire.target_refusals("attack",fire_source)
  t.check(fire_refusals.keys()==[special.id] and String(fire_refusals[special.id].code)=="special_equipment" and target_refusal_offers(fire,"attack",fire_source).has(plain.id),"TARGET REFUSALS the fireball source refuses only the special piece with special_equipment: "+str(fire_refusals))
+ # Copy: a full-body card names the ordinary slots in one word, a narrower card lists its slots, and the joiner
+ # follows the display language (en ", ", ja/zh "、") for every narrower target_slots declared in the card specs.
+ var locale=preload("res://ui/localization.gd").new()
+ locale.load_directory()
+ var shown=func(language,text):
+  locale.set_locale(language)
+  return locale.display(text)
+ var router=preload("res://core/copy_router.gd")
+ var slot_reason=func(slots):return router.text(g,{"kind":"game.target_refusal","args":{"code":"outside_target_slots","slots":slots},"fallback":""})
+ var whole=slot_reason.call(g.Cards.Rules.FOLLOW_THROUGH_SLOTS)
+ var elbow=String(refusals[outside.id].reason)
+ var fire_reason=String(fire_refusals[special.id].reason)
+ var joined=[]
+ for type in g.Cards.Rules.SPECS:
+  var slots=g.Cards.Rules.SPECS[type].get("target_slots",[])
+  if slots.size()>1 and slots!=g.Cards.Rules.FOLLOW_THROUGH_SLOTS:
+   var english=shown.call("en_US",slot_reason.call(slots))
+   if english.contains("、") or english.count(", ")!=slots.size()-1: joined.append(type+": "+english)
+ t.check(whole=="这张牌只能指向普通部位。" and shown.call("en_US",whole)=="This card can only target ordinary positions." and shown.call("ja_JP",whole)=="このカードは一般部位にのみ使える。" and slot_reason.call(g.Cards.Rules.FOLLOW_THROUGH_SLOTS.slice(1))!=whole and elbow=="这张牌只能指向大臂、小臂。" and shown.call("en_US",elbow)=="This card can only target Upper Arms, Forearms." and shown.call("ja_JP",elbow).contains("、") and not shown.call("ja_JP",elbow).contains(", ") and fire_reason=="火球术只能指向普通装备。" and shown.call("en_US",fire_reason)=="Fireball can only target common equipment." and shown.call("ja_JP",fire_reason)=="ファイアボールは通常装備にのみ使える。" and joined.is_empty(),"TARGET REFUSALS copy: full-body sentence, listed slots with per-language joiner, fireball names common equipment: "+str([whole,elbow,fire_reason,shown.call("en_US",elbow),joined]))
 
 # C-C-2（K3；gherkin C-3）：点形家族的表生产者只有一个走查入口（源码文本）——三个生产者体内各恰出现走查
 # 入口一次，且不出现「先取键再构造」的两步形态；走查与单行构造各只有一处实现（keys／build／member 仍各自
