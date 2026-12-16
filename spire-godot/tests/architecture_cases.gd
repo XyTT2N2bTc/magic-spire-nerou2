@@ -5689,8 +5689,8 @@ static func target_refusals_reasons(t) -> void:
  var snapshot=g.export_snapshot();var rng=var_to_str(g.state.rng);var version=g.state.version;var logs=g.state.logs.size()
  var again=g.target_refusals("card",source)
  g.target_refusals("attack",{"type":"fireball","form":0})
- again[outside.id].code="mutated"
- t.check(g.export_snapshot()==snapshot and var_to_str(g.state.rng)==rng and g.state.version==version and g.state.logs.size()==logs and String(g.target_refusals("card",source)[outside.id].code)=="outside_target_slots","TARGET REFUSALS target_refusals_reasons: the entry is read-only and returns a new container each call")
+ if again.has(outside.id): again[outside.id].code="mutated"
+ t.check(g.export_snapshot()==snapshot and var_to_str(g.state.rng)==rng and g.state.version==version and g.state.logs.size()==logs and String(g.target_refusals("card",source).get(outside.id,{}).get("code",""))=="outside_target_slots","TARGET REFUSALS target_refusals_reasons: the entry is read-only and returns a new container each call")
  g.state.energy=0
  var row=target_refusal_offers(g,"card",source).get(inside.id,{})
  t.check(not row.is_empty() and not bool(row.valid) and not g.target_refusals("card",source).has(inside.id),"TARGET REFUSALS target_refusals_reasons: a row with valid=false keeps its piece out of the refusals (its reason stays on the row)")
@@ -5733,8 +5733,8 @@ static func target_refusals_reasons(t) -> void:
  var router=preload("res://core/copy_router.gd")
  var slot_reason=func(slots):return router.text(g,{"kind":"game.target_refusal","args":{"code":"outside_target_slots","slots":slots},"fallback":""})
  var whole=slot_reason.call(g.Cards.Rules.FOLLOW_THROUGH_SLOTS)
- var elbow=String(refusals[outside.id].reason)
- var fire_reason=String(fire_refusals[special.id].reason)
+ var elbow=String(refusals.get(outside.id,{}).get("reason",""))
+ var fire_reason=String(fire_refusals.get(special.id,{}).get("reason",""))
  var joined=[]
  for type in g.Cards.Rules.SPECS:
   var slots=g.Cards.Rules.SPECS[type].get("target_slots",[])
