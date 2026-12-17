@@ -2509,26 +2509,25 @@ static func battle_three_viewports(t) -> void:
    t.check(ui._body_overlay_mode()=="card" and not usable.is_empty() and ui.term_anchor==usable[0],"VIEWPORTS "+tag+" a real click opens the body menu and hovering a part shows its details")
    await t.capture("ui-v2-"+tag+"-body-menu.png")
    await preload("res://tests/keyboard_ui_cases.gd").tap(t,KEY_ESCAPE)
-   # Body drag: a real drag of the same card held over the battlefield; the body layer stays closed.
+   # Body drag shot: a real drag of the same card held over the battlefield (that the body layer
+   # stays closed is judged by body_layout_ui_cases.gd::drag_overlay).
    var point=t.card_point(body_cards[0].uid)
    await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.move_mouse(point+Vector2(0,-42),true)
    var held=Vector2(point.x,point.y-260)
    await t.move_mouse(held,true);await t.frames(10)
-   t.check(t.root.gui_is_dragging() and ui.find_child("BodyOverlay",true,false)==null and ui._body_overlay_mode()=="","VIEWPORTS "+tag+" a held body card drag keeps the body layer closed")
+   t.check(t.root.gui_is_dragging(),"VIEWPORTS "+tag+" the body card drag is held for the shot")
    await t.capture("ui-v2-"+tag+"-body-drag.png")
    await t.move_mouse(Vector2(800,30),true);await t.mouse_button(Vector2(800,30),MOUSE_BUTTON_LEFT,false);await t.frames()
  ui.density_override=0.0
  t.root.size=old_size;await t.frames(8)
 
-# Rest hook: a real click on 「使用挂钩」 opens the pick layer whose bar names the hook's place and
-# remaining uses (1920x1080 shot).
+# Rest hook shot (1920x1080): a real click on 「使用挂钩」 opens the pick layer; its title and the
+# layer itself are judged by equipment_ui_cases.gd::noncard_menu.
 static func hook_menu_shot(t) -> void:
  var ui=t.ui
  await t.start_practice("Practice_head_harness")
  t.check(await t.click("posture",{"dest":"sit","wall":false}),"HOOK MENU seated practice reaches the hook")
  await t.open_hook_pick();await t.frames(10)
- var title=ui.find_child("PlayerPickTitle",true,false)
- t.check(ui._body_overlay_mode()=="pick" and title!=null and t.visible_text(title).contains(ui.view.hook_location) and t.visible_text(title).contains(str(ui.view.hook_uses)),"HOOK MENU the hook button opens the pick layer titled with the hook's place and uses")
  await t.capture("ui-v2-1920x1080-hook-menu.png")
  if ui._close_body_overlay(): ui.render()
  ui.restart(42);await t.frames()

@@ -309,11 +309,18 @@ func blank_stage_point(zone_name: String="BodyCardPlayArea") -> Vector2:
    if not taken.any(func(r):return r.grow(4).has_point(spot)): return spot
    x+=40
   y+=40
+ check(false,"DRAG blank_stage_point finds a blank battlefield point in "+zone_name+" "+str(rect))
  return rect.get_center()
 
+# Input-taking controls under `node`, CanvasLayer subtrees included (a CanvasLayer is not a
+# CanvasItem, yet its controls such as the information layer take the release).
 func _input_rects(node: Node, skip: Node, out: Array) -> void:
  for child in node.get_children():
-  if child==skip or not child is CanvasItem or not child.is_visible_in_tree(): continue
+  if child==skip: continue
+  if child is CanvasLayer:
+   if child.visible: _input_rects(child,skip,out)
+   continue
+  if not child is CanvasItem or not child.is_visible_in_tree(): continue
   if child is Control and child.mouse_filter!=Control.MOUSE_FILTER_IGNORE: out.append(child.get_global_rect())
   _input_rects(child,skip,out)
 

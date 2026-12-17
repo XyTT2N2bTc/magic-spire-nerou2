@@ -632,8 +632,11 @@ static func drag_overlay_fixture(t, wrists: int) -> Dictionary:
 
 # Dragging a body card equals clicking it on release: in each viewport the drag passes the
 # portrait column "+" (held 0.5 s) and the portrait without the body layer ever opening; releasing
-# on blank battlefield opens card mode with no command; the hand and the header cancel. Boundary:
-# an item card (a body-group item) opens card mode on a click and on a blank-stage release alike.
+# on blank battlefield opens card mode with no command; the hand and the header cancel; the
+# receiver built for an older view rejects the release. Boundaries: a card whose rows are all
+# blocked still gets the receiver (ui/drag_targets.gd::begin, available empty) and a blank-stage
+# release opens card mode showing why, with no command; an item card (a body-group item) opens
+# card mode on a click and on a blank-stage release alike.
 static func drag_overlay(t) -> void:
  var ui=t.ui
  var card=await drag_overlay_fixture(t,2)
@@ -666,7 +669,25 @@ static func drag_overlay(t) -> void:
    t.check(ui._body_overlay_mode()=="" and ui.card_buttons.has(card.uid) and ui.game.export_snapshot()==before,"DRAG RELEASE drag_overlay: %dx%d releasing over the %s cancels without opening the body layer" % [size.x,size.y,cancel])
  ui.density_override=0.0
  t.root.size=old_size;await t.frames(8)
- ui.render();await t.frames()
+ ui._close_body_overlay();ui.render();await t.frames()
+ var stale_before=ui.game.export_snapshot()
+ var stale_point=t.card_point(card.uid)
+ await t.move_mouse(stale_point);await t.mouse_button(stale_point,MOUSE_BUTTON_LEFT,true);await t.move_mouse(stale_point+Vector2(0,-42),true)
+ var stale_spot=t.blank_stage_point()
+ ui.view.version+=1
+ await t.move_mouse(stale_spot,true);await t.mouse_button(stale_spot,MOUSE_BUTTON_LEFT,false);await t.frames()
+ t.check(ui._body_overlay_mode()=="" and ui.card_buttons.has(card.uid) and ui.game.export_snapshot()==stale_before,"DRAG RELEASE drag_overlay: the blank-stage receiver built for an older view rejects the release")
+ ui.view.version-=1;ui.render();await t.frames()
+ ui.game.state.energy=0;ui.render();await t.frames()
+ var blocked_rows=Queries.select(ui.view,"card",{"uid":card.uid})
+ var blocked_before=ui.game.export_snapshot()
+ var blocked_point=t.card_point(card.uid)
+ await t.move_mouse(blocked_point);await t.mouse_button(blocked_point,MOUSE_BUTTON_LEFT,true);await t.move_mouse(blocked_point+Vector2(0,-42),true)
+ var blocked_zone=ui.find_child("BodyCardPlayArea",true,false)!=null
+ var blocked_spot=t.blank_stage_point()
+ await t.move_mouse(blocked_spot,true);await t.mouse_button(blocked_spot,MOUSE_BUTTON_LEFT,false);await t.frames()
+ t.check(not blocked_rows.is_empty() and blocked_rows.all(func(c):return not c.valid) and blocked_zone and ui._body_overlay_mode()=="card" and ui.selected_card==card.uid and ui.card_buttons.has(card.uid) and ui.game.export_snapshot()==blocked_before,"DRAG RELEASE drag_overlay: a card with every row blocked releases on blank battlefield into card mode with no command: "+str([blocked_rows.size(),blocked_zone,ui._body_overlay_mode()]))
+ ui._close_body_overlay();ui.render();await t.frames()
  await t.start_practice("Practice_head_harness")
  await t.click("posture",{"dest":"sit","wall":false})
  ui.game._gain_tool("saw");ui.render();await t.frames()
