@@ -3103,11 +3103,16 @@ func _pick_player_part(body_id: String) -> void:
 # Parts (overlay part button ids) where the card has rows. usable_only keeps only the current
 # face's valid rows (body menu focus); otherwise any row counts, so a single-face item whose rows
 # are all invalid still opens the body menu (single_face_notice) and shows why.
+# The card's rows are selected once and split per part through the same ownership rule as
+# body_cards, so the click cost is one fact scan plus the parts, not one scan per part.
 func _card_parts(uid: String, usable_only: bool) -> Array:
  var parts=[]
+ var card_rows=TargetQueries.select(view,"card",{"uid":uid})
+ var free=card_faces.get(uid,false)
  for region in view.body_regions:
   for body in region.members:
-   var rows=_card_part_rows(body.id,uid,card_faces.get(uid,false)) if usable_only else _body_card_actions(body.id,uid)
+   var rows=TargetQueries.body_cards_from(card_rows,_body_at(body.id))
+   if usable_only: rows=rows.filter(func(c):return c.payload.free==free and c.valid)
    if not rows.is_empty(): parts.append(body.id)
  return parts
 
