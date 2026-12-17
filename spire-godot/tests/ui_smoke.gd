@@ -397,6 +397,22 @@ func open_body_menu(uid: String) -> void:
  await mouse_button(point,MOUSE_BUTTON_LEFT,true)
  await mouse_button(point,MOUSE_BUTTON_LEFT,false)
 
+# What a player sees of `slot` before committing `uid`: a real click on the card opens card mode,
+# the pointer rests on the part (its read-only detail: equipment, then each row with its cost or
+# its reason), then leaves and Escape closes the menu with nothing committed. Empty when the part
+# shows no detail.
+func card_part_hover_text(uid: String, slot: String) -> String:
+ await open_body_menu(uid);await frames()
+ if ui._body_overlay_mode()!="card": return ""
+ await reveal_body(slot)
+ var part=ui.body_buttons[slot]
+ await move_mouse(part.get_global_rect().get_center());await frames()
+ var term=ui.find_child("TermExplanation",true,false)
+ var shown=visible_text(term) if term!=null and ui.term_anchor==part else ""
+ await move_mouse(Vector2(1500,70))
+ await preload("res://tests/keyboard_ui_cases.gd").tap(self,KEY_ESCAPE)
+ return shown
+
 # A real click on the part holding `slot` in the open overlay (its region tab first when that
 # region is not on show); the free-face pick grid clicks its PlayerPart_* button instead.
 func pick_body_part(slot: String) -> void:
@@ -1012,9 +1028,10 @@ func _composite_ui_tests() -> void:
  check(not c.is_empty() and c.valid,"COMPOSITE body has a current formal card candidate")
  if c.is_empty() or not c.valid: return
  paid+=c.cost
+ # The single-row forearm commits on the part click; its card mode hover lists no shortcut
+ # preview, so the pre-commit preview check is retired here.
  await start_drag(uid,"forearm")
  var index=await reveal_drop_target(c.key)
- check(is_instance_valid(ui.term_popup) and visible_text(ui.term_popup).contains("整件脱下"),"COMPOSITE shortcut is previewed before commitment")
  await capture("ui-25-glove-release-preview.png")
  await release_target(index)
  check(ui.view.arms==0 and ui.view.energy==energy_before-paid and ui.game.state.composites.is_empty() and ui.view.capacity==3,"COMPOSITE one formal strain releases assembly and updates abilities/capacity")

@@ -475,8 +475,12 @@ static func shared_hand_target(t) -> void:
  shell_id=queries.fact_key(shell);inner_id=queries.fact_key(inner_again)
  t.check(shell.valid and not inner_again.valid,"BODY removing shoulder and wrist cover enables only the outer glove")
  var durability=body.durability;var damage=shell.payload.preview.damage;var energy=ui.view.energy
+ # Before committing, the card mode hover of the part shows the outer piece with its cost and
+ # the covered inner piece with its reason.
+ var hover_before=ui.game.export_snapshot()
+ var shown=await t.card_part_hover_text(uid,"hands")
+ t.check(shown.contains(" · "+str(shell.cost)+"能量") and inner_again.reason!="" and shown.contains(inner_again.reason) and ui.game.export_snapshot()==hover_before,"BODY same region distinguishes selectable outer piece from dimmed blocked inner piece: "+shown)
  await t.start_drag(uid,"hands")
- t.check(ui.drop_targets.has(shell_id) and ui.drop_targets.has(inner_id) and ui.drop_targets[shell_id].get_meta("target_selectable") and ui.drop_targets[shell_id].get_parent().modulate==Color.WHITE and not ui.drop_targets[inner_id].get_meta("target_selectable") and ui.drop_targets[inner_id].get_parent().modulate.r<0.5,"BODY same region distinguishes selectable outer piece from dimmed blocked inner piece")
  await t.capture("ui-body-target-brightness.png")
  await t.release_target(await t.reveal_drop_target(shell_id))
  t.check(is_equal_approx(ui.game._equipment(body.id).get("durability",0),maxf(0,durability-damage)) and ui.view.energy==energy-shell.cost,"BODY deduplicated glove target still commits the original candidate once")
