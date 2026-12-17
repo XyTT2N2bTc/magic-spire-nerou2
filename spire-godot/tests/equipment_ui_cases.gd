@@ -24,8 +24,8 @@ static func drag_item_card(t, uid: String, target_id: String) -> bool:
 
 # Non-card sources pick like body cards: 「使用挂钩」 opens the pick layer (no drawer, no command)
 # titled with the hook's place and uses; hovering a part shows its hook rows; Escape closes with
-# the uses unchanged; a single usable part opens focused. An item card in hand opens card mode on
-# a click and on a blank-stage drag release alike.
+# the uses unchanged; a single usable part opens focused. (An item card's release on blank stage
+# is checked with the body card's in body_layout_ui_cases.gd::drag_overlay.)
 static func noncard_menu(t) -> void:
  var ui=t.ui
  await t.start_practice("Practice_head_harness")
@@ -46,20 +46,6 @@ static func noncard_menu(t) -> void:
   t.check(focus!=null and String(focus.name)=="PlayerPart_"+usable_parts[0].id,"HOOK MENU a single usable part opens focused")
  await preload("res://tests/keyboard_ui_cases.gd").tap(t,KEY_ESCAPE)
  t.check(ui._body_overlay_mode()=="" and ui.view.hook_uses==uses and ui.game.export_snapshot()==before,"HOOK MENU Escape closes the pick layer with the hook uses unchanged")
- ui.game._gain_tool("saw");ui.render();await t.frames()
- var item=await tools_panel(t)
- t.check(await t.click("item_use",{"item":item}),"ITEM MENU the item converts into a hand card")
- var uid=ui.game.state.hand.back().uid
- ui.show_items=false;ui.render();await t.frames()
- before=ui.game.export_snapshot()
- await t.open_body_menu(uid);await t.frames()
- var clicked=ui._body_overlay_mode()=="card" and ui.selected_card==uid
- await preload("res://tests/keyboard_ui_cases.gd").tap(t,KEY_ESCAPE)
- var point=t.card_point(uid)
- await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.move_mouse(point+Vector2(0,-42),true)
- var spot=t.blank_stage_point()
- await t.move_mouse(spot,true);await t.mouse_button(spot,MOUSE_BUTTON_LEFT,false);await t.frames()
- t.check(clicked and ui._body_overlay_mode()=="card" and ui.selected_card==uid and ui.game.export_snapshot()==before,"ITEM MENU an item card opens card mode on a click and on a blank-stage release alike: "+str([clicked,ui._body_overlay_mode(),ui.selected_card==uid,ui.game.export_snapshot()==before,ui.view.phase]))
  ui._close_body_overlay();ui.restart(42);await t.frames()
 
 static func run(t) -> void:

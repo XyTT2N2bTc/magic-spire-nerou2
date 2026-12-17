@@ -632,7 +632,8 @@ static func drag_overlay_fixture(t, wrists: int) -> Dictionary:
 
 # Dragging a body card equals clicking it on release: in each viewport the drag passes the
 # portrait column "+" (held 0.5 s) and the portrait without the body layer ever opening; releasing
-# on blank battlefield opens card mode with no command; the hand and the header cancel.
+# on blank battlefield opens card mode with no command; the hand and the header cancel. Boundary:
+# an item card (a body-group item) opens card mode on a click and on a blank-stage release alike.
 static func drag_overlay(t) -> void:
  var ui=t.ui
  var card=await drag_overlay_fixture(t,2)
@@ -666,6 +667,23 @@ static func drag_overlay(t) -> void:
  ui.density_override=0.0
  t.root.size=old_size;await t.frames(8)
  ui.render();await t.frames()
+ await t.start_practice("Practice_head_harness")
+ await t.click("posture",{"dest":"sit","wall":false})
+ ui.game._gain_tool("saw");ui.render();await t.frames()
+ var item=await preload("res://tests/equipment_ui_cases.gd").tools_panel(t)
+ t.check(await t.click("item_use",{"item":item}),"ITEM MENU the item converts into a hand card")
+ var uid=ui.game.state.hand.back().uid
+ ui.show_items=false;ui.render();await t.frames()
+ var item_before=ui.game.export_snapshot()
+ await t.open_body_menu(uid);await t.frames()
+ var clicked=ui._body_overlay_mode()=="card" and ui.selected_card==uid
+ await preload("res://tests/keyboard_ui_cases.gd").tap(t,KEY_ESCAPE)
+ var item_point=t.card_point(uid)
+ await t.move_mouse(item_point);await t.mouse_button(item_point,MOUSE_BUTTON_LEFT,true);await t.move_mouse(item_point+Vector2(0,-42),true)
+ var item_spot=t.blank_stage_point()
+ await t.move_mouse(item_spot,true);await t.mouse_button(item_spot,MOUSE_BUTTON_LEFT,false);await t.frames()
+ t.check(clicked and ui._body_overlay_mode()=="card" and ui.selected_card==uid and ui.game.export_snapshot()==item_before,"ITEM MENU an item card opens card mode on a click and on a blank-stage release alike: "+str([clicked,ui._body_overlay_mode(),ui.selected_card==uid,ui.game.export_snapshot()==item_before,ui.view.phase]))
+ ui._close_body_overlay();ui.restart(42);await t.frames()
 
 # Capture row and free-face pick inside the overlay.
 static func bind_pick_overlay(t) -> void:

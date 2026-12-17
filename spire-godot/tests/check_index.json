@@ -991,7 +991,7 @@
       "signals": 2
     }
   },
-  "digest": "af73e2a35720e7b90efd7abc3c8e8fc92a62baa8f01d829b6665a86815678dbf",
+  "digest": "4cc1145930b069c9be3c117c64b75162bf31b7bbc3cd35fb04d3348f49dee6be",
   "domain_words": {
     "ANTI": [
       "rule:anti_mage_drone",
@@ -1166,8 +1166,8 @@
     "ITEM": [
       "rule:consumables",
       "rule:item_cards",
+      "ui:body_layout",
       "ui:consumables",
-      "ui:equipment_complete",
       "ui:items"
     ],
     "LINK": [
@@ -1379,8 +1379,8 @@
       "suites": [
         "rule:consumables",
         "rule:item_cards",
+        "ui:body_layout",
         "ui:consumables",
-        "ui:equipment_complete",
         "ui:items"
       ]
     },
@@ -2075,7 +2075,7 @@
       ]
     }
   },
-  "generated_from": "0665f9d14371a5e093a86b839df8d9e553a05f9e17f59f1dd6b3c1a7a0cc9463",
+  "generated_from": "c97b02a562c4dc0fcb497012494dae1039348b5a454607a50e58e73f2a0c3c9b",
   "registries": {
     "rule": [
       "drone_operator",
@@ -3159,6 +3159,9 @@
       "spire-godot/core/card_effects.gd": [
         "domain"
       ],
+      "spire-godot/core/consumables.gd": [
+        "domain"
+      ],
       "spire-godot/core/game.gd": [
         "symbol"
       ],
@@ -3634,9 +3637,6 @@
       ]
     },
     "ui:equipment_complete": {
-      "spire-godot/core/consumables.gd": [
-        "domain"
-      ],
       "spire-godot/core/game.gd": [
         "symbol"
       ],
