@@ -2998,7 +2998,7 @@ func _body_overlay_sync() -> void:
   if mode=="pick":
    var data=player_pick_data
    for button in overlay.find_children("PlayerPart_*","Button",true,false):
-    var usable=_body_card_actions(String(button.name).trim_prefix("PlayerPart_"),data.get("card_uid","")).any(func(c):return c.payload.free==data.get("free",false) and c.valid)
+    var usable=not _usable_rows(_body_card_actions(String(button.name).trim_prefix("PlayerPart_"),data.get("card_uid","")),data.get("free",false)).is_empty()
     DragTargets.focus(self,button,usable)
  _register_body_buttons()
 
@@ -3112,13 +3112,18 @@ func _card_parts(uid: String, usable_only: bool) -> Array:
  for region in view.body_regions:
   for body in region.members:
    var rows=TargetQueries.body_cards_from(card_rows,_body_at(body.id))
-   if usable_only: rows=rows.filter(func(c):return c.payload.free==free and c.valid)
+   if usable_only: rows=_usable_rows(rows,free)
    if not rows.is_empty(): parts.append(body.id)
  return parts
 
 # Usable rows of a card on one part: the current face, valid only.
 func _card_part_rows(body_id: String, uid: String, free: bool) -> Array:
- return _body_card_actions(body_id,uid).filter(func(c):return c.payload.free==free and c.valid)
+ return _usable_rows(_body_card_actions(body_id,uid),free)
+
+# The one usable-row rule (body menu rows, _card_parts usable_only, pick grid focus): rows of the
+# given face whose candidate is valid.
+func _usable_rows(rows: Array, free) -> Array:
+ return rows.filter(func(c):return c.payload.free==free and c.valid)
 
 # Body drop receiver shared by the battle "+" (id "", dwell only), the off-battle dock badges and
 # overlay tabs/parts: hovering shows that body's targets in the overlay; dropping a free-face card
