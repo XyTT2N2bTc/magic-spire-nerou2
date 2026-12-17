@@ -89,6 +89,7 @@ static func run(t) -> void:
  await card_overlay(t)
  await card_menu_pick(t)
  await drag_overlay(t)
+ await enemy_release(t)
  await bind_pick_overlay(t)
  if "ui-compact-glove-art.png" in t.screenshots:
   await t.start_practice("StartShortGlovePractice")
@@ -658,6 +659,12 @@ static func drag_overlay(t) -> void:
   await t.move_mouse(ui.layout.body.get_node("Canvas/EquipmentPortrait").get_global_rect().get_center(),true);await t.frames()
   seen_modes.append(ui._body_overlay_mode())
   t.check(t.root.gui_is_dragging() and seen_modes==["","",""] and ui.find_child("BodyOverlay",true,false)==null and ui.drop_targets.is_empty() and ui.find_child("BodyCardPlayArea",true,false)!=null and t.hero_lit(),"DRAG RELEASE drag_overlay: %dx%d a body card drag over the + and the portrait never opens the body layer and lights the hero as its scope: %s" % [size.x,size.y,str([seen_modes,t.hero_lit()])])
+  # The lit hero frame keeps a margin above the head and below the feet of the stage art, stays
+  # inside the battle area and above the hero mana bar, and keeps its horizontal inset.
+  var frame=t.hero_target().get_global_rect();var art=ui.layout.get_node("HeroArt").get_global_rect()
+  var mana=ui.find_child("HeroMana",true,false).get_global_rect()
+  var stage=ui.layout.get_global_transform()*Rect2(384,74,1200,546)
+  t.check(frame.position.y<art.position.y-4 and frame.end.y>art.end.y+4 and frame.end.y<=mana.position.y and stage.encloses(frame) and frame.position.x>art.position.x and frame.end.x<art.end.x,"DRAG RELEASE drag_overlay: %dx%d the hero frame leaves room above the head and below the feet, inside the stage and above the mana bar: %s" % [size.x,size.y,str([frame,art,mana.position.y])])
   var spot=t.blank_stage_point()
   await t.move_mouse(spot,true);await t.mouse_button(spot,MOUSE_BUTTON_LEFT,false);await t.frames()
   t.check(ui._body_overlay_mode()=="card" and ui.selected_card==card.uid and ui.card_buttons.has(card.uid) and ui.game.export_snapshot()==before and not t.hero_lit(),"DRAG RELEASE drag_overlay: %dx%d releasing on blank battlefield opens card mode like a click, with no command, and restores the hero" % [size.x,size.y])
@@ -706,6 +713,41 @@ static func drag_overlay(t) -> void:
  var item_spot=t.blank_stage_point()
  await t.move_mouse(item_spot,true);await t.mouse_button(item_spot,MOUSE_BUTTON_LEFT,false);await t.frames()
  t.check(clicked and item_lit and not t.hero_lit() and ui._body_overlay_mode()=="card" and ui.selected_card==uid and ui.game.export_snapshot()==item_before,"ITEM MENU an item card lights the hero while dragged and opens card mode on a click and on a blank-stage release alike: "+str([clicked,item_lit,ui._body_overlay_mode(),ui.selected_card==uid,ui.game.export_snapshot()==item_before,ui.view.phase]))
+ ui._close_body_overlay();ui.restart(42);await t.frames()
+
+# A release over an enemy equals a release on blank battlefield for a drag with no row on that
+# enemy (ui/main.gd::_configure_enemy_drop hands it to the drag's battlefield receiver): a body card
+# opens card mode with no command, and hovering the enemy shows no rejection and does not light it.
+# Nearest counterexample: a card that targets that enemy still resolves on it. Boundary: a release
+# built for an older view is rejected over the enemy as on blank battlefield.
+static func enemy_release(t) -> void:
+ var ui=t.ui
+ var card=await drag_overlay_fixture(t,2)
+ var enemy=String(ui.view.enemies[0].id)
+ var before=ui.game.export_snapshot()
+ var point=t.card_point(card.uid)
+ await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.move_mouse(point+Vector2(0,-42),true)
+ var over=ui.actor_targets[enemy].get_global_rect().get_center()
+ await t.move_mouse(over,true);await t.frames()
+ var refused=is_instance_valid(ui.term_popup) and ui.term_popup.has_meta("drag_reason")
+ var enemy_lit=ui.actor_targets[enemy].has_meta("idle_normal")
+ await t.mouse_button(over,MOUSE_BUTTON_LEFT,false);await t.frames()
+ t.check(not refused and not enemy_lit and ui._body_overlay_mode()=="card" and ui.selected_card==card.uid and ui.game.export_snapshot()==before,"ENEMY RELEASE enemy_release: a body card released over an enemy opens card mode like a blank-stage release, with no rejection or enemy highlight: "+str([refused,enemy_lit,ui._body_overlay_mode(),ui.selected_card==card.uid]))
+ ui._close_body_overlay();ui.render();await t.frames()
+ var stale_before=ui.game.export_snapshot()
+ point=t.card_point(card.uid)
+ await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.move_mouse(point+Vector2(0,-42),true)
+ ui.view.version+=1
+ await t.move_mouse(over,true);await t.mouse_button(over,MOUSE_BUTTON_LEFT,false);await t.frames()
+ t.check(ui._body_overlay_mode()=="" and ui.game.export_snapshot()==stale_before,"ENEMY RELEASE enemy_release: a release over an enemy built for an older view is rejected")
+ ui.view.version-=1;ui.render();await t.frames()
+ ui.game.state.equipment.clear();ui.game.add_fixture("palm",10)
+ var knife=preload("res://tests/curse_cases.gd").give(ui.game,"pocket_knife")
+ ui.card_faces[knife.uid]=false;ui.render();await t.frames()
+ var row=Queries.find(ui.view,"card",{"uid":knife.uid,"target":enemy,"free":false})
+ var hp=ui.game._enemy(enemy).hp
+ await t.drop_card_on_actor(knife.uid,enemy);await t.frames()
+ t.check(row.get("valid",false) and ui.game._enemy(enemy).hp<hp and not ui.card_buttons.has(knife.uid),"ENEMY RELEASE enemy_release: a card that targets the enemy still resolves when released on it: "+str([row.get("valid",false),hp,ui.game._enemy(enemy).hp]))
  ui._close_body_overlay();ui.restart(42);await t.frames()
 
 # Capture row and free-face pick inside the overlay.

@@ -417,6 +417,16 @@ static func noncard_drag(t) -> void:
  var header=Vector2(800,30)
  await move(t,header);await finger(t,header,false);await t.frames()
  t.check(ui._body_overlay_mode()=="" and ui.view.hook_uses==uses and ui.game.export_snapshot()==before,"TOUCH HOOK noncard_drag: releasing over the header cancels without a hook use")
+ # The hero is battlefield too: a hook released on the portrait opens the pick layer like a tap.
+ button=ui.find_child("OpenRestHook",true,false)
+ point=button.get_global_rect().get_center()
+ await finger(t,point,true);await move(t,point+Vector2(0,-45));await t.frames()
+ var hero_spot=t.hero_point()
+ await move(t,hero_spot);await t.frames()
+ await t.capture("ui-hook-drag-hero.png")
+ await finger(t,hero_spot,false);await t.frames()
+ t.check(ui._body_overlay_mode()=="pick" and ui.view.hook_uses==uses and ui.game.export_snapshot()==before and not t.hero_lit(),"TOUCH HOOK noncard_drag: releasing on the portrait opens the pick layer like a tap: "+str([ui._body_overlay_mode(),t.root.gui_is_dragging()]))
+ ui._close_body_overlay();ui.render();await t.frames()
  # Releasing on the page body equals tapping the button: the pick layer opens.
  button=ui.find_child("OpenRestHook",true,false)
  point=button.get_global_rect().get_center()
