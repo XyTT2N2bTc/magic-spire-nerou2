@@ -249,6 +249,8 @@ func _build_pick(ui, left: float) -> void:
   var button=ui._button(body.name+"\n"+("%d件装备" % body.count if body.occupied else "自由"),func():ui._pick_player_part(body_id),Palette.color(&"accent.focus"))
   button.custom_minimum_size=Vector2(0,row);button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
   button.name="PlayerPart_"+body.id
+  # A pick part is a target control like a card mode part: tap picks, hold only shows the same entry.
+  DetailHint.attach(button,func():return card_part_entry(ui,body_id),&"target")
   grid.add_child(button)
 
 # body_buttons entries owned by the overlay (parts of the shown region, tabs for the others).

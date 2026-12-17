@@ -399,6 +399,24 @@ static func touch_body_card_menu(t) -> void:
   var c=preload("res://ui/target_queries.gd").find(ui.view,"card",{"uid":card.uid,"target":ui.game.state.equipment.filter(func(e):return e.slot=="ankle")[0].id,"free":false})
   await tap(t,ui.body_buttons.ankle)
   t.check(c.valid and ui.game.state.version==before.version+1 and ui.game.state.energy==before.energy-c.cost and not ui.card_buttons.has(card.uid),"TOUCH MENU touch_body_card_menu: one tap on a usable part submits once")
+ # Pick grid (free face dropped on the hero): PlayerPart_* is a target control too.
+ card=await preload("res://tests/body_layout_ui_cases.gd").menu_fixture(t,["ankle"],"concentration")
+ ui.card_faces[card.uid]=true;ui.render();await t.frames()
+ await t.drop_card_on_actor(card.uid,"hero")
+ var pick=ui.find_child("PlayerPart_ankle",true,false)
+ t.check(ui._body_overlay_mode()=="pick" and pick!=null and preload("res://ui/battle/detail_hint.gd").kind(pick)==&"target","TOUCH MENU touch_body_card_menu: pick grid parts are wired as target controls: mode="+ui._body_overlay_mode())
+ if pick!=null:
+  before=ui.game.export_snapshot()
+  var row=preload("res://ui/target_queries.gd").find(ui.view,"card",{"uid":card.uid,"target":ui.game.state.equipment.filter(func(e):return e.slot=="ankle")[0].id,"free":true})
+  var spot=pick.get_global_rect().get_center()
+  await hold(t,spot)
+  var term=ui.find_child("TermExplanation",true,false)
+  var shown=t.visible_text(term) if term!=null else ""
+  t.check(ui.term_anchor==pick and shown.contains(row.label) and armed_control(ui)!=pick and ui.game.export_snapshot()==before,"TOUCH MENU touch_body_card_menu: holding a pick part shows its details without arming or submitting: "+shown)
+  await finger(t,spot,false)
+  t.check(ui.game.export_snapshot()==before and ui._body_overlay_mode()=="pick","TOUCH MENU touch_body_card_menu: lifting a pick part hold submits nothing")
+  await tap(t,ui.find_child("PlayerPart_ankle",true,false))
+  t.check(row.valid and ui.game.state.version==before.version+1 and not ui.card_buttons.has(card.uid),"TOUCH MENU touch_body_card_menu: one tap on a pick part submits once")
  ui.density_override=0.0
  t.root.size=old_size;await t.frames(8)
  ui.render();await t.frames()
