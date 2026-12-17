@@ -1046,7 +1046,7 @@ const PRESENT_ADJACENCY={
  "_log_drawer":["_log_presentation_key","_label"],
  "_log_presentation_key":[],
  "_log_key_hit":[],
- "_refresh_body_details_section":["_body_details_presentation_key","_body_details_key_hit","_body_details","_selecting_hand","_body_overlay_sync"],
+ "_refresh_body_details_section":["_body_details_presentation_key","_body_details_key_hit","_body_details","_selecting_hand","_body_overlay_sync","_body_overlay_mode"],
  "_body_details":["_body_details_presentation_key","render","_label","_body_overlay_mode","_retain_bar","_body_card_column"],
  "_body_details_presentation_key":["_body_overlay_mode","_body_overlay_region"],
  "_body_details_key_hit":[],
