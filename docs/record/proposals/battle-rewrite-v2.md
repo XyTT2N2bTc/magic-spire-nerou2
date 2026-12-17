@@ -1,7 +1,7 @@
 # 战斗界面第二版方案：按人的草图改版——立绘列与人像并存、顶栏图标、行动树、快捷键与逐角色换色
 
 状态：**未落地**（规划者契约：方案、切片、Gherkin、验收流程与依赖草案；不代表当前界面契约）。
-日期：2026-12-10（同日按人的草图与逐条裁定修订两次：第二次写入修订稿待裁项的裁定与晚到裁定）；2026-12-16 按人的设计与裁定增补片十五「脱缚选择界面」，同日按人对片十五待裁项的作答修订，再按人对片四、片十五的作答修订（身体牌改为进菜单单击选位，靶环样式与非战斗相位火球入口落定）；2026-12-17 按人对片四补充一跳拖动两项与自动结算的作答修订（拖动松手等同单击，道具等非卡牌同改单击选位，不用选位的牌照旧直接结算），同日按人对挂钩、火球空档与连续段三项的作答修订（「使用挂钩」直进部位层，接受火球空档，连续段面板照旧、行不再可拖）。标记：`needs-human-review`（新增 `ui/battle/` 模块与依赖边；
+日期：2026-12-10（同日按人的草图与逐条裁定修订两次：第二次写入修订稿待裁项的裁定与晚到裁定）；2026-12-16 按人的设计与裁定增补片十五「脱缚选择界面」，同日按人对片十五待裁项的作答修订，再按人对片四、片十五的作答修订（身体牌改为进菜单单击选位，靶环样式与非战斗相位火球入口落定）；2026-12-17 按人对片四补充一跳拖动两项与自动结算的作答修订（拖动松手等同单击，道具等非卡牌同改单击选位，不用选位的牌照旧直接结算），同日按人对挂钩、火球空档与连续段三项的作答修订（「使用挂钩」直进部位层，接受火球空档，连续段面板照旧、行不再可拖）；2026-12-17 再按人撤回「空白处松手等同单击」的作答修订（对自己使用的牌与道具改为拖到己方人像松手等同单击、人像高亮，战斗区空白处取消；新增片四补充一跳二的「第二步返工」）。标记：`needs-human-review`（新增 `ui/battle/` 模块与依赖边；
 键位文件读取规则变化属持久化迁移；第 12 节仍有待裁项）。
 域：`spire-godot/ui/` 战斗页表现层（`ui/main.gd` 战斗相关节、`ui/battle/`、`ui/shell/`、`ui/mana_flask.gd`、`ui/quick_release_bar.gd`、
 `ui/keyboard_input.gd`、`ui/key_bindings.gd`、`ui/display_settings.gd`、`ui/visual_theme.gd`、`ui/drag_targets.gd`、`ui/touch_input.gd`），
@@ -29,11 +29,12 @@
 - **身体牌进菜单单击选位**（人的裁定，2026-12-16，人原话「不再拖动选位，进入相关菜单后单击选位，悬停查看」；第 5.1.1 节，第 11.2 节片四补充一跳）：
   以身体部位、装备、捕缚为目标的牌不再靠拖到部位上松手选部位；打出这类牌先进入对应菜单（部位层；以束具为目标的牌在片十五后进脱缚选择界面），在菜单里单击提交，悬停只查看。
   以敌人、手牌为目标的牌与无目标牌不在此列，拖放与点击照旧。片四已实现的「拖牌时部位层铺在立绘列」随之作废。
-  拖动（人的裁定，2026-12-16，选「松手等同单击」）：这类牌拖到战斗区空白处松手，与单击这张牌相同，打开部位层；牢门、捕缚行等只有一个目标的照旧松手即使用；拖回手牌区取消。拖牌与点选走同一个入口，不再在拖动中选位。
-  道具等非卡牌（人的裁定，2026-12-16，选「与身体牌相同」）：单击打开部位层、单击部位使用、悬停只查看；拖起后松手等同单击（第 5.1.2 节）。
-  挂钩（人的裁定，2026-12-16，选「按钮直接进部位层」）：点「使用挂钩」直接打开部位层，选位条写挂钩地点与剩余次数；挂钩抽屉与逐件行删除；按钮可拖，松手等同单击。
+  拖动（人的裁定，2026-12-16 选「松手等同单击」，2026-12-17 撤回其中「空白处松手等同单击」，人原话「对自己使用的法术/牌必须拖到自己身上，记得高亮」）：对自己使用的牌——这类牌，以及规则本来只剩一个落点的自身目标牌——拖动时战斗区的己方人像高亮为落点，拖到人像上松手与单击这张牌相同；
+  战斗区空白处、手牌区、立绘列（捕缚行以外）与顶栏松手取消，牌回手里；牢门、捕缚行等只有一个目标的照旧松手即使用。拖牌与点选走同一个入口，不再在拖动中选位（第 5.1.1 节）。
+  道具等非卡牌（人的裁定，2026-12-16，选「与身体牌相同」）：单击打开部位层、单击部位使用、悬停只查看；拖放与身体牌同一口径——进手后的道具牌拖到己方人像松手等同单击，空白处取消（第 5.1.2 节）。
+  挂钩（人的裁定，2026-12-16，选「按钮直接进部位层」）：点「使用挂钩」直接打开部位层，选位条写挂钩地点与剩余次数；挂钩抽屉与逐件行删除；按钮可拖，在页面主体区松手等同单击（2026-12-17 的撤回把挂钩列为照旧，第 5.1.2 节）。
   连续段（人的裁定，2026-12-16，选「面板照旧，行不再可拖」）：普通多段、顺延类、连续开锁三种情形都在面板里单击挑一件，只去掉行的拖动（基线核对：顺延类续段由规则层在同一次提交里自动结算，不出面板，见第 5.1.2 节）。
-  火球空档（人的裁定，2026-12-16，选「接受空档」）：片四补充一跳二删拖动部位层后、片十五乙二补人像接收器前，火球对束具走点选，拖到敌人照旧。
+  火球空档（人的裁定，2026-12-16，选「接受空档」）：片四补充一跳二删拖动部位层后、片十五乙二让人像接收器接受火球前，火球对束具走点选，拖到敌人照旧；片十五乙二的火球 · 自解拖到人像复用片四补充一跳二返工的同一人像接收器与同一高亮。
   规则本来只剩一个落点的牌（以自己为目标、自由面自动取部位、只有单面提示）照旧直接结算，不进部位层（人的裁定，2026-12-16）。
 - 仍然有效的早先要求：处理排布过密；改善手感；安卓兼容。
 - **范围**（人原话「这次基本算重构了，一定会动底层」）：界面底层——主题与配色令牌、区划、输入分类——可以重构；
@@ -151,7 +152,7 @@
 - **立绘列**（左，满高）：立绘区占整列；右上角「+」打开身体详情层（解拘束入口）；底部「快感」「捕缚」两行无框，叠在立绘下部，
   每行是图标字＋条＋数值，数值为 0 时整行隐藏。捕缚行同时是捕缚拖放目标（原 `GuardBindTarget`）。
 - **人像与立绘并存**：立绘列是大立绘（`ui/shell/body_sidebar.gd` 的立绘，放大满高）；战斗区人像仍是 `ui/shell/game_layout.gd::hero_portrait` 的实例，
-  由 `ui/arena.gd::configure_hero` 按姿势、驷马缚专图与装备差分切换。人像仍是拖放目标（原 `hero` 接收器）。
+  由 `ui/arena.gd::configure_hero` 按姿势、驷马缚专图与装备差分切换。人像仍是拖放目标（原 `hero` 接收器，片四补充一跳二返工起节点名 `HeroDropTarget`）：对自己使用的牌与道具牌拖动时它高亮为落点，松手等同单击（第 5.1.1 节）。
 - **详情层** `overlay`：只覆盖立绘列以外的战斗区（x 360—1600），不遮立绘列。
 - **顶栏**（立绘列右侧）：中右道具图标（每件一个，节点名沿用 `OpenItems` 作容器）；右端「地图」「卡组」「设置」三个代码绘制的矢量图标
   （`ui/battle/nav_icons.gd`，新增）；左段不放控件（草图的「生命＋护甲」槽已删）。
@@ -219,7 +220,7 @@
 
 - 选目标态里的合法目标（敌人、挣扎牌、身体部位）是确认步骤：触屏点合法目标一下就提交（人已裁定）。身体牌菜单里的部位（第 5.1.1 节）与脱缚选择界面的框同属此类，
   详情类别 `target`：桌面单击提交、悬停只显示详情；触屏点按一下提交、长按 0.4 秒只显示详情；不进 `armed`。
-- 拖牌期间不显示信息件详情；拖牌本身就是执行，触屏拖牌照旧。例外：以身体部位、装备、捕缚为目标的牌与道具等非卡牌拖动时不选部位，拖到空白处松手等同单击（第 5.1.1、5.1.2 节）。
+- 拖牌期间不显示信息件详情；拖牌本身就是执行，触屏拖牌照旧。例外：对自己使用的牌（以身体部位、装备、捕缚为目标的牌与自身目标牌）与进手后的道具牌拖动时不选部位，己方人像高亮为落点，拖到人像上松手等同单击，空白处松手取消（第 5.1.1、5.1.2 节）。
 
 ### 4.2 触屏时序（`ui/touch_input.gd` 内唯一分类）
 
@@ -235,7 +236,7 @@
 - 清空 `armed` 的事件（唯一写入 `ui/touch_input.gd::arm`／`disarm`）：点按其它控件或空白、开始拖动、视图版本变化、打开抽屉／详情层／行动树、进入或离开选目标态、Esc 与安卓返回键。
   因此局面一变，旧的选中失效，第二次点按不会执行已经不同的东西。
 - 与长按 0.4 秒的关系：点按与长按以按住时长二分，互不重叠；二者都只「显示并选中」，执行永远来自对已选中项的一次点按。
-- 与拖牌的关系：手牌首次点按放大显示（原悬停放大，`ui/card_face.gd::_hover`）并选中；再点同一张等于桌面单击（选中出牌；自身目标牌直接打出；身体牌进入部位层菜单，第 5.1.1 节）；拖动照旧，拖动开始即清空 `armed`。
+- 与拖牌的关系：手牌首次点按放大显示（原悬停放大，`ui/card_face.gd::_hover`）并选中；再点同一张等于桌面单击（选中出牌；自身目标牌直接打出；身体牌进入部位层菜单，第 5.1.1 节）；触屏拖牌与鼠标同一口径（对自己使用的牌拖到己方人像松手等同单击，空白处取消，第 5.1.1 节），拖动开始即清空 `armed`。
 - 与拖动停留的关系：片四补充一跳二起卡牌与非卡牌拖动都不再在任何目标上停留打开部位层（第 5.1.1、5.1.2 节），没有停留与 `armed` 同时生效的情形。
 - 投降：第一次点按显示详情并选中，第二次点按得到第一次确认文案，第三次点按提交（两次确认不变）。
 - `_show_term` 现有守卫「手指按下且未长按时不显示」改为按 `detail_kind` 放行触屏点按；键盘与鼠标路径不变。
@@ -256,9 +257,12 @@
 
 - **范围（身体牌）**：当前面的显示事实全部以身体部位、装备或捕缚为目标的牌（现 `ui/drag_targets.gd::overlay_region` 非空的那类，即现行「只以身体／装备／捕缚为目标的牌」），
   以及目标里既有身体类目标又有牢门等其它对象的混合目标牌（只就其身体类目标而言）。
-  不在范围内、照旧的：以敌人为目标的牌（点选后选敌人，拖到敌人松手提交）、以手牌为目标的牌、无目标与自身目标牌（拖到战斗区松手使用）；
+  不在范围内、照旧的：以敌人为目标的牌（点选后选敌人，拖到敌人松手提交）、以手牌为目标的牌（拖到手牌目标 `HandDragTarget_*` 松手）。
+  自身目标牌（显示事实行带 `self_target`、不带 `hand_uid`）点选照旧；拖动由原「拖到战斗区松手使用」收紧为拖到己方人像松手使用（人的裁定，2026-12-17），与身体牌同一人像接收器、同一高亮（下文「拖动」）。
+  无目标牌：规则层没有与自身目标分开的无目标行——卡牌落点族（`core/card_effects.gd` 的 slots、free_slots、self_faces、single_face、bind，道具牌 `core/item_cards.gd::sites` 的 tool）里，不指向敌人、手牌、牢门与身体的行都带 `self_target`（`target` 为 `self`），
+  抽牌、得能量、能力等牌也在其中，因此都按自身目标牌拖到人像；若人要其中一部分保留拖到战斗区，须规则层先给出区分（第 12 节第 5 项）。
   规则本来只剩一个落点、不需要玩家选部位的牌（`ui/command_routes.gd::_card_intent` 的自身目标、自由面自动取部位、单面提示三支）照旧直接结算，不进部位层（人的裁定，2026-12-16）：
-  单击、键盘选牌、触屏再点与拖到空白处松手都经同一入口 `ui/main.gd::_activate_card`，由这三支直接结算（单面提示只给提示、不提交）。
+  单击、键盘选牌、触屏再点与拖到己方人像松手都经同一入口 `ui/main.gd::_activate_card`，由这三支直接结算（单面提示只给提示、不提交）。
 - **菜单**：部位层＝身体详情层的 `card` 模式（既有派生：`ui/main.gd::selected_card` 非空且 `show_body` 为真）；片十五乙二起，以束具为目标的牌改进脱缚选择界面（`restraint` 模式）。
   菜单是派生显示态，不新增状态字段；进入不发指令、不扣费，快照不变。
 - **进入菜单只有一个入口**：既有 `ui/main.gd::_activate_card(uid)`（未解析时回落到 `card` 模式）。
@@ -276,15 +280,24 @@
   不写 `selected_slot`、不提交、不改快照；移开即收起。
 - **键盘**：菜单打开期间 Tab／Shift+Tab 经既有 `ui/keyboard_input.gd::cycle` 轮换这张牌的候选，焦点所在部位加焦点描边（令牌 `accent.focus`）并显示其详情；Space／Enter 经 `ui/keyboard_input.gd::confirm` 提交焦点行；Esc 经 `cancel` 退出。
 - **退出**：沿用详情层既有的收起——Esc、安卓返回键（`ui/main.gd::_dismiss_top_layer`）与卡栏的取消，出口唯一是 `ui/main.gd::_close_body_overlay`：关闭菜单，牌留在手里，快照不变。
-- **拖动这类牌：松手等同单击**（人的裁定，2026-12-16）：拖动不选部位——拖动期间不打开部位层、不显示部位落点、不在「+」上停留。松手按落点分三种：
-  - 战斗区空白处（`stage` 内没有已声明接收器的位置，由松手接收器 `BodyCardPlayArea` 接住）或己方人像：等同单击这张牌，只调 `ui/main.gd::_activate_card(uid)`；
-    不用选位的三支照旧直接结算，其余打开部位层（片十五乙二起以束具为目标的牌进脱缚选择界面）。拖牌与点选走同一个入口，不另写进入路径。
+- **拖动对自己使用的牌：拖到己方人像松手等同单击**（人的裁定，2026-12-16 选「松手等同单击」；2026-12-17 撤回其中「空白处松手等同单击」，人原话「对自己使用的法术/牌必须拖到自己身上，记得高亮」）：
+  范围是本节的身体牌与上文的自身目标牌（含进手后的道具牌，第 5.1.2 节）。拖动不选部位——拖动期间不打开部位层、不显示部位落点、不在「+」上停留。松手按落点分三种：
+  - 己方人像（既有接收器 `ui/main.gd::actor_targets["hero"]`，节点名 `HeroDropTarget`，由 `ui/main.gd::_battle_scene` 放在人像矩形上；接受判定 `ui/main.gd::_can_drop_on_player`，接收 `ui/main.gd::_receive_player_drop`）：
+    等同单击这张牌，只调 `ui/main.gd::_activate_card(uid)`；不用选位的三支照旧直接结算，其余打开部位层（片十五乙二起以束具为目标的牌进脱缚选择界面）。拖牌与点选走同一个入口，不另写进入路径。
   - 只有一个目标的接收器（牢门、立绘列与详情层的捕缚行）：照旧松手即使用（目标唯一，不是选位）。
-  - 手牌区、立绘列（捕缚行以外）与顶栏：取消，牌回手里，快照不变。
+  - 战斗区空白处（`stage` 内没有已声明接收器的位置）、手牌区、立绘列（捕缚行以外）与顶栏：取消，牌回手里，快照不变。战斗区空白处不再有接收器（原 `BodyCardPlayArea` 与自身目标牌的 `SelfCardPlayArea`／`CardCastZone` 删除）。
+- **拖动时人像高亮**（人的裁定，2026-12-17「记得高亮」）：
+  - 条件：这次拖动由人像接住——这张牌有身体类行（`ui/drag_targets.gd::body_row`）或不带 `hand_uid` 的 `self_target` 行，且 `ui/main.gd::_can_drop_on_player` 对拖放数据为真；判定只在一处（`ui/drag_targets.gd::lands_on_hero`，第 11.2 节片四补充一跳二返工），高亮与接住同源。
+    所有行都被挡住的身体牌仍高亮（松手进部位层显示原因，与单击相同）；不可用的自身目标牌 `_can_drop_on_player` 为假，人像不高亮，悬停照旧由 `ui/main.gd::_player_drag_preview` 显示原因、松手取消。
+  - 画法沿用既有落点高亮，不新增颜色：`ui/drag_targets.gd::highlight` 作用于 `actor_targets["hero"]`，即敌人与捕缚行拖动落点所用的同一样式（底色令牌 `drag.highlight`、描边令牌 `accent.focus`、圆角 12），拖动结束由 `ui/drag_targets.gd::clear` 还原。
+    人像不加 `ui/drag_targets.gd::hint` 文字提示（不新增文案）。配色可见变化，截图交人看（第 11.2 节）。
+  - 拖动期间仍不打开部位层、不显示部位落点；「+」的可用性高亮（`ui/drag_targets.gd::focus_bodies`）照旧，它不是落点，松手在「+」上取消。
+  - 姿势 `Posture_*` 拖到人像（`self_action_key`）不是牌，不在本条；它是否同样高亮列第 12 节第 6 项。
 
 ### 5.1.2 道具等非卡牌：同改单击选位
 
-人的裁定（2026-12-16）选「与身体牌相同」：道具等非卡牌也改成单击打开部位层、单击部位使用、悬停只查看；拖放按第 5.1.1 节同一口径（拖起后松手等同单击）。
+人的裁定（2026-12-16）选「与身体牌相同」：道具等非卡牌也改成单击打开部位层、单击部位使用、悬停只查看；拖放按第 5.1.1 节同一口径——拖到己方人像松手等同单击道具，拖动时人像高亮，空白处取消（2026-12-17 撤回「空白处松手等同单击」后同改）。
+下表各入口中，拖动后对自己使用的只有进手后的道具牌，它走第 5.1.1 节的人像接收器；挂钩照旧（下条）；其余入口不可拖或不在本裁定内。
 
 - **真实入口**（基线 `56d3490` 只读核对；「身体类目标」指部位、装备与捕缚）：
 
@@ -295,14 +308,16 @@
   | 监狱工具页（`ui/main.gd::_tool_target_card`） | `item_use` 只有 `hand` 目标，回落到 `_action_row` | 不在本裁定内，不改 |
   | 挂钩：「使用挂钩」`OpenRestHook`（`ui/main.gd::_rest_controls`）打开挂钩抽屉 `ui/main.gd::_hook_drawer`，抽屉逐件列出 `hook` 行 | 单击行即使用；行可拖，拖起在立绘列铺开部位层，拖到部位或详情栏目标格上使用 | 「使用挂钩」直接打开部位层，抽屉与逐件行删除（下条；片四补充一跳二） |
   | 牌的连续段：`ui/main.gd::_chain_screen` 逐行列出 `chain` 行（三种情形见下条） | 单击行即使用；行可拖，目标全在身上时拖起铺部位层 | 面板照旧，单击行使用；只去掉行的拖动（下条；片四补充一跳二） |
-  | 火球术：基础攻击块 `BasicAttack_fireball` 的拖动、装备详情的 `EquipmentSpell_<id>` 行（`attack`，目标为装备） | 拖到束具经部位层 | 片四补充一跳二撤拖到束具，到片十五乙二之前对束具走点选（下条，空档）；片十五乙二改为经己方人像进入脱缚选择界面 |
+  | 火球术：基础攻击块 `BasicAttack_fireball` 的拖动、装备详情的 `EquipmentSpell_<id>` 行（`attack`，目标为装备） | 拖到束具经部位层 | 片四补充一跳二撤拖到束具，到片十五乙二之前对束具走点选（下条，空档）；片十五乙二改为经己方人像进入脱缚选择界面，拖到人像复用片四补充一跳二返工的人像接收器 `HeroDropTarget` 与同一高亮 |
   | 姿势 `Posture_*`（拖到己方人像）、肘击等基础攻击（拖到敌人） | 没有部位目标 | 不变 |
 
 - **挂钩**（人的裁定，2026-12-16，选「按钮直接进部位层」）：
   - 「使用挂钩」是挂钩的唯一来源：单击打开部位层的 `pick` 模式，数据为挂钩的拖放族意图（`ui/drag_targets.gd::intent` 对 `hook` 首行的结果，不含提交身份）；选位条写挂钩地点与剩余次数。挂钩抽屉与逐件行删除。
     没有可用的 `hook` 行时按钮置灰，显示首行的 `reason`。
   - 菜单里单击选位、悬停只查看、键盘、触屏与退出：与第 5.1.1 节相同，单击选位的唯一入口同为 `ui/main.gd::_pick_player_part`；某部位的可用行取 `ui/target_queries.gd::equipment_choices`（该部位上同族的目标）。
-  - 拖动：「使用挂钩」可拖；拖起不打开部位层；在页面主体区（与 `CardCastZone` 同一矩形）松手等同单击「使用挂钩」；其它位置取消。
+  - 拖动：「使用挂钩」可拖；拖起不打开部位层；在页面主体区（`HookPlayArea`，`ui/drag_targets.gd::play_area` 的矩形）松手等同单击「使用挂钩」；其它位置取消。
+    2026-12-17 撤回「空白处松手等同单击」时，挂钩按人的裁定（协调者的解读，人可改正）照旧，不改拖到人像。裁定所附理由「休整页没有己方人像」与基线不符：
+    休整相位走 `ui/main.gd::render` 的末支 `_battle_scene`，页上有己方人像与 `actor_targets["hero"]`（只读核对片四补充一跳二实现提交 `29e25b5`）。照旧的依据只是裁定本身；挂钩是否也改拖到人像列第 12 节第 7 项，人裁定前本方案按照旧写。
 - **只有一个落点**：挂钩没有「以自己为目标、自由面自动取部位、只有单面提示」这类由规则定死落点的路由，因此不直接结算；只有一个部位可用时仍进入部位层并预先聚焦，再单击才使用（与第 5.1.1 节同一口径）。
   进手后的道具牌是手牌，三支照第 5.1.1 节判定：落在其中一支的直接结算，其余进部位层。
 - **连续段**（人的裁定，2026-12-16，选「面板照旧，行不再可拖」）：每段只打一个目标；面板 `ui/main.gd::_chain_screen` 逐行列出这一段可选的目标，单击一行使用该段。
@@ -317,8 +332,8 @@
   出面板的情形都在面板里单击挑一件，不进部位层；面板照旧，只去掉行的拖动：`ui/drag_targets.gd::targeted` 去掉 `chain`（`ui/main.gd::_action_row` 按 `targeted` 决定是否建可拖的 `DropTarget` 并调 `DragTargets.source`，`chain` 行随之不可拖，`_action_row` 本身不改）。
   每行的说明照旧由 `_action_row` 写在行下（常显）；本条不新增悬停连线。
 - **火球术：空档期对束具走点选**（人的裁定，2026-12-16，选「接受空档」；已定设计）：基础行动的拖放不在本裁定内——拖到敌人照旧提交，空白处松手照旧取消。
-  片四补充一跳二删除 `drag` 模式后、片十五乙二补己方人像接收器前，火球拖到束具不可用；这段时间对束具只走点选：装备详情的施法行 `EquipmentSpell_<id>`（`ui/main.gd::_equipment_actions`，单击使用）、
-  键盘武装火球后的目标轮换（`ui/keyboard_input.gd::refresh_choices` 经 `ui/drag_targets.gd::choices`，含自解行）与非战斗相位的既有点选。片四补充一跳二不为火球保留 `drag` 模式或立绘列落点；片十五乙二补己方人像接收器后，火球对束具改走第 11.2 节片十五「火球术 · 自解」。
+  片四补充一跳二删除 `drag` 模式后、片十五乙二让己方人像接收器接受火球前，火球拖到束具不可用；这段时间对束具只走点选：装备详情的施法行 `EquipmentSpell_<id>`（`ui/main.gd::_equipment_actions`，单击使用）、
+  键盘武装火球后的目标轮换（`ui/keyboard_input.gd::refresh_choices` 经 `ui/drag_targets.gd::choices`，含自解行）与非战斗相位的既有点选。片四补充一跳二不为火球保留 `drag` 模式或立绘列落点；片十五乙二起，火球对束具改走第 11.2 节片十五「火球术 · 自解」：火球拖到人像使用片四补充一跳二返工的同一人像接收器 `HeroDropTarget` 与同一高亮（`ui/drag_targets.gd::highlight`），不另建接收器。
 
 ### 5.2 距墙：人像位移为主，地面格为辅
 
@@ -605,7 +620,7 @@
 | `ui/main.gd::_set_action_menu` | 保留；改为开合树并触发移动与里圈段 |
 | `ui/main.gd::_open_body_overlay`／`_close_body_overlay`／`_body_overlay_sync` | 保留；入口改为「+」；`overlay` 区划改为不盖立绘列；`_body_overlay_sync` 在派生模式 `restraint` 时配置脱缚选择界面（片十五） |
 | `ui/main.gd::_open_body_overlay_for_drag` | 删除，连同 `drag` 模式（片四补充一跳二：卡牌与非卡牌都不再在拖动中打开部位层） |
-| `ui/main.gd::_receive_player_drop` | 身体牌落到己方人像改调 `_activate_card`（与 `BodyCardPlayArea` 同一入口）；自由面牌进 `pick` 模式的分支删除；`pick` 模式的开启段提取为 `_open_player_pick`，改由非卡牌来源（挂钩）使用（片四补充一跳二） |
+| `ui/main.gd::_receive_player_drop` | 己方人像接收器 `HeroDropTarget` 的接收：身体牌、自身目标牌与道具牌落到人像调 `_activate_card`（与单击同一入口），是这些牌拖动的唯一落点（战斗区空白处取消）；自由面牌进 `pick` 模式的分支删除；`pick` 模式的开启段提取为 `_open_player_pick`，改由非卡牌来源（挂钩）使用（片四补充一跳二及返工）；片十五乙二加火球来源一支，调 `_open_restraint_pick` |
 | `ui/main.gd::_activate_card` | 身体牌进入部位层菜单的唯一入口（片四补充一跳，键盘 `select_card` 与触屏再点同经此处）；片十五起未解析时的回落改为经 `ui/main.gd::_open_restraint_pick`（以束具为目标的牌）或部位层菜单（其余身体牌） |
 | `ui/main.gd::_pick_player_part` | 扩展为部位层里单击选位的唯一入口（`pick` 与 `card` 模式共用）：一行可用即提交，多行列出、单击行提交（片四补充一跳一）；片四补充一跳二起 `pick` 模式只服务非卡牌来源（第 5.1.2 节） |
 | `ui/main.gd::_inspect_overlay_body` | 只在浏览模式（无选中牌）作部位按钮的单击回调；`card` 模式改接 `_pick_player_part` |
@@ -744,17 +759,18 @@
 | 战斗页常驻控件上的 `tooltip_text` | `ui/battle/detail_hint.gd::attach` → `_show_term` |
 | `ui/main.gd` 的 `const GOLD=Palette.GOLD` 等颜色别名与各文件的颜色字面量 | `ui/visual_theme.gd::color(token)`（片零、片十四） |
 | 键名 `strike`、`kick`、`heavy`、`fireball` | `page_1`…`page_4`（第 8.3 节迁移；默认键不变） |
-| 拖动选部位（卡牌与非卡牌）：`ui/drag_targets.gd::begin` 对 `ui/main.gd::_open_body_overlay_for_drag` 的调用与该函数本身；`ui/drag_targets.gd::yield_to_overlay`、`overlay_region`、`_region_of`；`ui/main.gd::_body_drop_target`（停留、悬停落点、松手提交）及其在 `ui/shell/body_sidebar.gd`、`ui/battle/body_overlay.gd` 的接线；`ui/main.gd::_dwell_body_overlay`、`BODY_OVERLAY_DWELL`、`body_overlay_dwell` | 片四补充一跳二：拖到空白处松手等同单击（身体牌调 `_activate_card`，挂钩同单击「使用挂钩」）；单一目标接收器照旧（第 5.1.1、5.1.2 节） |
+| 拖动选部位（卡牌与非卡牌）：`ui/drag_targets.gd::begin` 对 `ui/main.gd::_open_body_overlay_for_drag` 的调用与该函数本身；`ui/drag_targets.gd::yield_to_overlay`、`overlay_region`、`_region_of`；`ui/main.gd::_body_drop_target`（停留、悬停落点、松手提交）及其在 `ui/shell/body_sidebar.gd`、`ui/battle/body_overlay.gd` 的接线；`ui/main.gd::_dwell_body_overlay`、`BODY_OVERLAY_DWELL`、`body_overlay_dwell` | 片四补充一跳二及返工：对自己使用的牌拖到己方人像 `HeroDropTarget` 松手等同单击（调 `_activate_card`），挂钩拖到页面主体区等同单击「使用挂钩」；单一目标接收器照旧；战斗区空白处取消（第 5.1.1、5.1.2 节） |
+| 战斗区空白处的松手接收器：`ui/drag_targets.gd::begin` 放的 `BodyCardPlayArea`（身体牌）与 `SelfCardPlayArea`／`CardCastZone`（自身目标牌、自由面牌） | 片四补充一跳二返工（人 2026-12-17 撤回「空白处松手等同单击」）：删除；这些牌改落己方人像接收器 `HeroDropTarget`，空白处取消 |
 | `drag` 模式与片四的拖牌部位层铺在立绘列：`ui/main.gd::body_overlay_drag_region`、`_body_overlay_mode` 的 `drag` 支、`_body_overlay_area` 的拖动分支、`ui/battle/body_overlay.gd::_in_portrait_column` 与按它分栏的 `detail_rect`／`configure` 分支、`_apply_mode` 的 `drag` 判断 | 片四补充一跳二：删除；`detail_rect` 恒取 `DETAIL_WIDTH`，背板恒挡点击 |
-| `tests/ui_smoke.gd::drag_overlay_clear_in_viewports` 与三处调用（`tests/body_layout_ui_cases.gd::drag_overlay` 两处、`tests/prison_ui_cases.gd::run` 一处），均以卡牌驱动 | 片四补充一跳二：助手删除；`drag_overlay` 改为三视口拖身体牌、部位层始终不开、空白处松手打开部位层；`prison_ui_cases.gd::run` 那处改为拖开锁牌到牢门松手提交 |
+| `tests/ui_smoke.gd::drag_overlay_clear_in_viewports` 与三处调用（`tests/body_layout_ui_cases.gd::drag_overlay` 两处、`tests/prison_ui_cases.gd::run` 一处），均以卡牌驱动 | 片四补充一跳二及返工：助手删除；`drag_overlay` 改为三视口拖身体牌、部位层始终不开、人像高亮、拖到人像松手打开部位层、空白处松手取消；`prison_ui_cases.gd::run` 那处改为拖开锁牌到牢门松手提交 |
 | 挂钩抽屉 `ui/main.gd::_hook_drawer`、`show_hook` 及其在 `DRAWERS` 与抽屉刷新中的登记、逐件 `hook` 行 | 片四补充一跳二（人的裁定 2026-12-16「按钮直接进部位层」）：「使用挂钩」单击或拖起松手进入部位层 `pick` 模式，选位条写挂钩地点与剩余次数 |
 | `ui/main.gd::_receive_player_drop` 的自由面牌进 `pick` 模式分支 | 片四补充一跳二：身体牌落到己方人像调 `_activate_card`；`pick` 模式改作非卡牌来源的部位层 |
-| 测试助手 `tests/ui_smoke.gd::start_drag`／`release_target` 以拖到部位上松手打出身体牌（约 25 个测试文件、43 处调用） | 片四补充一跳一：新助手经真实单击进入部位层菜单并单击部位或行；拖动只作打出手段的调用处机械替换，断言拖动本身行为的调用处在一跳二按「松手等同单击」改写。片十五乙二只在这一个助手里把以束具为目标的牌改走脱缚选择界面 |
+| 测试助手 `tests/ui_smoke.gd::start_drag`／`release_target` 以拖到部位上松手打出身体牌（约 25 个测试文件、43 处调用） | 片四补充一跳一：新助手经真实单击进入部位层菜单并单击部位或行；拖动只作打出手段的调用处机械替换，断言拖动本身行为的调用处在一跳二及返工按「拖到己方人像松手等同单击、空白处取消」改写。片十五乙二只在这一个助手里把以束具为目标的牌改走脱缚选择界面 |
 | 详情层 `card` 模式里以束具为目标的牌的目标卡 `CardTarget_*` 与 `PlaySelectedCard`（`ui/main.gd::_card_target`） | 片四补充一跳一先把 `card` 模式的行级提交收为一条；片十五乙二起以束具为目标的牌不再进 `card` 模式，改由脱缚选择界面的指示框提交；`_card_target` 在其余调用者清空后删除，仍有调用者则保留 |
 | `ui/main.gd::quick_release_source` 内联的 `RELEASE_MODES` 判定 | 片十五乙：`ui/target_queries.gd::release_offers` |
 | `ui/command_routes.gd::_card_intent` 快捷解除分支的直接提交 | 片十五乙：进入界面并预先聚焦该区当前装备的框 |
 | 唯一装备面直接落点（`ui/main.gd::single_restraint_source`、`ui/target_queries.gd::single_equipment_card`） | 片十五乙二删除：改为进入界面并预先聚焦唯一可选框，再点一次才提交 |
-| 战斗相位火球术对束具的落点（`ui/drag_targets.gd::begin` 对火球自解行调用 `ui/main.gd::_open_body_overlay_for_drag`） | 片四补充一跳二随 `drag` 模式删除；到片十五乙二之前火球对束具走点选（人的裁定 2026-12-16「接受空档」，第 5.1.2 节）；片十五乙二补己方人像接收器 → `ui/main.gd::_open_restraint_pick`（火球来源） |
+| 战斗相位火球术对束具的落点（`ui/drag_targets.gd::begin` 对火球自解行调用 `ui/main.gd::_open_body_overlay_for_drag`） | 片四补充一跳二随 `drag` 模式删除；到片十五乙二之前火球对束具走点选（人的裁定 2026-12-16「接受空档」，第 5.1.2 节）；片十五乙二复用片四补充一跳二返工的己方人像接收器 `HeroDropTarget` 与同一高亮，火球来源松手 → `ui/main.gd::_open_restraint_pick` |
 
 ### 11.2 切片
 
@@ -811,7 +827,8 @@ flowchart LR
 - 片零之后：片二、三、十、十四互不相交，可并行；片十二等人定色后再开始。
 - 片二与片三之后，片四、五、六、七、八文件面按函数分开（同改 `ui/main.gd` 时只改各自列出的函数）可并行；
   片九与片十一都在片八之后，二者同改 `ui/keyboard_input.gd` 的不同函数，可并行但合入时按并集合并后重跑 `-Suite architecture`。
-- 片四补充一跳在片四之后：一（菜单单击选位）可立即开工；二（拖动松手等同单击、道具等非卡牌同改）在一之后开工；挂钩、火球空档与连续段三项已由人裁定（2026-12-16）。
+- 片四补充一跳在片四之后：一（菜单单击选位）可立即开工；二（拖动不选位、道具等非卡牌同改）在一之后开工；挂钩、火球空档与连续段三项已由人裁定（2026-12-16）。
+  二的返工（人 2026-12-17 撤回「空白处松手等同单击」：拖到己方人像松手等同单击、人像高亮、空白处取消）在二的实现之上做；片十五乙二在返工合入后开始，复用返工的人像接收器。
 - 片十五乙二在片四补充一跳两步合入后开始，不等行动树：子片甲（锚点表）只依赖片零，可提前；子片乙新建压暗层 `ui/battle/battle_filter.gd` 与 `ui/main.gd::_battle_filter_sync`，片九在其上扩展停放形态，因此片九排在片十五乙之后。
 
 #### 片零：配色令牌层（首片）
@@ -951,7 +968,9 @@ flowchart LR
   `docs/spec/release-interface.md`（「界面状态」打开方式、「身体入口、区域与详情卡」）、`docs/spec/battle-ui-dependencies.md`；`docs/design/input-controls.md` 第 3、5 节（第 11.3 节）。
 - 门禁：`& tools/check.ps1 -Suite runner,architecture -UI -UISuite all`；`& tools/check-docs.ps1`。截图：三视口各一张 `ui-v2-<视口>-body-menu.png`（选中一张身体牌、部位层打开、悬停一个部位显示详情），由 `tests/display_ui_cases.gd::battle_three_viewports` 经真实输入产出。
 
-**二：拖动松手等同单击；道具等非卡牌同改单击选位**（人的裁定 2026-12-16；在一之后开工；挂钩、火球空档、连续段按人 2026-12-16 的作答写）
+**二：拖动不选位、拖到己方人像松手等同单击；道具等非卡牌同改单击选位**（人的裁定 2026-12-16；在一之后开工；挂钩、火球空档、连续段按人 2026-12-16 的作答写；落点按人 2026-12-17 撤回「空白处松手等同单击」后的第 5.1.1 节写）
+
+二已按撤回前的口径实现（提交 `29e25b5`：战斗区空白处放 `BodyCardPlayArea`，松手等同单击）；把它改成本节口径的改动面、依赖增量与验收点在下文「二的返工」，本节下列各表写目标形态。
 
 归属：道具等非卡牌并入本步，不单列第三步。理由：（1）非卡牌拖动选位走的正是本步要删的同一组函数（`ui/main.gd::_open_body_overlay_for_drag`、`_dwell_body_overlay` 的非卡牌分支、`_body_drop_target`、`_body_overlay_area` 的拖动分支、`ui/battle/body_overlay.gd::_in_portrait_column`、`ui/drag_targets.gd::yield_to_overlay`），
 单列第三步就要在本步为非卡牌保留 `drag` 模式，并把 `tests/ui_smoke.gd::drag_overlay_clear_in_viewports` 改由非卡牌驱动、第三步再删，同一区域两种实现、测试改两遍；（2）挂钩的菜单就是本步要处置的 `pick` 模式——卡牌撤出后它只剩非卡牌用途，同一步定它的去留，避免先删后建；（3）不新增模块与依赖边。
@@ -962,7 +981,7 @@ flowchart LR
   | 对象 | 处理 |
   | --- | --- |
   | `ui/drag_targets.gd::begin` 末段对 `ui/main.gd::_open_body_overlay_for_drag` 的调用及其注释 | 删：卡牌与非卡牌都不再在拖动中打开部位层 |
-  | `ui/drag_targets.gd::begin` 的松手接收器 | 改：目标里有身体类目标的牌另放 `BodyCardPlayArea`（`stage` 内，与 `SelfCardPlayArea`／`CardCastZone` 同一构造与矩形；敌人、牢门、捕缚行、手牌目标等已声明接收器的矩形优先），`receive_card` 只调 `ui/main.gd::_activate_card(uid)`；无目标与自身目标牌的 `CardCastZone` 不变 |
+  | `ui/drag_targets.gd::begin` 的松手接收器 | 改：身体牌与自身目标牌（含道具牌）的落点是既有己方人像接收器 `HeroDropTarget`（`ui/main.gd::_receive_player_drop` 只调 `ui/main.gd::_activate_card(uid)`），拖动时人像经 `ui/drag_targets.gd::highlight` 高亮；战斗区空白处不放接收器，松手取消；敌人、牢门、捕缚行、手牌目标等已声明接收器照旧（第 5.1.1 节） |
   | `ui/drag_targets.gd::yield_to_overlay`、`overlay_region`、`_region_of` | 删：唯一调用者是上面删掉的那次调用 |
   | `ui/drag_targets.gd::focus_bodies` | 留：「+」等共用控件的高亮合并与快捷解除条刷新；`tests/architecture_cases.gd` 的 `target_drag` 声明钉住它 |
   | `ui/main.gd::_open_body_overlay_for_drag` | 删 |
@@ -973,35 +992,35 @@ flowchart LR
   | `ui/main.gd::_receive_player_drop`（己方人像接收器） | 改：身体牌改调 `_activate_card`；`self_action_key` 支不变；自由面牌进 `pick` 模式的尾段删去，其中「写 `player_pick_data`、置 `player_pick`、重绘」提取为 `ui/main.gd::_open_player_pick(data)`，供挂钩用（不是新路径） |
   | `ui/battle/body_overlay.gd::_in_portrait_column` | 删：它只在区域落在立绘列内时为真，而这只发生在 `drag` 模式（`_body_overlay_area` 的拖动分支）；撤 `drag` 后恒为假。它与 `detail_rect`、`configure` 共用，两处的分支随之删：`detail_rect` 恒取 `DETAIL_WIDTH`（`detail_rect` 本身保留，`card_rect`、`configure` 与 `ui/main.gd` 仍用），`configure` 中立绘列内页签均分的一段删 |
   | `ui/battle/body_overlay.gd::_apply_mode` | 改：删 `drag` 判断，背板恒为 `MOUSE_FILTER_STOP` |
-  | 火球自解行在 `begin` 里走的同一调用 | 随上面删除；不为火球保留 `drag` 模式或立绘列落点，空档期对束具走点选（第 5.1.2 节；下文「边界」）；片十五乙二补己方人像接收器 |
+  | 火球自解行在 `begin` 里走的同一调用 | 随上面删除；不为火球保留 `drag` 模式或立绘列落点，空档期对束具走点选（第 5.1.2 节；下文「边界」）；片十五乙二让己方人像接收器 `HeroDropTarget` 接受火球来源 |
 
 - 道具等非卡牌（第 5.1.2 节；挂钩按人的裁定「按钮直接进部位层」，连续段按「面板照旧，行不再可拖」）：
 
   | 对象 | 处理 |
   | --- | --- |
   | `ui/main.gd::_rest_controls` 的「使用挂钩」`OpenRestHook` | 改：单击调 `_open_player_pick`，数据为 `DragTargets.intent`（`ui/target_queries.gd::facts(view,"hook")` 首行）；经 `DragTargets.source` 可拖；无可用行时置灰并显示首行 `reason`；选位条标题取既有 View 字段 `hook_location` 与 `hook_uses`（与原抽屉标题同源，不新增字段） |
-  | `ui/drag_targets.gd::begin` 对挂钩意图的松手接收器 | 新放：与 `BodyCardPlayArea` 同一构造、同一矩形，`receive_card` 调 `_open_player_pick(data)`——与单击「使用挂钩」同一函数 |
+  | `ui/drag_targets.gd::begin` 对挂钩意图的松手接收器 | 新放：`HookPlayArea`（`ui/drag_targets.gd::play_area`，页面主体矩形，排在已声明接收器之下），`receive_card` 调 `_open_player_pick(data)`——与单击「使用挂钩」同一函数 |
   | `ui/main.gd::_hook_drawer`、`show_hook` 及其在 `DRAWERS` 与抽屉刷新（`_refresh_drawers` 里 `show_hook` 那一支）中的登记 | 删 |
   | `pick` 模式（`ui/main.gd::_body_overlay_sync` 的 `pick` 分支、`_player_picker`、`_pick_player_part`） | 改：数据从自由面牌换为非卡牌拖放族意图；部位可用与否、单击后的行都取 `_show_drop_targets` 首行那一处分支（不另写第二份）；选位条加来源标题（挂钩地点与剩余次数）。手牌选择（`hand_selection`）不变 |
   | `ui/drag_targets.gd::targeted` | 改：去掉 `hook`（逐件行删除后没有可拖的 `hook` 行）与 `chain`（连续段行不再可拖） |
   | `ui/main.gd::_chain_screen` | 不改：面板照旧，出面板的情形（第 5.1.2 节；顺延类由规则层自动续打，不出面板）都逐行单击使用，行下说明照旧；行不可拖只来自上一行 `targeted` 去掉 `chain` |
 
 - 不改：背包「使用」、魔力药剂行、监狱工具页、姿势与基础攻击的拖放（第 5.1.2 节入口表）。
-- 边界（火球空档；人的裁定 2026-12-16「接受空档」，已定设计）：本步删 `drag` 模式后、片十五乙二补己方人像接收器前，火球拖到束具不可用，对束具只走点选——装备详情的施法行 `EquipmentSpell_<id>`（`ui/main.gd::_equipment_actions`）、
+- 边界（火球空档；人的裁定 2026-12-16「接受空档」，已定设计）：本步删 `drag` 模式后、片十五乙二让己方人像接收器接受火球前，火球拖到束具不可用，对束具只走点选——装备详情的施法行 `EquipmentSpell_<id>`（`ui/main.gd::_equipment_actions`）、
   键盘武装火球后的目标轮换（`ui/keyboard_input.gd::refresh_choices`）与非战斗相位的既有点选；拖到敌人照旧提交，空白处松手照旧取消。本步不改这些点选路径，也不为火球保留拖动部位层。
 - 测试，逐项删、改、留：
 
   | 对象 | 处理 |
   | --- | --- |
   | `tests/ui_smoke.gd::drag_overlay_clear_in_viewports` | 删：它断言 `drag` 模式的立绘列版面，撤 `drag` 后没有对象 |
-  | `tests/body_layout_ui_cases.gd::drag_overlay`（两处调用） | 改：三视口拖起身体牌，经「+」停 0.5 秒再经立绘列，部位层始终不开；在战斗区空白处松手后部位层以 `card` 模式打开、未发指令；`drag_overlay_fixture` 留 |
+  | `tests/body_layout_ui_cases.gd::drag_overlay`（两处调用） | 改：三视口拖起身体牌，经「+」停 0.5 秒再经立绘列，部位层始终不开；拖到己方人像松手后部位层以 `card` 模式打开、未发指令；空白处松手取消（返工的验收点见下文「二的返工」）；`drag_overlay_fixture` 留 |
   | `tests/prison_ui_cases.gd::run`（一处调用） | 改：开锁牌拖到牢门上松手提交一次，部位层不开 |
   | `tests/target_sidebar_ui_cases.gd::unavailable_body_hint` 的「+」停留段 | 改：拖动经「+」停 0.5 秒，部位层不开、没有落点 |
   | `tests/touch_ui_cases.gd::noncard_drag` | 改：触屏拖「使用挂钩」到页面主体区松手打开部位层；拖到顶栏松手取消，挂钩次数不变 |
   | 经挂钩抽屉的调用处（`tests/equipment_ui_cases.gd`、`tests/wall_ui_cases.gd` 的 `OpenRestHook`，`tests/normal_play_ui_cases.gd` 的 `show_hook`，`tests/display_ui_cases.gd` 的抽屉表） | 改：经「使用挂钩」进部位层，单击部位使用；抽屉表删 `show_hook` |
-  | `tests/ui_smoke.gd::start_drag` | 改：删「悬停部位按钮」一步（悬停不再出落点）；一跳一之后仍经它断言拖动本身行为的调用处，改为「空白处松手＝单击」后再单击部位 |
+  | `tests/ui_smoke.gd::start_drag` | 改：删「悬停部位按钮」一步（悬停不再出落点）；一跳一之后仍经它断言拖动本身行为的调用处，改为「拖到己方人像松手＝单击」后再单击部位 |
   | 断言自由面牌拖到己方人像进 `pick` 模式的用例（实现者按 `player_pick`、`PlayerPart_` 搜出） | 改：拖到人像等同单击，按第 5.1.1 节进 `card` 模式或直接结算 |
-  | 断言火球拖到束具经部位层的用例 | 删，片十五乙二按己方人像接收器另写；火球拖到敌人的用例不动 |
+  | 断言火球拖到束具经部位层的用例 | 删，片十五乙二按复用的己方人像接收器另写；火球拖到敌人的用例不动 |
   | 火球空档（新增，一个用例，实现者在 `tests/basic_attack_ui_cases.gd` 登记） | 新：拖起火球经过立绘列与「+」部位层不开、空白处松手取消；经装备详情施法行单击对束具提交一次；拖到敌人提交一次（下文 Gherkin「火球空档期对束具走点选」） |
   | 断言连续段行可拖的用例（实现者按 `chain` 行的 `drag_payload` 搜出） | 改：断言 `chain` 行不可拖；单击行提交照旧 |
   | 连续段面板（新增，一个用例，实现者在已有连续段面板用例所在文件登记） | 新：普通多段（续段候选两件）与连续开锁各进一次面板，行不可拖、单击一行提交一次、部位层不开；连续开锁另有牢门锁行（监狱相位）与结束行；顺延牌一次提交打完、面板不出现 |
@@ -1014,7 +1033,7 @@ flowchart LR
   连续段只动已在表内的 `ui/drag_targets.gd::targeted`，火球空档的点选路径（`ui/main.gd::_equipment_actions`、`ui/keyboard_input.gd::refresh_choices`）不改。
   依赖边：无新增——`ui/main.gd` → `ui/drag_targets.gd`（`source`、`intent`、`equipment_choices`）与 `ui/drag_targets.gd` → `ui/main.gd` 回调都是既有边；不新增模块。
 - 不得：在拖动中打开部位层或显示部位落点；为挂钩另建菜单或新状态字段（菜单是 `pick` 派生显示态）；改候选、判定与指令路由；用本地化文本识别来源。
-- 门禁：同一。截图：三视口各一张 `ui-v2-<视口>-body-drag.png`（拖起一张身体牌、未松手：部位层未打开），另 `ui-v2-1920x1080-hook-menu.png`（休息页单击「使用挂钩」后的部位层），由经真实输入的用例产出（实现者在 `tests/display_ui_cases.gd` 登记）。
+- 门禁：同一。截图：三视口各一张 `ui-v2-<视口>-body-drag.png`（拖起一张身体牌、未松手：部位层未打开、己方人像高亮），另 `ui-v2-1920x1080-hook-menu.png`（休息页单击「使用挂钩」后的部位层），由经真实输入的用例产出（实现者在 `tests/display_ui_cases.gd` 登记）。
 
 ```gherkin
 功能: 身体牌进菜单单击选位（片四补充一跳一）
@@ -1041,28 +1060,36 @@ flowchart LR
     当 在 2400×1080 触屏下点按这张牌一次
     那么 只显示牌的详情；再点按同一张才进入菜单；点按可用部位一次即提交；长按部位 0.4 秒只显示详情、不提交
   场景: 范围外照旧（最近反例）
-    当 把一张以敌人为目标的牌拖到敌人 1 松手；另把一张无目标牌拖到战斗区松手；另单击一张以敌人为目标的牌
+    当 把一张以敌人为目标的牌拖到敌人 1 松手；另把一张自身目标牌拖到己方人像松手；另单击一张以敌人为目标的牌
     那么 前两者各提交一次；后者照旧进入选敌人，部位层不打开
 
-功能: 拖动松手等同单击（片四补充一跳二）
-  场景: 拖到空白处松手打开部位层（正例）
+功能: 拖到己方人像松手等同单击（片四补充一跳二及返工）
+  场景: 拖到人像松手打开部位层（正例）
     假如 原角色，手牌有一张只以身体部位为目标的牌，它对手胸、臀腿各有一行可用
-    当 在三视口各拖起这张牌，经过「+」停住 0.5 秒、再经过立绘列，最后在战斗区空白处松手
-    那么 拖动期间部位层始终没有打开、详情层模式从不为 drag；松手后部位层以 card 模式打开，与单击这张牌的结果相同；未发指令，能量与快照不变
-  场景: 拖回手牌区取消（最近反例）
-    当 拖起同一张牌后拖回手牌带松手；另拖到顶栏松手
-    那么 部位层不打开，牌回到手里，未发指令，快照不变
+    当 在三视口各拖起这张牌，经过「+」停住 0.5 秒、再经过立绘列，最后在己方人像 HeroDropTarget 上松手
+    那么 拖动期间部位层始终没有打开、详情层模式从不为 drag；拖动期间人像的 normal 样式是落点高亮（底色 drag.highlight、描边 accent.focus），松手后还原；松手后部位层以 card 模式打开，与单击这张牌的结果相同；未发指令，能量与快照不变
+  场景: 空白处松手取消（最近反例）
+    当 在三视口各拖起同一张牌，在战斗区空白处（stage 内避开人像、敌人、牢门与提示的点）松手；另拖回手牌带松手；另拖到顶栏松手
+    那么 每次都不提交：未发指令，牌仍在手里，快照不变，部位层不打开，人像高亮已还原；场景树里没有 BodyCardPlayArea、SelfCardPlayArea 与 CardCastZone
+  场景: 自身目标牌改落人像（边界）
+    假如 手牌有一张可用的自身目标牌（带 self_target、不带 hand_uid），另有一张费用不足的自身目标牌
+    当 拖起前者；先在战斗区空白处松手；再拖起前者在人像上松手；另拖起后者在人像上松手
+    那么 前者拖动期间人像高亮、显示瞄准线；空白处松手不提交、快照不变；人像上松手直接结算一次、部位层不打开；后者拖动期间人像不高亮，人像上松手被拒、不提交，悬停人像时显示规则给出的原因
+  场景: 不用选位的牌照旧直接结算（边界）
+    假如 手牌有一张自由面自动取部位的牌，另有一张只有单面提示的牌
+    当 把前者拖到己方人像松手；另单击它；把后者拖到己方人像松手
+    那么 前者两次都直接结算一次、部位层不打开；后者只给出提示、不提交、部位层不打开
+  场景: 所有行都被挡住的身体牌（边界）
+    假如 手牌有一张身体牌，它的行全部 valid 为假
+    当 拖起它
+    那么 人像仍高亮；在人像上松手部位层以 card 模式打开并显示原因，未发指令；在空白处松手取消
   场景: 单目标牌松手即用（边界）
     假如 监狱牢门前，手牌有一张还能指向牢门的开锁牌；另测存在捕缚时的捕缚目标牌
     当 把开锁牌拖到牢门上松手；另把捕缚目标牌拖到立绘列的捕缚行松手
     那么 各提交一次，部位层不打开
-  场景: 不用选位的牌照旧直接结算（边界）
-    假如 手牌有一张自由面自动取部位的牌，另有一张只有单面提示的牌
-    当 把前者拖到战斗区空白处松手；另单击它；把后者拖到空白处松手
-    那么 前者两次都直接结算一次、部位层不打开；后者只给出提示、不提交、部位层不打开
   场景: 以敌人为目标的牌不受影响（最近反例）
     当 把以敌人为目标的牌拖到敌人 2 松手；另拖到战斗区空白处松手
-    那么 前者提交一次；后者照旧取消；部位层都不打开
+    那么 前者提交一次；后者照旧取消；部位层都不打开；拖动期间人像不高亮
 
 功能: 道具等非卡牌同改单击选位（片四补充一跳二）
   场景: 单击打开部位层（正例）
@@ -1075,7 +1102,7 @@ flowchart LR
   场景: 悬停只查看（最近反例）
     当 进入部位层后把指针停在臀腿部位上，再移开，再按 Esc
     那么 停住时显示臀腿的装备与挂钩对它的行；全程未发指令；Esc 后部位层关闭，挂钩次数不变
-  场景: 拖起松手等同单击（边界）
+  场景: 挂钩拖到页面主体区松手等同单击（边界；人的裁定把挂钩列为照旧）
     当 拖起「使用挂钩」到页面主体区松手；另拖到顶栏松手
     那么 前者打开同一部位层、未发指令；后者取消，快照不变；拖动期间部位层没有打开
   场景: 只有一个部位可用（边界）
@@ -1084,8 +1111,8 @@ flowchart LR
     那么 部位层打开且手胸已聚焦，未发指令；再单击手胸才提交一次
   场景: 道具牌进手后按身体牌（正例）
     假如 背包里有一件刀具，已单击「使用」进手牌
-    当 单击这张刀具牌；Esc 退出后再把它拖到战斗区空白处松手
-    那么 两次都以 card 模式打开部位层，未发指令
+    当 单击这张刀具牌；Esc 退出后再把它拖到己方人像松手；再把它拖到战斗区空白处松手
+    那么 前两次都以 card 模式打开部位层，未发指令，拖动期间人像高亮；拖到空白处松手取消，刀具牌仍在手里，快照不变
   场景: 范围外照旧（最近反例）
     当 单击背包道具的「使用」；另把肘击拖到敌人 1 松手
     那么 道具进手牌；肘击提交一次；两者都不打开部位层
@@ -1111,7 +1138,7 @@ flowchart LR
   场景: 拖到束具不再可用（最近反例）
     假如 原角色已获得炫火自解，身上至少 1 件普通束具，战斗中
     当 拖起火球块经过「+」停住 0.5 秒、再经过立绘列，在战斗区空白处松手
-    那么 拖动期间部位层没有打开、没有束具落点；松手取消，未发指令，能量与魔力不变
+    那么 拖动期间部位层没有打开、没有束具落点、己方人像不高亮（片十五乙二前人像接收器不接受火球）；松手取消，未发指令，能量与魔力不变
   场景: 点选对束具施放（正例）
     当 点「+」打开详情层，在该束具的装备详情里单击施法行 EquipmentSpell_<id>
     那么 经 command_router 提交一次火球自解，能量与魔力按该行扣除，该束具耐久按规则减少
@@ -1119,6 +1146,54 @@ flowchart LR
     当 把火球块拖到敌人 1 松手
     那么 对敌人 1 提交一次火球攻击，部位层不打开
 ```
+
+**二的返工：拖到己方人像松手等同单击、人像高亮、空白处取消**（人 2026-12-17 撤回「空白处松手等同单击」，原话「对自己使用的法术/牌必须拖到自己身上，记得高亮」；设计见第 5.1.1、5.1.2 节）
+
+基线是二的实现提交 `29e25b5`（只读核对）：`ui/drag_targets.gd::begin` 对身体牌放战斗区空白矩形接收器 `BodyCardPlayArea`（`ui/drag_targets.gd::play_area`，松手调 `ui/main.gd::_activate_card`，含 `available.is_empty()` 一支），
+对自身目标牌与自由面牌（`untargeted` 一支）放 `SelfCardPlayArea`／`CardCastZone`（同一矩形，松手直接提交该行）；己方人像接收器 `ui/main.gd::actor_targets["hero"]`（`ui/main.gd::_battle_scene` 经 `_actor_drop_area` 放置，未命名）已是「等同单击」（`_receive_player_drop` → `_activate_card`），
+但 `begin` 的 actors 循环跳过 `hero`，人像拖动时不高亮。返工不新建接收器：删掉空白矩形，复用人像接收器并给它高亮。
+
+- 改动面，逐项删、改、留：
+
+  | 对象 | 处理 |
+  | --- | --- |
+  | `ui/drag_targets.gd::begin` 两处 `play_area(ui,"BodyCardPlayArea",…)`（`available.is_empty()` 一支与身体类行一支） | 删：战斗区空白处不再有接收器，松手即取消 |
+  | `ui/drag_targets.gd::begin` 的 `untargeted` 一支（`SelfCardPlayArea`／`CardCastZone`） | 删：它接住的行（`self_target` 行与 `free_slots` 自由面行）改落人像；规则层没有与自身目标分开的无目标行（第 5.1.1 节），删后没有调用者。`begin` 对 `ui/card_interaction.gd::begin_drag` 的第二参数随之恒为真（原只有 `untargeted` 一支传假），参数是否收掉按调用者由清洁者定 |
+  | 人像落点判定 | 新：`ui/drag_targets.gd::lands_on_hero(ui, data)`（纯读，不写状态）：这次拖动的数据带 `card_uid`，`offers(ui,data)` 中有身体类行（`ui/drag_targets.gd::body_row`）或不带 `hand_uid` 的 `self_target` 行，且 `ui._can_drop_on_player(data)` 为真。高亮只读它；接住仍只由 `ui/main.gd::_can_drop_on_player` 判，高亮与接住同源 |
+  | `ui/drag_targets.gd::begin` 的人像高亮 | 改：`lands_on_hero` 为真时对 `ui.actor_targets["hero"]` 调既有 `ui/drag_targets.gd::highlight`（两支都做：`available.is_empty()` 一支与常规一支）；actors 循环对 `hero` 的跳过保留，人像不加 `ui/drag_targets.gd::hint`（不新增文案）；还原沿用 `ui/drag_targets.gd::clear`（已遍历 `actor_targets`） |
+  | `ui/main.gd::_battle_scene` 的人像接收器 | 改：节点名定为 `HeroDropTarget`（测试与依赖表按名定位）；`accepted_kind`、`_can_drop_on_player`、`_player_drag_preview`、`_receive_player_drop` 不改 |
+  | `ui/drag_targets.gd::play_area` | 留：只剩 `HookPlayArea` 一个调用者；其注释里 `SelfCardPlayArea / CardCastZone` 与「空白战斗区」的措辞改为「页面主体区」 |
+  | 拖动不打开部位层、不显示部位落点、`ui/drag_targets.gd::focus_bodies`（「+」的可用性高亮）、牢门／捕缚行／手牌／敌人接收器、`HookPlayArea`、`ui/main.gd::_activate_card` | 不改 |
+  | 以敌人为目标的牌落到人像（`_can_drop_on_player` 接受任一手牌，`_activate_card` 进入选敌人） | 不改：不在本次裁定内；`lands_on_hero` 为假，人像不高亮 |
+
+- 测试，逐项删、改、留（文件与方法按 `29e25b5`）：
+
+  | 对象 | 处理 |
+  | --- | --- |
+  | `tests/body_layout_ui_cases.gd::drag_overlay` | 改：三视口拖起身体牌时人像为落点高亮、场景树没有 `BodyCardPlayArea`；空白处松手取消（不提交、牌在手、快照不变）；在 `HeroDropTarget` 上松手进 `card` 模式；过期视图一段改为在人像上松手被拒，全部被挡一段改为人像高亮、在人像上松手进 `card` 模式 |
+  | `tests/card_interaction_ui_cases.gd::run` 的自身目标牌段（`CardCastZone` 与「self play has no action box or hero frame」断言） | 改：`CardCastZone` 不存在、人像高亮、有瞄准线；空白处松手取消；人像上松手提交一次。截图 `ui-card-self-release.png` 的画面随之变化（人像高亮），交人看 |
+  | `tests/card_interaction_ui_cases.gd::self_release` 的「unaffordable card does not enable battlefield release」 | 改：费用不足的自身目标牌拖动时人像不高亮，人像上松手被拒、不提交 |
+  | `tests/target_sidebar_ui_cases.gd::bound_face_hint` 中 `BodyCardPlayArea` 存在的断言 | 改：断言人像高亮 |
+  | `tests/ui_smoke.gd::start_drag` | 改：松手点由 `blank_stage_point()` 改为 `HeroDropTarget` 中心；`BodyCardPlayArea` 判空一支删 |
+  | `tests/ui_smoke.gd::blank_stage_point` | 改：默认参数不再是 `BodyCardPlayArea`；不给区名时取 `stage` 矩形内避开人像、敌人、牢门与提示的点（现有回落分支），供「空白处取消」断言；`HookPlayArea` 的调用照旧 |
+  | `tests/ui_smoke.gd::release_target` | 改：删 `CardCastZone` 一支，人像接住的牌落点取 `HeroDropTarget` 中心 |
+  | `tests/mutations.json` 的 `drag_overlay` 变异（删 `BodyCardPlayArea` 那一行） | 改：变异对象换为 `begin` 里对人像调 `highlight` 的那一行（替换为空操作后 `body_layout` 套件必红）；空白处取消由 `drag_overlay` 直接断言 |
+  | 道具牌拖动用例（Gherkin「道具牌进手后按身体牌」；实现者按 `ItemToHand_` 搜出所在文件） | 改：拖到人像松手进 `card` 模式、人像高亮；空白处松手取消 |
+  | `tests/touch_ui_cases.gd::noncard_drag`（挂钩）、火球空档用例 | 留；火球空档用例加「人像不高亮」一条断言 |
+
+- 依赖增量：产品代码面只在 `ui/drag_targets.gd`（`begin`、`play_area` 注释、新 `lands_on_hero`；文件已在二的依赖表内）与 `ui/main.gd::_battle_scene`（节点名；比二的函数清单新增）；测试面比二新增 `tests/mutations.json`。
+  契约面：`docs/spec/release-interface.md`「界面状态」打开方式一段（`29e25b5` 上写的 `BodyCardPlayArea` 与「空白处松手等同单击」改为人像接收器 `HeroDropTarget`、人像高亮、空白处取消）；
+  `docs/design/input-controls.md` 第 5 节（手牌段「无目标／对自身牌拖到手牌上方的战场松手使用，不显示人物目标框」与「拖到战斗区空白处松手与单击这张牌相同」两句；落文稿交协调者，第 11.3 节）。
+  依赖边：无新增——`ui/drag_targets.gd` 读 `ui.actor_targets`、调 `ui/main.gd` 回调都是既有边；高亮用既有 `ui/drag_targets.gd::highlight` 与既有令牌 `drag.highlight`、`accent.focus`，`ui/visual_theme.gd` 不登记新令牌；不新增模块、状态字段与文案。
+- 验收点（对应上文 Gherkin「拖到己方人像松手等同单击」与「道具等非卡牌同改单击选位」）：
+  1. 空白处取消，三视口各一次：在战斗区空白处松手不提交、牌在手、快照不变、部位层不开；拖回手牌带、拖到顶栏同样取消。
+  2. 人像高亮：身体牌、可用的自身目标牌、道具牌拖动期间人像 `normal` 样式为落点高亮（底色 `drag.highlight`、描边 `accent.focus`），松手或取消后还原；以敌人为目标的牌、费用不足的自身目标牌、火球（片十五乙二前）拖动时人像不高亮。
+  3. 人像上松手等同单击：身体牌进 `card` 模式、未发指令；自由面牌与可用的自身目标牌直接结算一次；单面提示牌只给提示。
+  4. 道具同改：进手后的刀具牌拖到人像进 `card` 模式，空白处取消；挂钩拖到页面主体区照旧打开部位层。
+  5. 自身目标牌改落点：场景树没有 `SelfCardPlayArea`／`CardCastZone`；空白处松手取消；人像上松手结算一次。
+- 截图：三视口 `ui-v2-<视口>-body-drag.png`（拖起身体牌、未松手：人像高亮、部位层未开）与 `ui-card-self-release.png`。人像高亮是可见的配色变化，截图交人看过再合入（人的裁定 2026-12-17「涉及配色变化时截图交人看」）。
+- 不得：在战斗区空白处放任何卡牌接收器；新建第二个人像接收器；为高亮新增颜色、令牌或文案；改 `_can_drop_on_player` 的接受口径（片十五乙二另加火球来源除外）；改候选、判定与指令路由。
+- 门禁：`& tools/check.ps1 -Suite runner,architecture -UI -UISuite all`；`& tools/check-docs.ps1`。
 
 #### 片五：战斗区（依赖片二、三）
 
@@ -1434,8 +1509,8 @@ flowchart LR
   - **点选**：`ui/main.gd::_activate_card` 经 `ui/command_router.gd::emit` 解析未果时（`ui/command_routes.gd::_card_intent` 返回空）回落到 `_open_restraint_pick`；
     `_card_intent` 的快捷解除分支（挣脱区域已停放）改为进入界面并预先聚焦该区当前装备的框，不再直接提交；唯一装备面分支同样改为进入界面（见下条）。
   - **只有一件可选束具**：仍进入界面，唯一可选框预先聚焦；再单击该框（键盘空格、触屏点按）才提交。`ui/main.gd::single_restraint_source` 与 `ui/target_queries.gd::single_equipment_card` 的直接落点删除（第 11.1 节）。
-  - **拖牌**：本片不另建接收器。片四补充一跳二的松手接收器 `BodyCardPlayArea` 松手只调 `ui/main.gd::_activate_card`，
-    以束具为目标的牌由上一条的回落进入本界面，与点选同一路径；拖回手牌带、立绘列或顶栏取消；拖牌期间不打开部位层（片四补充一跳二已撤回）。
+  - **拖牌**：本片不另建接收器。片四补充一跳二返工的己方人像接收器 `HeroDropTarget` 松手只调 `ui/main.gd::_activate_card`，拖动时人像高亮，
+    以束具为目标的牌由上一条的回落进入本界面，与点选同一路径；战斗区空白处、手牌带、立绘列或顶栏松手取消；拖牌期间不打开部位层（片四补充一跳二已撤回）。
   - **键盘选牌**：`ui/keyboard_input.gd::select_card` 对这类牌调 `_open_restraint_pick`；界面打开期间 Tab／Shift+Tab 经 `ui/keyboard_input.gd::cycle` 按框的焦点序轮换（含灰框），
     空格与 Enter 经 `ui/keyboard_input.gd::confirm`，焦点在可选框时提交、在灰框时只显示原因；Esc 经 `ui/keyboard_input.gd::cancel` 退出。焦点序＝左列自上而下、再右列自上而下。
 - **混合目标**：同一来源还能指向牢门、捕缚等非束具目标时，这些目标留在原位，抬到压暗层之上，可直接点（复用片九「合法目标抬到滤镜之上」的 `ui/drag_targets.gd::highlight`，不新增框类型）。
@@ -1452,7 +1527,9 @@ flowchart LR
   - 鼠标：单击己方人像（经 `ui/keyboard_input.gd::mouse_target`）→ `_open_restraint_pick({action_type:"fireball", form, version})`；
   - 键盘：选目标态的 Tab／Shift+Tab 轮换序＝敌人（现有顺序）之后是己方人像，Enter／空格确认即进入界面；
   - 触屏：点按高亮的己方人像一次即进入界面（与点敌人一下即提交同一类别 `target`，进入不发指令）；长按 0.4 秒只显示详情（火球自解的 `brief` 与可用件数）；
-  - 拖动火球叶到己方人像松手同样进入；火球拖到束具的部位层落点已随片四补充一跳二的 `drag` 模式删除，本片只补己方人像接收器。
+  - 拖动火球叶到己方人像松手同样进入：复用片四补充一跳二返工的人像接收器 `HeroDropTarget` 与同一高亮，不另建接收器——
+    `ui/drag_targets.gd::lands_on_hero` 加火球来源（`release_offers` 中有 `valid` 行），`ui/main.gd::_can_drop_on_player` 与 `_receive_player_drop` 各加火球来源一支（松手调 `_open_restraint_pick`），
+    `ui/drop_target.gd` 的 `player` 类接受火球拖放数据（`action_type` 为 `fireball`）。火球拖到束具的部位层落点已随片四补充一跳二的 `drag` 模式删除。
 - 界面内与牌相同：全部束具画框，可选框＝`release_offers` 中可用的自解行；单击结算并扣火球的能量与魔力；取消不扣费并回到停放态。打出的牌位置 `pick_card` 显示火球叶图标。
 - **非战斗相位（整备、休息等，没有敌人）与战斗相同**（人的裁定，2026-12-16）：点火球叶停放，己方人像高亮，点人像进入本界面；
   所在页没有己方人像（`ui/main.gd::actor_targets` 无 `hero`）时，点火球叶直接调 `_open_restraint_pick({action_type:"fireball", form, version})`。火球对束具只走这一条路径，
@@ -1594,7 +1671,7 @@ flowchart LR
     `ui/battle/callout_layout.gd`（纯静态布局）、`ui/battle/durability_stroke.gd`（只绘制）、`ui/battle/battle_filter.gd`（压暗层，片九扩展）；
   - `ui/target_queries.gd::release_offers`（新，收口 `ui/main.gd::quick_release_source` 的内联判定，并覆盖火球自解行）；
   - `ui/main.gd`：`_open_restraint_pick`（新）、`_restraint_source`（新）、`_body_overlay_mode`、`_body_overlay_sync`（调 `game.target_refusals`）、`_activate_card`、`quick_release_source`、`single_restraint_source`（删）、`_battle_filter_sync`（新）、`_body_details_presentation_key`、`PRESENT_ADJACENCY`；
-  - `ui/command_routes.gd::_card_intent`（快捷解除与唯一装备面两个分支都改为进入界面并预先聚焦）；`ui/drag_targets.gd::begin`（火球自解行改为己方人像接收器）；
+  - `ui/command_routes.gd::_card_intent`（快捷解除与唯一装备面两个分支都改为进入界面并预先聚焦）；`ui/drag_targets.gd::begin` 与 `lands_on_hero`（火球自解行复用片四补充一跳二返工的己方人像接收器与高亮）；`ui/main.gd::_can_drop_on_player`、`_receive_player_drop`（火球来源一支）；`ui/drop_target.gd`（`player` 类接受火球拖放数据）；
   - `ui/keyboard_input.gd::select_card`、`refresh_choices`（火球自解行收成己方人像一个目标）、`mouse_target`、`cycle`、`confirm`、`cancel`；指示框与高亮的己方人像沿用片四补充一跳登记的类别 `target`（点按即提交或进入、长按看详情、不进 `armed`），不另登；
   - `ui/visual_theme.gd::TOKENS` 与 `DEFAULT_PALETTE` 登记上表四个令牌；靶环与引线不登记令牌，读 `accent.primary`，透明度常量在 `ui/battle/restraint_picker.gd`。
   - 依赖表：上列文件；`tests/body_layout_ui_cases.gd`、`tests/prison_ui_cases.gd`、`tests/target_sidebar_ui_cases.gd`、`tests/keyboard_ui_cases.gd`、`tests/touch_ui_cases.gd`、`tests/card_interaction_ui_cases.gd`、`tests/basic_attack_ui_cases.gd`、`tests/display_ui_cases.gd`、`tests/architecture_cases.gd`、`tests/ui_smoke.gd`；
@@ -1602,7 +1679,7 @@ flowchart LR
   - 不得：新增或改动候选与判定（可选与否只读 `valid`）；进入或取消时发指令；用本地化文本或图片识别束具、部位与原因；在 `ui/battle/restraint_picker.gd`、`ui/battle/callout_layout.gd`、`ui/battle/durability_stroke.gd` 中读 `ui/target_queries.gd`、`ui/command_router.gd`、core、data；写颜色字面量。
   - 门禁：`& tools/check.ps1 -Suite runner,architecture -UI -UISuite all`；`& tools/check-docs.ps1`。截图另加 `ui-v2-<视口>-restraint.png`（三视口；原角色）、`ui-v2-<视口>-restraint-witch.png`（三视口；小魔女）与 `ui-v2-<视口>-fireball-self.png`（三视口；火球停放、己方人像高亮），由 `tests/display_ui_cases.gd::battle_three_viewports` 经真实输入产出。
   - 边界（火球空档；人的裁定 2026-12-16「接受空档」，已定设计）：片四补充一跳二删拖动部位层后、本子片合入前，火球对束具走点选（装备详情施法行、键盘目标轮换、非战斗相位既有点选），拖到敌人照旧；
-    本子片补己方人像接收器并把这些点选收到 `_open_restraint_pick` 一条路径（上文「火球术 · 自解」），空档随本子片合入结束；空档期的用例「火球空档期对束具走点选」中「点选对束具施放」一场景随之改写为经己方人像进入，另两场景不变。
+    本子片让片四补充一跳二返工的己方人像接收器接受火球来源，并把这些点选收到 `_open_restraint_pick` 一条路径（上文「火球术 · 自解」），空档随本子片合入结束；空档期的用例「火球空档期对束具走点选」中「点选对束具施放」一场景随之改写为经己方人像进入，另两场景不变。
   - 合入前置：第 12 节第 4 项已由人定值；第 14 节第 26 步的草图对照已交人看过。
 
 ```gherkin
@@ -1640,8 +1717,8 @@ flowchart LR
     当 分别按 Esc、右键界面、点压暗层空白、点 pick_card 上的牌（触屏另测安卓返回键）
     那么 每次都关闭界面、立绘回到立绘列、牌留在手里，能量与快照不变，未发指令
   场景: 拖牌进入
-    当 把这张牌拖到战斗区松手
-    那么 经 _activate_card 进入同一界面，与单击这张牌的结果相同，拖牌期间部位层没有打开；拖回手牌带松手则不进入
+    当 把这张牌拖到己方人像 HeroDropTarget 松手
+    那么 拖牌期间人像高亮、部位层没有打开；经 _activate_card 进入同一界面，与单击这张牌的结果相同；在战斗区空白处或手牌带松手则不进入、未发指令、快照不变
   场景: 不以束具为目标的牌（最近反例）
     当 单击一张攻击敌人的牌；另测一张自由面选部位的牌
     那么 都不进入本界面，分别照旧选敌人与进入选部位
@@ -1694,6 +1771,9 @@ flowchart LR
   场景: 点己方人像进入
     当 单击己方人像
     那么 进入脱缚选择界面，pick_card 处是火球叶，可选框为自解可用的束具；能量、魔力与快照不变，未发指令
+  场景: 拖火球到人像进入（复用人像接收器）
+    当 把火球叶拖到己方人像 HeroDropTarget 松手；另拖到战斗区空白处松手
+    那么 拖动期间人像以同一落点高亮（底色 drag.highlight、描边 accent.focus）；前者进入同一界面、未发指令；后者取消，快照不变；场景树里没有第二个人像接收器
   场景: 取消不扣费（最近反例）
     当 按 Esc
     那么 界面关闭，回到火球的停放态，敌人与己方人像仍高亮；再按 Esc 回到常态；能量、魔力与快照不变，未发指令
@@ -1789,8 +1869,8 @@ flowchart LR
 | --- | --- | --- |
 | `docs/spec/release-interface.md`「场景结构」立绘坞与左栏三框几何 | 改为立绘列、顶栏、底部与区划 v2 | 片四、六、七 |
 | 同上「界面状态」详情层打开方式 | 改为「+」 | 片四 |
-| 同上「界面状态」打开方式与拖牌模式、「身体入口、区域与详情卡」部位按钮、「捕缚条接收拖牌」 | 身体牌：单击、键盘选牌、触屏再点进入 `card` 模式；`card` 模式单击部位选位、悬停看详情；卡牌拖动不打开详情层、不在「+」上停留，拖到空白处松手等同单击，牢门与捕缚行照旧松手即用；拖牌模式铺在立绘列的段落删除；挂钩：「使用挂钩」单击或拖起松手进部位层，挂钩抽屉删除 | 片四补充一跳 |
-| `docs/design/input-controls.md` 第 3、5 节 | 身体牌进菜单单击选位、悬停只查看；删「拖起即打开身体详情层」「角标停留 0.35 秒」；拖到空白处松手等同单击；第 5 节「滚动抽屉里的非卡牌拖放动作仍可拖向目标」改为道具等非卡牌同改单击选位；新增详情类别 `target`（拟稿见交协调者的差异说明） | 片四补充一跳 |
+| 同上「界面状态」打开方式与拖牌模式、「身体入口、区域与详情卡」部位按钮、「捕缚条接收拖牌」 | 身体牌：单击、键盘选牌、触屏再点进入 `card` 模式；`card` 模式单击部位选位、悬停看详情；卡牌拖动不打开详情层、不在「+」上停留；身体牌、自身目标牌与道具牌拖动时己方人像（`HeroDropTarget`）高亮，拖到人像松手等同单击，战斗区空白处、手牌区、立绘列与顶栏取消（删 `BodyCardPlayArea` 一句），牢门与捕缚行照旧松手即用；拖牌模式铺在立绘列的段落删除；挂钩：「使用挂钩」单击或拖到页面主体区松手进部位层，挂钩抽屉删除 | 片四补充一跳（含二的返工） |
+| `docs/design/input-controls.md` 第 3、5 节 | 身体牌进菜单单击选位、悬停只查看；删「拖起即打开身体详情层」「角标停留 0.35 秒」；对自己使用的牌与道具牌拖到己方人像（高亮）松手等同单击、空白处取消；第 5 节手牌段「无目标／对自身牌拖到手牌上方的战场松手使用，不显示人物目标框」改为拖到己方人像松手使用、人像高亮；第 5 节「滚动抽屉里的非卡牌拖放动作仍可拖向目标」改为道具等非卡牌同改单击选位；新增详情类别 `target`（拟稿见交协调者的差异说明） | 片四补充一跳（含二的返工） |
 | 同上「身体入口、区域与详情卡」「耐久条与严密度显示」 | 删四区角标常驻文字；详情层不盖立绘列 | 片四 |
 | 同上「行动菜单（行动页／挣脱页）」整段 | 取代为行动圆钮、环形树与选目标态 | 片八、九 |
 | 同上「捕缚条接收拖牌」 | 改为立绘列捕缚行＋详情层捕缚行 | 片四 |
@@ -1803,7 +1883,7 @@ flowchart LR
 | `docs/spec/run-review.md` 入口位置 | 战斗内入口改为设置菜单 | 片六 |
 | `docs/spec/release-interface.md`「界面状态」详情层模式、「身体入口、区域与详情卡」选牌目标卡 | 增加派生模式 `restraint` 与脱缚选择界面（全部束具画框，三种框）；以束具为目标的牌与火球自解不再用选牌目标卡与拖牌部位层 | 片十五乙二 |
 | `docs/spec/response-pipeline.md` 节键表 `body_details` | 并入脱缚选择界面的布局键与逐框值键，写明失效条件；`restraint` 模式走局部路径 | 片十五 |
-| `docs/design/input-controls.md` 第 2、5 节 | 以束具为目标的牌：点选、拖到战斗区、键盘选牌都进入脱缚选择界面；只有一件可选束具时预先聚焦、再点才提交；火球选目标态中己方人像为目标（Tab 序在敌人之后）；Tab 轮换框、空格确认、Esc 退出；触屏点按即选、长按看详情 | 片十五乙二 |
+| `docs/design/input-controls.md` 第 2、5 节 | 以束具为目标的牌：点选、拖到己方人像、键盘选牌都进入脱缚选择界面；火球叶拖到己方人像同样进入（同一人像接收器与高亮）；只有一件可选束具时预先聚焦、再点才提交；火球选目标态中己方人像为目标（Tab 序在敌人之后）；Tab 轮换框、空格确认、Esc 退出；触屏点按即选、长按看详情 | 片十五乙二 |
 | `docs/spec/release-interface.md`「快捷目标循环、详情联动与探索火球术」 | 非战斗相位的火球自解与战斗相同：有己方人像时点人像进入脱缚选择界面，没有时点火球叶直接进入 | 片十五乙二 |
 | `docs/spec/ondemand-copy.md`「只读入口」 | 新增 `Game.target_refusals(kind, params)`：语义、稳定原因码表、新增文案类别 `game.target_refusal` | 片十五乙一 |
 | `docs/spec/response-pipeline.md`「三个按需只读入口」 | 改为四个，加 `game.target_refusals`；调用点只在 `ui/main.gd::_body_overlay_sync` 的布局键变化时 | 片十五乙一 |
@@ -1863,6 +1943,7 @@ flowchart LR
 触屏选目标（点一下提交）、角色状态抽屉（点状态球打开全部列表）、静止手牌没入底边与不压缩卡面、记住上次展开的类（同场显示态）、类节点提示写定位、安卓隐藏快捷键界面。
 2026-12-16 裁定覆盖：脱缚选择界面的进入范围（所有以束具为目标的牌）、费用与取消（进入不扣费，单击束具才扣费，Esc／右键／点空白退出）、不可选束具（照样画框、变灰、悬停显示原因）、切片（片四先收尾取过渡形态，本界面单独成片）、描线起点（框下边中点）；同日托盘作答覆盖：描线三色（沿用 `state.danger`、`accent.primary`、`screen.success` 的值，各自登记令牌）、渐变画法（沿线固定渐变，从末端往回缩）、描线方向（顺时针）、画框范围（身上全部束具，指不到的画灰框，原因由规则层给）、只有一件可选束具（仍进界面并预先聚焦）、压暗范围（整张画布）、混合目标（留在原位、抬到压暗层之上）、选定后演出（≤ 0.24 秒描线回缩再关闭）、锚点量取（实现者量，交叠图人看一次）、火球术 · 自解（经己方人像进入）。
 同日托盘作答再覆盖（片四补充一跳二）：挂钩（「使用挂钩」直进部位层，抽屉与逐件行删除，按钮可拖、松手等同单击）、火球空档（接受，空档期对束具走点选）、连续段（面板照旧，出面板的情形都单击挑一件，只去掉行的拖动；顺延类由规则层自动续打，不出面板）。
+2026-12-17 人撤回「空白处松手等同单击」：对自己使用的牌与道具牌拖到己方人像松手等同单击、拖动时人像高亮（沿用既有落点高亮）、空白处取消；火球 · 自解拖到人像归片十五乙二，用同一接收器与高亮。由此引出的三项细节列为第 5、6、7 项。
 
 | # | 问题 | 选项 | 推荐与理由 | 影响 |
 | --- | --- | --- | --- | --- |
@@ -1870,6 +1951,9 @@ flowchart LR
 | 2 | 小魔女的默认页（小魔女没有四种攻击，Z／X／V／F 在默认页无叶可指） | A 小魔女的默认页＝施法类前四叶；B 默认页为空，需右键钉住后页键才生效 | **A**：页键开箱即用，与原角色的默认页同为「最常用的四片叶」；只是 `page_leaf` 的默认页按角色取，不加新键 | 片十一 |
 | 3 | 类节点定位文案（第 7.2 节草案） | A 按草案定稿；B 人改写后定稿 | **A** 作起点，但须人审一次：这是新手展开二级菜单时读的第一句话 | 片八 |
 | 4 | 脱缚选择界面底框 `restraint_pick.frame` 的取值（人已定为令牌，取值待人定） | A 人给出色值；B 先按截图试几种底色，人看后再定 | **B** 若人暂无偏好：底框只是描线的衬底，对着实际描线三色看更容易定；令牌已登记，定值只改 `DEFAULT_PALETTE` 一处 | 片十五乙二合入前必须定 |
+| 5 | 「无目标牌照旧」的范围（2026-12-17 撤回空白处松手时，协调者的解读把无目标牌列为照旧） | A 规则层没有与自身目标分开的无目标行（抽牌、得能量、能力等牌都带 `self_target`），全部按自身目标牌拖到人像，删 `CardCastZone`；B 人点名某类牌（例如能力牌）仍拖到战斗区松手使用，须规则层先给出区分字段 | **A**：界面只认稳定 ID，不能按效果自编分类；A 是本方案正文与二的返工所写形态，人选 B 时另派规则层与界面改动 | 二的返工（人选 B 才影响） |
+| 6 | 姿势 `Posture_*` 拖到人像时人像是否也高亮（姿势不是牌，不在 2026-12-17 裁定内） | A 也高亮（`lands_on_hero` 加 `self_action_key` 一条，同一画法）；B 照旧不高亮 | **A**：凡由人像接住的拖动同一画法，玩家不必区分牌与姿势；本方案正文按 B（照旧）写，人选 A 时只改 `lands_on_hero` 一处并补一张截图 | 二的返工（人选 A 才影响） |
+| 7 | 休整页「使用挂钩」的拖动落点（裁定按「该页没有己方人像」把挂钩列为照旧，但基线休整页有己方人像，第 5.1.2 节） | A 照旧：拖到页面主体区 `HookPlayArea` 松手等同单击；B 与道具同改：拖到己方人像松手等同单击、人像高亮，删 `HookPlayArea` 与 `ui/drag_targets.gd::play_area` | **B**：「对自己使用的…必须拖到自己身上」同样适用于挂钩，且拖放只剩人像一条路径；本方案正文按裁定写 A，人选 B 时二的返工加挂钩一支 | 二的返工（人选 B 才影响） |
 
 ## 13. 示意图
 
@@ -1886,6 +1970,8 @@ flowchart LR
 局面：原角色束缚底图，9 件束具（同部位两件一组；灰框 3 个，其中 2 个有判定不可选、1 个这张牌指不到；耐久 25%—100%），键盘焦点在一个框上；整张画布压暗。
 描线三色按已登记令牌的取值画（红 `state.danger`、黄 `accent.primary`、绿 `screen.success`），顺时针、沿线固定渐变；靶环与引线取主题色（默认表 `accent.primary` 的值），同心细环与细线、高透明，焦点框的靶环与引线加深；底框颜色只是示意（第 12 节第 4 项），框内文字是示意。
 火球经己方人像进入的选目标态不另画：它与第 13 节「选目标」图同一版面，只多一个高亮的己方人像。
+拖动对自己使用的牌与道具牌时的人像高亮（第 5.1.1 节，片四补充一跳二返工）也不另画：版面与常态图相同，只在人像矩形上多一层既有落点高亮（`drag.highlight` 底、`accent.focus` 描边）；
+上列示意图都不含拖动态，也没有「空白处松手等同单击」的图注（脱缚选择界面图中的「点空白退出回手牌」是该界面的取消，照旧）。人像高亮的实际配色以三视口 `ui-v2-<视口>-body-drag.png` 截图交人看。
 
 示意图只表达区划与树形，不是美术稿；文字标签是图注，不是界面文案；配色是示意、待定。与人的草图并排的对照图（三视口常态各一张）与 PNG 预览不入库，随规划报告交协调者；
 对照只核对相对位置与归属（第 1 节「草图比例」），不核对尺寸。
@@ -1913,8 +1999,9 @@ flowchart LR
     身体牌（原角色，手牌有一张只以身体部位为目标、对两个部位可用的牌）：单击这张牌，确认部位层打开、能量未变；指针停在一个部位上看到详情、未扣费；移开、按 Esc，牌回手里、能量未变。
     再单击这张牌，单击一个可用部位，确认只此一次结算、能量按牌面费用减少。触屏：首次点按牌只出详情，再点进入部位层，点按部位一次即结算，长按部位只出详情。
     键盘：数字键选中这张牌即打开部位层，Tab 轮换时焦点部位有描边与详情，空格提交一次。以敌人为目标的牌拖到敌人松手照旧结算。
-    拖动身体牌：拖起后经过「+」与立绘列，确认部位层始终不打开；在战斗区空白处松手，部位层打开、能量未变，与单击相同；拖回手牌带松手不打开；把捕缚目标牌拖到捕缚行松手即结算。
-    道具：背包里的刀具单击「使用」进手牌后，单击它或拖到空白处松手都打开部位层。休息页坐下后单击「使用挂钩」，确认部位层打开、不再出现挂钩抽屉、挂钩次数未变；悬停部位只看详情；单击可用部位一次即使用、次数减 1；拖起「使用挂钩」到页面主体区松手同样打开部位层。
+    拖动身体牌：拖起后经过「+」与立绘列，确认部位层始终不打开、己方人像高亮为落点；在战斗区空白处松手，牌回手里、能量与快照未变、部位层不打开；再拖到己方人像松手，部位层打开、能量未变，与单击相同；拖回手牌带松手不打开；把捕缚目标牌拖到捕缚行松手即结算。
+    自身目标牌（例如抽牌或得能量的牌）：拖起时人像高亮，空白处松手取消，拖到人像松手结算一次。
+    道具：背包里的刀具单击「使用」进手牌后，单击它或拖到己方人像松手都打开部位层，拖到空白处松手取消。休息页坐下后单击「使用挂钩」，确认部位层打开、不再出现挂钩抽屉、挂钩次数未变；悬停部位只看详情；单击可用部位一次即使用、次数减 1；拖起「使用挂钩」到页面主体区松手同样打开部位层。
     连续段：打出一张续段有两件可选的普通多段牌，监狱牢门前再打出一张连续开锁牌，各在面板里单击一行续段，确认行拖不动、部位层不打开；连续开锁的面板有牢门锁行与「结束连续开锁」行。打出一张顺延牌，确认一次打完、不出面板。
 14. 快捷键（桌面）：未钉住时按 Z 进入肘击选目标态；右键「自身」钉住，收起树按 Z 执行自身类第一片叶；再右键「自身」取消，Z 回到肘击；按 Ctrl+Q 深呼吸直接提交；在键位页把某叶改为已占用的键，看到冲突提示且未改。
     2400×1080 触屏：设置里没有「键位」页签，树上没有键名角标。
@@ -1929,7 +2016,7 @@ flowchart LR
 21. ★ 选定：再次进入后单击一个可选框，确认描线在约 0.24 秒内退回后界面关闭、能量按牌面费用减少、该束具耐久减少；再进入一次，该框描线比上次短，末端颜色偏红。
     只有一件可选束具：换一张只对 1 件可用的牌，单击后进入界面且该框已聚焦、能量未变；再单击该框才扣费。
 22. 键盘（桌面）：用键盘选中挣扎牌进入界面，Tab 轮换所有框（含灰色框）并回绕，空格在灰色框上只出原因，在可选框上提交一次。
-23. ★ 拖牌：把挣扎牌拖到战斗区松手进入界面，拖牌途中没有部位层；把它拖回手牌带松手则不进入。挣脱：停放某区后点挣扎牌，该区当前装备的框已聚焦。
+23. ★ 拖牌：把挣扎牌拖到己方人像松手进入界面，拖牌途中人像高亮、没有部位层；把它拖到战斗区空白处或拖回手牌带松手则不进入。挣脱：停放某区后点挣扎牌，该区当前装备的框已聚焦。
 24. 小魔女开一局重走第 19、21 步：靶环落在小魔女立绘的对应部位，行为与原角色相同。
 25. ★ 火球术 · 自解（原角色，已获得炫火自解，身上至少 2 件普通束具）：点火球叶，确认敌人与己方人像都高亮；点己方人像进入脱缚选择界面，左上角是火球叶，能量与魔力未变。
     按 Esc（触屏用返回键）回到火球停放态，再按一次回常态，能量与魔力未变；再次经己方人像进入并单击可选框，确认能量与魔力扣除、该束具耐久减少。桌面另用 Tab 轮换到己方人像后按空格进入。
@@ -1946,6 +2033,7 @@ flowchart LR
 键位文件读取规则变化与四个键名改名（持久化迁移）；手感（动画、滤镜、第二次点按、手牌没入）无法只靠 Gherkin 覆盖，靠逐片截图人审与验收流程；
 第 12 节待裁项中第 2 项决定片十一的 `page_leaf` 默认页，第 1 项决定片十二能否开工，第 4 项决定片十五乙二能否合入；片四补充一跳二的挂钩、火球空档与连续段三项已由人裁定（2026-12-16），不再阻塞开工。
 片四补充一跳二另需标记：道具等非卡牌一并改道（挂钩抽屉删除、`pick` 模式改作非卡牌来源的部位层、`drag` 模式整体删除）；不新增模块与依赖边。
+片四补充一跳二的返工（人 2026-12-17 撤回空白处松手）：删两种战斗区空白接收器、复用并命名人像接收器、加人像高亮；不新增模块、依赖边、令牌与文案；第 12 节第 5、6、7 项按正文形态不阻塞返工开工，人选另一项时另派增量；人像高亮是配色可见变化，截图须人看过。
 片十五另需标记：新增 `ui/battle/` 下三个文件与压暗层的提前新建（片九的依赖因此改为片八、十五）；新增两份锚点表资源与 `ui/equipment_portrait.gd::anchor_points`；以束具为目标的牌的出牌流程整体改道（点选、拖牌、键盘、挣脱区域预选、唯一装备面）；规则层改动（片十五乙一）：两条走查加收集参数、新增按需只读入口 `Game.target_refusals` 与文案类别，属第 0 节点名例外，交协调者确认这一入口形态。
 
 假设（可能爆雷）：
@@ -1966,7 +2054,9 @@ flowchart LR
 - 片十五假设选定成功后既有提交清理会清空 `selected_card`，使派生模式回到空、界面关闭；若不清空，由 `ui/main.gd::_submit` 的既有清理段补一处，不另开关闭入口。
 - 片四补充一跳假设 `ui/command_routes.gd::_card_intent` 的三支（自身目标、自由面自动取部位、单面提示）与人说的「规则本来只剩一个落点」逐张一致（直接结算本身是已定设计，第 5.1.1 节）；若试玩发现某张牌被自动取部位而玩家本想自选，按单张牌在规则层修，不改菜单。
 - 片四补充一跳二假设部位层在休息页与战斗页同样可用（基线上挂钩行的拖动已在休息页打开部位层，`ui/main.gd::_body_overlay_area` 只读区划，不分相位）；若休息页区划缺键，按区划补，不为挂钩另建菜单。
-- 片四补充一跳二假设休息页「页面主体区」（与 `CardCastZone` 同一矩形）内没有别的已声明接收器；若有，已声明接收器优先，挂钩松手区让出该矩形。
+- 片四补充一跳二假设休息页「页面主体区」（`HookPlayArea`，`ui/drag_targets.gd::play_area` 的矩形）内没有别的已声明接收器；若有，已声明接收器优先，挂钩松手区让出该矩形。
+- 片四补充一跳二返工假设己方人像接收器在战斗、整备、休整、监狱相位与挣脱驷马绳页都存在（`ui/main.gd::render` 在这些页调 `_battle_scene`，只读核对 `29e25b5`）；没有人像的页（地图、事件、商店等）本来不出牌，不受影响。
+- 片四补充一跳二返工假设拖动期间「+」的可用性高亮（`ui/drag_targets.gd::focus_bodies`）与人像落点高亮同时出现不致误导（「+」不是落点，松手取消）；若试玩混淆，另交人裁定是否在拖牌时撤掉「+」的高亮。
 - 片四补充一跳假设部位层 `card` 模式里一个部位对一张非束具牌通常只有一行（每个自由部位一行）；多行时列出各行、单击行提交，仍不经拖动。
 - 片十五假设束缚底图族共用 `BOUND_CROP` 同一坐标系（`spire-godot/assets/art/ART-NOTES.md` 记载这些底图同源对齐），因此原角色只需 `free`、`bound` 两张锚点表；若某张束缚底图与源图有位移，为它另加一个底图键。
 - 粗粒度单列容量只有 7、两列 14；身上束具更多时靠第 11.2 节布局规则第 10 条分页，分页后一次只看到一区，这是触屏命中下限 `hit` 102 的代价。
