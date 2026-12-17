@@ -3099,23 +3099,27 @@ func _card_parts(uid: String, usable_only: bool) -> Array:
 # The one row source of a part for a drop-family source (data): a card's rows on the part, else
 # the non-card family's rows on the part's equipment. Read by the detail column's cells
 # (_show_drop_targets), the click pick (_pick_player_part) and the pick layer's usability.
-func _part_rows(slot: String, data: Dictionary) -> Array:
- return _body_card_actions(slot,data.card_uid) if data.has("card_uid") else DragTargets.equipment_choices(self,data,_body_at(slot))
+# `family` is the non-card source's rows already read for this sync (DragTargets.offers); a
+# caller covering many parts passes it so the fact table is read once, not once per part.
+func _part_rows(slot: String, data: Dictionary, family=null) -> Array:
+ if data.has("card_uid"): return _body_card_actions(slot,data.card_uid)
+ return TargetQueries.equipment_choices_from(family if family is Array else DragTargets.offers(self,data),_body_at(slot))
 
 # Usable rows of a source on one part (the one usability rule applied to the one row source).
-func _usable_part_rows(slot: String, data: Dictionary) -> Array:
- return _usable_rows(_part_rows(slot,data),bool(data.get("free",false)))
+func _usable_part_rows(slot: String, data: Dictionary, family=null) -> Array:
+ return _usable_rows(_part_rows(slot,data,family),bool(data.get("free",false)))
 
 # The one usable-row rule (body menu rows, _card_parts usable_only, pick layer usability): rows of
 # the given face whose candidate is valid; a non-card row has no face and counts as the first.
 func _usable_rows(rows: Array, free) -> Array:
  return rows.filter(func(c):return bool(c.payload.get("free",false))==bool(free) and c.valid)
 
-# Pick layer usability per body group (the PlayerPart_* ids): one row read per group for the open
-# pick source, shared by the overlay presentation key and the part focus.
+# Pick layer usability per body group (the PlayerPart_* ids): the open pick source's rows are read
+# once, then filtered per group; shared by the overlay presentation key and the part focus.
 func _pick_usable_parts() -> Dictionary:
  var usable={}
- for body in view.body_groups: usable[body.id]=not _usable_part_rows(body.id,player_pick_data).is_empty()
+ var family=null if player_pick_data.has("card_uid") else DragTargets.offers(self,player_pick_data)
+ for body in view.body_groups: usable[body.id]=not _usable_part_rows(body.id,player_pick_data,family).is_empty()
  return usable
 
 func _body_equipment_entries(body: Dictionary) -> Dictionary:

@@ -289,8 +289,8 @@ func start_drag(uid: String, slot: String) -> void:
 # A point of the blank battlefield (the BodyCardPlayArea receiver when one is up, else the stage
 # rectangle it shares with CardCastZone) outside every actor, door and hint, in global
 # coordinates; scanned on a 40 px grid so the release never lands on another receiver.
-func blank_stage_point() -> Vector2:
- var zone=ui.find_child("BodyCardPlayArea",true,false)
+func blank_stage_point(zone_name: String="BodyCardPlayArea") -> Vector2:
+ var zone=ui.find_child(zone_name,true,false)
  var rect: Rect2=zone.get_global_rect() if zone!=null else ui.layout.get_global_transform()*Rect2(384,74,1200,546)
  var taken=[]
  for id in ui.actor_targets:
@@ -298,6 +298,9 @@ func blank_stage_point() -> Vector2:
   if is_instance_valid(actor) and actor.is_visible_in_tree(): taken.append(actor.get_global_rect())
  for hint in ui.drag_hints:
   if is_instance_valid(hint) and hint!=zone and hint is Control and hint.is_visible_in_tree(): taken.append(hint.get_global_rect())
+ # The zone is its parent's first child: any later input-taking control (a relic shortcut, a page
+ # panel) over a point receives that release instead, so the point is not blank stage.
+ if zone!=null: _input_rects(zone.get_parent(),zone,taken)
  var y=rect.position.y+20
  while y<rect.end.y:
   var x=rect.position.x+20
@@ -307,6 +310,12 @@ func blank_stage_point() -> Vector2:
    x+=40
   y+=40
  return rect.get_center()
+
+func _input_rects(node: Node, skip: Node, out: Array) -> void:
+ for child in node.get_children():
+  if child==skip or not child is CanvasItem or not child.is_visible_in_tree(): continue
+  if child is Control and child.mouse_filter!=Control.MOUSE_FILTER_IGNORE: out.append(child.get_global_rect())
+  _input_rects(child,skip,out)
 
 func release_target(index: int=-1) -> void:
  if root.gui_is_dragging():

@@ -145,7 +145,8 @@ static func rebound_and_press(t) -> void:
   var card=ui.card_buttons[uid]
   var before=ui.game.export_snapshot()
   await start(t,uid)
-  var release=Vector2(820,340)
+  # The header is cancel space; blank battlefield is the body card's click receiver.
+  var release=Vector2(800,30)
   await t.move_mouse(release,true);await t.mouse_button(release,MOUSE_BUTTON_LEFT,false)
   card=ui.card_buttons[uid]
   var away=card.position.distance_to(card.home)

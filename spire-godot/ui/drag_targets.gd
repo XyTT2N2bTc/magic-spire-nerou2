@@ -24,9 +24,6 @@ static func intent(c: Dictionary, version: int) -> Dictionary:
   if c.payload.has(key): data[key]=c.payload[key]
  return data
 
-static func equipment_choices(ui, data: Dictionary, body: Dictionary) -> Array:
- return Queries.equipment_choices(ui.view,data,ui.view.version,body)
-
 static func clear(ui, refresh_quick: bool=true) -> void:
  if is_instance_valid(ui.card_interaction): ui.card_interaction.clear()
  for entry in ui.drag_hints:

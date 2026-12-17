@@ -158,7 +158,6 @@ func _drive(c: Dictionary, v: Dictionary) -> void:
   return
  ui.show_items=p.kind.begins_with("item_")
  if ui.show_items and p.has("item"): ui.selected_item=p.item
- ui.show_hook=p.kind=="hook"
  ui.show_pressure=false
  if p.kind=="attack": ui.selected_enemy=p.enemy
  if p.kind in ["manual","retain","retain_skip"]:

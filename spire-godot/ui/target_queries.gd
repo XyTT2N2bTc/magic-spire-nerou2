@@ -168,8 +168,14 @@ static func drag_facts(view: Dictionary, data: Dictionary, version: int) -> Arra
  return family_facts(view,data)
 
 static func equipment_choices(view: Dictionary, data: Dictionary, version: int, body: Dictionary) -> Array:
+ return equipment_choices_from(drag_facts(view,data,version),body)
+
+# Part ownership of preselected non-card drop-family rows (one drag_facts result): rows on the
+# body's equipment, first row per physical target. Callers that cover many parts read the rows
+# once and call this per part, so a sync never rescans the fact table per part.
+static func equipment_choices_from(rows: Array, body: Dictionary) -> Array:
  var out=[];var seen=[]
- for c in drag_facts(view,data,version):
+ for c in rows:
   var target=c.payload.get("target","")
   if target in seen or not body.targets.has(target):continue
   seen.append(target);out.append(c)

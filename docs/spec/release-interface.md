@@ -162,7 +162,7 @@ flowchart LR
 - 选牌模式里单击部位即选位，唯一入口 `ui/main.gd::_pick_player_part`（与选部位模式共用）：该部位对这张牌恰有一行可用即经指令路由提交（只在此处扣费）；
   多行在详情栏列出点击使用格 `EquipmentDropCard_*`，单击其一提交；没有可用行不提交，只显示该部位详情。
   一个部位的行只取 `ui/main.gd::_part_rows`（牌取该牌在部位上的行，非卡牌取该族在部位装备上的行），可用与否只按 `ui/main.gd::_usable_rows`；
-  选部位模式每次同步对各部位只读一次行（`ui/main.gd::_pick_usable_parts`），呈现键与部位高亮共用，只有一个部位可用时该部位取得键盘焦点；选位条标题为挂钩地点、剩余次数与可接触部位（`ui/battle/body_overlay.gd::pick_title`）。
+  选部位模式每次同步对来源只读一次行，再经 `ui/target_queries.gd::equipment_choices_from` 按部位筛选（`ui/main.gd::_pick_usable_parts`），呈现键与部位高亮共用，只有一个部位可用时该部位取得键盘焦点；选位条标题为挂钩地点、剩余次数与可接触部位（`ui/battle/body_overlay.gd::pick_title`）。
   选牌模式的部位按钮经 `ui/battle/detail_hint.gd::attach` 以 `target` 类连线：悬停、键盘焦点与触屏长按只显示该部位的装备与这张牌的各行（可用时费用、不可用时原因），不写 `selected_slot`、不提交；触屏轻点即选位。
   浏览模式里单击部位只查看（`ui/main.gd::_inspect_overlay_body`）。键盘数字键选中身体目标牌同样经 `ui/main.gd::_activate_card` 打开选牌模式，Tab／Shift+Tab 把焦点移到候选所在部位，Space／Enter 提交焦点候选（`ui/keyboard_input.gd::cycle`、`confirm`）。
 - 各模式的底板都拦截点击，舞台上的控件不被穿透触发。

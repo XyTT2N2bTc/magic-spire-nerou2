@@ -118,11 +118,30 @@ static func chain_panel(t) -> void:
  await _chain_rows_click_only(t,rows,"unlock")
  var mana=ui.view.mana;version=ui.view.version
  t.check(await t.click("chain",{"target":b.id}) and ui.view.version==version+1 and not ui.game._equipment(b.id).locked and ui.view.mana==mana and ui._body_overlay_mode()=="","CHAIN PANEL unlock: one lock row click opens that lock once without the body layer")
+ # In the cell the continuous unlock also lists the door lock: a click row like the others.
+ var Prison=preload("res://tests/prison_ui_cases.gd")
+ await t.start_practice("Practice_prison_release")
+ await Prison.continue_capture_intro(t)
+ t.check(await t.click("prison",{"action":"enter"}) and ui.view.phase=="prison","CHAIN PANEL door: the fixture enters the cell through the intake choice")
+ preload("res://tests/prison_cases.gd").clear_fixture(ui.game)
+ preload("res://tests/exploration_fixture.gd").at_site(ui.game,"door");ui.game.state.posture="stand"
+ a=ui.game.add_fixture("thigh",4,10,true)
+ uid=give(t,"double_unlock")
+ ui.render();await t.frames()
+ choice=Queries.select(ui.view,"card",{"uid":uid,"slot":"thigh","target":a.id})
+ if choice.is_empty(): t.check(false,"CHAIN PANEL door fixture has a thigh row");return
+ await t.play_body_card(uid,"thigh",choice[0].key)
+ rows=Queries.select(ui.view,"chain")
+ t.check(rows.any(func(r):return r.payload.get("target","")=="prison_door" and r.valid),"CHAIN PANEL door: the cell's continuous unlock lists a usable door lock row: "+str(rows.map(func(r):return [r.payload.get("target",""),r.reason])))
+ if rows.is_empty(): return
+ await _chain_rows_click_only(t,rows,"door")
+ version=ui.view.version
+ t.check(await t.click("chain",{"target":"prison_door"}) and ui.view.version==version+1 and ui.view.prison.door_open and ui.view.card_chain.is_empty() and ui._body_overlay_mode()=="","CHAIN PANEL door: one door lock row click opens the door once without the body layer")
 
 static func _chain_rows_click_only(t, rows: Array, tag: String) -> void:
  var ui=t.ui
  var buttons=rows.map(func(row):return t.candidate_button(row))
- t.check(buttons.all(func(button):return button!=null and button.drag_payload.is_empty()),"CHAIN PANEL "+tag+": every row is a click row without a drag payload")
+ t.check(buttons.all(func(button):return button!=null and (button.get("drag_payload")==null or button.drag_payload.is_empty())),"CHAIN PANEL "+tag+": every row is a click row without a drag payload")
  var button=buttons[0]
  if button==null: return
  var before=ui.game.export_snapshot()

@@ -422,9 +422,11 @@ static func noncard_drag(t) -> void:
  point=button.get_global_rect().get_center()
  await finger(t,point,true);await move(t,point+Vector2(0,-45));await t.frames()
  var zone=ui.find_child("HookPlayArea",true,false)
- var spot=zone.get_global_rect().position+Vector2(40,40) if zone!=null else Vector2(1050,90)
+ # The release spot is page body no other control covers (the relic strip keeps its own input).
+ var built=zone!=null
+ var spot=t.blank_stage_point("HookPlayArea")
  await move(t,spot);await finger(t,spot,false);await t.frames()
- t.check(zone!=null and ui._body_overlay_mode()=="pick" and ui.view.hook_uses==uses and ui.game.export_snapshot()==before,"TOUCH HOOK releasing on the page body opens the pick layer like a tap: "+str([zone!=null,spot,ui._body_overlay_mode(),t.root.gui_is_dragging()]))
+ t.check(built and ui._body_overlay_mode()=="pick" and ui.view.hook_uses==uses and ui.game.export_snapshot()==before,"TOUCH HOOK releasing on the page body opens the pick layer like a tap: "+str([built,spot,ui._body_overlay_mode(),t.root.gui_is_dragging()]))
  var part=t.hook_part(String(choices[0].payload.target))
  if ui._body_overlay_mode()!="pick" or part==null: return
  # A pick part is a target control: holding shows its rows, one tap uses the hook once.
