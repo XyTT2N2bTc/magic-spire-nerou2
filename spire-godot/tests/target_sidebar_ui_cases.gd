@@ -59,9 +59,12 @@ static func press(t, control: Control) -> void:
 # the hint ids, so a missing projection can be compared against the complete one.
 static func copy_drag_text(t, uid: String, slot: String) -> Dictionary:
  var ui=t.ui
- # A drag shows no part targets: start_drag releases on blank battlefield (a click) and lists
- # the part's click-to-use cells; a free face stays dragged over its play surface.
- await t.start_drag(uid,slot)
+ # A drag shows no part targets: a bound face goes through start_drag (a hero release is a
+ # click, then the part's cells); a free face lands on the lit hero and stays dragged here so its
+ # hints are read before the cancel.
+ if ui.card_faces.get(uid,false): await _drag_card(t,uid)
+ else: await t.start_drag(uid,slot)
+ var lit=t.hero_lit()
  var strip=""
  for target in ui.drop_targets.values(): strip+=str(target.get_meta("preview_detail",""))+"\n"
  var hints=""
@@ -70,7 +73,7 @@ static func copy_drag_text(t, uid: String, slot: String) -> Dictionary:
  await t.move_mouse(Vector2(1550,70),true)
  await t.mouse_button(Vector2(1550,70),MOUSE_BUTTON_LEFT,false)
  if ui._close_body_overlay(): ui.render();await t.frames()
- return {"strip":strip,"hints":hints,"ids":ids}
+ return {"strip":strip,"hints":hints,"ids":ids,"lit":lit}
 
 # docs/spec/ondemand-copy.md「证据入口」: a test-side copy of the View with a deleted
 # card_texts key or without the card group's detail must render the drag sections without an
@@ -88,7 +91,7 @@ static func copy_missing_key_never_crashes(t) -> void:
   ui.render();await t.frames()
   baseline[free_face]=await copy_drag_text(t,card.uid,"thigh")
  t.check(baseline[false].strip.contains("请右键切换到"),"COPY bound-face drag renders the drop strip face hint")
- t.check(baseline[true].ids.has("cast") and not baseline[true].ids.has("hero") and baseline[true].hints.strip_edges()=="","COPY free-face drag uses an invisible play surface without repeating the card detail")
+ t.check(baseline[true].lit and not baseline[true].ids.has("hero") and baseline[true].hints.strip_edges()=="","COPY free-face drag lights the hero without repeating the card detail: "+str(baseline[true]))
  t.check(ui.game.export_snapshot()==before and ui.projection_misses.is_empty(),"COPY complete projection renders no miss record and pays nothing")
  var copy=ui.game.get_view().duplicate(true)
  copy.card_texts.erase(card.type)
@@ -154,7 +157,7 @@ static func r4_pointer_paths(t) -> void:
  var self_fact=queries.find(ui.view,"card",{"uid":uid,"self_target":true,"free":false})
  var self_lit=ui.actor_targets.hero.has_meta("idle_normal")
  if self_fact.is_empty():
-  t.check(not self_lit,"R4 self has no availability highlight when the card has no self-target fact")
+  t.check(self_lit,"R4 a body card with every row blocked and no self-target fact still lights the hero")
   var invented=is_instance_valid(ui.term_popup) and ui.term_popup.has_meta("drag_reason") and String(ui.term_popup.get_meta("drag_reason",""))!=""
   t.check(not invented,"R4 self drag does not invent a rejection")
  else:

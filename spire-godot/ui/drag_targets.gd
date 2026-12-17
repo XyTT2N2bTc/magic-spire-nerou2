@@ -52,9 +52,9 @@ static func begin(ui, data: Dictionary) -> void:
  var available=choices(ui,data)
  focus_bodies(ui,data)
  if available.is_empty():
-  # A body card whose rows are all blocked still opens the body menu on release (it shows why).
+  # A body card whose rows are all blocked still lands on the hero (the body menu shows why).
   if data.has("card_uid"):
-   if offers(ui,data).any(func(c):return body_row(ui,c)): play_area(ui,"BodyCardPlayArea",data,func(incoming):ui._activate_card(String(incoming.card_uid)))
+   if lands_on_hero(ui,data): highlight(ui,ui.actor_targets.hero)
    ui._card_interaction().begin_drag(data,true)
   return
  # Menus remain intact and return after cancel; only their visible layer is hidden.
@@ -99,28 +99,19 @@ static func begin(ui, data: Dictionary) -> void:
   var panel=hint(ui,"hand_"+uid,button.display_name,"消耗这张牌",Rect2(bounds.position.x,530,142,60))
   receiver(ui,panel,"HandDragTarget_"+uid,c,data)
  if data.has("card_uid"):
-  var untargeted=actors.has("hero") and available.all(func(c):return c.payload.get("enemy","")=="" and (c.payload.get("self_target",false) or c.payload.get("target","")==""))
-  if untargeted:
-   # The battlefield is the native receiver; the hand, sidebar and header stay cancel space.
-   var zone=Control.new();zone.name="SelfCardPlayArea";zone.z_index=220
-   zone.mouse_filter=Control.MOUSE_FILTER_IGNORE;zone.set_meta("target_id","cast")
-   ui._place(zone,Rect2(384,74,1200,546));ui.drag_hints.append(zone)
-   receiver(ui,zone,"CardCastZone",actors.hero,data)
-  # A card with a body-class target (part, equipment or the capture bar) never picks a part
-  # while dragged: a release on blank battlefield is a click on it (ui/main.gd::_activate_card),
-  # which opens the body menu or resolves a landing the rule fixes.
-  elif available.any(func(c):return body_row(ui,c)):
-   play_area(ui,"BodyCardPlayArea",data,func(incoming):ui._activate_card(String(incoming.card_uid)))
-  ui._card_interaction().begin_drag(data,not untargeted)
+  # A body card or a self-target card never picks a part while dragged: it lands on the hero
+  # (ui/main.gd::_receive_player_drop is a click on it), which wears the drop highlight; blank
+  # battlefield has no receiver, so a release there cancels.
+  if lands_on_hero(ui,data): highlight(ui,ui.actor_targets.hero)
+  ui._card_interaction().begin_drag(data,true)
  # The hook button's drag: a release on the page body is a click on it (ui/main.gd::_open_player_pick).
  elif String(data.get("group",""))=="hook":
   play_area(ui,"HookPlayArea",data,func(incoming):ui._open_player_pick(incoming))
 
-# Blank-battlefield receiver of a drag that picks no target while dragged: the stage rectangle of
-# SelfCardPlayArea / CardCastZone, placed under every receiver this drag declared (door, hand,
-# capture rows), the actors and the action panel's release tiles (z PLAY_AREA_Z below
-# ui/main.gd::ACTION_PANEL_Z, first in tree order), which keep their own drops; the hand, portrait
-# column and header stay cancel space.
+# Page-body receiver of a drag that picks no target while dragged (the hook button): the page body
+# rectangle, placed under every receiver this drag declared (door, hand, capture rows), the actors
+# and the action panel's release tiles (z PLAY_AREA_Z below ui/main.gd::ACTION_PANEL_Z, first in
+# tree order), which keep their own drops; the hand, portrait column and header stay cancel space.
 const PLAY_AREA_Z=100
 static func play_area(ui, name: String, data: Dictionary, on_receive: Callable) -> void:
  var zone=Control.new();zone.name=name;zone.z_index=PLAY_AREA_Z
@@ -130,6 +121,14 @@ static func play_area(ui, name: String, data: Dictionary, on_receive: Callable) 
  zone.get_parent().move_child(zone,0)
  ui.drag_hints.append(zone)
  receiver(ui,zone,name.trim_suffix("PlayArea")+"Drop",{},data,on_receive)
+
+# Whether the hero receiver takes this card drag: the card has a body-class row or a self-target
+# row that is not a hand target, and ui/main.gd::_can_drop_on_player accepts it. Read only: the
+# hero highlight follows it, so the highlight and the acceptance share one judgment.
+static func lands_on_hero(ui, data: Dictionary) -> bool:
+ if not data.has("card_uid") or not is_instance_valid(ui.actor_targets.get("hero")): return false
+ if not offers(ui,data).any(func(c):return body_row(ui,c) or (c.payload.get("self_target",false) and String(c.payload.get("hand_uid",""))=="")): return false
+ return ui._can_drop_on_player(data)
 
 # A body-class row: its target is a part, equipment or the capture bar.
 static func body_row(ui, c: Dictionary) -> bool:

@@ -260,11 +260,11 @@ func flip(uid: String) -> void:
  await mouse_button(card_point(uid),MOUSE_BUTTON_RIGHT,true)
  await mouse_button(card_point(uid),MOUSE_BUTTON_RIGHT,false)
 
-# A real drag of `uid` (no part hover: a drag never shows part targets). A body-target card is
-# released on blank battlefield, which equals clicking it: the body menu opens in card mode and
-# the part's click-to-use cells are listed (the same cells a part click lists for several rows),
-# so release_target clicks one of them. Cards without the blank-stage receiver stay dragged for
-# release_target (cast zone, hero or header).
+# A real drag of `uid` (no part hover: a drag never shows part targets). A card the hero lands
+# (lit HeroDropTarget) is released on the hero, which equals clicking it: the body menu opens in
+# card mode and the part's click-to-use cells are listed (the same cells a part click lists for
+# several rows), so release_target clicks one of them. Other cards stay dragged for
+# release_target (an enemy, a door or the header).
 func start_drag(uid: String, slot: String) -> void:
  drag_test_slot=slot
  await close_information()
@@ -275,9 +275,8 @@ func start_drag(uid: String, slot: String) -> void:
  await move_mouse(point+Vector2(0,-42),true)
  check(root.gui_is_dragging(),"native card drag starts")
  check(ui.active_drag.get("card_uid","")==uid and ui.find_child("BodyOverlay",true,false)==null,"DRAG a body card drag keeps its target context and opens no body layer")
- var zone=ui.find_child("BodyCardPlayArea",true,false)
- if zone==null: return
- var spot=blank_stage_point()
+ if not hero_lit(): return
+ var spot=hero_point()
  await move_mouse(spot,true)
  await mouse_button(spot,MOUSE_BUTTON_LEFT,false)
  await frames()
@@ -345,12 +344,7 @@ func _input_rects(node: Node, skip: Node, out: Array) -> void:
 
 func release_target(index: int=-1) -> void:
  if root.gui_is_dragging():
-  var destination=Vector2(1050,90)
-  var cast_zone=ui.find_child("CardCastZone",true,false)
-  if cast_zone!=null:
-   destination=cast_zone.get_global_rect().get_center()
-  elif ui.drag_hints.any(func(hint):return is_instance_valid(hint) and hint.get_meta("target_id","")=="hero"):
-   destination=ui.actor_targets.hero.get_global_rect().get_center()
+  var destination=hero_point() if hero_lit() else Vector2(1050,90)
   await move_mouse(destination,true)
   await mouse_button(destination,MOUSE_BUTTON_LEFT,false)
   return

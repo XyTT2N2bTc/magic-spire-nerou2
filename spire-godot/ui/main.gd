@@ -1443,6 +1443,7 @@ func _place_enemy_row(living: Array) -> void:
 func _battle_scene() -> void:
  layout.hero_portrait(view,EquipmentPortrait.uses_fixed_portrait(view,display_settings.fixed_hero_portrait),HERO_STAGE_RECT)
  var hero_target=_actor_drop_area(HERO_STAGE_RECT.grow_individual(-38,0,-38,0))
+ hero_target.name="HeroDropTarget"
  hero_target.accepted_kind="player"
  hero_target.hover_card=func(data): _player_drag_preview(data)
  hero_target.accept_card=func(data): return _can_drop_on_player(data)

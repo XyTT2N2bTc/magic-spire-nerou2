@@ -1637,8 +1637,8 @@
     },
     "drag_overlay": {
       "file": "ui/drag_targets.gd",
-      "find": " elif available.any(func(c):return body_row(ui,c)):\n   play_area(ui,\"BodyCardPlayArea\",data,func(incoming):ui._activate_card(String(incoming.card_uid)))\n",
-      "replace": " elif available.any(func(c):return body_row(ui,c)):\n   pass\n",
+      "find": "a release there cancels.\n  if lands_on_hero(ui,data): highlight(ui,ui.actor_targets.hero)\n",
+      "replace": "a release there cancels.\n  pass\n",
       "suite": "body_layout",
       "execution": "ui"
     },
