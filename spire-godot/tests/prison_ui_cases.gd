@@ -142,6 +142,7 @@ static func run(t) -> void:
  ui.game.state.pressure=0;ui.render();await t.frames()
  if ui.card_faces.get(uid,false): await t.flip(uid)
  var mana=ui.view.mana+ui.view.temporary_mana
+ await t.drag_overlay_clear_in_viewports(uid,"PRISON UI door")
  var point=t.card_point(uid)
  await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.move_mouse(point+Vector2(0,-42),true)
  var door_hint=ui.find_child("DoorDragTarget",true,false)

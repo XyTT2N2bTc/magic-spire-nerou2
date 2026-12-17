@@ -216,8 +216,7 @@ static func r4_pointer_paths(t) -> void:
   if ui.card_faces.get(rejected_uid,false): await t.flip(rejected_uid)
   before=ui.game.export_snapshot()
   await _drag_card(t,rejected_uid)
-  var sidebar=ui.find_child("SidebarGuardBindTarget",true,false)
-  var hit=sidebar if sidebar!=null else ui.actor_targets.guard_bind
+  var hit=ui.actor_targets.guard_bind
   var point=hit.get_global_rect().position+Vector2(24,hit.size.y/2.0)
   await t.move_mouse(point,true)
   t.check(is_instance_valid(ui.term_popup) and t.visible_text(ui.term_popup).contains("请选择可削减捕缚的卡牌。"),"R4 capture-bar drag shows the original rejection")
@@ -351,7 +350,7 @@ static func automatic_targets(t) -> void:
   var anchor=ui.layout.get_global_transform().affine_inverse()*ui.body_buttons[slot].get_global_rect()
   t.check(ids==[expected] and ui.drop_panel.get_meta("body_id")==ui.body_buttons[slot].get_meta("body_id"),"TARGET aiming at a different region replaces the strip without other regions")
   var column=preload("res://ui/battle/body_overlay.gd").detail_rect(ui.battle_regions,ui._body_overlay_area())
-  t.check(ui.drop_panel.position==column.position and ui.drop_panel.position.x>anchor.end.x,"TARGET targets fill the detail column beside the aimed body in canvas coordinates")
+  t.check(ui.drop_panel.position==column.position and not Rect2(ui.drop_panel.position,ui.drop_panel.size).intersects(anchor),"TARGET targets fill the detail column beside the aimed body in canvas coordinates")
  t.check(ui.game.export_snapshot()==before,"TARGET aiming and changing body groups never pays or changes RNG")
  await t.capture("ui-body-local-drag-targets.png")
  await t.move_mouse(Vector2(1550,70),true);await t.mouse_button(Vector2(1550,70),MOUSE_BUTTON_LEFT,false)
@@ -399,6 +398,24 @@ static func unavailable_body_hint(t) -> void:
   if not scaled: t.check(t.root.gui_is_dragging() and ui.action_menu_open and ui.quick_release_open and ui.find_child("QuickRelease_region_upper",true,false)!=null,"TARGET dragging a card with the release page open keeps the action panel expanded")
   var ghost=t.root.find_child("CardDragPreview",true,false)
   t.check(ghost!=null and ghost.z_index>ui.find_child("BodyEquipmentPanel",true,false).z_index and ghost.mouse_filter==Control.MOUSE_FILTER_IGNORE and ghost.get_child(0).effect_free and not ghost.get_child(0).single_face,"TARGET card drag preview stays above body sidebar and does not intercept drops")
+  var plus=ui.layout.body.get_node("Canvas/BodyPlus")
+  var away=ui.layout.body.get_node("Canvas/EquipmentPortrait").get_global_rect().get_center()
+  # A mixed-target drag (the battlefield also casts it) opens the body overlay after a 0.35 s dwell
+  # on the portrait column "+", on the first region in tab order with targets for the card.
+  # Leaving earlier cancels it: game time is frozen (the dwell timer scales with it) while the
+  # pointer passes over the "+", so the dwell provably lasts less than 0.35 s.
+  t.check(ui.body_buttons[available[0].id]==plus and ui.body_buttons[unavailable[0].id]==plus,"TARGET mixed-target dwell fixture indexes every region on the + entry")
+  Engine.time_scale=0.0
+  await t.move_mouse(plus.get_global_rect().get_center(),true)
+  await t.move_mouse(away,true)
+  Engine.time_scale=1.0
+  await t.create_timer(0.5).timeout;await t.frames()
+  t.check(t.root.gui_is_dragging() and ui.drop_panel==null and ui.drop_targets.is_empty() and ui.find_child("BodyOverlay",true,false)==null,"TARGET leaving the + before the 0.35 s dwell never opens the overlay")
+  await t.move_mouse(plus.get_global_rect().get_center(),true)
+  t.check(ui.drop_panel==null and ui.drop_targets.is_empty(),"TARGET the + does not open targets on arrival")
+  await t.create_timer(0.5).timeout;await t.frames()
+  var first_legal=preload("res://ui/battle/body_overlay.gd").ordered_regions(ui.view).filter(func(region):return not ui._body_card_actions(region.id,card.uid).is_empty())[0]
+  t.check(ui.find_child("BodyOverlay",true,false)!=null and ui._body_overlay_region()==first_legal.id and ui.drop_panel!=null and not ui.drop_targets.is_empty(),"TARGET dwelling on the + opens the first region in tab order with targets")
   for body in unavailable.slice(0,2):
    var anchor=ui.body_buttons[body.id]
    await t.move_mouse(anchor.get_global_rect().get_center(),true)
@@ -407,28 +424,11 @@ static func unavailable_body_hint(t) -> void:
    t.check(is_instance_valid(popup) and t.visible_text(popup).strip_edges()=="请选择适用于%s的卡牌。" % body.name and popup.size.x>=140 and popup.size.y<90,"TARGET rejection wraps horizontally with complete body-specific reason and no scroll strip")
    if is_instance_valid(popup):
     var local_anchor=ui.layout.get_global_transform().affine_inverse()*anchor.get_global_rect()
-    t.check(is_equal_approx(popup.position.x,local_anchor.end.x+12) and is_equal_approx(popup.position.y,local_anchor.position.y),"TARGET rejection uses the same canvas coordinates as its body anchor, including scaled layouts")
+    t.check(is_equal_approx(popup.position.x,local_anchor.end.x+12) and popup.position.y>=local_anchor.position.y-0.01 and popup.position.y<local_anchor.end.y,"TARGET rejection uses the same canvas coordinates as its body anchor, including scaled layouts: "+str([popup.position,local_anchor]))
     var popup_id=popup.get_instance_id()
     await t.move_mouse(anchor.get_global_rect().get_center(),true)
     t.check(ui.term_popup.get_instance_id()==popup_id,"TARGET stationary invalid hover reuses one popup")
   if not scaled: await t.capture("ui-unavailable-body-drag.png")
-  var legal=ui.body_buttons[available[0].id]
-  # A mixed-target drag (the battlefield also casts it) opens the body overlay after a 0.35 s dwell.
-  # Leaving earlier cancels it: game time is frozen (the dwell timer scales with it) while the
-  # pointer passes over the badge, so the dwell provably lasts less than 0.35 s.
-  t.check(legal.name.begins_with("BodyBadge_"),"TARGET mixed-target dwell fixture hovers a dock badge")
-  Engine.time_scale=0.0
-  await t.move_mouse(legal.get_global_rect().get_center(),true)
-  await t.move_mouse(ui.body_buttons[unavailable[0].id].get_global_rect().get_center(),true)
-  Engine.time_scale=1.0
-  await t.create_timer(0.5).timeout;await t.frames()
-  t.check(t.root.gui_is_dragging() and ui.drop_panel==null and ui.drop_targets.is_empty(),"TARGET leaving a mixed-target badge before the 0.35 s dwell never opens its targets")
-  await t.move_mouse(legal.get_global_rect().get_center(),true)
-  t.check(ui.drop_panel==null and ui.drop_targets.is_empty(),"TARGET a mixed-target badge does not open its targets on arrival")
-  await t.create_timer(0.5).timeout;await t.frames()
-  t.check(ui.drop_panel!=null and not ui.drop_targets.is_empty() and (not is_instance_valid(ui.term_popup) or not ui.term_popup.has_meta("drag_reason")),"TARGET moving to a legal region replaces rejection with real targets")
-  await t.move_mouse(ui.body_buttons[unavailable[0].id].get_global_rect().get_center(),true)
-  t.check(ui.drop_panel==null and is_instance_valid(ui.term_popup),"TARGET returning to unavailable region removes previous legal strip and restores reason")
   await t.mouse_button(ui.body_buttons[unavailable[0].id].get_global_rect().get_center(),MOUSE_BUTTON_LEFT,false)
   t.check(ui.game.export_snapshot()==before and ui.drop_panel==null and ui.drop_targets.is_empty() and (not is_instance_valid(ui.term_popup) or not ui.term_popup.has_meta("drag_reason")),"TARGET rejected drop clears hints without spending cards, energy, turns or RNG")
  ui.layout.scale=Vector2.ONE;ui.layout.position=Vector2.ZERO

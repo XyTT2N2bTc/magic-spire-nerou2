@@ -109,6 +109,11 @@ static func regions(canvas: Vector2, tokens: Dictionary) -> Dictionary:
   out.tree_bounds=out.stage
  # The body detail layer covers exactly the battle stage in both columns.
  out.detail_overlay=out.stage
+ # Transitional portrait column body: below the header (y 64) and above the left-column bottom
+ # controls (mana flask from y 697, energy, powers and draw pile), so the portrait, the "+" and
+ # the pleasure and capture rows overlap none of them. The rows sit at the bottom of this rect
+ # until the bottom controls leave the portrait column; then they return to vitals.
+ out.portrait_transit=Rect2(0,64,out.portrait_column.size.x,628)
  return out
 
 # Hero portrait rect for a wall distance (docs/record/proposals/battle-rewrite-v2.md §5.2):

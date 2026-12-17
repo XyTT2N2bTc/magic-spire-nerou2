@@ -145,13 +145,19 @@ func inspect_body(slot: String) -> void:
  await mouse_button(point,MOUSE_BUTTON_LEFT,false)
  check(ui.show_body and ui._body_at(ui.selected_slot).id==ui._body_at(slot).id and ui.find_child("EquipmentDetails",true,false)!=null,"BODY native click opens selected body details")
 
+# Real clicks from the portrait column "+" (opens the overlay) through the region tab to the point
+# where body_buttons[slot] is the part itself; at most the "+" and one tab are pressed, and the
+# same control is never pressed twice (a second "+" press would close a page without the overlay).
 func reveal_body(slot: String) -> void:
- var button=ui.body_buttons[slot]
- if button.get_meta("body_id",slot)==ui._body_at(slot).id: return
- var point=button.get_global_rect().get_center()
- await move_mouse(point)
- await mouse_button(point,MOUSE_BUTTON_LEFT,true)
- await mouse_button(point,MOUSE_BUTTON_LEFT,false)
+ var pressed=null
+ for step in 2:
+  var button=ui.body_buttons[slot]
+  if button.get_meta("body_id",slot)==ui._body_at(slot).id or button==pressed: return
+  pressed=button
+  var point=button.get_global_rect().get_center()
+  await move_mouse(point)
+  await mouse_button(point,MOUSE_BUTTON_LEFT,true)
+  await mouse_button(point,MOUSE_BUTTON_LEFT,false)
 
 # 显示键（R3 域）优先、行身份键（R4／R5 域）回落：按钮注册键随批迁移，测试语义不变。
 func candidate_button(c: Dictionary) -> Button:
@@ -255,6 +261,51 @@ func start_drag(uid: String, slot: String) -> void:
  await move_mouse(ui.body_buttons[slot].get_global_rect().get_center(),true)
  check(ui.active_drag.get("card_uid","")==uid,"native drag keeps its readonly target context across body hover")
 
+# Starts a real drag of `uid` in each of the three battle viewports (1920x1080, 1280x720 desktop,
+# 2400x1080 coarse) and checks the drag-mode body overlay: its tabs, parts and detail columns
+# (layout coordinates) stay inside the portrait column and miss every enemy and prison door
+# receiver and the hero's stage target. Cancels over the header and restores the window. Domain
+# tag prefixes the assertion; the failure message carries the column and receiver rects.
+# With a slot, the drag also hovers that part so its target grid (at least min_targets) is measured too.
+func drag_overlay_clear_in_viewports(uid: String, domain: String, slot: String="", min_targets: int=0) -> void:
+ var old_size=root.size
+ for entry in preload("res://tests/display_ui_cases.gd").VIEWPORT_SHOTS:
+  var size: Vector2i=entry[0]
+  ui.density_override=preload("res://ui/battle/battle_metrics.gd").dp_per_logical(1080,405) if entry[1] else 0.0
+  root.size=size;await frames(8)
+  ui.render();await frames()
+  var point=card_point(uid)
+  await move_mouse(point);await mouse_button(point,MOUSE_BUTTON_LEFT,true);await move_mouse(point+Vector2(0,-42),true);await frames()
+  if slot!="": await move_mouse(ui.body_buttons[slot].get_global_rect().get_center(),true);await frames()
+  var overlay=ui.find_child("BodyOverlay",true,false)
+  var to_layout=ui.layout.get_global_transform().affine_inverse()
+  var columns=[]
+  var detail=preload("res://ui/battle/body_overlay.gd").detail_rect(ui.battle_regions,ui._body_overlay_area())
+  if overlay!=null:
+   for node in overlay.get_children():
+    if node is Control and node.visible and String(node.name)!="BodyOverlayBackdrop": columns.append([String(node.name),to_layout*node.get_global_rect()])
+   columns.append(["detail",detail])
+  if slot!="" and is_instance_valid(ui.drop_panel): columns.append(["EquipmentDropTargets",to_layout*ui.drop_panel.get_global_rect()])
+  var targets=[]
+  for id in ui.actor_targets:
+   var actor=ui.actor_targets[id]
+   if id=="guard_bind" or not is_instance_valid(actor) or not actor.is_visible_in_tree(): continue
+   targets.append([String(id),to_layout*actor.get_global_rect()])
+  var door=ui.find_child("DoorDragTarget",true,false)
+  if door!=null: targets.append(["DoorDragTarget",to_layout*door.get_global_rect()])
+  var column_end=Rect2(ui.battle_regions.portrait_column).end.x
+  var hits=[]
+  for column in columns:
+   if column[1].end.x>column_end+0.5: hits.append([column[0],"portrait column"])
+   if column[0]=="EquipmentDropTargets" and not detail.grow(0.5).encloses(column[1]): hits.append([column[0],"detail column"])
+   for target in targets:
+    if column[1].intersects(target[1]): hits.append([column[0],target[0]])
+  check(root.gui_is_dragging() and overlay!=null and overlay.mode=="drag" and targets.size()>1 and ui.drop_targets.size()>=min_targets and hits.is_empty(),domain+" %dx%d drag overlay stays in the portrait column, its target grid in the detail column, and covers no hero, enemy or door receiver: " % [size.x,size.y]+str([hits,columns,targets]))
+  await move_mouse(Vector2(800,40),true);await mouse_button(Vector2(800,40),MOUSE_BUTTON_LEFT,false);await frames()
+ ui.density_override=0.0
+ root.size=old_size;await frames(8)
+ ui.render();await frames()
+
 func release_target(index: int=-1) -> void:
  if ui.drop_targets.is_empty():
   var destination=Vector2(1050,90)
@@ -274,6 +325,50 @@ func release_target(index: int=-1) -> void:
  var point=target.get_global_rect().get_center()
  await move_mouse(point,true)
  await mouse_button(point,MOUSE_BUTTON_LEFT,false)
+
+# Real left click at the center of a control (pointer moves there first, so hover runs too).
+func click_control(control: Control) -> void:
+ var point=control.get_global_rect().get_center()
+ await move_mouse(point)
+ await mouse_button(point,MOUSE_BUTTON_LEFT,true)
+ await mouse_button(point,MOUSE_BUTTON_LEFT,false)
+
+# A real click on a hand card: a body-target card opens the body overlay's card mode (or
+# resolves a unique target at once through the router).
+func open_body_menu(uid: String) -> void:
+ await close_information()
+ await move_mouse(card_point(uid))
+ var point=card_point(uid)
+ await mouse_button(point,MOUSE_BUTTON_LEFT,true)
+ await mouse_button(point,MOUSE_BUTTON_LEFT,false)
+
+# A real click on the part holding `slot` in the open overlay (its region tab first when that
+# region is not on show); the free-face pick grid clicks its PlayerPart_* button instead.
+func pick_body_part(slot: String) -> void:
+ if ui._body_overlay_mode()=="pick":
+  var part=ui.find_child("PlayerPart_"+ui._body_at(slot).id,true,false)
+  check(part!=null,"MENU PICK pick grid shows the part "+slot)
+  if part!=null: await click_control(part)
+  return
+ await reveal_body(slot)
+ await click_control(ui.body_buttons[slot])
+
+# Plays a body-target card by real clicks only: click the card, click the part, and when the
+# part lists several rows click the row `id` (a fact key or physical target id; empty picks the
+# first row on that part). Stops as soon as a click submitted (the view version moved).
+func play_body_card(uid: String, slot: String, id: String="") -> void:
+ var version=ui.view.version
+ await open_body_menu(uid)
+ if ui.view.version!=version or ui._body_overlay_mode() not in ["card","pick"]: return
+ await pick_body_part(slot)
+ if ui.view.version!=version or ui.drop_targets.is_empty(): return
+ var index=0
+ if id!="": index=await reveal_drop_target(id)
+ else:
+  var body=ui._body_at(slot)
+  var matching=ui.drop_targets.keys().filter(func(key):return Queries.fact_by_key(ui.view,key).payload.get("slot","") in body.slots)
+  if not matching.is_empty(): index=ui.drop_targets.keys().find(matching[0])
+ await click_control(ui.drop_targets.values()[index])
 
 func reveal_drop_target(id: String) -> int:
  var key=id
@@ -341,8 +436,7 @@ func finish_ui_room() -> void:
   var p=preparation.payload
   if p.kind=="card":
    if ui.card_faces.get(p.uid,false): await flip(p.uid)
-   await start_drag(p.uid,p.slot)
-   await release_target(await reveal_drop_target(preparation.key))
+   await play_body_card(p.uid,p.slot,preparation.key)
    check(not ui.card_buttons.has(p.uid),"UI ROUTE preparation consumes actual escape card")
   else:
    if p.kind=="manual":
@@ -603,8 +697,7 @@ func _equipment_practice_tests() -> void:
  if ui.card_faces.get(saw_card,false): await flip(saw_card)
  var saw_cut=Queries.find(ui.view,"card",{"uid":saw_card,"target":plastic,"free":false})
  check(not saw_cut.is_empty() and saw_cut.valid,"saw card offers its hand-held cut on plastic")
- await start_drag(saw_card,ui.game._equipment(plastic).slot)
- await release_target(await reveal_drop_target(saw_cut.key))
+ await play_body_card(saw_card,ui.game._equipment(plastic).slot,saw_cut.key)
  # The card deals the saw's full damage in one cut (core/item_cards.gd::resolve), removing the basic tie.
  check(ui.game._equipment(plastic).is_empty() and ui.view.energy==3,"saw card cuts plastic from UI at zero energy")
  var slip=ui.view.hand.filter(func(c):return c.type=="slip")[0].uid

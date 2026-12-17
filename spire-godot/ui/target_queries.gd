@@ -101,8 +101,14 @@ static func family_facts(view: Dictionary, data: Dictionary) -> Array:
   return true)
 
 static func body_cards(view: Dictionary, body: Dictionary, uid: String) -> Array:
+ return body_cards_from(select(view,"card",{"uid":uid}),body)
+
+# Part ownership of preselected card rows (one card's select result): filter to the body, merge
+# one row per physical target and face, order by the body's equipment. Callers that cover many
+# parts select once and call this per part, so a click never rescans the fact table per part.
+static func body_cards_from(rows: Array, body: Dictionary) -> Array:
  var includes_neck=body.id=="neck" or body.get("members",[]).any(func(member):return member.id=="neck")
- var choices=select(view,"card",{"uid":uid}).filter(func(c):return c.payload.slot in body.slots or ((includes_neck or c.payload.get("mode","")=="tool") and body.targets.has(c.payload.target)))
+ var choices=rows.filter(func(c):return c.payload.slot in body.slots or ((includes_neck or c.payload.get("mode","")=="tool") and body.targets.has(c.payload.target)))
  var seen={};var unique=[]
  for c in choices:
   # Merge a physical target per face, preferring a usable candidate without reordering it.

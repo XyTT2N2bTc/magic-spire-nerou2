@@ -211,7 +211,7 @@ static func player_interactions(t) -> void:
  t.check(not ui.card_buttons[uid].free_face,"DRAW UI actual redraw chooses bound face when escape target exists")
  var previous=ui.view
  var c=Queries.select(ui.view,"card",{"uid":uid,"target":target.id})[0]
- await t.start_drag(uid,"ankle");await t.release_target(await t.reveal_drop_target(c.key))
+ await t.play_body_card(uid,"ankle",c.key)
  t.check(ui.find_child("PlayerActionFeedback",true,false)!=null and Feedback.equipment_changes(previous,ui.view).any(func(row):return row.text=="已解除"),"FEEDBACK actual escape drag immediately reports removal")
  var committed=ui.game.export_snapshot();ui.render();await t.frames()
  t.check(ui.find_child("PlayerActionFeedback",true,false)==null and ui.game.export_snapshot()==committed,"FEEDBACK redraw neither replays old player feedback nor changes state")

@@ -133,10 +133,10 @@ func render(snapshot: Dictionary = {}) -> void
 | `hand` | `_hand`（先 `_sync_card_faces` 把本次抽牌的面同步进 `card_faces`，再按**固定顺序**：拦截（`_hand_presentation_key` ＋ `_hand_key_hit`／`_hand_row_plan` 的纯数据 diff）→ 逐卡值更新（`_hand_apply_card`）→ 成员增删（`_hand_release_card` 先、`_hand_mount_card` 后；行态同此步经 `_hand_reset_row`）→ 幂等重排（`_hand_place_row`，几何/顺序未变则连它都不调用）） | `_hand_presentation_key`：`[locale, 行态, 顺序(uid), pending(uid), {uid: 每卡窄键}]`；每卡窄键（`_hand_card_key`）只由该卡自身的透传字段、`availability`、面状态、选择态与 pending 组成，不整行深拷贝、不含 `view.card_costs` 等 View 级切片；`version` 不进键 |
 | `actions` | `_build_action_rail`（入口按钮 `ActionMenuButton` 常驻；面板展开时按当前页重建行动格或挣脱格；收起时只留入口） | `_action_presentation_key`：原字段＋开合态 `action_menu_open`＋区划 `action_panel`／`action_menu_button`；开合与切页只改本节与 `posture` 节 |
 | `posture` | `_refresh_posture_section`（面板展开时在面板上行重建墙面与姿态格；收起时不建） | `_posture_presentation_key`：原字段＋开合态＋区划 `action_panel` |
-| `resources` | `_refresh_resource_section`（另经 `_sync_hero_stage_meters` 维护英雄舞台快感／魔力／捕缚米表、捕缚拖放接收器与施法标签偏移） | `_resource_presentation_key`（含 `view.casting.percent`） |
+| `resources` | `_refresh_resource_section`（重建能量、能力区、牌堆、结束回合、投降与魔瓶，非战斗页另建左栏资源框与工具框；另经 `_sync_hero_stage_meters` 维护立绘列快感行（快感为 0 时隐藏）与捕缚行（同时是捕缚拖放接收器，无捕缚时移除）、英雄舞台魔力米表及其说明、施法标签） | `_resource_presentation_key`（含 `view.casting.percent`）；能量、能力区、抽牌堆、弃牌堆、魔瓶、投降与流程按钮实例不全时也判失效；左栏资源框与工具框在战斗场景应为 0 个、非战斗页各 1 个，不符也判失效 |
 | `show_log`（共享抽屉） | `_refresh_log_section` | `_log_presentation_key`；只读约定见 [界面契约](release-interface.md#行动日志) |
-| `body_bar` | `layout.body_sidebar`（立绘坞：立绘与四区角标） | `ui/shell/body_sidebar.gd::_presentation_key`（坞尺寸、语言、各区名称／件数／严密度／提示点） |
-| `body_details` | `_refresh_body_details_section`（先经 `_body_overlay_sync` 开合详情层，再建详情栏或保留选择条） | `_body_details_presentation_key`（原字段＋详情层模式、`ui/battle/body_overlay.gd::presentation_key`、`overlay` 区划）；只有浏览／选牌模式走局部路径，拖牌／选部位与保留牌全量 `render` |
+| `body_bar` | `layout.body_sidebar`（战斗场景为立绘列：立绘与「+」，提示点每次按提示集合更新；非战斗页为立绘坞：立绘与四区角标） | `ui/shell/body_sidebar.gd::_presentation_key`（是否战斗场景；战斗：「+」提示点是否显示、各区 ID 与部位 ID／别名，后者变化时重建 `body_buttons` 索引；非战斗：坞尺寸、语言、各区名称／件数／严密度／提示点） |
+| `body_details` | `_refresh_body_details_section`（先经 `_body_overlay_sync` 开合详情层，再建详情栏或保留选择条） | `_body_details_presentation_key`（原字段＋详情层模式、`ui/battle/body_overlay.gd::presentation_key`、`overlay` 区划，拖牌模式为 `portrait_column` 横向范围）；只有浏览／选牌模式走局部路径，拖牌／选部位与保留牌全量 `render` |
 | `pickers` | `_refresh_picker_section` | `_picker_presentation_key` |
 | `speech` | `_refresh_speech_section` | `_speech_presentation_key` |
 | `notice` | `_refresh_notice_section` | `_notice_presentation_key` |
@@ -183,9 +183,9 @@ func render(snapshot: Dictionary = {}) -> void
 - `impact_feedback.play`：`events` 只接受 `dispatch` 返回值的 `resource_feedback` 数组；`payload` 只接受本次已提交
   候选的载荷（普攻读扁平 `damage`，伤害卡读 `preview.damage` 与 `mode`）；`snapshot` 只接受提交后 View。
   三条输入都不是资格判定来源：与当前 View 不一致时按「照实表现已提交结果」处理，不做规则推演、不重算、不拒绝。
-- 选择类点击（`_activate_card`、`_card_target`、`_select_enemy`、`_player_picker`、
+- 选择类点击（`_activate_card`、`_select_enemy`、`_player_picker`、
   `_hand_target_picker`、`body_sidebar._toggle`、`keyboard_input` 的 `select_card`／`cancel`、`quick_release_bar.select`）：
-  只改本地选中态，不 `dispatch`／`get_view`／`save`。
+  只改本地选中态，不 `dispatch`／`get_view`／`save`；`_card_target` 只绘制部位层详情栏的显示行，不接点击。
 - 提交类点击（状态控件、行动格、姿态控制、底栏、墙面控制、装备格、行动行、卡牌目标、监狱控件、
   紧凑行动、路线屏、拖放接收器、键盘）最终都进同一提交入口，不得各自实现提交或保存。
 

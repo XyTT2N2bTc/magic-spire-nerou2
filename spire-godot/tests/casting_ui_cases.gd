@@ -35,8 +35,7 @@ static func run(t) -> void:
  ui.card_faces[magic.uid]=false;ui.render();await t.frames()
  var b=ui.card_buttons[magic.uid]
  t.check(b.modulate.r<0.7 and t.visible_text(b).contains("（当前施法成功率为0%）") and not t.visible_text(b).contains("需口部自由"),"CARD UI exact reason and low brightness replace static requirement")
- t.check(ui.find_child("MainMana",true,false).tooltip_text.contains("0%") and ui.find_child("HeroCastingChance",true,false).text.contains("0%"),"CAST UI mana hover and hero display same probability")
- t.check(ui.find_child("MainGuardBind",true,false)==null and ui.find_child("MainResourcePanel",true,false).get_global_rect().encloses(ui.find_child("MainMana",true,false).get_global_rect()),"CAST UI mana fills its expanded row when no capture is active")
+ t.check(ui.find_child("HeroMana",true,false).tooltip_text.contains("0%") and ui.find_child("HeroMana",true,false).tooltip_text.contains("临时魔力优先抵扣") and ui.find_child("HeroCastingChance",true,false).text.contains("0%"),"CAST UI hero mana hover carries the casting chance and temporary mana rule, matching the hero display")
  await t.close_information()
  var before=ui.game.export_snapshot()
  # Leave the hand before entering: a prior suite may finish at this same card coordinate.

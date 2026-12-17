@@ -275,7 +275,7 @@ static func failed_cast(t) -> void:
  ui.command_router.emit("card",choice[0]);await t.frames(2,false)
  var notice=ui.find_child("CardUseResult",true,false)
  t.check(notice!=null and t.visible_text(notice).contains("施法失败") and ui.game.state.hand.any(func(card):return card.uid==uid),"CARD FAILURE failed spell remains in hand with a distinct result")
- t.check(ui.find_child("MainManaValue",true,false).text.begins_with(ui.game.number(ui.view.mana)+"/"),"CARD RESOURCE number shows committed mana while the feedback runs")
+ t.check(ui.find_child("HeroManaValue",true,false).text.begins_with(ui.game.number(ui.view.mana)+"/"),"CARD RESOURCE number shows committed mana while the feedback runs")
 
 # docs/spec/release-interface.md「卡面尺寸与图鉴预览」: hover zoom. Mouse hover on an overlapped
 # card (positive), finger hold (positive: 0.4 s details, no submit), drag start cancels the zoom

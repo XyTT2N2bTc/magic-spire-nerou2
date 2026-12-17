@@ -88,7 +88,7 @@
     },
     "spire-godot/tests/body_layout_ui_cases.gd": {
       "owner": "ui:body_layout",
-      "signals": 11
+      "signals": 12
     },
     "spire-godot/tests/boss_relic_cases.gd": {
       "owner": "rule:relics",
@@ -528,7 +528,7 @@
     },
     "spire-godot/tests/keyboard_ui_cases.gd": {
       "owner": "ui:keyboard",
-      "signals": 9
+      "signals": 10
     },
     "spire-godot/tests/kip_up_cases.gd": {
       "owner": "rule:card_expansion",
@@ -912,7 +912,7 @@
     },
     "spire-godot/tests/touch_ui_cases.gd": {
       "owner": "ui:touch",
-      "signals": 8
+      "signals": 9
     },
     "spire-godot/tests/tower_cases.gd": {
       "owner": "rule:tower",
@@ -991,7 +991,7 @@
       "signals": 2
     }
   },
-  "digest": "f5627d202ed9f0b96c6d2480d992f8bb34228be28e7b719cb1a6019f382b135f",
+  "digest": "96951519acb804654e3bbc98be92cd18fe38bca5142ee81dff42d43eeb46ce2c",
   "domain_words": {
     "ANTI": [
       "rule:anti_mage_drone",
@@ -2073,7 +2073,7 @@
       ]
     }
   },
-  "generated_from": "590f67643167d7b84cc7fbb900a9c42ff8ca66e005b03b8fad5aeafc3f49dc67",
+  "generated_from": "653a0badce4f3d997f17936de403bb0d26d9f66d931c8790a986dcf15e6da31d",
   "registries": {
     "rule": [
       "drone_operator",
@@ -2203,7 +2203,7 @@
     "rule_suites": 60,
     "source_files": 161,
     "sources_with_edges": 158,
-    "suite_edges": 633,
+    "suite_edges": 636,
     "suites_with_edges": 108,
     "ui_suites": 51,
     "widen": 1
@@ -3178,6 +3178,9 @@
       "spire-godot/ui/battle/body_overlay.gd": [
         "preload"
       ],
+      "spire-godot/ui/battle/detail_hint.gd": [
+        "preload"
+      ],
       "spire-godot/ui/card_interaction.gd": [
         "domain"
       ],
@@ -3965,6 +3968,9 @@
       ],
       "spire-godot/ui/touch_input.gd": [
         "symbol_ui"
+      ],
+      "spire-godot/ui/visual_theme.gd": [
+        "preload"
       ]
     },
     "ui:localization": {
@@ -4280,6 +4286,9 @@
       ],
       "spire-godot/ui/battle/action_menu.gd": [
         "symbol_ui"
+      ],
+      "spire-godot/ui/battle/battle_metrics.gd": [
+        "preload"
       ],
       "spire-godot/ui/battle/detail_hint.gd": [
         "preload"

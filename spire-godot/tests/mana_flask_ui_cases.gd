@@ -2,20 +2,23 @@ extends RefCounted
 const Pointer=preload("res://tests/target_sidebar_ui_cases.gd")
 const Queries=preload("res://ui/target_queries.gd")
 
+# Shown portrait column rows: caption and value centred on their bar, all inside the column and
+# clear of the mana flask below them.
 static func rows_aligned(ui) -> bool:
- var bounds=ui.find_child("MainResourcePanel",true,false).get_global_rect()
- for id in ["MainOverload","MainMana","MainGuardBind"]:
+ var bounds: Rect2=ui.battle_regions.portrait_column
+ var flask=ui.find_child("ManaFlask",true,false).get_global_rect()
+ for id in ["HeroOverload","HeroGuardBind"]:
   var bar=ui.find_child(id,true,false)
-  if bar==null: continue
+  if bar==null or not bar.is_visible_in_tree(): continue
+  if bar.get_global_rect().intersects(flask): return false
   for suffix in ["Caption","Value"]:
    var rect=ui.find_child(id+suffix,true,false).get_global_rect()
    if not bounds.encloses(rect) or absf(rect.get_center().y-bar.get_global_rect().get_center().y)>1: return false
  return true
 
 static func balances_shown(ui, mana: float, flask: float) -> bool:
- for id in ["MainMana","HeroMana"]:
-  var bar=ui.find_child(id,true,false)
-  if bar!=null and (not is_equal_approx(bar.value,mana) or ui.find_child(id+"Value",true,false).text!=ui.game.number(mana)+"/100"): return false
+ var bar=ui.find_child("HeroMana",true,false)
+ if bar!=null and (not is_equal_approx(bar.value,mana) or ui.find_child("HeroManaValue",true,false).text!=ui.game.number(mana)+"/100"): return false
  return ui.find_child("FlaskManaValue",true,false).text==ui.game.number(flask)
 
 static func run(t) -> void:
@@ -27,11 +30,9 @@ static func run(t) -> void:
  t.check(panel.find_child("FlaskIcon",true,false).size.y>ui.find_child("FlaskDeposit",true,false).size.y*2 and ui.find_child("FlaskDeposit",true,false).text=="存入","FLASK UI large bottle dominates compact side controls")
  var draw=ui.find_child("DrawPileButton",true,false)
  t.check(panel.get_global_rect().end.y<draw.get_global_rect().position.y,"FLASK UI bottle sits above draw pile")
- var expanded_mana=ui.find_child("MainMana",true,false).get_global_rect()
- var expanded_gap=expanded_mana.position.y-ui.find_child("MainOverload",true,false).position.y
  var flask_rect=panel.get_global_rect()
- t.check(ui.find_child("MainGuardBind",true,false)==null and expanded_gap>=expanded_mana.size.y*2 and ui.find_child("MainResourcePanel",true,false).get_global_rect().encloses(expanded_mana),"FLASK UI without capture uses two spacious resource rows inside the panel")
- t.check(rows_aligned(ui),"FLASK UI expanded captions and values align with bars and stay inside panel")
+ ui.game.state.pressure=8;ui.render();await t.frames()
+ t.check(ui.find_child("HeroGuardBind",true,false)==null and ui.find_child("HeroOverload",true,false).is_visible_in_tree() and rows_aligned(ui),"FLASK UI pleasure row without capture aligns inside the column above the bottle")
  var text=t.visible_text(ui.layout)
  t.check(not text.contains("共用能量") and not text.contains("右键翻面 · 拖牌选目标") and ui.find_child("CastingChance",true,false)==null,"FLASK UI removes redundant permanent help text")
  await Pointer.press(t,ui.find_child("FlaskDeposit",true,false));await t.frames()
@@ -52,16 +53,11 @@ static func run(t) -> void:
  await transfer_during_feedback(t)
  ui.restart(42,true,"guard")
  ui.game.CaptureBind.apply_bind(ui.game,ui.game.state.enemies[0]);ui.render();await t.frames()
- var compact_mana=ui.find_child("MainMana",true,false).get_global_rect()
- var compact_gap=compact_mana.position.y-ui.find_child("MainOverload",true,false).position.y
- var bind_rect=ui.find_child("MainGuardBind",true,false).get_global_rect()
- t.check(ui.find_child("MainGuardBindValue",true,false).text=="50/100" and compact_gap<expanded_gap and compact_mana.size.y<expanded_mana.size.y and is_equal_approx(bind_rect.position.y-compact_mana.position.y,compact_gap),"FLASK UI actual capture switches resources to three evenly spaced compact rows")
- t.check(ui.find_child("MainResourcePanel",true,false).get_global_rect().encloses(bind_rect) and ui.find_child("ManaFlask",true,false).get_global_rect()==flask_rect,"FLASK UI compact capture stays inside the panel without moving the bottle")
- t.check(rows_aligned(ui),"FLASK UI compact captions and values align with bars and stay inside panel")
+ t.check(ui.find_child("HeroGuardBindValue",true,false).text=="50/100" and ui.find_child("ManaFlask",true,false).get_global_rect()==flask_rect and rows_aligned(ui),"FLASK UI actual capture adds an aligned capture row without moving the bottle")
  await t.capture("ui-mana-flask-capture.png")
  ui.game.CaptureBind.clear_bind(ui.game)
  before=ui.game.export_snapshot();ui.render();await t.frames()
- t.check(ui.find_child("MainGuardBind",true,false)==null and ui.find_child("MainMana",true,false).get_global_rect()==expanded_mana and ui.game.export_snapshot()==before,"FLASK UI clearing capture restores the expanded layout without changing resources or random state")
+ t.check(ui.find_child("HeroGuardBind",true,false)==null and ui.find_child("ManaFlask",true,false).get_global_rect()==flask_rect and ui.game.export_snapshot()==before,"FLASK UI clearing capture removes the capture row without changing resources or random state")
  ui.restart(42)
  t.check(preload("res://tests/mana_flask_cases.gd").shop(ui.game),"FLASK UI reaches actual shop through travel")
  ui.game.state.flask_mana=100;ui.game.state.mana=0;ui.render();await t.frames()

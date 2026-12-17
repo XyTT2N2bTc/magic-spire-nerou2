@@ -25,8 +25,7 @@ static func run(t) -> void:
    if ui._card_is_free(p.uid,p.free) or p.get("self_target",false):
     ui.card_buttons[p.uid].pressed.emit();await t.frames()
    else:
-    await t.start_drag(p.uid,p.slot)
-    await t.release_target(await t.reveal_drop_target(c.key))
+    await t.play_body_card(p.uid,p.slot,c.key)
    if p.has("hand_uid"):
     t.check(ui._selecting_hand() and ui.view.version==v.version,"NORMAL UI opens hand selection before paying for the card")
     if not ui._selecting_hand(): return

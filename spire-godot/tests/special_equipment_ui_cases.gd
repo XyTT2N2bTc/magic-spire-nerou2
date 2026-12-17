@@ -16,12 +16,12 @@ static func run(t) -> void:
  var ui=t.ui
  await t.start_practice("Practice_special_equipment")
  t.check(ui.view.pressure.value==8 and ui.body_buttons.hands==ui.body_buttons.palm and ui.body_buttons.hands==ui.body_buttons.fingers and ui.body_buttons.feet==ui.body_buttons.toes,"SPECIAL UI merged controls preserve physical aliases")
- for id in ["MainOverload","MainMana","HeroOverload","HeroMana"]:
+ for id in ["HeroOverload","HeroMana"]:
   var bar=ui.find_child(id,true,false)
   t.check(bar!=null and bar.is_visible_in_tree() and bar.value==(8.0 if "Overload" in id else 100.0),"SPECIAL UI real resource meter "+id)
- t.check(ui.find_child("HeroOverloadValue",true,false).text=="8/100" and ui.find_child("HeroManaValue",true,false).text=="100/100","SPECIAL UI compact meters show values without captions")
- t.check(ui.find_child("HeroOverload",true,false).position.y>=ui.find_child("HeroArt",true,false).get_rect().end.y,"SPECIAL UI compact meters sit below hero feet")
- t.check(ui.find_child("MainMana",true,false).get_rect().end.y<697,"SPECIAL UI large meters leave space for installed tools")
+ t.check(ui.find_child("HeroOverloadValue",true,false).text=="8/100" and ui.find_child("HeroManaValue",true,false).text=="100/100","SPECIAL UI meters show their values")
+ t.check(ui.find_child("HeroMana",true,false).position.y>=ui.find_child("HeroArt",true,false).get_rect().end.y,"SPECIAL UI hero mana meter sits below hero feet")
+ t.check(ui.find_child("HeroOverload",true,false).get_global_rect().end.y<ui.find_child("ManaFlask",true,false).get_global_rect().position.y,"SPECIAL UI pleasure row leaves space for installed tools")
  var before=ui.game.export_snapshot()
  await t.inspect_body("special_2")
  var details=ui.find_child("EquipmentDetails",true,false)
@@ -55,7 +55,7 @@ static func run(t) -> void:
  t.check(ui.game._equipment(fingers.id).get("durability",0)<old and ui.game._equipment(palm.id).durability==4,"SPECIAL UI drag damages only selected physical part")
  # Full-width resource bars remain readable after a viewport resize.
  ui.get_window().size=Vector2i(1280,720);await t.frames();ui.render();await t.frames()
- for id in ["MainOverload","MainMana","HeroOverload","HeroMana"]:
+ for id in ["HeroOverload","HeroMana"]:
   t.check(Rect2(Vector2.ZERO,ui.get_viewport_rect().size).encloses(ui.find_child(id,true,false).get_global_rect()),"SPECIAL UI resized meter remains in viewport "+id)
  ui.get_window().size=Vector2i(1600,900);await t.frames()
  var close=ui.find_child("CloseEquipmentDetails",true,false)
@@ -139,7 +139,7 @@ static func run(t) -> void:
  ui.game=Game.new(42)
  var cup=ui.game._install_special("urethral_full_cup_medium","special_2_a",3)
  ui.render();await t.frames()
- t.check(ui.body_buttons.special_2.text.contains("2") and not ui.game.SpecialEquipment.portrait_layers(ui.game.state.special_equipment).has("flat_lock_reinforcement"),"CUP BAND UI counts cup and component without showing plate-lock art")
+ t.check(ui.view.body_groups.filter(func(body):return body.id=="special_2")[0].count==2 and not ui.game.SpecialEquipment.portrait_layers(ui.game.state.special_equipment).has("flat_lock_reinforcement"),"CUP BAND UI counts cup and component without showing plate-lock art")
  await t.inspect_body("special_2")
  details=ui.find_child("EquipmentDetails",true,false)
  var cup_card=details.find_child("EquipmentCard_"+cup.id,true,false)

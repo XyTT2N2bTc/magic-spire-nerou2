@@ -50,8 +50,7 @@ static func run(t) -> void:
   var c=Queries.find(ui.view,"card",{"uid":magic.uid,"slot":"wrist","target":target.id,"free":false})
   t.check(not c.is_empty() and c.valid and ui.card_buttons[magic.uid].modulate.r==1,"TRADER magic card remains usable and bright during weakness")
   if not c.is_empty() and c.valid:
-   await t.start_drag(magic.uid,"wrist")
-   await t.release_target(await t.reveal_drop_target(c.key))
+   await t.play_body_card(magic.uid,"wrist",c.key)
    t.check(ui.game._equipment(target.id).is_empty() or ui.game._equipment(target.id).durability<8,"TRADER real magic card resolves under weakness")
  t.check(await t.click("attack",{"type":"fireball","enemy":id}) and ui.game._enemy(id).hp<56,"TRADER real fireball damages enemy under weakness")
  t.check(await t.click("end") and ui.game.state.get("weakness_turns",0)==0 and ui.game._enemy(id).get("ready_layers",0)==1,"TRADER next real application expires weakness and gains readiness")

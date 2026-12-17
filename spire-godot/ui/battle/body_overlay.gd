@@ -7,13 +7,15 @@ extends Control
 #
 # Reuse and invalidation: configure() rebuilds tabs and parts only when presentation_key changes
 # (region facts, the region on show, the inspected body, pick mode, locale, the overlay rect and
-# the hit token). Switching between browse, card and drag mode keeps the same buttons; only the
-# backdrop's input filter follows mode.
+# the hit token, and whether card mode is on). Switching between browse and drag mode keeps the
+# same buttons; only the backdrop's input filter follows mode. Card mode parts pick for the chosen
+# card (ui/main.gd::_pick_player_part) and carry target details, so card mode rebuilds them.
 #
 # Row height is the host's hit token (regions.hit), never a constant: every tab, part and pick
 # button is at least one hit high; rows that do not fit scroll inside their column.
 
 const Palette=preload("res://ui/visual_theme.gd")
+const DetailHint=preload("res://ui/battle/detail_hint.gd")
 const REGION_ORDER={"region_head":0,"region_upper":1,"region_intimate":2,"region_lower":3}
 const GAP=8.0
 const PARTS_WIDTH=236.0
@@ -28,23 +30,34 @@ var _index: Dictionary={}
 static func row_height(regions: Dictionary) -> float:
  return float(regions.get("hit",56))
 
-# Detail column inside the overlay rectangle `area` (ui/main.gd::_body_overlay_area): right of the
-# dock column, the region tabs above it.
+# Detail column inside the overlay rectangle `area` (ui/main.gd::_body_overlay_area): the first
+# column under the region tabs; the parts column sits right of it (configure). Browsing, the area
+# starts right of the portrait column and the column is DETAIL_WIDTH wide. A drag lays the area
+# over the portrait column (it ends at or before portrait_column.end.x): the detail and parts
+# columns then share its width (detail 75%, parts the rest), so neither leaves the column.
 static func detail_rect(regions: Dictionary, area: Rect2) -> Rect2:
- var left=area.position.x+regions.side_dock.size.x+GAP*2+PARTS_WIDTH+GAP
+ var left=area.position.x+GAP*2
  var top=area.position.y+GAP+row_height(regions)+GAP
- return Rect2(left,top,DETAIL_WIDTH,area.end.y-top-GAP)
+ var width=DETAIL_WIDTH
+ if _in_portrait_column(regions,area): width=floorf((area.size.x-GAP*4)*0.75)
+ return Rect2(left,top,width,area.end.y-top-GAP)
 
-# Card column right of the detail column: the selected card's large face and cancel, or the
-# region summary and tutorial while browsing.
+# The one test for the drag layout: an overlay area ending at or before the portrait column's
+# right edge lies over that column (ui/main.gd::_body_overlay_area during a drag); detail_rect and
+# configure both size their columns from it.
+static func _in_portrait_column(regions: Dictionary, area: Rect2) -> bool:
+ return area.end.x<=Rect2(regions.get("portrait_column",Rect2())).end.x
+
+# Card column right of the parts column (detail, parts, card from left to right): the selected
+# card's large face and cancel, or the region summary and tutorial while browsing.
 static func card_rect(regions: Dictionary, area: Rect2) -> Rect2:
  var detail=detail_rect(regions,area)
- var left=detail.end.x+GAP
+ var left=detail.end.x+GAP+PARTS_WIDTH+GAP
  return Rect2(left,detail.position.y,maxf(0.0,area.end.x-GAP-left),detail.size.y)
 
 # Full-width column for the pick mode grid (parts and details together).
 static func pick_rect(regions: Dictionary, area: Rect2) -> Rect2:
- var left=area.position.x+regions.side_dock.size.x+GAP*2
+ var left=area.position.x+GAP*2
  var top=area.position.y+GAP+row_height(regions)+GAP
  return Rect2(left,top,PARTS_WIDTH+GAP+DETAIL_WIDTH,area.end.y-top-GAP)
 
@@ -96,7 +109,8 @@ func configure(ui, next_mode: String, shown_region: String, rect: Rect2) -> void
  mode=next_mode;region_id=shown_region;row=row_height(ui.battle_regions)
  position=rect.position;size=rect.size
  mouse_filter=Control.MOUSE_FILTER_IGNORE
- var key=presentation_key(ui,mode=="pick",shown_region,rect)
+ # Card mode parts pick and carry target details, so entering or leaving card mode rebuilds them.
+ var key=presentation_key(ui,mode=="pick",shown_region,rect)+[mode=="card"]
  if key==_key and get_child_count()>0:
   _apply_mode()
   return
@@ -108,13 +122,28 @@ func configure(ui, next_mode: String, shown_region: String, rect: Rect2) -> void
   if String(child.name) in keep: continue
   remove_child(child);child.queue_free()
  _index.clear()
- var dock: Rect2=ui.battle_regions.side_dock
  var backdrop=ColorRect.new();backdrop.name="BodyOverlayBackdrop"
  backdrop.color=Palette.color(&"body_overlay.backdrop")
- add_child(backdrop);move_child(backdrop,0);backdrop.position=Vector2(dock.size.x,0);backdrop.size=Vector2(size.x-dock.size.x,size.y)
- var left=dock.size.x+GAP*2
+ add_child(backdrop);move_child(backdrop,0);backdrop.position=Vector2.ZERO;backdrop.size=size
+ var left=GAP*2
  if mode=="pick": _build_pick(ui,left)
- else: _build_regions(ui,left)
+ else:
+  _build_regions(ui,left)
+  # Tabs span the detail and parts columns from `left`; the parts column moves right of the
+  # detail column (see detail_rect). Inside the portrait column (drag) the parts column takes
+  # what the detail column leaves and the tabs share the column width.
+  var detail=detail_rect(ui.battle_regions,rect)
+  var parts=get_node_or_null("BodyRegionContent_"+region_id)
+  if parts!=null: parts.position.x=left+detail.size.x+GAP
+  if _in_portrait_column(ui.battle_regions,rect):
+   if parts!=null: parts.size.x=maxf(0.0,size.x-GAP-parts.position.x)
+   var tabs=ordered_regions(ui.view)
+   var tab_width=(size.x-left-GAP-GAP*(tabs.size()-1))/maxf(1.0,tabs.size())
+   var x=left
+   for region in tabs:
+    var tab=get_node_or_null("BodyRegion_"+region.id)
+    if tab==null: continue
+    tab.position.x=x;tab.size.x=tab_width;x+=tab_width+GAP
  _apply_mode()
 
 # Drag mode lets drops fall through the backdrop to stage receivers (free cards cast on the
@@ -158,21 +187,27 @@ func _build_regions(ui, left: float) -> void:
  var selected=ui._body_at(ui.selected_slot).id
  for body in shown.members:
   var body_id=body.id
-  var button=ui._button(body.name+("  "+str(body.count) if body.occupied else "")+("·链" if not body.links.is_empty() else ""),func():ui._inspect_overlay_body(body_id),Palette.color(&"accent.focus") if body.id==selected else (Palette.color(&"accent.primary") if body.occupied else Palette.color(&"text.muted").darkened(0.5)),true)
+  # Card mode: a click picks the part for the chosen card; browsing only inspects it.
+  var press=(func():ui._pick_player_part(body_id)) if mode=="card" else (func():ui._inspect_overlay_body(body_id))
+  var button=ui._button(body.name+("  "+str(body.count) if body.occupied else "")+("·链" if not body.links.is_empty() else ""),press,Palette.color(&"accent.focus") if body.id==selected else (Palette.color(&"accent.primary") if body.occupied else Palette.color(&"text.muted").darkened(0.5)),true)
   button.name="BodySlot_"+body.id;button.custom_minimum_size=Vector2(0,row);button.clip_text=true
   Palette.style_button(button,Palette.color(&"accent.focus"),"quiet")
   button.add_theme_font_size_override("font_size",16)
-  button.tooltip_text=body.name+(" · %d件" % body.count if body.occupied else " · 自由")
+  var tip=body.name+(" · %d件" % body.count if body.occupied else " · 自由")
   if body.can_release:
    var style=button.get_theme_stylebox("normal").duplicate()
    style.bg_color=Palette.color(&"body_overlay.region_bg");style.border_color=Palette.color(&"accent.focus")
-   button.add_theme_stylebox_override("normal",style);button.tooltip_text+=" · 可一键解除"
+   button.add_theme_stylebox_override("normal",style);tip+=" · 可一键解除"
   if body.id==selected:
    var selected_style=button.get_theme_stylebox("normal").duplicate()
    selected_style.bg_color=Palette.color(&"body_overlay.region_selected_bg");selected_style.border_color=Palette.color(&"accent.focus")
    selected_style.border_width_left=3
    button.add_theme_stylebox_override("normal",selected_style)
   button.set_meta("can_release",body.can_release)
+  # Card mode: hover, focus and a touch hold only show the part's equipment and the card's rows
+  # (no pick, no selected_slot write) through the detail panel, never a native tooltip.
+  if mode=="card": DetailHint.attach(button,func():return card_part_entry(ui,body_id),&"target")
+  else: button.tooltip_text=tip
   ui._body_drop_target(button,body.id);column.add_child(button)
   var outer=outer_item(body)
   if not outer.is_empty() and not outer.get("lock_only",false) and outer.maximum>0:
@@ -182,6 +217,19 @@ func _build_regions(ui, left: float) -> void:
    bar.offset_left=8;bar.offset_right=-8;bar.offset_top=-6;bar.offset_bottom=-2
   _index[body.id]=button
   for alias in body.slots:_index[alias]=button
+
+# Detail entry of a card mode part: its equipment, then each row of the chosen card (current face)
+# with its cost when usable or its reason when not.
+static func card_part_entry(ui, body_id: String) -> Dictionary:
+ var body=ui._body_at(body_id)
+ var free=ui.card_faces.get(ui.selected_card,false)
+ var lines=[]
+ for target in body.targets.values(): lines.append(target.name)
+ if lines.is_empty(): lines.append("自由")
+ for c in ui._body_card_actions(body_id,ui.selected_card):
+  if c.payload.free!=free: continue
+  lines.append(c.label+" · "+(str(c.cost)+"能量" if c.valid else c.reason))
+ return {"label":body.name,"detail":"\n".join(lines)}
 
 # Free-face pick: every eligible body group as one button grid (names PlayerPart_*). The grid
 # scrolls vertically when hit-high rows do not fit the overlay.
@@ -201,6 +249,8 @@ func _build_pick(ui, left: float) -> void:
   var button=ui._button(body.name+"\n"+("%d件装备" % body.count if body.occupied else "自由"),func():ui._pick_player_part(body_id),Palette.color(&"accent.focus"))
   button.custom_minimum_size=Vector2(0,row);button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
   button.name="PlayerPart_"+body.id
+  # A pick part is a target control like a card mode part: tap picks, hold only shows the same entry.
+  DetailHint.attach(button,func():return card_part_entry(ui,body_id),&"target")
   grid.add_child(button)
 
 # body_buttons entries owned by the overlay (parts of the shown region, tabs for the others).

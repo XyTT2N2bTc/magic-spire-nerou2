@@ -118,9 +118,22 @@ func select_card(uid: String) -> void:
  var self_card=Queries.find(host.view,"card",{"uid":uid,"self_target":true,"free":host.card_faces.get(uid,false)})
  if self_card.get("payload",{}).has("hand_uid"):
   host._activate_card(uid);return
+ # A body-target card opens the body menu through the click entry; its candidates stay on the
+ # keyboard selection so Tab cycles them and Space submits the focused one.
+ if body_card(uid):
+  host._activate_card(uid)
+  if host._body_overlay_mode()=="card" and host.selected_card==uid:
+   selection={"kind":"card","uid":uid,"version":host.view.version};refresh_choices()
+  return
  host.selected_card=uid;host.selected_candidate="";host.show_body=false
  selection={"kind":"card","uid":uid,"version":host.view.version}
  host.render(host.view);refresh_choices()
+
+# A card whose current-face targets are all body parts, equipment or the capture bar (the body
+# menu's cards; drag_targets.gd::overlay_region).
+func body_card(uid: String) -> bool:
+ var data={"card_uid":uid,"free":host.card_faces.get(uid,false),"version":host.view.version}
+ return host.DragTargets.overlay_region(host,host.DragTargets.choices(host,data))!=""
 
 func select_attack(type: String) -> void:
  var button=host.find_child("BasicAttack_"+type,true,false)
@@ -148,8 +161,26 @@ func selection_data() -> Dictionary:
 func cycle(direction: int) -> void:
  if choices.is_empty(): return
  choice_index=posmod(choice_index+direction,choices.size())
- if selection.kind=="card": host.selected_candidate=Queries.fact_key(choices[choice_index])
+ var part=""
+ if selection.kind=="card":
+  host.selected_candidate=Queries.fact_key(choices[choice_index])
+  # In the body menu the focused candidate's part takes the focus outline (the inspected part's
+  # accent.focus border) and shows its details; nothing is submitted.
+  part=menu_part(choices[choice_index])
+  if part!="":
+   host.selected_slot=part;host.render(host.view)
  draw_targets()
+ var button=host.body_buttons.get(part) if part!="" else null
+ if is_instance_valid(button) and button.is_visible_in_tree(): button.grab_focus()
+
+# The body menu part (overlay part button id) holding a candidate's target; "" outside card mode.
+func menu_part(c: Dictionary) -> String:
+ if host._body_overlay_mode()!="card": return ""
+ var target=String(c.payload.get("target",""));var slot=String(c.payload.get("slot",""))
+ for region in host.view.body_regions:
+  for body in region.members:
+   if (target!="" and host._body_at(body.id).targets.has(target)) or (slot!="" and slot in body.slots): return body.id
+ return ""
 
 func target_name(c: Dictionary) -> String:
  if c.payload.has("enemy") or c.payload.get("mode","")=="enemy":
@@ -194,6 +225,9 @@ func mouse_target(id: String) -> void:
   choice_index=choices.find(matching[0]);confirm()
 
 func confirm() -> void:
+ # A chosen body card whose menu is closed: Space/Enter opens it (the click entry), no command.
+ if not selection.is_empty() and selection.kind=="card" and host._body_overlay_mode()=="" and not blocked() and body_card(selection.uid):
+  var uid=String(selection.uid);clear();select_card(uid);return
  if selection.is_empty() or choices.is_empty() or blocked(): return
  if selection.kind=="card" and host.selected_candidate!="":
   var index=_index_of_selected()
@@ -278,8 +312,12 @@ func _index_of_selected() -> int:
   if Queries.fact_key(choices[i])==key: return i
  return -1
 
-func clear(release_keys: bool=false) -> void:
+# keep_selection: only drop held shortcuts and the end-turn hold; the chosen card, its
+# candidates and the target panel stay (browsing the body keeps the keyboard choice).
+func clear(release_keys: bool=false,keep_selection: bool=false) -> void:
  if release_keys: held_keys.clear()
+ if keep_selection:
+  end_hold={};return
  if not selection.is_empty() and host.active_drag.is_empty(): host.DragTargets.clear(host)
  selection={};choices=[];end_hold={}
  if is_instance_valid(target_panel): target_panel.hide();target_panel.queue_free()
