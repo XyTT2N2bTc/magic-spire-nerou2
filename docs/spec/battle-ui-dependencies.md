@@ -112,8 +112,8 @@
 详情层模式、页签、行动面板开合与页、魔瓶面板开合只由 `ui/main.gd` 的对应字段持有，各有唯一写入函数：
 - 行动面板开合：字段 `ui/main.gd::action_menu_open`，只经 `ui/main.gd::_set_action_menu` 写入；唯一例外是重开局复位 `ui/main.gd::_reset_interface` 直接清零（复位时不重建行动区）。
   能建行动面板的相位只由 `ui/main.gd::_action_rail_phase` 判定，`ui/main.gd::_build_action_rail` 与 `ui/keyboard_input.gd::handle` 的快捷键展开共用它。
-- 拖牌落点：身体目标牌与自身目标牌的拖动只由己方人像接收器 `HeroDropTarget`（`ui/main.gd::_battle_scene`）接住，松手经 `ui/main.gd::_receive_player_drop` 调 `ui/main.gd::_activate_card`；
-  人像高亮只由 `ui/drag_targets.gd::begin` 依 `ui/drag_targets.gd::lands_on_hero` 写入（`ui/drag_targets.gd::highlight`），还原只经 `ui/drag_targets.gd::clear`；战斗区空白处不放卡牌接收器。
+- 拖牌落点：身体目标牌由战斗区空白处接收器 `BodyCardPlayArea`（`ui/drag_targets.gd::play_area`）或己方人像接收器 `HeroDropTarget`（`ui/main.gd::_battle_scene`）接住，松手经 `ui/main.gd::_activate_card`；自身目标与无目标牌由 `CardCastZone` 接住并提交该行。
+  人像的生效范围高亮与落点不同源（人的裁定，2026-12-17）：只由 `ui/drag_targets.gd::begin` 依 `ui/drag_targets.gd::acts_on_hero` 写入（`ui/drag_targets.gd::highlight`），姿势与「使用挂钩」的拖动也经 `begin`；还原只经 `ui/drag_targets.gd::clear`。
 - 详情层：打开经 `ui/main.gd::_open_body_overlay`（浏览）、`ui/main.gd::_activate_card`（选牌）与 `ui/main.gd::_open_player_pick`（选部位，挂钩的单击与拖放共用）；拖动不打开详情层，
   用户收起（Esc／返回键、`ui/keyboard_input.gd::cancel`、打开抽屉、详情层的「关闭」「取消」按钮）只经 `ui/main.gd::_close_body_overlay`，同时清已选牌与候选；
   选牌、选行动、选敌、键盘导航、商店侧栏与复位等迁移在各自的状态切换里直接清 `ui/main.gd::show_body`，不经它；

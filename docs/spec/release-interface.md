@@ -153,9 +153,10 @@ flowchart LR
   显示的区域页签取所选部位所在区域、最新提示区域或第一个区域（`ui/main.gd::_body_overlay_region`）。
 - 打开：点立绘列「+」（非战斗页为立绘入口或角标）、按 B、点快捷挣脱格（浏览）；单击、按数字键或触屏再点一次身体目标牌（选牌，唯一入口 `ui/main.gd::_activate_card`，进入不发指令；只有一个部位可用时该部位预先聚焦）；
   点「使用挂钩」（选部位，唯一入口 `ui/main.gd::_open_player_pick`，数据为挂钩首行的拖放族意图，进入不发指令；没有可用挂钩行时按钮置灰并显示首行原因，`ui/main.gd::_rest_controls`）。
-  拖动不打开详情层，也不显示部位落点：身体目标牌、自身目标牌与进手后的道具牌拖到己方人像（接收器 `HeroDropTarget`，`ui/main.gd::_battle_scene` 放置，接受判定 `ui/main.gd::_can_drop_on_player`，接收 `ui/main.gd::_receive_player_drop`）松手等同单击，经 `ui/main.gd::_activate_card`；
-  拖动期间人像以落点高亮（`ui/drag_targets.gd::highlight`）标出，是否高亮只由 `ui/drag_targets.gd::lands_on_hero` 判定（同读 `_can_drop_on_player`，高亮与接住同源；费用不足的自身目标牌、以敌人为目标的牌与基础攻击不高亮）；
-  「使用挂钩」拖到页面主体区（`HookPlayArea`，`ui/drag_targets.gd::play_area`）松手等同单击；牢门、捕缚行等只有一个目标的接收器照旧松手即用；战斗区空白处没有卡牌接收器，与手牌区、立绘列、顶栏一样松手取消。
+  拖动不打开详情层，也不显示部位落点：身体目标牌与进手后的道具牌拖到战斗区空白处（接收器 `BodyCardPlayArea`，`ui/drag_targets.gd::play_area`）或己方人像（接收器 `HeroDropTarget`，`ui/main.gd::_battle_scene` 放置，接收 `ui/main.gd::_receive_player_drop`）松手等同单击，经 `ui/main.gd::_activate_card`；
+  全部行都不指向敌人、且是自身目标或无目标的牌拖到战斗区（`SelfCardPlayArea`／`CardCastZone`，`ui/drag_targets.gd::begin`）松手即提交该行；
+  拖动期间己方人像以落点高亮（`ui/drag_targets.gd::highlight`）标出生效范围，与落点无关（人的裁定，2026-12-17）：是否高亮只由 `ui/drag_targets.gd::acts_on_hero` 判定——姿势、「使用挂钩」、含身体类行或含不指向敌人与手牌的自身目标／无目标行的牌，不看是否被接住、费用是否足够；以敌人或手牌为目标的牌与基础攻击（含火球）不高亮；
+  「使用挂钩」拖到页面主体区（`HookPlayArea`，同一矩形）松手等同单击；牢门、捕缚行等只有一个目标的接收器照旧松手即用；手牌区、立绘列与顶栏取消。
   「+」的详情类别为 `nav`（`ui/battle/detail_hint.gd::attach`），触屏点按即打开。
   拖牌或选牌高亮时，收起的详情层把各区与部位都映射到「+」：任一区有可用目标「+」即亮，全部不可用才暗（`ui/drag_targets.gd::focus_bodies`）。
   收起：「关闭」、牌栏「取消」、再按 B、Esc 或安卓返回键（先于菜单）、打开任一抽屉、成功提交；
