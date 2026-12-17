@@ -3087,23 +3087,29 @@ func _pick_player_part(body_id: String) -> void:
 # body_cards, so the click cost is one fact scan plus the parts, not one scan per part.
 func _card_parts(uid: String, usable_only: bool) -> Array:
  var parts=[]
- var card_rows=TargetQueries.select(view,"card",{"uid":uid})
- var free=card_faces.get(uid,false)
+ var data={"card_uid":uid,"free":card_faces.get(uid,false)}
+ var card_rows=_source_rows(data)
  for region in view.body_regions:
   for body in region.members:
-   var rows=TargetQueries.body_cards_from(card_rows,_body_at(body.id))
-   if usable_only: rows=_usable_rows(rows,free)
+   var rows=_usable_part_rows(body.id,data,card_rows) if usable_only else _part_rows(body.id,data,card_rows)
    if not rows.is_empty(): parts.append(body.id)
  return parts
 
+# All rows of a drop-family source (data) before part ownership: a card's rows, else the non-card
+# family's rows. Callers covering many parts read this once and pass it to _part_rows.
+func _source_rows(data: Dictionary) -> Array:
+ if data.has("card_uid"): return TargetQueries.select(view,"card",{"uid":data.card_uid})
+ return DragTargets.offers(self,data)
+
 # The one row source of a part for a drop-family source (data): a card's rows on the part, else
 # the non-card family's rows on the part's equipment. Read by the detail column's cells
-# (_show_drop_targets), the click pick (_pick_player_part) and the pick layer's usability.
-# `family` is the non-card source's rows already read for this sync (DragTargets.offers); a
+# (_show_drop_targets), the click pick (_pick_player_part), the pick layer's usability and the
+# body menu parts (_card_parts). `family` is the source's rows already read (_source_rows); a
 # caller covering many parts passes it so the fact table is read once, not once per part.
 func _part_rows(slot: String, data: Dictionary, family=null) -> Array:
- if data.has("card_uid"): return _body_card_actions(slot,data.card_uid)
- return TargetQueries.equipment_choices_from(family if family is Array else DragTargets.offers(self,data),_body_at(slot))
+ var rows=family if family is Array else _source_rows(data)
+ if data.has("card_uid"): return TargetQueries.body_cards_from(rows,_body_at(slot))
+ return TargetQueries.equipment_choices_from(rows,_body_at(slot))
 
 # Usable rows of a source on one part (the one usability rule applied to the one row source).
 func _usable_part_rows(slot: String, data: Dictionary, family=null) -> Array:
@@ -3118,7 +3124,7 @@ func _usable_rows(rows: Array, free) -> Array:
 # once, then filtered per group; shared by the overlay presentation key and the part focus.
 func _pick_usable_parts() -> Dictionary:
  var usable={}
- var family=null if player_pick_data.has("card_uid") else DragTargets.offers(self,player_pick_data)
+ var family=_source_rows(player_pick_data)
  for body in view.body_groups: usable[body.id]=not _usable_part_rows(body.id,player_pick_data,family).is_empty()
  return usable
 
