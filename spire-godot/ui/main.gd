@@ -1442,7 +1442,9 @@ func _place_enemy_row(living: Array) -> void:
 
 func _battle_scene() -> void:
  layout.hero_portrait(view,EquipmentPortrait.uses_fixed_portrait(view,display_settings.fixed_hero_portrait),HERO_STAGE_RECT)
- var hero_target=_actor_drop_area(HERO_STAGE_RECT.grow_individual(-38,0,-38,0))
+ # The receiver is also the lit hero frame: 24 above the head and 12 below the feet, so the frame
+ # does not touch the art; the bottom stops short of the hero mana bar (y 520, from y 502).
+ var hero_target=_actor_drop_area(HERO_STAGE_RECT.grow_individual(-38,24,-38,12))
  hero_target.name="HeroDropTarget"
  # Cards and postures land on the hero itself; any other drag with a battlefield receiver (the
  # hook button) is released there, so the portrait is battlefield for it too.
