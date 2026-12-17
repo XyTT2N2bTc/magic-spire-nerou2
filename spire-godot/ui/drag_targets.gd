@@ -52,9 +52,10 @@ static func begin(ui, data: Dictionary) -> void:
  var available=choices(ui,data)
  focus_bodies(ui,data)
  if available.is_empty():
-  # A body card whose rows are all blocked still lands on the hero (the body menu shows why).
+  # A body card whose rows are all blocked still opens the body menu on release (it shows why).
   if data.has("card_uid"):
    if lands_on_hero(ui,data): highlight(ui,ui.actor_targets.hero)
+   if offers(ui,data).any(func(c):return body_row(ui,c)): play_area(ui,"BodyCardPlayArea",data,func(incoming):ui._activate_card(String(incoming.card_uid)))
    ui._card_interaction().begin_drag(data,true)
   return
  # Menus remain intact and return after cancel; only their visible layer is hidden.
@@ -99,19 +100,29 @@ static func begin(ui, data: Dictionary) -> void:
   var panel=hint(ui,"hand_"+uid,button.display_name,"消耗这张牌",Rect2(bounds.position.x,530,142,60))
   receiver(ui,panel,"HandDragTarget_"+uid,c,data)
  if data.has("card_uid"):
-  # A body card or a self-target card never picks a part while dragged: it lands on the hero
-  # (ui/main.gd::_receive_player_drop is a click on it), which wears the drop highlight; blank
-  # battlefield has no receiver, so a release there cancels.
   if lands_on_hero(ui,data): highlight(ui,ui.actor_targets.hero)
-  ui._card_interaction().begin_drag(data,true)
+  var untargeted=actors.has("hero") and available.all(func(c):return c.payload.get("enemy","")=="" and (c.payload.get("self_target",false) or c.payload.get("target","")==""))
+  if untargeted:
+   # The battlefield is the native receiver; the hand, sidebar and header stay cancel space.
+   var zone=Control.new();zone.name="SelfCardPlayArea";zone.z_index=220
+   zone.mouse_filter=Control.MOUSE_FILTER_IGNORE;zone.set_meta("target_id","cast")
+   ui._place(zone,Rect2(384,74,1200,546));ui.drag_hints.append(zone)
+   receiver(ui,zone,"CardCastZone",actors.hero,data)
+  # A card with a body-class target (part, equipment or the capture bar) never picks a part
+  # while dragged: a release on blank battlefield is a click on it (ui/main.gd::_activate_card),
+  # which opens the body menu or resolves a landing the rule fixes.
+  elif available.any(func(c):return body_row(ui,c)):
+   play_area(ui,"BodyCardPlayArea",data,func(incoming):ui._activate_card(String(incoming.card_uid)))
+  ui._card_interaction().begin_drag(data,not untargeted)
  # The hook button's drag: a release on the page body is a click on it (ui/main.gd::_open_player_pick).
  elif String(data.get("group",""))=="hook":
   play_area(ui,"HookPlayArea",data,func(incoming):ui._open_player_pick(incoming))
 
-# Page-body receiver of a drag that picks no target while dragged (the hook button): the page body
-# rectangle, placed under every receiver this drag declared (door, hand, capture rows), the actors
-# and the action panel's release tiles (z PLAY_AREA_Z below ui/main.gd::ACTION_PANEL_Z, first in
-# tree order), which keep their own drops; the hand, portrait column and header stay cancel space.
+# Blank-battlefield receiver of a drag that picks no target while dragged (a body card, the hook
+# button): the stage rectangle, placed under every receiver this drag declared (door, hand,
+# capture rows), the actors and the action panel's release tiles (z PLAY_AREA_Z below
+# ui/main.gd::ACTION_PANEL_Z, first in tree order), which keep their own drops; the hand, portrait
+# column and header stay cancel space.
 const PLAY_AREA_Z=100
 static func play_area(ui, name: String, data: Dictionary, on_receive: Callable) -> void:
  var zone=Control.new();zone.name=name;zone.z_index=PLAY_AREA_Z
