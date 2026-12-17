@@ -102,7 +102,7 @@ static func chain_panel(t) -> void:
  var rows=Queries.select(ui.view,"chain")
  t.check(rows.size()>=2 and rows.any(func(r):return r.payload.get("target","")==b.id) and not ui.view.card_chain.is_empty(),"CHAIN PANEL chain_panel: ordinary two-hit card lists the part's pieces for its second hit: "+str([rows.size(),ui.view.card_chain,ui.card_buttons.has(uid),ui.view.energy,ui._body_overlay_mode(),ui.game._equipment(a.id).get("durability",-1)]))
  if rows.is_empty(): return
- await _chain_rows_click_only(t,rows,"ordinary")
+ await _chain_rows_click_only(t,rows,"chain_panel: ordinary")
  var version=ui.view.version
  t.check(await t.click("chain",{"target":b.id}) and ui.view.version==version+1 and ui.view.card_chain.is_empty() and ui._body_overlay_mode()=="","CHAIN PANEL chain_panel: ordinary: one row click submits the second hit once without the body layer")
  setup(t)
@@ -115,7 +115,7 @@ static func chain_panel(t) -> void:
  rows=Queries.select(ui.view,"chain")
  t.check(rows.any(func(r):return r.payload.get("target","")==b.id) and rows.any(func(r):return r.payload.get("target","")==c.id) and rows.any(func(r):return r.payload.get("action","")=="stop"),"CHAIN PANEL chain_panel: continuous unlock lists the exposed locks and its end row")
  if rows.is_empty(): return
- await _chain_rows_click_only(t,rows,"unlock")
+ await _chain_rows_click_only(t,rows,"chain_panel: unlock")
  var mana=ui.view.mana;version=ui.view.version
  t.check(await t.click("chain",{"target":b.id}) and ui.view.version==version+1 and not ui.game._equipment(b.id).locked and ui.view.mana==mana and ui._body_overlay_mode()=="","CHAIN PANEL chain_panel: unlock: one lock row click opens that lock once without the body layer")
  # In the cell the continuous unlock also lists the door lock: a click row like the others.
@@ -134,7 +134,7 @@ static func chain_panel(t) -> void:
  rows=Queries.select(ui.view,"chain")
  t.check(rows.any(func(r):return r.payload.get("target","")=="prison_door" and r.valid),"CHAIN PANEL chain_panel: door: the cell's continuous unlock lists a usable door lock row: "+str(rows.map(func(r):return [r.payload.get("target",""),r.reason])))
  if rows.is_empty(): return
- await _chain_rows_click_only(t,rows,"door")
+ await _chain_rows_click_only(t,rows,"chain_panel: door")
  version=ui.view.version
  t.check(await t.click("chain",{"target":"prison_door"}) and ui.view.version==version+1 and ui.view.prison.door_open and ui.view.card_chain.is_empty() and ui._body_overlay_mode()=="","CHAIN PANEL chain_panel: door: one door lock row click opens the door once without the body layer")
 

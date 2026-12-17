@@ -1657,9 +1657,9 @@
       "execution": "ui"
     },
     "chain_panel": {
-      "file": "ui/main.gd",
-      "find": " for c in TargetQueries.facts(view,\"chain\"): _action_row(content,c)\n",
-      "replace": " for c in TargetQueries.facts(view,\"chain\"): _action_row(content,c);candidate_buttons[TargetQueries.fact_key(c)].disabled=true\n",
+      "file": "ui/drag_targets.gd",
+      "find": " return c.payload.get(\"target\",\"\")!=\"\" and c.payload.kind in [\"item_use\",\"release\",\"attack\"]\n",
+      "replace": " return c.payload.get(\"target\",\"\")!=\"\" and c.payload.kind in [\"item_use\",\"release\",\"attack\",\"chain\"]\n",
       "suite": "rewards",
       "execution": "ui"
     },
