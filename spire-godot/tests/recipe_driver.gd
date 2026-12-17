@@ -167,6 +167,10 @@ func _drive(c: Dictionary, v: Dictionary) -> void:
    var body_target=Normal.target(v,p.target)
    if not body_target.is_empty(): ui.selected_slot=body_target.slot
  ui.render();await frames(1)
+ # These kinds reach their buttons only through the collapsed icon action menu, and
+ # tests/ui_smoke.gd::action_button clicks its entry only when the entry is the hovered control.
+ # The first battle opens the tutorial drawer over that entry, so close it the way a player would.
+ if p.kind in ["attack","calm","posture","wall_move"]: await close_information()
  if p.kind=="attack":
   for attempt in range(4):
    if ui.attack_forms.get(p.type,0)==p.form: break
