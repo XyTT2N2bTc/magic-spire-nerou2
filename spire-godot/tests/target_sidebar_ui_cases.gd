@@ -59,12 +59,9 @@ static func press(t, control: Control) -> void:
 # the hint ids, so a missing projection can be compared against the complete one.
 static func copy_drag_text(t, uid: String, slot: String) -> Dictionary:
  var ui=t.ui
- # A drag shows no part targets: a bound face goes through start_drag (a hero release is a
- # click, then the part's cells); a free face lands on the lit hero and stays dragged here so its
- # hints are read before the cancel.
- if ui.card_faces.get(uid,false): await _drag_card(t,uid)
- else: await t.start_drag(uid,slot)
- var lit=t.hero_lit()
+ # A drag shows no part targets: start_drag releases on blank battlefield (a click) and lists
+ # the part's click-to-use cells; a free face stays dragged over its play surface.
+ await t.start_drag(uid,slot)
  var strip=""
  for target in ui.drop_targets.values(): strip+=str(target.get_meta("preview_detail",""))+"\n"
  var hints=""
@@ -73,7 +70,7 @@ static func copy_drag_text(t, uid: String, slot: String) -> Dictionary:
  await t.move_mouse(Vector2(1550,70),true)
  await t.mouse_button(Vector2(1550,70),MOUSE_BUTTON_LEFT,false)
  if ui._close_body_overlay(): ui.render();await t.frames()
- return {"strip":strip,"hints":hints,"ids":ids,"lit":lit}
+ return {"strip":strip,"hints":hints,"ids":ids}
 
 # docs/spec/ondemand-copy.md「证据入口」: a test-side copy of the View with a deleted
 # card_texts key or without the card group's detail must render the drag sections without an
@@ -90,7 +87,7 @@ static func copy_missing_key_never_crashes(t) -> void:
   ui.card_faces[card.uid]=free_face
   ui.render();await t.frames()
   baseline[free_face]=await copy_drag_text(t,card.uid,"thigh")
- t.check(baseline[true].lit and not baseline[true].ids.has("hero") and baseline[true].hints.strip_edges()=="","COPY free-face drag lights the hero without repeating the card detail: "+str(baseline[true]))
+ t.check(baseline[true].ids.has("cast") and not baseline[true].ids.has("hero") and baseline[true].hints.strip_edges()=="","COPY free-face drag uses an invisible play surface without repeating the card detail")
  t.check(ui.game.export_snapshot()==before and ui.projection_misses.is_empty(),"COPY complete projection renders no miss record and pays nothing")
  var copy=ui.game.get_view().duplicate(true)
  copy.card_texts.erase(card.type)
@@ -157,7 +154,7 @@ static func r4_pointer_paths(t) -> void:
   var invented=is_instance_valid(ui.term_popup) and ui.term_popup.has_meta("drag_reason") and String(ui.term_popup.get_meta("drag_reason",""))!=""
   t.check(not invented,"R4 self drag does not invent a rejection")
  else:
-  t.check(not self_lit,"R4 self-target cards do not add a hero frame")
+  t.check(self_lit,"R4 self-target cards light the hero as their scope")
   if not self_fact.valid:
    t.check(is_instance_valid(ui.term_popup) and t.visible_text(ui.term_popup).contains(String(self_fact.reason)),"R4 self drag shows the determination reason verbatim")
  await _cancel_drag(t)
@@ -319,8 +316,8 @@ static func bound_face_hint(t) -> void:
  var before=ui.game.export_snapshot();var point=t.card_point(card.uid)
  await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.move_mouse(point+Vector2(0,-42),true)
  await t.move_mouse(ui.body_buttons.ankle.get_global_rect().get_center(),true)
- # The second bound face targets equipment: the hero is its landing (a release there equals a click).
- t.check(t.root.gui_is_dragging() and ui.active_drag.get("free",false) and t.hero_lit() and Queries.find(ui.view,"card",{"uid":card.uid,"target":target.id,"free":true}).valid,"TARGET second bound face is dragged as an equipment-target card that lands on the lit hero")
+ # The second bound face targets equipment: a blank-battlefield release equals a click on it.
+ t.check(t.root.gui_is_dragging() and ui.active_drag.get("free",false) and ui.find_child("BodyCardPlayArea",true,false)!=null and Queries.find(ui.view,"card",{"uid":card.uid,"target":target.id,"free":true}).valid,"TARGET second bound face is dragged as an equipment-target card")
  t.check(not ui.drag_hints.any(func(hint):return hint.get_meta("target_id","")=="hero"),"TARGET second bound face never labels equipment damage as a self effect")
  await t.move_mouse(Vector2(1550,70),true);await t.mouse_button(Vector2(1550,70),MOUSE_BUTTON_LEFT,false)
  t.check(ui.game.export_snapshot()==before and ui.drag_hints.is_empty(),"TARGET cancelling second-bound-face drag preserves the full state")

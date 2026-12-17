@@ -424,8 +424,12 @@ static func noncard_drag(t) -> void:
  var zone=ui.find_child("HookPlayArea",true,false)
  # The release spot is page body no other control covers (the relic strip keeps its own input).
  var built=zone!=null
+ # The hook acts on the player: the hero lights as its scope wherever the page shows one.
+ var hero_scope=[t.hero_target()!=null,t.hero_lit()]
+ t.check(not hero_scope[0] or hero_scope[1],"TOUCH HOOK noncard_drag: a hook drag lights the hero when the page shows one: "+str(hero_scope))
  var spot=t.blank_stage_point("HookPlayArea")
  await move(t,spot);await finger(t,spot,false);await t.frames()
+ t.check(not t.hero_lit(),"TOUCH HOOK noncard_drag: the release restores the hero highlight")
  t.check(built and ui._body_overlay_mode()=="pick" and ui.view.hook_uses==uses and ui.game.export_snapshot()==before,"TOUCH HOOK noncard_drag: releasing on the page body opens the pick layer like a tap: "+str([built,spot,ui._body_overlay_mode(),t.root.gui_is_dragging()]))
  var part=t.hook_part(String(choices[0].payload.target))
  if ui._body_overlay_mode()!="pick" or part==null: return
