@@ -132,7 +132,7 @@ const R4_G5_BASELINE={
  "prison:0":"88261a7163493b835080d1f57f762fa9","prison:12":"7b00272038b462457d940ab6203913f5","prison:26":"7df2319e29f03b4bb17f159a5435d58b","prison:44":"b2507eb6b52c31f3a062b8010c3b0961",
 }
 const R4_ROW_FREE_FUNCTIONS={
- "res://ui/main.gd":["_equipment_actions","_attack_drop_candidate","_item_details","_door_candidate","_free_player_candidate","_hook_drawer","_guard_bind_card_candidate","_chain_screen"],
+ "res://ui/main.gd":["_equipment_actions","_attack_drop_candidate","_item_details","_door_candidate","_free_player_candidate","_guard_bind_card_candidate","_chain_screen"],
 }
 
 # R4 点面：View 键名（冻结基线的前缀）→ 事实组名（事实自带的 group 字段）。
@@ -2503,14 +2503,35 @@ static func battle_three_viewports(t) -> void:
    await t.open_body_menu(body_cards[0].uid);await t.frames(10)
    if ui._body_overlay_mode()=="card": await t.reveal_body("ankle")
    var parts=ui.find_child("BodyOverlay",true,false).find_children("BodySlot_*","Button",true,false) if ui._body_overlay_mode()=="card" else []
-   var usable=parts.filter(func(b):return not ui._card_part_rows(String(b.name).trim_prefix("BodySlot_"),body_cards[0].uid,ui.card_faces.get(body_cards[0].uid,false)).is_empty())
+   var usable=parts.filter(func(b):return not ui._usable_part_rows(String(b.name).trim_prefix("BodySlot_"),{"card_uid":body_cards[0].uid,"free":ui.card_faces.get(body_cards[0].uid,false)}).is_empty())
    if usable.is_empty(): usable=parts
    if not usable.is_empty(): await t.move_mouse(usable[0].get_global_rect().get_center());await t.frames(30)
    t.check(ui._body_overlay_mode()=="card" and not usable.is_empty() and ui.term_anchor==usable[0],"VIEWPORTS "+tag+" a real click opens the body menu and hovering a part shows its details")
    await t.capture("ui-v2-"+tag+"-body-menu.png")
    await preload("res://tests/keyboard_ui_cases.gd").tap(t,KEY_ESCAPE)
+   # Body drag: a real drag of the same card held over the battlefield; the body layer stays closed.
+   var point=t.card_point(body_cards[0].uid)
+   await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.move_mouse(point+Vector2(0,-42),true)
+   var held=Vector2(point.x,point.y-260)
+   await t.move_mouse(held,true);await t.frames(10)
+   t.check(t.root.gui_is_dragging() and ui.find_child("BodyOverlay",true,false)==null and ui._body_overlay_mode()=="","VIEWPORTS "+tag+" a held body card drag keeps the body layer closed")
+   await t.capture("ui-v2-"+tag+"-body-drag.png")
+   await t.move_mouse(Vector2(800,30),true);await t.mouse_button(Vector2(800,30),MOUSE_BUTTON_LEFT,false);await t.frames()
  ui.density_override=0.0
  t.root.size=old_size;await t.frames(8)
+
+# Rest hook: a real click on 「使用挂钩」 opens the pick layer whose bar names the hook's place and
+# remaining uses (1920x1080 shot).
+static func hook_menu_shot(t) -> void:
+ var ui=t.ui
+ await t.start_practice("Practice_head_harness")
+ t.check(await t.click("posture",{"dest":"sit","wall":false}),"HOOK MENU seated practice reaches the hook")
+ await t.open_hook_pick();await t.frames(10)
+ var title=ui.find_child("PlayerPickTitle",true,false)
+ t.check(ui._body_overlay_mode()=="pick" and title!=null and t.visible_text(title).contains(ui.view.hook_location) and t.visible_text(title).contains(str(ui.view.hook_uses)),"HOOK MENU the hook button opens the pick layer titled with the hook's place and uses")
+ await t.capture("ui-v2-1920x1080-hook-menu.png")
+ if ui._close_body_overlay(): ui.render()
+ ui.restart(42);await t.frames()
 
 # docs/record/proposals/battle-rewrite-v2.md §10.3: ui/main.gd::_apply_character_palette is the one
 # switch; repeated renders of one run switch once, and an unknown character reads the default table.
@@ -3791,7 +3812,7 @@ static func present_demand_recorder(t) -> void:
   ui.render();await t.frames(2)
   ui.show_body=cell[0] in ["battle","prepare","rest","prison","takeover"];ui.selected_slot="wrist"
   ui.render(ui.view);await t.frames(2)
-  for drawer in ["show_items","show_hook","show_pressure"]:
+  for drawer in ["show_items","show_pressure"]:
    ui._open_drawer(drawer);await t.frames(2)
   if cell[0]=="battle":
    if not await _record_card_inputs(t,session,uid,int(cell[1])):
@@ -3992,6 +4013,7 @@ static func run(t) -> void:
  await present_syncs_battle_stage_widgets(t)
  await battle_metrics_geometry(t)
  await battle_three_viewports(t)
+ await hook_menu_shot(t)
  await palette_single_switch(t)
  await palette_override_reaches_built_colours(t)
  await palette_override_repaints_surviving_backdrop(t)

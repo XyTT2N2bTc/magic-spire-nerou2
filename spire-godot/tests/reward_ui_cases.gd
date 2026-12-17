@@ -81,6 +81,55 @@ static func give(t, type: String) -> String:
  t.ui.game.state.hand.append(card)
  return card.uid
 
+# Chain panel (the panel is unchanged; its rows are no longer draggable): an ordinary two-hit card
+# whose first hit leaves two pieces on the part lists both, and a continuous unlock lists the
+# exposed locks with its end row. Every row is a click row (no drag payload; a press-and-drag
+# starts no drag and submits nothing), one click submits once, and the body layer never opens.
+static func chain_panel(t) -> void:
+ var ui=t.ui
+ setup(t);ui.game.state.energy=5
+ var a=ui.game.add_fixture("wrist",30,50);var b=ui.game.add_fixture("wrist",30,50)
+ var uid=give(t,"breath_control")
+ ui.render();await t.frames()
+ if ui.card_faces.get(uid,false): await t.flip(uid)
+ var choice=Queries.select(ui.view,"card",{"uid":uid,"slot":"wrist","target":a.id,"free":false})
+ t.check(not choice.is_empty(),"CHAIN PANEL ordinary two-hit card has a wrist row")
+ if choice.is_empty(): return
+ await t.play_body_card(uid,"wrist",choice[0].key)
+ var rows=Queries.select(ui.view,"chain")
+ t.check(rows.size()>=2 and rows.any(func(r):return r.payload.get("target","")==b.id) and not ui.view.card_chain.is_empty(),"CHAIN PANEL ordinary two-hit card lists the part's pieces for its second hit: "+str(rows.size()))
+ if rows.is_empty(): return
+ await _chain_rows_click_only(t,rows,"ordinary")
+ var version=ui.view.version
+ t.check(await t.click("chain",{"target":b.id}) and ui.view.version==version+1 and ui.view.card_chain.is_empty() and ui._body_overlay_mode()=="","CHAIN PANEL ordinary: one row click submits the second hit once without the body layer")
+ setup(t)
+ a=ui.game.add_fixture("thigh",4,10,true);b=ui.game.add_fixture("ankle",4,10,true);var c=ui.game.add_fixture("wrist",4,10,true)
+ uid=give(t,"double_unlock")
+ ui.render();await t.frames()
+ choice=Queries.select(ui.view,"card",{"uid":uid,"slot":"thigh","target":a.id})
+ if choice.is_empty(): t.check(false,"CHAIN PANEL unlock fixture has a thigh row");return
+ await t.play_body_card(uid,"thigh",choice[0].key)
+ rows=Queries.select(ui.view,"chain")
+ t.check(rows.any(func(r):return r.payload.get("target","")==b.id) and rows.any(func(r):return r.payload.get("target","")==c.id) and rows.any(func(r):return r.payload.get("action","")=="stop"),"CHAIN PANEL continuous unlock lists the exposed locks and its end row")
+ if rows.is_empty(): return
+ await _chain_rows_click_only(t,rows,"unlock")
+ var mana=ui.view.mana;version=ui.view.version
+ t.check(await t.click("chain",{"target":b.id}) and ui.view.version==version+1 and not ui.game._equipment(b.id).locked and ui.view.mana==mana and ui._body_overlay_mode()=="","CHAIN PANEL unlock: one lock row click opens that lock once without the body layer")
+
+static func _chain_rows_click_only(t, rows: Array, tag: String) -> void:
+ var ui=t.ui
+ var buttons=rows.map(func(row):return t.candidate_button(row))
+ t.check(buttons.all(func(button):return button!=null and button.drag_payload.is_empty()),"CHAIN PANEL "+tag+": every row is a click row without a drag payload")
+ var button=buttons[0]
+ if button==null: return
+ var before=ui.game.export_snapshot()
+ var point=button.get_global_rect().get_center()
+ await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.move_mouse(point+Vector2(0,-42),true)
+ var dragging=t.root.gui_is_dragging()
+ var away=Vector2(800,200)
+ await t.move_mouse(away,true);await t.mouse_button(away,MOUSE_BUTTON_LEFT,false);await t.frames()
+ t.check(not dragging and ui.game.export_snapshot()==before and ui._body_overlay_mode()=="","CHAIN PANEL "+tag+": pressing and dragging a row starts no drag and submits nothing")
+
 static func run(t) -> void:
  await rest_reward_layout(t)
  await magnifying_glass(t)
@@ -101,6 +150,7 @@ static func run(t) -> void:
  await periodic_counter(t)
  await battle_loot(t)
  await card_motion(t)
+ await chain_panel(t)
  await resource_feedback(t)
  await preload("res://tests/curse_ui_cases.gd").run(t)
  var ui=t.ui

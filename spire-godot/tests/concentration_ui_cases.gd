@@ -16,10 +16,10 @@ static func run(t) -> void:
  var face=ui.card_buttons[card.uid]
  t.check(ui.card_faces[card.uid] and not face.effect_free and t.visible_text(face).contains("拘束2") and t.visible_text(face).contains("滑脱6") and ui.game.state==before,"CONCENTRATION UI native flip changes only face and correctly labels second bound effect")
  await t.drop_card_on_actor(card.uid,"hero")
- t.check(ui.player_pick and ui.game.state==before,"CONCENTRATION UI second face opens target selection instead of applying a free effect")
+ t.check(ui._body_overlay_mode()=="card" and ui.selected_card==card.uid and ui.game.state==before,"CONCENTRATION UI second face dropped on the hero opens the body menu instead of applying a free effect")
  var candidate=Queries.find(ui.view,"card",{"uid":card.uid,"target":target.id,"free":true})
  t.check(candidate.valid and candidate.release_preview.headline!="","CONCENTRATION UI second face has a formal outcome on the single equipment")
- await Click.press(t,"PlayerPart_ankle");await t.frames()
+ await t.pick_body_part("ankle");await t.frames()
  t.check(ui.game.Cards.base_damage(ui.game,card.type,card.uid)==9 and ui.game.state.energy==before.energy-1,"CONCENTRATION UI selected slip executes once and grows once")
  preload("res://tests/concentration_cases.gd").redraw(ui.game,card)
  ui.render();await t.frames()

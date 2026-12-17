@@ -399,37 +399,13 @@ static func unavailable_body_hint(t) -> void:
   var ghost=t.root.find_child("CardDragPreview",true,false)
   t.check(ghost!=null and ghost.z_index>ui.find_child("BodyEquipmentPanel",true,false).z_index and ghost.mouse_filter==Control.MOUSE_FILTER_IGNORE and ghost.get_child(0).effect_free and not ghost.get_child(0).single_face,"TARGET card drag preview stays above body sidebar and does not intercept drops")
   var plus=ui.layout.body.get_node("Canvas/BodyPlus")
-  var away=ui.layout.body.get_node("Canvas/EquipmentPortrait").get_global_rect().get_center()
-  # A mixed-target drag (the battlefield also casts it) opens the body overlay after a 0.35 s dwell
-  # on the portrait column "+", on the first region in tab order with targets for the card.
-  # Leaving earlier cancels it: game time is frozen (the dwell timer scales with it) while the
-  # pointer passes over the "+", so the dwell provably lasts less than 0.35 s.
-  t.check(ui.body_buttons[available[0].id]==plus and ui.body_buttons[unavailable[0].id]==plus,"TARGET mixed-target dwell fixture indexes every region on the + entry")
-  Engine.time_scale=0.0
+  # A drag never opens the body layer or shows part targets: dwelling 0.5 s on the portrait column
+  # "+" leaves it closed, and releasing there cancels.
   await t.move_mouse(plus.get_global_rect().get_center(),true)
-  await t.move_mouse(away,true)
-  Engine.time_scale=1.0
   await t.create_timer(0.5).timeout;await t.frames()
-  t.check(t.root.gui_is_dragging() and ui.drop_panel==null and ui.drop_targets.is_empty() and ui.find_child("BodyOverlay",true,false)==null,"TARGET leaving the + before the 0.35 s dwell never opens the overlay")
-  await t.move_mouse(plus.get_global_rect().get_center(),true)
-  t.check(ui.drop_panel==null and ui.drop_targets.is_empty(),"TARGET the + does not open targets on arrival")
-  await t.create_timer(0.5).timeout;await t.frames()
-  var first_legal=preload("res://ui/battle/body_overlay.gd").ordered_regions(ui.view).filter(func(region):return not ui._body_card_actions(region.id,card.uid).is_empty())[0]
-  t.check(ui.find_child("BodyOverlay",true,false)!=null and ui._body_overlay_region()==first_legal.id and ui.drop_panel!=null and not ui.drop_targets.is_empty(),"TARGET dwelling on the + opens the first region in tab order with targets")
-  for body in unavailable.slice(0,2):
-   var anchor=ui.body_buttons[body.id]
-   await t.move_mouse(anchor.get_global_rect().get_center(),true)
-   var popup=ui.term_popup
-   t.check(t.root.gui_is_dragging() and not anchor.get_meta("target_selectable",true) and ui.drop_panel==null and ui.drop_targets.is_empty(),"TARGET unavailable region remains dim and never creates an empty equipment grid")
-   t.check(is_instance_valid(popup) and t.visible_text(popup).strip_edges()=="请选择适用于%s的卡牌。" % body.name and popup.size.x>=140 and popup.size.y<90,"TARGET rejection wraps horizontally with complete body-specific reason and no scroll strip")
-   if is_instance_valid(popup):
-    var local_anchor=ui.layout.get_global_transform().affine_inverse()*anchor.get_global_rect()
-    t.check(is_equal_approx(popup.position.x,local_anchor.end.x+12) and popup.position.y>=local_anchor.position.y-0.01 and popup.position.y<local_anchor.end.y,"TARGET rejection uses the same canvas coordinates as its body anchor, including scaled layouts: "+str([popup.position,local_anchor]))
-    var popup_id=popup.get_instance_id()
-    await t.move_mouse(anchor.get_global_rect().get_center(),true)
-    t.check(ui.term_popup.get_instance_id()==popup_id,"TARGET stationary invalid hover reuses one popup")
+  t.check(t.root.gui_is_dragging() and ui.find_child("BodyOverlay",true,false)==null and ui.drop_panel==null and ui.drop_targets.is_empty(),"TARGET dwelling on the + during a drag opens no body layer and no target grid")
   if not scaled: await t.capture("ui-unavailable-body-drag.png")
-  await t.mouse_button(ui.body_buttons[unavailable[0].id].get_global_rect().get_center(),MOUSE_BUTTON_LEFT,false)
-  t.check(ui.game.export_snapshot()==before and ui.drop_panel==null and ui.drop_targets.is_empty() and (not is_instance_valid(ui.term_popup) or not ui.term_popup.has_meta("drag_reason")),"TARGET rejected drop clears hints without spending cards, energy, turns or RNG")
+  await t.mouse_button(plus.get_global_rect().get_center(),MOUSE_BUTTON_LEFT,false);await t.frames()
+  t.check(ui.game.export_snapshot()==before and ui.drop_panel==null and ui.drop_targets.is_empty() and ui.find_child("BodyOverlay",true,false)==null,"TARGET releasing on the + cancels without spending cards, energy, turns or RNG")
  ui.layout.scale=Vector2.ONE;ui.layout.position=Vector2.ZERO
  ui.restart(42);await t.frames()

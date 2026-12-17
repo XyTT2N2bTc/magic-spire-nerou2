@@ -629,37 +629,42 @@ static func drag_overlay_fixture(t, wrists: int) -> Dictionary:
  ui.render();await t.frames()
  return card
 
-# Drag mode: a release-card drag opens the overlay without rebuilding the hand; hovering a part
-# lists its targets; releasing over the header cancels; a stale view rejects; a target commits once.
+# Dragging a body card equals clicking it on release: in each viewport the drag passes the
+# portrait column "+" (held 0.5 s) and the portrait without the body layer ever opening; releasing
+# on blank battlefield opens card mode with no command; the hand and the header cancel.
 static func drag_overlay(t) -> void:
  var ui=t.ui
- # A part with three or more targets: its target grid wraps inside its detail column.
- var card=await drag_overlay_fixture(t,4)
- await t.drag_overlay_clear_in_viewports(card.uid,"DRAG OVERLAY battle three or more targets","wrist",3)
- card=await drag_overlay_fixture(t,2)
- await t.drag_overlay_clear_in_viewports(card.uid,"DRAG OVERLAY battle")
- var before=ui.game.export_snapshot()
- var hand_ids=ui.card_buttons.values().map(func(button):return button.get_instance_id())
- var point=t.card_point(card.uid)
- await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.move_mouse(point+Vector2(0,-42),true)
- var overlay=ui.find_child("BodyOverlay",true,false)
- t.check(t.root.gui_is_dragging() and overlay!=null and overlay.mode=="drag" and ui.card_buttons.values().map(func(button):return button.get_instance_id())==hand_ids,"DRAG OVERLAY a release-card drag opens the overlay without rebuilding the hand")
- await t.move_mouse(ui.body_buttons.wrist.get_global_rect().get_center(),true)
- var area=preload("res://ui/battle/body_overlay.gd").detail_rect(ui.battle_regions,ui._body_overlay_area())
- t.check(ui.drop_targets.size()==2 and is_instance_valid(ui.drop_panel) and area.encloses(ui.drop_panel.get_global_rect()) and ui.find_child("EquipmentDropStrip",true,false)==null,"DRAG OVERLAY hovering a part lists its targets in the detail column")
- var header=Vector2(800,30)
- await t.move_mouse(header,true);await t.mouse_button(header,MOUSE_BUTTON_LEFT,false)
- t.check(ui.find_child("BodyOverlay",true,false)==null and ui.drop_targets.is_empty() and ui.game.export_snapshot()==before,"DRAG OVERLAY releasing over the header cancels and closes the overlay")
- await t.start_drag(card.uid,"wrist")
- ui.view.version+=1
- var target=ui.drop_targets.values()[0]
- await t.move_mouse(target.get_global_rect().get_center(),true);await t.mouse_button(target.get_global_rect().get_center(),MOUSE_BUTTON_LEFT,false)
- t.check(ui.game.export_snapshot()==before and ui.card_buttons.has(card.uid),"DRAG OVERLAY a target built for an older view rejects the drop")
- ui.show_body=false;ui.render();await t.frames()
- await t.start_drag(card.uid,"wrist")
- var c=Queries.fact_by_key(ui.view,ui.drop_targets.keys()[0])
- await t.release_target(0)
- t.check(ui.game.state.energy==before.energy-c.cost and ui.game.state.version==before.version+1 and not ui.card_buttons.has(card.uid) and ui.find_child("BodyOverlay",true,false)==null,"DRAG OVERLAY dropping on a target submits once and closes the overlay")
+ var card=await drag_overlay_fixture(t,2)
+ var old_size=t.root.size
+ for entry in preload("res://tests/display_ui_cases.gd").VIEWPORT_SHOTS:
+  var size: Vector2i=entry[0]
+  ui.density_override=preload("res://ui/battle/battle_metrics.gd").dp_per_logical(1080,405) if entry[1] else 0.0
+  t.root.size=size;await t.frames(8)
+  ui._close_body_overlay();ui.render();await t.frames()
+  var before=ui.game.export_snapshot()
+  var point=t.card_point(card.uid)
+  await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.move_mouse(point+Vector2(0,-42),true)
+  var seen_modes=[ui._body_overlay_mode()]
+  var plus=ui.layout.body.get_node("Canvas/BodyPlus")
+  await t.move_mouse(plus.get_global_rect().get_center(),true)
+  await t.create_timer(0.5).timeout;await t.frames()
+  seen_modes.append(ui._body_overlay_mode())
+  await t.move_mouse(ui.layout.body.get_node("Canvas/EquipmentPortrait").get_global_rect().get_center(),true);await t.frames()
+  seen_modes.append(ui._body_overlay_mode())
+  t.check(t.root.gui_is_dragging() and seen_modes==["","",""] and ui.find_child("BodyOverlay",true,false)==null and ui.drop_targets.is_empty() and ui.find_child("BodyCardPlayArea",true,false)!=null,"DRAG RELEASE %dx%d a body card drag over the + and the portrait never opens the body layer: %s" % [size.x,size.y,str(seen_modes)])
+  var spot=t.blank_stage_point()
+  await t.move_mouse(spot,true);await t.mouse_button(spot,MOUSE_BUTTON_LEFT,false);await t.frames()
+  t.check(ui._body_overlay_mode()=="card" and ui.selected_card==card.uid and ui.card_buttons.has(card.uid) and ui.game.export_snapshot()==before,"DRAG RELEASE %dx%d releasing on blank battlefield opens card mode like a click, with no command" % [size.x,size.y])
+  ui._close_body_overlay();ui.render();await t.frames()
+  for cancel in ["hand","header"]:
+   point=t.card_point(card.uid)
+   await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.move_mouse(point+Vector2(0,-42),true)
+   var away=Vector2(800,30) if cancel=="header" else t.card_point(card.uid)+Vector2(160,0)
+   await t.move_mouse(away,true);await t.mouse_button(away,MOUSE_BUTTON_LEFT,false);await t.frames()
+   t.check(ui._body_overlay_mode()=="" and ui.card_buttons.has(card.uid) and ui.game.export_snapshot()==before,"DRAG RELEASE %dx%d releasing over the %s cancels without opening the body layer" % [size.x,size.y,cancel])
+ ui.density_override=0.0
+ t.root.size=old_size;await t.frames(8)
+ ui.render();await t.frames()
 
 # Capture row and free-face pick inside the overlay.
 static func bind_pick_overlay(t) -> void:
@@ -687,11 +692,7 @@ static func bind_pick_overlay(t) -> void:
  ui.card_faces[twin.uid]=true
  ui.render();await t.frames()
  frozen=ui.game.export_snapshot()
+ # A free-face card dropped on the hero equals clicking it: card mode opens, never the pick layer.
  await t.drop_card_on_actor(twin.uid,"hero")
- var overlay=ui.find_child("BodyOverlay",true,false)
- var parts=ui.find_children("PlayerPart_*","Button",true,false)
- t.check(ui.player_pick and overlay!=null and overlay.mode=="pick" and not parts.is_empty() and parts.all(func(part):return part.size.y>=56 and overlay.get_global_rect().encloses(part.get_global_rect())) and ui.game.export_snapshot()==frozen,"PICK OVERLAY a free-face drop on the hero opens part choice inside the overlay")
- if not ui.player_pick: return
- t.check(ui.find_child("PlayerPart_ankle",true,false).get_meta("target_selectable",false) and not ui.find_child("PlayerPart_wrist",true,false).get_meta("target_selectable",true),"PICK OVERLAY only parts with a formal target are highlighted")
- await Pointer.press(t,ui.find_child("PlayerPickCancel",true,false))
- t.check(ui.find_child("BodyOverlay",true,false)==null and not ui.player_pick and ui.selected_card=="" and ui.game.export_snapshot()==frozen,"PICK OVERLAY cancel closes the part choice without state changes")
+ t.check(not ui.player_pick and ui._body_overlay_mode()=="card" and ui.selected_card==twin.uid and ui.game.export_snapshot()==frozen,"PICK OVERLAY a free-face drop on the hero opens card mode like a click, with no pick layer")
+ ui._close_body_overlay();ui.render();await t.frames()
