@@ -265,6 +265,8 @@ static func run(t) -> void:
  ui.restart(42);await t.frames()
  # A card outside the body menu: number keys on body cards open the menu (keyboard_body_card_menu).
  var index=ui.view.hand.map(func(h):return input.body_card(h.uid)).find(false)
+ t.check(index>=0,"KEYS run: fixture hand has a card outside the body menu")
+ if index<0: return
  var before=ui.game.export_snapshot();var uid=ui.view.hand[index].uid
  await tap(t,KEY_1+index)
  t.check(ui.selected_card==uid and ui.game.state==before,"KEYS number selects a card without paying or playing")
