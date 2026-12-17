@@ -95,48 +95,48 @@ static func chain_panel(t) -> void:
  ui.render();await t.frames()
  if ui.card_faces.get(uid,false): await t.flip(uid)
  var choice=Queries.select(ui.view,"card",{"uid":uid,"slot":"wrist","target":a.id,"free":false})
- t.check(not choice.is_empty(),"CHAIN PANEL ordinary two-hit card has a wrist row: "+str(choice.map(func(r):return r.reason)))
+ t.check(not choice.is_empty(),"CHAIN PANEL chain_panel: ordinary two-hit card has a wrist row: "+str(choice.map(func(r):return r.reason)))
  if choice.is_empty(): return
  await t.play_body_card(uid,"wrist",choice[0].key)
  if ui._selecting_hand() and ui.card_buttons.has(filler): await t.click_control(ui.card_buttons[filler]);await t.frames()
  var rows=Queries.select(ui.view,"chain")
- t.check(rows.size()>=2 and rows.any(func(r):return r.payload.get("target","")==b.id) and not ui.view.card_chain.is_empty(),"CHAIN PANEL ordinary two-hit card lists the part's pieces for its second hit: "+str([rows.size(),ui.view.card_chain,ui.card_buttons.has(uid),ui.view.energy,ui._body_overlay_mode(),ui.game._equipment(a.id).get("durability",-1)]))
+ t.check(rows.size()>=2 and rows.any(func(r):return r.payload.get("target","")==b.id) and not ui.view.card_chain.is_empty(),"CHAIN PANEL chain_panel: ordinary two-hit card lists the part's pieces for its second hit: "+str([rows.size(),ui.view.card_chain,ui.card_buttons.has(uid),ui.view.energy,ui._body_overlay_mode(),ui.game._equipment(a.id).get("durability",-1)]))
  if rows.is_empty(): return
  await _chain_rows_click_only(t,rows,"ordinary")
  var version=ui.view.version
- t.check(await t.click("chain",{"target":b.id}) and ui.view.version==version+1 and ui.view.card_chain.is_empty() and ui._body_overlay_mode()=="","CHAIN PANEL ordinary: one row click submits the second hit once without the body layer")
+ t.check(await t.click("chain",{"target":b.id}) and ui.view.version==version+1 and ui.view.card_chain.is_empty() and ui._body_overlay_mode()=="","CHAIN PANEL chain_panel: ordinary: one row click submits the second hit once without the body layer")
  setup(t)
  a=ui.game.add_fixture("thigh",4,10,true);b=ui.game.add_fixture("ankle",4,10,true);var c=ui.game.add_fixture("wrist",4,10,true)
  uid=give(t,"double_unlock")
  ui.render();await t.frames()
  choice=Queries.select(ui.view,"card",{"uid":uid,"slot":"thigh","target":a.id})
- if choice.is_empty(): t.check(false,"CHAIN PANEL unlock fixture has a thigh row");return
+ if choice.is_empty(): t.check(false,"CHAIN PANEL chain_panel: unlock fixture has a thigh row");return
  await t.play_body_card(uid,"thigh",choice[0].key)
  rows=Queries.select(ui.view,"chain")
- t.check(rows.any(func(r):return r.payload.get("target","")==b.id) and rows.any(func(r):return r.payload.get("target","")==c.id) and rows.any(func(r):return r.payload.get("action","")=="stop"),"CHAIN PANEL continuous unlock lists the exposed locks and its end row")
+ t.check(rows.any(func(r):return r.payload.get("target","")==b.id) and rows.any(func(r):return r.payload.get("target","")==c.id) and rows.any(func(r):return r.payload.get("action","")=="stop"),"CHAIN PANEL chain_panel: continuous unlock lists the exposed locks and its end row")
  if rows.is_empty(): return
  await _chain_rows_click_only(t,rows,"unlock")
  var mana=ui.view.mana;version=ui.view.version
- t.check(await t.click("chain",{"target":b.id}) and ui.view.version==version+1 and not ui.game._equipment(b.id).locked and ui.view.mana==mana and ui._body_overlay_mode()=="","CHAIN PANEL unlock: one lock row click opens that lock once without the body layer")
+ t.check(await t.click("chain",{"target":b.id}) and ui.view.version==version+1 and not ui.game._equipment(b.id).locked and ui.view.mana==mana and ui._body_overlay_mode()=="","CHAIN PANEL chain_panel: unlock: one lock row click opens that lock once without the body layer")
  # In the cell the continuous unlock also lists the door lock: a click row like the others.
  var Prison=preload("res://tests/prison_ui_cases.gd")
  await t.start_practice("Practice_prison_release")
  await Prison.continue_capture_intro(t)
- t.check(await t.click("prison",{"action":"enter"}) and ui.view.phase=="prison","CHAIN PANEL door: the fixture enters the cell through the intake choice")
+ t.check(await t.click("prison",{"action":"enter"}) and ui.view.phase=="prison","CHAIN PANEL chain_panel: door: the fixture enters the cell through the intake choice")
  preload("res://tests/prison_cases.gd").clear_fixture(ui.game)
  preload("res://tests/exploration_fixture.gd").at_site(ui.game,"door");ui.game.state.posture="stand"
  a=ui.game.add_fixture("thigh",4,10,true)
  uid=give(t,"double_unlock")
  ui.render();await t.frames()
  choice=Queries.select(ui.view,"card",{"uid":uid,"slot":"thigh","target":a.id})
- if choice.is_empty(): t.check(false,"CHAIN PANEL door fixture has a thigh row");return
+ if choice.is_empty(): t.check(false,"CHAIN PANEL chain_panel: door fixture has a thigh row");return
  await t.play_body_card(uid,"thigh",choice[0].key)
  rows=Queries.select(ui.view,"chain")
- t.check(rows.any(func(r):return r.payload.get("target","")=="prison_door" and r.valid),"CHAIN PANEL door: the cell's continuous unlock lists a usable door lock row: "+str(rows.map(func(r):return [r.payload.get("target",""),r.reason])))
+ t.check(rows.any(func(r):return r.payload.get("target","")=="prison_door" and r.valid),"CHAIN PANEL chain_panel: door: the cell's continuous unlock lists a usable door lock row: "+str(rows.map(func(r):return [r.payload.get("target",""),r.reason])))
  if rows.is_empty(): return
  await _chain_rows_click_only(t,rows,"door")
  version=ui.view.version
- t.check(await t.click("chain",{"target":"prison_door"}) and ui.view.version==version+1 and ui.view.prison.door_open and ui.view.card_chain.is_empty() and ui._body_overlay_mode()=="","CHAIN PANEL door: one door lock row click opens the door once without the body layer")
+ t.check(await t.click("chain",{"target":"prison_door"}) and ui.view.version==version+1 and ui.view.prison.door_open and ui.view.card_chain.is_empty() and ui._body_overlay_mode()=="","CHAIN PANEL chain_panel: door: one door lock row click opens the door once without the body layer")
 
 static func _chain_rows_click_only(t, rows: Array, tag: String) -> void:
  var ui=t.ui

@@ -29,23 +29,23 @@ static func drag_item_card(t, uid: String, target_id: String) -> bool:
 static func noncard_menu(t) -> void:
  var ui=t.ui
  await t.start_practice("Practice_head_harness")
- t.check(await t.click("posture",{"dest":"sit","wall":false}),"HOOK MENU seated practice reaches the hook")
+ t.check(await t.click("posture",{"dest":"sit","wall":false}),"HOOK MENU noncard_menu: seated practice reaches the hook")
  var before=ui.game.export_snapshot();var uses=ui.view.hook_uses
  await t.open_hook_pick()
  var title=ui.find_child("PlayerPickTitle",true,false)
- t.check(ui._body_overlay_mode()=="pick" and ui.find_child("InformationDrawer",true,false)==null and title!=null and t.visible_text(title).contains(ui.view.hook_location) and t.visible_text(title).contains(str(uses)) and ui.game.export_snapshot()==before,"HOOK MENU the hook button opens the titled pick layer with no drawer and no command")
+ t.check(ui._body_overlay_mode()=="pick" and ui.find_child("InformationDrawer",true,false)==null and title!=null and t.visible_text(title).contains(ui.view.hook_location) and t.visible_text(title).contains(str(uses)) and ui.game.export_snapshot()==before,"HOOK MENU noncard_menu: the hook button opens the titled pick layer with no drawer and no command")
  var rows=Queries.facts(ui.view,"hook")
  var usable_parts=ui.view.body_groups.filter(func(body):return rows.any(func(r):return r.valid and body.targets.has(r.payload.target)))
  if not rows.is_empty():
   var part=t.hook_part(String(rows[0].payload.target))
   if part!=null: await t.move_mouse(part.get_global_rect().get_center());await t.frames()
   var hover=ui.find_child("TermExplanation",true,false)
-  t.check(part!=null and hover!=null and t.visible_text(hover).contains(rows[0].label) and ui.game.export_snapshot()==before,"HOOK MENU hovering a part shows its hook rows without using the hook")
+  t.check(part!=null and hover!=null and t.visible_text(hover).contains(rows[0].label) and ui.game.export_snapshot()==before,"HOOK MENU noncard_menu: hovering a part shows its hook rows without using the hook")
  if usable_parts.size()==1:
   var focus=ui.get_viewport().gui_get_focus_owner()
-  t.check(focus!=null and String(focus.name)=="PlayerPart_"+usable_parts[0].id,"HOOK MENU a single usable part opens focused")
+  t.check(focus!=null and String(focus.name)=="PlayerPart_"+usable_parts[0].id,"HOOK MENU noncard_menu: a single usable part opens focused")
  await preload("res://tests/keyboard_ui_cases.gd").tap(t,KEY_ESCAPE)
- t.check(ui._body_overlay_mode()=="" and ui.view.hook_uses==uses and ui.game.export_snapshot()==before,"HOOK MENU Escape closes the pick layer with the hook uses unchanged")
+ t.check(ui._body_overlay_mode()=="" and ui.view.hook_uses==uses and ui.game.export_snapshot()==before,"HOOK MENU noncard_menu: Escape closes the pick layer with the hook uses unchanged")
  ui._close_body_overlay();ui.restart(42);await t.frames()
 
 static func run(t) -> void:

@@ -1634,6 +1634,41 @@
       "replace": " pass\n",
       "suite": "consumables",
       "execution": "ui"
+    },
+    "drag_overlay": {
+      "file": "ui/drag_targets.gd",
+      "find": " elif available.any(func(c):return body_row(ui,c)):\n   play_area(ui,\"BodyCardPlayArea\",data,func(incoming):ui._activate_card(String(incoming.card_uid)))\n",
+      "replace": " elif available.any(func(c):return body_row(ui,c)):\n   pass\n",
+      "suite": "body_layout",
+      "execution": "ui"
+    },
+    "noncard_menu": {
+      "file": "ui/main.gd",
+      "find": "func():_open_player_pick(intent),",
+      "replace": "func():pass,",
+      "suite": "equipment_complete",
+      "execution": "ui"
+    },
+    "noncard_drag": {
+      "file": "ui/drag_targets.gd",
+      "find": "  play_area(ui,\"HookPlayArea\",data,func(incoming):ui._open_player_pick(incoming))\n",
+      "replace": "  pass\n",
+      "suite": "touch",
+      "execution": "ui"
+    },
+    "chain_panel": {
+      "file": "ui/main.gd",
+      "find": " for c in TargetQueries.facts(view,\"chain\"): _action_row(content,c)\n",
+      "replace": " for c in TargetQueries.facts(view,\"chain\"): _action_row(content,c);candidate_buttons[TargetQueries.fact_key(c)].disabled=true\n",
+      "suite": "rewards",
+      "execution": "ui"
+    },
+    "fireball_gap": {
+      "file": "ui/main.gd",
+      "find": "  _action_row(details,c)\n  candidate_buttons[TargetQueries.fact_key(c)].name=\"EquipmentSpell_\"+e.id\n",
+      "replace": "  _action_row(details,c)\n  candidate_buttons[TargetQueries.fact_key(c)].name=\"EquipmentSpell_\"+e.id\n  candidate_buttons[TargetQueries.fact_key(c)].disabled=true\n",
+      "suite": "basic_attacks",
+      "execution": "ui"
     }
   }
 }

@@ -690,7 +690,7 @@ static func fireball_gap(t) -> void:
  ui.command_router.emit(String(power.payload.get("kind","")),power,ui.view.version);await t.frames()
  var fire=t.action_button("BasicAttack_fireball","node")
  var c=Queries.find(ui.view,"attack",{"type":"fireball","target":target.id})
- t.check(fire!=null and not fire.disabled and c.valid,"FIRE GAP battle fixture offers fireball with a valid restraint row")
+ t.check(fire!=null and not fire.disabled and c.valid,"FIRE GAP fireball_gap: battle fixture offers fireball with a valid restraint row")
  if fire==null or fire.disabled or not c.valid: return
  var frozen=ui.game.export_snapshot()
  var point=fire.get_global_rect().get_center()
@@ -701,24 +701,24 @@ static func fireball_gap(t) -> void:
  modes.append(ui._body_overlay_mode())
  await t.move_mouse(ui.layout.body.get_node("Canvas/EquipmentPortrait").get_global_rect().get_center(),true);await t.frames()
  modes.append(ui._body_overlay_mode())
- t.check(t.root.gui_is_dragging() and modes==["","",""] and ui.drop_targets.is_empty(),"FIRE GAP a fireball drag opens no body layer and no restraint targets: "+str(modes))
+ t.check(t.root.gui_is_dragging() and modes==["","",""] and ui.drop_targets.is_empty(),"FIRE GAP fireball_gap: a fireball drag opens no body layer and no restraint targets: "+str(modes))
  var spot=t.blank_stage_point()
  await t.move_mouse(spot,true);await t.mouse_button(spot,MOUSE_BUTTON_LEFT,false);await t.frames()
- t.check(ui.game.export_snapshot()==frozen,"FIRE GAP a blank-stage fireball release cancels without paying")
+ t.check(ui.game.export_snapshot()==frozen,"FIRE GAP fireball_gap: a blank-stage fireball release cancels without paying")
  await t.inspect_body("wrist")
  var spell=ui.find_child("EquipmentSpell_"+target.id,true,false)
- t.check(spell!=null and not spell.disabled,"FIRE GAP the restraint's equipment detail offers the spell row")
+ t.check(spell!=null and not spell.disabled,"FIRE GAP fireball_gap: the restraint's equipment detail offers the spell row")
  if spell!=null: await t.click_control(spell);await t.frames()
- t.check(is_equal_approx(ui.game._equipment(target.id).get("durability",0),maxf(0,frozen.equipment[0].durability-c.payload.damage)) and ui.view.energy==frozen.energy-c.cost and ui.view.mana<frozen.mana,"FIRE GAP the spell row hits the restraint once and pays its row")
+ t.check(is_equal_approx(ui.game._equipment(target.id).get("durability",0),maxf(0,frozen.equipment[0].durability-c.payload.damage)) and ui.view.energy==frozen.energy-c.cost and ui.view.mana<frozen.mana,"FIRE GAP fireball_gap: the spell row hits the restraint once and pays its row")
  ui._close_body_overlay();ui.render();await t.frames()
  var enemy=ui.game.state.enemies[0];var hp=enemy.hp;var version=ui.view.version
  fire=t.action_button("BasicAttack_fireball","node")
- if fire==null or fire.disabled: t.check(false,"FIRE GAP fireball stays available for the enemy drop");return
+ if fire==null or fire.disabled: t.check(false,"FIRE GAP fireball_gap: fireball stays available for the enemy drop");return
  point=fire.get_global_rect().get_center()
  await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.move_mouse(point+Vector2(0,-40),true)
  point=ui.actor_targets[enemy.id].get_global_rect().get_center()
  await t.move_mouse(point,true);await t.mouse_button(point,MOUSE_BUTTON_LEFT,false);await t.frames()
- t.check(ui.view.version==version+1 and ui.game.state.enemies[0].hp<hp and ui._body_overlay_mode()=="","FIRE GAP a fireball drop on an enemy attacks it once, with no body layer")
+ t.check(ui.view.version==version+1 and ui.game.state.enemies[0].hp<hp and ui._body_overlay_mode()=="","FIRE GAP fireball_gap: a fireball drop on an enemy attacks it once, with no body layer")
  ui.restart(42);await t.frames()
 
 static func check_exploration_rail_alignment(t) -> void:

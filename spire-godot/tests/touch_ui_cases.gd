@@ -404,19 +404,19 @@ static func touch_body_card_menu(t) -> void:
 static func noncard_drag(t) -> void:
  var ui=t.ui
  await t.start_practice("Practice_head_harness")
- t.check(await t.click("posture",{"dest":"sit","wall":false}),"TOUCH HOOK seated practice reaches the hook")
+ t.check(await t.click("posture",{"dest":"sit","wall":false}),"TOUCH HOOK noncard_drag: seated practice reaches the hook")
  var choices=preload("res://ui/target_queries.gd").facts(ui.view,"hook").filter(func(row):return row.valid)
  var button=ui.find_child("OpenRestHook",true,false)
- t.check(button!=null and not button.disabled and not button.drag_payload.is_empty() and not choices.is_empty(),"TOUCH HOOK the hook button is a usable drag source")
+ t.check(button!=null and not button.disabled and not button.drag_payload.is_empty() and not choices.is_empty(),"TOUCH HOOK noncard_drag: the hook button is a usable drag source")
  if button==null or choices.is_empty(): return
  var before=ui.game.export_snapshot();var uses=ui.view.hook_uses
  # Dragging the hook button never opens the body layer; the header cancels.
  var point=button.get_global_rect().get_center()
  await finger(t,point,true);await move(t,point+Vector2(0,-45))
- t.check(t.root.gui_is_dragging() and ui._body_overlay_mode()=="","TOUCH HOOK the hook button starts a native drag without opening the body layer")
+ t.check(t.root.gui_is_dragging() and ui._body_overlay_mode()=="","TOUCH HOOK noncard_drag: the hook button starts a native drag without opening the body layer")
  var header=Vector2(800,30)
  await move(t,header);await finger(t,header,false);await t.frames()
- t.check(ui._body_overlay_mode()=="" and ui.view.hook_uses==uses and ui.game.export_snapshot()==before,"TOUCH HOOK releasing over the header cancels without a hook use")
+ t.check(ui._body_overlay_mode()=="" and ui.view.hook_uses==uses and ui.game.export_snapshot()==before,"TOUCH HOOK noncard_drag: releasing over the header cancels without a hook use")
  # Releasing on the page body equals tapping the button: the pick layer opens.
  button=ui.find_child("OpenRestHook",true,false)
  point=button.get_global_rect().get_center()
@@ -426,15 +426,15 @@ static func noncard_drag(t) -> void:
  var built=zone!=null
  var spot=t.blank_stage_point("HookPlayArea")
  await move(t,spot);await finger(t,spot,false);await t.frames()
- t.check(built and ui._body_overlay_mode()=="pick" and ui.view.hook_uses==uses and ui.game.export_snapshot()==before,"TOUCH HOOK releasing on the page body opens the pick layer like a tap: "+str([built,spot,ui._body_overlay_mode(),t.root.gui_is_dragging()]))
+ t.check(built and ui._body_overlay_mode()=="pick" and ui.view.hook_uses==uses and ui.game.export_snapshot()==before,"TOUCH HOOK noncard_drag: releasing on the page body opens the pick layer like a tap: "+str([built,spot,ui._body_overlay_mode(),t.root.gui_is_dragging()]))
  var part=t.hook_part(String(choices[0].payload.target))
  if ui._body_overlay_mode()!="pick" or part==null: return
  # A pick part is a target control: holding shows its rows, one tap uses the hook once.
  var center=part.get_global_rect().get_center()
  await hold(t,center)
- t.check(ui.term_anchor==part and preload("res://ui/battle/detail_hint.gd").kind(part)==&"target" and ui.game.export_snapshot()==before,"TOUCH HOOK holding a pick part shows its details without using the hook")
+ t.check(ui.term_anchor==part and preload("res://ui/battle/detail_hint.gd").kind(part)==&"target" and ui.game.export_snapshot()==before,"TOUCH HOOK noncard_drag: holding a pick part shows its details without using the hook")
  await finger(t,center,false)
- t.check(ui.game.export_snapshot()==before and ui._body_overlay_mode()=="pick","TOUCH HOOK lifting a pick part hold uses nothing")
+ t.check(ui.game.export_snapshot()==before and ui._body_overlay_mode()=="pick","TOUCH HOOK noncard_drag: lifting a pick part hold uses nothing")
  await tap(t,t.hook_part(String(choices[0].payload.target)))
- t.check(ui.view.hook_uses==uses-1 and ui._body_overlay_mode()=="","TOUCH HOOK one tap on a usable part uses the hook once and closes the layer")
+ t.check(ui.view.hook_uses==uses-1 and ui._body_overlay_mode()=="","TOUCH HOOK noncard_drag: one tap on a usable part uses the hook once and closes the layer")
  ui.restart(42);await t.frames()
