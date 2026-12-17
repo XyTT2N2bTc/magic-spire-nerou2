@@ -562,6 +562,17 @@ static func card_menu_pick(t) -> void:
  await t.pick_body_part("eyes")
  t.check(ui.game.export_snapshot()==before and ui._body_overlay_mode()=="card" and ui._body_at(ui.selected_slot).id==ui._body_at("eyes").id and ui.find_child("EquipmentDetails",true,false)!=null,"MENU PICK card_menu_pick: a part without rows only shows its details")
  await keys.tap(t,KEY_ESCAPE)
+ # A part whose row is unusable (energy short, unlike the covered inner piece): its reason shows.
+ card=await menu_fixture(t,["wrist","ankle"])
+ await t.open_body_menu(card.uid)
+ ui.game.state.energy=0;ui.render();await t.frames()
+ before=ui.game.export_snapshot()
+ var short=Queries.find(ui.view,"card",{"uid":card.uid,"target":ui.game.state.equipment.filter(func(e):return e.slot=="wrist")[0].id,"free":false})
+ await t.pick_body_part("wrist")
+ var details=ui.find_child("EquipmentDetails",true,false)
+ var reason_shown=t.visible_text(details) if details!=null else ""
+ t.check(not short.is_empty() and not short.valid and short.reason!="" and reason_shown.contains(short.reason) and ui._body_overlay_mode()=="card" and ui.game.export_snapshot()==before,"MENU PICK card_menu_pick: an unusable row shows its reason in card mode details: "+String(short.get("reason","")))
+ await keys.tap(t,KEY_ESCAPE)
  # A part with two usable rows lists them; a row click submits exactly one.
  card=await menu_fixture(t,["palm","fingers","ankle"])
  before=ui.game.export_snapshot()
@@ -584,17 +595,17 @@ static func card_menu_pick(t) -> void:
  card=await menu_fixture(t,["wrist","ankle"])
  before=ui.game.export_snapshot()
  await t.inspect_body("wrist")
- t.check(ui._body_overlay_mode()=="browse" and ui.game.export_snapshot()==before and ui.card_buttons.has(card.uid),"MENU PICK browsing a part never submits")
+ t.check(ui._body_overlay_mode()=="browse" and ui.game.export_snapshot()==before and ui.card_buttons.has(card.uid),"MENU PICK card_menu_pick: browsing a part never submits")
  await keys.tap(t,KEY_ESCAPE)
  # Out of scope: an enemy-target card click selects an enemy target, never the body menu.
  ui.restart(42);ui.game.state.equipment.clear();ui.game.state.relics=["pocket_knife"]
  ui.game._start_battle();ui.render();await t.frames()
  var enemy_cards=ui.view.hand.filter(func(h):return not Queries.find(ui.view,"card",{"uid":h.uid,"free":ui.card_faces.get(h.uid,false),"mode":"enemy"}).is_empty())
- t.check(not enemy_cards.is_empty(),"MENU PICK fixture hand has an enemy-target card")
+ t.check(not enemy_cards.is_empty(),"MENU PICK card_menu_pick: fixture hand has an enemy-target card")
  if not enemy_cards.is_empty():
   before=ui.game.export_snapshot()
   await t.open_body_menu(enemy_cards[0].uid)
-  t.check(ui.selected_card==enemy_cards[0].uid and ui.find_child("BodyOverlay",true,false)==null and ui.game.export_snapshot()==before,"MENU PICK an enemy-target card click never opens the body menu")
+  t.check(ui.selected_card==enemy_cards[0].uid and ui.find_child("BodyOverlay",true,false)==null and ui.game.export_snapshot()==before,"MENU PICK card_menu_pick: an enemy-target card click never opens the body menu")
   await keys.tap(t,KEY_ESCAPE)
 
 # Battle fixture for the body menu: equipment on `slots`, one `type` card in hand (bound face).

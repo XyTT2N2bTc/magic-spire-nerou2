@@ -44,7 +44,7 @@ static func body_group_item(t) -> void:
  var state=ui.game.export_snapshot()
  var c=Queries.find(ui.view,"card",{"uid":uid,"target":"hands"})
  await t.play_body_card(uid,c.payload.slot,c.key)
- t.check(ui.game.state.version==state.version+1 and ui.game.state.body_buffs==[{"type":"lubricant_potion","group":"hands"}],"OIL UI body_group_item: dragging the card onto one body group submits once without equipment selection")
+ t.check(ui.game.state.version==state.version+1 and ui.game.state.body_buffs==[{"type":"lubricant_potion","group":"hands"}],"OIL UI body_group_item: clicking the card and one body group submits once without equipment selection")
  t.check(ui.view.statuses.any(func(s):return s.id=="body_buff_lubricant_potion_hands" and s.value=="滑脱×2"),"OIL UI body_group_item: status exposes actual coated group and multiplier")
  t.check(int(ui.game.Cards.instance(ui.game,uid).get("remove_left",0))==2,"OIL UI body_group_item: hand card keeps its current remaining removals")
 
