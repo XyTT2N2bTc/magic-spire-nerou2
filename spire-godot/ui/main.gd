@@ -1722,14 +1722,13 @@ func _set_action_menu(open: bool) -> void:
  _hide_term()
  if not is_instance_valid(layout) or view.is_empty(): return
  if view.phase=="battle" and (not view.card_chain.is_empty() or view.reward_panel.active or _selecting_hand()): return
- # The overlay rect follows the menu (_body_overlay_area): inspection modes re-render through the
- # overlay's own path; a drag keeps its dragged control and only resizes the overlay.
- # Only an overlay already on the page is re-laid out; inside render the page rebuilds it anyway.
+ # The overlay rect follows the menu (_body_overlay_area): an open overlay re-renders through the
+ # overlay's own path. Only an overlay already on the page is re-laid out; inside render the page
+ # rebuilds it anyway.
  var overlay_mode=_body_overlay_mode() if layout.get_node_or_null("BodyOverlay")!=null else ""
  if overlay_mode in ["browse","card","pick"]:
   render(view);return
  _build_action_rail()
- if overlay_mode=="drag": _body_overlay_sync()
  if not show_route and view.phase in ["battle","prepare","rest","prison"]: _refresh_posture_section()
  if is_instance_valid(keyboard_input): keyboard_input.refresh_hints.call_deferred()
 
@@ -4720,13 +4719,11 @@ func _card_is_free(uid: String, second: bool) -> bool:
   if card.uid==uid: return card.free_faces["free" if second else "bound"]
  return false
 
-# 自由面落点（拖放域，批 R4）：显示事实取用；两条分支的回退策略各自保持（整牌＝末条拒绝，部位＝首条拒绝）。
-func _free_player_candidate(data: Dictionary, slot: String="") -> Dictionary:
+# Free-face landing of a card dropped on the hero (drop domain): the card's free-face rows, last rejection kept as the fallback.
+func _free_player_candidate(data: Dictionary) -> Dictionary:
  if not _card_is_free(data.get("card_uid",""),data.get("free",false)) or data.get("version",-1)!=view.version: return {}
  var fields={"uid":data.get("card_uid",""),"free":true}
- if slot=="": return TargetQueries.first_usable(TargetQueries.select(view,"card",fields),"last")
- var matches=_body_card_actions(slot,data.get("card_uid","")).filter(func(c):return c.payload.free)
- return TargetQueries.first_usable(matches)
+ return TargetQueries.first_usable(TargetQueries.select(view,"card",fields),"last")
 
 # M-I 内部：分类子路由的装配接口（本地选中态与显示行查询；不判定资格、不提交）。
 # 版本取值、改道、装箱都经这些接口，保证提交面与显示面共用同一份判定结论与同一条投影。
