@@ -161,8 +161,8 @@ flowchart LR
   这些收起都经唯一入口 `ui/main.gd::_close_body_overlay`。点「+」另清理已有快捷键与长按结束回合的待执行状态，但与点角标一样保留键盘已选的牌及其目标（`ui/keyboard_input.gd::clear` 的 `keep_selection`）。
 - 选牌模式里单击部位即选位，唯一入口 `ui/main.gd::_pick_player_part`（与选部位模式共用）：该部位对这张牌恰有一行可用即经指令路由提交（只在此处扣费）；
   多行在详情栏列出点击使用格 `EquipmentDropCard_*`，单击其一提交；没有可用行不提交，只显示该部位详情。
-  一个部位的行只取 `ui/main.gd::_part_rows`（牌取该牌在部位上的行，非卡牌取该族在部位装备上的行），可用与否只按 `ui/main.gd::_usable_rows`；
-  来源的行只经 `ui/main.gd::_source_rows` 读取；选部位模式每次同步（`ui/main.gd::_pick_usable_parts`）与选牌入口列可用部位（`ui/main.gd::_card_parts`）都只读一次，再经 `ui/main.gd::_part_rows` 按部位筛选，呈现键与部位高亮共用，只有一个部位可用时该部位取得键盘焦点；选位条标题为挂钩地点、剩余次数与可接触部位（`ui/battle/body_overlay.gd::pick_title`）。
+  一个部位的行只取 `ui/main.gd::_part_rows`（牌取该牌在部位上的行，非卡牌取该族在部位装备上的行；详情栏与其呈现键经 `ui/main.gd::_body_card_actions` 转调它），可用与否只按 `ui/main.gd::_usable_rows`；单落点判定另走 `ui/main.gd::_single_body_card_action`（`ui/target_queries.gd::single_body_card`，部位只有一件装备且该面恰一行时选中该行，不是行列表）；
+  来源的行只经 `ui/main.gd::_source_rows` 读取；选部位模式每次同步（`ui/main.gd::_pick_usable_parts`，由 `ui/main.gd::_refresh_body_details_section` 读一次后交给呈现键、`ui/main.gd::_body_overlay_sync` 与重建后的键）与选牌入口列可用部位（`ui/main.gd::_card_parts`）都只读一次，再经 `ui/main.gd::_part_rows` 按部位筛选，呈现键与部位高亮共用，只有一个部位可用时该部位取得键盘焦点；选位条标题为挂钩地点、剩余次数与可接触部位（`ui/battle/body_overlay.gd::pick_title`）。
   选牌模式的部位按钮经 `ui/battle/detail_hint.gd::attach` 以 `target` 类连线：悬停、键盘焦点与触屏长按只显示该部位的装备与这张牌的各行（可用时费用、不可用时原因），不写 `selected_slot`、不提交；触屏轻点即选位。
   浏览模式里单击部位只查看（`ui/main.gd::_inspect_overlay_body`）。键盘数字键选中身体目标牌同样经 `ui/main.gd::_activate_card` 打开选牌模式，Tab／Shift+Tab 把焦点移到候选所在部位，Space／Enter 提交焦点候选（`ui/keyboard_input.gd::cycle`、`confirm`）。
 - 各模式的底板都拦截点击，舞台上的控件不被穿透触发。

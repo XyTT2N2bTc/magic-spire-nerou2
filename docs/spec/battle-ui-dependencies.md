@@ -115,7 +115,7 @@
 - 详情层：打开经 `ui/main.gd::_open_body_overlay`（浏览）、`ui/main.gd::_activate_card`（选牌）与 `ui/main.gd::_open_player_pick`（选部位，挂钩的单击与拖放共用）；拖动不打开详情层，
   用户收起（Esc／返回键、`ui/keyboard_input.gd::cancel`、打开抽屉、详情层的「关闭」「取消」按钮）只经 `ui/main.gd::_close_body_overlay`，同时清已选牌与候选；
   选牌、选行动、选敌、键盘导航、商店侧栏与复位等迁移在各自的状态切换里直接清 `ui/main.gd::show_body`，不经它；
-  浏览模式的部位按钮只经 `ui/main.gd::_inspect_overlay_body` 切换检视（再按同一部位取反显示）；选牌模式与选部位模式的部位按钮只经 `ui/main.gd::_pick_player_part` 选位（一行可用即提交，多行列出点击使用格，无可用行只显示详情；部位的行只取 `ui/main.gd::_part_rows`）；选牌模式只经 `ui/main.gd::_activate_card` 进入；显示同步只经 `ui/main.gd::_body_overlay_sync`。
+  浏览模式的部位按钮只经 `ui/main.gd::_inspect_overlay_body` 切换检视（再按同一部位取反显示）；选牌模式与选部位模式的部位按钮只经 `ui/main.gd::_pick_player_part` 选位（一行可用即提交，多行列出点击使用格，无可用行只显示详情；部位的行只取 `ui/main.gd::_part_rows`，详情栏经 `ui/main.gd::_body_card_actions` 转调它；单落点判定另走 `ui/main.gd::_single_body_card_action`）；选牌模式只经 `ui/main.gd::_activate_card` 进入；显示同步只经 `ui/main.gd::_body_overlay_sync`。
 - Esc 与安卓返回键只经 `ui/main.gd::_dismiss_top_layer`（调用方 `ui/keyboard_input.gd::cancel`、`ui/main.gd::_notification`），
   每次只收起最上层：抽屉／模态 → 详情层 → 展开的行动菜单；都没有时走原回退。
 区划缓存只在 `ui/main.gd::_ready` 与视口 `size_changed` 回调写入（见「区划」）。

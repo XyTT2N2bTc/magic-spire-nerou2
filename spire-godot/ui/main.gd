@@ -2932,8 +2932,10 @@ func _wall_controls() -> void:
 func _body_at(slot: String) -> Dictionary:
  return TargetQueries.body_at(view,slot)
 
+# A card's rows on a part, read through the one row source of a part (_part_rows); kept as the
+# card-shaped name the detail column and its presentation key call.
 func _body_card_actions(slot: String, uid: String) -> Array:
- return TargetQueries.body_cards(view,_body_at(slot),uid)
+ return _part_rows(slot,{"card_uid":uid})
 
 func _body_drawer() -> void:
  layout.body_sidebar(self)
@@ -2970,7 +2972,7 @@ func _body_region_text(region: Dictionary) -> String:
 # The only writer of the overlay node: opens, reconfigures or removes it to match the derived
 # mode, then rebuilds the body_buttons index (dock badges, overridden by overlay tabs/parts).
 # Local path: never renders, so a drag in progress keeps its hand controls.
-func _body_overlay_sync() -> void:
+func _body_overlay_sync(usable=null) -> void:
  if not is_instance_valid(layout): return
  var mode=_body_overlay_mode()
  var overlay=layout.get_node_or_null("BodyOverlay")
@@ -2980,9 +2982,11 @@ func _body_overlay_sync() -> void:
   if overlay==null:
    overlay=BodyOverlay.new();overlay.name="BodyOverlay";overlay.z_index=170
    layout.add_child(overlay)
-  # Pick usability is read once per sync (one row read per part, shared by the presentation key
-  # and the focus below); a single usable part takes the keyboard focus.
-  var usable=_pick_usable_parts() if mode=="pick" else {}
+  # Pick usability is read once per sync (a caller that already read it for the presentation
+  # key passes it in), shared by the overlay and the focus below; a single usable part takes the
+  # keyboard focus.
+  if mode!="pick": usable={}
+  elif not usable is Dictionary: usable=_pick_usable_parts()
   overlay.configure(self,mode,_body_overlay_region(),_body_overlay_area(),usable)
   if mode=="pick":
    var only=usable.keys().filter(func(id):return usable[id])
@@ -3145,7 +3149,8 @@ func _body_details_candidate_slice(c: Dictionary) -> Array:
   preview=raw.duplicate(true) if raw is Dictionary or raw is Array else raw
  return [TargetQueries.fact_key(c),bool(c.valid),String(c.reason),c.cost,preview]
 
-func _body_details_presentation_key() -> Array:
+# `usable` is the pick layer usability already read in this sync (_pick_usable_parts); null reads it.
+func _body_details_presentation_key(usable=null) -> Array:
  var faces={}
  for uid in card_faces:
   faces[String(uid)]=bool(card_faces[uid])
@@ -3170,7 +3175,9 @@ func _body_details_presentation_key() -> Array:
   var single=_single_body_card_action(selected_slot,selected_card)
   if not single.is_empty(): candidates.append(_body_details_candidate_slice(single))
  var mode=_body_overlay_mode()
- var overlay=BodyOverlay.presentation_key(self,mode=="pick",_body_overlay_region(),_body_overlay_area(),_pick_usable_parts() if mode=="pick" else {}) if mode!="" else []
+ if mode!="pick": usable={}
+ elif not usable is Dictionary: usable=_pick_usable_parts()
+ var overlay=BodyOverlay.presentation_key(self,mode=="pick",_body_overlay_region(),_body_overlay_area(),usable) if mode!="" else []
  return [String(selected_slot),String(selected_card),String(selected_candidate),bool(show_body),bool(view.pending_retain),bool(quick_release_open),bool(view.guard_bind.is_empty()),faces,candidates,mode,overlay,battle_regions.get("overlay",Rect2())]
 
 func _body_details_live_count(root: Node, node_name: String) -> int:
@@ -3193,19 +3200,22 @@ func _body_details_key_hit(key) -> bool:
  # The card column lives with the detail column (tutorial while browsing, card face while choosing).
  return _body_details_live_count(layout,"BodyCardColumn")==1
 
+# One section sync reads the pick usability once and shares it with the key, the overlay sync and
+# the key stored after the rebuild.
 func _refresh_body_details_section() -> void:
- var key=_body_details_presentation_key()
+ var usable=_pick_usable_parts() if _body_overlay_mode()=="pick" else {}
+ var key=_body_details_presentation_key(usable)
  if _body_details_key_hit(key):
   return
  _remove_local_panel("EquipmentDetails");_remove_local_panel("RetainSelectionBar")
- _body_overlay_sync()
- _body_details()
+ _body_overlay_sync(usable)
+ _body_details(usable)
  if selected_card!="" and not _selecting_hand(): DragTargets.focus_bodies(self,{"card_uid":selected_card,"free":card_faces.get(selected_card,false),"version":view.version})
 
-func _body_details() -> void:
+func _body_details(usable=null) -> void:
  if _body_overlay_mode()=="":
   # Retained cards are chosen from a bar above the hand, not from the body overlay.
-  _retain_bar();_body_details_key=_body_details_presentation_key();return
+  _retain_bar();_body_details_key=_body_details_presentation_key(usable);return
  var area=BodyOverlay.detail_rect(battle_regions,_body_overlay_area())
  var browsing=selected_card.is_empty()
  var panel=_panel(Rect2(area.position,Vector2(area.size.x,1 if browsing else area.size.y)));panel.name="EquipmentDetails";panel.z_index=180
@@ -3260,7 +3270,7 @@ func _body_details() -> void:
    panel.size.y=minf(area.size.y,panel.get_combined_minimum_size().y)
   content.minimum_size_changed.connect(fit,CONNECT_DEFERRED)
   fit.call()
- _body_details_key=_body_details_presentation_key()
+ _body_details_key=_body_details_presentation_key(usable)
 
 # Card column of the overlay: the selected card's large face (flippable) with cancel, or the
 # region summary and tutorial while browsing. Removed together with EquipmentDetails.
