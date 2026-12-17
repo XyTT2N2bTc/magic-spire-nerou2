@@ -267,8 +267,8 @@ static func material_art(t) -> void:
  var uid=ui.view.hand.filter(func(card):return card.type=="strain")[0].uid
  var candidate=Queries.find(ui.view,"card",{"uid":uid,"target":belt.id,"slot":"ankle"})
  if ui.card_faces.get(uid,false):await t.flip(uid)
+ t.check(candidate.valid,"MATERIAL actual strain candidate targets outer belt")
  await t.start_drag(uid,"ankle")
- t.check(candidate.valid and ui.drop_targets.has(candidate.key),"MATERIAL actual strain candidate targets outer belt")
  await t.release_target(await t.reveal_drop_target(candidate.key))
  sidebar=ui.find_child("EquipmentPortrait",true,false)
  battle=ui.find_child("HeroArt",true,false).get_node("HeroPose")
@@ -308,8 +308,8 @@ static func crotch_rope(t) -> void:
  var uid=ui.view.hand.filter(func(card):return card.type=="strain")[0].uid
  var candidate=Queries.find(ui.view,"card",{"uid":uid,"target":rope.id,"slot":"special_3_a"})
  if ui.card_faces.get(uid,false):await t.flip(uid)
+ t.check(candidate.valid,"PORTRAIT actual strain candidate targets rope")
  await t.start_drag(uid,"special_3")
- t.check(candidate.valid and ui.drop_targets.has(candidate.key),"PORTRAIT actual strain candidate targets rope")
  await t.release_target(await t.reveal_drop_target(candidate.key))
  var sidebar=ui.find_child("EquipmentPortrait",true,false)
  var battle=ui.find_child("HeroArt",true,false).get_node("HeroPose")

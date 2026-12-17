@@ -10,6 +10,9 @@ var started_at=Time.get_ticks_msec()
 var external_mouse_events=0
 var mouse_position=Vector2.ZERO
 var drag_test_slot=""
+# Set by start_drag when its hero release or real part click already acted (one usable row was
+# submitted or moved on to its next step) and listed no click-to-use cells.
+var drag_test_committed=false
 # Master bus state after the sandbox preset was applied; every suite must leave it unchanged.
 var master_bus: Array=[]
 const UI_MODULES={"enchantments":"res://tests/enchantment_ui_cases.gd","localization":"res://tests/localization_ui_cases.gd","card_power":"res://tests/card_power_ui_cases.gd","encyclopedia":"res://tests/encyclopedia_ui_cases.gd","home_persistence":"res://tests/home_persistence_ui_cases.gd","siphon":"res://tests/siphon_ui_cases.gd","card_splash":"res://tests/card_splash_ui_cases.gd","display":"res://tests/display_ui_cases.gd","basic_attacks":"res://tests/basic_attack_ui_cases.gd","trader":"res://tests/trader_ui_cases.gd","installed_tools":"res://tests/installed_tools_ui_cases.gd","exploration":"res://tests/exploration_ui_cases.gd","hand_assist":"res://tests/hand_assist_ui_cases.gd","shoulder":"res://tests/shoulder_ui_cases.gd","slip_motion":"res://tests/slip_motion_ui_cases.gd","torso_binding":"res://tests/torso_binding_ui_cases.gd",
@@ -261,12 +264,14 @@ func flip(uid: String) -> void:
  await mouse_button(card_point(uid),MOUSE_BUTTON_RIGHT,false)
 
 # A real drag of `uid` (no part hover: a drag never shows part targets). A card the hero lands
-# (lit HeroDropTarget) is released on the hero, which equals clicking it: the body menu opens in
-# card mode and the part's click-to-use cells are listed (the same cells a part click lists for
-# several rows), so release_target clicks one of them. Other cards stay dragged for
+# (lit HeroDropTarget) is released on the hero, which equals clicking it; when that opens card
+# mode, the part holding `slot` is clicked for real (pick_body_part): one usable row submits at
+# once (the view version moves and drag_test_committed is set; release_target finds no cells),
+# several list click-to-use cells that release_target clicks. Other cards stay dragged for
 # release_target (an enemy, a door or the header).
 func start_drag(uid: String, slot: String) -> void:
  drag_test_slot=slot
+ drag_test_committed=false
  await close_information()
  if ui._close_body_overlay(): ui.render();await frames()
  await move_mouse(card_point(uid))
@@ -276,14 +281,15 @@ func start_drag(uid: String, slot: String) -> void:
  check(root.gui_is_dragging(),"native card drag starts")
  check(ui.active_drag.get("card_uid","")==uid and ui.find_child("BodyOverlay",true,false)==null,"DRAG a body card drag keeps its target context and opens no body layer")
  if not hero_lit(): return
+ var version=ui.view.version
  var spot=hero_point()
  await move_mouse(spot,true)
  await mouse_button(spot,MOUSE_BUTTON_LEFT,false)
  await frames()
- if ui._body_overlay_mode()!="card" or ui.selected_card!=uid: return
- await reveal_body(slot)
- ui._show_drop_targets(ui._body_at(slot).id,{"card_uid":uid,"free":ui.card_faces.get(uid,false),"version":ui.view.version},true)
- await frames()
+ if ui.view.version==version and ui._body_overlay_mode()=="card" and ui.selected_card==uid:
+  await pick_body_part(slot)
+  await frames()
+ drag_test_committed=ui.view.version!=version or ui.drop_targets.is_empty()
 
 # The hero stage receiver (ui/main.gd::_battle_scene names it HeroDropTarget): the landing of a
 # body card, a self-target card and an item card; null off the battle scene.
@@ -414,6 +420,8 @@ func play_body_card(uid: String, slot: String, id: String="") -> void:
  await click_control(ui.drop_targets.values()[index])
 
 func reveal_drop_target(id: String) -> int:
+ # start_drag already acted on the only usable row: no cell is left to reveal.
+ if drag_test_committed and ui.drop_targets.is_empty(): return -1
  var key=id
  if not ui.drop_targets.has(key):
   var physical=Queries.fact_by_key(ui.view,id).get("payload",{}).get("target",id)
@@ -871,7 +879,9 @@ func _baseline_tests() -> void:
  uid=strain.uid
  await flip(uid)
  before=JSON.stringify(ui.game.state)
- await start_drag(uid,"wrist")
+ var held=card_point(uid)
+ await move_mouse(held);await mouse_button(held,MOUSE_BUTTON_LEFT,true);await move_mouse(held+Vector2(0,-42),true)
+ await move_mouse(ui.body_buttons.wrist.get_global_rect().get_center(),true)
  await mouse_button(ui.body_buttons.wrist.get_global_rect().get_center(),MOUSE_BUTTON_LEFT,false)
  check(JSON.stringify(ui.game.state)==before,"wrong card face drop on occupied body remains rejected unchanged")
  await flip(uid)
@@ -986,7 +996,7 @@ func _composite_ui_tests() -> void:
  paid+=c.cost
  await start_drag(uid,"forearm")
  var index=await reveal_drop_target(c.key)
- check(visible_text(ui.term_popup).contains("整件脱下"),"COMPOSITE shortcut is previewed before commitment")
+ check(is_instance_valid(ui.term_popup) and visible_text(ui.term_popup).contains("整件脱下"),"COMPOSITE shortcut is previewed before commitment")
  await capture("ui-25-glove-release-preview.png")
  await release_target(index)
  check(ui.view.arms==0 and ui.view.energy==energy_before-paid and ui.game.state.composites.is_empty() and ui.view.capacity==3,"COMPOSITE one formal strain releases assembly and updates abilities/capacity")

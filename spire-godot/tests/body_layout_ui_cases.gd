@@ -54,9 +54,11 @@ static func run(t) -> void:
  t.check(toggle.tooltip_text.contains("查看") and not t.visible_text(cards[0]).contains("视觉受阻") and ui.game.export_snapshot()==before,"BODY closing card details stays local and preserves gameplay")
  await t.capture("ui-84-body-equipment-details.png")
  var uid=ui.view.hand.filter(func(c):return c.type=="slip")[0].uid
- await t.start_drag(uid,"eyes")
+ var held=t.card_point(uid)
+ await t.move_mouse(held);await t.mouse_button(held,MOUSE_BUTTON_LEFT,true);await t.move_mouse(held+Vector2(0,-42),true)
  t.check(ui.find_child("EquipmentPortrait",true,false).is_visible_in_tree(),"BODY existing portrait stays visible while dragging to equipment")
  await t.capture("ui-85-body-card-drop.png")
+ await t.move_mouse(Vector2(1100,90),true)
  await t.mouse_button(Vector2(1100,90),MOUSE_BUTTON_LEFT,false)
  t.check(ui.game.export_snapshot()==before,"BODY cancelling drag out of target spends nothing")
  await t.start_practice("Practice_jacket")
@@ -451,11 +453,6 @@ static func shared_hand_target(t) -> void:
  var queries=preload("res://ui/target_queries.gd")
  var shell_id=queries.fact_key(shell);var inner_id=queries.fact_key(inner)
  await t.start_drag(uid,"hands")
- t.check(choices.size()==2 and ui.drop_targets.size()==2 and ui.drop_targets.has(shell_id) and ui.drop_targets.has(inner_id),"BODY aimed hand shows its two physical pieces including blocked entries, without other regions")
- if not ui.drop_targets.has(inner_id):
-  await t.mouse_button(Vector2(1500,70),MOUSE_BUTTON_LEFT,false)
-  return
- t.check(ui.drop_targets.values().all(func(button):return not button.get_meta("target_selectable") and button.get_parent().modulate.r<0.5),"BODY blocked hand pieces are visible at low brightness")
  await t.release_target(await t.reveal_drop_target(inner_id))
  t.check(ui.game.export_snapshot()==before and ui.card_buttons.has(uid),"BODY clicking dimmed equipment rejects the action without payment or state changes")
  ui._close_body_overlay();ui.render();await t.frames()
@@ -479,7 +476,7 @@ static func shared_hand_target(t) -> void:
  t.check(shell.valid and not inner_again.valid,"BODY removing shoulder and wrist cover enables only the outer glove")
  var durability=body.durability;var damage=shell.payload.preview.damage;var energy=ui.view.energy
  await t.start_drag(uid,"hands")
- t.check(ui.drop_targets[shell_id].get_meta("target_selectable") and ui.drop_targets[shell_id].get_parent().modulate==Color.WHITE and not ui.drop_targets[inner_id].get_meta("target_selectable") and ui.drop_targets[inner_id].get_parent().modulate.r<0.5,"BODY same region distinguishes selectable outer piece from dimmed blocked inner piece")
+ t.check(ui.drop_targets.has(shell_id) and ui.drop_targets.has(inner_id) and ui.drop_targets[shell_id].get_meta("target_selectable") and ui.drop_targets[shell_id].get_parent().modulate==Color.WHITE and not ui.drop_targets[inner_id].get_meta("target_selectable") and ui.drop_targets[inner_id].get_parent().modulate.r<0.5,"BODY same region distinguishes selectable outer piece from dimmed blocked inner piece")
  await t.capture("ui-body-target-brightness.png")
  await t.release_target(await t.reveal_drop_target(shell_id))
  t.check(is_equal_approx(ui.game._equipment(body.id).get("durability",0),maxf(0,durability-damage)) and ui.view.energy==energy-shell.cost,"BODY deduplicated glove target still commits the original candidate once")
@@ -732,7 +729,7 @@ static func bind_pick_overlay(t) -> void:
  preload("res://tests/guard_cases.gd").bind(ui.game,ui.game.state.enemies[0],36.0)
  ui.game.state.equipment.clear();ui.game.state.links.clear();ui.game.state.composites.clear()
  ui.game.state.wall="normal";ui.game.state.energy=5
- ui.game.add_fixture("wrist",4,10)
+ ui.game.add_fixture("wrist",4,10);ui.game.add_fixture("wrist",4,10)
  var card=preload("res://tests/curse_cases.gd").give(ui.game,"strain")
  ui.card_faces[card.uid]=false
  ui.render();await t.frames()

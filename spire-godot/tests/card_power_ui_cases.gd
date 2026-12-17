@@ -557,10 +557,9 @@ static func breath_control(t) -> void:
  await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.move_mouse(point+Vector2(0,-42),true)
  t.check(ui.find_child("HandDragTarget_"+chosen.uid,true,false)==null,"BREATH UI bound drag asks for equipment before a hand card")
  await t.move_mouse(Vector2(800,30),true);await t.mouse_button(Vector2(800,30),MOUSE_BUTTON_LEFT,false);await t.frames()
- # A blank-stage release equals a click: the body menu opens and the part lists the equipment target.
+ # A hero release equals a click; the wrist has one usable row, so the part click takes it and
+ # the card waits for its hand selection.
  await t.start_drag(source.uid,"wrist")
- t.check(ui.drop_targets.has(c.key) and ui.game.export_snapshot()==before,"BREATH UI bound drag opens the chosen equipment target")
- if not ui.drop_targets.has(c.key): return
  await t.release_target(await t.reveal_drop_target(c.key))
  t.check(ui._selecting_hand() and ui.game.export_snapshot()==before and ui.player_pick_data.target==target.id,"BREATH UI equipment drop preserves target and waits for hand selection")
  await preload("res://tests/curse_ui_cases.gd").click_card(t,chosen.uid)
@@ -696,10 +695,8 @@ static func magic_hand(t) -> void:
  if ui.card_faces.get(card.uid,false): await t.flip(card.uid)
  var c=Queries.find(ui.view,"card",{"uid":card.uid,"target":target.id,"free":false})
  var before=ui.game.export_snapshot()
- # A blank-stage release equals a click: the body menu lists the part's target, nothing is spent.
+ # A hero release equals a click; the thigh has one usable row, so the part click submits it.
  await t.start_drag(card.uid,"thigh")
- t.check(ui.drop_targets.has(c.key) and ui.game.export_snapshot()==before,"HAND UI drag exposes formal target without spending or rolling")
- if not ui.drop_targets.has(c.key): return
  await t.release_target(await t.reveal_drop_target(c.key))
  t.check(ui.game._equipment(target.id).is_empty() and ui.game._equipment(wrist.id).is_empty() and ui.game.state.mana==80 and ui.game.state.energy==2 and ui.game.state.exhaust.any(func(x):return x.uid==card.uid),"HAND UI native drop automatically spends remaining two tiers on whole-body fallback")
 

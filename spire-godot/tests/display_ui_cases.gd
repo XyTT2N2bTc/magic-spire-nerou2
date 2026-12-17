@@ -3716,7 +3716,8 @@ static func _record_card_inputs(t, session: Dictionary, uid: String, count: int)
  var flipped=_read_card_ready(t,uid,"drag") and bool(ui.card_buttons.get(uid).free_face) and ui.game.export_snapshot()==before
  t.check(flipped,"F3 present_demand_recorder battle card: real flip retains UID and changes only the displayed face")
  if not flipped: return false
- await t.start_drag(uid,"wrist")
+ var held=t.card_point(uid)
+ await t.move_mouse(held);await t.mouse_button(held,MOUSE_BUTTON_LEFT,true);await t.move_mouse(held+Vector2(0,-42),true)
  present_demand_recorder_snapshot(session,ui.game.export_snapshot())
  var dragging=t.root.gui_is_dragging() and ui.active_drag.get("card_uid","")==uid and int(ui.active_drag.get("version",-1))==int(ui.view.version)
  t.check(dragging,"F3 present_demand_recorder battle card: native drag receives the retained UID and current View version")

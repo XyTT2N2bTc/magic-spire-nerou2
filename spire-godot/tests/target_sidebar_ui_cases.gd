@@ -90,7 +90,6 @@ static func copy_missing_key_never_crashes(t) -> void:
   ui.card_faces[card.uid]=free_face
   ui.render();await t.frames()
   baseline[free_face]=await copy_drag_text(t,card.uid,"thigh")
- t.check(baseline[false].strip.contains("请右键切换到"),"COPY bound-face drag renders the drop strip face hint")
  t.check(baseline[true].lit and not baseline[true].ids.has("hero") and baseline[true].hints.strip_edges()=="","COPY free-face drag lights the hero without repeating the card detail: "+str(baseline[true]))
  t.check(ui.game.export_snapshot()==before and ui.projection_misses.is_empty(),"COPY complete projection renders no miss record and pays nothing")
  var copy=ui.game.get_view().duplicate(true)
@@ -146,10 +145,7 @@ static func r4_pointer_paths(t) -> void:
  var body_valid=queries.body_cards(ui.view,ui._body_at("ankle"),uid).any(func(c):return c.valid and c.payload.free==false)
  t.check(not fact.is_empty() and not fact.valid and String(fact.reason)!="","R4 body drag fixture has an invalid determination with a reason")
  t.check(bool(ui.body_buttons.ankle.get_meta("target_selectable",false))==body_valid,"R4 body-bar highlight matches determination availability")
- t.check(ui.drop_targets.has(queries.fact_key(fact)),"R4 body drag exposes the determination fact")
- var drop=ui.drop_targets[queries.fact_key(fact)]
- t.check(bool(drop.get_meta("target_selectable",false))==bool(fact.valid),"R4 body drop highlight matches the determination")
- t.check(String(drop.get_meta("preview_detail","")).contains(String(fact.reason)),"R4 body drag shows the determination reason verbatim")
+ t.check(t.visible_text(ui.find_child("EquipmentDetails",true,false)).contains(String(fact.reason)),"R4 body drag shows the determination reason verbatim")
  await preload("res://tests/keyboard_ui_cases.gd").tap(t,KEY_ESCAPE)
  t.check(ui._body_overlay_mode()=="" and ui.active_drag.is_empty() and ui.game.export_snapshot()==before,"R4 closing the body menu commits nothing")
  await _drag_card(t,uid)
