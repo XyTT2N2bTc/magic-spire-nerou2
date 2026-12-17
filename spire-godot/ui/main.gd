@@ -4620,17 +4620,23 @@ func _attack_drop_candidate(data: Dictionary, enemy_id: String) -> Dictionary:
   return TargetQueries.find(view,"card",{"uid":data.card_uid,"free":data.get("free",false),"target":enemy_id,"mode":"enemy"})
  return TargetQueries.find(view,"attack",{"type":data.get("action_type",""),"form":data.get("form",0),"enemy":enemy_id})
 
+# An enemy takes the drag's row on it. A drag with no row on this enemy but a battlefield
+# receiver (a body, self-target or item card, the hook button) is released there instead
+# (DragTargets.release_on_stage): over an enemy it lands as on blank battlefield, with no rejection.
 func _configure_enemy_drop(button: Button, enemy_id: String) -> void:
  button.accepted_kind="any"
  button.hover_card=func(data):
   var c=_attack_drop_candidate(data,enemy_id)
+  if c.is_empty() and DragTargets.stage_receiver(self,data)!=null: _drag_rejection(button,"");return
   _drag_rejection(button,"目标已离场或行动已失效。" if c.is_empty() else ("" if c.valid else c.reason))
  button.accept_card=func(data):
   var c=_attack_drop_candidate(data,enemy_id)
-  return not c.is_empty() and c.valid
+  if c.is_empty(): return DragTargets.stage_receiver(self,data)!=null
+  return c.valid
  button.receive_card=func(data):
   var c=_attack_drop_candidate(data,enemy_id)
-  if not c.is_empty() and c.valid: command_router.emit_deferred(String(c.payload.get("kind","")),c,int(data.version))
+  if c.is_empty(): DragTargets.release_on_stage(self,data)
+  elif c.valid: command_router.emit_deferred(String(c.payload.get("kind","")),c,int(data.version))
 
 func _guard_bind_card_candidate(data: Dictionary) -> Dictionary:
  if data.get("version",-1)!=view.version or _card_is_free(data.get("card_uid",""),data.get("free",false)): return {}
