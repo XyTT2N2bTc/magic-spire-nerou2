@@ -88,8 +88,8 @@ static func run(t) -> void:
   await t.move_mouse(target.get_global_rect().get_center(),true)
   t.check(ui.card_interaction.accepted,"CARD AIM uses the native receiver's acceptance result")
  await t.capture("ui-card-targeting.png")
- # The header is cancel space (blank battlefield would equal a click on this body card).
- var cancel_point=Vector2(820,30)
+ # The hand is cancel space (blank battlefield would equal a click on this body card).
+ var cancel_point=t.card_point(uid)+Vector2(160,0)
  await t.move_mouse(cancel_point,true);await t.mouse_button(cancel_point,MOUSE_BUTTON_LEFT,false)
  t.check(ui.game.export_snapshot()==before and ui.active_drag.is_empty() and ui.card_interaction.drag.is_empty(),"CARD CANCEL invalid release clears aim without a command")
  t.check(ui.card_buttons[uid].modulate.a==1 and ui.find_child("CardDragPreview",true,false)==null,"CARD CANCEL restores the hand source and removes the moving card")
@@ -327,7 +327,8 @@ static func hover_zoom(t) -> void:
  await t.create_timer(0.2).timeout;await t.frames()
  await start(t,uid)
  t.check(is_equal_approx(card.scale.x,1.0) and not ui.card_interaction.drag.is_empty(),"CARD ZOOM drag start cancels the zoom and hands over to card_interaction: "+str(card.scale))
- await t.move_mouse(Vector2(820,30),true);await t.mouse_button(Vector2(820,30),MOUSE_BUTTON_LEFT,false)
+ var hand_point=t.card_point(uid)+Vector2(160,0)
+ await t.move_mouse(hand_point,true);await t.mouse_button(hand_point,MOUSE_BUTTON_LEFT,false)
  await t.create_timer(0.3).timeout;await t.frames()
  t.check(ui.game.export_snapshot()==before,"CARD ZOOM canceled drag after zoom changes nothing")
  ui.display_settings.reduced_card_motion=true

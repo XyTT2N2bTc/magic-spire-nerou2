@@ -842,7 +842,7 @@ const PRESENT_DEMAND={
  "speech":[],
  "notice":[],
  "drawers":["status_toggle"],
- "page":[],
+ "page":["hook"],
  "scene_instances":["attack","status_toggle"],
 }
 # 退化情形的字面表（K5 真源 3／§K5 ③）：PHASE_OPEN_DEMAND 只在 result.ok==false（失败结果不带 phase／
