@@ -148,29 +148,30 @@ flowchart LR
 ### 界面状态（纯 UI，不进 GameState／存档）
 
 - 身体详情层的模式由既有显示态派生，不另存字段（`ui/main.gd::_body_overlay_mode`）：
-  拖牌打开时为拖牌模式（`body_overlay_drag_region`），自由面选部位为选部位模式（`player_pick`），
+  非卡牌来源（挂钩）选部位为选部位模式（`player_pick`），
   选中以身体／装备为目标的牌为选牌模式（`show_body` 且 `selected_card`），否则 `show_body` 为浏览模式；都不成立即收起。
-  显示的区域页签取拖牌区域、所选部位所在区域、最新提示区域或第一个区域（`ui/main.gd::_body_overlay_region`）。
-- 打开：点立绘列「+」（非战斗页为立绘入口或角标）、按 B、点快捷挣脱格（浏览）；单击、按数字键或触屏再点一次身体目标牌（选牌，唯一入口 `ui/main.gd::_activate_card`，进入不发指令；只有一个部位可用时该部位预先聚焦）；拖起只有身体／捕缚目标的牌，
-  或拖起混合目标的牌在「+」（非战斗页为角标）上停留 0.35 秒（拖牌，局部打开，不全量重绘；停留不足或移开不打开）。
-  停留打开的区域取 `ui/battle/body_overlay.gd::ordered_regions` 顺序中第一个对该牌有目标的区；没有任何区有目标时即时拒绝。
+  显示的区域页签取所选部位所在区域、最新提示区域或第一个区域（`ui/main.gd::_body_overlay_region`）。
+- 打开：点立绘列「+」（非战斗页为立绘入口或角标）、按 B、点快捷挣脱格（浏览）；单击、按数字键或触屏再点一次身体目标牌（选牌，唯一入口 `ui/main.gd::_activate_card`，进入不发指令；只有一个部位可用时该部位预先聚焦）；
+  点「使用挂钩」（选部位，唯一入口 `ui/main.gd::_open_player_pick`，数据为挂钩首行的拖放族意图，进入不发指令；没有可用挂钩行时按钮置灰并显示首行原因，`ui/main.gd::_rest_controls`）。
+  拖动不打开详情层，也不显示部位落点：身体目标牌拖到战斗区空白处（接收器 `BodyCardPlayArea`，`ui/drag_targets.gd::play_area`）或己方人像（`ui/main.gd::_receive_player_drop`）松手等同单击，经 `ui/main.gd::_activate_card`；
+  「使用挂钩」拖到页面主体区（`HookPlayArea`，同一矩形）松手等同单击；牢门、捕缚行等只有一个目标的接收器照旧松手即用；手牌区、立绘列与顶栏取消。
   「+」的详情类别为 `nav`（`ui/battle/detail_hint.gd::attach`），触屏点按即打开。
   拖牌或选牌高亮时，收起的详情层把各区与部位都映射到「+」：任一区有可用目标「+」即亮，全部不可用才暗（`ui/drag_targets.gd::focus_bodies`）。
   收起：「关闭」、牌栏「取消」、再按 B、Esc 或安卓返回键（先于菜单）、打开任一抽屉、成功提交；
-  这些收起都经唯一入口 `ui/main.gd::_close_body_overlay`；拖牌松手后自动收起。点「+」另清理已有快捷键与长按结束回合的待执行状态，但与点角标一样保留键盘已选的牌及其目标（`ui/keyboard_input.gd::clear` 的 `keep_selection`）。
+  这些收起都经唯一入口 `ui/main.gd::_close_body_overlay`。点「+」另清理已有快捷键与长按结束回合的待执行状态，但与点角标一样保留键盘已选的牌及其目标（`ui/keyboard_input.gd::clear` 的 `keep_selection`）。
 - 选牌模式里单击部位即选位，唯一入口 `ui/main.gd::_pick_player_part`（与选部位模式共用）：该部位对这张牌恰有一行可用即经指令路由提交（只在此处扣费）；
   多行在详情栏列出点击使用格 `EquipmentDropCard_*`，单击其一提交；没有可用行不提交，只显示该部位详情。
+  一个部位的行只取 `ui/main.gd::_part_rows`（牌取该牌在部位上的行，非卡牌取该族在部位装备上的行），可用与否只按 `ui/main.gd::_usable_rows`；
+  选部位模式每次同步对各部位只读一次行（`ui/main.gd::_pick_usable_parts`），呈现键与部位高亮共用，只有一个部位可用时该部位取得键盘焦点；选位条标题为挂钩地点、剩余次数与可接触部位（`ui/battle/body_overlay.gd::pick_title`）。
   选牌模式的部位按钮经 `ui/battle/detail_hint.gd::attach` 以 `target` 类连线：悬停、键盘焦点与触屏长按只显示该部位的装备与这张牌的各行（可用时费用、不可用时原因），不写 `selected_slot`、不提交；触屏轻点即选位。
   浏览模式里单击部位只查看（`ui/main.gd::_inspect_overlay_body`）。键盘数字键选中身体目标牌同样经 `ui/main.gd::_activate_card` 打开选牌模式，Tab／Shift+Tab 把焦点移到候选所在部位，Space／Enter 提交焦点候选（`ui/keyboard_input.gd::cycle`、`confirm`）。
-- 浏览与选牌模式的底板拦截点击，舞台上的控件不被穿透触发；拖牌模式的底板不拦截，松手仍落到舞台上的原接收器。
-- 拖牌模式的详情层铺在左侧立绘列内（`ui/main.gd::_body_overlay_area` 取 `portrait_column` 的横向范围，纵向同浏览），不盖舞台上的人像、敌人与牢门拖放目标；
-  舞台人像整体目标 `actor_targets.hero` 照旧接收（身体牌落在人像上打开选部位）；施法区经 `ui/drag_targets.gd::yield_to_overlay` 让出详情栏左上方。
+- 各模式的底板都拦截点击，舞台上的控件不被穿透触发。
 - 选中部位与选中物理 ID、详情焦点、快捷栏当前页与格内目标、`card_faces`、提示区域（`expanded_body_regions`）等显示态。
 - 立绘列与详情层的缓存只保存**显示字段与本层节点索引**；回调只保留稳定部位 ID。
 
 ```mermaid
 flowchart LR
-  Entry[「+」／B／选牌／拖牌] --> State[show_body · selected_card · player_pick · body_overlay_drag_region]
+  Entry[「+」／B／选牌／挂钩] --> State[show_body · selected_card · player_pick]
   State --> Mode[main._body_overlay_mode 派生模式]
   Mode --> Sync[main._body_overlay_sync 详情层唯一写入点]
   Sync --> Overlay[ui/battle/body_overlay.gd 页签与部位]
@@ -188,10 +189,10 @@ flowchart LR
 - 常态（战斗场景）：立绘列只放装备立绘（只看，不是按钮）与唯一常驻身体入口「+」`BodyPlus`，没有四区角标文字与区域部位列表；非战斗页的立绘坞见上文「场景结构」。
   点「+」打开详情层，定位到最新提示区域或默认区域；有新拘束时「+」右上角显示提示点 `BodyPlusHint`。
 - 详情层一次显示一个区域：顶部四个区域页签 `BodyRegion_<区域>`，页签下自左向右为详情栏、部位栏、牌栏。
-  详情栏（`ui/battle/body_overlay.gd::detail_rect`）展示装备卡、选牌时这张牌在所示部位的各行（只显示，不提交）、多行部位的点击使用格或拖牌时的目标格 `EquipmentDropCard_*`；
+  详情栏（`ui/battle/body_overlay.gd::detail_rect`）展示装备卡、选牌时这张牌在所示部位的各行（只显示，不提交）、多行部位的点击使用格 `EquipmentDropCard_*`；
   目标格列数由详情栏宽度推出（每格最小宽 100，至多 5 列），目标多时换行，不撑宽详情栏（`ui/main.gd::_show_drop_targets`）；
   部位栏是该区的精准部位按钮 `BodySlot_<部位>`（注册进 `body_buttons`，其它区域的部位与别名指向对应页签；收起时战斗场景全部指向「+」，非战斗页指向该区角标），
-  放在详情栏右侧。拖牌模式下页签、详情栏与部位栏同在立绘列内：详情栏取列宽扣除边距后的四分之三，部位栏取其余（`ui/battle/body_overlay.gd::detail_rect`、`configure`）。
+  放在详情栏右侧。
   立绘列的立绘留在详情层左侧作为大图，不另建组合。
 - 部位栏右侧是牌栏 `BodyCardColumn`（`ui/battle/body_overlay.gd::card_rect`），与详情栏同生同灭：选牌时显示该牌大卡面
   `BodyCardFace`（可翻面，只改这张展示卡）与「取消」`BodyCardCancel`；浏览时显示区域严密度摘要与「教程」`EquipmentTutorial`。
@@ -241,7 +242,7 @@ flowchart LR
 
 - 立绘列的捕缚行 `GuardBindTarget`（标签、进度条、数值整行）接收挣扎／滑脱等具有正式捕缚目标的牌，经 `ui/main.gd::_guard_bind_drop_target`
   复用当前候选和版本校验，拖牌时高亮并显示原伤害预览；命中区不与左列底部控件重叠。
-- 拖牌在详情层列出目标时，详情栏顶部另有捕缚行 `OverlayGuardBindTarget`，复用同一接收函数 `ui/main.gd::_guard_bind_drop_target`。
+- 详情栏列出点击使用格时，顶部另有捕缚行 `OverlayGuardBindTarget`，复用同一接收函数 `ui/main.gd::_guard_bind_drop_target`。
 - 错误牌面／不支持的牌／旧版本保持拒绝；移除捕缚后同时移除接收区；原选牌后点击捕缚也可用。
 
 ### 快捷目标循环、详情联动与探索火球术
@@ -270,8 +271,8 @@ flowchart LR
   改变时更新；固定立绘忽略不会改变图片的姿势／装备变化。
 - 立绘列在同一界面连续刷新时复用，离开不需要它的页面时释放；「+」只建一次，提示点随提示集合更新，部位索引只在区域与部位 ID 变化时重建；非战斗页的角标只在键（区域名、件数、严密度、提示集合、语言、坞尺寸）变化时重建。
 - 详情层由 `ui/main.gd::_body_overlay_sync` 按派生模式开合；页签与部位只在
-  `ui/battle/body_overlay.gd::presentation_key`（区域与部位显示字段、所显示区域、检查焦点、选部位模式、语言）变化时重建，
-  浏览／选牌／拖牌之间切换只改底板的输入过滤。该键并入 `body_details` 节键，局部刷新命中时保留部位列表与其滚动。
+  `ui/battle/body_overlay.gd::presentation_key`（区域与部位显示字段、所显示区域、检查焦点、选部位模式及其来源与部位可用、语言）变化时重建，
+  选牌模式开合另行重建部位按钮。该键并入 `body_details` 节键，局部刷新命中时保留部位列表与其滚动。
 - 精简视图（`EquipmentPortrait.snapshot`）是立绘与战场站姿的唯一显示数据来源；
   新增短／长单手套夹具检查两处底图、配套腿根切片及嵌套输入隔离。
 - 装备材质立绘由 `GameView.portrait_materials` 汇总存活实体装备，随 `body_coverage.materials` 投影到两处共用组合器；外层关系复用装备查询，不在界面重算。部位存在最外层皮革装备时优先皮带图，否则皮革数量严格多于红绳时选皮带，红绳较多、相等或两者皆无时选红绳。上身把手臂、手部、颈部与肩部合计，每件实体只计一次；腿部七个物理锚点独立判定，无覆盖的锚点仍使用自由切片。
@@ -313,7 +314,7 @@ flowchart LR
   挣脱页四区复用同位置动作的当前绑定（头颈肘击 Z、手胸踢击 X、性器近身短打 V、臀腿火球术 F）；
   道具继续使用原 I 快捷键。
 - 探索时行动页固定保留火球术与深呼吸：火球术具有炫火自解效果时从原装备施法候选选取入口，
-  单击进入已有目标选择、拖动可进入原部位目标列表或快捷格，**不直接向默认装备开火**。
+  单击进入已有目标选择、拖动可进入快捷格；对拘束具经装备详情的施法行 `EquipmentSpell_<id>` 单击施放（拖动不经部位层），**不直接向默认装备开火**。
 
 ## 失败语义
 
