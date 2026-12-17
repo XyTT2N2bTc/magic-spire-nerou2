@@ -4154,8 +4154,8 @@ const SECTION_READ_SETS={
  "pickers":[],
  "speech":[],
  "notice":[],
- "drawers":["card","hook","item","status_toggle"],
- "page":["chain","demo_exit","flow","item","prison","route"],
+ "drawers":["card","item","status_toggle"],
+ "page":["chain","demo_exit","flow","hook","item","prison","route"],
  "scene_instances":["attack","card","status_toggle"],
 }
 # 修复批 G2（acceptance.md C-F-1）：未声明读组的登记理由（测试内字面表）。PRESENT_DEMAND 是需求声明
@@ -4193,7 +4193,7 @@ const SECTION_BODIES={
  "speech":{"adj":[],"extra":[]},
  "notice":{"adj":[],"extra":[]},
  "drawers":{"adj":["_refresh_drawer_section","_drawer_presentation_key","_menu_drawer","_items_drawer","_inventory_potion_actions"],"extra":["_item_details","_pressure_drawer","_status_control"]},
- "page":{"adj":[],"extra":["_capture_screen","_inspection_screen","_route_screen","_practice_screen","_chain_screen","_demo_exit_screen","_prison_controls","_prison_location_details","_door_candidate","_queue_map_step","_select_route_room"]},
+ "page":{"adj":[],"extra":["_capture_screen","_inspection_screen","_route_screen","_practice_screen","_rest_controls","_chain_screen","_demo_exit_screen","_prison_controls","_prison_location_details","_door_candidate","_queue_map_step","_select_route_room"]},
  "scene_instances":{"adj":["_refresh_scene_instances_section","_status_strip","_sync_enemy_stage","_sync_enemy_select","_configure_enemy_drop","_attack_drop_candidate"],"extra":["_status_control"]},
  "target_drag":{"adj":[],"extra":["_begin_target_drag",{"file":"ui/drag_targets.gd","function":"focus_bodies"}]},
 }

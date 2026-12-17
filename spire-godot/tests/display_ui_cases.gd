@@ -3495,7 +3495,7 @@ const EXTERNAL_READ_OWNERS={
 # Interaction callbacks resolve through architecture_cases.gd::SECTION_BODIES via f_main_owners:
 # there is no second ownership table (C-F-2 fix G1: static and runtime owners share one declaration).
 # Full-screen only groups are not fed back into the local demand declaration.
-const PAGE_READ_GROUPS=["chain","demo_exit","event","flow","item","prison","rest_service","reward","route","service","service_flow","service_refresh","service_release","service_remove"]
+const PAGE_READ_GROUPS=["chain","demo_exit","event","flow","hook","item","prison","rest_service","reward","route","service","service_flow","service_refresh","service_release","service_remove"]
 static var _read_session={}
 static var _read_coverage={}
 

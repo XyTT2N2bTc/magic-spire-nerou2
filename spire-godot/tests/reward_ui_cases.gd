@@ -87,17 +87,20 @@ static func give(t, type: String) -> String:
 # starts no drag and submits nothing), one click submits once, and the body layer never opens.
 static func chain_panel(t) -> void:
  var ui=t.ui
- setup(t);ui.game.state.energy=5
+ ui.restart(42);ui.game.state.equipment.clear();ui.game._discard_end();ui.game.state.wall="normal";ui.game.state.energy=5
  var a=ui.game.add_fixture("wrist",30,50);var b=ui.game.add_fixture("wrist",30,50)
  var uid=give(t,"breath_control")
+ # Breath control exhausts another hand card when played.
+ var filler=give(t,"strain")
  ui.render();await t.frames()
  if ui.card_faces.get(uid,false): await t.flip(uid)
  var choice=Queries.select(ui.view,"card",{"uid":uid,"slot":"wrist","target":a.id,"free":false})
- t.check(not choice.is_empty(),"CHAIN PANEL ordinary two-hit card has a wrist row")
+ t.check(not choice.is_empty(),"CHAIN PANEL ordinary two-hit card has a wrist row: "+str(choice.map(func(r):return r.reason)))
  if choice.is_empty(): return
  await t.play_body_card(uid,"wrist",choice[0].key)
+ if ui._selecting_hand() and ui.card_buttons.has(filler): await t.click_control(ui.card_buttons[filler]);await t.frames()
  var rows=Queries.select(ui.view,"chain")
- t.check(rows.size()>=2 and rows.any(func(r):return r.payload.get("target","")==b.id) and not ui.view.card_chain.is_empty(),"CHAIN PANEL ordinary two-hit card lists the part's pieces for its second hit: "+str(rows.size()))
+ t.check(rows.size()>=2 and rows.any(func(r):return r.payload.get("target","")==b.id) and not ui.view.card_chain.is_empty(),"CHAIN PANEL ordinary two-hit card lists the part's pieces for its second hit: "+str([rows.size(),ui.view.card_chain,ui.card_buttons.has(uid),ui.view.energy,ui._body_overlay_mode(),ui.game._equipment(a.id).get("durability",-1)]))
  if rows.is_empty(): return
  await _chain_rows_click_only(t,rows,"ordinary")
  var version=ui.view.version

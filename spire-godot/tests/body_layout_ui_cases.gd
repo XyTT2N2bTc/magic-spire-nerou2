@@ -457,7 +457,8 @@ static func shared_hand_target(t) -> void:
   return
  t.check(ui.drop_targets.values().all(func(button):return not button.get_meta("target_selectable") and button.get_parent().modulate.r<0.5),"BODY blocked hand pieces are visible at low brightness")
  await t.release_target(await t.reveal_drop_target(inner_id))
- t.check(ui.game.export_snapshot()==before and ui.drop_targets.is_empty(),"BODY releasing over dimmed equipment rejects the action without payment or state changes")
+ t.check(ui.game.export_snapshot()==before and ui.card_buttons.has(uid),"BODY clicking dimmed equipment rejects the action without payment or state changes")
+ ui._close_body_overlay();ui.render();await t.frames()
  await preload("res://tests/curse_ui_cases.gd").click_card(t,uid)
  await t.inspect_body("hands")
  var details=ui.find_child("EquipmentDetails",true,false)
@@ -683,8 +684,7 @@ static func bind_pick_overlay(t) -> void:
  var row=ui.find_child("OverlayGuardBindTarget",true,false)
  t.check(bind.valid and row!=null and is_instance_valid(ui.drop_panel) and ui.drop_panel.is_ancestor_of(row) and row.get_index()<=1,"BIND OVERLAY the detail column starts with the capture row while dragging")
  if row==null: return
- var point=row.get_global_rect().get_center()
- await t.move_mouse(point,true);await t.mouse_button(point,MOUSE_BUTTON_LEFT,false)
+ await t.click_control(row)
  t.check(is_equal_approx(ui.view.guard_bind.value,frozen.guard_bind.progress-bind.payload.preview.damage) and ui.view.energy==frozen.energy-bind.cost and t.visible_text(ui.find_child("HeroGuardBindValue",true,false)).contains(ui.game.number(ui.view.guard_bind.value)),"BIND OVERLAY dropping on the capture row damages the bind once and the stage bar follows")
  ui.restart(42);ui.game.state.equipment.clear();ui.game._discard_end()
  ui.game.add_fixture("ankle",400,1000)
@@ -694,5 +694,4 @@ static func bind_pick_overlay(t) -> void:
  frozen=ui.game.export_snapshot()
  # A free-face card dropped on the hero equals clicking it: card mode opens, never the pick layer.
  await t.drop_card_on_actor(twin.uid,"hero")
- t.check(not ui.player_pick and ui._body_overlay_mode()=="card" and ui.selected_card==twin.uid and ui.game.export_snapshot()==frozen,"PICK OVERLAY a free-face drop on the hero opens card mode like a click, with no pick layer")
- ui._close_body_overlay();ui.render();await t.frames()
+ t.check(not ui.player_pick and ui._body_overlay_mode()=="" and not ui.card_buttons.has(twin.uid),"PICK OVERLAY a free-face drop on the hero resolves like a click on its single restraint, with no pick layer")

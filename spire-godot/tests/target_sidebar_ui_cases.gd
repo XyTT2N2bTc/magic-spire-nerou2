@@ -59,11 +59,9 @@ static func press(t, control: Control) -> void:
 # the hint ids, so a missing projection can be compared against the complete one.
 static func copy_drag_text(t, uid: String, slot: String) -> Dictionary:
  var ui=t.ui
- var point=t.card_point(uid)
- await t.move_mouse(point)
- await t.mouse_button(point,MOUSE_BUTTON_LEFT,true)
- await t.move_mouse(point+Vector2(0,-42),true)
- await t.move_mouse(ui.body_buttons[slot].get_global_rect().get_center(),true)
+ # A drag shows no part targets: start_drag releases on blank battlefield (a click) and lists
+ # the part's click-to-use cells; a free face stays dragged over its play surface.
+ await t.start_drag(uid,slot)
  var strip=""
  for target in ui.drop_targets.values(): strip+=str(target.get_meta("preview_detail",""))+"\n"
  var hints=""
@@ -71,6 +69,7 @@ static func copy_drag_text(t, uid: String, slot: String) -> Dictionary:
  var ids=ui.drag_hints.map(func(hint):return hint.get_meta("target_id",""))
  await t.move_mouse(Vector2(1550,70),true)
  await t.mouse_button(Vector2(1550,70),MOUSE_BUTTON_LEFT,false)
+ if ui._close_body_overlay(): ui.render();await t.frames()
  return {"strip":strip,"hints":hints,"ids":ids}
 
 # docs/spec/ondemand-copy.md「证据入口」: a test-side copy of the View with a deleted
@@ -148,8 +147,8 @@ static func r4_pointer_paths(t) -> void:
  var drop=ui.drop_targets[queries.fact_key(fact)]
  t.check(bool(drop.get_meta("target_selectable",false))==bool(fact.valid),"R4 body drop highlight matches the determination")
  t.check(String(drop.get_meta("preview_detail","")).contains(String(fact.reason)),"R4 body drag shows the determination reason verbatim")
- await _cancel_drag(t)
- t.check(ui.drop_targets.is_empty() and ui.active_drag.is_empty() and ui.game.export_snapshot()==before,"R4 releasing over empty space commits nothing")
+ await preload("res://tests/keyboard_ui_cases.gd").tap(t,KEY_ESCAPE)
+ t.check(ui._body_overlay_mode()=="" and ui.active_drag.is_empty() and ui.game.export_snapshot()==before,"R4 closing the body menu commits nothing")
  await _drag_card(t,uid)
  await t.move_mouse(ui.actor_targets.hero.get_global_rect().get_center(),true)
  var self_fact=queries.find(ui.view,"card",{"uid":uid,"self_target":true,"free":false})
@@ -321,7 +320,8 @@ static func bound_face_hint(t) -> void:
  var before=ui.game.export_snapshot();var point=t.card_point(card.uid)
  await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.move_mouse(point+Vector2(0,-42),true)
  await t.move_mouse(ui.body_buttons.ankle.get_global_rect().get_center(),true)
- t.check(t.root.gui_is_dragging() and ui.active_drag.get("free",false) and ui.drop_targets.keys().any(func(id):return Queries.fact_by_key(ui.view,id).payload.target==target.id),"TARGET second bound face exposes its real equipment target")
+ # The second bound face targets equipment: a blank-battlefield release equals a click on it.
+ t.check(t.root.gui_is_dragging() and ui.active_drag.get("free",false) and ui.find_child("BodyCardPlayArea",true,false)!=null and Queries.find(ui.view,"card",{"uid":card.uid,"target":target.id,"free":true}).valid,"TARGET second bound face is dragged as an equipment-target card")
  t.check(not ui.drag_hints.any(func(hint):return hint.get_meta("target_id","")=="hero"),"TARGET second bound face never labels equipment damage as a self effect")
  await t.move_mouse(Vector2(1550,70),true);await t.mouse_button(Vector2(1550,70),MOUSE_BUTTON_LEFT,false)
  t.check(ui.game.export_snapshot()==before and ui.drag_hints.is_empty(),"TARGET cancelling second-bound-face drag preserves the full state")
@@ -341,16 +341,10 @@ static func automatic_targets(t) -> void:
  var point=t.card_point(card.uid)
  await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.move_mouse(point+Vector2(0,-42),true)
  t.check(t.root.gui_is_dragging() and ui.drop_targets.is_empty(),"TARGET dragging does not open a combined equipment strip")
- for slot in ["wrist","ankle","wrist"]:
-  # The first hover may land on the region tab, which switches the overlay to that region.
+ # Hovering body controls during a drag never opens targets (a drag picks no part).
+ for slot in ["wrist","ankle"]:
   await t.move_mouse(ui.body_buttons[slot].get_global_rect().get_center(),true)
-  await t.move_mouse(ui.body_buttons[slot].get_global_rect().get_center(),true)
-  var ids=ui.drop_targets.keys().map(func(id):return Queries.fact_by_key(ui.view,id).payload.target)
-  var expected=wrist.id if slot=="wrist" else ankle.id
-  var anchor=ui.layout.get_global_transform().affine_inverse()*ui.body_buttons[slot].get_global_rect()
-  t.check(ids==[expected] and ui.drop_panel.get_meta("body_id")==ui.body_buttons[slot].get_meta("body_id"),"TARGET aiming at a different region replaces the strip without other regions")
-  var column=preload("res://ui/battle/body_overlay.gd").detail_rect(ui.battle_regions,ui._body_overlay_area())
-  t.check(ui.drop_panel.position==column.position and not Rect2(ui.drop_panel.position,ui.drop_panel.size).intersects(anchor),"TARGET targets fill the detail column beside the aimed body in canvas coordinates")
+  t.check(ui.drop_targets.is_empty() and ui.drop_panel==null and ui.find_child("BodyOverlay",true,false)==null,"TARGET hovering a body control during a drag opens no target strip: "+slot)
  t.check(ui.game.export_snapshot()==before,"TARGET aiming and changing body groups never pays or changes RNG")
  await t.capture("ui-body-local-drag-targets.png")
  await t.move_mouse(Vector2(1550,70),true);await t.mouse_button(Vector2(1550,70),MOUSE_BUTTON_LEFT,false)

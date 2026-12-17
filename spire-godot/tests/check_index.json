@@ -892,7 +892,7 @@
     },
     "spire-godot/tests/target_sidebar_ui_cases.gd": {
       "owner": "ui:targeting",
-      "signals": 5
+      "signals": 4
     },
     "spire-godot/tests/temporary_mana_cases.gd": {
       "owner": "rule:casting",
@@ -991,7 +991,7 @@
       "signals": 2
     }
   },
-  "digest": "5c561e85c3b8f45f9288a58a6a95d500b4c27ef6d13e11349d77e04d19e2734d",
+  "digest": "af73e2a35720e7b90efd7abc3c8e8fc92a62baa8f01d829b6665a86815678dbf",
   "domain_words": {
     "ANTI": [
       "rule:anti_mage_drone",
@@ -2075,7 +2075,7 @@
       ]
     }
   },
-  "generated_from": "8bf9b4962bc924a8d0bcd13779fe51947f57361f59c754ba79ec2ff8b74c3125",
+  "generated_from": "15922ac3af11c366585531ed6d62d03d4e3dbeace3868d45ae1268fe27da842d",
   "registries": {
     "rule": [
       "drone_operator",
@@ -2205,7 +2205,7 @@
     "rule_suites": 60,
     "source_files": 161,
     "sources_with_edges": 158,
-    "suite_edges": 637,
+    "suite_edges": 636,
     "suites_with_edges": 108,
     "ui_suites": 51,
     "widen": 1
@@ -4251,9 +4251,6 @@
     "ui:targeting": {
       "spire-godot/core/game.gd": [
         "symbol"
-      ],
-      "spire-godot/ui/battle/body_overlay.gd": [
-        "preload"
       ],
       "spire-godot/ui/main.gd": [
         "symbol_ui"

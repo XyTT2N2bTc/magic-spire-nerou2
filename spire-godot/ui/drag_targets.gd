@@ -10,7 +10,7 @@ static func offers(ui, data: Dictionary) -> Array:
  return Queries.drag_facts(ui.view,data,ui.view.version)
 
 static func targeted(c: Dictionary) -> bool:
- return c.payload.get("target","")!="" and c.payload.kind in ["item_use","hook","chain","release","attack"]
+ return c.payload.get("target","")!="" and c.payload.kind in ["item_use","release","attack"]
 
 # 拖放意图装配（N2；批 R4）：把行／显示事实落成稳定 ID 形状的拖放数据——组名＋族键＋版本，
 # 不含提交身份 id、不含候选行（原 siblings 的字段面）。落点族由 Queries.family_facts 按同一声明键面取回。
@@ -55,7 +55,10 @@ static func begin(ui, data: Dictionary) -> void:
  var available=choices(ui,data)
  focus_bodies(ui,data)
  if available.is_empty():
-  if data.has("card_uid"): ui._card_interaction().begin_drag(data,true)
+  # A body card whose rows are all blocked still opens the body menu on release (it shows why).
+  if data.has("card_uid"):
+   if offers(ui,data).any(func(c):return body_row(ui,c)): play_area(ui,"BodyCardPlayArea",data,func(incoming):ui._activate_card(String(incoming.card_uid)))
+   ui._card_interaction().begin_drag(data,true)
   return
  # Menus remain intact and return after cancel; only their visible layer is hidden.
  if is_instance_valid(ui.drawer_layer) and ui.drawer_layer.visible:
@@ -106,23 +109,36 @@ static func begin(ui, data: Dictionary) -> void:
    zone.mouse_filter=Control.MOUSE_FILTER_IGNORE;zone.set_meta("target_id","cast")
    ui._place(zone,Rect2(384,74,1200,546));ui.drag_hints.append(zone)
    receiver(ui,zone,"CardCastZone",actors.hero,data)
+  # A card with a body-class target (part, equipment or the capture bar) never picks a part
+  # while dragged: a release on blank battlefield is a click on it (ui/main.gd::_activate_card),
+  # which opens the body menu or resolves a landing the rule fixes.
+  elif available.any(func(c):return body_row(ui,c)):
+   play_area(ui,"BodyCardPlayArea",data,func(incoming):ui._activate_card(String(incoming.card_uid)))
   ui._card_interaction().begin_drag(data,not untargeted)
- # Cards whose every target lies on the body (or the capture bind) open the body overlay at
- # once; mixed targets (the battlefield cast zone counts as a non-body target) open it only
- # after dwelling on a dock badge. An overlay already open (inspection or card choice) keeps
- # its region and becomes the drag's.
- var cast=ui.drag_hints.any(func(hint):return is_instance_valid(hint) and hint.get_meta("target_id","")=="cast")
- ui._open_body_overlay_for_drag(ui._body_overlay_region() if ui._body_overlay_mode()!="" else ("" if cast else overlay_region(ui,available)))
+ # The hook button's drag: a release on the page body is a click on it (ui/main.gd::_open_player_pick).
+ elif String(data.get("group",""))=="hook":
+  play_area(ui,"HookPlayArea",data,func(incoming):ui._open_player_pick(incoming))
 
-# The overlay's tabs and part column take drops before the battlefield cast zone: while the
-# overlay is open for a drag, the zone keeps only the stage area right of and below them.
-static func yield_to_overlay(ui, detail: Rect2) -> void:
- for zone in ui.drag_hints:
-  if not is_instance_valid(zone) or zone.get_meta("target_id","")!="cast": continue
-  var left=maxf(zone.position.x,detail.position.x);var top=maxf(zone.position.y,detail.position.y)
-  var end=zone.position+zone.size
-  zone.position=Vector2(left,top);zone.size=Vector2(maxf(0.0,end.x-left),maxf(0.0,end.y-top))
+# Blank-battlefield receiver of a drag that picks no target while dragged: the stage rectangle of
+# SelfCardPlayArea / CardCastZone, placed under every receiver this drag declared (door, hand,
+# capture rows), the actors and the action panel's release tiles (z PLAY_AREA_Z below
+# ui/main.gd::ACTION_PANEL_Z, first in tree order), which keep their own drops; the hand, portrait
+# column and header stay cancel space.
+const PLAY_AREA_Z=100
+static func play_area(ui, name: String, data: Dictionary, on_receive: Callable) -> void:
+ var zone=Control.new();zone.name=name;zone.z_index=PLAY_AREA_Z
+ zone.mouse_filter=Control.MOUSE_FILTER_IGNORE;zone.set_meta("target_id","play")
+ ui._place(zone,Rect2(384,74,1200,546))
+ # Input follows tree order as well as z: the zone is the first child, under every stage receiver.
+ zone.get_parent().move_child(zone,0)
+ ui.drag_hints.append(zone)
+ receiver(ui,zone,name.trim_suffix("PlayArea")+"Drop",{},data,on_receive)
 
+# A body-class row: its target is a part, equipment or the capture bar.
+static func body_row(ui, c: Dictionary) -> bool:
+ return c.payload.get("target","")=="guard_bind" or _region_of(ui,c)!=""
+
+# Region of a card whose every target lies on the body: keyboard_input.gd::body_card reads it.
 static func overlay_region(ui, available: Array) -> String:
  var first=""
  for c in available:
@@ -172,13 +188,16 @@ static func highlight(ui, control: Control) -> void:
 static func preserve_margins(style: StyleBox, original: StyleBox) -> void:
  for side in [SIDE_LEFT,SIDE_TOP,SIDE_RIGHT,SIDE_BOTTOM]: style.set_content_margin(side,original.get_margin(side))
 
-static func receiver(ui, panel: Control, name: String, c: Dictionary, data: Dictionary) -> void:
+# Drop receiver over `panel`: submits row `c` through the router, or calls `on_receive` instead
+# when given (a release that equals a click: no row is chosen while dragging).
+static func receiver(ui, panel: Control, name: String, c: Dictionary, data: Dictionary, on_receive: Callable=Callable()) -> void:
  var target=ui.DropTarget.new();target.accepted_kind="any";target.name=name
  panel.add_child(target)
  target.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
  for key in ["normal","hover","pressed","focus"]: target.add_theme_stylebox_override(key,StyleBoxEmpty.new())
  target.accept_card=func(incoming):return incoming==data and ui.view.version==data.version
- target.receive_card=func(incoming):ui.command_router.emit_deferred(String(c.payload.get("kind","")),c,int(incoming.version))
+ if on_receive.is_valid(): target.receive_card=func(incoming):on_receive.call_deferred(incoming)
+ else: target.receive_card=func(incoming):ui.command_router.emit_deferred(String(c.payload.get("kind","")),c,int(incoming.version))
 
 static func hint(ui, id: String, title: String, detail: String, rect: Rect2) -> PanelContainer:
  var panel=PanelContainer.new();panel.name="DragTargetHint_"+id;panel.z_index=220

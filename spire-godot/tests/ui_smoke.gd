@@ -969,12 +969,11 @@ func _composite_ui_tests() -> void:
  body=body_view.targets.values().filter(func(e):return e.part=="body")[0]
  var cross=ui.view.body_groups.filter(func(b):return b.id=="neck")[0].targets.values().filter(func(e):return e.part=="left")[0]
  var blocked=Queries.find(ui.view,"hook",{"target":body.id})
- # The pick layer shows a part's hook rows on hover; a blocked row carries its reason there.
- await open_hook_pick()
- var blocked_part=hook_part(body.id)
- if blocked_part!=null: await move_mouse(blocked_part.get_global_rect().get_center());await frames()
- var hover=ui.find_child("TermExplanation",true,false)
- check(not blocked.valid and blocked.reason!="" and blocked_part!=null and hover!=null and visible_text(hover).contains(blocked.reason),"COMPOSITE hook retains structural reason")
+ # No usable hook row: the hook button is disabled and shows the first row's reason, which is
+ # this blocked structural row's.
+ var hook_button=ui.find_child("OpenRestHook",true,false)
+ var first_hook=Queries.facts(ui.view,"hook")[0]
+ check(not blocked.valid and blocked.reason!="" and hook_button!=null and hook_button.disabled and first_hook.reason==blocked.reason and visible_text(hook_button.get_parent()).contains(blocked.reason),"COMPOSITE hook retains structural reason: "+str([first_hook.reason,blocked.reason]))
  check(not Queries.find(ui.view,"hook",{"target":cross.id}).valid and ui.view.hook_uses==3,"COMPOSITE crossed shoulder cannot use hook before reaching tier1")
  if ui._close_body_overlay(): ui.render();await frames()
  ui.show_items=true; ui.selected_item=ui.view.items[0].id; ui.render(); await frames()

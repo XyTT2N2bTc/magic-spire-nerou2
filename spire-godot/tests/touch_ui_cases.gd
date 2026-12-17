@@ -271,9 +271,7 @@ static func run(t) -> void:
  await move(t,point+Vector2(0,-30))
  var hero=ui.actor_targets.hero.get_global_rect().get_center()
  await move(t,hero);await finger(t,hero,false)
- t.check(ui._body_overlay_mode()=="card" and ui.selected_card==card.uid and ui.game.state==before,"TOUCH native drag to the hero opens the body menu like a tap")
- if ui._body_overlay_mode()!="card": return
- await tap(t,ui.body_buttons.ankle)
+ # Dropping on the hero equals a tap: the card's single restraint takes it at once.
  t.check(not ui.card_buttons.has(card.uid) and ui.view.energy==before.energy-1 and ui.game._equipment(target.id).durability<400,"TOUCH target taps submit the original action exactly once")
  ui.restart(42);await t.frames()
  var attack=t.action_button("BasicAttack_strike","node")
@@ -422,11 +420,11 @@ static func noncard_drag(t) -> void:
  # Releasing on the page body equals tapping the button: the pick layer opens.
  button=ui.find_child("OpenRestHook",true,false)
  point=button.get_global_rect().get_center()
- await finger(t,point,true);await move(t,point+Vector2(0,-45))
+ await finger(t,point,true);await move(t,point+Vector2(0,-45));await t.frames()
  var zone=ui.find_child("HookPlayArea",true,false)
  var spot=zone.get_global_rect().position+Vector2(40,40) if zone!=null else Vector2(1050,90)
  await move(t,spot);await finger(t,spot,false);await t.frames()
- t.check(zone!=null and ui._body_overlay_mode()=="pick" and ui.view.hook_uses==uses and ui.game.export_snapshot()==before,"TOUCH HOOK releasing on the page body opens the pick layer like a tap")
+ t.check(zone!=null and ui._body_overlay_mode()=="pick" and ui.view.hook_uses==uses and ui.game.export_snapshot()==before,"TOUCH HOOK releasing on the page body opens the pick layer like a tap: "+str([zone!=null,spot,ui._body_overlay_mode(),t.root.gui_is_dragging()]))
  var part=t.hook_part(String(choices[0].payload.target))
  if ui._body_overlay_mode()!="pick" or part==null: return
  # A pick part is a target control: holding shows its rows, one tap uses the hook once.

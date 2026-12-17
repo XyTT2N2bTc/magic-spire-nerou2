@@ -6,10 +6,10 @@ extends Control
 # It never submits, never reads game state and never preloads core or data.
 #
 # Reuse and invalidation: configure() rebuilds tabs and parts only when presentation_key changes
-# (region facts, the region on show, the inspected body, pick mode, locale, the overlay rect and
-# the hit token, and whether card mode is on). Switching between browse and drag mode keeps the
-# same buttons; only the backdrop's input filter follows mode. Card mode parts pick for the chosen
-# card (ui/main.gd::_pick_player_part) and carry target details, so card mode rebuilds them.
+# (region facts, the region on show, the inspected body, pick mode with its source and part
+# usability, locale, the overlay rect and the hit token, and whether card mode is on). Card mode
+# parts pick for the chosen card (ui/main.gd::_pick_player_part) and carry target details, so card
+# mode rebuilds them. A drag never opens the overlay.
 #
 # Row height is the host's hit token (regions.hit), never a constant: every tab, part and pick
 # button is at least one hit high; rows that do not fit scroll inside their column.
@@ -31,22 +31,11 @@ static func row_height(regions: Dictionary) -> float:
  return float(regions.get("hit",56))
 
 # Detail column inside the overlay rectangle `area` (ui/main.gd::_body_overlay_area): the first
-# column under the region tabs; the parts column sits right of it (configure). Browsing, the area
-# starts right of the portrait column and the column is DETAIL_WIDTH wide. A drag lays the area
-# over the portrait column (it ends at or before portrait_column.end.x): the detail and parts
-# columns then share its width (detail 75%, parts the rest), so neither leaves the column.
+# column under the region tabs, DETAIL_WIDTH wide; the parts column sits right of it (configure).
 static func detail_rect(regions: Dictionary, area: Rect2) -> Rect2:
  var left=area.position.x+GAP*2
  var top=area.position.y+GAP+row_height(regions)+GAP
- var width=DETAIL_WIDTH
- if _in_portrait_column(regions,area): width=floorf((area.size.x-GAP*4)*0.75)
- return Rect2(left,top,width,area.end.y-top-GAP)
-
-# The one test for the drag layout: an overlay area ending at or before the portrait column's
-# right edge lies over that column (ui/main.gd::_body_overlay_area during a drag); detail_rect and
-# configure both size their columns from it.
-static func _in_portrait_column(regions: Dictionary, area: Rect2) -> bool:
- return area.end.x<=Rect2(regions.get("portrait_column",Rect2())).end.x
+ return Rect2(left,top,DETAIL_WIDTH,area.end.y-top-GAP)
 
 # Card column right of the parts column (detail, parts, card from left to right): the selected
 # card's large face and cancel, or the region summary and tutorial while browsing.
@@ -90,8 +79,9 @@ static func region_text(region: Dictionary) -> String:
 static func _number(value) -> String:
  return str(snappedf(float(value),0.1)).trim_suffix(".0")
 
-# Only rendered facts: never retain an old View, candidate, or equipment graph.
-static func presentation_key(ui, pick: bool, shown_region: String, area: Rect2) -> Array:
+# Only rendered facts: never retain an old View, candidate, or equipment graph. `usable` is the
+# pick layer's part usability (ui/main.gd::_pick_usable_parts, read once by the caller).
+static func presentation_key(ui, pick: bool, shown_region: String, area: Rect2, usable: Dictionary={}) -> Array:
  var regions=[]
  for region in ui.view.body_regions:
   var members=[]
@@ -102,21 +92,21 @@ static func presentation_key(ui, pick: bool, shown_region: String, area: Rect2) 
  var picking=[]
  if pick:
   for body in ui.view.body_groups:
-   picking.append([body.id,body.name,body.count,body.occupied,body.get("special",false),ui._body_card_actions(body.id,ui.player_pick_data.get("card_uid","")).any(func(c):return c.payload.free==ui.player_pick_data.get("free",false) and c.valid)])
- return [pick,shown_region,ui.localization.locale,ui._body_at(ui.selected_slot).get("id",""),regions,picking,ui.player_pick_data.get("free",false) if pick else false,area,row_height(ui.battle_regions)]
+   picking.append([body.id,body.name,body.count,body.occupied,body.get("special",false),usable.get(body.id,false)])
+ var source=[ui.player_pick_data.duplicate(),pick_title(ui)] if pick else []
+ return [pick,shown_region,ui.localization.locale,ui._body_at(ui.selected_slot).get("id",""),regions,picking,source,area,row_height(ui.battle_regions)]
 
-func configure(ui, next_mode: String, shown_region: String, rect: Rect2) -> void:
+func configure(ui, next_mode: String, shown_region: String, rect: Rect2, usable: Dictionary={}) -> void:
  mode=next_mode;region_id=shown_region;row=row_height(ui.battle_regions)
  position=rect.position;size=rect.size
  mouse_filter=Control.MOUSE_FILTER_IGNORE
  # Card mode parts pick and carry target details, so entering or leaving card mode rebuilds them.
- var key=presentation_key(ui,mode=="pick",shown_region,rect)+[mode=="card"]
+ var key=presentation_key(ui,mode=="pick",shown_region,rect,usable)+[mode=="card"]
  if key==_key and get_child_count()>0:
   _apply_mode()
   return
  _key=key
- # Region tabs survive a rebuild (a drag hovering a tab switches the region under the pointer);
- # every other node is rebuilt.
+ # Region tabs survive a rebuild; every other node is rebuilt.
  var keep=[] if mode=="pick" else ordered_regions(ui.view).map(func(region):return "BodyRegion_"+region.id)
  for child in get_children():
   if String(child.name) in keep: continue
@@ -130,27 +120,16 @@ func configure(ui, next_mode: String, shown_region: String, rect: Rect2) -> void
  else:
   _build_regions(ui,left)
   # Tabs span the detail and parts columns from `left`; the parts column moves right of the
-  # detail column (see detail_rect). Inside the portrait column (drag) the parts column takes
-  # what the detail column leaves and the tabs share the column width.
+  # detail column (see detail_rect).
   var detail=detail_rect(ui.battle_regions,rect)
   var parts=get_node_or_null("BodyRegionContent_"+region_id)
   if parts!=null: parts.position.x=left+detail.size.x+GAP
-  if _in_portrait_column(ui.battle_regions,rect):
-   if parts!=null: parts.size.x=maxf(0.0,size.x-GAP-parts.position.x)
-   var tabs=ordered_regions(ui.view)
-   var tab_width=(size.x-left-GAP-GAP*(tabs.size()-1))/maxf(1.0,tabs.size())
-   var x=left
-   for region in tabs:
-    var tab=get_node_or_null("BodyRegion_"+region.id)
-    if tab==null: continue
-    tab.position.x=x;tab.size.x=tab_width;x+=tab_width+GAP
  _apply_mode()
 
-# Drag mode lets drops fall through the backdrop to stage receivers (free cards cast on the
-# battlefield); browse and card mode absorb clicks so nothing behind the layer is triggered.
+# Every mode absorbs clicks on the backdrop so nothing behind the layer is triggered.
 func _apply_mode() -> void:
  var backdrop=get_node_or_null("BodyOverlayBackdrop")
- if backdrop!=null: backdrop.mouse_filter=Control.MOUSE_FILTER_IGNORE if mode=="drag" else Control.MOUSE_FILTER_STOP
+ if backdrop!=null: backdrop.mouse_filter=Control.MOUSE_FILTER_STOP
 
 func _build_regions(ui, left: float) -> void:
  var tabs=ordered_regions(ui.view)
@@ -169,7 +148,6 @@ func _build_regions(ui, left: float) -> void:
   if id==region_id: tab.add_theme_stylebox_override("normal",Palette.button_style("pressed",Palette.color(&"accent.primary"),"quiet"))
   tab.add_theme_font_size_override("font_size",16)
   tab.set_meta("body_id",id)
-  ui._body_drop_target(tab,id)
   tab.position=Vector2(x,GAP);tab.size=Vector2(tab_width,row)
   x+=tab_width+GAP
   _index[id]=tab
@@ -208,7 +186,7 @@ func _build_regions(ui, left: float) -> void:
   # (no pick, no selected_slot write) through the detail panel, never a native tooltip.
   if mode=="card": DetailHint.attach(button,func():return card_part_entry(ui,body_id),&"target")
   else: button.tooltip_text=tip
-  ui._body_drop_target(button,body.id);column.add_child(button)
+  button.set_meta("body_id",body.id);column.add_child(button)
   var outer=outer_item(body)
   if not outer.is_empty() and not outer.get("lock_only",false) and outer.maximum>0:
    var bar=ui._bar(outer.durability,outer.maximum,Palette.color(&"accent.primary"))
@@ -218,24 +196,36 @@ func _build_regions(ui, left: float) -> void:
   _index[body.id]=button
   for alias in body.slots:_index[alias]=button
 
-# Detail entry of a card mode part: its equipment, then each row of the chosen card (current face)
-# with its cost when usable or its reason when not.
+# Detail entry of a card mode or pick layer part: its equipment, then each row of the source (the
+# chosen card's current face, or the pick source) with its cost when usable or its reason when not.
+# Rows come from the one part row source (ui/main.gd::_part_rows).
 static func card_part_entry(ui, body_id: String) -> Dictionary:
  var body=ui._body_at(body_id)
- var free=ui.card_faces.get(ui.selected_card,false)
+ var data=ui.player_pick_data if ui.player_pick else {"card_uid":ui.selected_card,"free":ui.card_faces.get(ui.selected_card,false)}
+ var free=bool(data.get("free",false))
  var lines=[]
  for target in body.targets.values(): lines.append(target.name)
  if lines.is_empty(): lines.append("自由")
- for c in ui._body_card_actions(body_id,ui.selected_card):
-  if c.payload.free!=free: continue
+ for c in ui._part_rows(body_id,data):
+  if bool(c.payload.get("free",false))!=free: continue
   lines.append(c.label+" · "+(str(c.cost)+"能量" if c.valid else c.reason))
  return {"label":body.name,"detail":"\n".join(lines)}
 
-# Free-face pick: every eligible body group as one button grid (names PlayerPart_*). The grid
-# scrolls vertically when hit-high rows do not fit the overlay.
+# Pick layer title lines: the hook source names its place and remaining uses, then what the
+# current posture reaches (the same View fields the rest page reads); any other source "选择部位".
+static func pick_title(ui) -> Array:
+ if String(ui.player_pick_data.get("group",""))=="hook": return [ui.view.hook_location+" · 剩余%d次" % ui.view.hook_uses,ui.view.hook_environment_name+" · "+ui.view.hook_contact]
+ return ["选择部位"]
+
+# Pick layer: every eligible body group as one button grid (names PlayerPart_*) under the source
+# title. The grid scrolls vertically when hit-high rows do not fit the overlay.
 func _build_pick(ui, left: float) -> void:
- var title=ui._label("选择部位",22,Palette.color(&"accent.focus"));title.name="PlayerPickTitle"
- add_child(title);title.position=Vector2(left,GAP);title.size=Vector2(PARTS_WIDTH,row)
+ var lines=pick_title(ui)
+ var title=VBoxContainer.new();title.name="PlayerPickTitle";title.add_theme_constant_override("separation",0)
+ title.mouse_filter=Control.MOUSE_FILTER_IGNORE
+ title.add_child(ui._label(lines[0],20 if lines.size()>1 else 22,Palette.color(&"accent.focus")))
+ for line in lines.slice(1): title.add_child(ui._label(line,14,Palette.color(&"text.muted")))
+ add_child(title);title.position=Vector2(left,GAP);title.size=Vector2(PARTS_WIDTH+GAP+DETAIL_WIDTH,row)
  var scroller=ScrollContainer.new();scroller.name="PlayerPartScroll"
  scroller.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
  add_child(scroller);scroller.position=Vector2(left,GAP+row+GAP);scroller.size=Vector2(PARTS_WIDTH+GAP+DETAIL_WIDTH,size.y-row-GAP*3)
@@ -248,10 +238,11 @@ func _build_pick(ui, left: float) -> void:
   var body_id=body.id
   var button=ui._button(body.name+"\n"+("%d件装备" % body.count if body.occupied else "自由"),func():ui._pick_player_part(body_id),Palette.color(&"accent.focus"))
   button.custom_minimum_size=Vector2(0,row);button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-  button.name="PlayerPart_"+body.id
+  button.name="PlayerPart_"+body.id;button.set_meta("body_id",body.id)
   # A pick part is a target control like a card mode part: tap picks, hold only shows the same entry.
   DetailHint.attach(button,func():return card_part_entry(ui,body_id),&"target")
   grid.add_child(button)
+  _index[body.id]=button
 
 # body_buttons entries owned by the overlay (parts of the shown region, tabs for the others).
 func button_index() -> Dictionary:

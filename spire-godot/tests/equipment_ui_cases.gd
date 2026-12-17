@@ -59,7 +59,7 @@ static func noncard_menu(t) -> void:
  await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.move_mouse(point+Vector2(0,-42),true)
  var spot=t.blank_stage_point()
  await t.move_mouse(spot,true);await t.mouse_button(spot,MOUSE_BUTTON_LEFT,false);await t.frames()
- t.check(clicked and ui._body_overlay_mode()=="card" and ui.selected_card==uid and ui.game.export_snapshot()==before,"ITEM MENU an item card opens card mode on a click and on a blank-stage release alike")
+ t.check(clicked and ui._body_overlay_mode()=="card" and ui.selected_card==uid and ui.game.export_snapshot()==before,"ITEM MENU an item card opens card mode on a click and on a blank-stage release alike: "+str([clicked,ui._body_overlay_mode(),ui.selected_card==uid,ui.game.export_snapshot()==before,ui.view.phase]))
  ui._close_body_overlay();ui.restart(42);await t.frames()
 
 static func run(t) -> void:
@@ -172,10 +172,13 @@ static func run(t) -> void:
  var sleeves=target(t,"wrist","sleeves")
  body=target(t,"wrist","body")
  c=Queries.find(ui.view,"hook",{"target":sleeves.id})
- # No usable hook row: 「使用挂钩」 is disabled and shows the first row's reason.
- var hook_button=ui.find_child("OpenRestHook",true,false)
- var first_hook=Queries.facts(ui.view,"hook")[0]
- t.check(not c.valid and c.reason!="" and hook_button!=null and hook_button.disabled and t.visible_text(hook_button.get_parent()).contains(first_hook.reason),"JACKET structural no-slip target disables the hook button with the first row's reason")
+ # The pick layer shows the sleeves' hook row on hover, blocked with its structural reason.
+ await t.open_hook_pick()
+ var sleeve_part=t.hook_part(sleeves.id)
+ if sleeve_part!=null: await t.move_mouse(sleeve_part.get_global_rect().get_center());await t.frames()
+ var sleeve_hover=ui.find_child("TermExplanation",true,false)
+ t.check(not c.valid and c.reason!="" and sleeve_hover!=null and t.visible_text(sleeve_hover).contains(c.reason),"JACKET structural no-slip target shows its hook reason in the pick layer")
+ if ui._close_body_overlay(): ui.render();await t.frames()
  t.check(not Queries.find(ui.view,"hook",{"target":body.id}).valid,"JACKET body hook requires removal of its real attached components")
  await t.capture("ui-28-jacket-structure.png")
 
