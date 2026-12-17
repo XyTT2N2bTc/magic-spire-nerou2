@@ -286,11 +286,30 @@ func start_drag(uid: String, slot: String) -> void:
  ui._show_drop_targets(ui._body_at(slot).id,{"card_uid":uid,"free":ui.card_faces.get(uid,false),"version":ui.view.version},true)
  await frames()
 
-# A point of the blank battlefield (the BodyCardPlayArea receiver when one is up, else the stage
-# rectangle it shares with CardCastZone) outside every actor, door and hint, in global
-# coordinates; scanned on a 40 px grid so the release never lands on another receiver.
-func blank_stage_point(zone_name: String="BodyCardPlayArea") -> Vector2:
- var zone=ui.find_child(zone_name,true,false)
+# The hero stage receiver (ui/main.gd::_battle_scene names it HeroDropTarget): the landing of a
+# body card, a self-target card and an item card; null off the battle scene.
+func hero_target() -> Control:
+ return ui.find_child("HeroDropTarget",true,false) as Control
+
+func hero_point() -> Vector2:
+ var hero=hero_target()
+ check(hero!=null,"DRAG the battle scene names its hero receiver HeroDropTarget")
+ return hero.get_global_rect().get_center() if hero!=null else Vector2.ZERO
+
+# The hero receiver wears the drop highlight (ui/drag_targets.gd::highlight: drag.highlight fill,
+# accent.focus border) as its normal style.
+func hero_lit() -> bool:
+ var hero=hero_target()
+ if hero==null: return false
+ var style=hero.get_theme_stylebox("normal")
+ var Palette=preload("res://ui/visual_theme.gd")
+ return style is StyleBoxFlat and style.bg_color==Palette.color(&"drag.highlight") and style.border_color==Palette.color(&"accent.focus")
+
+# A point of the blank battlefield (the named zone's rectangle when one is up, else the stage
+# rectangle) outside every actor, door and hint, in global coordinates; scanned on a 40 px grid so
+# the release never lands on another receiver.
+func blank_stage_point(zone_name: String="") -> Vector2:
+ var zone=ui.find_child(zone_name,true,false) if zone_name!="" else null
  var rect: Rect2=zone.get_global_rect() if zone!=null else ui.layout.get_global_transform()*Rect2(384,74,1200,546)
  var taken=[]
  for id in ui.actor_targets:

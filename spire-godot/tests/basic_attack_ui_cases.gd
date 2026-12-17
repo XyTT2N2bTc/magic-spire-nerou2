@@ -701,7 +701,7 @@ static func fireball_gap(t) -> void:
  modes.append(ui._body_overlay_mode())
  await t.move_mouse(ui.layout.body.get_node("Canvas/EquipmentPortrait").get_global_rect().get_center(),true);await t.frames()
  modes.append(ui._body_overlay_mode())
- t.check(t.root.gui_is_dragging() and modes==["","",""] and ui.drop_targets.is_empty(),"FIRE GAP fireball_gap: a fireball drag opens no body layer and no restraint targets: "+str(modes))
+ t.check(t.root.gui_is_dragging() and modes==["","",""] and ui.drop_targets.is_empty() and not t.hero_lit(),"FIRE GAP fireball_gap: a fireball drag opens no body layer, no restraint targets and leaves the hero unlit: "+str([modes,t.hero_lit()]))
  var spot=t.blank_stage_point()
  await t.move_mouse(spot,true);await t.mouse_button(spot,MOUSE_BUTTON_LEFT,false);await t.frames()
  t.check(ui.game.export_snapshot()==frozen,"FIRE GAP fireball_gap: a blank-stage fireball release cancels without paying")
