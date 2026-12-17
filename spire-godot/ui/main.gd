@@ -1444,10 +1444,15 @@ func _battle_scene() -> void:
  layout.hero_portrait(view,EquipmentPortrait.uses_fixed_portrait(view,display_settings.fixed_hero_portrait),HERO_STAGE_RECT)
  var hero_target=_actor_drop_area(HERO_STAGE_RECT.grow_individual(-38,0,-38,0))
  hero_target.name="HeroDropTarget"
- hero_target.accepted_kind="player"
- hero_target.hover_card=func(data): _player_drag_preview(data)
+ # Cards and postures land on the hero itself; any other drag with a battlefield receiver (the
+ # hook button) is released there, so the portrait is battlefield for it too.
+ hero_target.accepted_kind="any"
+ hero_target.hover_card=func(data):
+  if data.has("card_uid") or data.has("self_action_key"): _player_drag_preview(data)
  hero_target.accept_card=func(data): return _can_drop_on_player(data)
- hero_target.receive_card=func(data): call_deferred("_receive_player_drop",data)
+ hero_target.receive_card=func(data):
+  if data.has("card_uid") or data.has("self_action_key"): call_deferred("_receive_player_drop",data)
+  else: DragTargets.release_on_stage(self,data)
  actor_targets["hero"]=hero_target
  _status_strip("hero",HERO_STATUS_RECT,null,true)
  _sync_hero_stage_meters()
@@ -4676,6 +4681,7 @@ func _self_action(data: Dictionary) -> Dictionary:
 
 func _can_drop_on_player(data: Dictionary) -> bool:
  if data.get("version",-1)!=view.version: return false
+ if not (data.has("card_uid") or data.has("self_action_key")): return DragTargets.stage_receiver(self,data)!=null
  if data.has("self_action_key"):
   var c=_self_action(data)
   return not c.is_empty() and String(c.payload.get("kind",""))=="posture" and c.valid

@@ -134,6 +134,27 @@ static func play_area(ui, name: String, data: Dictionary, on_receive: Callable) 
  ui.drag_hints.append(zone)
  receiver(ui,zone,name.trim_suffix("PlayArea")+"Drop",{},data,on_receive)
 
+# The battlefield receivers begin() declares for a drag that picks no target while dragged.
+const STAGE_AREAS=["BodyCardPlayArea","SelfCardPlayArea","HookPlayArea"]
+
+# This drag's battlefield receiver (BodyCardDrop, CardCastZone or HookDrop) when it accepts
+# `data`, else null. An actor receiver with no row of its own for the drag (the hero for the hook
+# button, an enemy for a drag with no row on it) hands the release to it, so a release over that
+# actor is a release on blank battlefield through the same callback.
+static func stage_receiver(ui, data: Dictionary) -> Control:
+ for zone in ui.drag_hints:
+  if not is_instance_valid(zone) or not String(zone.name) in STAGE_AREAS or zone.get_child_count()==0: continue
+  var target=zone.get_child(0)
+  if target.accept_card.is_valid() and target.accept_card.call(data): return target
+ return null
+
+# Releases `data` through this drag's battlefield receiver; false when the drag declared none.
+static func release_on_stage(ui, data: Dictionary) -> bool:
+ var stage=stage_receiver(ui,data)
+ if stage==null: return false
+ stage.receive_card.call(data)
+ return true
+
 # Whether the dragged thing acts on the player (a ruling: the hero lights to show the scope of
 # effect, independent of where the drag lands): a posture, the hook button, or a card with a
 # body-class row or a row on no enemy and no hand card (self-target, draw, energy, power). Reads
