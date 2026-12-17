@@ -100,7 +100,8 @@ static func run(t) -> void:
  t.check(zone!=null and not ui.card_interaction.targeting and t.hero_lit(),"CARD CAST untargeted card exposes a cast zone without a target arc and lights the hero as its scope: "+str([zone!=null,ui.card_interaction.targeting,t.hero_lit()]))
  t.check(not ui.drag_hints.any(func(hint):return hint.get_meta("target_id","")=="hero"),"CARD COPY self highlight does not repeat the card effect in a second panel")
  if zone!=null:
-  t.check(t.visible_text(zone.get_parent()).strip_edges()=="" and ui.actor_targets.hero.get_theme_stylebox("hover") is StyleBoxEmpty,"CARD COPY self play has no action box or hero frame")
+  # The hero wears the scope highlight (checked above); the cast zone adds no action box.
+  t.check(t.visible_text(zone.get_parent()).strip_edges()=="","CARD COPY self play has no action box")
   var destination=Vector2(820,340)
   await t.move_mouse(destination,true)
   await t.capture("ui-card-self-release.png")

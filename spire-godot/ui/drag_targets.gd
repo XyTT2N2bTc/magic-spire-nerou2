@@ -51,10 +51,12 @@ static func begin(ui, data: Dictionary) -> void:
  ui.active_drag=data.duplicate(true)
  var available=choices(ui,data)
  focus_bodies(ui,data)
+ # The hero highlight shows where the dragged thing acts, not where it lands: it is lit before
+ # any receiver is placed, whether or not a receiver takes the drop or the cost is met.
+ if acts_on_hero(ui,data): highlight(ui,ui.actor_targets.hero)
  if available.is_empty():
   # A body card whose rows are all blocked still opens the body menu on release (it shows why).
   if data.has("card_uid"):
-   if lands_on_hero(ui,data): highlight(ui,ui.actor_targets.hero)
    if offers(ui,data).any(func(c):return body_row(ui,c)): play_area(ui,"BodyCardPlayArea",data,func(incoming):ui._activate_card(String(incoming.card_uid)))
    ui._card_interaction().begin_drag(data,true)
   return
@@ -100,7 +102,6 @@ static func begin(ui, data: Dictionary) -> void:
   var panel=hint(ui,"hand_"+uid,button.display_name,"消耗这张牌",Rect2(bounds.position.x,530,142,60))
   receiver(ui,panel,"HandDragTarget_"+uid,c,data)
  if data.has("card_uid"):
-  if lands_on_hero(ui,data): highlight(ui,ui.actor_targets.hero)
   var untargeted=actors.has("hero") and available.all(func(c):return c.payload.get("enemy","")=="" and (c.payload.get("self_target",false) or c.payload.get("target","")==""))
   if untargeted:
    # The battlefield is the native receiver; the hand, sidebar and header stay cancel space.
@@ -133,13 +134,15 @@ static func play_area(ui, name: String, data: Dictionary, on_receive: Callable) 
  ui.drag_hints.append(zone)
  receiver(ui,zone,name.trim_suffix("PlayArea")+"Drop",{},data,on_receive)
 
-# Whether the hero receiver takes this card drag: the card has a body-class row or a self-target
-# row that is not a hand target, and ui/main.gd::_can_drop_on_player accepts it. Read only: the
-# hero highlight follows it, so the highlight and the acceptance share one judgment.
-static func lands_on_hero(ui, data: Dictionary) -> bool:
- if not data.has("card_uid") or not is_instance_valid(ui.actor_targets.get("hero")): return false
- if not offers(ui,data).any(func(c):return body_row(ui,c) or (c.payload.get("self_target",false) and String(c.payload.get("hand_uid",""))=="")): return false
- return ui._can_drop_on_player(data)
+# Whether the dragged thing acts on the player (a ruling: the hero lights to show the scope of
+# effect, independent of where the drag lands): a posture, the hook button, or a card with a
+# body-class row or a row on no enemy and no hand card (self-target, draw, energy, power). Reads
+# every offered row, valid or not, so an unaffordable or blocked card lights it too.
+static func acts_on_hero(ui, data: Dictionary) -> bool:
+ if not is_instance_valid(ui.actor_targets.get("hero")): return false
+ if data.has("self_action_key") or String(data.get("group",""))=="hook": return true
+ if not data.has("card_uid"): return false
+ return offers(ui,data).any(func(c):return body_row(ui,c) or (String(c.payload.get("enemy",""))=="" and c.payload.get("mode","")!="enemy" and String(c.payload.get("hand_uid",""))=="" and (c.payload.get("self_target",false) or c.payload.get("target","")=="")))
 
 # A body-class row: its target is a part, equipment or the capture bar.
 static func body_row(ui, c: Dictionary) -> bool:
