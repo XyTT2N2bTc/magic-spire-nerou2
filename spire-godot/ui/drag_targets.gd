@@ -81,7 +81,7 @@ static func begin(ui, data: Dictionary) -> void:
   if not ui.actor_targets.has(id): continue
   var actor=ui.actor_targets[id];var c=actors[id]
   highlight(ui,actor)
-  var title="希凛" if id=="hero" else "捕缚" if id=="guard_bind" else ""
+  var title="捕缚" if id=="guard_bind" else ""
   for enemy in ui.view.enemies:
    if enemy.id==id: title=enemy.name
   var detail=c.get("brief","")
