@@ -138,9 +138,13 @@ static func run(t) -> void:
  await t.start_drag(uid,"thigh")
  var drop_index=await t.reveal_drop_target(c.key)
  await t.capture("ui-118-equipment-drag-card.png")
- t.check(ui.drop_targets[c.key].size.y<=90 and preload("res://ui/battle/body_overlay.gd").detail_rect(ui.battle_regions,ui._body_overlay_area()).encloses(ui.drop_panel.get_global_rect()) and not ui.drop_panel.get_global_rect().intersects(ui.body_buttons.thigh.get_global_rect()),"Equipment targets remain compact in the detail column beside their body button")
- var preview_text=t.visible_text(ui.term_popup)
- t.check(preview_text.contains(ui.game.number(expected)+"点挣扎伤害") and not preview_text.contains("能量") and not preview_text.contains("耐久") and ui.drop_targets[c.key].get_parent().find_child("EquipmentTargetImage",true,false)!=null,"Equipment hover shows current typed damage without repeating costs or equipment details")
+ # The release opens the restraint picker (the drop panel and its cells are retired; frame layout is
+ # covered by body_layout restraint_callout_layout): the band is a selectable frame whose details
+ # show the row's numeric before/after.
+ var band_frame=t.restraint_frame("",c.key)
+ var preview_text=""
+ if band_frame!=null: preview_text=await t.restraint_detail(band_frame)
+ t.check(t.picker_offers(c.key) and String(c.release_preview.headline)!="" and preview_text.contains(String(c.release_preview.headline)),"LEG drag offers the surviving band as a selectable frame with its numeric before/after: "+preview_text)
  await t.release_target(drop_index)
  t.check(is_equal_approx(ui.game._equipment(band.id).durability,before-expected) and ui.view.energy==2,"LEG native drag targets surviving independent band exactly once")
 

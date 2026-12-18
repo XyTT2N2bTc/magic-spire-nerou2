@@ -360,7 +360,7 @@
     },
     "spire-godot/tests/equipment_ui_cases.gd": {
       "owner": "ui:equipment_complete",
-      "signals": 5
+      "signals": 4
     },
     "spire-godot/tests/event_cases.gd": {
       "owner": "rule:events",
@@ -991,7 +991,7 @@
       "signals": 2
     }
   },
-  "digest": "79b69489ed1e6ce6f76cc17179a559a097194e3072e328381101777d374d0eac",
+  "digest": "6bb194da017697a988f44677cb28201b78611468dbc96825e75d58941bafa164",
   "domain_words": {
     "ANTI": [
       "rule:anti_mage_drone",
@@ -2096,7 +2096,7 @@
       ]
     }
   },
-  "generated_from": "c8b3fad08dc9379f05ce02b12049937fc2f91ebaf3ccc1f5fcd553c24e65893f",
+  "generated_from": "f532581554f226a754a1fa2a81cdff03fdd66f3b18016af071807c9995556a95",
   "registries": {
     "rule": [
       "drone_operator",
@@ -2226,7 +2226,7 @@
     "rule_suites": 60,
     "source_files": 165,
     "sources_with_edges": 162,
-    "suite_edges": 638,
+    "suite_edges": 637,
     "suites_with_edges": 108,
     "ui_suites": 51,
     "widen": 1
@@ -3671,9 +3671,6 @@
         "domain"
       ],
       "spire-godot/data/equipment_images.gd": [
-        "preload"
-      ],
-      "spire-godot/ui/battle/body_overlay.gd": [
         "preload"
       ],
       "spire-godot/ui/encyclopedia.gd": [
