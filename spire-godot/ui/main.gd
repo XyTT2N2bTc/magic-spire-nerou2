@@ -1446,11 +1446,13 @@ func _battle_scene() -> void:
  # does not touch the art; the bottom stops short of the hero mana bar (y 520, from y 502).
  var hero_target=_actor_drop_area(HERO_STAGE_RECT.grow_individual(-38,24,-38,12))
  hero_target.name="HeroDropTarget"
- # Cards and postures land on the hero itself (_hero_owns_drag); any other drag with a
- # battlefield receiver (the hook button) is released there, so the portrait is battlefield for it too.
+ # A posture lands on the hero itself (_hero_owns_drag); any other drag (a card, the hook button)
+ # is released through the drag's battlefield receiver, so the portrait is battlefield for it and
+ # shows no rejection; a drag with none (an enemy-only card) is cancelled there as on blank stage.
  hero_target.accepted_kind="any"
  hero_target.hover_card=func(data):
   if _hero_owns_drag(data): _player_drag_preview(data)
+  else: _drag_rejection(hero_target,"")
  hero_target.accept_card=func(data): return _can_drop_on_player(data)
  hero_target.receive_card=func(data):
   if _hero_owns_drag(data): call_deferred("_receive_player_drop",data)
@@ -4687,53 +4689,32 @@ func _self_action(data: Dictionary) -> Dictionary:
   if display_key(f.payload)==key: return f
  return {}
 
-# A drag the hero receiver resolves itself (a card or a posture); any other drag over the portrait
-# goes to the drag's battlefield receiver (DragTargets.stage_receiver / release_on_stage).
+# A drag the hero receiver resolves itself (a posture: it has no battlefield receiver); any other
+# drag over the portrait, a card included, goes to the drag's battlefield receiver
+# (DragTargets.stage_receiver / release_on_stage), the one a blank-stage release uses.
 func _hero_owns_drag(data: Dictionary) -> bool:
- return data.has("card_uid") or data.has("self_action_key")
+ return data.has("self_action_key")
 
 func _can_drop_on_player(data: Dictionary) -> bool:
  if data.get("version",-1)!=view.version: return false
  if not _hero_owns_drag(data): return DragTargets.stage_receiver(self,data)!=null
- if data.has("self_action_key"):
-  var c=_self_action(data)
-  return not c.is_empty() and String(c.payload.get("kind",""))=="posture" and c.valid
- var self_card=TargetQueries.find(view,"card",{"uid":data.get("card_uid",""),"self_target":true,"free":data.get("free",false)})
- if not self_card.is_empty(): return self_card.valid
- if _card_is_free(data.get("card_uid",""),data.get("free",false)):
-  var c=_free_player_candidate(data)
-  return not c.is_empty() and c.valid
- return view.phase in ["battle","prepare","rest","prison"] and view.hand.any(func(c):return c.uid==data.get("card_uid",""))
+ var c=_self_action(data)
+ return not c.is_empty() and String(c.payload.get("kind",""))=="posture" and c.valid
 
+# Posture hover over the hero: its rejection, or none when usable.
 func _player_drag_preview(data: Dictionary) -> void:
  if active_drag.is_empty(): _clear_drop_targets()
  if data.get("version",-1)!=view.version:
   _drag_rejection(actor_targets.hero,"行动已失效，请重新选择。")
   return
- if data.has("self_action_key"):
-  var c=_self_action(data)
-  _drag_rejection(actor_targets.hero,"行动已失效，请重新选择。" if c.is_empty() else ("" if c.valid else c.reason))
-  return
- var self_card=TargetQueries.find(view,"card",{"uid":data.get("card_uid",""),"self_target":true,"free":data.get("free",false)})
- if not self_card.is_empty():
-  _drag_rejection(actor_targets.hero,"" if self_card.valid else self_card.reason)
-  return
- if _card_is_free(data.get("card_uid",""),data.get("free",false)):
-  var c=_free_player_candidate(data)
-  _drag_rejection(actor_targets.hero,"需要对应部位自由。" if c.is_empty() else ("" if c.valid else c.reason))
-  return
- _drag_rejection(actor_targets.hero,"")
+ var c=_self_action(data)
+ _drag_rejection(actor_targets.hero,"行动已失效，请重新选择。" if c.is_empty() else ("" if c.valid else c.reason))
 
-# Hero stage target: a posture (self_action_key) submits its row; a card dropped here equals a
-# click on it (_activate_card: a fixed landing resolves, a body card opens the body menu).
+# Hero stage target of a posture (self_action_key): submits its row.
 func _receive_player_drop(data: Dictionary) -> void:
  if not _can_drop_on_player(data): return
- if data.has("self_action_key"):
-  var row=_self_action(data)
-  if not row.is_empty(): command_router.emit(String(row.payload.get("kind","")),row,int(data.version))
-  return
- card_faces[String(data.get("card_uid",""))]=bool(data.get("free",false))
- _activate_card(String(data.get("card_uid","")))
+ var row=_self_action(data)
+ if not row.is_empty(): command_router.emit(String(row.payload.get("kind","")),row,int(data.version))
 
 # The pick layer's only opener (a non-card source: the hook button's click and its page-body drop):
 # the source intent becomes player_pick_data and the overlay renders in pick mode. Sends no command.
