@@ -82,8 +82,8 @@ func handle(event: InputEvent) -> bool:
    return true
   if action in ["confirm","next","previous"]: popup_navigation(action)
   return true
- if action in ["next","previous"] and selection.is_empty(): return false
- if action=="confirm" and selection.is_empty(): return false
+ if action in ["next","previous"] and selection.is_empty() and restraint_picker()==null: return false
+ if action=="confirm" and selection.is_empty() and restraint_picker()==null: return false
  if host._selecting_hand():
   if action.begins_with("card_"):
    var hand_index=int(action.trim_prefix("card_"))-1
@@ -118,6 +118,10 @@ func select_card(uid: String) -> void:
  var self_card=Queries.find(host.view,"card",{"uid":uid,"self_target":true,"free":host.card_faces.get(uid,false)})
  if self_card.get("payload",{}).has("hand_uid"):
   host._activate_card(uid);return
+ # A card aiming at restraints opens the restraint picker (Tab cycles its frames there).
+ var source={"card_uid":uid,"free":host.card_faces.get(uid,false),"version":host.view.version}
+ if not host._restraint_offers(source).is_empty():
+  host._open_restraint_pick(source);return
  # A body-target card opens the body menu through the click entry; its candidates stay on the
  # keyboard selection so Tab cycles them and Space submits the focused one.
  if body_card(uid):
@@ -159,6 +163,9 @@ func selection_data() -> Dictionary:
  return {"action_type":selection.type,"form":host.attack_forms.get(selection.type,0),"version":selection.version}
 
 func cycle(direction: int) -> void:
+ var picker=restraint_picker()
+ if picker!=null:
+  picker.cycle(direction);return
  if choices.is_empty(): return
  choice_index=posmod(choice_index+direction,choices.size())
  var part=""
@@ -225,6 +232,11 @@ func mouse_target(id: String) -> void:
   choice_index=choices.find(matching[0]);confirm()
 
 func confirm() -> void:
+ # Restraint picker: a selectable focused frame submits; a gray one only shows its reason.
+ var picker=restraint_picker()
+ if picker!=null:
+  if not blocked(): picker.confirm()
+  return
  # A chosen body card whose menu is closed: Space/Enter opens it (the click entry), no command.
  if not selection.is_empty() and selection.kind=="card" and host._body_overlay_mode()=="" and not blocked() and body_card(selection.uid):
   var uid=String(selection.uid);clear();select_card(uid);return
@@ -293,6 +305,11 @@ func cycle_region() -> String:
  if host.quick_release_open and host.quick_release_region!="": return host.quick_release_region
  if host._body_overlay_mode()=="browse": return host._body_overlay_region()
  return ""
+
+# The open restraint picker, or null.
+func restraint_picker() -> Control:
+ if host._body_overlay_mode()!="restraint" or not is_instance_valid(host.layout): return null
+ return host.layout.get_node_or_null("RestraintPicker")
 
 func cancel() -> void:
  end_hold={}

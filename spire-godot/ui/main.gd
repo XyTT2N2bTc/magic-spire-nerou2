@@ -10,6 +10,8 @@ const RouteMap=preload("res://ui/route_map.gd")
 const RunReview=preload("res://ui/run_review.gd")
 const DropTarget=preload("res://ui/drop_target.gd")
 const DragTargets=preload("res://ui/drag_targets.gd")
+const RestraintPicker=preload("res://ui/battle/restraint_picker.gd")
+const BattleFilter=preload("res://ui/battle/battle_filter.gd")
 const TargetQueries=preload("res://ui/target_queries.gd")
 const CommandRouter=preload("res://ui/command_router.gd")
 const Backdrop=preload("res://ui/dungeon_backdrop.gd")
@@ -136,6 +138,9 @@ var show_reward_cards=false
 var reward_card_row=""
 var show_reward_relics=false
 var show_body=false
+# Restraint picker focus on opening (a restraint id; "" = none). Presentation only: written by
+# _open_restraint_pick, cleared by _close_body_overlay; the picker owns focus while it is open.
+var restraint_focus=""
 var expanded_body_regions: Array=[]
 var show_log=false
 var show_feedback=false
@@ -1048,10 +1053,14 @@ const PRESENT_ADJACENCY={
  "_log_key_hit":[],
  "_refresh_body_details_section":["_body_details_presentation_key","_body_details_key_hit","_body_details","_selecting_hand","_body_overlay_sync","_body_overlay_mode"],
  "_body_details":["_body_details_presentation_key","render","_label","_body_overlay_mode","_retain_bar","_body_card_column"],
- "_body_details_presentation_key":["_body_overlay_mode","_body_overlay_region"],
+ "_body_details_presentation_key":["_body_overlay_mode","_body_overlay_region","_restraint_frames","_restraint_source"],
  "_body_details_key_hit":[],
- "_body_overlay_sync":["_body_overlay_mode","_body_overlay_region","_register_body_buttons"],
- "_body_overlay_mode":["_selecting_hand"],
+ "_body_overlay_sync":["_body_overlay_mode","_body_overlay_region","_register_body_buttons","_battle_filter_sync","_restraint_source","_restraint_frames"],
+ "_body_overlay_mode":["_selecting_hand","_restraint_offers","_restraint_source"],
+ "_battle_filter_sync":["_body_overlay_mode"],
+ "_restraint_source":[],
+ "_restraint_offers":[],
+ "_restraint_frames":["_restraint_offers"],
  "_body_overlay_region":["_body_region_for","_ordered_body_regions"],
  "_body_region_for":[],
  "_ordered_body_regions":[],
@@ -2958,8 +2967,10 @@ func _body_drawer() -> void:
 func _body_overlay_mode() -> String:
  if _selecting_hand() or not is_instance_valid(layout): return ""
  if player_pick: return "pick"
- if show_body: return "card" if selected_card!="" else "browse"
- return ""
+ if not show_body: return ""
+ if selected_card=="": return "browse"
+ # A source that aims at restraints opens the restraint picker instead of the part menu.
+ return "restraint" if not _restraint_offers(_restraint_source()).is_empty() else "card"
 
 # The region tab on show: the inspected body's region, else the newest hinted region, else the
 # first region.
@@ -2986,8 +2997,37 @@ func _body_overlay_sync(usable=null) -> void:
  if not is_instance_valid(layout): return
  var mode=_body_overlay_mode()
  var overlay=layout.get_node_or_null("BodyOverlay")
- if overlay!=null and mode=="":
+ var picker=layout.get_node_or_null("RestraintPicker")
+ if picker!=null and mode!="restraint":
+  picker.hide();layout.remove_child(picker);picker.queue_free();picker=null
+ if overlay!=null and mode in ["","restraint"]:
   overlay.hide();layout.remove_child(overlay);overlay.queue_free();overlay=null
+ # The portrait column draws no portrait while the picker shows its own centred instance.
+ if is_instance_valid(layout.body): layout.body.get_node("Canvas/EquipmentPortrait").visible=mode!="restraint"
+ _battle_filter_sync()
+ if mode=="restraint":
+  if picker==null:
+   picker=RestraintPicker.new();picker.name="RestraintPicker";picker.z_index=170
+   layout.add_child(picker)
+  var source=_restraint_source()
+  var frames=_restraint_frames(source)
+  var hand=view.hand.filter(func(c):return c.uid==selected_card)
+  var regions={}
+  for region in view.body_regions: regions[region.id]=region.name
+  picker.configure(self,{
+   "key":[source.card_uid,bool(source.free),localization.locale,battle_regions.get("hit",56),battle_regions.get("coarse",false),RestraintPicker.presentation_key(frames)],
+   "frames":frames,"focus":restraint_focus,"region_names":regions,
+   "card_size":card_buttons[selected_card].size if card_buttons.has(selected_card) else Vector2(170,230),
+   "refusals_fn":func():return game.target_refusals("card",{"uid":String(source.card_uid),"free":bool(source.free)}),
+   "choose":func(row):command_router.emit(String(row.payload.get("kind","")),row,int(view.version)),
+   "dismiss":func():_dismiss_top_layer(),
+   "card_fn":func(parent,rect):
+    if hand.is_empty(): return null
+    var face=_display_card(hand[0].type,parent,Callable(),"restraint_"+hand[0].uid,rect.size,String(hand[0].get("physical_uid","")))
+    face.name="RestraintPickFace";face.position=rect.position;face.size=rect.size
+    return face})
+  _register_body_buttons()
+  return
  if mode!="":
   if overlay==null:
    overlay=BodyOverlay.new();overlay.name="BodyOverlay";overlay.z_index=170
@@ -3006,6 +3046,59 @@ func _body_overlay_sync(usable=null) -> void:
     var focused=overlay.find_child("PlayerPart_"+String(only[0]),true,false)
     if focused!=null: focused.grab_focus()
  _register_body_buttons()
+
+# The only open/close entry of the battle dim layer (ui/battle/battle_filter.gd): on while the
+# restraint picker shows, below it; a press on it dismisses through _dismiss_top_layer.
+func _battle_filter_sync() -> void:
+ if not is_instance_valid(layout): return
+ var on=_body_overlay_mode()=="restraint"
+ var filter=layout.get_node_or_null("BattleFilter")
+ if filter!=null and not on:
+  filter.hide();layout.remove_child(filter);filter.queue_free()
+ elif filter==null and on:
+  filter=BattleFilter.new();filter.name="BattleFilter";filter.z_index=165
+  layout.add_child(filter)
+  filter.configure(func():_dismiss_top_layer())
+
+# The restraint picker source, derived from existing fields only: the selected card's current face.
+func _restraint_source() -> Dictionary:
+ if selected_card=="" or not view.get("hand",[]).any(func(c):return c.uid==selected_card): return {}
+ return {"card_uid":selected_card,"free":bool(card_faces.get(selected_card,false)),"version":int(view.version)}
+
+# The only ui/main.gd caller of TargetQueries.release_offers: rows of the restraints the source
+# aims at (empty source -> none). "The source targets a restraint" is this being non-empty.
+func _restraint_offers(source: Dictionary) -> Array:
+ if source.is_empty(): return []
+ return TargetQueries.release_offers(view,source,int(source.version))
+
+# One frame per restraint on the body (equipment_entries over body_groups, first holding part
+# wins), each with the source's offer row or {} when the source cannot aim at it.
+func _restraint_frames(source: Dictionary) -> Array:
+ var offers={}
+ for c in _restraint_offers(source): offers[String(c.payload.target)]=c
+ var frames=[];var seen={}
+ for body in view.body_groups:
+  var entries=TargetQueries.equipment_entries(body)
+  for id in entries:
+   if seen.has(id): continue
+   seen[id]=true
+   var e=entries[id].equipment
+   frames.append({"id":String(id),"part":String(body.id),"region":BodyOverlay.region_for(view,String(body.id)),"name":String(e.name),"durability":e.get("durability",0),"maximum":e.get("maximum",0),"row":offers.get(String(id),{})})
+ return frames
+
+# The only entry of the restraint picker (click fallback, quick-release region, keyboard select,
+# drag release through _activate_card): writes the chosen card and show_body, clears the chosen
+# candidate, sends no command. `focus` pre-focuses a restraint; without it a single selectable
+# restraint is focused.
+func _open_restraint_pick(source: Dictionary, focus: String="") -> void:
+ if focus=="":
+  var usable=_restraint_offers(source).filter(func(c):return bool(c.valid))
+  if usable.size()==1: focus=String(usable[0].payload.target)
+ if is_instance_valid(keyboard_input): keyboard_input.clear()
+ player_pick=false
+ selected_card=String(source.card_uid);selected_candidate="";show_body=true;restraint_focus=focus
+ show_route=false;show_log=false;show_deck=false
+ render(view)
 
 # The overlay rect on show: the expanded action panel takes the rows below the overlay
 # (battle_metrics.gd::regions overlay_beside_actions), otherwise the full overlay rect. The layer
@@ -3029,7 +3122,7 @@ func _register_body_buttons() -> void:
 # card selected for a non-body target survives.
 func _close_body_overlay() -> bool:
  if not (show_body or player_pick): return false
- show_body=false;selected_card="";selected_candidate="";_clear_player_picker()
+ show_body=false;selected_card="";selected_candidate="";restraint_focus="";_clear_player_picker()
  return true
 
 # The single dismiss entry shared by Esc (keyboard_input.gd::cancel) and the Android back key
@@ -3166,9 +3259,6 @@ func _body_equipment_entries(body: Dictionary) -> Dictionary:
 func _single_body_card_action(slot: String, uid: String) -> Dictionary:
  return TargetQueries.single_body_card(view,_body_at(slot),uid,card_faces.get(uid,false))
 
-func _single_restraint_card_action(uid: String) -> Dictionary:
- return TargetQueries.single_equipment_card(view,view.body_groups,uid,card_faces.get(uid,false))
-
 var _body_details_key=[]
 
 func _body_details_candidate_slice(c: Dictionary) -> Array:
@@ -3206,7 +3296,12 @@ func _body_details_presentation_key(usable=null) -> Array:
  var mode=_body_overlay_mode()
  if mode!="pick": usable={}
  elif not usable is Dictionary: usable=_pick_usable_parts()
- var overlay=BodyOverlay.presentation_key(self,mode=="pick",_body_overlay_region(),_body_overlay_area(),usable) if mode!="" else []
+ var overlay=[]
+ if mode=="restraint":
+  # The picker's layout key plus every frame's value key (durability); refusals stay inside it.
+  var frames=_restraint_frames(_restraint_source())
+  overlay=[RestraintPicker.presentation_key(frames),frames.map(func(f):return [f.durability,f.maximum]),restraint_focus,localization.locale]
+ elif mode!="": overlay=BodyOverlay.presentation_key(self,mode=="pick",_body_overlay_region(),_body_overlay_area(),usable)
  return [String(selected_slot),String(selected_card),String(selected_candidate),bool(show_body),bool(view.pending_retain),bool(quick_release_open),bool(view.guard_bind.is_empty()),faces,candidates,mode,overlay,battle_regions.get("overlay",Rect2())]
 
 func _body_details_live_count(root: Node, node_name: String) -> int:
@@ -3219,8 +3314,9 @@ func _body_details_live_count(root: Node, node_name: String) -> int:
 func _body_details_key_hit(key) -> bool:
  if _body_details_key!=key: return false
  if not is_instance_valid(layout): return false
- if _body_details_live_count(layout,"BodyOverlay")!=(0 if key[9]=="" else 1): return false
+ if _body_details_live_count(layout,"BodyOverlay")!=(0 if key[9] in ["","restraint"] else 1): return false
  if key[9]=="": return _body_details_live_count(layout,"RetainSelectionBar")==1
+ if key[9]=="restraint": return _body_details_live_count(layout,"RestraintPicker")==1
  var live=[]
  for node in layout.find_children("EquipmentDetails","",true,false):
   if is_instance_valid(node) and node.is_inside_tree(): live.append(node)
@@ -3245,6 +3341,9 @@ func _body_details(usable=null) -> void:
  if _body_overlay_mode()=="":
   # Retained cards are chosen from a bar above the hand, not from the body overlay.
   _retain_bar();_body_details_key=_body_details_presentation_key(usable);return
+ # The restraint picker is the whole layer (configured by _body_overlay_sync); no detail column.
+ if _body_overlay_mode()=="restraint":
+  _body_details_key=_body_details_presentation_key(usable);return
  var area=BodyOverlay.detail_rect(battle_regions,_body_overlay_area())
  var browsing=selected_card.is_empty()
  var panel=_panel(Rect2(area.position,Vector2(area.size.x,1 if browsing else area.size.y)));panel.name="EquipmentDetails";panel.z_index=180
@@ -4787,23 +4886,14 @@ func free_card_source(source: Dictionary, expected_version: int) -> Dictionary:
  render(view)
  return {}
 
-# 快捷解除意图 → 选中拘束具区域的显示行；牌不对区域时给出原文提示。
+# Quick-release intent: a card aiming at restraints (_restraint_offers non-empty) enters the
+# restraint picker focused on the parked region's current restraint ({source, focus}); {} when
+# the card aims at no restraint, so the intent chain continues.
 func quick_release_source(source: Dictionary, expected_version: int) -> Dictionary:
- var uid=String(source.get("uid",""))
- var free=bool(source.get("free",false))
- var data={"card_uid":uid,"free":free,"version":expected_version}
+ var data={"card_uid":String(source.get("uid","")),"free":bool(source.get("free",false)),"version":expected_version}
+ if _restraint_offers(data).is_empty(): return {}
  var quick=preload("res://ui/quick_release_bar.gd").candidate(self,quick_release_region,data)
- if not quick.is_empty() and bool(quick.valid): return quick.payload
- var matching=TargetQueries.select(view,"card",{"uid":uid,"free":free})
- if matching.any(func(c):return c.payload.get("mode","") in TargetQueries.RELEASE_MODES):
-  notice=String(quick.reason) if not quick.is_empty() else preload("res://ui/quick_release_bar.gd").message(self,"wrong_card","请选择适用于当前拘束具的卡牌")
-  selected_card=uid;selected_candidate="";show_body=false
-  render(view)
- return {}
-
-# 唯一装备意图 → 该牌唯一可落点的显示行。
-func single_restraint_source(uid: String) -> Dictionary:
- return _single_restraint_card_action(uid)
+ return {"source":data,"focus":String(quick.payload.get("target","")) if not quick.is_empty() else ""}
 
 # 手牌选择器（原提交前改道链的本地选中态部分，R2 起由分类子路由调用）：只切换界面状态，不提交。
 func open_hand_selection(payload: Dictionary, expected_version: int) -> void:
@@ -4823,6 +4913,10 @@ func _activate_card(uid: String) -> void:
   return
  # 卡牌意图的解析与改道在分类子路由（ui/command_routes.gd）；未解析时按默认显示转换处理。
  if command_router.emit("card",{"kind":"card","uid":uid,"free":card_faces.get(uid,false),"click":true},int(view.version)).handled: return
+ # A card aiming at restraints enters the restraint picker (click, drag release, keyboard).
+ var source={"card_uid":uid,"free":bool(card_faces.get(uid,false)),"version":int(view.version)}
+ if not _restraint_offers(source).is_empty():
+  _open_restraint_pick(source);return
  # The only entry of the body menu (body overlay card mode; mouse click, keyboard number key and
  # the touch second tap all come here). Entering sends no command; a part click picks
  # (_pick_player_part). A card with one usable part opens with that part focused.

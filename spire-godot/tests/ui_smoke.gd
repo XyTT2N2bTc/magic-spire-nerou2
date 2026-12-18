@@ -405,9 +405,12 @@ func open_body_menu(uid: String) -> void:
 # shows no detail.
 func card_part_hover_text(uid: String, slot: String) -> String:
  await open_body_menu(uid);await frames()
- if ui._body_overlay_mode()!="card": return ""
- await reveal_body(slot)
- var part=ui.body_buttons[slot]
+ if ui._body_overlay_mode() not in ["card","restraint"]: return ""
+ var part=restraint_frame(slot) if ui._body_overlay_mode()=="restraint" else null
+ if part==null:
+  if ui._body_overlay_mode()=="restraint": return ""
+  await reveal_body(slot)
+  part=ui.body_buttons[slot]
  await move_mouse(part.get_global_rect().get_center());await frames()
  var term=ui.find_child("TermExplanation",true,false)
  var shown=visible_text(term) if term!=null and ui.term_anchor==part else ""
@@ -418,6 +421,11 @@ func card_part_hover_text(uid: String, slot: String) -> String:
 # A real click on the part holding `slot` in the open overlay (its region tab first when that
 # region is not on show); the free-face pick grid clicks its PlayerPart_* button instead.
 func pick_body_part(slot: String) -> void:
+ if ui._body_overlay_mode()=="restraint":
+  var frame=restraint_frame(slot)
+  check(frame!=null,"RESTRAINT PICK picker shows a frame on the part "+slot)
+  if frame!=null: await click_control(frame)
+  return
  if ui._body_overlay_mode()=="pick":
   var part=ui.find_child("PlayerPart_"+ui._body_at(slot).id,true,false)
   check(part!=null,"MENU PICK pick grid shows the part "+slot)
@@ -429,9 +437,28 @@ func pick_body_part(slot: String) -> void:
 # Plays a body-target card by real clicks only: click the card, click the part, and when the
 # part lists several rows click the row `id` (a fact key or physical target id; empty picks the
 # first row on that part). Stops as soon as a click submitted (the view version moved).
+# The restraint picker frame on the part holding `slot` (a selectable one first), or the frame of
+# the restraint `id` (a physical target id or fact key); null when none is shown.
+func restraint_frame(slot: String, id: String="") -> Control:
+ var picker=ui.find_child("RestraintPicker",true,false)
+ if picker==null: return null
+ if id!="":
+  var physical=String(Queries.fact_by_key(ui.view,id).get("payload",{}).get("target",id))
+  return picker.find_child("RestraintFrame_"+physical,true,false)
+ var body=ui._body_at(slot).id
+ var frames=picker.find_children("RestraintFrame_*","",true,false).filter(func(f):return String(f.get_meta("body_id",""))==body)
+ var usable=frames.filter(func(f):return String(f.get_meta("frame_kind",""))=="valid")
+ if not usable.is_empty(): return usable[0]
+ return null if frames.is_empty() else frames[0]
+
 func play_body_card(uid: String, slot: String, id: String="") -> void:
  var version=ui.view.version
  await open_body_menu(uid)
+ if ui.view.version==version and ui._body_overlay_mode()=="restraint":
+  var frame=restraint_frame(slot,id)
+  check(frame!=null,"RESTRAINT PICK play_body_card: the picker shows the requested restraint: "+slot+" "+id)
+  if frame!=null: await click_control(frame)
+  return
  if ui.view.version!=version or ui._body_overlay_mode() not in ["card","pick"]: return
  await pick_body_part(slot)
  if ui.view.version!=version or ui.drop_targets.is_empty(): return

@@ -3549,6 +3549,7 @@ static func present_demand_recorder_end(t, session: Dictionary) -> void:
  var full_by_version={}
  var misses=[]
  var unknown=[]
+ var unknown_stacks=[]
  var observed=0
  var nonempty=0
  var roles={"key":0,"rebuild":0}
@@ -3557,7 +3558,7 @@ static func present_demand_recorder_end(t, session: Dictionary) -> void:
   if owner.domain=="test": continue
   observed+=1
   roles[owner.role]=int(roles.get(owner.role,0))+1
-  if owner.domain=="unknown": unknown.append(str(event.stack));continue
+  if owner.domain=="unknown": unknown.append(str(event.stack));unknown_stacks.append(event.stack);continue
   var version=int(event.version)
   if not session.snapshots.has(version): misses.append("unknown-version="+str(version)+" phase="+String(event.phase));continue
   if not full_by_version.has(version):
@@ -3596,7 +3597,17 @@ static func present_demand_recorder_end(t, session: Dictionary) -> void:
    _read_coverage[domain][section][group]=int(_read_coverage[domain][section].get(group,0))+1
    var expected=PAGE_READ_GROUPS if domain=="page" else Cases.SECTION_READ_SETS.get(section,[])
    if domain!="interaction" and group not in expected: misses.append(label+" undeclared-group="+group+" stack="+str(event.stack))
- t.check(unknown.is_empty(),"F3 present_demand_recorder / section_read_sets_runtime: every actual UI read has a unique file/function section owner: "+str(unknown.slice(0,2)))
+ # Report every distinct innermost ui/ frame (file::function) of the unowned reads and their total;
+ # the judgement itself is unchanged (any unowned read is red).
+ var innermost=[]
+ for stack in unknown_stacks:
+  var frame=""
+  for f in stack:
+   var source=String(f.get("source",""))
+   if source.begins_with("res://ui/"):
+    frame=source.trim_prefix("res://")+"::"+String(f.get("function",""));break
+  if not frame in innermost: innermost.append(frame)
+ t.check(unknown.is_empty(),"F3 present_demand_recorder / section_read_sets_runtime: every actual UI read has a unique file/function section owner: total=%d innermost=%s" % [unknown.size(),str(innermost)])
  t.check(observed>0 and nonempty>0,"F3 present_demand_recorder: actual UI leaf observations are nonempty (disabled notifications are red): events=%d nonempty=%d" % [observed,nonempty])
  t.check(misses.is_empty(),"F3 present_demand_recorder: every real group/key request, including an empty result, equals its independent full-group oracle: "+str(misses.slice(0,4)))
  var before=session.events.size()

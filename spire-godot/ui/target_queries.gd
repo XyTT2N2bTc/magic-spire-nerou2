@@ -167,6 +167,29 @@ static func drag_facts(view: Dictionary, data: Dictionary, version: int) -> Arra
   return found
  return family_facts(view,data)
 
+# Restraints a source can aim at (the one "targets a restraint" judgement): read drag_facts once
+# for the source ({card_uid, free, version} or {action_type:"fireball", form, version}) and filter.
+static func release_offers(view: Dictionary, source: Dictionary, version: int) -> Array:
+ return release_offers_from(drag_facts(view,source,version))
+
+# Filter of already-read rows: a card row whose mode is a release mode, or a fireball self-release
+# row (attack, fireball, no enemy), with a non-empty target; one row per target, a usable row
+# replacing an unusable one in place. Reads nothing (same shape as body_cards_from).
+static func release_offers_from(rows: Array) -> Array:
+ var out=[];var seen={}
+ for c in rows:
+  var p=c.payload
+  var target=String(p.get("target",""))
+  if target=="": continue
+  var card=String(p.get("kind",""))=="card" and String(p.get("mode","")) in RELEASE_MODES
+  var fireball=String(p.get("kind",""))=="attack" and String(p.get("type",""))=="fireball" and String(p.get("enemy",""))==""
+  if not (card or fireball): continue
+  if not seen.has(target):
+   seen[target]=out.size();out.append(c)
+  elif bool(c.valid) and not bool(out[seen[target]].valid):
+   out[seen[target]]=c
+ return out
+
 static func equipment_choices(view: Dictionary, data: Dictionary, version: int, body: Dictionary) -> Array:
  return equipment_choices_from(drag_facts(view,data,version),body)
 
