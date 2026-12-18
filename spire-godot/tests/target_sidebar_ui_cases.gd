@@ -14,7 +14,7 @@ static func query_contract(t) -> void:
  var second=make.call("second-face","left",true,true)
  var gear={"id":"gear"}
  var body={"id":"hands","slots":["left","right"],"targets":{"gear":gear},"sections":[{"name":"左手","equipment":[gear]},{"name":"右手","equipment":[gear]}]}
- var facts=[left,right,second];var view=fact_view(facts)
+ var facts=[left,right,second];var view=fact_view(facts);view.body_groups=[body]
  var before=facts.duplicate(true);var body_before=body.duplicate(true)
  var data={"card_uid":"card","free":false,"version":7}
  var grouped=queries.body_cards(view,body,"card")
@@ -37,6 +37,13 @@ static func query_contract(t) -> void:
  # The capture bar is a mixed target beside the restraints, never a restraint row (positive: the
  # equipment row stays; nearest counterexample: the capture row alone gives no restraint offer).
  t.check(queries.release_offers_from([right,capture])==[right] and queries.release_offers_from([capture]).is_empty(),"TARGET QUERY the capture row is not a restraint offer")
+ # Only a row whose target is a restraint id is a restraint offer (positive: a tool row aimed at
+ # a restraint enters; nearest counterexample: a tool row aimed at a body part stays on the part layer).
+ var tool_gear=right.duplicate(true);tool_gear.id="tool-gear";tool_gear.payload.mode="tool";tool_gear.payload.target="gear"
+ var tool_part=tool_gear.duplicate(true);tool_part.id="tool-part";tool_part.payload.target="hands"
+ var tool_view=fact_view([tool_part,tool_gear]);tool_view.body_groups=[body]
+ var part_view=fact_view([tool_part]);part_view.body_groups=[body]
+ t.check(queries.release_offers(tool_view,data,7)==[tool_gear] and queries.release_offers(part_view,data,7).is_empty(),"TARGET QUERY a tool row aimed at a body part is not a restraint offer, one aimed at a restraint is")
  var hand_a=left.duplicate(true);hand_a.payload.hand_uid="hand-a";hand_a.key="hand-a"
  var hand_b=hand_a.duplicate(true);hand_b.id="hand-b";hand_b.key="hand-b";hand_b.payload.hand_uid="hand-b";hand_b.valid=true
  var self_card=hand_b.duplicate(true);self_card.id="self";self_card.key="self";self_card.payload.self_target=true
