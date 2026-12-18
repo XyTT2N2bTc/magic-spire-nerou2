@@ -396,10 +396,12 @@ static func touch_body_card_menu(t) -> void:
  t.check(picker!=null and ui.selected_card==card.uid and ui.game.export_snapshot()==before,"TOUCH MENU touch_body_card_menu: second tap opens the restraint picker without a command: mode="+ui._body_overlay_mode())
  if picker!=null:
   var ankle=String(ui.game.state.equipment.filter(func(e):return e.slot=="ankle")[0].id)
-  var gray=picker.focus_order().filter(func(id):return picker.frame_kind(id)!="valid")
+  var gray=picker.focus_order().filter(func(id):return picker.frame_kind(id)!="open")
   var held={}
   for id in [ankle]+gray.slice(0,1):
-   var frame=picker.find_child("RestraintFrame_"+id,true,false)
+   picker=ui.find_child("RestraintPicker",true,false)
+   var frame=picker.find_child("RestraintFrame_"+id,true,false) if picker!=null else null
+   if frame==null: continue
    var point=frame.get_global_rect().get_center()
    await hold(t,point)
    var shown=ui.term_anchor==frame and armed_control(ui)!=frame

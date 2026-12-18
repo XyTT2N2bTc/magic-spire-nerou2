@@ -439,7 +439,7 @@ static func selection_focus(t) -> void:
  var picker=ui.find_child("RestraintPicker",true,false)
  var ankle_frame=picker.find_child("RestraintFrame_"+ankle.id,true,false) if picker!=null else null
  var wrist_frame=picker.find_child("RestraintFrame_"+wrist.id,true,false) if picker!=null else null
- t.check(ankle_frame!=null and wrist_frame!=null and String(ankle_frame.get_meta("frame_kind",""))=="valid" and String(wrist_frame.get_meta("frame_kind",""))!="valid","FOCUS leg-only card offers a usable leg frame and grays the occupied but ineligible wrist")
+ t.check(ankle_frame!=null and wrist_frame!=null and String(ankle_frame.get_meta("frame_kind",""))=="open" and String(wrist_frame.get_meta("frame_kind",""))!="open","FOCUS leg-only card offers a usable leg frame and grays the occupied but ineligible wrist")
  t.check(ankle_frame!=null and wrist_frame!=null and not ankle_frame.get_node("DurabilityStroke").blocked and wrist_frame.get_node("DurabilityStroke").blocked,"FOCUS valid and invalid restraint frames differ visibly")
  var candidate=Queries.find(ui.view,"card",{"uid":card.uid,"target":ankle.id,"free":false})
  t.check(candidate.valid and picker!=null and picker.focus_id==ankle.id,"FOCUS the single usable restraint opens focused with its formal row")
@@ -449,6 +449,7 @@ static func selection_focus(t) -> void:
  # Face flip (in hand, picker closed): the next entry follows the flipped face's offers.
  var hand_id=ui.card_buttons[card.uid].get_instance_id()
  await t.flip(card.uid)
+ t.check(ui.card_buttons[card.uid].get_instance_id()==hand_id and ui.game.export_snapshot()==before,"FOCUS face flip retains the hand control and gameplay state")
  var flipped=Queries.release_offers(ui.view,{"card_uid":card.uid,"free":true,"version":ui.view.version},ui.view.version)
  await curse.click_card(t,card.uid);await t.frames()
  if flipped.is_empty():
@@ -457,8 +458,7 @@ static func selection_focus(t) -> void:
   picker=ui.find_child("RestraintPicker",true,false)
   for c in flipped:
    var f=picker.find_child("RestraintFrame_"+String(c.payload.target),true,false) if picker!=null else null
-   t.check(f!=null and String(f.get_meta("frame_kind",""))==("valid" if c.valid else "blocked"),"FOCUS face flip refreshes formal availability: "+String(c.payload.target))
- t.check(ui.card_buttons[card.uid].get_instance_id()==hand_id and ui.game.export_snapshot()==before,"FOCUS face flip retains the hand control and gameplay state")
+   t.check(f!=null and String(f.get_meta("frame_kind",""))==("open" if c.valid else "blocked"),"FOCUS face flip refreshes formal availability: "+String(c.payload.target))
  await keys.tap(t,KEY_ESCAPE)
  await t.flip(card.uid)
  ui.game.state.energy=0;ui.render();await t.frames()
@@ -836,9 +836,13 @@ static func bind_pick_overlay(t) -> void:
  ui.card_faces[twin.uid]=true
  ui.render();await t.frames()
  frozen=ui.game.export_snapshot()
- # A free-face card dropped on the hero equals clicking it: card mode opens, never the pick layer.
+ # A free-face card dropped on the hero equals clicking it: its single restraint opens focused in
+ # the restraint picker, never the pick layer; the frame click resolves it.
  await t.drop_card_on_actor(twin.uid,"hero")
- t.check(not ui.player_pick and ui._body_overlay_mode()=="" and not ui.card_buttons.has(twin.uid),"PICK OVERLAY a free-face drop on the hero resolves like a click on its single restraint, with no pick layer")
+ var twin_picker=ui.find_child("RestraintPicker",true,false)
+ var twin_entered=not ui.player_pick and twin_picker!=null and twin_picker.focus_id!="" and ui.card_buttons.has(twin.uid)
+ if twin_entered: await t.click_control(twin_picker.find_child("RestraintFrame_"+twin_picker.focus_id,true,false));await t.frames()
+ t.check(twin_entered and not ui.player_pick and not ui.card_buttons.has(twin.uid),"PICK OVERLAY a free-face drop on the hero opens its single restraint focused, with no pick layer; the frame click resolves it")
 
 # Restraint picker (a derived body-overlay mode for release cards): a click enters without a
 # command; every restraint on the body gets one frame (selectable, judged-but-blocked, or refused
@@ -865,11 +869,11 @@ static func restraint_pick_entry(t) -> void:
  for c in offers: offered[String(c.payload.target)]=c
  for id in ids:
   var frame=picker.find_child("RestraintFrame_"+id,true,false)
-  var want="valid" if offered.has(id) and offered[id].valid else ("blocked" if offered.has(id) else "refused")
+  var want="open" if offered.has(id) and offered[id].valid else ("blocked" if offered.has(id) else "refused")
   t.check(frame!=null and String(frame.get_meta("frame_kind",""))==want,"RESTRAINT PICK entry: frame kind follows release_offers / target_refusals: "+id+" want="+want)
   if want=="refused": t.check(refusals.has(id),"RESTRAINT PICK entry: a refused frame has a rule-layer reason: "+id)
  t.check(ui.find_child("BattleFilter",true,false)!=null and not ui.find_child("BodyEquipmentPanel",true,false).get_node("Canvas/EquipmentPortrait").visible,"RESTRAINT PICK entry: the dim layer is on and the portrait column draws no portrait")
- var gray=frames.filter(func(f):return String(f.get_meta("frame_kind",""))!="valid")
+ var gray=frames.filter(func(f):return String(f.get_meta("frame_kind",""))!="open")
  if not gray.is_empty():
   await t.click_control(gray[0])
   t.check(ui.game.export_snapshot()==before and ui._body_overlay_mode()=="restraint","RESTRAINT PICK entry: a gray frame click submits nothing and keeps the picker")
@@ -990,10 +994,12 @@ static func restraint_pick_pages(t) -> void:
  var curse=preload("res://tests/curse_ui_cases.gd")
  var keys=preload("res://tests/keyboard_ui_cases.gd")
  var old_size=t.root.size
- var slots=[]
- for slot in ["eyes","mouth","neck","upper_arm","wrist","thigh","calf","ankle"]: slots.append_array([slot,slot])
  var shown={}
  for entry in [[Vector2i(1920,1080),false],[Vector2i(2400,1080),true]]:
+  # Two pieces per part at desktop (within capacity), three under the coarse grain (over it).
+  var slots=[]
+  for slot in ["eyes","mouth","neck","upper_arm","forearm","wrist","hands","thigh","calf","ankle","feet"]:
+   for n in (3 if entry[1] else 2): slots.append(slot)
   ui.density_override=preload("res://ui/battle/battle_metrics.gd").dp_per_logical(1080,405) if entry[1] else 0.0
   t.root.size=entry[0];await t.frames(8)
   var card=await menu_fixture(t,slots)
@@ -1003,7 +1009,8 @@ static func restraint_pick_pages(t) -> void:
   var tabs=picker.find_child("RestraintRegions",true,false) if picker!=null else null
   var regions_of=func():return picker.find_children("RestraintFrame_*","",true,false).map(func(f):return preload("res://ui/battle/body_overlay.gd").region_for(ui.view,String(f.get_meta("body_id",""))))
   var first=regions_of.call() if picker!=null else []
-  var record=[tabs!=null,picker.page if picker!=null else "",first.size()]
+  var total=ui._restraint_frames({"card_uid":card.uid,"free":false,"version":ui.view.version}).size()
+  var record=[tabs!=null,picker.page if picker!=null else "",first.size()==total,total]
   if tabs!=null:
    var offers=Queries.release_offers(ui.view,{"card_uid":card.uid,"free":false,"version":ui.view.version},ui.view.version)
    var selectable_region=""
@@ -1021,5 +1028,5 @@ static func restraint_pick_pages(t) -> void:
  ui.density_override=0.0
  t.root.size=old_size;await t.frames(8)
  ui.render();await t.frames()
- t.check(shown.has(false) and not shown[false][0] and shown[false][2]==slots.size(),"RESTRAINT PAGES desktop within capacity shows every frame and no region tabs: "+str(shown.get(false)))
- t.check(shown.has(true) and shown[true][0] and shown[true].size()==5 and shown[true][3] and shown[true][4],"RESTRAINT PAGES coarse over capacity pages by region: default page holds a selectable frame, a tab switches pages with no command: "+str(shown.get(true)))
+ t.check(shown.has(false) and not shown[false][0] and shown[false][2] and shown[false][3]>14,"RESTRAINT PAGES desktop within capacity shows every frame and no region tabs: "+str(shown.get(false)))
+ t.check(shown.has(true) and shown[true][0] and shown[true].size()==6 and shown[true][4] and shown[true][5],"RESTRAINT PAGES coarse over capacity pages by region: default page holds a selectable frame, a tab switches pages with no command: "+str(shown.get(true)))

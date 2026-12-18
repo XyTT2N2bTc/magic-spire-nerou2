@@ -467,8 +467,8 @@ static func keyboard_body_card_menu(t) -> void:
  t.check(picker!=null and ui._body_overlay_mode()=="restraint" and ui.selected_card==card.uid and ui.game.export_snapshot()==before,"KEYS MENU keyboard_body_card_menu: number key opens the restraint picker without a command: mode="+ui._body_overlay_mode())
  if picker==null: return
  # Nearest counterexample: Space on a gray frame only shows its reason.
- var gray=picker.focus_order().filter(func(id):return picker.frame_kind(id)!="valid")
- var valid=picker.focus_order().filter(func(id):return picker.frame_kind(id)=="valid")
+ var gray=picker.focus_order().filter(func(id):return picker.frame_kind(id)!="open")
+ var valid=picker.focus_order().filter(func(id):return picker.frame_kind(id)=="open")
  var gray_shown=false
  if not gray.is_empty():
   while picker.focus_id!=gray[0]: await tap(t,KEY_TAB)

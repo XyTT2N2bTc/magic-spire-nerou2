@@ -444,7 +444,7 @@ func restraint_frame(slot: String, id: String="") -> Control:
   return picker.find_child("RestraintFrame_"+physical,true,false)
  var body=ui._body_at(slot).id
  var frames=picker.find_children("RestraintFrame_*","",true,false).filter(func(f):return String(f.get_meta("body_id",""))==body)
- var usable=frames.filter(func(f):return String(f.get_meta("frame_kind",""))=="valid")
+ var usable=frames.filter(func(f):return String(f.get_meta("frame_kind",""))=="open")
  if not usable.is_empty(): return usable[0]
  return null if frames.is_empty() else frames[0]
 

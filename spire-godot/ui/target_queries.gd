@@ -6,6 +6,8 @@ extends RefCounted
 # 显示点身份按事实自带的 key（形状键）取用——组名与显示键都只有一套命名，不再有行组→View 键的映射表。
 # 纯显示查询（body_at／equipment_entries）语义不变。
 const RELEASE_MODES=["tool","strain","slip","magic_slip","lower","unlock"]
+# Non-restraint targets a release source can also aim at (stable target ids).
+const MIXED_TARGETS=["guard_bind"]
 # 拖放族键面（同一拖起语义的落点族）：与改动前 siblings 的字段面逐条一致。
 const FAMILY_FIELDS=["kind","type","item","mode","action","free","form"]
 
@@ -128,19 +130,6 @@ static func single_body_card(view: Dictionary, body: Dictionary, uid: String, fr
  if choices.size()!=1 or not entries.has(choices[0].payload.target):return {}
  return choices[0]
 
-static func single_equipment_card(view: Dictionary, bodies: Array, uid: String, free: bool) -> Dictionary:
- var entries={}
- for body in bodies:entries.merge(equipment_entries(body))
- if entries.size()!=1:return {}
- var target=entries.keys()[0]
- var fields={"uid":uid,"free":free}
- var choices=select(view,"card",fields).filter(func(c):return c.payload.get("target","")!="")
- # Other explicit targets (including capture) still require a player choice.
- if choices.is_empty() or choices.any(func(c):return c.payload.target!=target):return {}
- fields.target=target
- # 行动栏取项的过渡调用面：末条拒绝回退（first_usable 的声明策略）。
- return first_usable(select(view,"card",fields),"last")
-
 # 拖放候选（批 R4）：卡面按 uid／自由面、动作按类型／形态、已解析动作按拖放族取显示事实。
 static func drag_facts(view: Dictionary, data: Dictionary, version: int) -> Array:
  if data.get("version",-1)!=version:return []
@@ -167,20 +156,25 @@ static func drag_facts(view: Dictionary, data: Dictionary, version: int) -> Arra
   return found
  return family_facts(view,data)
 
-# Restraints a source can aim at (the one "targets a restraint" judgement): read drag_facts once
-# for the source ({card_uid, free, version} or {action_type:"fireball", form, version}) and filter.
+# Restraints a source can aim at (the one "targets a restraint" judgement): a card source
+# ({card_uid, free, version}) reads its card rows once, a fireball source ({action_type:"fireball",
+# form, version}) its drag facts once; a stale version gives none. The prison door's unlock rows
+# are never read here.
 static func release_offers(view: Dictionary, source: Dictionary, version: int) -> Array:
+ if source.get("version",-1)!=version: return []
+ if source.has("card_uid"): return release_offers_from(select(view,"card",{"uid":source.card_uid,"free":source.get("free",false)}))
  return release_offers_from(drag_facts(view,source,version))
 
 # Filter of already-read rows: a card row whose mode is a release mode, or a fireball self-release
-# row (attack, fireball, no enemy), with a non-empty target; one row per target, a usable row
-# replacing an unusable one in place. Reads nothing (same shape as body_cards_from).
+# row (attack, fireball, no enemy), with a non-empty target that is a restraint (the capture bar
+# is a mixed target beside them, MIXED_TARGETS); one row per target, a usable row replacing an
+# unusable one in place. Reads nothing (same shape as body_cards_from).
 static func release_offers_from(rows: Array) -> Array:
  var out=[];var seen={}
  for c in rows:
   var p=c.payload
   var target=String(p.get("target",""))
-  if target=="": continue
+  if target=="" or target in MIXED_TARGETS: continue
   var card=String(p.get("kind",""))=="card" and String(p.get("mode","")) in RELEASE_MODES
   var fireball=String(p.get("kind",""))=="attack" and String(p.get("type",""))=="fireball" and String(p.get("enemy",""))==""
   if not (card or fireball): continue

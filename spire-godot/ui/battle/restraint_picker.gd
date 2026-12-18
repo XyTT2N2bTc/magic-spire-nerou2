@@ -17,6 +17,8 @@ const Stroke=preload("res://ui/battle/durability_stroke.gd")
 const DetailHint=preload("res://ui/battle/detail_hint.gd")
 const EquipmentPortrait=preload("res://ui/equipment_portrait.gd")
 
+# Longest stay after a submit (the chosen stroke runs back to its new value, then the picker goes).
+const LEAVE_SECONDS=0.24
 # Ring and leader opacity over accent.primary (named constants, no colour literals).
 const RING_ALPHA=0.35
 const LEADER_ALPHA=0.45
@@ -25,6 +27,10 @@ const RING_ALPHA_FOCUS=0.80
 const FONT_BODY=16
 
 var focus_id=""
+# The frame chosen by the last selectable press (read by ui/main.gd::_body_overlay_sync for the
+# leaving stroke); "" until then.
+var chosen=""
+var _leaving: Tween=null
 var hover_id=""
 var page=""
 var _key: Array=[]
@@ -63,7 +69,7 @@ func focus_order() -> Array:
 func frame_kind(id: String) -> String:
  var row: Dictionary=_frame(id).get("row",{})
  if row.is_empty(): return "refused"
- return "valid" if bool(row.valid) else "blocked"
+ return "open" if bool(row.valid) else "blocked"
 
 func cycle(direction: int) -> void:
  var order=focus_order()
@@ -102,7 +108,7 @@ func _build(ui) -> void:
  for f in _data.frames:
   var anchor: Vector2=rect.get_center()
   if anchors.has(f.part): anchor=rect.position+anchors[f.part]
-  items.append({"id":f.id,"part":f.part,"region":f.region,"anchor":anchor,"selectable":frame_kind(f.id)=="valid"})
+  items.append({"id":f.id,"part":f.part,"region":f.region,"anchor":anchor,"selectable":frame_kind(f.id)=="open"})
  var card_rect=Layout.card_rect(tokens,_data.card_size)
  _layout=Layout.layout(items,rect,card_rect,tokens,page)
  page=String(_layout.page)
@@ -133,10 +139,10 @@ func _build(ui) -> void:
   var r: Rect2=_layout.frames[id]
   button.position=r.position;button.size=r.size
   var stroke=Stroke.new();stroke.name="DurabilityStroke";stroke.mouse_filter=Control.MOUSE_FILTER_IGNORE
-  stroke.size=r.size;stroke.line_width=_line;stroke.blocked=kind!="valid"
+  stroke.size=r.size;stroke.line_width=_line;stroke.blocked=kind!="open"
   stroke.ratio=Stroke.ratio_of(float(f.durability),float(f.maximum))
   button.add_child(stroke)
-  var label=ui._label(String(f.name),FONT_BODY,Palette.color(&"text.body" if kind=="valid" else &"text.muted"))
+  var label=ui._label(String(f.name),FONT_BODY,Palette.color(&"text.body" if kind=="open" else &"text.muted"))
   label.name="RestraintFrameName";label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;label.max_lines_visible=2
   label.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS;label.clip_text=true
   label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
@@ -168,12 +174,19 @@ func _entry(id: String) -> Dictionary:
  var row: Dictionary=f.get("row",{})
  var detail=""
  if row.is_empty(): detail=String(_refusals.get(id,{}).get("reason",""))
- elif bool(row.valid): detail=String(row.label)+" · "+str(row.cost)+"能量"
+ elif bool(row.valid):
+  detail=String(row.label)+" · "+str(row.cost)+"能量"
+  # A release row's numeric before/after replaces the default formula text.
+  var headline=String(row.get("release_preview",{}).get("headline",""))
+  if headline!="": detail+="
+"+headline
  else: detail=String(row.reason)
  return {"label":String(f.get("name","")),"detail":detail}
 
 func _press(id: String) -> void:
- if frame_kind(id)=="valid":
+ if _leaving!=null: return
+ if frame_kind(id)=="open":
+  chosen=id
   _data.choose.call(_frame(id).row)
   return
  _set_focus(id,true)
@@ -181,6 +194,8 @@ func _press(id: String) -> void:
 
 func _set_focus(id: String, grab: bool) -> void:
  focus_id=id if _frames.has(id) else ""
+ var changed: Callable=_data.get("focus_changed",Callable())
+ if changed.is_valid(): changed.call(focus_id)
  _apply_focus()
  if grab and _frames.has(focus_id):
   if _frames[focus_id].has_focus(): DetailHint.open(_frames[focus_id])
@@ -207,13 +222,31 @@ func _draw_rings(layer: Control, tokens: Dictionary) -> void:
  for id in _layout.get("leaders",{}):
   var focus=id==focus_id or id==hover_id
   var color=Color(base.r,base.g,base.b,RING_ALPHA_FOCUS if focus else LEADER_ALPHA)
-  if frame_kind(id)!="valid": color*=tint
+  if frame_kind(id)!="open": color*=tint
   layer.draw_polyline(PackedVector2Array(_layout.leaders[id]),color,_line)
  for part in _layout.get("rings",{}):
   var center: Vector2=_layout.rings[part]
   var color=Color(base.r,base.g,base.b,RING_ALPHA_FOCUS if lit.has(part) else RING_ALPHA)
-  var selectable=_layout.frames.keys().any(func(id):return String(_frame(id).part)==part and frame_kind(id)=="valid")
+  var selectable=_layout.frames.keys().any(func(id):return String(_frame(id).part)==part and frame_kind(id)=="open")
   if not selectable: color*=tint
   layer.draw_arc(center,Layout.RING_OUTER*hit,0.0,TAU,48,color,_line)
   layer.draw_arc(center,Layout.RING_INNER*hit,0.0,TAU,32,color,_line)
   layer.draw_circle(center,_line,color)
+
+# Leaving after a submit (ui/main.gd::_body_overlay_sync renamed and detached this node from the
+# derived mode): no frame takes input, the chosen stroke tweens from its old ratio to `value`
+# ([durability, maximum]) within LEAVE_SECONDS, then the node frees itself. Any key or button press
+# meanwhile jumps to the end (input is never locked; the press is not consumed).
+func leave(value: Array) -> void:
+ for id in _frames: _frames[id].mouse_filter=Control.MOUSE_FILTER_IGNORE;_frames[id].focus_mode=Control.FOCUS_NONE
+ var target=Stroke.ratio_of(float(value[0]),float(value[1]))
+ var stroke=_frames[chosen].get_node("DurabilityStroke") if _frames.has(chosen) else null
+ _leaving=create_tween()
+ if stroke!=null: _leaving.tween_method(func(r):stroke.ratio=r;stroke.queue_redraw(),stroke.ratio,maxf(target,0.0),LEAVE_SECONDS)
+ else: _leaving.tween_interval(LEAVE_SECONDS)
+ _leaving.tween_callback(queue_free)
+
+func _input(event: InputEvent) -> void:
+ if _leaving==null or not event.is_pressed() or event.is_echo(): return
+ if event is InputEventKey or event is InputEventMouseButton or event is InputEventScreenTouch:
+  _leaving.kill();queue_free()

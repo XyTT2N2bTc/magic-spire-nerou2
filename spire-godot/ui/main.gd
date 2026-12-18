@@ -138,8 +138,9 @@ var show_reward_cards=false
 var reward_card_row=""
 var show_reward_relics=false
 var show_body=false
-# Restraint picker focus on opening (a restraint id; "" = none). Presentation only: written by
-# _open_restraint_pick, cleared by _close_body_overlay; the picker owns focus while it is open.
+# Restraint picker focus (a restraint id; "" = none). Presentation only, never saved: its only
+# writer is _set_restraint_focus (opening, the picker's focus moves, closing); a full rebuild
+# restores the picker's focus from it.
 var restraint_focus=""
 var expanded_body_regions: Array=[]
 var show_log=false
@@ -1055,9 +1056,11 @@ const PRESENT_ADJACENCY={
  "_body_details":["_body_details_presentation_key","render","_label","_body_overlay_mode","_retain_bar","_body_card_column"],
  "_body_details_presentation_key":["_body_overlay_mode","_body_overlay_region","_restraint_frames","_restraint_source"],
  "_body_details_key_hit":[],
- "_body_overlay_sync":["_body_overlay_mode","_body_overlay_region","_register_body_buttons","_battle_filter_sync","_restraint_source","_restraint_frames"],
+ "_body_overlay_sync":["_body_overlay_mode","_body_overlay_region","_register_body_buttons","_battle_filter_sync","_restraint_source","_restraint_frames","_set_restraint_focus"],
+ "_set_restraint_focus":[],
  "_body_overlay_mode":["_selecting_hand","_restraint_offers","_restraint_source"],
- "_battle_filter_sync":["_body_overlay_mode"],
+ "_battle_filter_sync":["_body_overlay_mode","_restraint_source","_restraint_mixed_targets","_stage_control"],
+ "_restraint_mixed_targets":[],
  "_restraint_source":[],
  "_restraint_offers":[],
  "_restraint_frames":["_restraint_offers"],
@@ -1090,7 +1093,7 @@ const PRESENT_ADJACENCY={
  "_climax_narration":["_label"],
  "_label":[],
  "_place":[],
- "_activate_card":["render","_selecting_hand"],
+ "_activate_card":["render","_selecting_hand","_restraint_offers"],
  "_selecting_hand":[],
  "_hand_choice":[],
  "display_key":[],
@@ -3016,10 +3019,10 @@ func _body_overlay_sync(usable=null) -> void:
   for region in view.body_regions: regions[region.id]=region.name
   picker.configure(self,{
    "key":[source.card_uid,bool(source.free),localization.locale,battle_regions.get("hit",56),battle_regions.get("coarse",false),RestraintPicker.presentation_key(frames)],
-   "frames":frames,"focus":restraint_focus,"region_names":regions,
+   "frames":frames,"focus":restraint_focus,"region_names":regions,"focus_changed":func(id):_set_restraint_focus(id),
    "card_size":card_buttons[selected_card].size if card_buttons.has(selected_card) else Vector2(170,230),
    "refusals_fn":func():return game.target_refusals("card",{"uid":String(source.card_uid),"free":bool(source.free)}),
-   "choose":func(row):command_router.emit(String(row.payload.get("kind","")),row,int(view.version)),
+   "choose":func(row):_restraint_choose(row),
    "dismiss":func():_dismiss_top_layer(),
    "card_fn":func(parent,rect):
     if hand.is_empty(): return null
@@ -3049,16 +3052,45 @@ func _body_overlay_sync(usable=null) -> void:
 
 # The only open/close entry of the battle dim layer (ui/battle/battle_filter.gd): on while the
 # restraint picker shows, below it; a press on it dismisses through _dismiss_top_layer.
+# Mixed targets the source can also aim at (the capture bar) stay in place, raised
+# above the layer, and the layer lets presses through to them; leaving restores their z.
 func _battle_filter_sync() -> void:
  if not is_instance_valid(layout): return
  var on=_body_overlay_mode()=="restraint"
  var filter=layout.get_node_or_null("BattleFilter")
  if filter!=null and not on:
-  filter.hide();layout.remove_child(filter);filter.queue_free()
+  filter.hide();layout.remove_child(filter);filter.queue_free();filter=null
  elif filter==null and on:
   filter=BattleFilter.new();filter.name="BattleFilter";filter.z_index=165
   layout.add_child(filter)
   filter.configure(func():_dismiss_top_layer())
+ var mixed=_restraint_mixed_targets(_restraint_source()) if on else []
+ var holes=[]
+ for target in RESTRAINT_MIXED_NODES:
+  var nodes=RESTRAINT_MIXED_NODES[target].map(func(n):return _stage_control(n))
+  nodes.append(actor_targets.get(target))
+  for node in nodes:
+   if not is_instance_valid(node) or not node is CanvasItem: continue
+   if target in mixed:
+    if not node.has_meta("pick_idle_z"): node.set_meta("pick_idle_z",node.z_index)
+    node.z_index=filter.z_index+1
+    if node==actor_targets.get(target): holes.append(layout.get_global_transform().affine_inverse()*node.get_global_rect())
+   elif node.has_meta("pick_idle_z"):
+    node.z_index=int(node.get_meta("pick_idle_z"));node.remove_meta("pick_idle_z")
+ if filter!=null: filter.holes=holes
+
+# Stage nodes drawn with each mixed target (its actor_targets receiver is raised as well).
+const RESTRAINT_MIXED_NODES={"guard_bind":["HeroGuardBindCaption","HeroGuardBind","HeroGuardBindValue"]}
+
+# Mixed targets of a picker source: stable target ids among TargetQueries.MIXED_TARGETS it has a
+# card row on (the capture bar). Empty source -> none.
+func _restraint_mixed_targets(source: Dictionary) -> Array:
+ if source.is_empty(): return []
+ var out=[]
+ for c in TargetQueries.select(view,"card",{"uid":String(source.card_uid),"free":bool(source.free)}):
+  var target=String(c.payload.get("target",""))
+  if target in TargetQueries.MIXED_TARGETS and target in RESTRAINT_MIXED_NODES and not out.has(target): out.append(target)
+ return out
 
 # The restraint picker source, derived from existing fields only: the selected card's current face.
 func _restraint_source() -> Dictionary:
@@ -3086,6 +3118,31 @@ func _restraint_frames(source: Dictionary) -> Array:
    frames.append({"id":String(id),"part":String(body.id),"region":BodyOverlay.region_for(view,String(body.id)),"name":String(e.name),"durability":e.get("durability",0),"maximum":e.get("maximum",0),"row":offers.get(String(id),{})})
  return frames
 
+# A selectable frame's submit: the picker leaves the layout first (a submit may rebuild it) and,
+# once the submit landed, stays as RestraintPickerLeaving while the chosen stroke runs back to the
+# new value (ui/battle/restraint_picker.gd::leave, at most LEAVE_SECONDS); reduced motion or a
+# rejected submit frees it at once.
+func _restraint_choose(row: Dictionary) -> void:
+ var picker=layout.get_node_or_null("RestraintPicker") if is_instance_valid(layout) else null
+ var version=int(view.version)
+ if picker!=null:
+  var place=picker.get_global_transform()
+  picker.name="RestraintPickerLeaving";layout.remove_child(picker);add_child(picker)
+  picker.position=place.origin;picker.scale=place.get_scale()
+ command_router.emit(String(row.payload.get("kind","")),row,version)
+ if picker==null: return
+ if int(view.version)==version or display_settings.reduced_card_motion:
+  picker.queue_free();return
+ var value=[0,0]
+ for body in view.get("body_groups",[]):
+  var entries=TargetQueries.equipment_entries(body)
+  if entries.has(picker.chosen): value=[entries[picker.chosen].equipment.get("durability",0),entries[picker.chosen].equipment.get("maximum",0)]
+ picker.leave(value)
+
+# The only writer of restraint_focus.
+func _set_restraint_focus(id: String) -> void:
+ restraint_focus=id
+
 # The only entry of the restraint picker (click fallback, quick-release region, keyboard select,
 # drag release through _activate_card): writes the chosen card and show_body, clears the chosen
 # candidate, sends no command. `focus` pre-focuses a restraint; without it a single selectable
@@ -3096,7 +3153,7 @@ func _open_restraint_pick(source: Dictionary, focus: String="") -> void:
   if usable.size()==1: focus=String(usable[0].payload.target)
  if is_instance_valid(keyboard_input): keyboard_input.clear()
  player_pick=false
- selected_card=String(source.card_uid);selected_candidate="";show_body=true;restraint_focus=focus
+ selected_card=String(source.card_uid);selected_candidate="";show_body=true;_set_restraint_focus(focus)
  show_route=false;show_log=false;show_deck=false
  render(view)
 
@@ -3122,7 +3179,7 @@ func _register_body_buttons() -> void:
 # card selected for a non-body target survives.
 func _close_body_overlay() -> bool:
  if not (show_body or player_pick): return false
- show_body=false;selected_card="";selected_candidate="";restraint_focus="";_clear_player_picker()
+ show_body=false;selected_card="";selected_candidate="";_set_restraint_focus("");_clear_player_picker()
  return true
 
 # The single dismiss entry shared by Esc (keyboard_input.gd::cancel) and the Android back key

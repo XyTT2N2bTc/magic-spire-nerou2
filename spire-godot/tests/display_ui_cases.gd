@@ -2506,7 +2506,7 @@ static func battle_three_viewports(t) -> void:
   if not body_cards.is_empty():
    await t.open_body_menu(body_cards[0].uid);await t.frames(10)
    var picker=ui.find_child("RestraintPicker",true,false)
-   var usable=picker.find_children("RestraintFrame_*","",true,false).filter(func(f):return String(f.get_meta("frame_kind",""))=="valid") if picker!=null else []
+   var usable=picker.find_children("RestraintFrame_*","",true,false).filter(func(f):return String(f.get_meta("frame_kind",""))=="open") if picker!=null else []
    if not usable.is_empty(): await t.move_mouse(usable[0].get_global_rect().get_center());await t.frames(30)
    t.check(ui._body_overlay_mode()=="restraint" and not usable.is_empty() and ui.term_anchor==usable[0],"VIEWPORTS "+tag+" a real click opens the restraint picker and hovering a frame shows its details")
    await t.capture("ui-v2-"+tag+"-body-menu.png")
@@ -3334,7 +3334,7 @@ static func present_hand_incremental(t) -> void:
  # ---------- N3 行矩变（收窄口径：不重建） ----------
  ui.restart(42);ui.game.state.equipment.clear();ui.game._discard_end()
  ui.game.state.wall="normal"
- ui.game.add_fixture("ankle",400,1000)
+ var retreat_ankle=ui.game.add_fixture("ankle",400,1000)
  var retreat=Cards.give(ui.game,"strain")
  ui.selected_slot="wrist"
  ui.card_faces[String(retreat.uid)]=false
@@ -3342,6 +3342,8 @@ static func present_hand_incremental(t) -> void:
  var count_before=ui.view.hand.size()
  var row_before=present_hand_rows(ui)
  await Click.click_card(t,String(retreat.uid));await t.frames()
+ var retreat_frame=t.restraint_frame("ankle",String(retreat_ankle.id))
+ if retreat_frame!=null: await t.click_control(retreat_frame);await t.frames()
  t.check(ui.view.hand.size()==count_before-1,"DISPLAY hand refresh row geometry fixture removes exactly one card: "+str(count_before)+" -> "+str(ui.view.hand.size()))
  var geometry_ok=true
  var kept=0
@@ -3739,6 +3741,7 @@ static func _record_card_inputs(t, session: Dictionary, uid: String, count: int)
   var selected=ui.selected_card==uid and ui.show_body and (ui.find_child("EquipmentDetails",true,false)!=null or ui.find_child("RestraintPicker",true,false)!=null) and ui.game.export_snapshot()==before
   t.check(selected,"F2 section_read_sets_runtime battle44: real bound click enters body_details.card without consuming the UID")
   if not selected: return false
+ if ui._body_overlay_mode()=="restraint": await preload("res://tests/keyboard_ui_cases.gd").tap(t,KEY_ESCAPE)
  if not _read_card_ready(t,uid,"flip"): return false
  await t.flip(uid)
  present_demand_recorder_snapshot(session,ui.game.export_snapshot())

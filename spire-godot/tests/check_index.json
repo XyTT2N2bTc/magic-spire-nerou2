@@ -3,6 +3,8 @@
     "spire-godot/core/item_presentation.gd",
     "spire-godot/core/tool_rules.gd",
     "spire-godot/data/phases.gd",
+    "spire-godot/ui/battle/battle_filter.gd",
+    "spire-godot/ui/drag_targets.gd",
     "spire-godot/ui/legacy_import.gd"
   ],
   "case_files": {
@@ -88,7 +90,7 @@
     },
     "spire-godot/tests/body_layout_ui_cases.gd": {
       "owner": "ui:body_layout",
-      "signals": 12
+      "signals": 14
     },
     "spire-godot/tests/boss_relic_cases.gd": {
       "owner": "rule:relics",
@@ -528,7 +530,7 @@
     },
     "spire-godot/tests/keyboard_ui_cases.gd": {
       "owner": "ui:keyboard",
-      "signals": 10
+      "signals": 9
     },
     "spire-godot/tests/kip_up_cases.gd": {
       "owner": "rule:card_expansion",
@@ -991,7 +993,7 @@
       "signals": 2
     }
   },
-  "digest": "4cc1145930b069c9be3c117c64b75162bf31b7bbc3cd35fb04d3348f49dee6be",
+  "digest": "8f8d5bd1d0f41278121b52a0b80a69e8d729d74dec9bd182b70f409cf88ff821",
   "domain_words": {
     "ANTI": [
       "rule:anti_mage_drone",
@@ -1036,7 +1038,6 @@
       "rule:card_power",
       "rule:casting",
       "rule:rewards",
-      "ui:body_layout",
       "ui:card_interaction",
       "ui:casting",
       "ui:interface",
@@ -1361,7 +1362,6 @@
         "rule:casting",
         "rule:rewards",
         "rule:status",
-        "ui:body_layout",
         "ui:card_interaction",
         "ui:card_power",
         "ui:casting",
@@ -1784,7 +1784,6 @@
         "CARD"
       ],
       "suites": [
-        "ui:body_layout",
         "ui:card_interaction",
         "ui:casting",
         "ui:interface",
@@ -2075,7 +2074,7 @@
       ]
     }
   },
-  "generated_from": "909fd684885442167b95ff432eb85ee5194ea6581f7ae1a4014c509691d29413",
+  "generated_from": "ae27a499935402acb833e9eb4e5d35087ba1fa33ffe20be38da5d3e07cc26462",
   "registries": {
     "rule": [
       "drone_operator",
@@ -2195,17 +2194,17 @@
   },
   "schema": 1,
   "stats": {
-    "blind": 4,
+    "blind": 6,
     "blind_by_design": 4,
     "case_files": 246,
     "domains": 71,
     "domains_declared": 71,
     "excluded": 15,
-    "inputs": 412,
+    "inputs": 416,
     "rule_suites": 60,
-    "source_files": 161,
-    "sources_with_edges": 158,
-    "suite_edges": 636,
+    "source_files": 165,
+    "sources_with_edges": 160,
+    "suite_edges": 635,
     "suites_with_edges": 108,
     "ui_suites": 51,
     "widen": 1
@@ -3156,9 +3155,6 @@
       ]
     },
     "ui:body_layout": {
-      "spire-godot/core/card_effects.gd": [
-        "domain"
-      ],
       "spire-godot/core/consumables.gd": [
         "domain"
       ],
@@ -3183,13 +3179,13 @@
       "spire-godot/ui/battle/body_overlay.gd": [
         "preload"
       ],
-      "spire-godot/ui/battle/detail_hint.gd": [
+      "spire-godot/ui/battle/callout_layout.gd": [
         "preload"
       ],
-      "spire-godot/ui/card_interaction.gd": [
-        "domain"
+      "spire-godot/ui/battle/durability_stroke.gd": [
+        "preload"
       ],
-      "spire-godot/ui/drag_targets.gd": [
+      "spire-godot/ui/battle/restraint_picker.gd": [
         "preload"
       ],
       "spire-godot/ui/equipment_target_face.gd": [
@@ -3215,6 +3211,9 @@
       ],
       "spire-godot/ui/touch_input.gd": [
         "symbol_ui"
+      ],
+      "spire-godot/ui/visual_theme.gd": [
+        "preload"
       ]
     },
     "ui:card_growth": {
@@ -3973,9 +3972,6 @@
       ],
       "spire-godot/ui/touch_input.gd": [
         "symbol_ui"
-      ],
-      "spire-godot/ui/visual_theme.gd": [
-        "preload"
       ]
     },
     "ui:localization": {

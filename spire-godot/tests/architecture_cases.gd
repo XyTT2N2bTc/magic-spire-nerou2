@@ -4444,7 +4444,7 @@ static func section_read_sets_are_pinned(t) -> void:
    if entry is String:
     legacy+=1
     if anchor!={"file":"ui/main.gd","function":String(entry)}: extra_problems.append("legacy changed "+label)
- t.check(extra_problems.is_empty() and legacy==35,"F2 section_read_sets_are_pinned: extra anchors normalize once, preserve all 35 legacy main entries, and name real file/function bodies without duplicate registrations: "+str(extra_problems))
+ t.check(extra_problems.is_empty() and legacy==34,"F2 section_read_sets_are_pinned: extra anchors normalize once, preserve all 34 legacy main entries, and name real file/function bodies without duplicate registrations: "+str(extra_problems))
  for section in SECTION_READ_SETS:
   var declared=SECTION_BODIES[section]
   for name in declared.adj:
@@ -6932,7 +6932,7 @@ static func action_menu_open_single_writer(t) -> void:
 # dismiss only through ui/keyboard_input.gd::cancel and ui/main.gd::_notification.
 static func dismiss_top_layer_callers(t) -> void:
  var sites=write_site_names(declaration_text(source_write_sites(["res://ui"],"(?<![A-Za-z0-9_])_dismiss_top_layer\\s*\\("),"func "))
- t.check(sites==["ui/keyboard_input.gd::cancel","ui/main.gd::_notification"],"DEP dismiss_top_layer_callers: _dismiss_top_layer is called only by keyboard_input.gd::cancel and main.gd::_notification: "+str(sites))
+ t.check(sites==["ui/keyboard_input.gd::cancel","ui/main.gd::_battle_filter_sync","ui/main.gd::_body_overlay_sync","ui/main.gd::_notification"],"DEP dismiss_top_layer_callers: _dismiss_top_layer is called only by keyboard_input.gd::cancel, main.gd::_notification and the restraint picker dismiss callbacks handed in by _body_overlay_sync and _battle_filter_sync: "+str(sites))
 
 # docs/spec/battle-ui-dependencies.md「写入面」: the battle presenters never assign a host field
 # (`ui.<field> =` or `host.<field> =`, compound assignments included); state stays in ui/main.gd.

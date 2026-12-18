@@ -1683,6 +1683,41 @@
       "replace": "  pass\n  return\n",
       "suite": "card_power",
       "execution": "ui"
+    },
+    "restraint_pick_entry": {
+      "file": "ui/main.gd",
+      "find": "  filter.configure(func():_dismiss_top_layer())\n",
+      "replace": "  filter.configure(func():pass)\n",
+      "suite": "body_layout",
+      "execution": "ui"
+    },
+    "restraint_callout_layout": {
+      "file": "ui/battle/callout_layout.gd",
+      "find": "   tops.append(maxf(ideal[i],top if i==0 else tops[i-1]+hit+gap))\n",
+      "replace": "   tops.append(maxf(ideal[i],top if i==0 else tops[i-1]+hit*0.5))\n",
+      "suite": "body_layout",
+      "execution": "ui"
+    },
+    "restraint_durability_stroke": {
+      "file": "ui/battle/durability_stroke.gd",
+      "find": " if u<=0.5: return low.lerp(mid,clampf(u/0.5,0.0,1.0))\n",
+      "replace": " if u<=0.5: return low\n",
+      "suite": "body_layout",
+      "execution": "ui"
+    },
+    "restraint_pick_settle": {
+      "file": "ui/battle/restraint_picker.gd",
+      "find": "const LEAVE_SECONDS=0.24\n",
+      "replace": "const LEAVE_SECONDS=0.9\n",
+      "suite": "body_layout",
+      "execution": "ui"
+    },
+    "restraint_pick_pages": {
+      "file": "ui/battle/restraint_picker.gd",
+      "find": "func():page=String(region);_key=[];",
+      "replace": "func():_key=[];",
+      "suite": "body_layout",
+      "execution": "ui"
     }
   }
 }
