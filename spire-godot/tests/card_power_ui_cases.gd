@@ -237,7 +237,7 @@ static func revised_multihit(t) -> void:
   var choice=Queries.find(ui.view,"card",{"uid":card.uid,"target":target.id,"free":false})
   t.check(choice.payload.mode==("slip" if type=="peel" else "strain") and choice.payload.preview.base==4,type+" UI target preview uses real damage formula")
   # One landing: the blank-stage release equals a click and resolves it.
-  await t.start_drag(card.uid,"thigh");await t.frames()
+  await t.start_drag(card.uid,"thigh");await t.release_target();await t.frames()
   t.check(preload("res://tests/follow_through_cases.gd").hits(ui.game).size()==3 and ui.game.state.card_chain.is_empty() and ui.game.state.energy==1 and not ui.card_buttons.has(card.uid),type+" UI native drop completes three hits and single payment without secondary selection")
 
 static func repeated_strain(t) -> void:
@@ -253,8 +253,9 @@ static func repeated_strain(t) -> void:
   var body=face.get_node("CardText")
   t.check(body.position.y+body.get_combined_minimum_size().y<=face.size.y-4,"REPEATED UI text fits shared card face")
   # One landing per face: the blank-stage release equals a click and resolves it.
+  # The bound face's release opens the restraint picker; release_target presses the thigh frame.
   await t.start_drag(card.uid,"wrist" if free else "thigh")
-  if free: await t.release_target()
+  await t.release_target()
   await t.frames()
   t.check(ui.game.state.energy==2 and ui.game.state.exhaust.any(func(c):return c.uid==card.uid) and not ui.card_buttons.has(card.uid),"REPEATED UI real drop pays one and exhausts selected face")
   t.check(ui.game.state.charge==2 if free else preload("res://tests/follow_through_cases.gd").hits(ui.game).size()==5,"REPEATED UI applies charge or five actual hits")
@@ -507,8 +508,9 @@ static func crossed_legs(t) -> void:
   var face=ui.card_buttons[card.uid]
   t.check(face.get_node("CardCost").text==("0" if free else "1") and t.visible_text(face).contains("抽牌1") and t.visible_text(face).contains("腿部束缚等级≤1" if free else "滑脱8"),"CROSS UI selected face displays actual fee and exact effect")
   # One landing per face: the blank-stage release equals a click and resolves it.
+  # The bound face's release opens the restraint picker; release_target presses the thigh frame.
   await t.start_drag(card.uid,"wrist" if free else "thigh")
-  if free: await t.release_target()
+  await t.release_target()
   await t.frames()
   t.check(ui.game.state.hand.size()==1 and ui.game.state.energy==(0 if free else 2) and ui.game.state.discard.any(func(c):return c.uid==card.uid),"CROSS UI both real drops draw one and charge their displayed fee")
  ui.restart(42);await t.frames();ui.game._discard_end();ui.game.add_fixture("ankle",1)

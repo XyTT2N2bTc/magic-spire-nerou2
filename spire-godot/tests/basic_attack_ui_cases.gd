@@ -562,10 +562,9 @@ static func quick_release_magic(t) -> void:
  if gray!=null: await t.click_control(gray)
  var gray_reason=""
  if gray!=null: gray_reason=await t.restraint_detail(gray)
- await preload("res://tests/keyboard_ui_cases.gd").tap(t,KEY_ESCAPE)
- t.check(ui.game.export_snapshot()==frozen and gray!=null and String(gray.get_meta("frame_kind",""))!="open" and gray_reason.contains(c.reason),"QUICK MAGIC invalid direct unlock keeps exact target and original reason without spending")
- # The rejected click leaves the card chosen, which folds the action menu; Esc drops the choice
- # so the release page can be expanded again through its entry.
+ t.check(ui.game.export_snapshot()==frozen and gray!=null and String(gray.get_meta("frame_kind",""))!="open" and gray_reason.contains(c.reason),"QUICK MAGIC invalid direct unlock keeps exact target and original reason without spending: "+str([ui.game.export_snapshot()==frozen,gray!=null,String(gray.get_meta("frame_kind","")) if gray!=null else "",gray_reason,c.reason,ui._body_overlay_mode()]))
+ # The rejected click leaves the picker open, which folds the action menu; Esc closes it so the
+ # release page can be expanded again through its entry.
  await preload("res://tests/keyboard_ui_cases.gd").tap(t,KEY_ESCAPE)
  await click.press(t,t.action_button("QuickRelease_region_lower","node"))
  ui.game.state.mana=0;ui.render();await t.frames()
