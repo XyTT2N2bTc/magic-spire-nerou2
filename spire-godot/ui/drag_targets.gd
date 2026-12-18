@@ -49,18 +49,20 @@ static func clear(ui, refresh_quick: bool=true) -> void:
 static func begin(ui, data: Dictionary) -> void:
  clear(ui);ui._clear_drop_targets();ui._hide_term()
  ui.active_drag=data.duplicate(true)
- var available=choices(ui,data)
+ # The drag's facts are read once here and handed to every decision below.
+ var offered=offers(ui,data)
+ var available=offered.filter(func(c):return c.valid)
  focus_bodies(ui,data)
  # The hero highlight shows where the dragged thing acts, not where it lands: it is lit before
  # any receiver is placed, whether or not a receiver takes the drop or the cost is met.
- if acts_on_hero(ui,data): highlight(ui,ui.actor_targets.hero)
+ if acts_on_hero(ui,data,offered): highlight(ui,ui.actor_targets.hero)
  # Only a drag with a row aimed at an enemy draws the aim arc (the usable rows, or every row when
  # all are blocked): a body, self-target or untargeted card shows no landing while dragged.
- var aims=(available if not available.is_empty() else offers(ui,data)).any(func(c):return enemy_row(c))
+ var aims=(available if not available.is_empty() else offered).any(func(c):return enemy_row(c))
  if available.is_empty():
   # A body card whose rows are all blocked still opens the body menu on release (it shows why).
   if data.has("card_uid"):
-   if offers(ui,data).any(func(c):return body_row(ui,c)): play_area(ui,"BodyCardPlayArea",data,func(incoming):ui._activate_card(String(incoming.card_uid)))
+   if offered.any(func(c):return body_row(ui,c)): play_area(ui,"BodyCardPlayArea",data,func(incoming):ui._activate_card(String(incoming.card_uid)))
    ui._card_interaction().begin_drag(data,aims)
   return
  # Menus remain intact and return after cancel; only their visible layer is hidden.
@@ -161,12 +163,13 @@ static func release_on_stage(ui, data: Dictionary) -> bool:
 # Whether the dragged thing acts on the player (a ruling: the hero lights to show the scope of
 # effect, independent of where the drag lands): a posture, the hook button, or a card with a
 # body-class row or a row on no enemy and no hand card (self-target, draw, energy, power). Reads
-# every offered row, valid or not, so an unaffordable or blocked card lights it too.
-static func acts_on_hero(ui, data: Dictionary) -> bool:
+# every offered row (`offered`, the drag's facts read once by begin), valid or not, so an
+# unaffordable or blocked card lights it too.
+static func acts_on_hero(ui, data: Dictionary, offered: Array) -> bool:
  if not is_instance_valid(ui.actor_targets.get("hero")): return false
  if data.has("self_action_key") or String(data.get("group",""))=="hook": return true
  if not data.has("card_uid"): return false
- return offers(ui,data).any(func(c):return body_row(ui,c) or (not enemy_row(c) and String(c.payload.get("hand_uid",""))=="" and (c.payload.get("self_target",false) or c.payload.get("target","")=="")))
+ return offered.any(func(c):return body_row(ui,c) or (not enemy_row(c) and String(c.payload.get("hand_uid",""))=="" and (c.payload.get("self_target",false) or c.payload.get("target","")=="")))
 
 # A row aimed at an enemy.
 static func enemy_row(c: Dictionary) -> bool:
