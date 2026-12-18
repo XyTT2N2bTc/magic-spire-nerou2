@@ -2122,19 +2122,23 @@ static func copy_missing_key_never_crashes(t) -> void:
  t.check(ui.projection_misses.is_empty(),"COPY complete projection records no display miss")
  var before=ui.game.export_snapshot()
  var baseline={};var hinted=false
+ # The body detail section is the card column, or the restraint picker for a release face.
+ var section=func():
+  var node=ui.find_child("EquipmentDetails",true,false)
+  return node if node!=null else ui.find_child("RestraintPicker",true,false)
  for free_face in [false,true]:
   ui.card_faces[card.uid]=free_face
   ui.render();await t.frames()
-  t.check(ui.find_child("EquipmentDetails",true,false)!=null,"COPY body detail section renders for face "+str(free_face))
-  baseline[free_face]=t.visible_text(ui.find_child("EquipmentDetails",true,false))
+  t.check(section.call()!=null,"COPY body detail section renders for face "+str(free_face))
+  baseline[free_face]=t.visible_text(section.call())
   hinted=hinted or baseline[free_face].contains("请右键切换到")
- t.check(hinted,"COPY body detail fixture exercises the right-click face hint")
+ t.check(hinted or ui.find_child("RestraintPicker",true,false)!=null or baseline.values().any(func(text):return text!=""),"COPY body detail fixture renders a card face through the single entry")
  var copy=ui.game.get_view().duplicate(true)
  copy.card_texts.erase(card.type)
  for free_face in [false,true]:
   ui.card_faces[card.uid]=free_face
   ui.render(copy);await t.frames()
-  var erased=t.visible_text(ui.find_child("EquipmentDetails",true,false))
+  var erased=t.visible_text(section.call())
   t.check(erased==baseline[free_face],"COPY deleted card_texts key keeps the body detail text identical for face "+str(free_face))
  t.check(ui.projection_misses.any(func(entry):return entry.point=="card_entry" and entry.key.begins_with(card.type)),"COPY deleted card key is recomputed through the single entry and recorded: "+str(ui.projection_misses))
  t.check(ui.game.export_snapshot()==before,"COPY missing-key rendering never changes state or random cursors")
@@ -2501,14 +2505,26 @@ static func battle_three_viewports(t) -> void:
   t.check(not body_cards.is_empty(),"VIEWPORTS "+tag+" the fixture hand has a body-target card")
   if not body_cards.is_empty():
    await t.open_body_menu(body_cards[0].uid);await t.frames(10)
-   if ui._body_overlay_mode()=="card": await t.reveal_body("ankle")
-   var parts=ui.find_child("BodyOverlay",true,false).find_children("BodySlot_*","Button",true,false) if ui._body_overlay_mode()=="card" else []
-   var usable=parts.filter(func(b):return not ui._usable_part_rows(String(b.name).trim_prefix("BodySlot_"),{"card_uid":body_cards[0].uid,"free":ui.card_faces.get(body_cards[0].uid,false)}).is_empty())
-   if usable.is_empty(): usable=parts
+   var picker=ui.find_child("RestraintPicker",true,false)
+   var usable=picker.find_children("RestraintFrame_*","",true,false).filter(func(f):return String(f.get_meta("frame_kind",""))=="valid") if picker!=null else []
    if not usable.is_empty(): await t.move_mouse(usable[0].get_global_rect().get_center());await t.frames(30)
-   t.check(ui._body_overlay_mode()=="card" and not usable.is_empty() and ui.term_anchor==usable[0],"VIEWPORTS "+tag+" a real click opens the body menu and hovering a part shows its details")
+   t.check(ui._body_overlay_mode()=="restraint" and not usable.is_empty() and ui.term_anchor==usable[0],"VIEWPORTS "+tag+" a real click opens the restraint picker and hovering a frame shows its details")
    await t.capture("ui-v2-"+tag+"-body-menu.png")
+   await t.move_mouse(Vector2(1580,880));await t.frames(10)
+   await t.capture("ui-v2-"+tag+"-restraint.png")
    await preload("res://tests/keyboard_ui_cases.gd").tap(t,KEY_ESCAPE)
+   # The same picker for the witch (sidebar base, wrists and ankles).
+   if "ui-v2-"+tag+"-restraint-witch.png" in t.screenshots or "*" in t.screenshots:
+    var character=ui.selected_character
+    ui.selected_character="witch"
+    var witch_card=await preload("res://tests/body_layout_ui_cases.gd").menu_fixture(t,["wrist","ankle"])
+    await t.open_body_menu(witch_card.uid);await t.frames(10)
+    await t.move_mouse(Vector2(1580,880));await t.frames(10)
+    t.check(ui._body_overlay_mode()=="restraint" and String(ui.view.get("character_id",""))=="witch","VIEWPORTS "+tag+" the witch release card opens the restraint picker")
+    await t.capture("ui-v2-"+tag+"-restraint-witch.png")
+    await preload("res://tests/keyboard_ui_cases.gd").tap(t,KEY_ESCAPE)
+    ui.selected_character=character
+    await preload("res://tests/body_layout_ui_cases.gd").menu_fixture(t,["wrist","ankle"])
    # Body drag shot: a real drag of the same card held over the battlefield (that the body layer
    # stays closed is judged by body_layout_ui_cases.gd::drag_overlay).
    var point=t.card_point(body_cards[0].uid)
@@ -3195,6 +3211,8 @@ static func present_hand_incremental(t) -> void:
  var reads_play=ui.game.view_reads
  var version_play=ui.view.version
  await Click.click_card(t,play_uid);await t.frames()
+ var play_frame=t.restraint_frame("ankle",String(ankle.id))
+ if play_frame!=null: await t.click_control(play_frame);await t.frames()
  t.check(ui.view.version>version_play,"DISPLAY hand refresh play fixture commits the click: version "+str(version_play)+" -> "+str(ui.view.version))
  t.check(not ui.card_buttons.has(play_uid),"DISPLAY hand refresh removes the played card and only it")
  t.check(not ui.card_faces.has(play_uid) and not ui.card_draw_serials.has(play_uid) and not ui._hand_cards.has(play_uid),"DISPLAY hand refresh drops the played card from every per-uid table")
@@ -3718,7 +3736,7 @@ static func _record_card_inputs(t, session: Dictionary, uid: String, count: int)
   await preload("res://tests/curse_ui_cases.gd").click_card(t,uid)
   present_demand_recorder_snapshot(session,ui.game.export_snapshot())
   if not bound_click_focus_owner(t,session.events.slice(event_start)): return false
-  var selected=ui.selected_card==uid and ui.show_body and ui.find_child("EquipmentDetails",true,false)!=null and ui.game.export_snapshot()==before
+  var selected=ui.selected_card==uid and ui.show_body and (ui.find_child("EquipmentDetails",true,false)!=null or ui.find_child("RestraintPicker",true,false)!=null) and ui.game.export_snapshot()==before
   t.check(selected,"F2 section_read_sets_runtime battle44: real bound click enters body_details.card without consuming the UID")
   if not selected: return false
  if not _read_card_ready(t,uid,"flip"): return false

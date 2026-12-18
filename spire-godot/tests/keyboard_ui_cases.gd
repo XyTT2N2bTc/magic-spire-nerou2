@@ -352,20 +352,20 @@ static func run(t) -> void:
  card=preload("res://tests/curse_cases.gd").give(ui.game,"strain")
  ui.render();await t.frames()
  before=ui.game.export_snapshot()
+ # A restraint card opens the restraint picker: Tab and Shift Tab move between its frames without
+ # submitting; a mouse click on a frame submits that frame's row (keyboard focus does not override it).
  await tap(t,KEY_1)
- t.check(input.choices.size()>=2 and ui.body_buttons.values().any(func(button):return button.get_meta("target_selectable",false)),"KEYS restraint card reuses the shared legal targets and body highlighting")
- var queries=preload("res://ui/target_queries.gd")
- var initial=queries.fact_key(input.choices[input.choice_index])
+ var picker=ui.find_child("RestraintPicker",true,false)
+ t.check(picker!=null and picker.focus_order().size()==2 and ui.game.state==before,"KEYS restraint card opens the picker with one frame per restraint")
  await tap(t,KEY_TAB)
- t.check(queries.fact_key(input.choices[input.choice_index])!=initial and ui.game.state==before,"KEYS Tab cycles a target without submitting")
+ var initial=picker.focus_id if picker!=null else ""
+ await tap(t,KEY_TAB)
+ t.check(picker!=null and picker.focus_id!=initial and ui.game.state==before,"KEYS Tab cycles a target without submitting")
  await tap(t,KEY_TAB,true)
- t.check(queries.fact_key(input.choices[input.choice_index])==initial,"KEYS Shift Tab returns to the previous target")
- c=input.choices[input.choice_index]
- await t.reveal_body("ankle")
- var ankle=ui.body_buttons.ankle.get_global_rect().get_center()
- await t.move_mouse(ankle);await t.mouse_button(ankle,MOUSE_BUTTON_LEFT,true);await t.mouse_button(ankle,MOUSE_BUTTON_LEFT,false)
- await tap(t,KEY_SPACE)
- t.check(ui.view.energy==before.energy-c.cost and ui.game._equipment(first.id).durability==300 and ui.game._equipment(second.id).durability<300,"KEYS mouse-selected body target takes precedence when confirming the card")
+ t.check(picker!=null and picker.focus_id==initial,"KEYS Shift Tab returns to the previous target")
+ c=preload("res://ui/target_queries.gd").find(ui.view,"card",{"uid":card.uid,"target":second.id,"free":false})
+ if picker!=null: await t.click_control(picker.find_child("RestraintFrame_"+second.id,true,false))
+ t.check(ui.view.energy==before.energy-c.cost and ui.game._equipment(first.id).durability==300 and ui.game._equipment(second.id).durability<300,"KEYS mouse-selected restraint frame takes precedence over keyboard focus")
  ui.restart(42);await t.frames();before=ui.game.export_snapshot()
  await tap(t,KEY_F)
  var attack=input.choices[0]
@@ -459,18 +459,28 @@ static func run(t) -> void:
 static func keyboard_body_card_menu(t) -> void:
  var ui=t.ui;var input=ui.keyboard_input
  input.settings.defaults();input.held_keys.clear();input.clear()
- var card=await preload("res://tests/body_layout_ui_cases.gd").menu_fixture(t,["wrist","ankle"])
+ # wrist and ankle usable, eyes refused by the rule layer (a gray frame).
+ var card=await preload("res://tests/body_layout_ui_cases.gd").menu_fixture(t,["wrist","ankle","eyes"])
  var before=ui.game.export_snapshot()
  await tap(t,KEY_1+ui.view.hand.find(ui.view.hand.filter(func(h):return h.uid==card.uid)[0]))
- t.check(ui._body_overlay_mode()=="card" and ui.selected_card==card.uid and input.choices.size()==2 and ui.game.export_snapshot()==before,"KEYS MENU keyboard_body_card_menu: number key opens the body menu without a command: mode="+ui._body_overlay_mode())
- await tap(t,KEY_TAB)
- var focused=input.choices[input.choice_index] if not input.choices.is_empty() else {}
- var part=ui._body_at(ui.selected_slot)
- var button=ui.body_buttons.get(part.get("id",""))
- var style=button.get_theme_stylebox("normal") if button!=null else null
- t.check(not focused.is_empty() and part.targets.has(String(focused.payload.get("target",""))) and style!=null and style.border_color==preload("res://ui/visual_theme.gd").color(&"accent.focus") and style.border_width_left>0 and ui.term_anchor==button and ui.game.export_snapshot()==before,"KEYS MENU keyboard_body_card_menu: Tab focuses a candidate's part with the focus outline and its details, without a command")
+ var picker=ui.find_child("RestraintPicker",true,false)
+ t.check(picker!=null and ui._body_overlay_mode()=="restraint" and ui.selected_card==card.uid and ui.game.export_snapshot()==before,"KEYS MENU keyboard_body_card_menu: number key opens the restraint picker without a command: mode="+ui._body_overlay_mode())
+ if picker==null: return
+ # Nearest counterexample: Space on a gray frame only shows its reason.
+ var gray=picker.focus_order().filter(func(id):return picker.frame_kind(id)!="valid")
+ var valid=picker.focus_order().filter(func(id):return picker.frame_kind(id)=="valid")
+ var gray_shown=false
+ if not gray.is_empty():
+  while picker.focus_id!=gray[0]: await tap(t,KEY_TAB)
+  await key(t,KEY_SPACE);await key(t,KEY_SPACE,false)
+  gray_shown=ui.term_anchor==picker.find_child("RestraintFrame_"+gray[0],true,false) and ui.game.export_snapshot()==before
+ t.check(not gray.is_empty() and gray_shown,"KEYS MENU keyboard_body_card_menu: Space on a gray frame only shows its reason, with no command")
+ while picker.focus_id!=valid[0]: await tap(t,KEY_TAB)
+ var frame=picker.find_child("RestraintFrame_"+valid[0],true,false)
+ t.check(frame.get_node("DurabilityStroke").focused and ui.term_anchor==frame and ui.game.export_snapshot()==before,"KEYS MENU keyboard_body_card_menu: Tab focuses a frame with the focus outline and its details, without a command")
+ var row=preload("res://ui/target_queries.gd").find(ui.view,"card",{"uid":card.uid,"target":valid[0],"free":false})
  await key(t,KEY_SPACE);await key(t,KEY_SPACE,false)
- t.check(not focused.is_empty() and ui.game.state.version==before.version+1 and ui.game.state.energy==before.energy-focused.cost and not ui.card_buttons.has(card.uid),"KEYS MENU keyboard_body_card_menu: Space submits the focused row once")
+ t.check(ui.game.state.version==before.version+1 and ui.game.state.energy==before.energy-row.cost and not ui.card_buttons.has(card.uid),"KEYS MENU keyboard_body_card_menu: Space submits the focused frame once")
  input.clear()
 
 static func reward_navigation(t) -> void:

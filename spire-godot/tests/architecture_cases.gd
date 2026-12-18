@@ -4188,7 +4188,7 @@ const SECTION_BODIES={
  "resources":{"adj":["_refresh_resource_section","_resource_presentation_key","_build_resource_bar"],"extra":["_resource_key_hit"]},
  "show_log":{"adj":[],"extra":[]},
  "body_bar":{"adj":[],"extra":["_free_player_candidate","_can_drop_on_player"]},
- "body_details":{"adj":["_refresh_body_details_section","_body_details_presentation_key","_body_details"],"extra":["_refresh_body_details","_body_card_actions","_single_body_card_action","_player_picker","_equipment_tile","_equipment_actions","quick_release_source","_card_target",{"file":"ui/battle/body_overlay.gd","function":"card_part_entry"},{"file":"ui/main.gd","function":"_pick_player_part"},{"file":"ui/main.gd","function":"_restraint_offers"}]},
+ "body_details":{"adj":["_refresh_body_details_section","_body_details_presentation_key","_body_details"],"extra":["_refresh_body_details","_body_card_actions","_single_body_card_action","_player_picker","_equipment_tile","_equipment_actions","quick_release_source","_card_target",{"file":"ui/battle/body_overlay.gd","function":"card_part_entry"},{"file":"ui/main.gd","function":"_pick_player_part"},{"file":"ui/main.gd","function":"_restraint_offers"},{"file":"ui/main.gd","function":"_restraint_mixed_targets"}]},
  "pickers":{"adj":[],"extra":["_hand_target_picker"]},
  "speech":{"adj":[],"extra":[]},
  "notice":{"adj":[],"extra":[]},

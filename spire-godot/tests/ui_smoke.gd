@@ -434,9 +434,6 @@ func pick_body_part(slot: String) -> void:
  await reveal_body(slot)
  await click_control(ui.body_buttons[slot])
 
-# Plays a body-target card by real clicks only: click the card, click the part, and when the
-# part lists several rows click the row `id` (a fact key or physical target id; empty picks the
-# first row on that part). Stops as soon as a click submitted (the view version moved).
 # The restraint picker frame on the part holding `slot` (a selectable one first), or the frame of
 # the restraint `id` (a physical target id or fact key); null when none is shown.
 func restraint_frame(slot: String, id: String="") -> Control:
@@ -451,6 +448,16 @@ func restraint_frame(slot: String, id: String="") -> Control:
  if not usable.is_empty(): return usable[0]
  return null if frames.is_empty() else frames[0]
 
+# What the pointer resting on a restraint picker frame shows (its detail panel), "" when none.
+func restraint_detail(frame: Control) -> String:
+ if frame==null: return ""
+ await move_mouse(frame.get_global_rect().get_center());await frames()
+ var term=ui.find_child("TermExplanation",true,false)
+ return visible_text(term) if term!=null and ui.term_anchor==frame else ""
+
+# Plays a body-target card by real clicks only: click the card, click the part, and when the
+# part lists several rows click the row `id` (a fact key or physical target id; empty picks the
+# first row on that part). Stops as soon as a click submitted (the view version moved).
 func play_body_card(uid: String, slot: String, id: String="") -> void:
  var version=ui.view.version
  await open_body_menu(uid)

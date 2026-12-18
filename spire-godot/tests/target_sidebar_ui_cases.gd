@@ -19,7 +19,7 @@ static func query_contract(t) -> void:
  var data={"card_uid":"card","free":false,"version":7}
  var grouped=queries.body_cards(view,body,"card")
  t.check(grouped==[right,second] and grouped[0]==right,"TARGET QUERY body merge keeps both faces and the original usable candidate for one physical target")
- t.check(queries.single_body_card(view,body,"card",false)==right and queries.single_equipment_card(view,[body],"card",false)==right,"TARGET QUERY single-equipment click uses the same physical target as body selection")
+ t.check(queries.single_body_card(view,body,"card",false)==right and queries.release_offers(view,data,7)==[right],"TARGET QUERY release offers keep one row per restraint, the usable one, the same physical target as body selection")
  t.check(queries.release_candidate(view,body,"gear",data,7)==right,"TARGET QUERY quick release selects the same original bound candidate")
  var free=data.duplicate();free.free=true
  t.check(queries.release_candidate(view,body,"gear",free,7)==second and queries.drag_facts(view,free,7)==[second],"TARGET QUERY face switch is reflected without a new version")
@@ -34,7 +34,9 @@ static func query_contract(t) -> void:
  var blocked=right.duplicate(true);blocked.valid=false
  t.check(queries.first_usable([left,blocked])==left and queries.first_usable([left,blocked],"last")==blocked,"TARGET QUERY first and last rejection policies remain distinct")
  var capture=right.duplicate(true);capture.id="capture";capture.payload.target="guard_bind"
- t.check(queries.single_equipment_card(fact_view([right,capture]),[body],"card",false).is_empty(),"TARGET QUERY capture alongside one equipment still requires explicit choice")
+ # The capture bar is a mixed target beside the restraints, never a restraint row (positive: the
+ # equipment row stays; nearest counterexample: the capture row alone gives no restraint offer).
+ t.check(queries.release_offers_from([right,capture])==[right] and queries.release_offers_from([capture]).is_empty(),"TARGET QUERY the capture row is not a restraint offer")
  var hand_a=left.duplicate(true);hand_a.payload.hand_uid="hand-a";hand_a.key="hand-a"
  var hand_b=hand_a.duplicate(true);hand_b.id="hand-b";hand_b.key="hand-b";hand_b.payload.hand_uid="hand-b";hand_b.valid=true
  var self_card=hand_b.duplicate(true);self_card.id="self";self_card.key="self";self_card.payload.self_target=true
