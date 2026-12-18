@@ -425,7 +425,7 @@ static func noncard_drag(t) -> void:
  await move(t,hero_spot);await t.frames()
  await t.capture("ui-hook-drag-hero.png")
  await finger(t,hero_spot,false);await t.frames()
- t.check(ui._body_overlay_mode()=="pick" and ui.view.hook_uses==uses and ui.game.export_snapshot()==before and not t.hero_lit(),"TOUCH HOOK noncard_drag: releasing on the portrait opens the pick layer like a tap: "+str([ui._body_overlay_mode(),t.root.gui_is_dragging()]))
+ t.check(ui._body_overlay_mode()=="pick" and ui.view.hook_uses==uses and ui.game.export_snapshot()==before,"TOUCH HOOK noncard_drag: releasing on the portrait opens the pick layer like a tap: "+str([ui._body_overlay_mode(),t.root.gui_is_dragging()]))
  ui._close_body_overlay();ui.render();await t.frames()
  # Releasing on the page body equals tapping the button: the pick layer opens.
  button=ui.find_child("OpenRestHook",true,false)
@@ -434,11 +434,8 @@ static func noncard_drag(t) -> void:
  var zone=ui.find_child("HookPlayArea",true,false)
  # The release spot is page body no other control covers (the relic strip keeps its own input).
  var built=zone!=null
- # The hook acts on the player: the hero lights as its scope while the button is dragged.
- var hook_lit=t.hero_lit()
  var spot=t.blank_stage_point("HookPlayArea")
  await move(t,spot);await finger(t,spot,false);await t.frames()
- t.check(hook_lit and not t.hero_lit(),"TOUCH HOOK noncard_drag: a hook drag lights the hero as its scope and the release restores it")
  t.check(built and ui._body_overlay_mode()=="pick" and ui.view.hook_uses==uses and ui.game.export_snapshot()==before,"TOUCH HOOK noncard_drag: releasing on the page body opens the pick layer like a tap: "+str([built,spot,ui._body_overlay_mode(),t.root.gui_is_dragging()]))
  var part=t.hook_part(String(choices[0].payload.target))
  if ui._body_overlay_mode()!="pick" or part==null: return

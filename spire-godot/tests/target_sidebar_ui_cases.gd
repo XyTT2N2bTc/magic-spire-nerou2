@@ -118,12 +118,6 @@ static func _cancel_drag(t) -> void:
  await t.move_mouse(Vector2(1550,70),true)
  await t.mouse_button(Vector2(1550,70),MOUSE_BUTTON_LEFT,false)
 
-static func _drag_card(t, uid: String) -> void:
- var origin=t.card_point(uid)
- await t.move_mouse(origin)
- await t.mouse_button(origin,MOUSE_BUTTON_LEFT,true)
- await t.move_mouse(origin+Vector2(0,-42),true)
-
 # Real pointer: body bar, self, capture bar, empty space, then quick-release region then card.
 static func r4_pointer_paths(t) -> void:
  var ui=t.ui
@@ -145,18 +139,14 @@ static func r4_pointer_paths(t) -> void:
  t.check(t.visible_text(ui.find_child("EquipmentDetails",true,false)).contains(String(fact.reason)),"R4 body drag shows the determination reason verbatim")
  await preload("res://tests/keyboard_ui_cases.gd").tap(t,KEY_ESCAPE)
  t.check(ui._body_overlay_mode()=="" and ui.active_drag.is_empty() and ui.game.export_snapshot()==before,"R4 closing the body menu commits nothing")
- await _drag_card(t,uid)
+ await t.lift(t.card_point(uid))
  await t.move_mouse(ui.actor_targets.hero.get_global_rect().get_center(),true)
  var self_fact=queries.find(ui.view,"card",{"uid":uid,"self_target":true,"free":false})
- var self_lit=ui.actor_targets.hero.has_meta("idle_normal")
  if self_fact.is_empty():
-  t.check(self_lit,"R4 a body card with every row blocked and no self-target fact still lights the hero")
   var invented=is_instance_valid(ui.term_popup) and ui.term_popup.has_meta("drag_reason") and String(ui.term_popup.get_meta("drag_reason",""))!=""
   t.check(not invented,"R4 self drag does not invent a rejection")
- else:
-  t.check(self_lit,"R4 self-target cards light the hero as their scope")
-  if not self_fact.valid:
-   t.check(is_instance_valid(ui.term_popup) and t.visible_text(ui.term_popup).contains(String(self_fact.reason)),"R4 self drag shows the determination reason verbatim")
+ elif not self_fact.valid:
+  t.check(is_instance_valid(ui.term_popup) and t.visible_text(ui.term_popup).contains(String(self_fact.reason)),"R4 self drag shows the determination reason verbatim")
  await _cancel_drag(t)
  t.check(ui.game.export_snapshot()==before,"R4 cancelling a self drag commits nothing")
  var toggle=t.action_button("ActionRailToggle","node")
@@ -167,7 +157,7 @@ static func r4_pointer_paths(t) -> void:
  ui.render();await t.frames()
  # Choosing a card folds the action menu; the release page stays expanded only while a card is
  # dragged, so the tile's reason is read during a real drag of that card.
- await _drag_card(t,uid)
+ await t.lift(t.card_point(uid))
  var offer=quick.candidate(ui,"region_lower",{"card_uid":uid,"free":false,"version":ui.view.version})
  var region=t.action_button("QuickRelease_region_lower","node")
  t.check(region!=null and not offer.is_empty() and not offer.valid and region.get_node("Reason").text==String(offer.reason),"R4 quick-release tile shows the determination reason verbatim")
@@ -197,7 +187,7 @@ static func r4_pointer_paths(t) -> void:
  if ui.card_faces.get(uid,false): await t.flip(uid)
  before=ui.game.export_snapshot()
  var bind=queries.find(ui.view,"card",{"uid":uid,"target":"guard_bind","free":false})
- await _drag_card(t,uid)
+ await t.lift(t.card_point(uid))
  t.check(ui.actor_targets.has("guard_bind") and not bind.is_empty(),"R4 capture bar is a real drop actor for a determination fact")
  t.check(ui.actor_targets.guard_bind.has_meta("idle_normal")==bool(bind.get("valid",false)),"R4 capture-bar highlight matches the determination")
  await _cancel_drag(t)
@@ -210,7 +200,7 @@ static func r4_pointer_paths(t) -> void:
  if rejected_uid!="":
   if ui.card_faces.get(rejected_uid,false): await t.flip(rejected_uid)
   before=ui.game.export_snapshot()
-  await _drag_card(t,rejected_uid)
+  await t.lift(t.card_point(rejected_uid))
   var hit=ui.actor_targets.guard_bind
   var point=hit.get_global_rect().position+Vector2(24,hit.size.y/2.0)
   await t.move_mouse(point,true)
@@ -281,9 +271,7 @@ static func run(t) -> void:
   var button=t.action_button("fireball")
   button.drag_payload.version=ui.view.version-1 if stale else ui.view.version
   var point=button.get_global_rect().get_center()
-  await t.move_mouse(point)
-  await t.mouse_button(point,MOUSE_BUTTON_LEFT,true)
-  await t.move_mouse(point+Vector2(0,-42),true)
+  await t.lift(point)
   await t.move_mouse(ui.actor_targets[second].get_global_rect().get_center(),true)
   t.check(t.root.gui_is_dragging(),"TARGET fireball uses native drag for current and expired requests")
   t.check(ui.drag_hints.size()==(0 if stale else ui.view.enemies.filter(func(e):return not e.gone).size()),"TARGET all and only legal enemy hints are visible together")
@@ -314,7 +302,7 @@ static func bound_face_hint(t) -> void:
  ui.render();await t.frames()
  if not ui.card_faces.get(card.uid,false): await t.flip(card.uid)
  var before=ui.game.export_snapshot();var point=t.card_point(card.uid)
- await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.move_mouse(point+Vector2(0,-42),true)
+ await t.lift(point)
  await t.move_mouse(ui.body_buttons.ankle.get_global_rect().get_center(),true)
  # The second bound face targets equipment: a blank-battlefield release equals a click on it.
  t.check(t.root.gui_is_dragging() and ui.active_drag.get("free",false) and ui.find_child("BodyCardPlayArea",true,false)!=null and Queries.find(ui.view,"card",{"uid":card.uid,"target":target.id,"free":true}).valid,"TARGET second bound face is dragged as an equipment-target card")
@@ -335,7 +323,7 @@ static func automatic_targets(t) -> void:
  var card=ui.view.hand.filter(func(c):return c.type=="strain")[0]
  if ui.card_faces.get(card.uid,false): await t.flip(card.uid)
  var point=t.card_point(card.uid)
- await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.move_mouse(point+Vector2(0,-42),true)
+ await t.lift(point)
  t.check(t.root.gui_is_dragging() and ui.drop_targets.is_empty(),"TARGET dragging does not open a combined equipment strip")
  # Hovering body controls during a drag never opens targets (a drag picks no part).
  for slot in ["wrist","ankle"]:
@@ -353,7 +341,7 @@ static func hand_targets(t) -> void:
  var source=cards.give(ui.game,"ready_to_strike");var chosen=cards.give(ui.game,"sensitive");var peer=cards.give(ui.game,"sensitive")
  ui.render();await t.frames()
  var before=ui.game.export_snapshot();var point=t.card_point(source.uid)
- await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.move_mouse(point+Vector2(0,-42),true)
+ await t.lift(point)
  var first=ui.find_child("HandDragTarget_"+chosen.uid,true,false);var second=ui.find_child("HandDragTarget_"+peer.uid,true,false)
  t.check(first!=null and second!=null and ui.find_child("HandDragTarget_"+source.uid,true,false)==null and ui.game.export_snapshot()==before,"TARGET hand choice shows both legal physical cards and excludes source without payment")
  if first==null:
@@ -384,7 +372,7 @@ static func unavailable_body_hint(t) -> void:
    t.action_button("ActionRailToggle","node")
    if not ui.quick_release_open: await press(t,ui.find_child("ActionRailToggle",true,false))
   var before=ui.game.export_snapshot();var point=t.card_point(card.uid)
-  await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.move_mouse(point+Vector2(0,-42),true)
+  await t.lift(point)
   if not scaled: t.check(t.root.gui_is_dragging() and ui.action_menu_open and ui.quick_release_open and ui.find_child("QuickRelease_region_upper",true,false)!=null,"TARGET dragging a card with the release page open keeps the action panel expanded")
   var ghost=t.root.find_child("CardDragPreview",true,false)
   t.check(ghost!=null and ghost.z_index>ui.find_child("BodyEquipmentPanel",true,false).z_index and ghost.mouse_filter==Control.MOUSE_FILTER_IGNORE and ghost.get_child(0).effect_free and not ghost.get_child(0).single_face,"TARGET card drag preview stays above body sidebar and does not intercept drops")

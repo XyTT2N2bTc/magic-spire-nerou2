@@ -274,10 +274,7 @@ func start_drag(uid: String, slot: String) -> void:
  drag_test_committed=false
  await close_information()
  if ui._close_body_overlay(): ui.render();await frames()
- await move_mouse(card_point(uid))
- var point=card_point(uid)
- await mouse_button(point,MOUSE_BUTTON_LEFT,true)
- await move_mouse(point+Vector2(0,-42),true)
+ await lift(card_point(uid))
  check(root.gui_is_dragging(),"native card drag starts")
  check(ui.active_drag.get("card_uid","")==uid and ui.find_child("BodyOverlay",true,false)==null,"DRAG a body card drag keeps its target context and opens no body layer")
  var zone=ui.find_child("BodyCardPlayArea",true,false)
@@ -291,6 +288,13 @@ func start_drag(uid: String, slot: String) -> void:
   await pick_body_part(slot)
   await frames()
  drag_test_committed=ui.view.version!=version or ui.drop_targets.is_empty()
+
+# The one real pointer pick-up of every drag helper: press at `point` (a hand card's card_point or
+# a control's center) and move up past the drag threshold, so the native drag starts there.
+func lift(point: Vector2) -> void:
+ await move_mouse(point)
+ await mouse_button(point,MOUSE_BUTTON_LEFT,true)
+ await move_mouse(point+Vector2(0,-42),true)
 
 # The hero stage receiver (ui/main.gd::_battle_scene names it HeroDropTarget): a release there
 # equals a click on the card, like a blank-battlefield release; null off the battle scene.
@@ -355,8 +359,6 @@ func release_target(index: int=-1) -> void:
   var cast_zone=ui.find_child("CardCastZone",true,false)
   if cast_zone!=null:
    destination=cast_zone.get_global_rect().get_center()
-  elif ui.drag_hints.any(func(hint):return is_instance_valid(hint) and hint.get_meta("target_id","")=="hero"):
-   destination=ui.actor_targets.hero.get_global_rect().get_center()
   await move_mouse(destination,true)
   await mouse_button(destination,MOUSE_BUTTON_LEFT,false)
   return
@@ -559,23 +561,17 @@ func action_button(type: String, group: String="attack", destination: String="")
 
 func drag_control_to(button: Control, actor: String) -> void:
  check(button!=null and button.is_visible_in_tree(),"fixed action drag source is a visible menu tile")
- var point=button.get_global_rect().get_center()
- await move_mouse(point)
- await mouse_button(point,MOUSE_BUTTON_LEFT,true)
- await move_mouse(point+Vector2(0,-42),true)
+ await lift(button.get_global_rect().get_center())
  check(root.gui_is_dragging(),"fixed action native drag starts")
- point=ui.actor_targets[actor].get_global_rect().get_center()
+ var point=ui.actor_targets[actor].get_global_rect().get_center()
  await move_mouse(point,true)
  await mouse_button(point,MOUSE_BUTTON_LEFT,false)
 
 func drop_card_on_actor(uid: String, actor: String) -> void:
  await close_information()
- await move_mouse(card_point(uid))
- var point=card_point(uid)
- await mouse_button(point,MOUSE_BUTTON_LEFT,true)
- await move_mouse(point+Vector2(0,-42),true)
+ await lift(card_point(uid))
  check(root.gui_is_dragging(),"card drag to actor starts")
- point=ui.actor_targets[actor].get_global_rect().get_center()
+ var point=ui.actor_targets[actor].get_global_rect().get_center()
  await move_mouse(point,true)
  await mouse_button(point,MOUSE_BUTTON_LEFT,false)
 
@@ -588,14 +584,8 @@ func _actor_drag_tests() -> void:
  await drag_control_to(action_button("fireball"),"enemy_2")
  check(ui.game._enemy("enemy_2").hp==10 and ui.view.energy==1 and ui.view.mana==90,"drag first spell pays one energy and its magic once")
  var before=JSON.stringify(ui.game.state)
- # The hero lights only for what acts on the player: an enemy-target action leaves it unlit.
- var strike=action_button("strike")
- var held=strike.get_global_rect().get_center()
- await move_mouse(held);await mouse_button(held,MOUSE_BUTTON_LEFT,true);await move_mouse(held+Vector2(0,-42),true)
- var strike_lit=hero_lit()
- var hero_spot=ui.actor_targets.hero.get_global_rect().get_center()
- await move_mouse(hero_spot,true);await mouse_button(hero_spot,MOUSE_BUTTON_LEFT,false)
- check(JSON.stringify(ui.game.state)==before and not strike_lit,"offensive action cannot target player and leaves the hero unlit")
+ await drag_control_to(action_button("strike"),"hero")
+ check(JSON.stringify(ui.game.state)==before,"offensive action cannot target player")
  await drag_control_to(action_button("strike"),"enemy_2")
  check(not ui.game._enemy("enemy_2").gone and ui.game._enemy("enemy_2").hp==2 and ui.view.energy==0,"drag damage preserves the strengthened enemy until the final hit")
  await drag_control_to(action_button("fireball"),"enemy_2")
@@ -607,16 +597,12 @@ func _actor_drag_tests() -> void:
  var energy=ui.view.energy
  var round_number=ui.view.round
  var posture_cost=Queries.select(ui.view,"posture",{"dest":"sit","wall":false})[0].cost
- var posture=action_button("","posture","sit")
- held=posture.get_global_rect().get_center()
- await move_mouse(held);await mouse_button(held,MOUSE_BUTTON_LEFT,true);await move_mouse(held+Vector2(0,-42),true)
- var posture_lit=hero_lit()
- hero_spot=ui.actor_targets.hero.get_global_rect().get_center()
+ await lift(action_button("","posture","sit").get_global_rect().get_center())
+ var hero_spot=ui.actor_targets.hero.get_global_rect().get_center()
  await move_mouse(hero_spot,true)
  await capture("ui-posture-drag-hero.png")
  await mouse_button(hero_spot,MOUSE_BUTTON_LEFT,false);await frames()
  check(ui.view.posture=="sit" and ui.view.energy==energy-posture_cost and ui.view.round==round_number,"posture drag onto player uses normal rules")
- check(posture_lit and not hero_lit(),"a posture drag lights the hero as its scope and the release restores it")
  await capture("ui-09-actor-actions.png")
 
  ui.restart(20260906)
@@ -625,7 +611,7 @@ func _actor_drag_tests() -> void:
  var uid=ui.view.hand.filter(func(card):return card.type=="slip")[0].uid
  if ui.card_faces.get(uid,false): await flip(uid)
  check(Queries.find(ui.view,"card",{"uid":uid,"free":false,"target":wrist.id}).valid,"ACTOR bound escape fixture has a valid restraint target before rejecting an enemy")
- # A body card released over an enemy lands as on blank battlefield (body_layout::enemy_release).
+ # A body card released over an enemy lands as on blank battlefield (body_layout::drag_overlay).
  if not ui.card_faces.get(uid,false): await flip(uid)
  before=JSON.stringify(ui.game.state)
  await drop_card_on_actor(uid,"hero")
@@ -636,10 +622,8 @@ func _actor_drag_tests() -> void:
  ui.game.state.equipment=ui.game.state.equipment.filter(func(e):return e.slot!="wrist")
  ui.game.add_fixture("wrist",1);ui.game.add_fixture("wrist",1)
  ui.game._cleanup();ui.render();await frames()
- before=JSON.stringify(ui.game.state)
- await drop_card_on_actor(uid,"hero")
- # A body card dropped on the hero equals clicking it: the body menu opens in card mode.
- check(ui._body_overlay_mode()=="card" and ui.selected_card==uid and not ui.player_pick and JSON.stringify(ui.game.state)==before,"bound hero card drop opens the body menu like a click")
+ # A click opens the body menu (a hero release equals it: body_layout::drag_overlay).
+ await open_body_menu(uid)
  await capture("ui-10-player-picker.png")
  if ui._body_overlay_mode()=="card":
   await pick_body_part("wrist")
@@ -913,8 +897,7 @@ func _baseline_tests() -> void:
  uid=strain.uid
  await flip(uid)
  before=JSON.stringify(ui.game.state)
- var held=card_point(uid)
- await move_mouse(held);await mouse_button(held,MOUSE_BUTTON_LEFT,true);await move_mouse(held+Vector2(0,-42),true)
+ await lift(card_point(uid))
  await move_mouse(ui.body_buttons.wrist.get_global_rect().get_center(),true)
  await mouse_button(ui.body_buttons.wrist.get_global_rect().get_center(),MOUSE_BUTTON_LEFT,false)
  check(JSON.stringify(ui.game.state)==before,"wrong card face drop on occupied body remains rejected unchanged")

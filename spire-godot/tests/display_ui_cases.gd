@@ -2490,7 +2490,7 @@ static func battle_three_viewports(t) -> void:
   await t.capture("ui-v2-"+tag+"-open.png")
   var frozen=ui.game.export_snapshot()
   var uid=ui.view.hand[0].uid;var start=t.card_point(uid)
-  await t.move_mouse(start);await t.mouse_button(start,MOUSE_BUTTON_LEFT,true);await t.move_mouse(start+Vector2(0,-42),true);await t.frames(30)
+  await t.lift(start);await t.frames(30)
   t.check(t.root.gui_is_dragging(),"VIEWPORTS "+tag+" a real card drag reaches the target state")
   await t.capture("ui-v2-"+tag+"-target.png")
   await t.move_mouse(Vector2(800,40),true);await t.mouse_button(Vector2(800,40),MOUSE_BUTTON_LEFT,false);await t.frames()
@@ -2512,7 +2512,7 @@ static func battle_three_viewports(t) -> void:
    # Body drag shot: a real drag of the same card held over the battlefield (that the body layer
    # stays closed is judged by body_layout_ui_cases.gd::drag_overlay).
    var point=t.card_point(body_cards[0].uid)
-   await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.move_mouse(point+Vector2(0,-42),true)
+   await t.lift(point)
    var held=Vector2(point.x,point.y-260)
    await t.move_mouse(held,true);await t.frames(10)
    t.check(t.root.gui_is_dragging(),"VIEWPORTS "+tag+" the body card drag is held for the shot")
@@ -3717,7 +3717,7 @@ static func _record_card_inputs(t, session: Dictionary, uid: String, count: int)
  t.check(flipped,"F3 present_demand_recorder battle card: real flip retains UID and changes only the displayed face")
  if not flipped: return false
  var held=t.card_point(uid)
- await t.move_mouse(held);await t.mouse_button(held,MOUSE_BUTTON_LEFT,true);await t.move_mouse(held+Vector2(0,-42),true)
+ await t.lift(held)
  present_demand_recorder_snapshot(session,ui.game.export_snapshot())
  var dragging=t.root.gui_is_dragging() and ui.active_drag.get("card_uid","")==uid and int(ui.active_drag.get("version",-1))==int(ui.view.version)
  t.check(dragging,"F3 present_demand_recorder battle card: native drag receives the retained UID and current View version")

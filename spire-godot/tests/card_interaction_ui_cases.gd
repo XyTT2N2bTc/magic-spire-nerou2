@@ -97,16 +97,15 @@ static func run(t) -> void:
  before=ui.game.export_snapshot()
  await start(t,uid)
  var zone=ui.find_child("CardCastZone",true,false)
- t.check(zone!=null and not ui.card_interaction.targeting and t.hero_lit(),"CARD CAST untargeted card exposes a cast zone without a target arc and lights the hero as its scope: "+str([zone!=null,ui.card_interaction.targeting,t.hero_lit()]))
+ t.check(zone!=null and not ui.card_interaction.targeting,"CARD CAST untargeted card exposes a cast zone without a target arc")
  t.check(not ui.drag_hints.any(func(hint):return hint.get_meta("target_id","")=="hero"),"CARD COPY self highlight does not repeat the card effect in a second panel")
  if zone!=null:
-  # The hero wears the scope highlight (checked above); the cast zone adds no action box.
   t.check(t.visible_text(zone.get_parent()).strip_edges()=="","CARD COPY self play has no action box")
   var destination=Vector2(820,340)
   await t.move_mouse(destination,true)
   await t.capture("ui-card-self-release.png")
   await t.move_mouse(destination,true);await t.mouse_button(destination,MOUSE_BUTTON_LEFT,false)
-  t.check(ui.game.state.exhaust.any(func(card):return card.uid==uid) and ui.game.state.version==before.version+1 and not t.hero_lit(),"CARD CAST native drop consumes exactly one original command and restores the hero")
+  t.check(ui.game.state.exhaust.any(func(card):return card.uid==uid) and ui.game.state.version==before.version+1,"CARD CAST native drop consumes exactly one original command")
   t.check(ui.find_child("CardUseResult",true,false)==null,"CARD COPY successful play has no duplicate announcement")
  # Single-face cards and canceled gestures must not accidentally use the card.
  uid=await setup(t,"sensitive")
@@ -200,11 +199,10 @@ static func self_release(t) -> void:
  ui.game.state.energy=0;ui.render();await t.frames()
  var before=ui.game.export_snapshot()
  await start(t,uid)
- t.check(ui.find_child("SelfCardPlayArea",true,false)==null and t.hero_lit(),"CARD SELF unaffordable card does not enable battlefield release yet lights the hero as its scope")
+ t.check(ui.find_child("SelfCardPlayArea",true,false)==null,"CARD SELF unaffordable card does not enable battlefield release")
  var field=Vector2(820,340)
  await t.move_mouse(field,true);await t.mouse_button(field,MOUSE_BUTTON_LEFT,false)
  t.check(ui.game.export_snapshot()==before and ui.card_buttons[uid].modulate.a==1,"CARD SELF unaffordable release preserves state and restores its source")
- t.check(not t.hero_lit(),"CARD SELF the hero highlight is restored after the refused release")
 
 static func drag_lifecycle(t) -> void:
  var ui=t.ui

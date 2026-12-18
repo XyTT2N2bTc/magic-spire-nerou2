@@ -554,7 +554,7 @@ static func breath_control(t) -> void:
  if ui.card_faces.get(source.uid,false): await t.flip(source.uid)
  var before=ui.game.export_snapshot();var point=t.card_point(source.uid)
  var c=Queries.find(ui.view,"card",{"uid":source.uid,"target":target.id,"hand_uid":chosen.uid,"free":false})
- await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.move_mouse(point+Vector2(0,-42),true)
+ await t.lift(point)
  t.check(ui.find_child("HandDragTarget_"+chosen.uid,true,false)==null,"BREATH UI bound drag asks for equipment before a hand card")
  await t.move_mouse(Vector2(800,30),true);await t.mouse_button(Vector2(800,30),MOUSE_BUTTON_LEFT,false);await t.frames()
  # A hero release equals a click; the wrist has one usable row, so the part click takes it and
