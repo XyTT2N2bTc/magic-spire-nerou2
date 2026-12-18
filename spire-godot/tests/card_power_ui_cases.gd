@@ -234,17 +234,17 @@ static func revised_multihit(t) -> void:
   if ui.card_faces.get(card.uid,false): await t.flip(card.uid)
   var face=ui.card_buttons[card.uid]
   t.check(face.rarity=="uncommon" and t.visible_text(face).contains(("滑脱" if type=="peel" else "挣扎")+"4×3") and t.visible_text(face).contains("顺延"),type+" UI shared card face displays new damage count and keyword")
-  await t.start_drag(card.uid,"thigh")
   var choice=Queries.find(ui.view,"card",{"uid":card.uid,"target":target.id,"free":false})
   t.check(choice.payload.mode==("slip" if type=="peel" else "strain") and choice.payload.preview.base==4,type+" UI target preview uses real damage formula")
-  await t.release_target(await t.reveal_drop_target(choice.key));await t.frames()
+  # One landing: the blank-stage release equals a click and resolves it.
+  await t.start_drag(card.uid,"thigh");await t.frames()
   t.check(preload("res://tests/follow_through_cases.gd").hits(ui.game).size()==3 and ui.game.state.card_chain.is_empty() and ui.game.state.energy==1 and not ui.card_buttons.has(card.uid),type+" UI native drop completes three hits and single payment without secondary selection")
 
 static func repeated_strain(t) -> void:
  var ui=t.ui
  for free in [false,true]:
   ui.restart(42);await t.frames();ui.game._discard_end();ui.game.state.wall="normal"
-  var target=ui.game.add_fixture("thigh",100.0,100.0)
+  ui.game.add_fixture("thigh",100.0,100.0)
   var card=Cards.give(ui.game,"repeated_strain")
   ui.render();await t.frames()
   if ui.card_faces.get(card.uid,false)!=free: await t.flip(card.uid)
@@ -252,11 +252,9 @@ static func repeated_strain(t) -> void:
   t.check(face.rarity=="common" and t.visible_text(face).contains("消耗") and t.visible_text(face).contains("蓄力2" if free else "挣扎1×5"),"REPEATED UI both common faces show correct value and exhaust")
   var body=face.get_node("CardText")
   t.check(body.position.y+body.get_combined_minimum_size().y<=face.size.y-4,"REPEATED UI text fits shared card face")
+  # One landing per face: the blank-stage release equals a click and resolves it.
   await t.start_drag(card.uid,"wrist" if free else "thigh")
   if free: await t.release_target()
-  else:
-   var choice=Queries.find(ui.view,"card",{"uid":card.uid,"target":target.id,"free":false})
-   await t.release_target(await t.reveal_drop_target(choice.key))
   await t.frames()
   t.check(ui.game.state.energy==2 and ui.game.state.exhaust.any(func(c):return c.uid==card.uid) and not ui.card_buttons.has(card.uid),"REPEATED UI real drop pays one and exhausts selected face")
   t.check(ui.game.state.charge==2 if free else preload("res://tests/follow_through_cases.gd").hits(ui.game).size()==5,"REPEATED UI applies charge or five actual hits")
@@ -501,18 +499,16 @@ static func crossed_legs(t) -> void:
  var ui=t.ui
  for free in [false,true]:
   ui.restart(42);await t.frames();ui.game._discard_end();ui.game.state.wall="normal"
-  var target=ui.game.add_fixture("thigh",10 if free else 60,10 if free else 100)
+  ui.game.add_fixture("thigh",10 if free else 60,10 if free else 100)
   if free: ui.game.state.energy=0
   var card=Cards.give(ui.game,"crossed_legs")
   ui.render();await t.frames()
   if ui.card_faces.get(card.uid,false)!=free: await t.flip(card.uid)
   var face=ui.card_buttons[card.uid]
   t.check(face.get_node("CardCost").text==("0" if free else "1") and t.visible_text(face).contains("抽牌1") and t.visible_text(face).contains("腿部束缚等级≤1" if free else "滑脱8"),"CROSS UI selected face displays actual fee and exact effect")
+  # One landing per face: the blank-stage release equals a click and resolves it.
   await t.start_drag(card.uid,"wrist" if free else "thigh")
   if free: await t.release_target()
-  else:
-   var choice=Queries.find(ui.view,"card",{"uid":card.uid,"target":target.id,"free":false})
-   await t.release_target(await t.reveal_drop_target(choice.key))
   await t.frames()
   t.check(ui.game.state.hand.size()==1 and ui.game.state.energy==(0 if free else 2) and ui.game.state.discard.any(func(c):return c.uid==card.uid),"CROSS UI both real drops draw one and charge their displayed fee")
  ui.restart(42);await t.frames();ui.game._discard_end();ui.game.add_fixture("ankle",1)
@@ -558,12 +554,12 @@ static func breath_control(t) -> void:
  if ui.card_faces.get(source.uid,false): await t.flip(source.uid)
  var before=ui.game.export_snapshot();var point=t.card_point(source.uid)
  var c=Queries.find(ui.view,"card",{"uid":source.uid,"target":target.id,"hand_uid":chosen.uid,"free":false})
- await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.move_mouse(point+Vector2(0,-42),true)
+ await t.lift(point)
  t.check(ui.find_child("HandDragTarget_"+chosen.uid,true,false)==null,"BREATH UI bound drag asks for equipment before a hand card")
- await t.move_mouse(ui.body_buttons.wrist.get_global_rect().get_center(),true)
- if not ui.drop_targets.has(c.key):
-  t.check(false,"BREATH UI bound drag opens the chosen equipment target")
-  await t.mouse_button(Vector2(1550,70),MOUSE_BUTTON_LEFT,false);return
+ await t.move_mouse(Vector2(800,30),true);await t.mouse_button(Vector2(800,30),MOUSE_BUTTON_LEFT,false);await t.frames()
+ # A blank-stage release equals a click; the wrist has one usable row, so the part click takes it and
+ # the card waits for its hand selection.
+ await t.start_drag(source.uid,"wrist")
  await t.release_target(await t.reveal_drop_target(c.key))
  t.check(ui._selecting_hand() and ui.game.export_snapshot()==before and ui.player_pick_data.target==target.id,"BREATH UI equipment drop preserves target and waits for hand selection")
  await preload("res://tests/curse_ui_cases.gd").click_card(t,chosen.uid)
@@ -698,14 +694,11 @@ static func magic_hand(t) -> void:
  var card=Cards.give(ui.game,"magic_hand");ui.render();await t.frames()
  if ui.card_faces.get(card.uid,false): await t.flip(card.uid)
  var c=Queries.find(ui.view,"card",{"uid":card.uid,"target":target.id,"free":false})
- var before=ui.game.export_snapshot();var point=t.card_point(card.uid)
- await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.move_mouse(point+Vector2(0,-42),true)
- await t.move_mouse(ui.body_buttons.thigh.get_global_rect().get_center(),true)
- t.check(ui.drop_targets.has(c.key) and ui.game.export_snapshot()==before,"HAND UI drag exposes formal target without spending or rolling")
- if not ui.drop_targets.has(c.key):
-  await t.mouse_button(Vector2(1550,70),MOUSE_BUTTON_LEFT,false);return
+ var before=ui.game.export_snapshot()
+ # A blank-stage release equals a click; the thigh has one usable row, so the part click submits it.
+ await t.start_drag(card.uid,"thigh")
  await t.release_target(await t.reveal_drop_target(c.key))
- t.check(ui.game._equipment(target.id).is_empty() and ui.game._equipment(wrist.id).is_empty() and ui.game.state.mana==80 and ui.game.state.energy==2 and ui.game.state.exhaust.any(func(x):return x.uid==card.uid),"HAND UI native drop automatically spends remaining two tiers on whole-body fallback")
+ t.check(ui.game._equipment(target.id).is_empty() and ui.game._equipment(wrist.id).is_empty() and ui.game.state.mana==80 and ui.game.state.energy==2 and ui.game.state.exhaust.any(func(x):return x.uid==card.uid),"HAND UI magic_hand: native drop automatically spends remaining two tiers on whole-body fallback")
 
 static func combat_extension(t) -> void:
  var ui=t.ui

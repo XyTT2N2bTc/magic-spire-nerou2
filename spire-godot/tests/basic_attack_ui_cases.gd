@@ -9,6 +9,7 @@ static func run(t) -> void:
  await quick_release_magic(t)
  await quick_equipment_navigation(t)
  await exploration_fireball(t)
+ await fireball_gap(t)
  await quick_release(t)
  await combo_label_fit(t)
  await resource_detail(t)
@@ -254,7 +255,7 @@ static func action_menu(t) -> void:
  t.check(not ui.action_menu_open and ui.find_child("BasicActionRail",true,false)==null and ui.game.export_snapshot()==frozen,"ACTION MENU clicking the entry again folds the menu")
  t.action_button("BasicActionRail","node")
  var uid=ui.view.hand[0].uid;var start=t.card_point(uid)
- await t.move_mouse(start);await t.mouse_button(start,MOUSE_BUTTON_LEFT,true);await t.move_mouse(start+Vector2(0,-42),true);await t.frames()
+ await t.lift(start);await t.frames()
  t.check(t.root.gui_is_dragging() and not ui.action_menu_open and ui.find_child("BasicActionRail",true,false)==null,"ACTION MENU starting a card drag folds the menu")
  await t.move_mouse(Vector2(800,40),true);await t.mouse_button(Vector2(800,40),MOUSE_BUTTON_LEFT,false);await t.frames()
  t.check(ui.game.export_snapshot()==frozen,"ACTION MENU folding by drag leaves the snapshot unchanged")
@@ -488,7 +489,7 @@ static func quick_release(t) -> void:
  var stale=data.duplicate();stale.version-=1
  t.check(not lower.accept_card.call(stale) and not lower.accept_card.call({"action_type":"strike","version":ui.view.version}) and ui.game.export_snapshot()==frozen,"QUICK stale payload and basic attacks cannot be submitted as escape cards")
  var start=t.card_point(uid)
- await t.move_mouse(start);await t.mouse_button(start,MOUSE_BUTTON_LEFT,true);await t.move_mouse(start+Vector2(0,-42),true)
+ await t.lift(start)
  t.check(t.root.gui_is_dragging(),"QUICK native slip drag starts")
  point=lower.get_global_rect().get_center()
  await t.move_mouse(point,true);await t.mouse_button(point,MOUSE_BUTTON_LEFT,false)
@@ -571,7 +572,7 @@ static func quick_release_magic(t) -> void:
  var free=data.duplicate();free.free=true
  t.check(c.valid and not button.accept_card.call(stale) and not button.accept_card.call(free),"QUICK MAGIC accepts bound unlock without accepting stale or free preparation face")
  point=t.card_point(unlock.uid)
- await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.move_mouse(point+Vector2(0,-42),true)
+ await t.lift(point)
  t.check(t.root.gui_is_dragging(),"QUICK MAGIC native unlock card drag starts")
  point=button.get_global_rect().get_center()
  await t.move_mouse(point,true);await t.mouse_button(point,MOUSE_BUTTON_LEFT,false)
@@ -667,21 +668,57 @@ static func exploration_fireball(t) -> void:
  ui.command_router.emit(String(power.payload.get("kind","")),power,ui.view.version);await t.frames()
  fire=t.action_button("BasicAttack_fireball","node")
  t.check(fire!=null and not fire.disabled and fire.drag_payload.action_type=="fireball" and t.action_button("DeepBreath","node")!=null,"FIRE exploration power exposes draggable fireball beside breath")
- var c=Queries.find(ui.view,"attack",{"type":"fireball","target":target.id})
- await t.reveal_body("wrist")
- fire=t.action_button("BasicAttack_fireball","node")
- var frozen=ui.game.export_snapshot()
- var point=fire.get_global_rect().get_center();await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.move_mouse(point+Vector2(0,-40),true)
- t.check(t.root.gui_is_dragging(),"FIRE exploration native fireball drag starts")
- point=ui.body_buttons.wrist.get_global_rect().get_center();await t.move_mouse(point,true)
- await t.release_target(await t.reveal_drop_target(c.key))
- t.check(is_equal_approx(ui.game._equipment(target.id).durability,frozen.equipment[0].durability-c.payload.damage) and ui.view.energy==frozen.energy-c.cost and ui.view.mana<frozen.mana,"FIRE exploration drag to restraint pays official mana and energy and applies magic damage")
  ui.game.state.equipment.clear()
  var toy=ui.game._install_special("shaft_ring_low","special_2_a",1)
  ui.render();await t.frames()
  fire=t.action_button("BasicAttack_fireball","node")
  t.check(not toy.is_empty() and Queries.find(ui.view,"attack",{"type":"fireball","target":toy.id}).is_empty() and fire.disabled and fire.tooltip_text.contains("可用目标为0"),"FIRE exploration with only a toy keeps the release button disabled and offers no toy target")
  check_exploration_rail_alignment(t)
+ ui.restart(42);await t.frames()
+
+# Until the hero stage receiver takes fireball drops, a restraint is hit by click only: a fireball
+# drag over the "+" (held 0.5 s) and the portrait column opens no body layer and a blank-stage
+# release cancels; the equipment detail's spell row hits the restraint once; a drop on an enemy
+# still attacks it once.
+static func fireball_gap(t) -> void:
+ var ui=t.ui
+ ui.restart(42);ui.game.state.equipment.clear();ui.game.state.energy=8
+ var target=ui.game.add_fixture("wrist",60,100)
+ var card=preload("res://tests/curse_cases.gd").give(ui.game,"flame_flourish")
+ ui.render();await t.frames()
+ var power=Queries.find(ui.view,"card",{"uid":card.uid,"free":false})
+ ui.command_router.emit(String(power.payload.get("kind","")),power,ui.view.version);await t.frames()
+ var fire=t.action_button("BasicAttack_fireball","node")
+ var c=Queries.find(ui.view,"attack",{"type":"fireball","target":target.id})
+ t.check(fire!=null and not fire.disabled and c.valid,"FIRE GAP fireball_gap: battle fixture offers fireball with a valid restraint row")
+ if fire==null or fire.disabled or not c.valid: return
+ var frozen=ui.game.export_snapshot()
+ var point=fire.get_global_rect().get_center()
+ await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.move_mouse(point+Vector2(0,-40),true)
+ var modes=[ui._body_overlay_mode()]
+ await t.move_mouse(ui.layout.body.get_node("Canvas/BodyPlus").get_global_rect().get_center(),true)
+ await t.create_timer(0.5).timeout;await t.frames()
+ modes.append(ui._body_overlay_mode())
+ await t.move_mouse(ui.layout.body.get_node("Canvas/EquipmentPortrait").get_global_rect().get_center(),true);await t.frames()
+ modes.append(ui._body_overlay_mode())
+ t.check(t.root.gui_is_dragging() and modes==["","",""] and ui.drop_targets.is_empty(),"FIRE GAP fireball_gap: a fireball drag opens no body layer and no restraint targets: "+str(modes))
+ var spot=t.blank_stage_point()
+ await t.move_mouse(spot,true);await t.mouse_button(spot,MOUSE_BUTTON_LEFT,false);await t.frames()
+ t.check(ui.game.export_snapshot()==frozen,"FIRE GAP fireball_gap: a blank-stage fireball release cancels without paying")
+ await t.inspect_body("wrist")
+ var spell=ui.find_child("EquipmentSpell_"+target.id,true,false)
+ t.check(spell!=null and not spell.disabled,"FIRE GAP fireball_gap: the restraint's equipment detail offers the spell row")
+ if spell!=null: await t.click_control(spell);await t.frames()
+ t.check(is_equal_approx(ui.game._equipment(target.id).get("durability",0),maxf(0,frozen.equipment[0].durability-c.payload.damage)) and ui.view.energy==frozen.energy-c.cost and ui.view.mana<frozen.mana,"FIRE GAP fireball_gap: the spell row hits the restraint once and pays its row")
+ ui._close_body_overlay();ui.render();await t.frames()
+ var enemy=ui.game.state.enemies[0];var hp=enemy.hp;var version=ui.view.version
+ fire=t.action_button("BasicAttack_fireball","node")
+ if fire==null or fire.disabled: t.check(false,"FIRE GAP fireball_gap: fireball stays available for the enemy drop");return
+ point=fire.get_global_rect().get_center()
+ await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.move_mouse(point+Vector2(0,-40),true)
+ point=ui.actor_targets[enemy.id].get_global_rect().get_center()
+ await t.move_mouse(point,true);await t.mouse_button(point,MOUSE_BUTTON_LEFT,false);await t.frames()
+ t.check(ui.view.version==version+1 and ui.game.state.enemies[0].hp<hp and ui._body_overlay_mode()=="","FIRE GAP fireball_gap: a fireball drop on an enemy attacks it once, with no body layer")
  ui.restart(42);await t.frames()
 
 static func check_exploration_rail_alignment(t) -> void:

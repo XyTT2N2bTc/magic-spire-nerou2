@@ -59,11 +59,9 @@ static func press(t, control: Control) -> void:
 # the hint ids, so a missing projection can be compared against the complete one.
 static func copy_drag_text(t, uid: String, slot: String) -> Dictionary:
  var ui=t.ui
- var point=t.card_point(uid)
- await t.move_mouse(point)
- await t.mouse_button(point,MOUSE_BUTTON_LEFT,true)
- await t.move_mouse(point+Vector2(0,-42),true)
- await t.move_mouse(ui.body_buttons[slot].get_global_rect().get_center(),true)
+ # A drag shows no part targets: start_drag releases on blank battlefield (a click) and lists
+ # the part's click-to-use cells; a free face stays dragged over its play surface.
+ await t.start_drag(uid,slot)
  var strip=""
  for target in ui.drop_targets.values(): strip+=str(target.get_meta("preview_detail",""))+"\n"
  var hints=""
@@ -71,6 +69,7 @@ static func copy_drag_text(t, uid: String, slot: String) -> Dictionary:
  var ids=ui.drag_hints.map(func(hint):return hint.get_meta("target_id",""))
  await t.move_mouse(Vector2(1550,70),true)
  await t.mouse_button(Vector2(1550,70),MOUSE_BUTTON_LEFT,false)
+ if ui._close_body_overlay(): ui.render();await t.frames()
  return {"strip":strip,"hints":hints,"ids":ids}
 
 # docs/spec/ondemand-copy.md「证据入口」: a test-side copy of the View with a deleted
@@ -88,7 +87,6 @@ static func copy_missing_key_never_crashes(t) -> void:
   ui.card_faces[card.uid]=free_face
   ui.render();await t.frames()
   baseline[free_face]=await copy_drag_text(t,card.uid,"thigh")
- t.check(baseline[false].strip.contains("请右键切换到"),"COPY bound-face drag renders the drop strip face hint")
  t.check(baseline[true].ids.has("cast") and not baseline[true].ids.has("hero") and baseline[true].hints.strip_edges()=="","COPY free-face drag uses an invisible play surface without repeating the card detail")
  t.check(ui.game.export_snapshot()==before and ui.projection_misses.is_empty(),"COPY complete projection renders no miss record and pays nothing")
  var copy=ui.game.get_view().duplicate(true)
@@ -120,12 +118,6 @@ static func _cancel_drag(t) -> void:
  await t.move_mouse(Vector2(1550,70),true)
  await t.mouse_button(Vector2(1550,70),MOUSE_BUTTON_LEFT,false)
 
-static func _drag_card(t, uid: String) -> void:
- var origin=t.card_point(uid)
- await t.move_mouse(origin)
- await t.mouse_button(origin,MOUSE_BUTTON_LEFT,true)
- await t.move_mouse(origin+Vector2(0,-42),true)
-
 # Real pointer: body bar, self, capture bar, empty space, then quick-release region then card.
 static func r4_pointer_paths(t) -> void:
  var ui=t.ui
@@ -144,24 +136,17 @@ static func r4_pointer_paths(t) -> void:
  var body_valid=queries.body_cards(ui.view,ui._body_at("ankle"),uid).any(func(c):return c.valid and c.payload.free==false)
  t.check(not fact.is_empty() and not fact.valid and String(fact.reason)!="","R4 body drag fixture has an invalid determination with a reason")
  t.check(bool(ui.body_buttons.ankle.get_meta("target_selectable",false))==body_valid,"R4 body-bar highlight matches determination availability")
- t.check(ui.drop_targets.has(queries.fact_key(fact)),"R4 body drag exposes the determination fact")
- var drop=ui.drop_targets[queries.fact_key(fact)]
- t.check(bool(drop.get_meta("target_selectable",false))==bool(fact.valid),"R4 body drop highlight matches the determination")
- t.check(String(drop.get_meta("preview_detail","")).contains(String(fact.reason)),"R4 body drag shows the determination reason verbatim")
- await _cancel_drag(t)
- t.check(ui.drop_targets.is_empty() and ui.active_drag.is_empty() and ui.game.export_snapshot()==before,"R4 releasing over empty space commits nothing")
- await _drag_card(t,uid)
+ t.check(t.visible_text(ui.find_child("EquipmentDetails",true,false)).contains(String(fact.reason)),"R4 body drag shows the determination reason verbatim")
+ await preload("res://tests/keyboard_ui_cases.gd").tap(t,KEY_ESCAPE)
+ t.check(ui._body_overlay_mode()=="" and ui.active_drag.is_empty() and ui.game.export_snapshot()==before,"R4 closing the body menu commits nothing")
+ await t.lift(t.card_point(uid))
  await t.move_mouse(ui.actor_targets.hero.get_global_rect().get_center(),true)
  var self_fact=queries.find(ui.view,"card",{"uid":uid,"self_target":true,"free":false})
- var self_lit=ui.actor_targets.hero.has_meta("idle_normal")
  if self_fact.is_empty():
-  t.check(not self_lit,"R4 self has no availability highlight when the card has no self-target fact")
   var invented=is_instance_valid(ui.term_popup) and ui.term_popup.has_meta("drag_reason") and String(ui.term_popup.get_meta("drag_reason",""))!=""
   t.check(not invented,"R4 self drag does not invent a rejection")
- else:
-  t.check(not self_lit,"R4 self-target cards do not add a hero frame")
-  if not self_fact.valid:
-   t.check(is_instance_valid(ui.term_popup) and t.visible_text(ui.term_popup).contains(String(self_fact.reason)),"R4 self drag shows the determination reason verbatim")
+ elif not self_fact.valid:
+  t.check(is_instance_valid(ui.term_popup) and t.visible_text(ui.term_popup).contains(String(self_fact.reason)),"R4 self drag shows the determination reason verbatim")
  await _cancel_drag(t)
  t.check(ui.game.export_snapshot()==before,"R4 cancelling a self drag commits nothing")
  var toggle=t.action_button("ActionRailToggle","node")
@@ -172,7 +157,7 @@ static func r4_pointer_paths(t) -> void:
  ui.render();await t.frames()
  # Choosing a card folds the action menu; the release page stays expanded only while a card is
  # dragged, so the tile's reason is read during a real drag of that card.
- await _drag_card(t,uid)
+ await t.lift(t.card_point(uid))
  var offer=quick.candidate(ui,"region_lower",{"card_uid":uid,"free":false,"version":ui.view.version})
  var region=t.action_button("QuickRelease_region_lower","node")
  t.check(region!=null and not offer.is_empty() and not offer.valid and region.get_node("Reason").text==String(offer.reason),"R4 quick-release tile shows the determination reason verbatim")
@@ -202,7 +187,7 @@ static func r4_pointer_paths(t) -> void:
  if ui.card_faces.get(uid,false): await t.flip(uid)
  before=ui.game.export_snapshot()
  var bind=queries.find(ui.view,"card",{"uid":uid,"target":"guard_bind","free":false})
- await _drag_card(t,uid)
+ await t.lift(t.card_point(uid))
  t.check(ui.actor_targets.has("guard_bind") and not bind.is_empty(),"R4 capture bar is a real drop actor for a determination fact")
  t.check(ui.actor_targets.guard_bind.has_meta("idle_normal")==bool(bind.get("valid",false)),"R4 capture-bar highlight matches the determination")
  await _cancel_drag(t)
@@ -215,7 +200,7 @@ static func r4_pointer_paths(t) -> void:
  if rejected_uid!="":
   if ui.card_faces.get(rejected_uid,false): await t.flip(rejected_uid)
   before=ui.game.export_snapshot()
-  await _drag_card(t,rejected_uid)
+  await t.lift(t.card_point(rejected_uid))
   var hit=ui.actor_targets.guard_bind
   var point=hit.get_global_rect().position+Vector2(24,hit.size.y/2.0)
   await t.move_mouse(point,true)
@@ -286,9 +271,7 @@ static func run(t) -> void:
   var button=t.action_button("fireball")
   button.drag_payload.version=ui.view.version-1 if stale else ui.view.version
   var point=button.get_global_rect().get_center()
-  await t.move_mouse(point)
-  await t.mouse_button(point,MOUSE_BUTTON_LEFT,true)
-  await t.move_mouse(point+Vector2(0,-42),true)
+  await t.lift(point)
   await t.move_mouse(ui.actor_targets[second].get_global_rect().get_center(),true)
   t.check(t.root.gui_is_dragging(),"TARGET fireball uses native drag for current and expired requests")
   t.check(ui.drag_hints.size()==(0 if stale else ui.view.enemies.filter(func(e):return not e.gone).size()),"TARGET all and only legal enemy hints are visible together")
@@ -319,9 +302,10 @@ static func bound_face_hint(t) -> void:
  ui.render();await t.frames()
  if not ui.card_faces.get(card.uid,false): await t.flip(card.uid)
  var before=ui.game.export_snapshot();var point=t.card_point(card.uid)
- await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.move_mouse(point+Vector2(0,-42),true)
+ await t.lift(point)
  await t.move_mouse(ui.body_buttons.ankle.get_global_rect().get_center(),true)
- t.check(t.root.gui_is_dragging() and ui.active_drag.get("free",false) and ui.drop_targets.keys().any(func(id):return Queries.fact_by_key(ui.view,id).payload.target==target.id),"TARGET second bound face exposes its real equipment target")
+ # The second bound face targets equipment: a blank-battlefield release equals a click on it.
+ t.check(t.root.gui_is_dragging() and ui.active_drag.get("free",false) and ui.find_child("BodyCardPlayArea",true,false)!=null and Queries.find(ui.view,"card",{"uid":card.uid,"target":target.id,"free":true}).valid,"TARGET second bound face is dragged as an equipment-target card")
  t.check(not ui.drag_hints.any(func(hint):return hint.get_meta("target_id","")=="hero"),"TARGET second bound face never labels equipment damage as a self effect")
  await t.move_mouse(Vector2(1550,70),true);await t.mouse_button(Vector2(1550,70),MOUSE_BUTTON_LEFT,false)
  t.check(ui.game.export_snapshot()==before and ui.drag_hints.is_empty(),"TARGET cancelling second-bound-face drag preserves the full state")
@@ -339,18 +323,12 @@ static func automatic_targets(t) -> void:
  var card=ui.view.hand.filter(func(c):return c.type=="strain")[0]
  if ui.card_faces.get(card.uid,false): await t.flip(card.uid)
  var point=t.card_point(card.uid)
- await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.move_mouse(point+Vector2(0,-42),true)
+ await t.lift(point)
  t.check(t.root.gui_is_dragging() and ui.drop_targets.is_empty(),"TARGET dragging does not open a combined equipment strip")
- for slot in ["wrist","ankle","wrist"]:
-  # The first hover may land on the region tab, which switches the overlay to that region.
+ # Hovering body controls during a drag never opens targets (a drag picks no part).
+ for slot in ["wrist","ankle"]:
   await t.move_mouse(ui.body_buttons[slot].get_global_rect().get_center(),true)
-  await t.move_mouse(ui.body_buttons[slot].get_global_rect().get_center(),true)
-  var ids=ui.drop_targets.keys().map(func(id):return Queries.fact_by_key(ui.view,id).payload.target)
-  var expected=wrist.id if slot=="wrist" else ankle.id
-  var anchor=ui.layout.get_global_transform().affine_inverse()*ui.body_buttons[slot].get_global_rect()
-  t.check(ids==[expected] and ui.drop_panel.get_meta("body_id")==ui.body_buttons[slot].get_meta("body_id"),"TARGET aiming at a different region replaces the strip without other regions")
-  var column=preload("res://ui/battle/body_overlay.gd").detail_rect(ui.battle_regions,ui._body_overlay_area())
-  t.check(ui.drop_panel.position==column.position and not Rect2(ui.drop_panel.position,ui.drop_panel.size).intersects(anchor),"TARGET targets fill the detail column beside the aimed body in canvas coordinates")
+  t.check(ui.drop_targets.is_empty() and ui.drop_panel==null and ui.find_child("BodyOverlay",true,false)==null,"TARGET hovering a body control during a drag opens no target strip: "+slot)
  t.check(ui.game.export_snapshot()==before,"TARGET aiming and changing body groups never pays or changes RNG")
  await t.capture("ui-body-local-drag-targets.png")
  await t.move_mouse(Vector2(1550,70),true);await t.mouse_button(Vector2(1550,70),MOUSE_BUTTON_LEFT,false)
@@ -363,7 +341,7 @@ static func hand_targets(t) -> void:
  var source=cards.give(ui.game,"ready_to_strike");var chosen=cards.give(ui.game,"sensitive");var peer=cards.give(ui.game,"sensitive")
  ui.render();await t.frames()
  var before=ui.game.export_snapshot();var point=t.card_point(source.uid)
- await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.move_mouse(point+Vector2(0,-42),true)
+ await t.lift(point)
  var first=ui.find_child("HandDragTarget_"+chosen.uid,true,false);var second=ui.find_child("HandDragTarget_"+peer.uid,true,false)
  t.check(first!=null and second!=null and ui.find_child("HandDragTarget_"+source.uid,true,false)==null and ui.game.export_snapshot()==before,"TARGET hand choice shows both legal physical cards and excludes source without payment")
  if first==null:
@@ -394,42 +372,18 @@ static func unavailable_body_hint(t) -> void:
    t.action_button("ActionRailToggle","node")
    if not ui.quick_release_open: await press(t,ui.find_child("ActionRailToggle",true,false))
   var before=ui.game.export_snapshot();var point=t.card_point(card.uid)
-  await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.move_mouse(point+Vector2(0,-42),true)
+  await t.lift(point)
   if not scaled: t.check(t.root.gui_is_dragging() and ui.action_menu_open and ui.quick_release_open and ui.find_child("QuickRelease_region_upper",true,false)!=null,"TARGET dragging a card with the release page open keeps the action panel expanded")
   var ghost=t.root.find_child("CardDragPreview",true,false)
   t.check(ghost!=null and ghost.z_index>ui.find_child("BodyEquipmentPanel",true,false).z_index and ghost.mouse_filter==Control.MOUSE_FILTER_IGNORE and ghost.get_child(0).effect_free and not ghost.get_child(0).single_face,"TARGET card drag preview stays above body sidebar and does not intercept drops")
   var plus=ui.layout.body.get_node("Canvas/BodyPlus")
-  var away=ui.layout.body.get_node("Canvas/EquipmentPortrait").get_global_rect().get_center()
-  # A mixed-target drag (the battlefield also casts it) opens the body overlay after a 0.35 s dwell
-  # on the portrait column "+", on the first region in tab order with targets for the card.
-  # Leaving earlier cancels it: game time is frozen (the dwell timer scales with it) while the
-  # pointer passes over the "+", so the dwell provably lasts less than 0.35 s.
-  t.check(ui.body_buttons[available[0].id]==plus and ui.body_buttons[unavailable[0].id]==plus,"TARGET mixed-target dwell fixture indexes every region on the + entry")
-  Engine.time_scale=0.0
+  # A drag never opens the body layer or shows part targets: dwelling 0.5 s on the portrait column
+  # "+" leaves it closed, and releasing there cancels.
   await t.move_mouse(plus.get_global_rect().get_center(),true)
-  await t.move_mouse(away,true)
-  Engine.time_scale=1.0
   await t.create_timer(0.5).timeout;await t.frames()
-  t.check(t.root.gui_is_dragging() and ui.drop_panel==null and ui.drop_targets.is_empty() and ui.find_child("BodyOverlay",true,false)==null,"TARGET leaving the + before the 0.35 s dwell never opens the overlay")
-  await t.move_mouse(plus.get_global_rect().get_center(),true)
-  t.check(ui.drop_panel==null and ui.drop_targets.is_empty(),"TARGET the + does not open targets on arrival")
-  await t.create_timer(0.5).timeout;await t.frames()
-  var first_legal=preload("res://ui/battle/body_overlay.gd").ordered_regions(ui.view).filter(func(region):return not ui._body_card_actions(region.id,card.uid).is_empty())[0]
-  t.check(ui.find_child("BodyOverlay",true,false)!=null and ui._body_overlay_region()==first_legal.id and ui.drop_panel!=null and not ui.drop_targets.is_empty(),"TARGET dwelling on the + opens the first region in tab order with targets")
-  for body in unavailable.slice(0,2):
-   var anchor=ui.body_buttons[body.id]
-   await t.move_mouse(anchor.get_global_rect().get_center(),true)
-   var popup=ui.term_popup
-   t.check(t.root.gui_is_dragging() and not anchor.get_meta("target_selectable",true) and ui.drop_panel==null and ui.drop_targets.is_empty(),"TARGET unavailable region remains dim and never creates an empty equipment grid")
-   t.check(is_instance_valid(popup) and t.visible_text(popup).strip_edges()=="请选择适用于%s的卡牌。" % body.name and popup.size.x>=140 and popup.size.y<90,"TARGET rejection wraps horizontally with complete body-specific reason and no scroll strip")
-   if is_instance_valid(popup):
-    var local_anchor=ui.layout.get_global_transform().affine_inverse()*anchor.get_global_rect()
-    t.check(is_equal_approx(popup.position.x,local_anchor.end.x+12) and popup.position.y>=local_anchor.position.y-0.01 and popup.position.y<local_anchor.end.y,"TARGET rejection uses the same canvas coordinates as its body anchor, including scaled layouts: "+str([popup.position,local_anchor]))
-    var popup_id=popup.get_instance_id()
-    await t.move_mouse(anchor.get_global_rect().get_center(),true)
-    t.check(ui.term_popup.get_instance_id()==popup_id,"TARGET stationary invalid hover reuses one popup")
+  t.check(t.root.gui_is_dragging() and ui.find_child("BodyOverlay",true,false)==null and ui.drop_panel==null and ui.drop_targets.is_empty(),"TARGET dwelling on the + during a drag opens no body layer and no target grid")
   if not scaled: await t.capture("ui-unavailable-body-drag.png")
-  await t.mouse_button(ui.body_buttons[unavailable[0].id].get_global_rect().get_center(),MOUSE_BUTTON_LEFT,false)
-  t.check(ui.game.export_snapshot()==before and ui.drop_panel==null and ui.drop_targets.is_empty() and (not is_instance_valid(ui.term_popup) or not ui.term_popup.has_meta("drag_reason")),"TARGET rejected drop clears hints without spending cards, energy, turns or RNG")
+  await t.mouse_button(plus.get_global_rect().get_center(),MOUSE_BUTTON_LEFT,false);await t.frames()
+  t.check(ui.game.export_snapshot()==before and ui.drop_panel==null and ui.drop_targets.is_empty() and ui.find_child("BodyOverlay",true,false)==null,"TARGET releasing on the + cancels without spending cards, energy, turns or RNG")
  ui.layout.scale=Vector2.ONE;ui.layout.position=Vector2.ZERO
  ui.restart(42);await t.frames()

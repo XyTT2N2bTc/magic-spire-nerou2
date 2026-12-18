@@ -54,9 +54,11 @@ static func run(t) -> void:
  t.check(toggle.tooltip_text.contains("查看") and not t.visible_text(cards[0]).contains("视觉受阻") and ui.game.export_snapshot()==before,"BODY closing card details stays local and preserves gameplay")
  await t.capture("ui-84-body-equipment-details.png")
  var uid=ui.view.hand.filter(func(c):return c.type=="slip")[0].uid
- await t.start_drag(uid,"eyes")
+ var held=t.card_point(uid)
+ await t.lift(held)
  t.check(ui.find_child("EquipmentPortrait",true,false).is_visible_in_tree(),"BODY existing portrait stays visible while dragging to equipment")
  await t.capture("ui-85-body-card-drop.png")
+ await t.move_mouse(Vector2(1100,90),true)
  await t.mouse_button(Vector2(1100,90),MOUSE_BUTTON_LEFT,false)
  t.check(ui.game.export_snapshot()==before,"BODY cancelling drag out of target spends nothing")
  await t.start_practice("Practice_jacket")
@@ -87,6 +89,7 @@ static func run(t) -> void:
  await card_overlay(t)
  await card_menu_pick(t)
  await drag_overlay(t)
+ await hero_scope(t)
  await bind_pick_overlay(t)
  if "ui-compact-glove-art.png" in t.screenshots:
   await t.start_practice("StartShortGlovePractice")
@@ -451,13 +454,9 @@ static func shared_hand_target(t) -> void:
  var queries=preload("res://ui/target_queries.gd")
  var shell_id=queries.fact_key(shell);var inner_id=queries.fact_key(inner)
  await t.start_drag(uid,"hands")
- t.check(choices.size()==2 and ui.drop_targets.size()==2 and ui.drop_targets.has(shell_id) and ui.drop_targets.has(inner_id),"BODY aimed hand shows its two physical pieces including blocked entries, without other regions")
- if not ui.drop_targets.has(inner_id):
-  await t.mouse_button(Vector2(1500,70),MOUSE_BUTTON_LEFT,false)
-  return
- t.check(ui.drop_targets.values().all(func(button):return not button.get_meta("target_selectable") and button.get_parent().modulate.r<0.5),"BODY blocked hand pieces are visible at low brightness")
  await t.release_target(await t.reveal_drop_target(inner_id))
- t.check(ui.game.export_snapshot()==before and ui.drop_targets.is_empty(),"BODY releasing over dimmed equipment rejects the action without payment or state changes")
+ t.check(ui.game.export_snapshot()==before and ui.card_buttons.has(uid),"BODY clicking dimmed equipment rejects the action without payment or state changes")
+ ui._close_body_overlay();ui.render();await t.frames()
  await preload("res://tests/curse_ui_cases.gd").click_card(t,uid)
  await t.inspect_body("hands")
  var details=ui.find_child("EquipmentDetails",true,false)
@@ -477,8 +476,12 @@ static func shared_hand_target(t) -> void:
  shell_id=queries.fact_key(shell);inner_id=queries.fact_key(inner_again)
  t.check(shell.valid and not inner_again.valid,"BODY removing shoulder and wrist cover enables only the outer glove")
  var durability=body.durability;var damage=shell.payload.preview.damage;var energy=ui.view.energy
+ # Before committing, the card mode hover of the part shows the outer piece with its cost and
+ # the covered inner piece with its reason.
+ var hover_before=ui.game.export_snapshot()
+ var shown=await t.card_part_hover_text(uid,"hands")
+ t.check(shown.contains(" · "+str(shell.cost)+"能量") and inner_again.reason!="" and shown.contains(inner_again.reason) and ui.game.export_snapshot()==hover_before,"BODY same region distinguishes selectable outer piece from dimmed blocked inner piece: "+shown)
  await t.start_drag(uid,"hands")
- t.check(ui.drop_targets[shell_id].get_meta("target_selectable") and ui.drop_targets[shell_id].get_parent().modulate==Color.WHITE and not ui.drop_targets[inner_id].get_meta("target_selectable") and ui.drop_targets[inner_id].get_parent().modulate.r<0.5,"BODY same region distinguishes selectable outer piece from dimmed blocked inner piece")
  await t.capture("ui-body-target-brightness.png")
  await t.release_target(await t.reveal_drop_target(shell_id))
  t.check(is_equal_approx(ui.game._equipment(body.id).get("durability",0),maxf(0,durability-damage)) and ui.view.energy==energy-shell.cost,"BODY deduplicated glove target still commits the original candidate once")
@@ -629,37 +632,243 @@ static func drag_overlay_fixture(t, wrists: int) -> Dictionary:
  ui.render();await t.frames()
  return card
 
-# Drag mode: a release-card drag opens the overlay without rebuilding the hand; hovering a part
-# lists its targets; releasing over the header cancels; a stale view rejects; a target commits once.
+# Dragging a body card equals clicking it on release: in each viewport the drag passes the
+# portrait column "+" (held 0.5 s) and the portrait without the body layer ever opening; releasing
+# on blank battlefield opens card mode with no command; the hand and the header cancel; the
+# receiver built for an older view rejects the release. Boundaries: a card whose rows are all
+# blocked still gets the receiver (ui/drag_targets.gd::begin, available empty) and a blank-stage
+# release opens card mode showing why, with no command; an item card (a body-group item) opens
+# card mode on a click and on a blank-stage release alike. A release on the portrait or over an
+# enemy with no row for the card lands as on blank battlefield (a mixed card too; an enemy-only
+# card cancels there, a self-target card resolves once); a card aimed at that enemy still resolves
+# on it, and a blocked row aimed at it shows its reason there.
 static func drag_overlay(t) -> void:
  var ui=t.ui
- # A part with three or more targets: its target grid wraps inside its detail column.
- var card=await drag_overlay_fixture(t,4)
- await t.drag_overlay_clear_in_viewports(card.uid,"DRAG OVERLAY battle three or more targets","wrist",3)
- card=await drag_overlay_fixture(t,2)
- await t.drag_overlay_clear_in_viewports(card.uid,"DRAG OVERLAY battle")
- var before=ui.game.export_snapshot()
- var hand_ids=ui.card_buttons.values().map(func(button):return button.get_instance_id())
- var point=t.card_point(card.uid)
- await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.move_mouse(point+Vector2(0,-42),true)
- var overlay=ui.find_child("BodyOverlay",true,false)
- t.check(t.root.gui_is_dragging() and overlay!=null and overlay.mode=="drag" and ui.card_buttons.values().map(func(button):return button.get_instance_id())==hand_ids,"DRAG OVERLAY a release-card drag opens the overlay without rebuilding the hand")
- await t.move_mouse(ui.body_buttons.wrist.get_global_rect().get_center(),true)
- var area=preload("res://ui/battle/body_overlay.gd").detail_rect(ui.battle_regions,ui._body_overlay_area())
- t.check(ui.drop_targets.size()==2 and is_instance_valid(ui.drop_panel) and area.encloses(ui.drop_panel.get_global_rect()) and ui.find_child("EquipmentDropStrip",true,false)==null,"DRAG OVERLAY hovering a part lists its targets in the detail column")
- var header=Vector2(800,30)
- await t.move_mouse(header,true);await t.mouse_button(header,MOUSE_BUTTON_LEFT,false)
- t.check(ui.find_child("BodyOverlay",true,false)==null and ui.drop_targets.is_empty() and ui.game.export_snapshot()==before,"DRAG OVERLAY releasing over the header cancels and closes the overlay")
- await t.start_drag(card.uid,"wrist")
+ var card=await drag_overlay_fixture(t,2)
+ var old_size=t.root.size
+ for entry in preload("res://tests/display_ui_cases.gd").VIEWPORT_SHOTS:
+  var size: Vector2i=entry[0]
+  ui.density_override=preload("res://ui/battle/battle_metrics.gd").dp_per_logical(1080,405) if entry[1] else 0.0
+  t.root.size=size;await t.frames(8)
+  ui._close_body_overlay();ui.render();await t.frames()
+  var before=ui.game.export_snapshot()
+  var point=t.card_point(card.uid)
+  await t.lift(point)
+  var seen_modes=[ui._body_overlay_mode()]
+  var plus=ui.layout.body.get_node("Canvas/BodyPlus")
+  await t.move_mouse(plus.get_global_rect().get_center(),true)
+  await t.create_timer(0.5).timeout;await t.frames()
+  seen_modes.append(ui._body_overlay_mode())
+  await t.move_mouse(ui.layout.body.get_node("Canvas/EquipmentPortrait").get_global_rect().get_center(),true);await t.frames()
+  seen_modes.append(ui._body_overlay_mode())
+  t.check(t.root.gui_is_dragging() and seen_modes==["","",""] and ui.find_child("BodyOverlay",true,false)==null and ui.drop_targets.is_empty() and ui.find_child("BodyCardPlayArea",true,false)!=null,"DRAG RELEASE drag_overlay: %dx%d a body card drag over the + and the portrait never opens the body layer: %s" % [size.x,size.y,str(seen_modes)])
+  # The lit hero frame keeps a margin above the head and below the feet of the stage art, stays
+  # inside the battle area and above the hero mana bar, and keeps its horizontal inset.
+  var frame=t.hero_target().get_global_rect();var art=ui.layout.get_node("HeroArt").get_global_rect()
+  var mana=ui.find_child("HeroMana",true,false).get_global_rect()
+  var stage=ui.layout.get_global_transform()*Rect2(384,74,1200,546)
+  t.check(frame.position.y<art.position.y-4 and frame.end.y>art.end.y+4 and frame.end.y<=mana.position.y and stage.encloses(frame) and frame.position.x>art.position.x and frame.end.x<art.end.x,"DRAG RELEASE drag_overlay: %dx%d the hero frame leaves room above the head and below the feet, inside the stage and above the mana bar: %s" % [size.x,size.y,str([frame,art,mana.position.y])])
+  var spot=t.blank_stage_point()
+  await t.move_mouse(spot,true);await t.mouse_button(spot,MOUSE_BUTTON_LEFT,false);await t.frames()
+  t.check(ui._body_overlay_mode()=="card" and ui.selected_card==card.uid and ui.card_buttons.has(card.uid) and ui.game.export_snapshot()==before,"DRAG RELEASE drag_overlay: %dx%d releasing on blank battlefield opens card mode like a click, with no command" % [size.x,size.y])
+  ui._close_body_overlay();ui.render();await t.frames()
+  for cancel in ["hand","header"]:
+   point=t.card_point(card.uid)
+   await t.lift(point)
+   var away=Vector2(800,30) if cancel=="header" else t.card_point(card.uid)+Vector2(160,0)
+   await t.move_mouse(away,true);await t.mouse_button(away,MOUSE_BUTTON_LEFT,false);await t.frames()
+   t.check(ui._body_overlay_mode()=="" and ui.card_buttons.has(card.uid) and ui.game.export_snapshot()==before,"DRAG RELEASE drag_overlay: %dx%d releasing over the %s cancels without opening the body layer" % [size.x,size.y,cancel])
+ ui.density_override=0.0
+ t.root.size=old_size;await t.frames(8)
+ ui._close_body_overlay();ui.render();await t.frames()
+ var stale_before=ui.game.export_snapshot()
+ var stale_point=t.card_point(card.uid)
+ await t.lift(stale_point)
+ var stale_spot=t.blank_stage_point()
  ui.view.version+=1
- var target=ui.drop_targets.values()[0]
- await t.move_mouse(target.get_global_rect().get_center(),true);await t.mouse_button(target.get_global_rect().get_center(),MOUSE_BUTTON_LEFT,false)
- t.check(ui.game.export_snapshot()==before and ui.card_buttons.has(card.uid),"DRAG OVERLAY a target built for an older view rejects the drop")
- ui.show_body=false;ui.render();await t.frames()
- await t.start_drag(card.uid,"wrist")
- var c=Queries.fact_by_key(ui.view,ui.drop_targets.keys()[0])
- await t.release_target(0)
- t.check(ui.game.state.energy==before.energy-c.cost and ui.game.state.version==before.version+1 and not ui.card_buttons.has(card.uid) and ui.find_child("BodyOverlay",true,false)==null,"DRAG OVERLAY dropping on a target submits once and closes the overlay")
+ await t.move_mouse(stale_spot,true);await t.mouse_button(stale_spot,MOUSE_BUTTON_LEFT,false);await t.frames()
+ t.check(ui._body_overlay_mode()=="" and ui.card_buttons.has(card.uid) and ui.game.export_snapshot()==stale_before,"DRAG RELEASE drag_overlay: the blank-stage receiver built for an older view rejects the release")
+ ui.view.version-=1;ui.render();await t.frames()
+ ui.game.state.energy=0;ui.render();await t.frames()
+ var blocked_rows=Queries.select(ui.view,"card",{"uid":card.uid})
+ var blocked_before=ui.game.export_snapshot()
+ var blocked_point=t.card_point(card.uid)
+ await t.lift(blocked_point)
+ var blocked_zone=ui.find_child("BodyCardPlayArea",true,false)!=null
+ var blocked_spot=t.blank_stage_point()
+ await t.move_mouse(blocked_spot,true);await t.mouse_button(blocked_spot,MOUSE_BUTTON_LEFT,false);await t.frames()
+ t.check(not blocked_rows.is_empty() and blocked_rows.all(func(c):return not c.valid) and blocked_zone and ui._body_overlay_mode()=="card" and ui.selected_card==card.uid and ui.card_buttons.has(card.uid) and ui.game.export_snapshot()==blocked_before,"DRAG RELEASE drag_overlay: a card with every row blocked releases on blank battlefield into card mode with no command: "+str([blocked_rows.size(),blocked_zone,ui._body_overlay_mode()]))
+ ui._close_body_overlay();ui.render();await t.frames()
+ await t.start_practice("Practice_head_harness")
+ await t.click("posture",{"dest":"sit","wall":false})
+ ui.game._gain_tool("saw");ui.render();await t.frames()
+ var item=await preload("res://tests/equipment_ui_cases.gd").tools_panel(t)
+ t.check(await t.click("item_use",{"item":item}),"ITEM MENU drag_overlay: the item converts into a hand card")
+ var uid=ui.game.state.hand.back().uid
+ ui.show_items=false;ui.render();await t.frames()
+ var item_before=ui.game.export_snapshot()
+ await t.open_body_menu(uid);await t.frames()
+ var clicked=ui._body_overlay_mode()=="card" and ui.selected_card==uid
+ await preload("res://tests/keyboard_ui_cases.gd").tap(t,KEY_ESCAPE)
+ var item_point=t.card_point(uid)
+ await t.lift(item_point)
+ var item_spot=t.blank_stage_point()
+ await t.move_mouse(item_spot,true);await t.mouse_button(item_spot,MOUSE_BUTTON_LEFT,false);await t.frames()
+ t.check(clicked and ui._body_overlay_mode()=="card" and ui.selected_card==uid and ui.game.export_snapshot()==item_before,"ITEM MENU an item card opens card mode on a click and on a blank-stage release alike: "+str([clicked,ui._body_overlay_mode(),ui.selected_card==uid,ui.game.export_snapshot()==item_before,ui.view.phase]))
+ ui._close_body_overlay();ui.render();await t.frames()
+ # The three battlefield places of one body card: the portrait, an enemy with no row for it
+ # (ui/main.gd::_configure_enemy_drop hands it to the drag's battlefield receiver), and blank
+ # battlefield above. Nearest counterexample: a card that targets that enemy resolves on it.
+ card=await drag_overlay_fixture(t,2)
+ var enemy=String(ui.view.enemies[0].id)
+ var place_before=ui.game.export_snapshot()
+ var place_point=t.card_point(card.uid)
+ await t.lift(place_point)
+ var hero_spot=t.hero_point()
+ await t.move_mouse(hero_spot,true);await t.mouse_button(hero_spot,MOUSE_BUTTON_LEFT,false);await t.frames()
+ t.check(ui._body_overlay_mode()=="card" and ui.selected_card==card.uid and ui.game.export_snapshot()==place_before,"DRAG RELEASE drag_overlay: a body card released on the portrait opens card mode like a blank-stage release, with no command: "+str([ui._body_overlay_mode(),ui.selected_card==card.uid]))
+ ui._close_body_overlay();ui.render();await t.frames()
+ # A mixed card (no real card has one: a blocked self-target row beside usable body rows, built by
+ # adding the blocked self row to this view's facts): the portrait gives the blank-stage result and
+ # shows no rejection while hovered.
+ var add_blocked_self=func():
+  var self_row=Queries.find(ui.view,"card",{"uid":card.uid,"free":false}).duplicate(true)
+  self_row.payload.merge({"target":"self","slot":"","self_target":true},true)
+  self_row.valid=false;self_row.reason="blocked self row";self_row.key=String(self_row.get("key",""))+"|self"
+  ui.view.display_facts.append(self_row)
+ var mixed={}
+ for place in ["blank","hero"]:
+  add_blocked_self.call()
+  await t.lift(t.card_point(card.uid))
+  var mixed_spot=t.hero_point() if place=="hero" else t.blank_stage_point()
+  await t.move_mouse(mixed_spot,true);await t.frames()
+  var mixed_refused=is_instance_valid(ui.term_popup) and ui.term_popup.has_meta("drag_reason")
+  await t.mouse_button(mixed_spot,MOUSE_BUTTON_LEFT,false);await t.frames()
+  mixed[place]=[mixed_refused,ui._body_overlay_mode(),ui.selected_card==card.uid,ui.game.export_snapshot()==place_before]
+  ui._close_body_overlay();ui.render();await t.frames()
+ t.check(mixed.has("blank") and mixed.blank[0]==false and mixed.blank[3] and mixed.hero==mixed.blank,"DRAG RELEASE drag_overlay: a mixed card with a blocked self row released on the portrait gives the blank-stage result, with no rejection: "+str(mixed))
+ place_point=t.card_point(card.uid)
+ await t.lift(place_point)
+ var over=ui.actor_targets[enemy].get_global_rect().get_center()
+ await t.move_mouse(over,true);await t.frames()
+ var refused=is_instance_valid(ui.term_popup) and ui.term_popup.has_meta("drag_reason")
+ var enemy_lit=ui.actor_targets[enemy].has_meta("idle_normal")
+ await t.mouse_button(over,MOUSE_BUTTON_LEFT,false);await t.frames()
+ t.check(not refused and not enemy_lit and ui._body_overlay_mode()=="card" and ui.selected_card==card.uid and ui.game.export_snapshot()==place_before,"DRAG RELEASE drag_overlay: a body card released over an enemy opens card mode like a blank-stage release, with no rejection or enemy highlight: "+str([refused,enemy_lit,ui._body_overlay_mode(),ui.selected_card==card.uid]))
+ ui._close_body_overlay();ui.render();await t.frames()
+ var place_stale_before=ui.game.export_snapshot()
+ place_point=t.card_point(card.uid)
+ await t.lift(place_point)
+ ui.view.version+=1
+ await t.move_mouse(over,true);await t.mouse_button(over,MOUSE_BUTTON_LEFT,false);await t.frames()
+ t.check(ui._body_overlay_mode()=="" and ui.game.export_snapshot()==place_stale_before,"DRAG RELEASE drag_overlay: a release over an enemy built for an older view is rejected")
+ ui.view.version-=1;ui.render();await t.frames()
+ ui.game.state.equipment.clear();ui.game.add_fixture("palm",10)
+ var knife=preload("res://tests/curse_cases.gd").give(ui.game,"pocket_knife")
+ ui.card_faces[knife.uid]=false;ui.render();await t.frames()
+ var row=Queries.find(ui.view,"card",{"uid":knife.uid,"target":enemy,"free":false})
+ var hp=ui.game._enemy(enemy).hp
+ # A card aimed only at enemies has no battlefield receiver: the portrait cancels it like blank battlefield.
+ var knife_before=ui.game.export_snapshot()
+ await t.lift(t.card_point(knife.uid))
+ var knife_hero=t.hero_point()
+ await t.move_mouse(knife_hero,true);await t.mouse_button(knife_hero,MOUSE_BUTTON_LEFT,false);await t.frames()
+ t.check(ui.selected_card!=knife.uid and ui._body_overlay_mode()=="" and ui.card_buttons.has(knife.uid) and ui.game.export_snapshot()==knife_before,"DRAG RELEASE drag_overlay: an enemy-only card released on the portrait cancels, with no command and no selection: "+str([ui.selected_card==knife.uid,ui._body_overlay_mode()]))
+ ui._close_body_overlay();ui.render();await t.frames()
+ # A row aimed at this enemy that is blocked shows its reason over the enemy and submits nothing
+ # (the fireball's rows of this view are marked blocked after the drag starts).
+ var blocked_strike_before=ui.game.export_snapshot()
+ await t.lift(t.action_button("fireball").get_global_rect().get_center())
+ for f in Queries.select(ui.view,"attack",{"type":"fireball"}):
+  f.valid=false;f.reason="blocked fireball row"
+ var blocked_strike=ui._attack_drop_candidate(ui.active_drag,enemy)
+ var strike_over=ui.actor_targets[enemy].get_global_rect().get_center()
+ await t.move_mouse(strike_over,true);await t.frames()
+ var strike_reason=is_instance_valid(ui.term_popup) and t.visible_text(ui.term_popup).contains("blocked fireball row")
+ await t.mouse_button(strike_over,MOUSE_BUTTON_LEFT,false);await t.frames()
+ t.check(not blocked_strike.is_empty() and not blocked_strike.valid and strike_reason and ui.game.export_snapshot()==blocked_strike_before,"DRAG RELEASE drag_overlay: a blocked row aimed at the enemy shows its reason over it and submits nothing: "+str([blocked_strike.get("valid",null),strike_reason]))
+ ui.render();await t.frames()
+ await t.drop_card_on_actor(knife.uid,enemy);await t.frames()
+ t.check(row.get("valid",false) and ui.game._enemy(enemy).hp<hp and not ui.card_buttons.has(knife.uid),"DRAG RELEASE drag_overlay: a card that targets the enemy still resolves when released on it: "+str([row.get("valid",false),hp,ui.game._enemy(enemy).hp]))
+ # A self-target card released on the portrait still resolves once (the cast zone takes it).
+ var self_uid=await preload("res://tests/card_interaction_ui_cases.gd").setup(t,"panic")
+ var self_before=ui.game.export_snapshot()
+ await t.lift(t.card_point(self_uid))
+ var self_hero=t.hero_point()
+ await t.move_mouse(self_hero,true);await t.mouse_button(self_hero,MOUSE_BUTTON_LEFT,false);await t.frames()
+ t.check(ui.game.state.exhaust.any(func(c):return c.uid==self_uid) and ui.game.state.version==self_before.version+1,"DRAG RELEASE drag_overlay: a self-target card released on the portrait resolves once")
+ ui._close_body_overlay();ui.restart(42);await t.frames()
+
+# The hero lights while the dragged thing acts on the player, wherever it lands and whatever it
+# costs (ui/drag_targets.gd::acts_on_hero): a body card, a body card with every row blocked, a
+# self-target card affordable or not, an item card, a posture and the hook button light it; a card
+# and an action aimed at an enemy do not. Every end of the drag (a use, a refusal, a cancel)
+# restores it.
+static func hero_scope(t) -> void:
+ var ui=t.ui
+ var header=Vector2(800,30)
+ var lit={};var after={}
+ var card=await drag_overlay_fixture(t,2)
+ await t.lift(t.card_point(card.uid))
+ lit.body=t.hero_lit()
+ var spot=t.blank_stage_point()
+ await t.move_mouse(spot,true);await t.mouse_button(spot,MOUSE_BUTTON_LEFT,false);await t.frames()
+ after.body_used=t.hero_lit()
+ ui._close_body_overlay();ui.render();await t.frames()
+ await t.lift(t.card_point(card.uid))
+ await t.move_mouse(header,true);await t.mouse_button(header,MOUSE_BUTTON_LEFT,false);await t.frames()
+ after.body_cancelled=t.hero_lit()
+ ui.game.state.energy=0;ui.render();await t.frames()
+ await t.lift(t.card_point(card.uid))
+ lit.blocked=t.hero_lit()
+ await t.move_mouse(header,true);await t.mouse_button(header,MOUSE_BUTTON_LEFT,false);await t.frames()
+ ui.game.state.energy=3;ui.render();await t.frames()
+ await t.lift(t.action_button("strike").get_global_rect().get_center())
+ lit.strike=t.hero_lit()
+ await t.move_mouse(header,true);await t.mouse_button(header,MOUSE_BUTTON_LEFT,false);await t.frames()
+ ui.game.state.equipment.clear();ui.game.add_fixture("palm",10)
+ var knife=preload("res://tests/curse_cases.gd").give(ui.game,"pocket_knife")
+ ui.card_faces[knife.uid]=false;ui.render();await t.frames()
+ await t.lift(t.card_point(knife.uid))
+ lit.knife=t.hero_lit()
+ await t.move_mouse(header,true);await t.mouse_button(header,MOUSE_BUTTON_LEFT,false);await t.frames()
+ var Cast=preload("res://tests/card_interaction_ui_cases.gd")
+ var uid=await Cast.setup(t,"panic")
+ await t.lift(t.card_point(uid))
+ lit.self=t.hero_lit()
+ await t.move_mouse(header,true);await t.mouse_button(header,MOUSE_BUTTON_LEFT,false);await t.frames()
+ ui.game.state.energy=0;ui.render();await t.frames()
+ await t.lift(t.card_point(uid))
+ lit.self_unaffordable=t.hero_lit()
+ var field=Vector2(820,340)
+ await t.move_mouse(field,true);await t.mouse_button(field,MOUSE_BUTTON_LEFT,false);await t.frames()
+ after.self_refused=t.hero_lit()
+ await t.start_practice("Practice_head_harness")
+ await t.lift(t.action_button("","posture","sit").get_global_rect().get_center())
+ lit.posture=t.hero_lit()
+ var hero_spot=t.hero_point()
+ await t.move_mouse(hero_spot,true);await t.mouse_button(hero_spot,MOUSE_BUTTON_LEFT,false);await t.frames()
+ after.posture_used=t.hero_lit()
+ var sat=ui.view.posture=="sit"
+ ui.game._gain_tool("saw");ui.render();await t.frames()
+ var item=await preload("res://tests/equipment_ui_cases.gd").tools_panel(t)
+ await t.click("item_use",{"item":item})
+ var item_uid=ui.game.state.hand.back().uid
+ ui.show_items=false;ui.render();await t.frames()
+ await t.lift(t.card_point(item_uid))
+ lit.item=t.hero_lit()
+ await t.move_mouse(header,true);await t.mouse_button(header,MOUSE_BUTTON_LEFT,false);await t.frames()
+ var hook=ui.find_child("OpenRestHook",true,false)
+ if hook!=null:
+  await t.lift(hook.get_global_rect().get_center())
+  lit.hook=t.hero_lit()
+  await t.move_mouse(header,true);await t.mouse_button(header,MOUSE_BUTTON_LEFT,false);await t.frames()
+  after.hook_cancelled=t.hero_lit()
+ t.check(sat and hook!=null,"HERO SCOPE hero_scope: the seated practice reaches the hook: "+str([sat,hook!=null]))
+ var expected_lit={"body":true,"blocked":true,"strike":false,"knife":false,"self":true,"self_unaffordable":true,"posture":true,"item":true,"hook":true}
+ t.check(lit==expected_lit,"HERO SCOPE hero_scope: the hero lights for what acts on the player and stays unlit for an enemy-aimed card or action: "+str(lit))
+ t.check(after.values().all(func(on):return not on) and after.size()==5,"HERO SCOPE hero_scope: a use, a refusal and a cancel restore the hero: "+str(after))
+ ui._close_body_overlay();ui.restart(42);await t.frames()
 
 # Capture row and free-face pick inside the overlay.
 static func bind_pick_overlay(t) -> void:
@@ -668,7 +877,7 @@ static func bind_pick_overlay(t) -> void:
  preload("res://tests/guard_cases.gd").bind(ui.game,ui.game.state.enemies[0],36.0)
  ui.game.state.equipment.clear();ui.game.state.links.clear();ui.game.state.composites.clear()
  ui.game.state.wall="normal";ui.game.state.energy=5
- ui.game.add_fixture("wrist",4,10)
+ ui.game.add_fixture("wrist",4,10);ui.game.add_fixture("wrist",4,10)
  var card=preload("res://tests/curse_cases.gd").give(ui.game,"strain")
  ui.card_faces[card.uid]=false
  ui.render();await t.frames()
@@ -678,8 +887,7 @@ static func bind_pick_overlay(t) -> void:
  var row=ui.find_child("OverlayGuardBindTarget",true,false)
  t.check(bind.valid and row!=null and is_instance_valid(ui.drop_panel) and ui.drop_panel.is_ancestor_of(row) and row.get_index()<=1,"BIND OVERLAY the detail column starts with the capture row while dragging")
  if row==null: return
- var point=row.get_global_rect().get_center()
- await t.move_mouse(point,true);await t.mouse_button(point,MOUSE_BUTTON_LEFT,false)
+ await t.click_control(row)
  t.check(is_equal_approx(ui.view.guard_bind.value,frozen.guard_bind.progress-bind.payload.preview.damage) and ui.view.energy==frozen.energy-bind.cost and t.visible_text(ui.find_child("HeroGuardBindValue",true,false)).contains(ui.game.number(ui.view.guard_bind.value)),"BIND OVERLAY dropping on the capture row damages the bind once and the stage bar follows")
  ui.restart(42);ui.game.state.equipment.clear();ui.game._discard_end()
  ui.game.add_fixture("ankle",400,1000)
@@ -687,11 +895,6 @@ static func bind_pick_overlay(t) -> void:
  ui.card_faces[twin.uid]=true
  ui.render();await t.frames()
  frozen=ui.game.export_snapshot()
+ # A free-face card dropped on the hero equals clicking it: card mode opens, never the pick layer.
  await t.drop_card_on_actor(twin.uid,"hero")
- var overlay=ui.find_child("BodyOverlay",true,false)
- var parts=ui.find_children("PlayerPart_*","Button",true,false)
- t.check(ui.player_pick and overlay!=null and overlay.mode=="pick" and not parts.is_empty() and parts.all(func(part):return part.size.y>=56 and overlay.get_global_rect().encloses(part.get_global_rect())) and ui.game.export_snapshot()==frozen,"PICK OVERLAY a free-face drop on the hero opens part choice inside the overlay")
- if not ui.player_pick: return
- t.check(ui.find_child("PlayerPart_ankle",true,false).get_meta("target_selectable",false) and not ui.find_child("PlayerPart_wrist",true,false).get_meta("target_selectable",true),"PICK OVERLAY only parts with a formal target are highlighted")
- await Pointer.press(t,ui.find_child("PlayerPickCancel",true,false))
- t.check(ui.find_child("BodyOverlay",true,false)==null and not ui.player_pick and ui.selected_card=="" and ui.game.export_snapshot()==frozen,"PICK OVERLAY cancel closes the part choice without state changes")
+ t.check(not ui.player_pick and ui._body_overlay_mode()=="" and not ui.card_buttons.has(twin.uid),"PICK OVERLAY a free-face drop on the hero resolves like a click on its single restraint, with no pick layer")

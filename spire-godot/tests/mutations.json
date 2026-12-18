@@ -1634,6 +1634,55 @@
       "replace": " pass\n",
       "suite": "consumables",
       "execution": "ui"
+    },
+    "drag_overlay": {
+      "file": "ui/drag_targets.gd",
+      "find": " elif available.any(func(c):return body_row(ui,c)):\n   play_area(ui,\"BodyCardPlayArea\",data,func(incoming):ui._activate_card(String(incoming.card_uid)))\n",
+      "replace": " elif available.any(func(c):return body_row(ui,c)):\n   pass\n",
+      "suite": "body_layout",
+      "execution": "ui"
+    },
+    "noncard_menu": {
+      "file": "ui/main.gd",
+      "find": "func():_open_player_pick(intent),",
+      "replace": "func():pass,",
+      "suite": "equipment_complete",
+      "execution": "ui"
+    },
+    "noncard_drag": {
+      "file": "ui/drag_targets.gd",
+      "find": "  play_area(ui,\"HookPlayArea\",data,func(incoming):ui._open_player_pick(incoming))\n",
+      "replace": "  pass\n",
+      "suite": "touch",
+      "execution": "ui"
+    },
+    "chain_panel": {
+      "file": "ui/drag_targets.gd",
+      "find": " return c.payload.get(\"target\",\"\")!=\"\" and c.payload.kind in [\"item_use\",\"release\",\"attack\"]\n",
+      "replace": " return c.payload.get(\"target\",\"\")!=\"\" and c.payload.kind in [\"item_use\",\"release\",\"attack\",\"chain\"]\n",
+      "suite": "rewards",
+      "execution": "ui"
+    },
+    "fireball_gap": {
+      "file": "ui/main.gd",
+      "find": "  _action_row(details,c)\n  candidate_buttons[TargetQueries.fact_key(c)].name=\"EquipmentSpell_\"+e.id\n",
+      "replace": "  _action_row(details,c)\n  candidate_buttons[TargetQueries.fact_key(c)].name=\"EquipmentSpell_\"+e.id\n  candidate_buttons[TargetQueries.fact_key(c)].disabled=true\n",
+      "suite": "basic_attacks",
+      "execution": "ui"
+    },
+    "hero_scope": {
+      "file": "ui/drag_targets.gd",
+      "find": " if data.has(\"self_action_key\") or String(data.get(\"group\",\"\"))==\"hook\": return true\n",
+      "replace": " if data.has(\"self_action_key\") or String(data.get(\"group\",\"\"))==\"hook\": return false\n",
+      "suite": "body_layout",
+      "execution": "ui"
+    },
+    "magic_hand": {
+      "file": "ui/main.gd",
+      "find": "  command_router.emit(String(rows[0].payload.get(\"kind\",\"\")),rows[0],int(data.get(\"version\",view.version)))\n  return\n",
+      "replace": "  pass\n  return\n",
+      "suite": "card_power",
+      "execution": "ui"
     }
   }
 }

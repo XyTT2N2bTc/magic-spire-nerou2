@@ -81,6 +81,77 @@ static func give(t, type: String) -> String:
  t.ui.game.state.hand.append(card)
  return card.uid
 
+# Chain panel (the panel is unchanged; its rows are no longer draggable): an ordinary two-hit card
+# whose first hit leaves two pieces on the part lists both, and a continuous unlock lists the
+# exposed locks with its end row. Every row is a click row (no drag payload; a press-and-drag
+# starts no drag and submits nothing), one click submits once, and the body layer never opens.
+static func chain_panel(t) -> void:
+ var ui=t.ui
+ ui.restart(42);ui.game.state.equipment.clear();ui.game._discard_end();ui.game.state.wall="normal";ui.game.state.energy=5
+ var a=ui.game.add_fixture("wrist",30,50);var b=ui.game.add_fixture("wrist",30,50)
+ var uid=give(t,"breath_control")
+ # Breath control exhausts another hand card when played.
+ var filler=give(t,"strain")
+ ui.render();await t.frames()
+ if ui.card_faces.get(uid,false): await t.flip(uid)
+ var choice=Queries.select(ui.view,"card",{"uid":uid,"slot":"wrist","target":a.id,"free":false})
+ t.check(not choice.is_empty(),"CHAIN PANEL chain_panel: ordinary two-hit card has a wrist row: "+str(choice.map(func(r):return r.reason)))
+ if choice.is_empty(): return
+ await t.play_body_card(uid,"wrist",choice[0].key)
+ if ui._selecting_hand() and ui.card_buttons.has(filler): await t.click_control(ui.card_buttons[filler]);await t.frames()
+ var rows=Queries.select(ui.view,"chain")
+ t.check(rows.size()>=2 and rows.any(func(r):return r.payload.get("target","")==b.id) and not ui.view.card_chain.is_empty(),"CHAIN PANEL chain_panel: ordinary two-hit card lists the part's pieces for its second hit: "+str([rows.size(),ui.view.card_chain,ui.card_buttons.has(uid),ui.view.energy,ui._body_overlay_mode(),ui.game._equipment(a.id).get("durability",-1)]))
+ if rows.is_empty(): return
+ await _chain_rows_click_only(t,rows,"chain_panel: ordinary")
+ var version=ui.view.version
+ t.check(await t.click("chain",{"target":b.id}) and ui.view.version==version+1 and ui.view.card_chain.is_empty() and ui._body_overlay_mode()=="","CHAIN PANEL chain_panel: ordinary: one row click submits the second hit once without the body layer")
+ setup(t)
+ a=ui.game.add_fixture("thigh",4,10,true);b=ui.game.add_fixture("ankle",4,10,true);var c=ui.game.add_fixture("wrist",4,10,true)
+ uid=give(t,"double_unlock")
+ ui.render();await t.frames()
+ choice=Queries.select(ui.view,"card",{"uid":uid,"slot":"thigh","target":a.id})
+ if choice.is_empty(): t.check(false,"CHAIN PANEL chain_panel: unlock fixture has a thigh row");return
+ await t.play_body_card(uid,"thigh",choice[0].key)
+ rows=Queries.select(ui.view,"chain")
+ t.check(rows.any(func(r):return r.payload.get("target","")==b.id) and rows.any(func(r):return r.payload.get("target","")==c.id) and rows.any(func(r):return r.payload.get("action","")=="stop"),"CHAIN PANEL chain_panel: continuous unlock lists the exposed locks and its end row")
+ if rows.is_empty(): return
+ await _chain_rows_click_only(t,rows,"chain_panel: unlock")
+ var mana=ui.view.mana;version=ui.view.version
+ t.check(await t.click("chain",{"target":b.id}) and ui.view.version==version+1 and not ui.game._equipment(b.id).locked and ui.view.mana==mana and ui._body_overlay_mode()=="","CHAIN PANEL chain_panel: unlock: one lock row click opens that lock once without the body layer")
+ # In the cell the continuous unlock also lists the door lock: a click row like the others.
+ var Prison=preload("res://tests/prison_ui_cases.gd")
+ await t.start_practice("Practice_prison_release")
+ await Prison.continue_capture_intro(t)
+ t.check(await t.click("prison",{"action":"enter"}) and ui.view.phase=="prison","CHAIN PANEL chain_panel: door: the fixture enters the cell through the intake choice")
+ preload("res://tests/prison_cases.gd").clear_fixture(ui.game)
+ preload("res://tests/exploration_fixture.gd").at_site(ui.game,"door");ui.game.state.posture="stand"
+ a=ui.game.add_fixture("thigh",4,10,true)
+ uid=give(t,"double_unlock")
+ ui.render();await t.frames()
+ choice=Queries.select(ui.view,"card",{"uid":uid,"slot":"thigh","target":a.id})
+ if choice.is_empty(): t.check(false,"CHAIN PANEL chain_panel: door fixture has a thigh row");return
+ await t.play_body_card(uid,"thigh",choice[0].key)
+ rows=Queries.select(ui.view,"chain")
+ t.check(rows.any(func(r):return r.payload.get("target","")=="prison_door" and r.valid),"CHAIN PANEL chain_panel: door: the cell's continuous unlock lists a usable door lock row: "+str(rows.map(func(r):return [r.payload.get("target",""),r.reason])))
+ if rows.is_empty(): return
+ await _chain_rows_click_only(t,rows,"chain_panel: door")
+ version=ui.view.version
+ t.check(await t.click("chain",{"target":"prison_door"}) and ui.view.version==version+1 and ui.view.prison.door_open and ui.view.card_chain.is_empty() and ui._body_overlay_mode()=="","CHAIN PANEL chain_panel: door: one door lock row click opens the door once without the body layer")
+
+static func _chain_rows_click_only(t, rows: Array, tag: String) -> void:
+ var ui=t.ui
+ var buttons=rows.map(func(row):return t.candidate_button(row))
+ t.check(buttons.all(func(button):return button!=null and (button.get("drag_payload")==null or button.drag_payload.is_empty())),"CHAIN PANEL "+tag+": every row is a click row without a drag payload")
+ var button=buttons[0]
+ if button==null: return
+ var before=ui.game.export_snapshot()
+ var point=button.get_global_rect().get_center()
+ await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.move_mouse(point+Vector2(0,-42),true)
+ var dragging=t.root.gui_is_dragging()
+ var away=Vector2(800,200)
+ await t.move_mouse(away,true);await t.mouse_button(away,MOUSE_BUTTON_LEFT,false);await t.frames()
+ t.check(not dragging and ui.game.export_snapshot()==before and ui._body_overlay_mode()=="","CHAIN PANEL "+tag+": pressing and dragging a row starts no drag and submits nothing")
+
 static func run(t) -> void:
  await rest_reward_layout(t)
  await magnifying_glass(t)
@@ -101,6 +172,7 @@ static func run(t) -> void:
  await periodic_counter(t)
  await battle_loot(t)
  await card_motion(t)
+ await chain_panel(t)
  await resource_feedback(t)
  await preload("res://tests/curse_ui_cases.gd").run(t)
  var ui=t.ui

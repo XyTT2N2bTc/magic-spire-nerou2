@@ -168,18 +168,11 @@ var surrender_version=-1
 var show_encyclopedia=false
 var show_tutorial=false
 var tutorial_category=""
-const DRAWERS=["show_feedback","show_encyclopedia","show_shop_service","show_menu","show_tutorial","show_log","show_deck","show_run_review","show_event_selection","show_items","show_hook","show_pressure","show_settings","show_saves","show_options"]
+const DRAWERS=["show_feedback","show_encyclopedia","show_shop_service","show_menu","show_tutorial","show_log","show_deck","show_run_review","show_event_selection","show_items","show_pressure","show_settings","show_saves","show_options"]
 var seed_text="20260906"
 var card_faces={}
 var card_draw_serials={}
 var drop_panel: PanelContainer
-# Region shown by the body overlay while a drag opened it (drag mode); "" outside a drag.
-# Local display state only: written by _open_body_overlay_for_drag, cleared on drag end.
-var body_overlay_drag_region=""
-# Dock badge a mixed-target drag is dwelling on before the overlay opens; {} when none.
-# Written only by _dwell_body_overlay, cleared when the dwell resolves or the drag ends.
-var body_overlay_dwell: Dictionary={}
-const BODY_OVERLAY_DWELL=0.35
 var drop_targets: Dictionary={}
 var drag_hover_key=""
 var active_drag: Dictionary={}
@@ -194,7 +187,6 @@ var selected_item=""
 var selected_item_slot=""
 var prison_detail=""
 var capture_intro_acknowledged=false
-var show_hook=false
 var show_pressure=false
 var status_filter="all"
 var selected_status=""
@@ -849,8 +841,8 @@ const PRESENT_DEMAND={
  "pickers":[],
  "speech":[],
  "notice":[],
- "drawers":["hook","status_toggle"],
- "page":[],
+ "drawers":["status_toggle"],
+ "page":["hook"],
  "scene_instances":["attack","status_toggle"],
 }
 # 退化情形的字面表（K5 真源 3／§K5 ③）：PHASE_OPEN_DEMAND 只在 result.ok==false（失败结果不带 phase／
@@ -1054,7 +1046,7 @@ const PRESENT_ADJACENCY={
  "_log_drawer":["_log_presentation_key","_label"],
  "_log_presentation_key":[],
  "_log_key_hit":[],
- "_refresh_body_details_section":["_body_details_presentation_key","_body_details_key_hit","_body_details","_selecting_hand","_body_overlay_sync"],
+ "_refresh_body_details_section":["_body_details_presentation_key","_body_details_key_hit","_body_details","_selecting_hand","_body_overlay_sync","_body_overlay_mode"],
  "_body_details":["_body_details_presentation_key","render","_label","_body_overlay_mode","_retain_bar","_body_card_column"],
  "_body_details_presentation_key":["_body_overlay_mode","_body_overlay_region"],
  "_body_details_key_hit":[],
@@ -1168,7 +1160,7 @@ func _present_needs_full_render(dirty: Array, source: Dictionary={}) -> bool:
   if section=="show_log":
    if not show_log or show_home: return true
   if section=="body_details":
-   if _selecting_hand() or not show_body or player_pick or body_overlay_drag_region!="" or quick_release_open or String(next.phase)!="battle" or bool(next.pending_retain): return true
+   if _selecting_hand() or not show_body or player_pick or quick_release_open or String(next.phase)!="battle" or bool(next.pending_retain): return true
   if section=="pickers":
    if not _selecting_hand(): return true
   if section=="speech":
@@ -1246,7 +1238,6 @@ func _refresh_drawers() -> void:
   if show_run_review: RunReview.drawer(self)
   if show_event_selection: EventScreen.drawer(self)
   if show_items: _items_drawer()
-  if show_hook and view.phase=="rest": _hook_drawer()
   if show_pressure: _pressure_drawer()
   if show_settings: _settings_drawer()
   if show_saves: _save_drawer()
@@ -1451,11 +1442,21 @@ func _place_enemy_row(living: Array) -> void:
 
 func _battle_scene() -> void:
  layout.hero_portrait(view,EquipmentPortrait.uses_fixed_portrait(view,display_settings.fixed_hero_portrait),HERO_STAGE_RECT)
- var hero_target=_actor_drop_area(HERO_STAGE_RECT.grow_individual(-38,0,-38,0))
- hero_target.accepted_kind="player"
- hero_target.hover_card=func(data): _player_drag_preview(data)
+ # The receiver is also the lit hero frame: 24 above the head and 12 below the feet, so the frame
+ # does not touch the art; the bottom stops short of the hero mana bar (y 520, from y 502).
+ var hero_target=_actor_drop_area(HERO_STAGE_RECT.grow_individual(-38,24,-38,12))
+ hero_target.name="HeroDropTarget"
+ # A posture lands on the hero itself (_hero_owns_drag); any other drag (a card, the hook button)
+ # is released through the drag's battlefield receiver, so the portrait is battlefield for it and
+ # shows no rejection; a drag with none (an enemy-only card) is cancelled there as on blank stage.
+ hero_target.accepted_kind="any"
+ hero_target.hover_card=func(data):
+  if _hero_owns_drag(data): _player_drag_preview(data)
+  else: _drag_rejection(hero_target,"")
  hero_target.accept_card=func(data): return _can_drop_on_player(data)
- hero_target.receive_card=func(data): call_deferred("_receive_player_drop",data)
+ hero_target.receive_card=func(data):
+  if _hero_owns_drag(data): call_deferred("_receive_player_drop",data)
+  else: DragTargets.release_on_stage(self,data)
  actor_targets["hero"]=hero_target
  _status_strip("hero",HERO_STATUS_RECT,null,true)
  _sync_hero_stage_meters()
@@ -1731,14 +1732,13 @@ func _set_action_menu(open: bool) -> void:
  _hide_term()
  if not is_instance_valid(layout) or view.is_empty(): return
  if view.phase=="battle" and (not view.card_chain.is_empty() or view.reward_panel.active or _selecting_hand()): return
- # The overlay rect follows the menu (_body_overlay_area): inspection modes re-render through the
- # overlay's own path; a drag keeps its dragged control and only resizes the overlay.
- # Only an overlay already on the page is re-laid out; inside render the page rebuilds it anyway.
+ # The overlay rect follows the menu (_body_overlay_area): an open overlay re-renders through the
+ # overlay's own path. Only an overlay already on the page is re-laid out; inside render the page
+ # rebuilds it anyway.
  var overlay_mode=_body_overlay_mode() if layout.get_node_or_null("BodyOverlay")!=null else ""
  if overlay_mode in ["browse","card","pick"]:
   render(view);return
  _build_action_rail()
- if overlay_mode=="drag": _body_overlay_sync()
  if not show_route and view.phase in ["battle","prepare","rest","prison"]: _refresh_posture_section()
  if is_instance_valid(keyboard_input): keyboard_input.refresh_hints.call_deferred()
 
@@ -2942,27 +2942,28 @@ func _wall_controls() -> void:
 func _body_at(slot: String) -> Dictionary:
  return TargetQueries.body_at(view,slot)
 
+# A card's rows on a part, read through the one row source of a part (_part_rows); kept as the
+# card-shaped name the detail column and its presentation key call.
 func _body_card_actions(slot: String, uid: String) -> Array:
- return TargetQueries.body_cards(view,_body_at(slot),uid)
+ return _part_rows(slot,{"card_uid":uid})
 
 func _body_drawer() -> void:
  layout.body_sidebar(self)
  _body_overlay_sync()
  if _body_overlay_mode() in ["browse","card"] or (view.pending_retain and not _selecting_hand()): _body_details()
 
-# Overlay mode is derived, never stored: drag (a drag opened it), pick (free-face part choice),
-# card (a body/equipment-target card is selected) or browse (inspection). "" means closed.
+# Overlay mode is derived, never stored: pick (a non-card source such as the hook picks a part),
+# card (a body/equipment-target card is selected) or browse (inspection). "" means closed. A drag
+# never opens it.
 func _body_overlay_mode() -> String:
  if _selecting_hand() or not is_instance_valid(layout): return ""
- if body_overlay_drag_region!="": return "drag"
  if player_pick: return "pick"
  if show_body: return "card" if selected_card!="" else "browse"
  return ""
 
-# The region tab on show: the drag target region, else the inspected body's region, else the
-# newest hinted region, else the first region.
+# The region tab on show: the inspected body's region, else the newest hinted region, else the
+# first region.
 func _body_overlay_region() -> String:
- if body_overlay_drag_region!="": return body_overlay_drag_region
  var region=_body_region_for(selected_slot)
  if region!="": return region
  if not expanded_body_regions.is_empty(): return String(expanded_body_regions.back())
@@ -2981,7 +2982,7 @@ func _body_region_text(region: Dictionary) -> String:
 # The only writer of the overlay node: opens, reconfigures or removes it to match the derived
 # mode, then rebuilds the body_buttons index (dock badges, overridden by overlay tabs/parts).
 # Local path: never renders, so a drag in progress keeps its hand controls.
-func _body_overlay_sync() -> void:
+func _body_overlay_sync(usable=null) -> void:
  if not is_instance_valid(layout): return
  var mode=_body_overlay_mode()
  var overlay=layout.get_node_or_null("BodyOverlay")
@@ -2991,25 +2992,27 @@ func _body_overlay_sync() -> void:
   if overlay==null:
    overlay=BodyOverlay.new();overlay.name="BodyOverlay";overlay.z_index=170
    layout.add_child(overlay)
-  overlay.configure(self,mode,_body_overlay_region(),_body_overlay_area())
+  # Pick usability is read once per sync (a caller that already read it for the presentation
+  # key passes it in), shared by the overlay and the focus below; a single usable part takes the
+  # keyboard focus.
+  if mode!="pick": usable={}
+  elif not usable is Dictionary: usable=_pick_usable_parts()
+  overlay.configure(self,mode,_body_overlay_region(),_body_overlay_area(),usable)
   if mode=="pick":
-   var data=player_pick_data
+   var only=usable.keys().filter(func(id):return usable[id])
    for button in overlay.find_children("PlayerPart_*","Button",true,false):
-    var usable=not _usable_rows(_body_card_actions(String(button.name).trim_prefix("PlayerPart_"),data.get("card_uid","")),data.get("free",false)).is_empty()
-    DragTargets.focus(self,button,usable)
+    DragTargets.focus(self,button,usable.get(String(button.name).trim_prefix("PlayerPart_"),false))
+   if only.size()==1:
+    var focused=overlay.find_child("PlayerPart_"+String(only[0]),true,false)
+    if focused!=null: focused.grab_focus()
  _register_body_buttons()
 
 # The overlay rect on show: the expanded action panel takes the rows below the overlay
-# (battle_metrics.gd::regions overlay_beside_actions), otherwise the full overlay rect. Browsing
-# starts right of the portrait column, which it never covers. A drag lays the layer over the
-# portrait column instead (same rows), so it never covers an enemy or the prison door on the
-# stage or the hero's stage target.
+# (battle_metrics.gd::regions overlay_beside_actions), otherwise the full overlay rect. The layer
+# starts right of the portrait column, which it never covers.
 # Read by _body_overlay_sync and by the detail columns placed inside the overlay.
 func _body_overlay_area() -> Rect2:
  var area: Rect2=battle_regions.overlay_beside_actions if action_menu_open and _action_rail_phase() else battle_regions.overlay
- if body_overlay_drag_region!="":
-  var column: Rect2=battle_regions.portrait_column
-  return Rect2(column.position.x,area.position.y,column.size.x,area.size.y)
  var left=maxf(area.position.x,battle_regions.portrait_column.end.x)
  return Rect2(left,area.position.y,maxf(0.0,area.end.x-left),area.size.y)
 
@@ -3062,17 +3065,6 @@ func _open_body_overlay(region_id: String) -> void:
  expanded_body_regions.erase(region_id)
  render(view)
 
-# A drag opens (or takes over) the overlay locally: no render, so the dragged card control
-# survives. Inspection does not outlive the drag: the overlay closes with the drag in
-# _notification(NOTIFICATION_DRAG_END), whether the drop commits, is rejected or cancelled.
-func _open_body_overlay_for_drag(region_id: String) -> void:
- if region_id=="" or body_overlay_drag_region==region_id: return
- body_overlay_drag_region=region_id;show_body=false
- _remove_local_panel("EquipmentDetails")
- _body_overlay_sync()
- DragTargets.yield_to_overlay(self,BodyOverlay.detail_rect(battle_regions,_body_overlay_area()))
- if not active_drag.is_empty(): DragTargets.focus_bodies(self,active_drag)
-
 # Overlay part button while browsing (no chosen card): pressing the inspected part again toggles
 # the detail column, another part switches the inspection to it. Inspection only: no command,
 # payment or card choice. Card mode parts pick through _pick_player_part instead.
@@ -3080,20 +3072,24 @@ func _inspect_overlay_body(body_id: String) -> void:
  show_body=not show_body if _body_at(selected_slot).id==body_id else true
  selected_slot=body_id;selected_candidate="";player_pick=false;render(view)
 
-# The one click-to-pick entry of the body overlay, shared by the free-face pick grid and the card
-# mode part buttons. The chosen card's usable rows on that part (current face, valid) decide:
-# exactly one submits through the router (the only payment); several list as click-to-use cells
-# in the detail column, a cell click submits; none submits nothing and the part's details show.
+# The one click-to-pick entry of the body overlay, shared by the pick layer (a non-card source such
+# as the hook, player_pick_data) and the card mode part buttons (the chosen card). The source's
+# usable rows on that part decide: exactly one submits through the router (the only payment);
+# several list as click-to-use cells in the detail column, a cell click submits; none submits
+# nothing and the part's rows (with their reasons) or details show.
 func _pick_player_part(body_id: String) -> void:
  var data=player_pick_data.duplicate(true) if player_pick else {"card_uid":selected_card,"free":card_faces.get(selected_card,false),"version":view.version}
- var rows=_card_part_rows(body_id,String(data.get("card_uid","")),bool(data.get("free",false)))
+ var rows=_usable_part_rows(body_id,data)
  if rows.size()==1:
   command_router.emit(String(rows[0].payload.get("kind","")),rows[0],int(data.get("version",view.version)))
   return
- selected_slot=body_id;selected_candidate=""
- player_pick=false;show_body=true
  # Cells listed for a previously picked part never outlive the pick of another part.
  _clear_drop_targets()
+ if player_pick:
+  _show_drop_targets(body_id,data,true)
+  return
+ selected_slot=body_id;selected_candidate=""
+ show_body=true
  render(view)
  if rows.size()>1: _show_drop_targets(body_id,data,true)
 
@@ -3104,77 +3100,65 @@ func _pick_player_part(body_id: String) -> void:
 # body_cards, so the click cost is one fact scan plus the parts, not one scan per part.
 func _card_parts(uid: String, usable_only: bool) -> Array:
  var parts=[]
- var card_rows=TargetQueries.select(view,"card",{"uid":uid})
- var free=card_faces.get(uid,false)
+ var data={"card_uid":uid,"free":card_faces.get(uid,false)}
+ var card_rows=_source_rows(data)
  for region in view.body_regions:
   for body in region.members:
-   var rows=TargetQueries.body_cards_from(card_rows,_body_at(body.id))
-   if usable_only: rows=_usable_rows(rows,free)
+   var rows=_usable_part_rows(body.id,data,card_rows) if usable_only else _part_rows(body.id,data,card_rows)
    if not rows.is_empty(): parts.append(body.id)
  return parts
 
-# Usable rows of a card on one part: the current face, valid only.
-func _card_part_rows(body_id: String, uid: String, free: bool) -> Array:
- return _usable_rows(_body_card_actions(body_id,uid),free)
+# All rows of a drop-family source (data) before part ownership: a card's rows, else the non-card
+# family's rows. Callers covering many parts read this once and pass it to _part_rows.
+func _source_rows(data: Dictionary) -> Array:
+ if data.has("card_uid"): return TargetQueries.select(view,"card",{"uid":data.card_uid})
+ return DragTargets.offers(self,data)
 
-# The one usable-row rule (body menu rows, _card_parts usable_only, pick grid focus): rows of the
-# given face whose candidate is valid.
+# The one row source of a part for a drop-family source (data): a card's rows on the part, else
+# the non-card family's rows on the part's equipment. Read by the detail column's cells
+# (_show_drop_targets), the click pick (_pick_player_part), the pick layer's usability and the
+# body menu parts (_card_parts). `family` is the source's rows already read (_source_rows); a
+# caller covering many parts passes it so the fact table is read once, not once per part.
+func _part_rows(slot: String, data: Dictionary, family=null) -> Array:
+ var rows=family if family is Array else _source_rows(data)
+ if data.has("card_uid"): return TargetQueries.body_cards_from(rows,_body_at(slot))
+ return TargetQueries.equipment_choices_from(rows,_body_at(slot))
+
+# Usable rows of a source on one part (the one usability rule applied to the one row source).
+func _usable_part_rows(slot: String, data: Dictionary, family=null) -> Array:
+ return _usable_rows(_part_rows(slot,data,family),bool(data.get("free",false)))
+
+# The one usable-row rule (body menu rows, _card_parts usable_only, pick layer usability): rows of
+# the given face whose candidate is valid; a non-card row has no face and counts as the first.
 func _usable_rows(rows: Array, free) -> Array:
- return rows.filter(func(c):return c.payload.free==free and c.valid)
+ return rows.filter(func(c):return bool(c.payload.get("free",false))==bool(free) and c.valid)
 
-# Body drop receiver shared by the battle "+" (id "", dwell only), the off-battle dock badges and
-# overlay tabs/parts: hovering shows that body's targets in the overlay; dropping a free-face card
-# on it submits through the router. The "+" has no body, so it never accepts a drop.
-func _body_drop_target(button: Button, id: String) -> void:
- button.set_meta("body_id",id);button.accepted_kind="any"
- var plus=String(button.name)=="BodyPlus"
- var dwells=plus or String(button.name).begins_with("BodyBadge_")
- button.hover_card=func(data):
-  # A drag that did not open the overlay (mixed targets) opens it only after dwelling on the "+"
-  # or a dock badge.
-  if dwells and body_overlay_drag_region=="" and get_viewport().gui_is_dragging(): _dwell_body_overlay(button,id,data);return
-  if plus: return
-  _show_drop_targets(id,data)
- button.accept_card=func(data):
-  var candidate=_free_player_candidate(data,id)
-  return not candidate.is_empty() and candidate.valid
- button.receive_card=func(data):
-  var candidate=_free_player_candidate(data,id)
-  if not candidate.is_empty() and candidate.valid:command_router.emit_deferred(String(candidate.payload.get("kind","")),candidate,int(data.version))
-
-# The overlay opens when the pointer is still over the same control BODY_OVERLAY_DWELL seconds
-# after the drag first hovered it; leaving earlier (or ending the drag) cancels the dwell.
-# An empty id (the "+") resolves to the first region, in overlay tab order
-# (BodyOverlay.ordered_regions), with targets for this drag. A control without targets for this
-# drag rejects at once (no dwell). The timer holds only the control's instance id, so a control
-# rebuilt meanwhile is never called through a freed capture.
-func _dwell_body_overlay(button: Button, id: String, data: Dictionary) -> void:
- var choices_of=func(region_id: String) -> Array:
-  return _body_card_actions(region_id,data.card_uid) if data.has("card_uid") else DragTargets.equipment_choices(self,data,_body_at(region_id))
- if id=="":
-  var ordered=BodyOverlay.ordered_regions(view)
-  if ordered.is_empty(): return
-  id=String(ordered[0].id)
-  for region in ordered:
-   if not choices_of.call(String(region.id)).is_empty():
-    id=String(region.id);break
- var choices=choices_of.call(id)
- if choices.is_empty():
-  _show_drop_targets(id,data);return
- var button_id=button.get_instance_id()
- if body_overlay_dwell.get("button",0)==button_id: return
- body_overlay_dwell={"button":button_id}
- get_tree().create_timer(BODY_OVERLAY_DWELL).timeout.connect(func():
-  if body_overlay_dwell.get("button",0)!=button_id: return
-  body_overlay_dwell={}
-  var badge=instance_from_id(button_id) as Control
-  if badge==null or not badge.is_inside_tree() or not get_viewport().gui_is_dragging() or body_overlay_drag_region!="": return
-  # The GUI's hovered control follows the pointer events (scripted or OS); leaving cancels.
-  var hovered=get_viewport().gui_get_hovered_control()
-  if hovered==null or not (hovered==badge or badge.is_ancestor_of(hovered)): return
-  # A rejection shown beside another badge does not outlive the overlay opening.
-  if is_instance_valid(term_popup) and term_popup.has_meta("drag_reason"): _hide_term()
-  _show_drop_targets(id,data))
+# Pick layer usability per body group (the PlayerPart_* ids): the open pick source's rows are read
+# once and each row goes, in source order, into the bucket of every group whose slots or targets
+# hold its slot or target; the part query then reads only that bucket, so the cost follows the
+# rows, not groups x rows. A row the part query keeps always matches the group's slot or target,
+# so the bucket keeps every such row in order and the result equals the query on all rows.
+# Shared by the overlay presentation key and the part focus.
+func _pick_usable_parts() -> Dictionary:
+ var usable={}
+ var family=_source_rows(player_pick_data)
+ var buckets={};var by_slot={};var by_target={}
+ for body in view.body_groups:
+  buckets[body.id]=[]
+  var part=_body_at(body.id)
+  for slot in part.slots:
+   if not by_slot.has(slot): by_slot[slot]=[]
+   by_slot[slot].append(body.id)
+  for target in part.targets:
+   if not by_target.has(target): by_target[target]=[]
+   by_target[target].append(body.id)
+ for c in family:
+  var ids={}
+  for id in by_slot.get(c.payload.get("slot",""),[]): ids[id]=true
+  for id in by_target.get(c.payload.get("target",""),[]): ids[id]=true
+  for id in ids: buckets[id].append(c)
+ for body in view.body_groups: usable[body.id]=not _usable_part_rows(body.id,player_pick_data,buckets[body.id]).is_empty()
+ return usable
 
 func _body_equipment_entries(body: Dictionary) -> Dictionary:
  return TargetQueries.equipment_entries(body)
@@ -3194,7 +3178,8 @@ func _body_details_candidate_slice(c: Dictionary) -> Array:
   preview=raw.duplicate(true) if raw is Dictionary or raw is Array else raw
  return [TargetQueries.fact_key(c),bool(c.valid),String(c.reason),c.cost,preview]
 
-func _body_details_presentation_key() -> Array:
+# `usable` is the pick layer usability already read in this sync (_pick_usable_parts); null reads it.
+func _body_details_presentation_key(usable=null) -> Array:
  var faces={}
  for uid in card_faces:
   faces[String(uid)]=bool(card_faces[uid])
@@ -3219,7 +3204,9 @@ func _body_details_presentation_key() -> Array:
   var single=_single_body_card_action(selected_slot,selected_card)
   if not single.is_empty(): candidates.append(_body_details_candidate_slice(single))
  var mode=_body_overlay_mode()
- var overlay=BodyOverlay.presentation_key(self,mode=="pick",_body_overlay_region(),_body_overlay_area()) if mode!="" else []
+ if mode!="pick": usable={}
+ elif not usable is Dictionary: usable=_pick_usable_parts()
+ var overlay=BodyOverlay.presentation_key(self,mode=="pick",_body_overlay_region(),_body_overlay_area(),usable) if mode!="" else []
  return [String(selected_slot),String(selected_card),String(selected_candidate),bool(show_body),bool(view.pending_retain),bool(quick_release_open),bool(view.guard_bind.is_empty()),faces,candidates,mode,overlay,battle_regions.get("overlay",Rect2())]
 
 func _body_details_live_count(root: Node, node_name: String) -> int:
@@ -3242,19 +3229,22 @@ func _body_details_key_hit(key) -> bool:
  # The card column lives with the detail column (tutorial while browsing, card face while choosing).
  return _body_details_live_count(layout,"BodyCardColumn")==1
 
+# One section sync reads the pick usability once and shares it with the key, the overlay sync and
+# the key stored after the rebuild.
 func _refresh_body_details_section() -> void:
- var key=_body_details_presentation_key()
+ var usable=_pick_usable_parts() if _body_overlay_mode()=="pick" else {}
+ var key=_body_details_presentation_key(usable)
  if _body_details_key_hit(key):
   return
  _remove_local_panel("EquipmentDetails");_remove_local_panel("RetainSelectionBar")
- _body_overlay_sync()
- _body_details()
+ _body_overlay_sync(usable)
+ _body_details(usable)
  if selected_card!="" and not _selecting_hand(): DragTargets.focus_bodies(self,{"card_uid":selected_card,"free":card_faces.get(selected_card,false),"version":view.version})
 
-func _body_details() -> void:
+func _body_details(usable=null) -> void:
  if _body_overlay_mode()=="":
   # Retained cards are chosen from a bar above the hand, not from the body overlay.
-  _retain_bar();_body_details_key=_body_details_presentation_key();return
+  _retain_bar();_body_details_key=_body_details_presentation_key(usable);return
  var area=BodyOverlay.detail_rect(battle_regions,_body_overlay_area())
  var browsing=selected_card.is_empty()
  var panel=_panel(Rect2(area.position,Vector2(area.size.x,1 if browsing else area.size.y)));panel.name="EquipmentDetails";panel.z_index=180
@@ -3309,7 +3299,7 @@ func _body_details() -> void:
    panel.size.y=minf(area.size.y,panel.get_combined_minimum_size().y)
   content.minimum_size_changed.connect(fit,CONNECT_DEFERRED)
   fit.call()
- _body_details_key=_body_details_presentation_key()
+ _body_details_key=_body_details_presentation_key(usable)
 
 # Card column of the overlay: the selected card's large face (flippable) with cancel, or the
 # region summary and tutorial while browsing. Removed together with EquipmentDetails.
@@ -4449,7 +4439,6 @@ func _reset_interface(initial: Dictionary) -> void:
  if is_instance_valid(equipment_audio): equipment_audio.stop()
  if is_instance_valid(hero_voice): hero_voice.stop()
  if is_instance_valid(card_interaction): card_interaction.clear()
- body_overlay_drag_region="";body_overlay_dwell={}
  if is_instance_valid(card_music): card_music.stop_music()
  if is_instance_valid(keyboard_input): keyboard_input.clear()
  surrender_version=-1
@@ -4547,7 +4536,6 @@ func _notification(what: int) -> void:
   DragTargets.clear(self)
   if is_instance_valid(term_popup) and term_popup.has_meta("drag_reason"): _hide_term()
   _clear_drop_targets()
-  body_overlay_drag_region="";body_overlay_dwell={}
   _refresh_body_details()
 
 func _begin_target_drag() -> void:
@@ -4558,7 +4546,7 @@ func _begin_target_drag() -> void:
 func _show_drop_targets(slot: String, data: Dictionary, click_to_use: bool=false) -> void:
  if not body_buttons.has(slot): return
  var body=_body_at(slot)
- var choices=_body_card_actions(slot,data.card_uid) if data.has("card_uid") else DragTargets.equipment_choices(self,data,body)
+ var choices=_part_rows(slot,data)
  if choices.is_empty():
   _clear_drop_targets()
   _remove_local_panel("EquipmentDetails")
@@ -4572,9 +4560,7 @@ func _show_drop_targets(slot: String, data: Dictionary, click_to_use: bool=false
  _clear_drop_targets()
  _remove_local_panel("EquipmentDetails")
  drag_hover_key=key
- # A drag (or a picked part) shows its targets in the body overlay's detail column. An overlay
- # open for the drag switches region in place (region tabs survive, see body_overlay.configure).
- if get_viewport().gui_is_dragging(): _open_body_overlay_for_drag(_body_region_for(slot))
+ # A picked part shows its rows as click-to-use cells in the body overlay's detail column.
  var detail_area=BodyOverlay.detail_rect(battle_regions,_body_overlay_area())
  drop_panel=_panel(detail_area)
  drop_panel.name="EquipmentDropTargets"
@@ -4639,11 +4625,7 @@ func _show_drop_targets(slot: String, data: Dictionary, click_to_use: bool=false
   target.mouse_entered.connect(explain)
   target.mouse_exited.connect(func():
    if term_anchor==target: _hide_term())
-  target.hover_card=func(_incoming): explain.call()
-  # Keep blocked entries visible and hoverable so their reason remains readable.
-  target.accepted_kind="any"
-  target.accept_card=func(incoming): return reason=="" and incoming==data and incoming.version==view.version
-  target.receive_card=func(incoming): command_router.emit_deferred(String(c.payload.get("kind","")),c,int(incoming.version))
+  # Blocked entries stay visible and hoverable so their reason remains readable.
   targets.add_child(card)
   drop_targets[TargetQueries.fact_key(c)]=target
   count+=1
@@ -4661,17 +4643,23 @@ func _attack_drop_candidate(data: Dictionary, enemy_id: String) -> Dictionary:
   return TargetQueries.find(view,"card",{"uid":data.card_uid,"free":data.get("free",false),"target":enemy_id,"mode":"enemy"})
  return TargetQueries.find(view,"attack",{"type":data.get("action_type",""),"form":data.get("form",0),"enemy":enemy_id})
 
+# An enemy takes the drag's row on it. A drag with no row on this enemy but a battlefield
+# receiver (a body, self-target or item card, the hook button) is released there instead
+# (DragTargets.release_on_stage): over an enemy it lands as on blank battlefield, with no rejection.
 func _configure_enemy_drop(button: Button, enemy_id: String) -> void:
  button.accepted_kind="any"
  button.hover_card=func(data):
   var c=_attack_drop_candidate(data,enemy_id)
+  if c.is_empty() and DragTargets.stage_receiver(self,data)!=null: _drag_rejection(button,"");return
   _drag_rejection(button,"目标已离场或行动已失效。" if c.is_empty() else ("" if c.valid else c.reason))
  button.accept_card=func(data):
   var c=_attack_drop_candidate(data,enemy_id)
-  return not c.is_empty() and c.valid
+  if c.is_empty(): return DragTargets.stage_receiver(self,data)!=null
+  return c.valid
  button.receive_card=func(data):
   var c=_attack_drop_candidate(data,enemy_id)
-  if not c.is_empty() and c.valid: command_router.emit_deferred(String(c.payload.get("kind","")),c,int(data.version))
+  if c.is_empty(): DragTargets.release_on_stage(self,data)
+  elif c.valid: command_router.emit_deferred(String(c.payload.get("kind","")),c,int(data.version))
 
 func _guard_bind_card_candidate(data: Dictionary) -> Dictionary:
  if data.get("version",-1)!=view.version or _card_is_free(data.get("card_uid",""),data.get("free",false)): return {}
@@ -4720,48 +4708,38 @@ func _self_action(data: Dictionary) -> Dictionary:
   if display_key(f.payload)==key: return f
  return {}
 
+# A drag the hero receiver resolves itself (a posture: it has no battlefield receiver); any other
+# drag over the portrait, a card included, goes to the drag's battlefield receiver
+# (DragTargets.stage_receiver / release_on_stage), the one a blank-stage release uses.
+func _hero_owns_drag(data: Dictionary) -> bool:
+ return data.has("self_action_key")
+
 func _can_drop_on_player(data: Dictionary) -> bool:
  if data.get("version",-1)!=view.version: return false
- if data.has("self_action_key"):
-  var c=_self_action(data)
-  return not c.is_empty() and String(c.payload.get("kind",""))=="posture" and c.valid
- var self_card=TargetQueries.find(view,"card",{"uid":data.get("card_uid",""),"self_target":true,"free":data.get("free",false)})
- if not self_card.is_empty(): return self_card.valid
- if _card_is_free(data.get("card_uid",""),data.get("free",false)):
-  var c=_free_player_candidate(data)
-  return not c.is_empty() and c.valid
- return view.phase in ["battle","prepare","rest","prison"] and view.hand.any(func(c):return c.uid==data.get("card_uid",""))
+ if not _hero_owns_drag(data): return DragTargets.stage_receiver(self,data)!=null
+ var c=_self_action(data)
+ return not c.is_empty() and String(c.payload.get("kind",""))=="posture" and c.valid
 
+# Posture hover over the hero: its rejection, or none when usable.
 func _player_drag_preview(data: Dictionary) -> void:
  if active_drag.is_empty(): _clear_drop_targets()
  if data.get("version",-1)!=view.version:
   _drag_rejection(actor_targets.hero,"行动已失效，请重新选择。")
   return
- if data.has("self_action_key"):
-  var c=_self_action(data)
-  _drag_rejection(actor_targets.hero,"行动已失效，请重新选择。" if c.is_empty() else ("" if c.valid else c.reason))
-  return
- var self_card=TargetQueries.find(view,"card",{"uid":data.get("card_uid",""),"self_target":true,"free":data.get("free",false)})
- if not self_card.is_empty():
-  _drag_rejection(actor_targets.hero,"" if self_card.valid else self_card.reason)
-  return
- if _card_is_free(data.get("card_uid",""),data.get("free",false)):
-  var c=_free_player_candidate(data)
-  _drag_rejection(actor_targets.hero,"需要对应部位自由。" if c.is_empty() else ("" if c.valid else c.reason))
-  return
- _drag_rejection(actor_targets.hero,"")
+ var c=_self_action(data)
+ _drag_rejection(actor_targets.hero,"行动已失效，请重新选择。" if c.is_empty() else ("" if c.valid else c.reason))
 
+# Hero stage target of a posture (self_action_key): submits its row.
 func _receive_player_drop(data: Dictionary) -> void:
  if not _can_drop_on_player(data): return
- if command_router.emit("card",{"kind":"card","uid":data.get("card_uid",""),"free":data.get("free",false)},int(data.version)).handled: return
- if data.has("self_action_key"):
-  var row=_self_action(data)
-  if not row.is_empty(): command_router.emit(String(row.payload.get("kind","")),row,int(data.version))
-  return
+ var row=_self_action(data)
+ if not row.is_empty(): command_router.emit(String(row.payload.get("kind","")),row,int(data.version))
+
+# The pick layer's only opener (a non-card source: the hook button's click and its page-body drop):
+# the source intent becomes player_pick_data and the overlay renders in pick mode. Sends no command.
+func _open_player_pick(data: Dictionary) -> void:
  player_pick_data=data.duplicate(true)
- selected_card=data.card_uid
- card_faces[selected_card]=data.free
- selected_candidate=""
+ selected_card="";selected_candidate=""
  player_pick=true
  show_log=false; show_deck=false
  render(view)
@@ -4771,13 +4749,11 @@ func _card_is_free(uid: String, second: bool) -> bool:
   if card.uid==uid: return card.free_faces["free" if second else "bound"]
  return false
 
-# 自由面落点（拖放域，批 R4）：显示事实取用；两条分支的回退策略各自保持（整牌＝末条拒绝，部位＝首条拒绝）。
-func _free_player_candidate(data: Dictionary, slot: String="") -> Dictionary:
+# Free-face landing of a card dropped on the hero (drop domain): the card's free-face rows, last rejection kept as the fallback.
+func _free_player_candidate(data: Dictionary) -> Dictionary:
  if not _card_is_free(data.get("card_uid",""),data.get("free",false)) or data.get("version",-1)!=view.version: return {}
  var fields={"uid":data.get("card_uid",""),"free":true}
- if slot=="": return TargetQueries.first_usable(TargetQueries.select(view,"card",fields),"last")
- var matches=_body_card_actions(slot,data.get("card_uid","")).filter(func(c):return c.payload.free)
- return TargetQueries.first_usable(matches)
+ return TargetQueries.first_usable(TargetQueries.select(view,"card",fields),"last")
 
 # M-I 内部：分类子路由的装配接口（本地选中态与显示行查询；不判定资格、不提交）。
 # 版本取值、改道、装箱都经这些接口，保证提交面与显示面共用同一份判定结论与同一条投影。
@@ -4919,24 +4895,24 @@ func _clear_player_picker() -> void:
  player_pick=false
  if is_instance_valid(player_picker_panel): player_picker_panel.queue_free()
 
+# 「使用挂钩」 is the hook's one source: a click (or a drag released on the page body) opens the
+# pick layer with the hook's drop-family intent (its first row, no submit identity). Without a
+# usable hook row the button is disabled and the first row's reason shows below it.
 func _rest_controls() -> void:
  var panel=_panel(Rect2(803,166,735,325))
  var v=VBoxContainer.new(); panel.add_child(v)
  v.add_child(_label("墙边挂钩 · 剩余%d / 3次" % view.hook_uses,22,Palette.color(&"accent.focus")))
- var button=_button("使用挂钩",func():_open_drawer("show_hook"),Palette.color(&"accent.focus"))
- button.name="OpenRestHook"
+ var rows=TargetQueries.facts(view,"hook")
+ var intent=DragTargets.intent(rows[0],view.version) if not rows.is_empty() else {}
+ var usable=rows.any(func(c):return c.valid)
+ var button=_button("使用挂钩",func():_open_player_pick(intent),Palette.color(&"accent.focus"),usable)
+ button.name="OpenRestHook";button.disabled=not usable
+ if usable: DragTargets.source(self,button,rows[0])
  v.add_child(button)
+ if not usable and not rows.is_empty(): v.add_child(_label(String(rows[0].reason),14,Palette.color(&"state.danger")))
  v.add_child(_label("免费 · 紧度－1档",14,Palette.color(&"text.muted")))
  v.add_child(_label("剩余%d回合休息" % view.rest_left,22,Palette.color(&"accent.primary")))
  _place(_label("仅限拘束面 · 魔力由道具与卡牌补充"+(" · 练习工具已预置" if view.practice else ""),17,Palette.color(&"accent.focus")),Rect2(805,497,730,36))
-
-func _hook_drawer() -> void:
- var v=_drawer_shell(view.hook_location+" · 剩余%d次" % view.hook_uses,Rect2(650,150,870,560))
- var content=_scroll(v)
- content.add_child(_label(view.hook_environment_name+" · "+view.hook_contact,14,Palette.color(&"accent.focus")))
- var targets=TargetQueries.facts(view,"hook")
- for c in targets: _action_row(content,c)
- if targets.is_empty(): content.add_child(_label("该部位自由。",17,Palette.color(&"text.muted")))
 
 func _pressure_drawer() -> void:
  var entries=view.statuses.filter(func(e):return status_filter=="all" or e.category==status_filter)

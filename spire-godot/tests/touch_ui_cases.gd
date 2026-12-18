@@ -271,9 +271,7 @@ static func run(t) -> void:
  await move(t,point+Vector2(0,-30))
  var hero=ui.actor_targets.hero.get_global_rect().get_center()
  await move(t,hero);await finger(t,hero,false)
- t.check(ui.player_pick and ui.game.state==before,"TOUCH native drag opens original player target picker")
- if not ui.player_pick: return
- await tap(t,ui.find_child("PlayerPart_ankle",true,false))
+ # Dropping on the hero equals a tap: the card's single restraint takes it at once.
  t.check(not ui.card_buttons.has(card.uid) and ui.view.energy==before.energy-1 and ui.game._equipment(target.id).durability<400,"TOUCH target taps submit the original action exactly once")
  ui.restart(42);await t.frames()
  var attack=t.action_button("BasicAttack_strike","node")
@@ -399,24 +397,6 @@ static func touch_body_card_menu(t) -> void:
   var c=preload("res://ui/target_queries.gd").find(ui.view,"card",{"uid":card.uid,"target":ui.game.state.equipment.filter(func(e):return e.slot=="ankle")[0].id,"free":false})
   await tap(t,ui.body_buttons.ankle)
   t.check(c.valid and ui.game.state.version==before.version+1 and ui.game.state.energy==before.energy-c.cost and not ui.card_buttons.has(card.uid),"TOUCH MENU touch_body_card_menu: one tap on a usable part submits once")
- # Pick grid (free face dropped on the hero): PlayerPart_* is a target control too.
- card=await preload("res://tests/body_layout_ui_cases.gd").menu_fixture(t,["ankle"],"concentration")
- ui.card_faces[card.uid]=true;ui.render();await t.frames()
- await t.drop_card_on_actor(card.uid,"hero")
- var pick=ui.find_child("PlayerPart_ankle",true,false)
- t.check(ui._body_overlay_mode()=="pick" and pick!=null and preload("res://ui/battle/detail_hint.gd").kind(pick)==&"target","TOUCH MENU touch_body_card_menu: pick grid parts are wired as target controls: mode="+ui._body_overlay_mode())
- if pick!=null:
-  before=ui.game.export_snapshot()
-  var row=preload("res://ui/target_queries.gd").find(ui.view,"card",{"uid":card.uid,"target":ui.game.state.equipment.filter(func(e):return e.slot=="ankle")[0].id,"free":true})
-  var spot=pick.get_global_rect().get_center()
-  await hold(t,spot)
-  var term=ui.find_child("TermExplanation",true,false)
-  var shown=t.visible_text(term) if term!=null else ""
-  t.check(ui.term_anchor==pick and shown.contains(row.label) and armed_control(ui)!=pick and ui.game.export_snapshot()==before,"TOUCH MENU touch_body_card_menu: holding a pick part shows its details without arming or submitting: "+shown)
-  await finger(t,spot,false)
-  t.check(ui.game.export_snapshot()==before and ui._body_overlay_mode()=="pick","TOUCH MENU touch_body_card_menu: lifting a pick part hold submits nothing")
-  await tap(t,ui.find_child("PlayerPart_ankle",true,false))
-  t.check(row.valid and ui.game.state.version==before.version+1 and not ui.card_buttons.has(card.uid),"TOUCH MENU touch_body_card_menu: one tap on a pick part submits once")
  ui.density_override=0.0
  t.root.size=old_size;await t.frames(8)
  ui.render();await t.frames()
@@ -424,21 +404,47 @@ static func touch_body_card_menu(t) -> void:
 static func noncard_drag(t) -> void:
  var ui=t.ui
  await t.start_practice("Practice_head_harness")
- t.check(await t.click("posture",{"dest":"sit","wall":false}),"TOUCH HOOK seated practice reaches the hook")
- await tap(t,ui.find_child("OpenRestHook",true,false))
+ t.check(await t.click("posture",{"dest":"sit","wall":false}),"TOUCH HOOK noncard_drag: seated practice reaches the hook")
  var choices=preload("res://ui/target_queries.gd").facts(ui.view,"hook").filter(func(row):return row.valid)
- t.check(not choices.is_empty(),"TOUCH HOOK exposes a real usable drawer action")
- if choices.is_empty(): return
- var button=ui.candidate_buttons[choices[0].key]
- var parent=button.get_parent()
- while parent!=null and not parent is ScrollContainer: parent=parent.get_parent()
- t.check(parent!=null and not button.drag_payload.is_empty(),"TOUCH HOOK action originates inside a scrolling drawer")
- if parent!=null: parent.ensure_control_visible(button)
- await t.frames()
- var before=ui.game.export_snapshot();var point=button.get_global_rect().get_center()
+ var button=ui.find_child("OpenRestHook",true,false)
+ t.check(button!=null and not button.disabled and not button.drag_payload.is_empty() and not choices.is_empty(),"TOUCH HOOK noncard_drag: the hook button is a usable drag source")
+ if button==null or choices.is_empty(): return
+ var before=ui.game.export_snapshot();var uses=ui.view.hook_uses
+ # Dragging the hook button never opens the body layer; the header cancels.
+ var point=button.get_global_rect().get_center()
  await finger(t,point,true);await move(t,point+Vector2(0,-45))
- t.check(t.root.gui_is_dragging(),"TOUCH HOOK noncard payload still starts native drag rather than scrolling")
- point=Vector2(1520,840)
- await move(t,point);await finger(t,point,false)
- t.check(ui.game.export_snapshot()==before,"TOUCH HOOK canceled drawer drag does not spend a hook use")
+ t.check(t.root.gui_is_dragging() and ui._body_overlay_mode()=="","TOUCH HOOK noncard_drag: the hook button starts a native drag without opening the body layer")
+ var header=Vector2(800,30)
+ await move(t,header);await finger(t,header,false);await t.frames()
+ t.check(ui._body_overlay_mode()=="" and ui.view.hook_uses==uses and ui.game.export_snapshot()==before,"TOUCH HOOK noncard_drag: releasing over the header cancels without a hook use")
+ # The hero is battlefield too: a hook released on the portrait opens the pick layer like a tap.
+ button=ui.find_child("OpenRestHook",true,false)
+ point=button.get_global_rect().get_center()
+ await finger(t,point,true);await move(t,point+Vector2(0,-45));await t.frames()
+ var hero_spot=t.hero_point()
+ await move(t,hero_spot);await t.frames()
+ await t.capture("ui-hook-drag-hero.png")
+ await finger(t,hero_spot,false);await t.frames()
+ t.check(ui._body_overlay_mode()=="pick" and ui.view.hook_uses==uses and ui.game.export_snapshot()==before,"TOUCH HOOK noncard_drag: releasing on the portrait opens the pick layer like a tap: "+str([ui._body_overlay_mode(),t.root.gui_is_dragging()]))
+ ui._close_body_overlay();ui.render();await t.frames()
+ # Releasing on the page body equals tapping the button: the pick layer opens.
+ button=ui.find_child("OpenRestHook",true,false)
+ point=button.get_global_rect().get_center()
+ await finger(t,point,true);await move(t,point+Vector2(0,-45));await t.frames()
+ var zone=ui.find_child("HookPlayArea",true,false)
+ # The release spot is page body no other control covers (the relic strip keeps its own input).
+ var built=zone!=null
+ var spot=t.blank_stage_point("HookPlayArea")
+ await move(t,spot);await finger(t,spot,false);await t.frames()
+ t.check(built and ui._body_overlay_mode()=="pick" and ui.view.hook_uses==uses and ui.game.export_snapshot()==before,"TOUCH HOOK noncard_drag: releasing on the page body opens the pick layer like a tap: "+str([built,spot,ui._body_overlay_mode(),t.root.gui_is_dragging()]))
+ var part=t.hook_part(String(choices[0].payload.target))
+ if ui._body_overlay_mode()!="pick" or part==null: return
+ # A pick part is a target control: holding shows its rows, one tap uses the hook once.
+ var center=part.get_global_rect().get_center()
+ await hold(t,center)
+ t.check(ui.term_anchor==part and preload("res://ui/battle/detail_hint.gd").kind(part)==&"target" and ui.game.export_snapshot()==before,"TOUCH HOOK noncard_drag: holding a pick part shows its details without using the hook")
+ await finger(t,center,false)
+ t.check(ui.game.export_snapshot()==before and ui._body_overlay_mode()=="pick","TOUCH HOOK noncard_drag: lifting a pick part hold uses nothing")
+ await tap(t,t.hook_part(String(choices[0].payload.target)))
+ t.check(ui.view.hook_uses==uses-1 and ui._body_overlay_mode()=="","TOUCH HOOK noncard_drag: one tap on a usable part uses the hook once and closes the layer")
  ui.restart(42);await t.frames()

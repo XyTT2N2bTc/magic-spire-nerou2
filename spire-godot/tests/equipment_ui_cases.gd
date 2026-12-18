@@ -7,7 +7,7 @@ static func target(t, slot: String, part: String) -> Dictionary:
 
 static func tools_panel(t) -> String:
  var ui=t.ui
- ui.show_hook=false; ui.show_items=true; ui.selected_item=ui.view.items[0].id
+ ui.show_items=true; ui.selected_item=ui.view.items[0].id
  ui.render(); await t.frames()
  return ui.selected_item
 
@@ -22,8 +22,35 @@ static func drag_item_card(t, uid: String, target_id: String) -> bool:
  await t.play_body_card(uid,c.payload.slot,c.key)
  return true
 
+# Non-card sources pick like body cards: 「使用挂钩」 opens the pick layer (no drawer, no command)
+# titled with the hook's place and uses; hovering a part shows its hook rows; Escape closes with
+# the uses unchanged; a single usable part opens focused. (An item card's release on blank stage
+# is checked with the body card's in body_layout_ui_cases.gd::drag_overlay.)
+static func noncard_menu(t) -> void:
+ var ui=t.ui
+ await t.start_practice("Practice_head_harness")
+ t.check(await t.click("posture",{"dest":"sit","wall":false}),"HOOK MENU noncard_menu: seated practice reaches the hook")
+ var before=ui.game.export_snapshot();var uses=ui.view.hook_uses
+ await t.open_hook_pick()
+ var title=ui.find_child("PlayerPickTitle",true,false)
+ t.check(ui._body_overlay_mode()=="pick" and ui.find_child("InformationDrawer",true,false)==null and title!=null and t.visible_text(title).contains(ui.view.hook_location) and t.visible_text(title).contains(str(uses)) and ui.game.export_snapshot()==before,"HOOK MENU noncard_menu: the hook button opens the titled pick layer with no drawer and no command")
+ var rows=Queries.facts(ui.view,"hook")
+ var usable_parts=ui.view.body_groups.filter(func(body):return rows.any(func(r):return r.valid and body.targets.has(r.payload.target)))
+ if not rows.is_empty():
+  var part=t.hook_part(String(rows[0].payload.target))
+  if part!=null: await t.move_mouse(part.get_global_rect().get_center());await t.frames()
+  var hover=ui.find_child("TermExplanation",true,false)
+  t.check(part!=null and hover!=null and t.visible_text(hover).contains(rows[0].label) and ui.game.export_snapshot()==before,"HOOK MENU noncard_menu: hovering a part shows its hook rows without using the hook")
+ if usable_parts.size()==1:
+  var focus=ui.get_viewport().gui_get_focus_owner()
+  t.check(focus!=null and String(focus.name)=="PlayerPart_"+usable_parts[0].id,"HOOK MENU noncard_menu: a single usable part opens focused")
+ await preload("res://tests/keyboard_ui_cases.gd").tap(t,KEY_ESCAPE)
+ t.check(ui._body_overlay_mode()=="" and ui.view.hook_uses==uses and ui.game.export_snapshot()==before,"HOOK MENU noncard_menu: Escape closes the pick layer with the hook uses unchanged")
+ ui._close_body_overlay();ui.restart(42);await t.frames()
+
 static func run(t) -> void:
  var ui=t.ui
+ await noncard_menu(t)
  var images=preload("res://data/equipment_images.gd")
  for type in ui.game.Equipment.SHACKLES:
   ui.restart(42)
@@ -130,9 +157,14 @@ static func run(t) -> void:
  t.check(ui.view.practice_kind=="jacket" and ui.view.arms==4,"JACKET real menu starts full arm restriction")
  var sleeves=target(t,"wrist","sleeves")
  body=target(t,"wrist","body")
- ui.find_child("OpenRestHook",true,false).pressed.emit(); await t.frames()
  c=Queries.find(ui.view,"hook",{"target":sleeves.id})
- t.check(not c.valid and ui.candidate_buttons[c.key].disabled and c.reason!="","JACKET structural no-slip target has disabled hook with reason")
+ # The pick layer shows the sleeves' hook row on hover, blocked with its structural reason.
+ await t.open_hook_pick()
+ var sleeve_part=t.hook_part(sleeves.id)
+ if sleeve_part!=null: await t.move_mouse(sleeve_part.get_global_rect().get_center());await t.frames()
+ var sleeve_hover=ui.find_child("TermExplanation",true,false)
+ t.check(not c.valid and c.reason!="" and sleeve_hover!=null and t.visible_text(sleeve_hover).contains(c.reason),"JACKET structural no-slip target shows its hook reason in the pick layer")
+ if ui._close_body_overlay(): ui.render();await t.frames()
  t.check(not Queries.find(ui.view,"hook",{"target":body.id}).valid,"JACKET body hook requires removal of its real attached components")
  await t.capture("ui-28-jacket-structure.png")
 
@@ -142,14 +174,18 @@ static func run(t) -> void:
  var eyes=ui.game.equipment_at("eyes")
  var cloth=eyes.filter(func(e):return e.template=="eye_cloth")[0]
  var tape=eyes.filter(func(e):return e.template=="eye_tape")[0]
- ui.find_child("OpenRestHook",true,false).pressed.emit(); await t.frames()
  c=Queries.find(ui.view,"hook",{"target":cloth.id})
- t.check(not c.valid and c.reason.contains("更紧") and ui.candidate_buttons[c.key].disabled,"HEAD stricter harness blocks this specific mask visibly")
+ # The pick layer shows the eyes' hook rows on hover; the blocked mask carries its reason there.
+ await t.open_hook_pick()
+ var eyes_part=t.hook_part(cloth.id)
+ if eyes_part!=null: await t.move_mouse(eyes_part.get_global_rect().get_center());await t.frames()
+ var hover=ui.find_child("TermExplanation",true,false)
+ t.check(not c.valid and c.reason.contains("更紧") and hover!=null and t.visible_text(hover).contains(c.reason),"HEAD stricter harness blocks this specific mask visibly")
  # The hook lowers to the candidate's after (core/game.gd::hook_facts through lower_durability).
  var tape_hook=Queries.find(ui.view,"hook",{"target":tape.id})
  t.check(await t.click("hook",{"target":tape.id}) and is_equal_approx(ui.game._equipment(tape.id).durability,tape_hook.payload.after),"HEAD equal tightness allows hook and preserves the other mask")
  t.check(ui.game.equipment_at("eyes").size()==2 and ui.game.state.composites.is_empty() and ui.game.Equipment.has_mouth_harness(ui.game.equipment_at("mouth")[0]),"HEAD processing one mask keeps the integrated mouth harness")
- ui.show_hook=false; ui.render(); await t.frames(); await t.inspect_body("eyes")
+ ui.render(); await t.frames(); await t.inspect_body("eyes")
  await t.capture("ui-29-head-comparison.png")
 
  await t.start_practice("Practice_advanced")

@@ -136,7 +136,7 @@ func render(snapshot: Dictionary = {}) -> void
 | `resources` | `_refresh_resource_section`（重建能量、能力区、牌堆、结束回合、投降与魔瓶，非战斗页另建左栏资源框与工具框；另经 `_sync_hero_stage_meters` 维护立绘列快感行（快感为 0 时隐藏）与捕缚行（同时是捕缚拖放接收器，无捕缚时移除）、英雄舞台魔力米表及其说明、施法标签） | `_resource_presentation_key`（含 `view.casting.percent`）；能量、能力区、抽牌堆、弃牌堆、魔瓶、投降与流程按钮实例不全时也判失效；左栏资源框与工具框在战斗场景应为 0 个、非战斗页各 1 个，不符也判失效 |
 | `show_log`（共享抽屉） | `_refresh_log_section` | `_log_presentation_key`；只读约定见 [界面契约](release-interface.md#行动日志) |
 | `body_bar` | `layout.body_sidebar`（战斗场景为立绘列：立绘与「+」，提示点每次按提示集合更新；非战斗页为立绘坞：立绘与四区角标） | `ui/shell/body_sidebar.gd::_presentation_key`（是否战斗场景；战斗：「+」提示点是否显示、各区 ID 与部位 ID／别名，后者变化时重建 `body_buttons` 索引；非战斗：坞尺寸、语言、各区名称／件数／严密度／提示点） |
-| `body_details` | `_refresh_body_details_section`（先经 `_body_overlay_sync` 开合详情层，再建详情栏或保留选择条） | `_body_details_presentation_key`（原字段＋详情层模式、`ui/battle/body_overlay.gd::presentation_key`、`overlay` 区划，拖牌模式为 `portrait_column` 横向范围）；只有浏览／选牌模式走局部路径，拖牌／选部位与保留牌全量 `render` |
+| `body_details` | `_refresh_body_details_section`（先经 `_body_overlay_sync` 开合详情层，再建详情栏或保留选择条） | `_body_details_presentation_key`（原字段＋详情层模式、`ui/battle/body_overlay.gd::presentation_key`、`overlay` 区划）；只有浏览／选牌模式走局部路径，选部位与保留牌全量 `render` |
 | `pickers` | `_refresh_picker_section` | `_picker_presentation_key` |
 | `speech` | `_refresh_speech_section` | `_speech_presentation_key` |
 | `notice` | `_refresh_notice_section` | `_notice_presentation_key` |

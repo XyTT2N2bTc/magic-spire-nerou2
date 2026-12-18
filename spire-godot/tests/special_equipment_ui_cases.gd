@@ -128,9 +128,9 @@ static func run(t) -> void:
  var strap=ui.game.state.special_equipment.filter(func(e):return e.owner_id==lock.id)[0]
  var strain_card=preload("res://tests/curse_cases.gd").give(ui.game,"strain")
  ui.render();await t.frames()
- await t.start_drag(strain_card.uid,"special_2")
  var strain_action=Queries.find(ui.view,"card",{"uid":strain_card.uid,"target":lock.id,"free":false})
  t.check(strain_action.valid and strain_action.release_preview.after==0,"PLATE STRAIN UI previews whole removal with attached band")
+ await t.start_drag(strain_card.uid,"special_2")
  await t.release_target(await t.reveal_drop_target(strain_action.key))
  t.check(ui.game._equipment(lock.id).is_empty() and ui.game._equipment(strap.id).is_empty(),"PLATE STRAIN UI real drag removes owner and its band together")
 

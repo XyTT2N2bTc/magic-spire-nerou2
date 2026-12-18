@@ -98,9 +98,14 @@ static func knife_drag(t) -> void:
  t.check(t.visible_text(ui.card_buttons[card.uid].get_node("CardText/Content/CardRequirements")).contains("手指自由"),"ITEM CARD UI hand-held face shows its grip condition")
  await t.flip(card.uid)
  t.check(t.visible_text(ui.card_buttons[card.uid].get_node("CardText/Content/CardRequirements")).contains("目标外露") and not t.visible_text(ui.card_buttons[card.uid].get_node("CardText/Content/CardRequirements")).contains("手指自由"),"ITEM CARD UI wall face replaces grip with posture and exposure")
+ # The drag preview is read while the card is held; the header release cancels before the play.
+ var point=t.card_point(card.uid)
+ await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.move_mouse(point+Vector2(0,-42),true)
+ var ghost=ui.find_child("CardDragPreview",true,false)
+ var preview=ghost.get_child(0).get_node("CardIllustration") if ghost!=null else null
+ t.check(preview!=null and preview.texture!=null and preview.texture.resource_path.ends_with("/items/saw_wall.svg"),"ITEM CARD UI dragged cutter preserves the wall illustration")
+ await t.move_mouse(Vector2(800,30),true);await t.mouse_button(Vector2(800,30),MOUSE_BUTTON_LEFT,false);await t.frames()
  await t.start_drag(card.uid,"thigh")
- var preview=ui.find_child("CardDragPreview",true,false).get_child(0).get_node("CardIllustration")
- t.check(preview.texture!=null and preview.texture.resource_path.ends_with("/items/saw_wall.svg"),"ITEM CARD UI dragged cutter preserves the wall illustration")
  await t.release_target(await t.reveal_drop_target(target.id))
  await t.frames()
  t.check(ui.game._equipment(target.id).is_empty() and ui.game.state.energy==before-1 and ui.game.Cards.instance(ui.game,card.uid).remove_left==1,"ITEM CARD UI drag flipped saw onto the selected restraint")

@@ -14,7 +14,7 @@
 | `ui/battle/hand_fan.gd` | 纯静态：`ui/battle/hand_fan.gd::slots`（张数、手牌带、卡面尺寸 → 每张的位置与倾角；放不下时步距收窄为叠放，不越出手牌带） |
 | `ui/battle/action_menu.gd` | 行动菜单呈现者：面板几何（行、格、页签、挣脱格、姿态格）与收起手势；只调用 `ui/main.gd` 交来的 `dismiss` 回调；`ui/battle/action_menu.gd::icon` 生成图标控件 |
 | `ui/battle/action_icons.gd` | 行动格图标：`ui/battle/action_icons.gd::kind_for`（行动 type 与魔女标志 → kind）与 `TEXTURES` 声明表（含菜单入口 `menu`）；只绘制，不读规则 |
-| `ui/battle/body_overlay.gd` | 身体详情层呈现者：四区页签与当前区部位按钮；行、查询与回调都由 `ui/main.gd` 交入；只在 `ui/battle/body_overlay.gd::presentation_key` 或选牌模式开合变化时重建；选牌模式的部位按钮单击回调 `ui/main.gd::_pick_player_part`，并经 `ui/battle/detail_hint.gd::attach` 以 `target` 类挂详情（`ui/battle/body_overlay.gd::card_part_entry`） |
+| `ui/battle/body_overlay.gd` | 身体详情层呈现者：四区页签与当前区部位按钮；行、查询与回调都由 `ui/main.gd` 交入；只在 `ui/battle/body_overlay.gd::presentation_key` 或选牌模式开合变化时重建；选牌模式与选部位模式的部位按钮单击回调 `ui/main.gd::_pick_player_part`，并经 `ui/battle/detail_hint.gd::attach` 以 `target` 类挂详情（`ui/battle/body_overlay.gd::card_part_entry`，行取 `ui/main.gd::_part_rows`）；选位条标题由 `ui/battle/body_overlay.gd::pick_title` 派生 |
 | `ui/battle/detail_hint.gd` | 战斗常驻控件详情的唯一连线点：`ui/battle/detail_hint.gd::attach` 是元数据 `detail_kind`／`detail_entry` 的唯一写入者（类别取 `ui/battle/detail_hint.gd::KINDS` 的 `info`／`nav`／`action`／`target`），`ui/battle/detail_hint.gd::kind` 与 `ui/battle/detail_hint.gd::entry` 只读；显示与收起只经祖先中第一个定义 `_show_term` 的节点的 `_show_term`／`_hide_term` |
 
 ## 令牌
@@ -112,10 +112,13 @@
 详情层模式、页签、行动面板开合与页、魔瓶面板开合只由 `ui/main.gd` 的对应字段持有，各有唯一写入函数：
 - 行动面板开合：字段 `ui/main.gd::action_menu_open`，只经 `ui/main.gd::_set_action_menu` 写入；唯一例外是重开局复位 `ui/main.gd::_reset_interface` 直接清零（复位时不重建行动区）。
   能建行动面板的相位只由 `ui/main.gd::_action_rail_phase` 判定，`ui/main.gd::_build_action_rail` 与 `ui/keyboard_input.gd::handle` 的快捷键展开共用它。
-- 详情层：打开经 `ui/main.gd::_open_body_overlay`、`ui/main.gd::_open_body_overlay_for_drag`（混合目标牌经 `ui/main.gd::_dwell_body_overlay` 停留 0.35 秒），
+- 拖牌落点：身体目标牌由战斗区空白处接收器 `BodyCardPlayArea`（`ui/drag_targets.gd::play_area`）接住，松手经 `ui/main.gd::_activate_card`；己方人像接收器 `HeroDropTarget`（`ui/main.gd::_battle_scene`）对牌不另设判定；自身目标与无目标牌由 `CardCastZone` 接住并提交该行。
+  人像与敌人接收器对自己没有目标行的拖动（人像：`ui/main.gd::_hero_owns_drag` 为假，即姿势以外的牌与挂钩；敌人：该敌人上无目标行）不另行分派，只经 `ui/drag_targets.gd::stage_receiver`／`ui/drag_targets.gd::release_on_stage` 交给本次拖动由 `ui/drag_targets.gd::begin` 放置的战斗区接收器，回调与松在空白处同一个；人像接收器矩形（也是高亮框）为 `HERO_STAGE_RECT.grow_individual(-38,24,-38,12)`。
+  人像的生效范围高亮与落点不同源（人的裁定，2026-12-17）：只由 `ui/drag_targets.gd::begin` 依 `ui/drag_targets.gd::acts_on_hero` 写入（`ui/drag_targets.gd::highlight`），姿势与「使用挂钩」的拖动也经 `begin`；还原只经 `ui/drag_targets.gd::clear`。
+- 详情层：打开经 `ui/main.gd::_open_body_overlay`（浏览）、`ui/main.gd::_activate_card`（选牌）与 `ui/main.gd::_open_player_pick`（选部位，挂钩的单击与拖放共用）；拖动不打开详情层，
   用户收起（Esc／返回键、`ui/keyboard_input.gd::cancel`、打开抽屉、详情层的「关闭」「取消」按钮）只经 `ui/main.gd::_close_body_overlay`，同时清已选牌与候选；
   选牌、选行动、选敌、键盘导航、商店侧栏与复位等迁移在各自的状态切换里直接清 `ui/main.gd::show_body`，不经它；
-  浏览模式的部位按钮只经 `ui/main.gd::_inspect_overlay_body` 切换检视（再按同一部位取反显示）；选牌模式与选部位模式的部位按钮只经 `ui/main.gd::_pick_player_part` 选位（一行可用即提交，多行列出点击使用格，无可用行只显示详情）；选牌模式只经 `ui/main.gd::_activate_card` 进入；显示同步只经 `ui/main.gd::_body_overlay_sync`。
+  浏览模式的部位按钮只经 `ui/main.gd::_inspect_overlay_body` 切换检视（再按同一部位取反显示）；选牌模式与选部位模式的部位按钮只经 `ui/main.gd::_pick_player_part` 选位（一行可用即提交，多行列出点击使用格，无可用行只显示详情；部位的行只取 `ui/main.gd::_part_rows`，详情栏经 `ui/main.gd::_body_card_actions` 转调它；单落点判定另走 `ui/main.gd::_single_body_card_action`）；选牌模式只经 `ui/main.gd::_activate_card` 进入；显示同步只经 `ui/main.gd::_body_overlay_sync`。
 - Esc 与安卓返回键只经 `ui/main.gd::_dismiss_top_layer`（调用方 `ui/keyboard_input.gd::cancel`、`ui/main.gd::_notification`），
   每次只收起最上层：抽屉／模态 → 详情层 → 展开的行动菜单；都没有时走原回退。
 区划缓存只在 `ui/main.gd::_ready` 与视口 `size_changed` 回调写入（见「区划」）。

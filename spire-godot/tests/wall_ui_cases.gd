@@ -71,5 +71,6 @@ static func height_interaction(t) -> void:
  await t.start_practice("Practice_head_harness")
  t.check(await t.click("posture",{"dest":"sit","wall":false}),"HEIGHT UI actual seated posture can reach mid hook")
  await Pointer.press(t,ui.find_child("OpenRestHook",true,false))
- t.check(t.visible_text(ui.find_child("InformationDrawer",true,false)).contains("肩部") and not t.visible_text(ui.find_child("InformationDrawer",true,false)).contains("0.8米"),"HEIGHT UI hook explains current body reach without height numbers")
+ var title=ui.find_child("PlayerPickTitle",true,false)
+ t.check(title!=null and t.visible_text(title).contains("肩部") and not t.visible_text(title).contains("0.8米"),"HEIGHT UI hook pick layer explains current body reach without height numbers")
  await t.capture("ui-123-mid-height-hook.png")

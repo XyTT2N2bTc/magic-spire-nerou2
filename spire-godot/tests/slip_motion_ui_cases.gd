@@ -24,6 +24,8 @@ static func run(t) -> void:
  ui.restart(42,true,"equipment");await t.frames()
  var target=ui.game.equipment_at("calf")[0]
  target.durability=target.maximum*0.4
+ # A second calf piece gives the part two usable rows, so the part click lists its cells.
+ ui.game.add_fixture("calf",100,100);ui.render();await t.frames()
  var uid=ui.view.hand.filter(func(c):return c.type=="slip")[0].uid
  if ui.card_faces.get(uid,false): await t.flip(uid)
  card=Queries.find(ui.view,"card",{"uid":uid,"target":target.id})

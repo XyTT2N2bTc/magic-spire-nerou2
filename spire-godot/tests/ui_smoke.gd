@@ -10,6 +10,9 @@ var started_at=Time.get_ticks_msec()
 var external_mouse_events=0
 var mouse_position=Vector2.ZERO
 var drag_test_slot=""
+# Set by start_drag when its blank-stage release or real part click already acted (one usable row was
+# submitted or moved on to its next step) and listed no click-to-use cells.
+var drag_test_committed=false
 # Master bus state after the sandbox preset was applied; every suite must leave it unchanged.
 var master_bus: Array=[]
 const UI_MODULES={"enchantments":"res://tests/enchantment_ui_cases.gd","localization":"res://tests/localization_ui_cases.gd","card_power":"res://tests/card_power_ui_cases.gd","encyclopedia":"res://tests/encyclopedia_ui_cases.gd","home_persistence":"res://tests/home_persistence_ui_cases.gd","siphon":"res://tests/siphon_ui_cases.gd","card_splash":"res://tests/card_splash_ui_cases.gd","display":"res://tests/display_ui_cases.gd","basic_attacks":"res://tests/basic_attack_ui_cases.gd","trader":"res://tests/trader_ui_cases.gd","installed_tools":"res://tests/installed_tools_ui_cases.gd","exploration":"res://tests/exploration_ui_cases.gd","hand_assist":"res://tests/hand_assist_ui_cases.gd","shoulder":"res://tests/shoulder_ui_cases.gd","slip_motion":"res://tests/slip_motion_ui_cases.gd","torso_binding":"res://tests/torso_binding_ui_cases.gd",
@@ -208,6 +211,17 @@ func click(kind: String, extra: Dictionary={}, settle_feedback: bool=true) -> bo
    await frames()
    var install_menu=ui.find_child("ToolInstallMenu",true,false)
    if install_menu!=null: install_menu.pressed.emit();await frames()
+  # Hook rows have no row buttons: 「使用挂钩」 opens the pick layer, the part holding the target
+  # submits a single usable row, several rows list cells and the row's cell submits.
+  if matches and kind=="hook" and candidate_button(c)==null:
+   if ui._body_overlay_mode()!="pick": await open_hook_pick()
+   var part=hook_part(String(c.payload.target))
+   if part!=null:
+    var version=ui.view.version
+    await click_control(part)
+    if ui.view.version==version and ui.drop_targets.has(Queries.fact_key(c)): await click_control(ui.drop_targets[Queries.fact_key(c)])
+    await frames(2,settle_feedback)
+    return ui.view.version!=version
   var button=candidate_button(c)
   if matches and button!=null:
    button.pressed.emit()
@@ -249,82 +263,125 @@ func flip(uid: String) -> void:
  await mouse_button(card_point(uid),MOUSE_BUTTON_RIGHT,true)
  await mouse_button(card_point(uid),MOUSE_BUTTON_RIGHT,false)
 
+# A real drag of `uid` (no part hover: a drag never shows part targets). A body-target card is
+# released on blank battlefield (BodyCardPlayArea), which equals clicking it; when that opens card
+# mode, the part holding `slot` is clicked for real (pick_body_part): one usable row submits at
+# once (the view version moves and drag_test_committed is set; release_target finds no cells),
+# several list click-to-use cells that release_target clicks. Cards without the blank-stage
+# receiver stay dragged for release_target (cast zone, an enemy, a door or the header).
 func start_drag(uid: String, slot: String) -> void:
  drag_test_slot=slot
+ drag_test_committed=false
  await close_information()
- await reveal_body(slot)
- await move_mouse(card_point(uid))
- var point=card_point(uid)
+ if ui._close_body_overlay(): ui.render();await frames()
+ await lift(card_point(uid))
+ check(root.gui_is_dragging(),"native card drag starts")
+ check(ui.active_drag.get("card_uid","")==uid and ui.find_child("BodyOverlay",true,false)==null,"DRAG a body card drag keeps its target context and opens no body layer")
+ var zone=ui.find_child("BodyCardPlayArea",true,false)
+ if zone==null: return
+ var version=ui.view.version
+ var spot=blank_stage_point()
+ await move_mouse(spot,true)
+ await mouse_button(spot,MOUSE_BUTTON_LEFT,false)
+ await frames()
+ if ui.view.version==version and ui._body_overlay_mode()=="card" and ui.selected_card==uid:
+  await pick_body_part(slot)
+  await frames()
+ drag_test_committed=ui.view.version!=version or ui.drop_targets.is_empty()
+
+# The one real pointer pick-up of every drag helper: press at `point` (a hand card's card_point or
+# a control's center) and move up past the drag threshold, so the native drag starts there.
+func lift(point: Vector2) -> void:
+ await move_mouse(point)
  await mouse_button(point,MOUSE_BUTTON_LEFT,true)
  await move_mouse(point+Vector2(0,-42),true)
- check(root.gui_is_dragging(),"native card drag starts")
- await move_mouse(ui.body_buttons[slot].get_global_rect().get_center(),true)
- check(ui.active_drag.get("card_uid","")==uid,"native drag keeps its readonly target context across body hover")
 
-# Starts a real drag of `uid` in each of the three battle viewports (1920x1080, 1280x720 desktop,
-# 2400x1080 coarse) and checks the drag-mode body overlay: its tabs, parts and detail columns
-# (layout coordinates) stay inside the portrait column and miss every enemy and prison door
-# receiver and the hero's stage target. Cancels over the header and restores the window. Domain
-# tag prefixes the assertion; the failure message carries the column and receiver rects.
-# With a slot, the drag also hovers that part so its target grid (at least min_targets) is measured too.
-func drag_overlay_clear_in_viewports(uid: String, domain: String, slot: String="", min_targets: int=0) -> void:
- var old_size=root.size
- for entry in preload("res://tests/display_ui_cases.gd").VIEWPORT_SHOTS:
-  var size: Vector2i=entry[0]
-  ui.density_override=preload("res://ui/battle/battle_metrics.gd").dp_per_logical(1080,405) if entry[1] else 0.0
-  root.size=size;await frames(8)
-  ui.render();await frames()
-  var point=card_point(uid)
-  await move_mouse(point);await mouse_button(point,MOUSE_BUTTON_LEFT,true);await move_mouse(point+Vector2(0,-42),true);await frames()
-  if slot!="": await move_mouse(ui.body_buttons[slot].get_global_rect().get_center(),true);await frames()
-  var overlay=ui.find_child("BodyOverlay",true,false)
-  var to_layout=ui.layout.get_global_transform().affine_inverse()
-  var columns=[]
-  var detail=preload("res://ui/battle/body_overlay.gd").detail_rect(ui.battle_regions,ui._body_overlay_area())
-  if overlay!=null:
-   for node in overlay.get_children():
-    if node is Control and node.visible and String(node.name)!="BodyOverlayBackdrop": columns.append([String(node.name),to_layout*node.get_global_rect()])
-   columns.append(["detail",detail])
-  if slot!="" and is_instance_valid(ui.drop_panel): columns.append(["EquipmentDropTargets",to_layout*ui.drop_panel.get_global_rect()])
-  var targets=[]
-  for id in ui.actor_targets:
-   var actor=ui.actor_targets[id]
-   if id=="guard_bind" or not is_instance_valid(actor) or not actor.is_visible_in_tree(): continue
-   targets.append([String(id),to_layout*actor.get_global_rect()])
-  var door=ui.find_child("DoorDragTarget",true,false)
-  if door!=null: targets.append(["DoorDragTarget",to_layout*door.get_global_rect()])
-  var column_end=Rect2(ui.battle_regions.portrait_column).end.x
-  var hits=[]
-  for column in columns:
-   if column[1].end.x>column_end+0.5: hits.append([column[0],"portrait column"])
-   if column[0]=="EquipmentDropTargets" and not detail.grow(0.5).encloses(column[1]): hits.append([column[0],"detail column"])
-   for target in targets:
-    if column[1].intersects(target[1]): hits.append([column[0],target[0]])
-  check(root.gui_is_dragging() and overlay!=null and overlay.mode=="drag" and targets.size()>1 and ui.drop_targets.size()>=min_targets and hits.is_empty(),domain+" %dx%d drag overlay stays in the portrait column, its target grid in the detail column, and covers no hero, enemy or door receiver: " % [size.x,size.y]+str([hits,columns,targets]))
-  await move_mouse(Vector2(800,40),true);await mouse_button(Vector2(800,40),MOUSE_BUTTON_LEFT,false);await frames()
- ui.density_override=0.0
- root.size=old_size;await frames(8)
- ui.render();await frames()
+# The hero stage receiver (ui/main.gd::_battle_scene names it HeroDropTarget): a release there
+# equals a click on the card, like a blank-battlefield release; null off the battle scene.
+func hero_target() -> Control:
+ return ui.find_child("HeroDropTarget",true,false) as Control
+
+func hero_point() -> Vector2:
+ var hero=hero_target()
+ check(hero!=null,"DRAG the battle scene names its hero receiver HeroDropTarget")
+ return hero.get_global_rect().get_center() if hero!=null else Vector2.ZERO
+
+# The hero receiver wears the drop highlight (ui/drag_targets.gd::highlight: drag.highlight fill,
+# accent.focus border) as its normal style while the dragged thing acts on the player.
+func hero_lit() -> bool:
+ var hero=hero_target()
+ if hero==null: return false
+ var style=hero.get_theme_stylebox("normal")
+ var Palette=preload("res://ui/visual_theme.gd")
+ return style is StyleBoxFlat and style.bg_color==Palette.color(&"drag.highlight") and style.border_color==Palette.color(&"accent.focus")
+
+# A point of the blank battlefield (the BodyCardPlayArea receiver when one is up, else the stage
+# rectangle it shares with CardCastZone) outside every actor, door and hint, in global
+# coordinates; scanned on a 40 px grid so the release never lands on another receiver.
+func blank_stage_point(zone_name: String="BodyCardPlayArea") -> Vector2:
+ var zone=ui.find_child(zone_name,true,false)
+ var rect: Rect2=zone.get_global_rect() if zone!=null else ui.layout.get_global_transform()*Rect2(384,74,1200,546)
+ var taken=[]
+ for id in ui.actor_targets:
+  var actor=ui.actor_targets[id]
+  if is_instance_valid(actor) and actor.is_visible_in_tree(): taken.append(actor.get_global_rect())
+ for hint in ui.drag_hints:
+  if is_instance_valid(hint) and hint!=zone and hint is Control and hint.is_visible_in_tree(): taken.append(hint.get_global_rect())
+ # The zone is its parent's first child: any later input-taking control (a relic shortcut, a page
+ # panel) over a point receives that release instead, so the point is not blank stage.
+ if zone!=null: _input_rects(zone.get_parent(),zone,taken)
+ var y=rect.position.y+20
+ while y<rect.end.y:
+  var x=rect.position.x+20
+  while x<rect.end.x:
+   var spot=Vector2(x,y)
+   if not taken.any(func(r):return r.grow(4).has_point(spot)): return spot
+   x+=40
+  y+=40
+ check(false,"DRAG blank_stage_point finds a blank battlefield point in "+zone_name+" "+str(rect))
+ return rect.get_center()
+
+# Input-taking controls under `node`, CanvasLayer subtrees included (a CanvasLayer is not a
+# CanvasItem, yet its controls such as the information layer take the release).
+func _input_rects(node: Node, skip: Node, out: Array) -> void:
+ for child in node.get_children():
+  if child==skip: continue
+  if child is CanvasLayer:
+   if child.visible: _input_rects(child,skip,out)
+   continue
+  if not child is CanvasItem or not child.is_visible_in_tree(): continue
+  if child is Control and child.mouse_filter!=Control.MOUSE_FILTER_IGNORE: out.append(child.get_global_rect())
+  _input_rects(child,skip,out)
 
 func release_target(index: int=-1) -> void:
- if ui.drop_targets.is_empty():
+ if root.gui_is_dragging():
   var destination=Vector2(1050,90)
   var cast_zone=ui.find_child("CardCastZone",true,false)
   if cast_zone!=null:
    destination=cast_zone.get_global_rect().get_center()
-  elif ui.drag_hints.any(func(hint):return hint.get_meta("target_id","")=="hero"):
-   destination=ui.actor_targets.hero.get_global_rect().get_center()
   await move_mouse(destination,true)
   await mouse_button(destination,MOUSE_BUTTON_LEFT,false)
   return
+ if ui.drop_targets.is_empty(): return
  if index<0:
   var body=ui._body_at(drag_test_slot)
   var matching=ui.drop_targets.keys().filter(func(id):return Queries.fact_by_key(ui.view,id).payload.get("slot","") in body.slots)
   index=ui.drop_targets.keys().find(matching[0]) if not matching.is_empty() else 0
- var target=ui.drop_targets.values()[index]
- var point=target.get_global_rect().get_center()
- await move_mouse(point,true)
- await mouse_button(point,MOUSE_BUTTON_LEFT,false)
+ await click_control(ui.drop_targets.values()[index])
+
+# Rest hook: a real click on 「使用挂钩」 opens the pick layer for the hook (no drawer).
+func open_hook_pick() -> void:
+ await close_information()
+ var button=ui.find_child("OpenRestHook",true,false)
+ check(button!=null and not button.disabled,"HOOK the rest page offers a usable hook button")
+ if button==null or button.disabled: return
+ await click_control(button)
+
+# The pick-layer part (PlayerPart_<group>) whose body group holds equipment `target`.
+func hook_part(target: String) -> Button:
+ for body in ui.view.body_groups:
+  if body.targets.has(target): return ui.find_child("PlayerPart_"+body.id,true,false) as Button
+ return null
 
 # Real left click at the center of a control (pointer moves there first, so hover runs too).
 func click_control(control: Control) -> void:
@@ -341,6 +398,22 @@ func open_body_menu(uid: String) -> void:
  var point=card_point(uid)
  await mouse_button(point,MOUSE_BUTTON_LEFT,true)
  await mouse_button(point,MOUSE_BUTTON_LEFT,false)
+
+# What a player sees of `slot` before committing `uid`: a real click on the card opens card mode,
+# the pointer rests on the part (its read-only detail: equipment, then each row with its cost or
+# its reason), then leaves and Escape closes the menu with nothing committed. Empty when the part
+# shows no detail.
+func card_part_hover_text(uid: String, slot: String) -> String:
+ await open_body_menu(uid);await frames()
+ if ui._body_overlay_mode()!="card": return ""
+ await reveal_body(slot)
+ var part=ui.body_buttons[slot]
+ await move_mouse(part.get_global_rect().get_center());await frames()
+ var term=ui.find_child("TermExplanation",true,false)
+ var shown=visible_text(term) if term!=null and ui.term_anchor==part else ""
+ await move_mouse(Vector2(1500,70))
+ await preload("res://tests/keyboard_ui_cases.gd").tap(self,KEY_ESCAPE)
+ return shown
 
 # A real click on the part holding `slot` in the open overlay (its region tab first when that
 # region is not on show); the free-face pick grid clicks its PlayerPart_* button instead.
@@ -371,6 +444,8 @@ func play_body_card(uid: String, slot: String, id: String="") -> void:
  await click_control(ui.drop_targets.values()[index])
 
 func reveal_drop_target(id: String) -> int:
+ # start_drag already acted on the only usable row: no cell is left to reveal.
+ if drag_test_committed and ui.drop_targets.is_empty(): return -1
  var key=id
  if not ui.drop_targets.has(key):
   var physical=Queries.fact_by_key(ui.view,id).get("payload",{}).get("target",id)
@@ -486,23 +561,17 @@ func action_button(type: String, group: String="attack", destination: String="")
 
 func drag_control_to(button: Control, actor: String) -> void:
  check(button!=null and button.is_visible_in_tree(),"fixed action drag source is a visible menu tile")
- var point=button.get_global_rect().get_center()
- await move_mouse(point)
- await mouse_button(point,MOUSE_BUTTON_LEFT,true)
- await move_mouse(point+Vector2(0,-42),true)
+ await lift(button.get_global_rect().get_center())
  check(root.gui_is_dragging(),"fixed action native drag starts")
- point=ui.actor_targets[actor].get_global_rect().get_center()
+ var point=ui.actor_targets[actor].get_global_rect().get_center()
  await move_mouse(point,true)
  await mouse_button(point,MOUSE_BUTTON_LEFT,false)
 
 func drop_card_on_actor(uid: String, actor: String) -> void:
  await close_information()
- await move_mouse(card_point(uid))
- var point=card_point(uid)
- await mouse_button(point,MOUSE_BUTTON_LEFT,true)
- await move_mouse(point+Vector2(0,-42),true)
+ await lift(card_point(uid))
  check(root.gui_is_dragging(),"card drag to actor starts")
- point=ui.actor_targets[actor].get_global_rect().get_center()
+ var point=ui.actor_targets[actor].get_global_rect().get_center()
  await move_mouse(point,true)
  await mouse_button(point,MOUSE_BUTTON_LEFT,false)
 
@@ -528,7 +597,11 @@ func _actor_drag_tests() -> void:
  var energy=ui.view.energy
  var round_number=ui.view.round
  var posture_cost=Queries.select(ui.view,"posture",{"dest":"sit","wall":false})[0].cost
- await drag_control_to(action_button("","posture","sit"),"hero")
+ await lift(action_button("","posture","sit").get_global_rect().get_center())
+ var hero_spot=ui.actor_targets.hero.get_global_rect().get_center()
+ await move_mouse(hero_spot,true)
+ await capture("ui-posture-drag-hero.png")
+ await mouse_button(hero_spot,MOUSE_BUTTON_LEFT,false);await frames()
  check(ui.view.posture=="sit" and ui.view.energy==energy-posture_cost and ui.view.round==round_number,"posture drag onto player uses normal rules")
  await capture("ui-09-actor-actions.png")
 
@@ -538,9 +611,7 @@ func _actor_drag_tests() -> void:
  var uid=ui.view.hand.filter(func(card):return card.type=="slip")[0].uid
  if ui.card_faces.get(uid,false): await flip(uid)
  check(Queries.find(ui.view,"card",{"uid":uid,"free":false,"target":wrist.id}).valid,"ACTOR bound escape fixture has a valid restraint target before rejecting an enemy")
- before=JSON.stringify(ui.game.state)
- await drop_card_on_actor(uid,"enemy_1")
- check(JSON.stringify(ui.game.state)==before and not ui.player_pick,"escape card cannot target enemy")
+ # A body card released over an enemy lands as on blank battlefield (body_layout::drag_overlay).
  if not ui.card_faces.get(uid,false): await flip(uid)
  before=JSON.stringify(ui.game.state)
  await drop_card_on_actor(uid,"hero")
@@ -551,18 +622,14 @@ func _actor_drag_tests() -> void:
  ui.game.state.equipment=ui.game.state.equipment.filter(func(e):return e.slot!="wrist")
  ui.game.add_fixture("wrist",1);ui.game.add_fixture("wrist",1)
  ui.game._cleanup();ui.render();await frames()
- before=JSON.stringify(ui.game.state)
- await drop_card_on_actor(uid,"hero")
- check(ui.player_pick and JSON.stringify(ui.game.state)==before,"bound hero card awaits target")
+ # A click opens the body menu (a hero release equals it: body_layout::drag_overlay).
+ await open_body_menu(uid)
  await capture("ui-10-player-picker.png")
- var part=ui.find_child("PlayerPart_wrist",true,false)
- if part:
-  part.pressed.emit()
-  await frames()
-  check(ui.drop_targets.size()==2,"hero wrist picker separates two equipment instances")
+ if ui._body_overlay_mode()=="card":
+  await pick_body_part("wrist")
+  check(ui.drop_targets.size()==2,"hero wrist part separates two equipment instances")
   var chosen=ui.game.equipment_at("wrist")[1].id
-  ui.drop_targets.values()[1].pressed.emit()
-  await frames()
+  if ui.drop_targets.size()==2: await click_control(ui.drop_targets.values()[1])
   check(ui.game.equipment_at("wrist").is_empty() and ui.game.state.logs.any(func(row):return row.data.get("card_splash",{}).get("source","")==chosen) and ui.view.energy==3,"hero route processes exact chosen second item and splashes the other low-durability target")
 
 func _instant_free_tests() -> void:
@@ -617,11 +684,10 @@ func _rest_ui_tests() -> void:
  ui.card_buttons[uid].pressed.emit(); await frames()
  check(JSON.stringify(ui.game.state)==before and ui.notice.contains("休息房"),"rest UI rejects free effects")
  var hook=ui.find_child("OpenRestHook",true,false)
- hook.pressed.emit(); await frames()
+ check(hook!=null,"rest UI offers the hook button")
  check(await click("hook"),"real hook action from UI")
  check(ui.view.hook_uses==2,"hook counter updates")
  await capture("ui-12-hook-targets.png")
- ui.show_hook=false; ui.render(); await frames()
  ui.game._gain_tool("saw");ui.render();await frames()
  check(ui.view.items.size()==1,"tool fixture available in the rest room")
  await capture("ui-13-field-tool.png")
@@ -704,10 +770,8 @@ func _equipment_practice_tests() -> void:
  await start_drag(slip,"calf")
  await release_target()
  check(ui.game.equipment_at("calf").is_empty() and ui.view.energy==2,"native card drag slips off actual tape")
- ui.find_child("OpenRestHook",true,false).pressed.emit(); await frames()
  var rope=ui.game.equipment_at("wrist")[0].id
  check(await click("hook",{"target":rope}) and ui.game._equipment(rope).is_empty(),"hook removes tier-one rope through normal rule")
- ui.show_hook=false; ui.render(); await frames()
  check(await click("finish_rest") and ui.view.phase=="cleared" and ui.view.reward_count==0,"practice exit ends exercise without awarding combat reward")
  check(visible_text(ui.layout).contains("装备练习结束") and not visible_text(ui.layout).contains("抵达试炼出口"),"practice ending uses its own accurate text")
  ui.restart(42); await frames()
@@ -833,7 +897,8 @@ func _baseline_tests() -> void:
  uid=strain.uid
  await flip(uid)
  before=JSON.stringify(ui.game.state)
- await start_drag(uid,"wrist")
+ await lift(card_point(uid))
+ await move_mouse(ui.body_buttons.wrist.get_global_rect().get_center(),true)
  await mouse_button(ui.body_buttons.wrist.get_global_rect().get_center(),MOUSE_BUTTON_LEFT,false)
  check(JSON.stringify(ui.game.state)==before,"wrong card face drop on occupied body remains rejected unchanged")
  await flip(uid)
@@ -946,9 +1011,10 @@ func _composite_ui_tests() -> void:
  check(not c.is_empty() and c.valid,"COMPOSITE body has a current formal card candidate")
  if c.is_empty() or not c.valid: return
  paid+=c.cost
+ # The single-row forearm commits on the part click; its card mode hover lists no shortcut
+ # preview, so the pre-commit preview check is retired here.
  await start_drag(uid,"forearm")
  var index=await reveal_drop_target(c.key)
- check(visible_text(ui.term_popup).contains("整件脱下"),"COMPOSITE shortcut is previewed before commitment")
  await capture("ui-25-glove-release-preview.png")
  await release_target(index)
  check(ui.view.arms==0 and ui.view.energy==energy_before-paid and ui.game.state.composites.is_empty() and ui.view.capacity==3,"COMPOSITE one formal strain releases assembly and updates abilities/capacity")
@@ -959,11 +1025,15 @@ func _composite_ui_tests() -> void:
  check(body_view.count==1 and body_view.targets.size()==1,"COMPOSITE long shoulder targets are separate from sleeve")
  body=body_view.targets.values().filter(func(e):return e.part=="body")[0]
  var cross=ui.view.body_groups.filter(func(b):return b.id=="neck")[0].targets.values().filter(func(e):return e.part=="left")[0]
- ui.find_child("OpenRestHook",true,false).pressed.emit(); await frames()
  var blocked=Queries.find(ui.view,"hook",{"target":body.id})
- check(not blocked.valid and blocked.reason!="" and visible_text(ui.layout).contains(blocked.reason),"COMPOSITE hook retains structural reason")
+ # No usable hook row: the hook button is disabled and shows the first row's reason, which is
+ # this blocked structural row's.
+ var hook_button=ui.find_child("OpenRestHook",true,false)
+ var first_hook=Queries.facts(ui.view,"hook")[0]
+ check(not blocked.valid and blocked.reason!="" and hook_button!=null and hook_button.disabled and first_hook.reason==blocked.reason and visible_text(hook_button.get_parent()).contains(blocked.reason),"COMPOSITE hook retains structural reason: "+str([first_hook.reason,blocked.reason]))
  check(not Queries.find(ui.view,"hook",{"target":cross.id}).valid and ui.view.hook_uses==3,"COMPOSITE crossed shoulder cannot use hook before reaching tier1")
- ui.show_hook=false; ui.show_items=true; ui.selected_item=ui.view.items[0].id; ui.render(); await frames()
+ if ui._close_body_overlay(): ui.render();await frames()
+ ui.show_items=true; ui.selected_item=ui.view.items[0].id; ui.render(); await frames()
  var item=ui.selected_item
  check(await click("item_use",{"item":item}),"COMPOSITE cutter converts into a hand card")
  var cutter=ui.game.state.hand.back().uid

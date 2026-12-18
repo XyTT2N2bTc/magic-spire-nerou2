@@ -76,10 +76,10 @@ static func run(t) -> void:
  ui.game.add_fixture("ankle",100,100);ui.render();await t.frames()
  before=ui.game.export_snapshot()
  await start(t,uid)
- t.check(ui.find_child("CardDragPreview",true,false)!=null and ui.card_interaction.targeting,"CARD DRAG targeted card keeps a full card preview and aim decoration")
+ t.check(ui.find_child("CardDragPreview",true,false)!=null and not ui.card_interaction.targeting,"CARD DRAG body card keeps a full card preview and draws no aim arc")
  var drag_preview=ui.find_child("CardDragPreview",true,false)
  t.check(drag_preview!=null and (drag_preview.get_child(0).get_global_transform()*Vector2(80,75)).distance_to(t.mouse_position)<2,"CARD DRAG keeps the original grabbed point under the cursor: offset="+str(drag_preview.get_child(0).position)+" transform="+str(drag_preview.get_child(0).get_global_transform())+" pointer="+str(t.mouse_position))
- t.check(ui.find_child("SelfCardPlayArea",true,false)==null,"CARD DRAG equipment-targeted card cannot use the self-play surface")
+ t.check(ui.find_child("SelfCardPlayArea",true,false)==null and ui.find_child("CardCastZone",true,false)==null and ui.find_child("BodyCardPlayArea",true,false)!=null,"CARD DRAG equipment-targeted card gets the body-card battlefield receiver, not the self-play surface: "+str([ui.find_child("CardCastZone",true,false)!=null,ui.find_child("BodyCardPlayArea",true,false)!=null]))
  t.check(ui.card_buttons[uid].modulate.a==0 and ui.find_child("CardInspectionPreview",true,false)==null and ui.find_child("CardFlipOld",true,false)==null,"CARD DRAG hides the source and every inspection or flip duplicate")
  await t.move_mouse(ui.body_buttons.ankle.get_global_rect().get_center(),true)
  t.check(ui.card_interaction.endpoint.distance_to(ui.body_buttons.ankle.get_global_rect().get_center())<100,"CARD AIM tracks synthesized pointer position rather than the OS cursor")
@@ -88,10 +88,18 @@ static func run(t) -> void:
   await t.move_mouse(target.get_global_rect().get_center(),true)
   t.check(ui.card_interaction.accepted,"CARD AIM uses the native receiver's acceptance result")
  await t.capture("ui-card-targeting.png")
- var cancel_point=Vector2(820,340)
+ # The hand is cancel space (blank battlefield would equal a click on this body card).
+ var cancel_point=t.card_point(uid)+Vector2(160,0)
  await t.move_mouse(cancel_point,true);await t.mouse_button(cancel_point,MOUSE_BUTTON_LEFT,false)
  t.check(ui.game.export_snapshot()==before and ui.active_drag.is_empty() and ui.card_interaction.drag.is_empty(),"CARD CANCEL invalid release clears aim without a command")
  t.check(ui.card_buttons[uid].modulate.a==1 and ui.find_child("CardDragPreview",true,false)==null,"CARD CANCEL restores the hand source and removes the moving card")
+ # Counterexample: a card aimed at an enemy still draws the aim arc.
+ uid=await setup(t,"pocket_knife")
+ ui.game.state.equipment.clear();ui.game.add_fixture("palm",10);ui.render();await t.frames()
+ await start(t,uid)
+ t.check(ui.card_interaction.targeting,"CARD DRAG an enemy-target card draws the aim arc")
+ cancel_point=t.card_point(uid)+Vector2(160,0)
+ await t.move_mouse(cancel_point,true);await t.mouse_button(cancel_point,MOUSE_BUTTON_LEFT,false)
  uid=await setup(t,"panic")
  before=ui.game.export_snapshot()
  await start(t,uid)
@@ -99,7 +107,7 @@ static func run(t) -> void:
  t.check(zone!=null and not ui.card_interaction.targeting,"CARD CAST untargeted card exposes a cast zone without a target arc")
  t.check(not ui.drag_hints.any(func(hint):return hint.get_meta("target_id","")=="hero"),"CARD COPY self highlight does not repeat the card effect in a second panel")
  if zone!=null:
-  t.check(t.visible_text(zone.get_parent()).strip_edges()=="" and ui.actor_targets.hero.get_theme_stylebox("hover") is StyleBoxEmpty,"CARD COPY self play has no action box or hero frame")
+  t.check(t.visible_text(zone.get_parent()).strip_edges()=="","CARD COPY self play has no action box")
   var destination=Vector2(820,340)
   await t.move_mouse(destination,true)
   await t.capture("ui-card-self-release.png")
@@ -144,7 +152,8 @@ static func rebound_and_press(t) -> void:
   var card=ui.card_buttons[uid]
   var before=ui.game.export_snapshot()
   await start(t,uid)
-  var release=Vector2(820,340)
+  # The header is cancel space; blank battlefield is the body card's click receiver.
+  var release=Vector2(800,30)
   await t.move_mouse(release,true);await t.mouse_button(release,MOUSE_BUTTON_LEFT,false)
   card=ui.card_buttons[uid]
   var away=card.position.distance_to(card.home)
@@ -326,7 +335,8 @@ static func hover_zoom(t) -> void:
  await t.create_timer(0.2).timeout;await t.frames()
  await start(t,uid)
  t.check(is_equal_approx(card.scale.x,1.0) and not ui.card_interaction.drag.is_empty(),"CARD ZOOM drag start cancels the zoom and hands over to card_interaction: "+str(card.scale))
- await t.move_mouse(Vector2(820,340),true);await t.mouse_button(Vector2(820,340),MOUSE_BUTTON_LEFT,false)
+ var hand_point=t.card_point(uid)+Vector2(160,0)
+ await t.move_mouse(hand_point,true);await t.mouse_button(hand_point,MOUSE_BUTTON_LEFT,false)
  await t.create_timer(0.3).timeout;await t.frames()
  t.check(ui.game.export_snapshot()==before,"CARD ZOOM canceled drag after zoom changes nothing")
  ui.display_settings.reduced_card_motion=true

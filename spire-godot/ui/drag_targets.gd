@@ -10,7 +10,7 @@ static func offers(ui, data: Dictionary) -> Array:
  return Queries.drag_facts(ui.view,data,ui.view.version)
 
 static func targeted(c: Dictionary) -> bool:
- return c.payload.get("target","")!="" and c.payload.kind in ["item_use","hook","chain","release","attack"]
+ return c.payload.get("target","")!="" and c.payload.kind in ["item_use","release","attack"]
 
 # 拖放意图装配（N2；批 R4）：把行／显示事实落成稳定 ID 形状的拖放数据——组名＋族键＋版本，
 # 不含提交身份 id、不含候选行（原 siblings 的字段面）。落点族由 Queries.family_facts 按同一声明键面取回。
@@ -23,9 +23,6 @@ static func intent(c: Dictionary, version: int) -> Dictionary:
  for key in Queries.FAMILY_FIELDS:
   if c.payload.has(key): data[key]=c.payload[key]
  return data
-
-static func equipment_choices(ui, data: Dictionary, body: Dictionary) -> Array:
- return Queries.equipment_choices(ui.view,data,ui.view.version,body)
 
 static func clear(ui, refresh_quick: bool=true) -> void:
  if is_instance_valid(ui.card_interaction): ui.card_interaction.clear()
@@ -52,10 +49,21 @@ static func clear(ui, refresh_quick: bool=true) -> void:
 static func begin(ui, data: Dictionary) -> void:
  clear(ui);ui._clear_drop_targets();ui._hide_term()
  ui.active_drag=data.duplicate(true)
- var available=choices(ui,data)
+ # The drag's facts are read once here and handed to every decision below.
+ var offered=offers(ui,data)
+ var available=offered.filter(func(c):return c.valid)
  focus_bodies(ui,data)
+ # The hero highlight shows where the dragged thing acts, not where it lands: it is lit before
+ # any receiver is placed, whether or not a receiver takes the drop or the cost is met.
+ if acts_on_hero(ui,data,offered): highlight(ui,ui.actor_targets.hero)
+ # Only a drag with a row aimed at an enemy draws the aim arc (the usable rows, or every row when
+ # all are blocked): a body, self-target or untargeted card shows no landing while dragged.
+ var aims=(available if not available.is_empty() else offered).any(func(c):return enemy_row(c))
  if available.is_empty():
-  if data.has("card_uid"): ui._card_interaction().begin_drag(data,true)
+  # A body card whose rows are all blocked still opens the body menu on release (it shows why).
+  if data.has("card_uid"):
+   if offered.any(func(c):return body_row(ui,c)): play_area(ui,"BodyCardPlayArea",data,func(incoming):ui._activate_card(String(incoming.card_uid)))
+   ui._card_interaction().begin_drag(data,aims)
   return
  # Menus remain intact and return after cancel; only their visible layer is hidden.
  if is_instance_valid(ui.drawer_layer) and ui.drawer_layer.visible:
@@ -78,7 +86,7 @@ static func begin(ui, data: Dictionary) -> void:
   if not ui.actor_targets.has(id): continue
   var actor=ui.actor_targets[id];var c=actors[id]
   highlight(ui,actor)
-  var title="希凛" if id=="hero" else "捕缚" if id=="guard_bind" else ""
+  var title="捕缚" if id=="guard_bind" else ""
   for enemy in ui.view.enemies:
    if enemy.id==id: title=enemy.name
   var detail=c.get("brief","")
@@ -106,23 +114,72 @@ static func begin(ui, data: Dictionary) -> void:
    zone.mouse_filter=Control.MOUSE_FILTER_IGNORE;zone.set_meta("target_id","cast")
    ui._place(zone,Rect2(384,74,1200,546));ui.drag_hints.append(zone)
    receiver(ui,zone,"CardCastZone",actors.hero,data)
-  ui._card_interaction().begin_drag(data,not untargeted)
- # Cards whose every target lies on the body (or the capture bind) open the body overlay at
- # once; mixed targets (the battlefield cast zone counts as a non-body target) open it only
- # after dwelling on a dock badge. An overlay already open (inspection or card choice) keeps
- # its region and becomes the drag's.
- var cast=ui.drag_hints.any(func(hint):return is_instance_valid(hint) and hint.get_meta("target_id","")=="cast")
- ui._open_body_overlay_for_drag(ui._body_overlay_region() if ui._body_overlay_mode()!="" else ("" if cast else overlay_region(ui,available)))
+  # A card with a body-class target (part, equipment or the capture bar) never picks a part
+  # while dragged: a release on blank battlefield is a click on it (ui/main.gd::_activate_card),
+  # which opens the body menu or resolves a landing the rule fixes.
+  elif available.any(func(c):return body_row(ui,c)):
+   play_area(ui,"BodyCardPlayArea",data,func(incoming):ui._activate_card(String(incoming.card_uid)))
+  ui._card_interaction().begin_drag(data,aims)
+ # The hook button's drag: a release on the page body is a click on it (ui/main.gd::_open_player_pick).
+ elif String(data.get("group",""))=="hook":
+  play_area(ui,"HookPlayArea",data,func(incoming):ui._open_player_pick(incoming))
 
-# The overlay's tabs and part column take drops before the battlefield cast zone: while the
-# overlay is open for a drag, the zone keeps only the stage area right of and below them.
-static func yield_to_overlay(ui, detail: Rect2) -> void:
+# Blank-battlefield receiver of a drag that picks no target while dragged (a body card, the hook
+# button): the stage rectangle, placed under every receiver this drag declared (door, hand,
+# capture rows), the actors and the action panel's release tiles (z PLAY_AREA_Z below
+# ui/main.gd::ACTION_PANEL_Z, first in tree order), which keep their own drops; the hand, portrait
+# column and header stay cancel space.
+const PLAY_AREA_Z=100
+static func play_area(ui, name: String, data: Dictionary, on_receive: Callable) -> void:
+ var zone=Control.new();zone.name=name;zone.z_index=PLAY_AREA_Z
+ zone.mouse_filter=Control.MOUSE_FILTER_IGNORE;zone.set_meta("target_id","play")
+ ui._place(zone,Rect2(384,74,1200,546))
+ # Input follows tree order as well as z: the zone is the first child, under every stage receiver.
+ zone.get_parent().move_child(zone,0)
+ ui.drag_hints.append(zone)
+ receiver(ui,zone,name.trim_suffix("PlayArea")+"Drop",{},data,on_receive)
+
+# The battlefield receivers begin() declares for a drag that picks no target while dragged.
+const STAGE_AREAS=["BodyCardPlayArea","SelfCardPlayArea","HookPlayArea"]
+
+# This drag's battlefield receiver (BodyCardDrop, CardCastZone or HookDrop) when it accepts
+# `data`, else null. An actor receiver with no row of its own for the drag (the hero for the hook
+# button, an enemy for a drag with no row on it) hands the release to it, so a release over that
+# actor is a release on blank battlefield through the same callback.
+static func stage_receiver(ui, data: Dictionary) -> Control:
  for zone in ui.drag_hints:
-  if not is_instance_valid(zone) or zone.get_meta("target_id","")!="cast": continue
-  var left=maxf(zone.position.x,detail.position.x);var top=maxf(zone.position.y,detail.position.y)
-  var end=zone.position+zone.size
-  zone.position=Vector2(left,top);zone.size=Vector2(maxf(0.0,end.x-left),maxf(0.0,end.y-top))
+  if not is_instance_valid(zone) or not String(zone.name) in STAGE_AREAS or zone.get_child_count()==0: continue
+  var target=zone.get_child(0)
+  if target.accept_card.is_valid() and target.accept_card.call(data): return target
+ return null
 
+# Releases `data` through this drag's battlefield receiver; false when the drag declared none.
+static func release_on_stage(ui, data: Dictionary) -> bool:
+ var stage=stage_receiver(ui,data)
+ if stage==null: return false
+ stage.receive_card.call(data)
+ return true
+
+# Whether the dragged thing acts on the player (a ruling: the hero lights to show the scope of
+# effect, independent of where the drag lands): a posture, the hook button, or a card with a
+# body-class row or a row on no enemy and no hand card (self-target, draw, energy, power). Reads
+# every offered row (`offered`, the drag's facts read once by begin), valid or not, so an
+# unaffordable or blocked card lights it too.
+static func acts_on_hero(ui, data: Dictionary, offered: Array) -> bool:
+ if not is_instance_valid(ui.actor_targets.get("hero")): return false
+ if data.has("self_action_key") or String(data.get("group",""))=="hook": return true
+ if not data.has("card_uid"): return false
+ return offered.any(func(c):return body_row(ui,c) or (not enemy_row(c) and String(c.payload.get("hand_uid",""))=="" and (c.payload.get("self_target",false) or c.payload.get("target","")=="")))
+
+# A row aimed at an enemy.
+static func enemy_row(c: Dictionary) -> bool:
+ return String(c.payload.get("enemy",""))!="" or c.payload.get("mode","")=="enemy"
+
+# A body-class row: its target is a part, equipment or the capture bar.
+static func body_row(ui, c: Dictionary) -> bool:
+ return c.payload.get("target","")=="guard_bind" or _region_of(ui,c)!=""
+
+# Region of a card whose every target lies on the body: keyboard_input.gd::body_card reads it.
 static func overlay_region(ui, available: Array) -> String:
  var first=""
  for c in available:
@@ -172,13 +229,16 @@ static func highlight(ui, control: Control) -> void:
 static func preserve_margins(style: StyleBox, original: StyleBox) -> void:
  for side in [SIDE_LEFT,SIDE_TOP,SIDE_RIGHT,SIDE_BOTTOM]: style.set_content_margin(side,original.get_margin(side))
 
-static func receiver(ui, panel: Control, name: String, c: Dictionary, data: Dictionary) -> void:
+# Drop receiver over `panel`: submits row `c` through the router, or calls `on_receive` instead
+# when given (a release that equals a click: no row is chosen while dragging).
+static func receiver(ui, panel: Control, name: String, c: Dictionary, data: Dictionary, on_receive: Callable=Callable()) -> void:
  var target=ui.DropTarget.new();target.accepted_kind="any";target.name=name
  panel.add_child(target)
  target.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
  for key in ["normal","hover","pressed","focus"]: target.add_theme_stylebox_override(key,StyleBoxEmpty.new())
  target.accept_card=func(incoming):return incoming==data and ui.view.version==data.version
- target.receive_card=func(incoming):ui.command_router.emit_deferred(String(c.payload.get("kind","")),c,int(incoming.version))
+ if on_receive.is_valid(): target.receive_card=func(incoming):on_receive.call_deferred(incoming)
+ else: target.receive_card=func(incoming):ui.command_router.emit_deferred(String(c.payload.get("kind","")),c,int(incoming.version))
 
 static func hint(ui, id: String, title: String, detail: String, rect: Rect2) -> PanelContainer:
  var panel=PanelContainer.new();panel.name="DragTargetHint_"+id;panel.z_index=220

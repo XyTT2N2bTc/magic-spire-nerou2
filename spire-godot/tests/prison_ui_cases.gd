@@ -142,14 +142,13 @@ static func run(t) -> void:
  ui.game.state.pressure=0;ui.render();await t.frames()
  if ui.card_faces.get(uid,false): await t.flip(uid)
  var mana=ui.view.mana+ui.view.temporary_mana
- await t.drag_overlay_clear_in_viewports(uid,"PRISON UI door")
  var point=t.card_point(uid)
  await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.move_mouse(point+Vector2(0,-42),true)
  var door_hint=ui.find_child("DoorDragTarget",true,false)
- t.check(door_hint!=null and not ui.view.prison.door_open and ui.view.mana+ui.view.temporary_mana==mana,"PRISON UI legal door appears immediately as a drag target without payment")
+ t.check(door_hint!=null and not ui.view.prison.door_open and ui.view.mana+ui.view.temporary_mana==mana and ui.find_child("BodyOverlay",true,false)==null,"PRISON UI legal door appears immediately as a drag target without payment and the body layer stays closed")
  point=door_hint.get_global_rect().get_center() if door_hint!=null else ui.actor_targets.prison_door.get_global_rect().get_center()
- await t.move_mouse(point,true);await t.mouse_button(point,MOUSE_BUTTON_LEFT,false)
- t.check(ui.view.prison.door_open and ui.view.mana+ui.view.temporary_mana==mana-10 and not ui.card_buttons.has(uid),"PRISON UI native door drag uses actual bound card and magic once")
+ await t.move_mouse(point,true);await t.mouse_button(point,MOUSE_BUTTON_LEFT,false);await t.frames()
+ t.check(ui.view.prison.door_open and ui.view.mana+ui.view.temporary_mana==mana-10 and not ui.card_buttons.has(uid) and ui.find_child("BodyOverlay",true,false)==null,"PRISON UI native door drag uses actual bound card and magic once, with no body layer")
  t.check(await t.click("prison",{"action":"door_exit"}) and ui.view.phase=="map","PRISON UI open door at sufficient speed escapes")
 
  await enter(t)

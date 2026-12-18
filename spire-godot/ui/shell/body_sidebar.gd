@@ -82,9 +82,8 @@ func _build_plus(ui) -> void:
  var dot=Label.new();dot.name="BodyPlusHint";dot.text="●";dot.mouse_filter=Control.MOUSE_FILTER_IGNORE
  dot.add_theme_font_size_override("font_size",14)
  _plus.add_child(dot)
+ _plus.set_meta("body_id","")
  ui.DetailHint.attach(_plus,func():return {"label":_ui.localization.display("身体与拘束具"),"detail":""},&"nav")
- # Drag dwell only: a "+" has no region of its own (ui/main.gd::_dwell_body_overlay resolves it).
- ui._body_drop_target(_plus,"")
  $Canvas.add_child(_plus)
  _style_plus()
 
@@ -153,7 +152,7 @@ func _build_badges(ui, badges: GridContainer) -> void:
   badge.custom_minimum_size=Vector2(0,BADGE_HEIGHT);badge.size_flags_horizontal=Control.SIZE_EXPAND_FILL
   badge.add_theme_font_size_override("font_size",14)
   badge.set_meta("hinted",hinted)
-  ui._body_drop_target(badge,region.id);badges.add_child(badge)
+  badge.set_meta("body_id",region.id);badges.add_child(badge)
   _button_index[region.id]=badge
   for body in region.members:
    _button_index[body.id]=badge
