@@ -79,7 +79,7 @@ static func run(t) -> void:
  t.check(ui.find_child("CardDragPreview",true,false)!=null and ui.card_interaction.targeting,"CARD DRAG targeted card keeps a full card preview and aim decoration")
  var drag_preview=ui.find_child("CardDragPreview",true,false)
  t.check(drag_preview!=null and (drag_preview.get_child(0).get_global_transform()*Vector2(80,75)).distance_to(t.mouse_position)<2,"CARD DRAG keeps the original grabbed point under the cursor: offset="+str(drag_preview.get_child(0).position)+" transform="+str(drag_preview.get_child(0).get_global_transform())+" pointer="+str(t.mouse_position))
- t.check(ui.find_child("SelfCardPlayArea",true,false)==null,"CARD DRAG equipment-targeted card cannot use the self-play surface")
+ t.check(ui.find_child("SelfCardPlayArea",true,false)==null and ui.find_child("CardCastZone",true,false)==null and ui.find_child("BodyCardPlayArea",true,false)!=null,"CARD DRAG equipment-targeted card gets the body-card battlefield receiver, not the self-play surface: "+str([ui.find_child("CardCastZone",true,false)!=null,ui.find_child("BodyCardPlayArea",true,false)!=null]))
  t.check(ui.card_buttons[uid].modulate.a==0 and ui.find_child("CardInspectionPreview",true,false)==null and ui.find_child("CardFlipOld",true,false)==null,"CARD DRAG hides the source and every inspection or flip duplicate")
  await t.move_mouse(ui.body_buttons.ankle.get_global_rect().get_center(),true)
  t.check(ui.card_interaction.endpoint.distance_to(ui.body_buttons.ankle.get_global_rect().get_center())<100,"CARD AIM tracks synthesized pointer position rather than the OS cursor")
