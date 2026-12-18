@@ -639,8 +639,9 @@ static func drag_overlay_fixture(t, wrists: int) -> Dictionary:
 # blocked still gets the receiver (ui/drag_targets.gd::begin, available empty) and a blank-stage
 # release opens card mode showing why, with no command; an item card (a body-group item) opens
 # card mode on a click and on a blank-stage release alike. A release on the portrait or over an
-# enemy with no row for the card lands as on blank battlefield; a card aimed at that enemy still
-# resolves on it.
+# enemy with no row for the card lands as on blank battlefield (a mixed card too; an enemy-only
+# card cancels there, a self-target card resolves once); a card aimed at that enemy still resolves
+# on it, and a blocked row aimed at it shows its reason there.
 static func drag_overlay(t) -> void:
  var ui=t.ui
  var card=await drag_overlay_fixture(t,2)
@@ -727,6 +728,25 @@ static func drag_overlay(t) -> void:
  await t.move_mouse(hero_spot,true);await t.mouse_button(hero_spot,MOUSE_BUTTON_LEFT,false);await t.frames()
  t.check(ui._body_overlay_mode()=="card" and ui.selected_card==card.uid and ui.game.export_snapshot()==place_before,"DRAG RELEASE drag_overlay: a body card released on the portrait opens card mode like a blank-stage release, with no command: "+str([ui._body_overlay_mode(),ui.selected_card==card.uid]))
  ui._close_body_overlay();ui.render();await t.frames()
+ # A mixed card (no real card has one: a blocked self-target row beside usable body rows, built by
+ # adding the blocked self row to this view's facts): the portrait gives the blank-stage result and
+ # shows no rejection while hovered.
+ var add_blocked_self=func():
+  var self_row=Queries.find(ui.view,"card",{"uid":card.uid,"free":false}).duplicate(true)
+  self_row.payload.merge({"target":"self","slot":"","self_target":true},true)
+  self_row.valid=false;self_row.reason="blocked self row";self_row.key=String(self_row.get("key",""))+"|self"
+  ui.view.display_facts.append(self_row)
+ var mixed={}
+ for place in ["blank","hero"]:
+  add_blocked_self.call()
+  await t.lift(t.card_point(card.uid))
+  var mixed_spot=t.hero_point() if place=="hero" else t.blank_stage_point()
+  await t.move_mouse(mixed_spot,true);await t.frames()
+  var mixed_refused=is_instance_valid(ui.term_popup) and ui.term_popup.has_meta("drag_reason")
+  await t.mouse_button(mixed_spot,MOUSE_BUTTON_LEFT,false);await t.frames()
+  mixed[place]=[mixed_refused,ui._body_overlay_mode(),ui.selected_card==card.uid,ui.game.export_snapshot()==place_before]
+  ui._close_body_overlay();ui.render();await t.frames()
+ t.check(mixed.has("blank") and mixed.blank[0]==false and mixed.blank[3] and mixed.hero==mixed.blank,"DRAG RELEASE drag_overlay: a mixed card with a blocked self row released on the portrait gives the blank-stage result, with no rejection: "+str(mixed))
  place_point=t.card_point(card.uid)
  await t.lift(place_point)
  var over=ui.actor_targets[enemy].get_global_rect().get_center()
@@ -748,8 +768,34 @@ static func drag_overlay(t) -> void:
  ui.card_faces[knife.uid]=false;ui.render();await t.frames()
  var row=Queries.find(ui.view,"card",{"uid":knife.uid,"target":enemy,"free":false})
  var hp=ui.game._enemy(enemy).hp
+ # A card aimed only at enemies has no battlefield receiver: the portrait cancels it like blank battlefield.
+ var knife_before=ui.game.export_snapshot()
+ await t.lift(t.card_point(knife.uid))
+ var knife_hero=t.hero_point()
+ await t.move_mouse(knife_hero,true);await t.mouse_button(knife_hero,MOUSE_BUTTON_LEFT,false);await t.frames()
+ t.check(ui.selected_card!=knife.uid and ui._body_overlay_mode()=="" and ui.card_buttons.has(knife.uid) and ui.game.export_snapshot()==knife_before,"DRAG RELEASE drag_overlay: an enemy-only card released on the portrait cancels, with no command and no selection: "+str([ui.selected_card==knife.uid,ui._body_overlay_mode()]))
+ ui._close_body_overlay();ui.render();await t.frames()
+ # A row aimed at this enemy that is blocked (a fireball with no mana) shows its reason over the
+ # enemy and submits nothing.
+ ui.game.state.mana=0;ui.render();await t.frames()
+ var blocked_strike=ui._attack_drop_candidate({"version":ui.view.version,"action_type":"fireball","form":0},enemy)
+ var blocked_strike_before=ui.game.export_snapshot()
+ await t.lift(t.action_button("fireball").get_global_rect().get_center())
+ var strike_over=ui.actor_targets[enemy].get_global_rect().get_center()
+ await t.move_mouse(strike_over,true);await t.frames()
+ var strike_reason=is_instance_valid(ui.term_popup) and String(blocked_strike.get("reason",""))!="" and t.visible_text(ui.term_popup).contains(String(blocked_strike.reason))
+ await t.mouse_button(strike_over,MOUSE_BUTTON_LEFT,false);await t.frames()
+ t.check(not blocked_strike.is_empty() and not blocked_strike.valid and strike_reason and ui.game.export_snapshot()==blocked_strike_before,"DRAG RELEASE drag_overlay: a blocked row aimed at the enemy shows its reason over it and submits nothing: "+str([blocked_strike.get("valid",null),blocked_strike.get("reason",""),strike_reason]))
+ ui.game.state.energy=3;ui.render();await t.frames()
  await t.drop_card_on_actor(knife.uid,enemy);await t.frames()
  t.check(row.get("valid",false) and ui.game._enemy(enemy).hp<hp and not ui.card_buttons.has(knife.uid),"DRAG RELEASE drag_overlay: a card that targets the enemy still resolves when released on it: "+str([row.get("valid",false),hp,ui.game._enemy(enemy).hp]))
+ # A self-target card released on the portrait still resolves once (the cast zone takes it).
+ var self_uid=await preload("res://tests/card_interaction_ui_cases.gd").setup(t,"panic")
+ var self_before=ui.game.export_snapshot()
+ await t.lift(t.card_point(self_uid))
+ var self_hero=t.hero_point()
+ await t.move_mouse(self_hero,true);await t.mouse_button(self_hero,MOUSE_BUTTON_LEFT,false);await t.frames()
+ t.check(ui.game.state.exhaust.any(func(c):return c.uid==self_uid) and ui.game.state.version==self_before.version+1,"DRAG RELEASE drag_overlay: a self-target card released on the portrait resolves once")
  ui._close_body_overlay();ui.restart(42);await t.frames()
 
 # The hero lights while the dragged thing acts on the player, wherever it lands and whatever it
