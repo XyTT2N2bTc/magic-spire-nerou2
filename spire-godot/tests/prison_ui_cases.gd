@@ -150,6 +150,7 @@ static func run(t) -> void:
  await t.move_mouse(point,true);await t.mouse_button(point,MOUSE_BUTTON_LEFT,false);await t.frames()
  t.check(ui.view.prison.door_open and ui.view.mana+ui.view.temporary_mana==mana-10 and not ui.card_buttons.has(uid) and ui.find_child("BodyOverlay",true,false)==null,"PRISON UI native door drag uses actual bound card and magic once, with no body layer")
  t.check(await t.click("prison",{"action":"door_exit"}) and ui.view.phase=="map","PRISON UI open door at sufficient speed escapes")
+ await door_mixed_target(t)
 
  await enter(t)
  await collect(t)
@@ -304,3 +305,58 @@ static func release_case(t) -> void:
  ui.render();await t.frames()
  t.check(ui.game.state==before,"PRISON UI route rendering stays read-only")
  t.check(await t.click("depart",{"room":starts[0].id}) and not ui.view.tower_start_pending and ui.game.state.travel_turns==0,"PRISON UI start button enters formal room")
+
+# Mixed target: while the restraint picker is open for a card that can also aim at the cell door
+# (ui/main.gd::_door_candidate usable), the door stays in place, raised above the dim layer, and one
+# click on it submits the door unlock once. Nearest counterexamples: with the picker closed a door
+# click submits nothing; a card with no usable door row leaves the door unraised. Boundary: once the
+# door is open a fresh unlock card no longer raises it and a click submits nothing.
+static func door_mixed_target(t) -> void:
+ var ui=t.ui
+ var curse=preload("res://tests/curse_ui_cases.gd")
+ var keys=preload("res://tests/keyboard_ui_cases.gd")
+ var Cards=preload("res://tests/curse_cases.gd")
+ await enter(t)
+ for slot in ["mouth","fingers"]:
+  for equipment in ui.game.equipment_at(slot): equipment.durability=0
+ ui.game._cleanup();ui.game.state.pressure=0;ui.game.state.energy=5
+ Spatial.at_site(ui.game,"door");ui.game.state.posture="stand"
+ var unlock=Cards.give(ui.game,"unlock")
+ var strain=Cards.give(ui.game,"strain")
+ ui.card_faces[unlock.uid]=false;ui.card_faces[strain.uid]=false
+ ui.render();await t.frames()
+ await preload("res://tests/exploration_ui_cases.gd").open_details(t,"place_1")
+ var row=Queries.first_usable(Queries.select(ui.view,"prison",{"action":"unlock","uid":unlock.uid}),"last")
+ var door=ui.actor_targets.get("prison_door")
+ var idle_z=door.z_index if is_instance_valid(door) else -1
+ var before=ui.game.export_snapshot()
+ if is_instance_valid(door): await t.click_control(door)
+ var closed_quiet=is_instance_valid(door) and ui.game.export_snapshot()==before and not ui.view.prison.door_open
+ # Counterexample card: restraint rows only, the door stays at its idle z.
+ await curse.click_card(t,strain.uid);await t.frames()
+ door=ui.actor_targets.get("prison_door")
+ var strain_flat=ui._body_overlay_mode()=="restraint" and is_instance_valid(door) and door.z_index==idle_z
+ await keys.tap(t,KEY_ESCAPE)
+ await curse.click_card(t,unlock.uid);await t.frames()
+ var filter=ui.find_child("BattleFilter",true,false)
+ door=ui.actor_targets.get("prison_door")
+ var raised=filter!=null and is_instance_valid(door) and door.is_visible_in_tree() and door.z_index>filter.z_index and ui._body_overlay_mode()=="restraint"
+ var passes=raised and not filter._has_point(filter.get_global_transform().affine_inverse()*door.get_global_rect().get_center())
+ if raised: await t.click_control(door)
+ await t.frames()
+ door=ui.actor_targets.get("prison_door")
+ var submitted=not row.is_empty() and row.valid and ui.view.prison.door_open and ui.game.state.version==before.version+1 and not ui.card_buttons.has(unlock.uid) and ui.find_child("RestraintPicker",true,false)==null
+ var restored=is_instance_valid(door) and door.z_index==idle_z
+ t.check(closed_quiet and strain_flat and raised and passes and submitted and restored,"PRISON DOOR mixed target: closed picker click quiet, no-door card flat, door raised and passable, one click unlocks once, z restored: "+str([closed_quiet,strain_flat,raised,passes,submitted,restored]))
+ # Boundary: the door is open, a fresh unlock card has no usable door row.
+ var again=Cards.give(ui.game,"unlock")
+ ui.card_faces[again.uid]=false;ui.game.state.energy=5
+ ui.render();await t.frames()
+ if ui.find_child("PrisonLocationDetails",true,false)==null: await preload("res://tests/exploration_ui_cases.gd").open_details(t,"place_1")
+ var opened=ui.game.export_snapshot()
+ await curse.click_card(t,again.uid);await t.frames()
+ door=ui.actor_targets.get("prison_door")
+ var open_flat=not is_instance_valid(door) or door.z_index==idle_z
+ if is_instance_valid(door) and door.is_visible_in_tree(): await t.click_control(door)
+ t.check(open_flat and ui.game.state.version==opened.version,"PRISON DOOR mixed target boundary: an opened door is not raised and a click on it submits nothing")
+ await keys.tap(t,KEY_ESCAPE)

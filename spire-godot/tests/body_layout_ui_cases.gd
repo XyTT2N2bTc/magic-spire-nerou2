@@ -914,7 +914,7 @@ static func restraint_callout_layout(t) -> void:
    for i in count:
     var part="p%d" % (i/2)
     var x=portrait.position.x+portrait.size.x*(0.3 if i%4<2 else 0.7)
-    items.append({"id":"e%d" % i,"part":part,"region":"r%d" % (i%4),"anchor":Vector2(x,portrait.position.y+portrait.size.y*float(i)/maxf(1,count)),"selectable":i==0})
+    items.append({"id":"e%d" % i,"part":part,"region":"r%d" % ((i/2)%4),"anchor":Vector2(x,portrait.position.y+portrait.size.y*float(i)/maxf(1,count)),"selectable":i==0})
    var card=Rect2(tokens.gap_l,tokens.gap_l,120,160)
    var out=Layout.layout(items,portrait,card,tokens,"")
    var rects=out.frames.values()
@@ -969,18 +969,32 @@ static func restraint_pick_settle(t) -> void:
   await curse.click_card(t,card.uid);await t.frames()
   var frame=t.restraint_frame("ankle",ankle.id)
   var old_ratio=frame.get_node("DurabilityStroke").ratio if frame!=null else -1.0
-  if frame!=null: await t.click_control(frame)
+  # The release is pushed without the helper's settle wait (which outlasts the leave), so the
+  # leaving picker is observed in the same frame as the submit.
+  var leaving=null
   var started=Time.get_ticks_msec()
-  var leaving=ui.find_child("RestraintPickerLeaving",true,false)
+  if frame!=null:
+   var point=frame.get_global_rect().get_center()
+   await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true)
+   var release=InputEventMouseButton.new();release.position=point;release.global_position=point;release.button_index=MOUSE_BUTTON_LEFT;release.pressed=false
+   started=Time.get_ticks_msec()
+   t.root.push_input(release,true)
+   leaving=ui.find_child("RestraintPickerLeaving",true,false)
   var submitted=ui.game.state.version==before.version+1 and ui.game.state.energy==before.energy-row.cost and ui.find_child("RestraintPicker",true,false)==null
   var stroke_ratio=-1.0
   if leaving!=null and leaving.has_node("RestraintFrame_"+ankle.id):
    stroke_ratio=leaving.get_node("RestraintFrame_"+ankle.id+"/DurabilityStroke").ratio
+  var elapsed=-1
   if motion=="pressed" and leaving!=null:
-   await t.mouse_button(Vector2(1500,70),MOUSE_BUTTON_LEFT,true);await t.mouse_button(Vector2(1500,70),MOUSE_BUTTON_LEFT,false);await t.frames(2)
+   var press=InputEventMouseButton.new();press.position=Vector2(1500,70);press.global_position=press.position;press.button_index=MOUSE_BUTTON_LEFT;press.pressed=true;press.button_mask=MOUSE_BUTTON_MASK_LEFT
+   t.root.push_input(press,true);await t.root.get_tree().process_frame
+   elapsed=Time.get_ticks_msec()-started
+   await t.mouse_button(Vector2(1500,70),MOUSE_BUTTON_LEFT,false)
   else:
-   while is_instance_valid(leaving) and Time.get_ticks_msec()-started<1000: await t.frames(1)
-  results[motion]=[submitted,leaving!=null,stroke_ratio<=old_ratio,Time.get_ticks_msec()-started,is_instance_valid(leaving)]
+   while is_instance_valid(leaving) and Time.get_ticks_msec()-started<1000: await t.root.get_tree().process_frame
+   elapsed=Time.get_ticks_msec()-started
+  results[motion]=[submitted,leaving!=null,stroke_ratio<=old_ratio,elapsed,is_instance_valid(leaving)]
+  await t.frames()
  ui.display_settings.reduced_card_motion=reduced
  t.check(results.full[0] and results.full[1] and results.full[2] and not results.full[4] and results.full[3]<=int(Picker.LEAVE_SECONDS*1000)+250,"RESTRAINT SETTLE a frame click submits once; the picker stays at most 0.24 s with the stroke running back, then closes: "+str(results.full))
  t.check(results.reduced[0] and not results.reduced[1],"RESTRAINT SETTLE reduced motion closes the picker in the same frame: "+str(results.reduced))
@@ -994,15 +1008,16 @@ static func restraint_pick_pages(t) -> void:
  var curse=preload("res://tests/curse_ui_cases.gd")
  var keys=preload("res://tests/keyboard_ui_cases.gd")
  var old_size=t.root.size
- var shown={}
+ var shown={};var grain={}
  for entry in [[Vector2i(1920,1080),false],[Vector2i(2400,1080),true]]:
   # Two pieces per part at desktop (within capacity), three under the coarse grain (over it).
   var slots=[]
   for slot in ["eyes","mouth","neck","upper_arm","forearm","wrist","hands","thigh","calf","ankle","feet"]:
    for n in (3 if entry[1] else 2): slots.append(slot)
   ui.density_override=preload("res://ui/battle/battle_metrics.gd").dp_per_logical(1080,405) if entry[1] else 0.0
-  t.root.size=entry[0];await t.frames(8)
+  t.root.size=entry[0];ui.get_viewport().size_changed.emit();await t.frames(8)
   var card=await menu_fixture(t,slots)
+  grain[entry[1]]=[ui.battle_regions.get("hit",0),ui.battle_regions.get("coarse",false)]
   var before=ui.game.export_snapshot()
   await curse.click_card(t,card.uid);await t.frames()
   var picker=ui.find_child("RestraintPicker",true,false)
@@ -1029,4 +1044,4 @@ static func restraint_pick_pages(t) -> void:
  t.root.size=old_size;await t.frames(8)
  ui.render();await t.frames()
  t.check(shown.has(false) and not shown[false][0] and shown[false][2] and shown[false][3]>14,"RESTRAINT PAGES desktop within capacity shows every frame and no region tabs: "+str(shown.get(false)))
- t.check(shown.has(true) and shown[true][0] and shown[true].size()==6 and shown[true][4] and shown[true][5],"RESTRAINT PAGES coarse over capacity pages by region: default page holds a selectable frame, a tab switches pages with no command: "+str(shown.get(true)))
+ t.check(shown.has(true) and shown[true][0] and shown[true].size()==6 and shown[true][4] and shown[true][5],"RESTRAINT PAGES coarse over capacity pages by region: default page holds a selectable frame, a tab switches pages with no command: "+str(shown.get(true))+" grain="+str(grain))

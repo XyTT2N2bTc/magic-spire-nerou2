@@ -3155,7 +3155,11 @@ static func present_hand_incremental(t) -> void:
  ui.view=ui.game.get_view()
  ui.render();await t.frames()
  t.check(ui.view.hand.size()==1 and ui.card_buttons.has(last.uid),"DISPLAY hand refresh empty fixture starts with exactly one card")
+ # A restraint card opens the restraint picker; its one selectable frame plays the last card.
  await Click.click_card(t,last.uid);await t.frames()
+ var last_frame=t.restraint_frame("ankle")
+ if last_frame!=null: await t.click_control(last_frame)
+ await t.frames()
  t.check(ui.view.hand.is_empty() and ui.card_buttons.is_empty() and present_named_live_count(ui,"EmptyHand")==1,"DISPLAY hand refresh mounts the empty row when the last card leaves")
  t.check(not ui.card_faces.has(last.uid) and not ui.card_draw_serials.has(last.uid) and not ui._hand_cards.has(last.uid),"DISPLAY hand refresh drops every per-uid table when the last card leaves")
  t.check(present_named_live_count(ui,"HandCard_*")==0 and ui.find_children("HandCard_*","",true,false).is_empty(),"DISPLAY hand refresh leaves no live hand card when the row is empty")
