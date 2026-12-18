@@ -11,6 +11,7 @@ var origin=Vector2.ZERO
 var endpoint=Vector2.ZERO
 var pointer=Vector2.ZERO
 var accepted=false
+# Whether _draw aims an arc from the hand at the receiver under the pointer (set by begin_drag).
 var targeting=true
 var elapsed=0.0
 var hand_positions: Dictionary={}
@@ -92,11 +93,13 @@ func stop_flip(card) -> void:
  for ghost in [entry.old,entry.next]:
   if is_instance_valid(ghost): ghost.hide();ghost.queue_free()
 
-func begin_drag(data: Dictionary, has_target: bool) -> void:
+# `aims`: draw the aim arc. ui/drag_targets.gd::begin passes false only for the CardCastZone
+# drag (a card played on the battlefield as a whole, no single receiver to aim at).
+func begin_drag(data: Dictionary, aims: bool) -> void:
  clear()
  if not data.has("card_uid") or not host.card_buttons.has(data.card_uid): return
  host.interaction_audio.request("card_pickup")
- drag=data.duplicate(true);targeting=has_target;elapsed=0;align_layout()
+ drag=data.duplicate(true);targeting=aims;elapsed=0;align_layout()
  var source=host.card_buttons[data.card_uid]
  origin=get_global_transform().affine_inverse()*source.get_global_rect().get_center()
  drag_source=source;drag_alpha=source.modulate.a;source.modulate.a=0
