@@ -746,6 +746,8 @@ static func drag_overlay(t) -> void:
   await t.mouse_button(mixed_spot,MOUSE_BUTTON_LEFT,false);await t.frames()
   mixed[place]=[mixed_refused,ui._body_overlay_mode(),ui.selected_card==card.uid,ui.game.export_snapshot()==place_before]
   ui._close_body_overlay();ui.render();await t.frames()
+ # In this fixture neither the blank-stage nor the portrait release (a click) opens the part layer:
+ # the forged invalid self row is handled by the click first.
  t.check(mixed.has("blank") and mixed.blank[0]==false and mixed.blank[3] and mixed.hero==mixed.blank,"DRAG RELEASE drag_overlay: a mixed card with a blocked self row released on the portrait gives the blank-stage result, with no rejection: "+str(mixed))
  place_point=t.card_point(card.uid)
  await t.lift(place_point)
