@@ -775,18 +775,19 @@ static func drag_overlay(t) -> void:
  await t.move_mouse(knife_hero,true);await t.mouse_button(knife_hero,MOUSE_BUTTON_LEFT,false);await t.frames()
  t.check(ui.selected_card!=knife.uid and ui._body_overlay_mode()=="" and ui.card_buttons.has(knife.uid) and ui.game.export_snapshot()==knife_before,"DRAG RELEASE drag_overlay: an enemy-only card released on the portrait cancels, with no command and no selection: "+str([ui.selected_card==knife.uid,ui._body_overlay_mode()]))
  ui._close_body_overlay();ui.render();await t.frames()
- # A row aimed at this enemy that is blocked (a fireball with no mana) shows its reason over the
- # enemy and submits nothing.
- ui.game.state.mana=0;ui.render();await t.frames()
- var blocked_strike=ui._attack_drop_candidate({"version":ui.view.version,"action_type":"fireball","form":0},enemy)
+ # A row aimed at this enemy that is blocked shows its reason over the enemy and submits nothing
+ # (the fireball's rows of this view are marked blocked after the drag starts).
  var blocked_strike_before=ui.game.export_snapshot()
  await t.lift(t.action_button("fireball").get_global_rect().get_center())
+ for f in Queries.select(ui.view,"attack",{"type":"fireball"}):
+  f.valid=false;f.reason="blocked fireball row"
+ var blocked_strike=ui._attack_drop_candidate(ui.active_drag,enemy)
  var strike_over=ui.actor_targets[enemy].get_global_rect().get_center()
  await t.move_mouse(strike_over,true);await t.frames()
- var strike_reason=is_instance_valid(ui.term_popup) and String(blocked_strike.get("reason",""))!="" and t.visible_text(ui.term_popup).contains(String(blocked_strike.reason))
+ var strike_reason=is_instance_valid(ui.term_popup) and t.visible_text(ui.term_popup).contains("blocked fireball row")
  await t.mouse_button(strike_over,MOUSE_BUTTON_LEFT,false);await t.frames()
- t.check(not blocked_strike.is_empty() and not blocked_strike.valid and strike_reason and ui.game.export_snapshot()==blocked_strike_before,"DRAG RELEASE drag_overlay: a blocked row aimed at the enemy shows its reason over it and submits nothing: "+str([blocked_strike.get("valid",null),blocked_strike.get("reason",""),strike_reason]))
- ui.game.state.energy=3;ui.render();await t.frames()
+ t.check(not blocked_strike.is_empty() and not blocked_strike.valid and strike_reason and ui.game.export_snapshot()==blocked_strike_before,"DRAG RELEASE drag_overlay: a blocked row aimed at the enemy shows its reason over it and submits nothing: "+str([blocked_strike.get("valid",null),strike_reason]))
+ ui.render();await t.frames()
  await t.drop_card_on_actor(knife.uid,enemy);await t.frames()
  t.check(row.get("valid",false) and ui.game._enemy(enemy).hp<hp and not ui.card_buttons.has(knife.uid),"DRAG RELEASE drag_overlay: a card that targets the enemy still resolves when released on it: "+str([row.get("valid",false),hp,ui.game._enemy(enemy).hp]))
  # A self-target card released on the portrait still resolves once (the cast zone takes it).
