@@ -1718,6 +1718,13 @@
       "replace": "func():_key=[];",
       "suite": "body_layout",
       "execution": "ui"
+    },
+    "door_mixed_target": {
+      "file": "ui/main.gd",
+      "find": "   command_router.emit(String(row.payload.get(\"kind\",\"\")),row,int(view.version))\n  var door=_button(",
+      "replace": "   pass\n  var door=_button(",
+      "suite": "prison",
+      "execution": "ui"
     }
   }
 }

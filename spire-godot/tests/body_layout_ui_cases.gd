@@ -975,25 +975,31 @@ static func restraint_pick_settle(t) -> void:
   var started=Time.get_ticks_msec()
   if frame!=null:
    var point=frame.get_global_rect().get_center()
-   await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true)
-   var release=InputEventMouseButton.new();release.position=point;release.global_position=point;release.button_index=MOUSE_BUTTON_LEFT;release.pressed=false
+   await t.move_mouse(point)
    started=Time.get_ticks_msec()
-   t.root.push_input(release,true)
-   leaving=ui.find_child("RestraintPickerLeaving",true,false)
+   for down in [true,false]:
+    var event=InputEventMouseButton.new();event.position=point;event.global_position=point;event.button_index=MOUSE_BUTTON_LEFT;event.pressed=down
+    event.button_mask=MOUSE_BUTTON_MASK_LEFT if down else 0
+    t.root.push_input(event,true)
+    var found=ui.get_node_or_null("RestraintPickerLeaving")
+    if leaving==null and found!=null and not found.is_queued_for_deletion(): leaving=found
   var submitted=ui.game.state.version==before.version+1 and ui.game.state.energy==before.energy-row.cost and ui.find_child("RestraintPicker",true,false)==null
   var stroke_ratio=-1.0
   if leaving!=null and leaving.has_node("RestraintFrame_"+ankle.id):
    stroke_ratio=leaving.get_node("RestraintFrame_"+ankle.id+"/DurabilityStroke").ratio
+  # Read now: a freed leaving node compares equal to null afterwards.
+  var seen_leaving=leaving!=null
   var elapsed=-1
   if motion=="pressed" and leaving!=null:
    var press=InputEventMouseButton.new();press.position=Vector2(1500,70);press.global_position=press.position;press.button_index=MOUSE_BUTTON_LEFT;press.pressed=true;press.button_mask=MOUSE_BUTTON_MASK_LEFT
+   await t.root.get_tree().process_frame
    t.root.push_input(press,true);await t.root.get_tree().process_frame
    elapsed=Time.get_ticks_msec()-started
    await t.mouse_button(Vector2(1500,70),MOUSE_BUTTON_LEFT,false)
   else:
    while is_instance_valid(leaving) and Time.get_ticks_msec()-started<1000: await t.root.get_tree().process_frame
    elapsed=Time.get_ticks_msec()-started
-  results[motion]=[submitted,leaving!=null,stroke_ratio<=old_ratio,elapsed,is_instance_valid(leaving)]
+  results[motion]=[submitted,seen_leaving,stroke_ratio<=old_ratio,elapsed,is_instance_valid(leaving)]
   await t.frames()
  ui.display_settings.reduced_card_motion=reduced
  t.check(results.full[0] and results.full[1] and results.full[2] and not results.full[4] and results.full[3]<=int(Picker.LEAVE_SECONDS*1000)+250,"RESTRAINT SETTLE a frame click submits once; the picker stays at most 0.24 s with the stroke running back, then closes: "+str(results.full))

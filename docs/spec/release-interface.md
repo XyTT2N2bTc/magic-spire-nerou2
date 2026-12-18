@@ -151,14 +151,14 @@ flowchart LR
   非卡牌来源（挂钩）选部位为选部位模式（`player_pick`），
   选中以身体／装备为目标的牌为选牌模式（`show_body` 且 `selected_card`），否则 `show_body` 为浏览模式；都不成立即收起。
   选中的牌以束具为目标（`ui/main.gd::_restraint_offers` 对 `ui/main.gd::_restraint_source` 非空）时为脱缚选择模式 `restraint`，取代选牌模式：
-  「以束具为目标」只经 `ui/target_queries.gd::release_offers`（读一次 `drag_facts` 交给 `ui/target_queries.gd::release_offers_from` 过滤、按束具去重）判定，`ui/main.gd` 里唯一调用处是 `_restraint_offers`；
+  「以束具为目标」只经 `ui/target_queries.gd::release_offers`（牌来源读该牌的 `card` 组行，其它来源读一次 `drag_facts`，交给 `ui/target_queries.gd::release_offers_from` 过滤、按束具去重）判定，`ui/main.gd` 里唯一调用处是 `_restraint_offers`；
   进入唯一入口 `ui/main.gd::_open_restraint_pick`（点选回落、挣脱区域预选、键盘选牌、拖到战场松手都经它；不发指令），呈现者 `ui/battle/restraint_picker.gd` 只由 `ui/main.gd::_body_overlay_sync` 配置：
   居中立绘、身上每件束具一个指示框（可选、有判定不可选、指不到三种；后两种灰框，原因取该行 `reason` 或 `Game.target_refusals`）、靶环与引线（`ui/battle/callout_layout.gd::layout` 纯函数布局）、按耐久的描线（`ui/battle/durability_stroke.gd`）；
-  单击可选框经指令路由提交（只在此处扣费），灰框只显示原因；Esc、右键、点压暗层（`ui/battle/battle_filter.gd`，开合只经 `ui/main.gd::_battle_filter_sync`）或左上角打出的牌退出，经 `ui/main.gd::_dismiss_top_layer`。只有一件可选束具时预先聚焦，再点才提交；唯一装备面直接落点已删除。
+  单击可选框经指令路由提交（只在此处扣费），灰框只显示原因（触屏长按任一框只看详情，不退出、不提交）；Esc、右键、点压暗层（`ui/battle/battle_filter.gd`，开合只经 `ui/main.gd::_battle_filter_sync`）或左上角打出的牌退出，经 `ui/main.gd::_dismiss_top_layer`。只有一件可选束具时预先聚焦，再点才提交；唯一装备面直接落点已删除。
   可选框的详情为行文案与费用，解除行另附数值前后对照（行的 `release_preview.headline`）。
   预先聚焦存在展示字段 `ui/main.gd::restraint_focus`（束具 id，空为无）：唯一写入函数 `ui/main.gd::_set_restraint_focus`（`ui/main.gd::_open_restraint_pick` 进入时、呈现者焦点移动时经交入的 `focus_changed`、`ui/main.gd::_close_body_overlay` 关闭时清空）；不进 `Game` 状态与存档；全量重建时呈现者按它恢复焦点。
-  混合目标：来源同时指向捕缚（`ui/main.gd::_restraint_mixed_targets`，读该牌的 `card` 组行）时，这些目标留在原位、抬到压暗层之上（`z_index` 高于压暗层，关闭即还原），压暗层对它们的矩形放行按下（`ui/battle/battle_filter.gd` 的 `holes`），单击捕缚条按捕缚行提交一次。
-  选定后的演出：可选框经 `ui/main.gd::_restraint_choose` 提交，呈现者先改名 `RestraintPickerLeaving` 移出战斗布局；提交落地后所选框描线在 `ui/battle/restraint_picker.gd::LEAVE_SECONDS`（0.24 秒）内退回新值后自行释放；期间不接收单击，任何按键或按下立即结束；减弱动效（`display_settings.reduced_card_motion`）时当帧释放。
+  混合目标（`ui/target_queries.gd::MIXED_TARGETS`：捕缚、牢门）：来源同时指向捕缚（读该牌的 `card` 组行）或牢门（只经牢门接收器的同一入口 `ui/main.gd::_door_candidate`，由 `ui/main.gd::_restraint_door` 交入，取得可用行才算）时，`ui/main.gd::_restraint_mixed_targets` 列出它们；这些目标经 `actor_targets` 找到，留在原位、抬到压暗层之上（`z_index` 高于压暗层，关闭即还原，都在 `ui/main.gd::_battle_filter_sync`），压暗层对它们的矩形放行按下（`ui/battle/battle_filter.gd` 的 `holes`）；单击捕缚条按捕缚行、单击牢门（`ui/main.gd::_prison_location_details` 的牢门按钮）按牢门行经指令路由提交一次；界面未打开或牢门未抬升时单击牢门不提交。
+  选定后的演出：可选框经 `ui/main.gd::_restraint_choose` 提交，呈现者先改名 `RestraintPickerLeaving` 移出战斗布局；提交落地后所选框描线在 `ui/battle/restraint_picker.gd::LEAVE_SECONDS`（0.24 秒）内退回新值后自行释放；离场期间呈现者挂在 `ui/main.gd` 根节点（保持原全局位置，不随战斗布局重建），压暗层随派生模式立即关闭；不接收单击，任何按键或按下立即结束并释放；减弱动效（`display_settings.reduced_card_motion`）或提交被拒时当帧释放，不离场。
   显示的区域页签取所选部位所在区域、最新提示区域或第一个区域（`ui/main.gd::_body_overlay_region`）。
 - 打开：点立绘列「+」（非战斗页为立绘入口或角标）、按 B、点快捷挣脱格（浏览）；单击、按数字键或触屏再点一次身体目标牌（选牌，唯一入口 `ui/main.gd::_activate_card`，进入不发指令；只有一个部位可用时该部位预先聚焦）；
   点「使用挂钩」（选部位，唯一入口 `ui/main.gd::_open_player_pick`，数据为挂钩首行的拖放族意图，进入不发指令；没有可用挂钩行时按钮置灰并显示首行原因，`ui/main.gd::_rest_controls`）。

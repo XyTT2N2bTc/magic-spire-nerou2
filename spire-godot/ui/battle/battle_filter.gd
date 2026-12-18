@@ -2,8 +2,9 @@ extends ColorRect
 # The battle dim layer (token filter.dim) over the whole canvas, under a choosing layer such as
 # the restraint picker. Presenter only: opened, closed and placed only by
 # ui/main.gd::_battle_filter_sync; a left or right press on it calls `dismiss` (the host's single
-# dismiss entry). Reads nothing, submits nothing. `holes` (filter-local rects, written by the same
-# sync) let a press reach a mixed target raised above the layer (the capture bar).
+# dismiss entry). Reads nothing, submits nothing. `holes` (the raised mixed-target controls, written
+# by the same sync) let a press reach them; their rects are read at press time, so a target laid out
+# after the sync (the cell door inside its scroll list) still passes.
 
 const Palette=preload("res://ui/visual_theme.gd")
 
@@ -18,7 +19,8 @@ func configure(on_dismiss: Callable) -> void:
 
 func _has_point(point: Vector2) -> bool:
  if not Rect2(Vector2.ZERO,size).has_point(point): return false
- return not holes.any(func(r):return r.has_point(point))
+ var local=get_global_transform().affine_inverse()
+ return not holes.any(func(node):return is_instance_valid(node) and node.is_visible_in_tree() and (local*node.get_global_rect()).has_point(point))
 
 func _gui_input(event: InputEvent) -> void:
  if event is InputEventMouseButton and not event.pressed and event.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]:

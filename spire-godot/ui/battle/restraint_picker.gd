@@ -2,7 +2,7 @@ extends Control
 # Restraint picker (docs/spec/release-interface.md「脱缚选择界面」): the body overlay's derived
 # mode `restraint` for a source that aims at restraints. Presenter only: the frames (one per
 # restraint on the body, each with its row from release_offers or none), the refusal reader, the
-# card builder and the choose / dismiss callbacks come from ui/main.gd::_body_overlay_sync, the only
+# card builder, the choose / dismiss callbacks and the touch-hold probe come from ui/main.gd::_body_overlay_sync, the only
 # writer of this node. It never reads target queries, the router, core or data, and never submits
 # by itself: a selectable frame calls `choose` with its row; gray frames only show their reason.
 #
@@ -155,7 +155,8 @@ func _build(ui) -> void:
    if hover_id==frame_id: hover_id="";rings.queue_redraw())
   button.pressed.connect(func():_press(frame_id))
   button.gui_input.connect(func(event):
-   if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_RIGHT and not event.pressed: _data.dismiss.call())
+   # A touch hold arrives as a right press/release pair for details; only a real right click exits.
+   if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_RIGHT and not event.pressed and not bool(_data.get("touch_hold",func():return false).call()): _data.dismiss.call())
   add_child(button)
   _frames[id]=button;_values[id]=[f.durability,f.maximum]
  _apply_focus()

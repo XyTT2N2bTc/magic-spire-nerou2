@@ -6,8 +6,9 @@ extends RefCounted
 # 显示点身份按事实自带的 key（形状键）取用——组名与显示键都只有一套命名，不再有行组→View 键的映射表。
 # 纯显示查询（body_at／equipment_entries）语义不变。
 const RELEASE_MODES=["tool","strain","slip","magic_slip","lower","unlock"]
-# Non-restraint targets a release source can also aim at (stable target ids).
-const MIXED_TARGETS=["guard_bind"]
+# Non-restraint targets a release source can also aim at (stable target ids): the capture bar and
+# the cell door.
+const MIXED_TARGETS=["guard_bind","prison_door"]
 # 拖放族键面（同一拖起语义的落点族）：与改动前 siblings 的字段面逐条一致。
 const FAMILY_FIELDS=["kind","type","item","mode","action","free","form"]
 

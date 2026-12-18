@@ -3024,6 +3024,7 @@ func _body_overlay_sync(usable=null) -> void:
    "refusals_fn":func():return game.target_refusals("card",{"uid":String(source.card_uid),"free":bool(source.free)}),
    "choose":func(row):_restraint_choose(row),
    "dismiss":func():_dismiss_top_layer(),
+   "touch_hold":func():return is_instance_valid(touch_input) and touch_input.held,
    "card_fn":func(parent,rect):
     if hand.is_empty(): return null
     var face=_display_card(hand[0].type,parent,Callable(),"restraint_"+hand[0].uid,rect.size,String(hand[0].get("physical_uid","")))
@@ -3074,23 +3075,31 @@ func _battle_filter_sync() -> void:
    if target in mixed:
     if not node.has_meta("pick_idle_z"): node.set_meta("pick_idle_z",node.z_index)
     node.z_index=filter.z_index+1
-    if node==actor_targets.get(target): holes.append(layout.get_global_transform().affine_inverse()*node.get_global_rect())
+    if node==actor_targets.get(target): holes.append(node)
    elif node.has_meta("pick_idle_z"):
     node.z_index=int(node.get_meta("pick_idle_z"));node.remove_meta("pick_idle_z")
  if filter!=null: filter.holes=holes
 
 # Stage nodes drawn with each mixed target (its actor_targets receiver is raised as well).
-const RESTRAINT_MIXED_NODES={"guard_bind":["HeroGuardBindCaption","HeroGuardBind","HeroGuardBindValue"]}
+const RESTRAINT_MIXED_NODES={"guard_bind":["HeroGuardBindCaption","HeroGuardBind","HeroGuardBindValue"],"prison_door":[]}
 
 # Mixed targets of a picker source: stable target ids among TargetQueries.MIXED_TARGETS it has a
-# card row on (the capture bar). Empty source -> none.
+# card row on (the capture bar), plus the cell door when the door receiver's own entry
+# (_door_candidate, through _restraint_door) gives a usable row. Empty source -> none.
 func _restraint_mixed_targets(source: Dictionary) -> Array:
  if source.is_empty(): return []
  var out=[]
  for c in TargetQueries.select(view,"card",{"uid":String(source.card_uid),"free":bool(source.free)}):
   var target=String(c.payload.get("target",""))
   if target in TargetQueries.MIXED_TARGETS and target in RESTRAINT_MIXED_NODES and not out.has(target): out.append(target)
+ if "prison_door" in TargetQueries.MIXED_TARGETS and bool(_restraint_door(source).get("valid",false)): out.append("prison_door")
  return out
+
+# The cell door row of a picker source, only through _door_candidate (the door receiver's entry):
+# the same row a drop of this card on the door would submit; {} without a source or a row.
+func _restraint_door(source: Dictionary) -> Dictionary:
+ if source.is_empty(): return {}
+ return _door_candidate({"version":int(source.version),"free":bool(source.free),"card_uid":String(source.card_uid)})
 
 # The restraint picker source, derived from existing fields only: the selected card's current face.
 func _restraint_source() -> Dictionary:
@@ -3809,7 +3818,13 @@ func _prison_location_details(parent: Node,site: Dictionary) -> void:
     picker.item_selected.connect(func(index):selected_item=carry[index].id;render(view));scroll.add_child(picker)
     for c in TargetQueries.select(view,"item",{"kind":"item_install","item":selected_item}): _compact_action(scroll,c)
  if kind=="door":
-  var door=_button("牢门 · "+("已打开" if view.prison.door_open else "上锁"),func():pass,Palette.color(&"accent.focus"),true)
+  # A click submits only while the restraint picker is open and raised the door (a mixed target):
+  # the door row once, through the router like receive_card; otherwise it does nothing.
+  var door_click=func():
+   if _body_overlay_mode()!="restraint" or not "prison_door" in _restraint_mixed_targets(_restraint_source()): return
+   var row=_restraint_door(_restraint_source())
+   command_router.emit(String(row.payload.get("kind","")),row,int(view.version))
+  var door=_button("牢门 · "+("已打开" if view.prison.door_open else "上锁"),door_click,Palette.color(&"accent.focus"),true)
   door.hover_card=func(data):
    var c=_door_candidate(data)
    _drag_rejection(door,"需要开锁牌的拘束面。" if c.is_empty() else ("" if c.valid else c.reason))
