@@ -698,7 +698,7 @@ static func magic_hand(t) -> void:
  # A hero release equals a click; the thigh has one usable row, so the part click submits it.
  await t.start_drag(card.uid,"thigh")
  await t.release_target(await t.reveal_drop_target(c.key))
- t.check(ui.game._equipment(target.id).is_empty() and ui.game._equipment(wrist.id).is_empty() and ui.game.state.mana==80 and ui.game.state.energy==2 and ui.game.state.exhaust.any(func(x):return x.uid==card.uid),"HAND UI native drop automatically spends remaining two tiers on whole-body fallback")
+ t.check(ui.game._equipment(target.id).is_empty() and ui.game._equipment(wrist.id).is_empty() and ui.game.state.mana==80 and ui.game.state.energy==2 and ui.game.state.exhaust.any(func(x):return x.uid==card.uid),"HAND UI magic_hand: native drop automatically spends remaining two tiers on whole-body fallback")
 
 static func combat_extension(t) -> void:
  var ui=t.ui

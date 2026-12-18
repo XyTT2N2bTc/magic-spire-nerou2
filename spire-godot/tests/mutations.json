@@ -1669,6 +1669,20 @@
       "replace": "  _action_row(details,c)\n  candidate_buttons[TargetQueries.fact_key(c)].name=\"EquipmentSpell_\"+e.id\n  candidate_buttons[TargetQueries.fact_key(c)].disabled=true\n",
       "suite": "basic_attacks",
       "execution": "ui"
+    },
+    "hero_scope": {
+      "file": "ui/drag_targets.gd",
+      "find": " if data.has(\"self_action_key\") or String(data.get(\"group\",\"\"))==\"hook\": return true\n",
+      "replace": " if data.has(\"self_action_key\") or String(data.get(\"group\",\"\"))==\"hook\": return false\n",
+      "suite": "body_layout",
+      "execution": "ui"
+    },
+    "magic_hand": {
+      "file": "ui/main.gd",
+      "find": "  command_router.emit(String(rows[0].payload.get(\"kind\",\"\")),rows[0],int(data.get(\"version\",view.version)))\n  return\n",
+      "replace": "  pass\n  return\n",
+      "suite": "card_power",
+      "execution": "ui"
     }
   }
 }
