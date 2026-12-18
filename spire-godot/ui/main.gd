@@ -3134,11 +3134,30 @@ func _usable_rows(rows: Array, free) -> Array:
  return rows.filter(func(c):return bool(c.payload.get("free",false))==bool(free) and c.valid)
 
 # Pick layer usability per body group (the PlayerPart_* ids): the open pick source's rows are read
-# once, then filtered per group; shared by the overlay presentation key and the part focus.
+# once and each row goes, in source order, into the bucket of every group whose slots or targets
+# hold its slot or target; the part query then reads only that bucket, so the cost follows the
+# rows, not groups x rows. A row the part query keeps always matches the group's slot or target,
+# so the bucket keeps every such row in order and the result equals the query on all rows.
+# Shared by the overlay presentation key and the part focus.
 func _pick_usable_parts() -> Dictionary:
  var usable={}
  var family=_source_rows(player_pick_data)
- for body in view.body_groups: usable[body.id]=not _usable_part_rows(body.id,player_pick_data,family).is_empty()
+ var buckets={};var by_slot={};var by_target={}
+ for body in view.body_groups:
+  buckets[body.id]=[]
+  var part=_body_at(body.id)
+  for slot in part.slots:
+   if not by_slot.has(slot): by_slot[slot]=[]
+   by_slot[slot].append(body.id)
+  for target in part.targets:
+   if not by_target.has(target): by_target[target]=[]
+   by_target[target].append(body.id)
+ for c in family:
+  var ids={}
+  for id in by_slot.get(c.payload.get("slot",""),[]): ids[id]=true
+  for id in by_target.get(c.payload.get("target",""),[]): ids[id]=true
+  for id in ids: buckets[id].append(c)
+ for body in view.body_groups: usable[body.id]=not _usable_part_rows(body.id,player_pick_data,buckets[body.id]).is_empty()
  return usable
 
 func _body_equipment_entries(body: Dictionary) -> Dictionary:
