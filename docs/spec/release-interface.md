@@ -153,11 +153,12 @@ flowchart LR
   显示的区域页签取所选部位所在区域、最新提示区域或第一个区域（`ui/main.gd::_body_overlay_region`）。
 - 打开：点立绘列「+」（非战斗页为立绘入口或角标）、按 B、点快捷挣脱格（浏览）；单击、按数字键或触屏再点一次身体目标牌（选牌，唯一入口 `ui/main.gd::_activate_card`，进入不发指令；只有一个部位可用时该部位预先聚焦）；
   点「使用挂钩」（选部位，唯一入口 `ui/main.gd::_open_player_pick`，数据为挂钩首行的拖放族意图，进入不发指令；没有可用挂钩行时按钮置灰并显示首行原因，`ui/main.gd::_rest_controls`）。
-  拖动不打开详情层，也不显示部位落点：身体目标牌与进手后的道具牌拖到战斗区空白处（接收器 `BodyCardPlayArea`，`ui/drag_targets.gd::play_area`）或己方人像（接收器 `HeroDropTarget`，`ui/main.gd::_battle_scene` 放置，接收 `ui/main.gd::_receive_player_drop`）松手等同单击，经 `ui/main.gd::_activate_card`；
+  拖动不打开详情层，也不显示部位落点：身体目标牌与进手后的道具牌拖到战斗区空白处（接收器 `BodyCardPlayArea`，`ui/drag_targets.gd::play_area`）或己方人像（接收器 `HeroDropTarget`，`ui/main.gd::_battle_scene` 放置，对牌经 `ui/drag_targets.gd::release_on_stage` 交给同一个战斗区接收器，悬停不显示拒绝提示）松手等同单击，经 `ui/main.gd::_activate_card`；只打敌人的牌没有战斗区接收器，松在人像上与空白处一样取消；
+  拖动途中只有含以敌人为目标的行的牌画瞄准弧（`ui/drag_targets.gd::begin` 传给 `ui/card_interaction.gd::begin_drag` 的第二参数，由 `ui/drag_targets.gd::enemy_row` 判定），身体牌、自身目标与无目标牌不画，全部行被挡时同一规则；
   全部行都不指向敌人、且是自身目标或无目标的牌拖到战斗区（`SelfCardPlayArea`／`CardCastZone`，`ui/drag_targets.gd::begin`）松手即提交该行；
   拖动期间己方人像以落点高亮（`ui/drag_targets.gd::highlight`）标出生效范围，与落点无关（人的裁定，2026-12-17）：是否高亮只由 `ui/drag_targets.gd::acts_on_hero` 判定——姿势、「使用挂钩」、含身体类行或含不指向敌人与手牌的自身目标／无目标行的牌，不看是否被接住、费用是否足够；以敌人或手牌为目标的牌与基础攻击（含火球）不高亮；
   人像高亮框即 `HeroDropTarget` 本身：取 `HERO_STAGE_RECT` 左右各内收 38、上加 24、下加 12，不贴头顶与脚底，下缘止于人像下方魔力条（y 520）之上（人的裁定，2026-12-18）；
-  「使用挂钩」拖到页面主体区（`HookPlayArea`，同一矩形）或己方人像松手等同单击；人像对既非牌也非姿势的拖动（`ui/main.gd::_hero_owns_drag` 为假）交给本次拖动的战斗区接收器（`ui/drag_targets.gd::release_on_stage`）；
+  「使用挂钩」拖到页面主体区（`HookPlayArea`，同一矩形）或己方人像松手等同单击；人像只自行结算姿势（`ui/main.gd::_hero_owns_drag`），对其它拖动（牌、挂钩）都交给本次拖动的战斗区接收器（`ui/drag_targets.gd::release_on_stage`）；
   松在敌人身上：该敌人有本次拖动的目标行时照旧按该行结算或给出拒绝理由；没有时，若本次拖动有战斗区接收器（`BodyCardPlayArea`／`CardCastZone`／`HookPlayArea`），经 `ui/drag_targets.gd::release_on_stage` 交给它，结果与松在战斗区空白处相同，悬停不显示拒绝提示（`ui/main.gd::_configure_enemy_drop`；人的裁定，2026-12-18）；没有战斗区接收器的拖动（只打敌人的牌、姿势）照旧拒绝；
   牢门、捕缚行等只有一个目标的接收器照旧松手即用；手牌区、立绘列与顶栏取消。
   「+」的详情类别为 `nav`（`ui/battle/detail_hint.gd::attach`），触屏点按即打开。
@@ -167,7 +168,7 @@ flowchart LR
 - 选牌模式里单击部位即选位，唯一入口 `ui/main.gd::_pick_player_part`（与选部位模式共用）：该部位对这张牌恰有一行可用即经指令路由提交（只在此处扣费）；
   多行在详情栏列出点击使用格 `EquipmentDropCard_*`，单击其一提交；没有可用行不提交，只显示该部位详情。
   一个部位的行只取 `ui/main.gd::_part_rows`（牌取该牌在部位上的行，非卡牌取该族在部位装备上的行；详情栏与其呈现键经 `ui/main.gd::_body_card_actions` 转调它），可用与否只按 `ui/main.gd::_usable_rows`；单落点判定另走 `ui/main.gd::_single_body_card_action`（`ui/target_queries.gd::single_body_card`，部位只有一件装备且该面恰一行时选中该行，不是行列表）；
-  来源的行只经 `ui/main.gd::_source_rows` 读取；选部位模式每次同步（`ui/main.gd::_pick_usable_parts`，由 `ui/main.gd::_refresh_body_details_section` 读一次后交给呈现键、`ui/main.gd::_body_overlay_sync` 与重建后的键）与选牌入口列可用部位（`ui/main.gd::_card_parts`）都只读一次，再经 `ui/main.gd::_part_rows` 按部位筛选，呈现键与部位高亮共用，只有一个部位可用时该部位取得键盘焦点；选位条标题为挂钩地点、剩余次数与可接触部位（`ui/battle/body_overlay.gd::pick_title`）。
+  来源的行只经 `ui/main.gd::_source_rows` 读取；选部位模式每次同步（`ui/main.gd::_pick_usable_parts`，由 `ui/main.gd::_refresh_body_details_section` 读一次后交给呈现键、`ui/main.gd::_body_overlay_sync` 与重建后的键）与选牌入口列可用部位（`ui/main.gd::_card_parts`）都只读一次，再经 `ui/main.gd::_part_rows` 按部位筛选（选部位模式先把行按其槽位或目标分进各部位组的桶，每组只查自己的桶，耗时随行数而不随部位数×行数增长），呈现键与部位高亮共用，只有一个部位可用时该部位取得键盘焦点；选位条标题为挂钩地点、剩余次数与可接触部位（`ui/battle/body_overlay.gd::pick_title`）。
   选牌模式的部位按钮经 `ui/battle/detail_hint.gd::attach` 以 `target` 类连线：悬停、键盘焦点与触屏长按只显示该部位的装备与这张牌的各行（可用时费用、不可用时原因），不写 `selected_slot`、不提交；触屏轻点即选位。
   浏览模式里单击部位只查看（`ui/main.gd::_inspect_overlay_body`）。键盘数字键选中身体目标牌同样经 `ui/main.gd::_activate_card` 打开选牌模式，Tab／Shift+Tab 把焦点移到候选所在部位，Space／Enter 提交焦点候选（`ui/keyboard_input.gd::cycle`、`confirm`）。
 - 各模式的底板都拦截点击，舞台上的控件不被穿透触发。

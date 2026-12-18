@@ -557,7 +557,7 @@ static func breath_control(t) -> void:
  await t.lift(point)
  t.check(ui.find_child("HandDragTarget_"+chosen.uid,true,false)==null,"BREATH UI bound drag asks for equipment before a hand card")
  await t.move_mouse(Vector2(800,30),true);await t.mouse_button(Vector2(800,30),MOUSE_BUTTON_LEFT,false);await t.frames()
- # A hero release equals a click; the wrist has one usable row, so the part click takes it and
+ # A blank-stage release equals a click; the wrist has one usable row, so the part click takes it and
  # the card waits for its hand selection.
  await t.start_drag(source.uid,"wrist")
  await t.release_target(await t.reveal_drop_target(c.key))
@@ -695,7 +695,7 @@ static func magic_hand(t) -> void:
  if ui.card_faces.get(card.uid,false): await t.flip(card.uid)
  var c=Queries.find(ui.view,"card",{"uid":card.uid,"target":target.id,"free":false})
  var before=ui.game.export_snapshot()
- # A hero release equals a click; the thigh has one usable row, so the part click submits it.
+ # A blank-stage release equals a click; the thigh has one usable row, so the part click submits it.
  await t.start_drag(card.uid,"thigh")
  await t.release_target(await t.reveal_drop_target(c.key))
  t.check(ui.game._equipment(target.id).is_empty() and ui.game._equipment(wrist.id).is_empty() and ui.game.state.mana==80 and ui.game.state.energy==2 and ui.game.state.exhaust.any(func(x):return x.uid==card.uid),"HAND UI magic_hand: native drop automatically spends remaining two tiers on whole-body fallback")

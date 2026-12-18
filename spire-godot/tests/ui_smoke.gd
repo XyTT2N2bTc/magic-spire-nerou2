@@ -10,7 +10,7 @@ var started_at=Time.get_ticks_msec()
 var external_mouse_events=0
 var mouse_position=Vector2.ZERO
 var drag_test_slot=""
-# Set by start_drag when its hero release or real part click already acted (one usable row was
+# Set by start_drag when its blank-stage release or real part click already acted (one usable row was
 # submitted or moved on to its next step) and listed no click-to-use cells.
 var drag_test_committed=false
 # Master bus state after the sandbox preset was applied; every suite must leave it unchanged.
