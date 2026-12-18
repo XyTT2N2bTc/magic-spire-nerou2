@@ -54,11 +54,14 @@ static func begin(ui, data: Dictionary) -> void:
  # The hero highlight shows where the dragged thing acts, not where it lands: it is lit before
  # any receiver is placed, whether or not a receiver takes the drop or the cost is met.
  if acts_on_hero(ui,data): highlight(ui,ui.actor_targets.hero)
+ # Only a drag with a row aimed at an enemy draws the aim arc (the usable rows, or every row when
+ # all are blocked): a body, self-target or untargeted card shows no landing while dragged.
+ var aims=(available if not available.is_empty() else offers(ui,data)).any(func(c):return enemy_row(c))
  if available.is_empty():
   # A body card whose rows are all blocked still opens the body menu on release (it shows why).
   if data.has("card_uid"):
    if offers(ui,data).any(func(c):return body_row(ui,c)): play_area(ui,"BodyCardPlayArea",data,func(incoming):ui._activate_card(String(incoming.card_uid)))
-   ui._card_interaction().begin_drag(data,true)
+   ui._card_interaction().begin_drag(data,aims)
   return
  # Menus remain intact and return after cancel; only their visible layer is hidden.
  if is_instance_valid(ui.drawer_layer) and ui.drawer_layer.visible:
@@ -114,7 +117,7 @@ static func begin(ui, data: Dictionary) -> void:
   # which opens the body menu or resolves a landing the rule fixes.
   elif available.any(func(c):return body_row(ui,c)):
    play_area(ui,"BodyCardPlayArea",data,func(incoming):ui._activate_card(String(incoming.card_uid)))
-  ui._card_interaction().begin_drag(data,not untargeted)
+  ui._card_interaction().begin_drag(data,aims)
  # The hook button's drag: a release on the page body is a click on it (ui/main.gd::_open_player_pick).
  elif String(data.get("group",""))=="hook":
   play_area(ui,"HookPlayArea",data,func(incoming):ui._open_player_pick(incoming))
@@ -163,7 +166,11 @@ static func acts_on_hero(ui, data: Dictionary) -> bool:
  if not is_instance_valid(ui.actor_targets.get("hero")): return false
  if data.has("self_action_key") or String(data.get("group",""))=="hook": return true
  if not data.has("card_uid"): return false
- return offers(ui,data).any(func(c):return body_row(ui,c) or (String(c.payload.get("enemy",""))=="" and c.payload.get("mode","")!="enemy" and String(c.payload.get("hand_uid",""))=="" and (c.payload.get("self_target",false) or c.payload.get("target","")=="")))
+ return offers(ui,data).any(func(c):return body_row(ui,c) or (not enemy_row(c) and String(c.payload.get("hand_uid",""))=="" and (c.payload.get("self_target",false) or c.payload.get("target","")=="")))
+
+# A row aimed at an enemy.
+static func enemy_row(c: Dictionary) -> bool:
+ return String(c.payload.get("enemy",""))!="" or c.payload.get("mode","")=="enemy"
 
 # A body-class row: its target is a part, equipment or the capture bar.
 static func body_row(ui, c: Dictionary) -> bool:
