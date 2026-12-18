@@ -163,19 +163,28 @@ static func drag_facts(view: Dictionary, data: Dictionary, version: int) -> Arra
 # are never read here.
 static func release_offers(view: Dictionary, source: Dictionary, version: int) -> Array:
  if source.get("version",-1)!=version: return []
- if source.has("card_uid"): return release_offers_from(select(view,"card",{"uid":source.card_uid,"free":source.get("free",false)}))
- return release_offers_from(drag_facts(view,source,version))
+ var ids=restraint_ids(view)
+ if source.has("card_uid"): return release_offers_from(select(view,"card",{"uid":source.card_uid,"free":source.get("free",false)}),ids)
+ return release_offers_from(drag_facts(view,source,version),ids)
+
+# Restraint ids on the body: the keys of every body group's targets (equipment and link ids only,
+# never part ids; core/game_view.gd::body_groups). The only derivation of this set.
+static func restraint_ids(view: Dictionary) -> Dictionary:
+ var ids={}
+ for body in view.get("body_groups",[]):
+  for id in body.get("targets",{}): ids[id]=true
+ return ids
 
 # Filter of already-read rows: a card row whose mode is a release mode, or a fireball self-release
-# row (attack, fireball, no enemy), with a non-empty target that is a restraint (the capture bar
-# is a mixed target beside them, MIXED_TARGETS); one row per target, a usable row replacing an
-# unusable one in place. Reads nothing (same shape as body_cards_from).
-static func release_offers_from(rows: Array) -> Array:
+# row (attack, fireball, no enemy), whose target is a restraint id (restraint_ids; a tool row aimed
+# at a body part and the capture bar, a mixed target beside them, are not); one row per target, a
+# usable row replacing an unusable one in place. Reads nothing (same shape as body_cards_from).
+static func release_offers_from(rows: Array, ids: Dictionary) -> Array:
  var out=[];var seen={}
  for c in rows:
   var p=c.payload
   var target=String(p.get("target",""))
-  if target=="" or target in MIXED_TARGETS: continue
+  if not ids.has(target): continue
   var card=String(p.get("kind",""))=="card" and String(p.get("mode","")) in RELEASE_MODES
   var fireball=String(p.get("kind",""))=="attack" and String(p.get("type",""))=="fireball" and String(p.get("enemy",""))==""
   if not (card or fireball): continue

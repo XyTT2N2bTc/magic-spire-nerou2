@@ -36,7 +36,7 @@ static func query_contract(t) -> void:
  var capture=right.duplicate(true);capture.id="capture";capture.payload.target="guard_bind"
  # The capture bar is a mixed target beside the restraints, never a restraint row (positive: the
  # equipment row stays; nearest counterexample: the capture row alone gives no restraint offer).
- t.check(queries.release_offers_from([right,capture])==[right] and queries.release_offers_from([capture]).is_empty(),"TARGET QUERY the capture row is not a restraint offer")
+ t.check(queries.release_offers_from([right,capture],queries.restraint_ids(view))==[right] and queries.release_offers_from([capture],queries.restraint_ids(view)).is_empty(),"TARGET QUERY the capture row is not a restraint offer")
  # Only a row whose target is a restraint id is a restraint offer (positive: a tool row aimed at
  # a restraint enters; nearest counterexample: a tool row aimed at a body part stays on the part layer).
  var tool_gear=right.duplicate(true);tool_gear.id="tool-gear";tool_gear.payload.mode="tool";tool_gear.payload.target="gear"
