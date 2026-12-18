@@ -32,9 +32,10 @@ static func run(t) -> void:
  var durability=target.durability;var damage=card.payload.preview.damage
  t.check(card.valid and card.payload.preview.link_factor==1.0,"SLIP UI reads shared preview")
  await t.start_drag(uid,"calf")
- await t.reveal_drop_target(card.key)
- var shown=t.visible_text(ui.term_popup)
- t.check(shown.contains(ui.game.number(damage)+"点滑脱伤害") and not shown.contains("×1.25") and not shown.contains("能量"),"SLIP UI shows final slip damage at the ordinary multiplier")
+ # The release opened the restraint picker: the calf frame's details carry the row's damage text
+ # (the frame detail also names the cost by design, so only the multiplier is excluded).
+ var shown=await t.restraint_detail(t.restraint_frame("",card.key))
+ t.check(shown.contains(ui.game.number(damage)+"点滑脱伤害") and not shown.contains("×1.25"),"SLIP UI shows final slip damage at the ordinary multiplier")
  await t.capture("ui-ordinary-slip.png")
  await t.release_target(await t.reveal_drop_target(card.key))
  t.check((ui.game._equipment(target.id).is_empty() if damage>=durability else is_equal_approx(ui.game._equipment(target.id).durability,durability-damage)),"SLIP UI native drag matches preview")

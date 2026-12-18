@@ -50,7 +50,7 @@ static func run(t) -> void:
  var old=ui.game._equipment(fingers.id).durability
  if ui.card_faces.get(uid,false): await t.flip(uid)
  await t.start_drag(uid,"hands")
- t.check(ui.drop_targets.has(c.key),"SPECIAL UI merged hand drag exposes physical finger target")
+ t.check(t.picker_offers(c.key),"SPECIAL UI merged hand drag exposes physical finger target")
  await t.release_target(await t.reveal_drop_target(c.key))
  t.check(ui.game._equipment(fingers.id).get("durability",0)<old and ui.game._equipment(palm.id).durability==4,"SPECIAL UI drag damages only selected physical part")
  # Full-width resource bars remain readable after a viewport resize.
@@ -76,7 +76,7 @@ static func run(t) -> void:
  c=Queries.find(ui.view,"card",{"uid":uid,"target":second.id,"free":false})
  if ui.card_faces.get(uid,false): await t.flip(uid)
  await t.start_drag(uid,"special_2")
- t.check(ui.drop_targets.has(c.key),"SPECIAL UI special body drag exposes individual root")
+ t.check(t.picker_offers(c.key),"SPECIAL UI special body drag exposes individual root")
  var collateral=ui.game.Cards.Splash.select(ui.game,c.payload).filter(func(hit):return hit.target==first.id)[0].preview.damage
  await t.capture("ui-108-special-equipment-drag.png")
  await t.release_target(await t.reveal_drop_target(c.key))
@@ -96,7 +96,7 @@ static func run(t) -> void:
  c=Queries.find(ui.view,"card",{"uid":uid,"target":link.id,"slot":"special_3_a"})
  if ui.card_faces.get(uid,false): await t.flip(uid)
  await t.start_drag(uid,"special_3")
- t.check(c.valid and ui.drop_targets.has(c.key),"CROTCH LINK UI special-side drag uses formal rope candidate")
+ t.check(c.valid and t.picker_offers(c.key),"CROTCH LINK UI special-side drag uses formal rope candidate")
  var damage=c.payload.preview.damage
  collateral=ui.game.Cards.Splash.select(ui.game,c.payload).filter(func(hit):return hit.target==anchor.id)[0].preview.damage
  var initial_durability=[link.durability,anchor.durability,thigh.durability]

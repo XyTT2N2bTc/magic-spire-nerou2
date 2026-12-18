@@ -25,7 +25,7 @@ static func run(t) -> void:
  right_after.durability-=splash[0][0].preview.damage
  var energy=ui.view.energy
  await t.start_drag(uid,"neck")
- t.check(ui.drop_targets.has(candidate.key),"SHOULDER UI drag opens actual shoulder candidate")
+ t.check(t.restraint_frame("",candidate.key)!=null and String(t.restraint_frame("",candidate.key).get_meta("frame_kind",""))=="open","SHOULDER UI drag opens the restraint picker with the actual shoulder frame selectable")
  await t.release_target(await t.reveal_drop_target(candidate.key))
  t.check(ui.game._equipment(left.id).is_empty() and ui.game._equipment(right.id)==right_after and ui.view.energy==energy-candidate.cost,"SHOULDER UI left removal pays once and preserves the right shoulder with its previewed splash damage")
  await t.inspect_body("upper_arm")

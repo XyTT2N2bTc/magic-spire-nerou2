@@ -23,6 +23,6 @@ static func run(t) -> void:
  var connection_after=host.binding.durability-candidate.payload.preview.damage
  var before=ui.game.export_snapshot()
  await t.start_drag(uid,"forearm")
- t.check(ui.drop_targets.has(candidate.key),"BIND UI connection has its own formal drop target")
+ t.check(t.restraint_frame("",candidate.key)!=null and String(t.restraint_frame("",candidate.key).get_meta("frame_kind",""))=="open","BIND UI connection has its own selectable frame in the restraint picker")
  await t.release_target(await t.reveal_drop_target(candidate.key))
  t.check(is_equal_approx(ui.game._equipment(host.id).durability,host_after) and is_equal_approx(ui.game._equipment(target).durability,connection_after) and ui.game.state.energy==before.energy-candidate.cost,"BIND UI native drag applies the previewed connection and host splash damage and pays once")
