@@ -26,8 +26,6 @@ func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
  drop_accepted=false;checked_drag={}
  if not data is Dictionary: return false
  if accepted_kind=="card" and not data.has("card_uid"): return false
- if accepted_kind=="attack" and not data.has("action_type"): return false
- if accepted_kind=="player" and not (data.has("card_uid") or data.has("self_action_key")): return false
  if hover_card.is_valid(): hover_card.call(data)
  checked_drag=data
  drop_accepted=accept_card.is_valid() and accept_card.call(data)
