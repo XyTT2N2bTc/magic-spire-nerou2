@@ -113,7 +113,7 @@
 - 行动面板开合：字段 `ui/main.gd::action_menu_open`，只经 `ui/main.gd::_set_action_menu` 写入；唯一例外是重开局复位 `ui/main.gd::_reset_interface` 直接清零（复位时不重建行动区）。
   能建行动面板的相位只由 `ui/main.gd::_action_rail_phase` 判定，`ui/main.gd::_build_action_rail` 与 `ui/keyboard_input.gd::handle` 的快捷键展开共用它。
 - 拖牌落点：身体目标牌由战斗区空白处接收器 `BodyCardPlayArea`（`ui/drag_targets.gd::play_area`）或己方人像接收器 `HeroDropTarget`（`ui/main.gd::_battle_scene`）接住，松手经 `ui/main.gd::_activate_card`；自身目标与无目标牌由 `CardCastZone` 接住并提交该行。
-  人像与敌人接收器对自己没有目标行的拖动（人像：既非牌也非姿势，即挂钩；敌人：该敌人上无目标行）不另行分派，只经 `ui/drag_targets.gd::stage_receiver`／`ui/drag_targets.gd::release_on_stage` 交给本次拖动由 `ui/drag_targets.gd::begin` 放置的战斗区接收器，回调与松在空白处同一个；人像接收器矩形（也是高亮框）为 `HERO_STAGE_RECT.grow_individual(-38,24,-38,12)`。
+  人像与敌人接收器对自己没有目标行的拖动（人像：`ui/main.gd::_hero_owns_drag` 为假，即既非牌也非姿势的挂钩；敌人：该敌人上无目标行）不另行分派，只经 `ui/drag_targets.gd::stage_receiver`／`ui/drag_targets.gd::release_on_stage` 交给本次拖动由 `ui/drag_targets.gd::begin` 放置的战斗区接收器，回调与松在空白处同一个；人像接收器矩形（也是高亮框）为 `HERO_STAGE_RECT.grow_individual(-38,24,-38,12)`。
   人像的生效范围高亮与落点不同源（人的裁定，2026-12-17）：只由 `ui/drag_targets.gd::begin` 依 `ui/drag_targets.gd::acts_on_hero` 写入（`ui/drag_targets.gd::highlight`），姿势与「使用挂钩」的拖动也经 `begin`；还原只经 `ui/drag_targets.gd::clear`。
 - 详情层：打开经 `ui/main.gd::_open_body_overlay`（浏览）、`ui/main.gd::_activate_card`（选牌）与 `ui/main.gd::_open_player_pick`（选部位，挂钩的单击与拖放共用）；拖动不打开详情层，
   用户收起（Esc／返回键、`ui/keyboard_input.gd::cancel`、打开抽屉、详情层的「关闭」「取消」按钮）只经 `ui/main.gd::_close_body_overlay`，同时清已选牌与候选；

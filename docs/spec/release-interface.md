@@ -157,7 +157,7 @@ flowchart LR
   全部行都不指向敌人、且是自身目标或无目标的牌拖到战斗区（`SelfCardPlayArea`／`CardCastZone`，`ui/drag_targets.gd::begin`）松手即提交该行；
   拖动期间己方人像以落点高亮（`ui/drag_targets.gd::highlight`）标出生效范围，与落点无关（人的裁定，2026-12-17）：是否高亮只由 `ui/drag_targets.gd::acts_on_hero` 判定——姿势、「使用挂钩」、含身体类行或含不指向敌人与手牌的自身目标／无目标行的牌，不看是否被接住、费用是否足够；以敌人或手牌为目标的牌与基础攻击（含火球）不高亮；
   人像高亮框即 `HeroDropTarget` 本身：取 `HERO_STAGE_RECT` 左右各内收 38、上加 24、下加 12，不贴头顶与脚底，下缘止于人像下方魔力条（y 520）之上（人的裁定，2026-12-18）；
-  「使用挂钩」拖到页面主体区（`HookPlayArea`，同一矩形）或己方人像松手等同单击；人像对既非牌也非姿势的拖动交给本次拖动的战斗区接收器（`ui/drag_targets.gd::release_on_stage`）；
+  「使用挂钩」拖到页面主体区（`HookPlayArea`，同一矩形）或己方人像松手等同单击；人像对既非牌也非姿势的拖动（`ui/main.gd::_hero_owns_drag` 为假）交给本次拖动的战斗区接收器（`ui/drag_targets.gd::release_on_stage`）；
   松在敌人身上：该敌人有本次拖动的目标行时照旧按该行结算或给出拒绝理由；没有时，若本次拖动有战斗区接收器（`BodyCardPlayArea`／`CardCastZone`／`HookPlayArea`），经 `ui/drag_targets.gd::release_on_stage` 交给它，结果与松在战斗区空白处相同，悬停不显示拒绝提示（`ui/main.gd::_configure_enemy_drop`；人的裁定，2026-12-18）；没有战斗区接收器的拖动（只打敌人的牌、姿势）照旧拒绝；
   牢门、捕缚行等只有一个目标的接收器照旧松手即用；手牌区、立绘列与顶栏取消。
   「+」的详情类别为 `nav`（`ui/battle/detail_hint.gd::attach`），触屏点按即打开。
