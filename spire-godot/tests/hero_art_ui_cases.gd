@@ -20,7 +20,7 @@ static func run(t) -> void:
    t.check(is_equal_approx(hero.get_rect().end.y,502.0) and is_equal_approx(hero.get_rect().get_center().x,590.0) and is_equal_approx(hero.get_rect().get_center().x,ui.find_child("HeroMana",true,false).position.x+80),"ART hero moves left with its meters and keeps its size and foot line")
   var target=ui.actor_targets.hero.get_global_rect()
   var portrait_bounds=hero.get_global_rect()
-  t.check(target==portrait_bounds.grow_individual(-38,0,-38,0) and target.get_center().is_equal_approx(portrait_bounds.get_center()),"ART narrower drag target stays centered on the portrait "+pose)
+  t.check(target==portrait_bounds.grow_individual(-38,24,-38,12) and is_equal_approx(target.get_center().x,portrait_bounds.get_center().x),"ART narrower drag target stays horizontally centered on the portrait, with room above the head and below the feet "+pose)
   t.check(hero.pose==pose and sprite.texture==expected,"ART formal posture selects supplied cutout "+pose)
   t.check(sprite.material==null and sprite.texture.get_image().detect_alpha()!=Image.ALPHA_NONE,"ART real alpha without green-key shader "+pose)
   t.check(is_equal_approx(sprite.size.x/expected.get_width(),sprite.size.y/expected.get_height()),"ART original proportions preserved "+pose)

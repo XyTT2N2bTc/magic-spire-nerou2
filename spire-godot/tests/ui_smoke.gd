@@ -625,9 +625,7 @@ func _actor_drag_tests() -> void:
  var uid=ui.view.hand.filter(func(card):return card.type=="slip")[0].uid
  if ui.card_faces.get(uid,false): await flip(uid)
  check(Queries.find(ui.view,"card",{"uid":uid,"free":false,"target":wrist.id}).valid,"ACTOR bound escape fixture has a valid restraint target before rejecting an enemy")
- before=JSON.stringify(ui.game.state)
- await drop_card_on_actor(uid,"enemy_1")
- check(JSON.stringify(ui.game.state)==before and not ui.player_pick,"escape card cannot target enemy")
+ # A body card released over an enemy lands as on blank battlefield (body_layout::enemy_release).
  if not ui.card_faces.get(uid,false): await flip(uid)
  before=JSON.stringify(ui.game.state)
  await drop_card_on_actor(uid,"hero")
