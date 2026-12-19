@@ -3621,7 +3621,9 @@ static func present_demand_recorder_end(t, session: Dictionary) -> void:
    _read_coverage[domain][section][group]=int(_read_coverage[domain][section].get(group,0))+1
    var expected=PAGE_READ_GROUPS if domain=="page" else Cases.SECTION_READ_SETS.get(section,[])
    if domain!="interaction" and group not in expected: misses.append(label+" undeclared-group="+group+" stack="+str(event.stack))
- # Report every distinct innermost ui/ frame (file::function) of the unowned reads and their total;
+ # Report every distinct innermost ui/ frame (file::function) of the unowned reads, their total and the
+ # first unowned stack (a shared leaf such as ui/drag_targets.gd::offers is innermost; the caller that
+ # should own the read sits further out);
  # the judgement itself is unchanged (any unowned read is red).
  var innermost=[]
  for stack in unknown_stacks:
@@ -3632,7 +3634,7 @@ static func present_demand_recorder_end(t, session: Dictionary) -> void:
    if source.begins_with("res://ui/") and source!="res://ui/target_queries.gd":
     frame=source.trim_prefix("res://")+"::"+String(f.get("function",""));break
   if not frame in innermost: innermost.append(frame)
- t.check(unknown.is_empty(),"F3 present_demand_recorder / section_read_sets_runtime: every actual UI read has a unique file/function section owner: total=%d innermost=%s" % [unknown.size(),str(innermost)])
+ t.check(unknown.is_empty(),"F3 present_demand_recorder / section_read_sets_runtime: every actual UI read has a unique file/function section owner: total=%d innermost=%s first_stack=%s" % [unknown.size(),str(innermost),str(unknown_stacks[0].map(func(f):return String(f.get("source","")).trim_prefix("res://")+"::"+String(f.get("function",""))) if not unknown_stacks.is_empty() else [])])
  t.check(observed>0 and nonempty>0,"F3 present_demand_recorder: actual UI leaf observations are nonempty (disabled notifications are red): events=%d nonempty=%d" % [observed,nonempty])
  t.check(misses.is_empty(),"F3 present_demand_recorder: every real group/key request, including an empty result, equals its independent full-group oracle: "+str(misses.slice(0,4)))
  var before=session.events.size()
