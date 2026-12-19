@@ -119,9 +119,7 @@ func select_card(uid: String) -> void:
  if self_card.get("payload",{}).has("hand_uid"):
   host._activate_card(uid);return
  # A card aiming at restraints opens the restraint picker (Tab cycles its frames there).
- var source={"card_uid":uid,"free":host.card_faces.get(uid,false),"version":host.view.version}
- if not host._restraint_offers(source).is_empty():
-  host._open_restraint_pick(source);return
+ if host._open_restraint_pick({"card_uid":uid,"free":bool(host.card_faces.get(uid,false)),"version":int(host.view.version)}): return
  # A body-target card opens the body menu through the click entry; its candidates stay on the
  # keyboard selection so Tab cycles them and Space submits the focused one.
  if body_card(uid):

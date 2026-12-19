@@ -1093,7 +1093,7 @@ const PRESENT_ADJACENCY={
  "_climax_narration":["_label"],
  "_label":[],
  "_place":[],
- "_activate_card":["render","_selecting_hand","_restraint_offers"],
+ "_activate_card":["render","_selecting_hand"],
  "_selecting_hand":[],
  "_hand_choice":[],
  "display_key":[],
@@ -3153,18 +3153,22 @@ func _set_restraint_focus(id: String) -> void:
  restraint_focus=id
 
 # The only entry of the restraint picker (click fallback, quick-release region, keyboard select,
-# drag release through _activate_card): writes the chosen card and show_body, clears the chosen
-# candidate, sends no command. `focus` pre-focuses a restraint; without it a single selectable
-# restraint is focused.
-func _open_restraint_pick(source: Dictionary, focus: String="") -> void:
+# drag release through _activate_card). A source aiming at no restraint (_restraint_offers empty)
+# writes nothing and returns false; otherwise it writes the chosen card and show_body, clears the
+# chosen candidate, sends no command and returns true. `focus` pre-focuses a restraint; without it
+# a single selectable restraint is focused.
+func _open_restraint_pick(source: Dictionary, focus: String="") -> bool:
+ var offers=_restraint_offers(source)
+ if offers.is_empty(): return false
  if focus=="":
-  var usable=_restraint_offers(source).filter(func(c):return bool(c.valid))
+  var usable=offers.filter(func(c):return bool(c.valid))
   if usable.size()==1: focus=String(usable[0].payload.target)
  if is_instance_valid(keyboard_input): keyboard_input.clear()
  player_pick=false
  selected_card=String(source.card_uid);selected_candidate="";show_body=true;_set_restraint_focus(focus)
  show_route=false;show_log=false;show_deck=false
  render(view)
+ return true
 
 # The overlay rect on show: the expanded action panel takes the rows below the overlay
 # (battle_metrics.gd::regions overlay_beside_actions), otherwise the full overlay rect. The layer
@@ -4986,9 +4990,7 @@ func _activate_card(uid: String) -> void:
  # 卡牌意图的解析与改道在分类子路由（ui/command_routes.gd）；未解析时按默认显示转换处理。
  if command_router.emit("card",{"kind":"card","uid":uid,"free":card_faces.get(uid,false),"click":true},int(view.version)).handled: return
  # A card aiming at restraints enters the restraint picker (click, drag release, keyboard).
- var source={"card_uid":uid,"free":bool(card_faces.get(uid,false)),"version":int(view.version)}
- if not _restraint_offers(source).is_empty():
-  _open_restraint_pick(source);return
+ if _open_restraint_pick({"card_uid":uid,"free":bool(card_faces.get(uid,false)),"version":int(view.version)}): return
  # The only entry of the body menu (body overlay card mode; mouse click, keyboard number key and
  # the touch second tap all come here). Entering sends no command; a part click picks
  # (_pick_player_part). A card with one usable part opens with that part focused.

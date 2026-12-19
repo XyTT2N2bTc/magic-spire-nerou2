@@ -135,7 +135,7 @@ func _build(ui) -> void:
   var button=Button.new();button.name="RestraintFrame_"+id;button.flat=true
   for style in ["normal","hover","pressed","focus","disabled"]: button.add_theme_stylebox_override(style,StyleBoxEmpty.new())
   button.focus_mode=Control.FOCUS_ALL
-  button.set_meta("frame_kind",kind);button.set_meta("equipment_id",id);button.set_meta("body_id",String(f.part))
+  button.set_meta("frame_kind",kind);button.set_meta("body_id",String(f.part))
   var r: Rect2=_layout.frames[id]
   button.position=r.position;button.size=r.size
   var stroke=Stroke.new();stroke.name="DurabilityStroke";stroke.mouse_filter=Control.MOUSE_FILTER_IGNORE
