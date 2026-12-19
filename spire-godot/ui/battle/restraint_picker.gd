@@ -243,7 +243,13 @@ func leave(value: Array) -> void:
  var target=Stroke.ratio_of(float(value[0]),float(value[1]))
  var stroke=_frames[chosen].get_node("DurabilityStroke") if _frames.has(chosen) else null
  _leaving=create_tween()
- if stroke!=null: _leaving.tween_method(func(r):stroke.ratio=r;stroke.queue_redraw(),stroke.ratio,maxf(target,0.0),LEAVE_SECONDS)
+ # The frame may be freed before the leave ends (the picker rebuilt or reset): the step holds the
+ # stroke's instance id, not the node (a freed captured node errors on every call), and skips it.
+ var stroke_id=stroke.get_instance_id() if stroke!=null else 0
+ var step=func(r):
+  var live=instance_from_id(stroke_id)
+  if live!=null: live.ratio=r;live.queue_redraw()
+ if stroke!=null: _leaving.tween_method(step,stroke.ratio,maxf(target,0.0),LEAVE_SECONDS)
  else: _leaving.tween_interval(LEAVE_SECONDS)
  _leaving.tween_callback(queue_free)
 

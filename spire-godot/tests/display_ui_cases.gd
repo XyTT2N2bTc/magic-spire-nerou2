@@ -3628,7 +3628,8 @@ static func present_demand_recorder_end(t, session: Dictionary) -> void:
   var frame=""
   for f in stack:
    var source=String(f.get("source",""))
-   if source.begins_with("res://ui/"):
+   # The read leaf itself (ui/target_queries.gd) owns nothing; the first caller frame names the read.
+   if source.begins_with("res://ui/") and source!="res://ui/target_queries.gd":
     frame=source.trim_prefix("res://")+"::"+String(f.get("function",""));break
   if not frame in innermost: innermost.append(frame)
  t.check(unknown.is_empty(),"F3 present_demand_recorder / section_read_sets_runtime: every actual UI read has a unique file/function section owner: total=%d innermost=%s" % [unknown.size(),str(innermost)])
