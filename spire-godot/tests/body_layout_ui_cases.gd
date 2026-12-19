@@ -879,6 +879,35 @@ static func restraint_pick_entry(t) -> void:
  await curse.click_card(t,card.uid)
  await t.click_control(ui.find_child("RestraintPickCard",true,false))
  t.check(ui.find_child("RestraintPicker",true,false)==null and ui.game.export_snapshot()==before,"RESTRAINT PICK restraint_pick_entry: a click on the played card exits without a command")
+ # Boundary: every frame gray (no energy): a frame click submits nothing, keeps the same picker
+ # and shows that frame's reason.
+ ui.game.state.energy=0;ui.render();await t.frames()
+ var broke=ui.game.export_snapshot()
+ await curse.click_card(t,card.uid)
+ var all_gray=ui.find_child("RestraintPicker",true,false)
+ var gray_frames=all_gray.find_children("RestraintFrame_*","",true,false) if all_gray!=null else []
+ var pressed_gray=gray_frames[0] if not gray_frames.is_empty() else null
+ if pressed_gray!=null: await t.click_control(pressed_gray);await t.frames()
+ t.check(all_gray!=null and not gray_frames.is_empty() and gray_frames.all(func(f):return String(f.get_meta("frame_kind",""))!="open") and ui.game.export_snapshot()==broke and ui.find_child("RestraintPicker",true,false)==all_gray and ui.term_anchor==pressed_gray,"RESTRAINT PICK restraint_pick_entry: with every frame gray a frame click submits nothing, keeps the picker and shows its reason")
+ # Escape closes the opened detail first, then the picker.
+ for i in 3:
+  if ui.find_child("RestraintPicker",true,false)!=null: await keys.tap(t,KEY_ESCAPE)
+ var moving=await menu_fixture(t,["wrist","ankle","thigh"])
+ # While open, the card leaves the hand (another path played or discarded it): the picker closes
+ # and a click where a frame was submits nothing.
+ await curse.click_card(t,moving.uid);await t.frames()
+ var reopened=ui.find_child("RestraintPicker",true,false)
+ var reframes=reopened.find_children("RestraintFrame_*","",true,false) if reopened!=null else []
+ var spot=reframes[0].get_global_rect().get_center() if not reframes.is_empty() else Vector2.ZERO
+ var held=ui.game.state.hand.filter(func(h):return String(h.uid)==moving.uid)
+ ui.game.state.hand=ui.game.state.hand.filter(func(h):return String(h.uid)!=moving.uid)
+ ui.game.state.discard.append_array(held)
+ ui.render();await t.frames()
+ var away=ui.game.export_snapshot()
+ var closed=ui.find_child("RestraintPicker",true,false)==null
+ await t.mouse_button(spot,MOUSE_BUTTON_LEFT,true);await t.mouse_button(spot,MOUSE_BUTTON_LEFT,false);await t.frames()
+ t.check(not held.is_empty() and closed and ui.game.export_snapshot()==away,"RESTRAINT PICK restraint_pick_entry: the card leaving the hand while open closes the picker and a click where a frame was submits nothing: mode="+ui._body_overlay_mode())
+ await keys.tap(t,KEY_ESCAPE)
  # Nearest counterexample: an enemy-target card never opens the picker.
  ui.restart(42);ui.game.state.equipment.clear();ui.game._start_battle();ui.render();await t.frames()
  var enemy_cards=ui.view.hand.filter(func(h):return not Queries.find(ui.view,"card",{"uid":h.uid,"free":ui.card_faces.get(h.uid,false),"mode":"enemy"}).is_empty())
@@ -909,6 +938,12 @@ static func restraint_callout_layout(t) -> void:
    t.check(ok,"RESTRAINT LAYOUT restraint_callout_layout: frames separate, on canvas, off portrait and card: count=%d coarse=%s" % [count,str(tokens.coarse)])
    var paged=count>2*Layout.capacity(tokens)
    t.check(paged==(out.pages.size()>1),"RESTRAINT LAYOUT restraint_callout_layout: pages only over capacity: count=%d pages=%d" % [count,out.pages.size()])
+   if paged:
+    var empty_pages=[]
+    for p in out.pages:
+     var sub=Layout.layout(items,portrait,card,tokens,p)
+     if sub.page!=p or sub.frames.is_empty() or not sub.frames.keys().all(func(id):return items.filter(func(it):return it.id==id)[0].region==p): empty_pages.append(p)
+    t.check(empty_pages.is_empty(),"RESTRAINT LAYOUT restraint_callout_layout: every region tab shows its own frames, none empty: count=%d empty=%s" % [count,str(empty_pages)])
    for side in ["left","right"]:
     var ids=out.frames.keys().filter(func(id):return out.side[id]==side)
     ids.sort_custom(func(a,b):return out.frames[a].position.y<out.frames[b].position.y)
@@ -1001,7 +1036,7 @@ static func restraint_pick_pages(t) -> void:
  var curse=preload("res://tests/curse_ui_cases.gd")
  var keys=preload("res://tests/keyboard_ui_cases.gd")
  var old_size=t.root.size
- var shown={};var grain={}
+ var shown={};var grain={};var resized=[]
  for entry in [[Vector2i(1920,1080),false],[Vector2i(2400,1080),true]]:
   # Two pieces per part at desktop (within capacity), three under the coarse grain (over it).
   var slots=[]
@@ -1032,9 +1067,21 @@ static func restraint_pick_pages(t) -> void:
     var now=regions_of.call()
     record.append(picker.page==want and not now.is_empty() and now.all(func(r):return r==want) and ui.game.export_snapshot()==before)
   shown[entry[1]]=record
-  await keys.tap(t,KEY_ESCAPE)
+  if not entry[1] and picker!=null:
+   # Resize while open (desktop -> coarse grain): the frames reflow at the new hit size, and
+   # frames and leaders stay on the canvas.
+   ui.density_override=preload("res://ui/battle/battle_metrics.gd").dp_per_logical(1080,405)
+   t.root.size=Vector2i(2400,1080);ui.get_viewport().size_changed.emit();await t.frames(8)
+   var live=ui.find_child("RestraintPicker",true,false)
+   var hit=float(ui.battle_regions.get("hit",0))
+   var canvas=Rect2(Vector2.ZERO,preload("res://ui/battle/callout_layout.gd").CANVAS)
+   var live_frames=live.find_children("RestraintFrame_*","",true,false) if live!=null else []
+   var inside=not live_frames.is_empty() and live_frames.all(func(f):return f.size.y>=hit and canvas.encloses(Rect2(f.position,f.size)))
+   if live!=null: inside=inside and live._layout.leaders.values().all(func(l):return l.all(func(p):return canvas.has_point(p)))
+   resized=[live!=null,hit,inside,ui.game.export_snapshot()==before]
  ui.density_override=0.0
  t.root.size=old_size;await t.frames(8)
  ui.render();await t.frames()
  t.check(shown.has(false) and not shown[false][0] and shown[false][2] and shown[false][3]>14,"RESTRAINT PAGES restraint_pick_pages: desktop within capacity shows every frame and no region tabs: "+str(shown.get(false)))
+ t.check(resized.size()==4 and resized[0] and resized[1]>56.0 and resized[2] and resized[3],"RESTRAINT PAGES restraint_pick_pages: a resize while open reflows frames and leaders on the canvas at the new grain, with no command: "+str(resized))
  t.check(shown.has(true) and shown[true][0] and shown[true].size()==6 and shown[true][4] and shown[true][5],"RESTRAINT PAGES restraint_pick_pages: coarse over capacity pages by region: default page holds a selectable frame, a tab switches pages with no command: "+str(shown.get(true))+" grain="+str(grain))
