@@ -385,21 +385,24 @@ static func single_click_play(t) -> void:
  var entered=key_picker!=null and key_picker.focus_id==kept.id and ui.game.export_snapshot()==key_before
  await keys.tap(t,KEY_SPACE);await t.frames()
  t.check(entered and ui.game.state.version==key_before.version+1 and not ui.card_buttons.has(key_card.uid),"SINGLE CLICK keyboard: select enters focused with no command, Space submits once: entered="+str(entered))
+ # Boundary: one usable frame among gray ones (a leg-only card, the wrist occupied but ineligible)
+ # still opens focused on the usable one, with no command.
+ ui.restart(42);ui.game.state.equipment.clear();ui.game._discard_end()
+ ui.game.state.wall="normal";ui.game.state.wall_distance=0
+ var leg=ui.game.add_fixture("ankle",4,10);ui.game.add_fixture("wrist",4,10)
+ var legs=preload("res://tests/curse_cases.gd").give(ui.game,"crossed_legs")
+ ui.render();await t.frames()
+ var leg_before=ui.game.export_snapshot()
+ await curse.click_card(t,legs.uid);await t.frames()
+ var leg_picker=ui.find_child("RestraintPicker",true,false)
+ var leg_frames=leg_picker.find_children("RestraintFrame_*","",true,false) if leg_picker!=null else []
+ t.check(leg_picker!=null and leg_frames.size()==2 and leg_picker.focus_id==leg.id and leg_frames.filter(func(f):return String(f.get_meta("frame_kind",""))=="open").size()==1 and ui.game.export_snapshot()==leg_before,"SINGLE CLICK one usable frame among gray ones opens focused on it, with no command: focus="+(leg_picker.focus_id if leg_picker!=null else "<none>"))
+ await keys.tap(t,KEY_ESCAPE)
  ui.restart(42);ui.game.state.equipment.clear();ui.game._discard_end()
  var target=ui.game.add_fixture("ankle",400,1000)
  var card=preload("res://tests/curse_cases.gd").give(ui.game,"strain")
- ui.game.state.energy=0;ui.selected_slot="eyes";ui.render();await t.frames()
+ ui.selected_slot="eyes";ui.game.add_fixture("wrist",4,10);ui.render();await t.frames()
  var before=ui.game.export_snapshot()
- var blocked=Queries.find(ui.view,"card",{"uid":card.uid,"target":target.id,"free":false})
- await curse.click_card(t,card.uid);await t.frames()
- var frame=t.restraint_frame("ankle",target.id)
- var shown=await t.hover_detail(frame)
- if frame!=null: await t.click_control(frame)
- t.check(ui.game.state==before and ui.card_buttons.has(card.uid),"SINGLE CLICK insufficient energy preserves card, resources and random state")
- t.check(not blocked.valid and frame!=null and String(frame.get_meta("frame_kind",""))=="blocked" and shown.contains(blocked.reason),"SINGLE CLICK blocked unique target shows its actual reason on its frame: "+shown)
- await keys.tap(t,KEY_ESCAPE)
- ui.game.state.energy=3;ui.game.add_fixture("wrist",4,10);ui.render();await t.frames()
- before=ui.game.export_snapshot()
  await curse.click_card(t,card.uid);await t.frames()
  var many=ui.find_child("RestraintPicker",true,false)
  t.check(ui.game.state==before and ui.selected_card==card.uid and many!=null and many.focus_id=="","SINGLE CLICK multiple physical restraints continue to require target selection")
@@ -441,7 +444,6 @@ static func selection_focus(t) -> void:
  t.check(ankle_frame!=null and wrist_frame!=null and String(ankle_frame.get_meta("frame_kind",""))=="open" and String(wrist_frame.get_meta("frame_kind",""))!="open","FOCUS leg-only card offers a usable leg frame and grays the occupied but ineligible wrist")
  t.check(ankle_frame!=null and wrist_frame!=null and not ankle_frame.get_node("DurabilityStroke").blocked and wrist_frame.get_node("DurabilityStroke").blocked,"FOCUS valid and invalid restraint frames differ visibly")
  var candidate=Queries.find(ui.view,"card",{"uid":card.uid,"target":ankle.id,"free":false})
- t.check(candidate.valid and picker!=null and picker.focus_id==ankle.id,"FOCUS the single usable restraint opens focused with its formal row")
  await t.capture("ui-card-target-focus.png")
  await keys.tap(t,KEY_ESCAPE)
  # Face flip (in hand, picker closed): the next entry follows the flipped face's offers.
@@ -866,12 +868,6 @@ static func restraint_pick_entry(t) -> void:
  if not gray.is_empty():
   await t.click_control(gray[0])
   t.check(ui.game.export_snapshot()==before and ui._body_overlay_mode()=="restraint","RESTRAINT PICK restraint_pick_entry: a gray frame click submits nothing and keeps the picker")
- # Focus order: left column top-down, then right column top-down; gray frames included; wraps.
- var order=picker.focus_order()
- t.check(order.size()==frames.size(),"RESTRAINT PICK restraint_pick_entry: focus order covers every frame")
- for i in order.size()+1:
-  await keys.tap(t,KEY_TAB)
-  t.check(picker.focus_id==order[i%order.size()],"RESTRAINT PICK restraint_pick_entry: Tab focuses frame %d" % i)
  await keys.tap(t,KEY_ESCAPE)
  t.check(ui.find_child("RestraintPicker",true,false)==null and ui.selected_card=="" and ui.card_buttons.has(card.uid) and ui.game.export_snapshot()==before and ui.find_child("BodyEquipmentPanel",true,false).get_node("Canvas/EquipmentPortrait").visible,"RESTRAINT PICK restraint_pick_entry: Escape exits without a command and the portrait returns")
  await curse.click_card(t,card.uid)

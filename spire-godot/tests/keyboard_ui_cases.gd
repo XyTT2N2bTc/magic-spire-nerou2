@@ -352,17 +352,12 @@ static func run(t) -> void:
  card=preload("res://tests/curse_cases.gd").give(ui.game,"strain")
  ui.render();await t.frames()
  before=ui.game.export_snapshot()
- # A restraint card opens the restraint picker: Tab and Shift Tab move between its frames without
- # submitting; a mouse click on a frame submits that frame's row (keyboard focus does not override it).
+ # A restraint card opens the restraint picker; after Tab moves the keyboard focus, a mouse click
+ # on a frame submits that frame's row (keyboard focus does not override it).
  await tap(t,KEY_1)
  var picker=ui.find_child("RestraintPicker",true,false)
  t.check(picker!=null and picker.focus_order().size()==2 and ui.game.state==before,"KEYS restraint card opens the picker with one frame per restraint")
  await tap(t,KEY_TAB)
- var initial=picker.focus_id if picker!=null else ""
- await tap(t,KEY_TAB)
- t.check(picker!=null and picker.focus_id!=initial and ui.game.state==before,"KEYS Tab cycles a target without submitting")
- await tap(t,KEY_TAB,true)
- t.check(picker!=null and picker.focus_id==initial,"KEYS Shift Tab returns to the previous target")
  c=preload("res://ui/target_queries.gd").find(ui.view,"card",{"uid":card.uid,"target":second.id,"free":false})
  if picker!=null: await t.click_control(picker.find_child("RestraintFrame_"+second.id,true,false))
  t.check(ui.view.energy==before.energy-c.cost and ui.game._equipment(first.id).durability==300 and ui.game._equipment(second.id).durability<300,"KEYS mouse-selected restraint frame takes precedence over keyboard focus")
@@ -466,6 +461,19 @@ static func keyboard_body_card_menu(t) -> void:
  var picker=ui.find_child("RestraintPicker",true,false)
  t.check(picker!=null and ui._body_overlay_mode()=="restraint" and ui.selected_card==card.uid and ui.game.export_snapshot()==before,"KEYS MENU keyboard_body_card_menu: number key opens the restraint picker without a command: mode="+ui._body_overlay_mode())
  if picker==null: return
+ # Focus order: every frame, gray ones included (left column top-down, then right); Tab walks it
+ # and wraps past the end, Shift Tab steps back; no command.
+ var order=picker.focus_order()
+ var walk=[]
+ for i in order.size()+1:
+  await tap(t,KEY_TAB)
+  walk.append(picker.focus_id)
+ await tap(t,KEY_TAB,true)
+ walk.append(picker.focus_id)
+ var want=[]
+ for i in order.size()+1: want.append(order[i%order.size()] if not order.is_empty() else "")
+ want.append(order[order.size()-1] if not order.is_empty() else "")
+ t.check(order.size()==picker.find_children("RestraintFrame_*","",true,false).size() and order.any(func(id):return picker.frame_kind(id)!="open") and walk==want and ui.game.export_snapshot()==before,"KEYS MENU keyboard_body_card_menu: Tab walks every frame (gray included) and wraps, Shift Tab steps back, with no command: walk="+str(walk)+" want="+str(want))
  # Nearest counterexample: Space on a gray frame only shows its reason.
  var gray=picker.focus_order().filter(func(id):return picker.frame_kind(id)!="open")
  var valid=picker.focus_order().filter(func(id):return picker.frame_kind(id)=="open")
