@@ -7,7 +7,7 @@ extends Control
 # by itself: a selectable frame calls `choose` with its row; gray frames only show their reason.
 #
 # Reuse and invalidation (docs/spec/response-pipeline.md, section body_details): the layout key
-# (source, locale, hit, coarse, portrait base, frame set with kinds, reasons and costs) rebuilds
+# (source, locale, hit, coarse, region page, frame set with kinds, reasons, costs and labels) rebuilds
 # every node and reads the refusals once; a frame whose value key [durability, maximum] changed
 # only redraws its stroke; the picker is freed whole on close and keeps nothing across openings.
 
@@ -27,7 +27,7 @@ const RING_ALPHA_FOCUS=0.80
 const FONT_BODY=16
 
 var focus_id=""
-# The frame chosen by the last selectable press (read by ui/main.gd::_body_overlay_sync for the
+# The frame chosen by the last selectable press (read by ui/main.gd::_restraint_choose for the
 # leaving stroke); "" until then.
 var chosen=""
 var _leaving: Tween=null
@@ -234,8 +234,8 @@ func _draw_rings(layer: Control, tokens: Dictionary) -> void:
   layer.draw_arc(center,Layout.RING_INNER*hit,0.0,TAU,32,color,_line)
   layer.draw_circle(center,_line,color)
 
-# Leaving after a submit (ui/main.gd::_body_overlay_sync renamed and detached this node from the
-# derived mode): no frame takes input, the chosen stroke tweens from its old ratio to `value`
+# Leaving after a submit (ui/main.gd::_restraint_choose renamed this node and moved it out of the
+# battle layout): no frame takes input, the chosen stroke tweens from its old ratio to `value`
 # ([durability, maximum]) within LEAVE_SECONDS, then the node frees itself. Any key or button press
 # meanwhile jumps to the end (input is never locked; the press is not consumed).
 func leave(value: Array) -> void:

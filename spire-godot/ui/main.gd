@@ -3053,7 +3053,7 @@ func _body_overlay_sync(usable=null) -> void:
 
 # The only open/close entry of the battle dim layer (ui/battle/battle_filter.gd): on while the
 # restraint picker shows, below it; a press on it dismisses through _dismiss_top_layer.
-# Mixed targets the source can also aim at (the capture bar) stay in place, raised
+# Mixed targets the source can also aim at (the capture bar, the cell door) stay in place, raised
 # above the layer, and the layer lets presses through to them; leaving restores their z.
 func _battle_filter_sync() -> void:
  if not is_instance_valid(layout): return

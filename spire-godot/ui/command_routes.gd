@@ -89,6 +89,6 @@ static func _card_intent(host, source: Dictionary, expected_version: int) -> Dic
   if not quick.is_empty():
    host._open_restraint_pick(quick.source,quick.focus)
    return HANDLED
- # The single-restraint shortcut (old A24) is gone: such a card enters the picker through the
- # click fallback (ui/main.gd::_activate_card) with its only selectable frame focused.
+ # A card with a single selectable restraint enters the picker through the click fallback
+ # (ui/main.gd::_activate_card) with that frame focused.
  return {}
