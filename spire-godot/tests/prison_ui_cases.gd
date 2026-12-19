@@ -350,7 +350,7 @@ static func door_mixed_target(t) -> void:
  door=ui.actor_targets.get("prison_door")
  var submitted=not row.is_empty() and row.valid and ui.view.prison.door_open and ui.game.state.version==before.version+1 and not ui.card_buttons.has(unlock.uid) and ui.find_child("RestraintPicker",true,false)==null
  var restored=is_instance_valid(door) and door.z_index==idle_z
- t.check(closed_quiet and strain_flat and raised and passes and submitted and restored,"PRISON DOOR mixed target: closed picker click quiet, no-door card flat, door raised and passable, one click unlocks once, z restored: "+str([closed_quiet,strain_flat,raised,passes,submitted,restored])+" seen="+str(seen))
+ t.check(closed_quiet and strain_flat and raised and passes and submitted and restored,"PRISON DOOR door_mixed_target: closed picker click quiet, no-door card flat, door raised and passable, one click unlocks once, z restored: "+str([closed_quiet,strain_flat,raised,passes,submitted,restored])+" seen="+str(seen))
  # Boundary: the door is open, a fresh unlock card has no usable door row.
  var again=Cards.give(ui.game,"unlock")
  ui.card_faces[again.uid]=false;ui.game.state.energy=5
