@@ -850,45 +850,45 @@ static func restraint_pick_entry(t) -> void:
  var before=ui.game.export_snapshot()
  await curse.click_card(t,card.uid)
  var picker=ui.find_child("RestraintPicker",true,false)
- t.check(picker!=null and ui._body_overlay_mode()=="restraint" and ui.find_child("BodyOverlay",true,false)==null and ui.game.export_snapshot()==before and ui.card_buttons.has(card.uid),"RESTRAINT PICK entry: a release card click opens the picker without a command")
+ t.check(picker!=null and ui._body_overlay_mode()=="restraint" and ui.find_child("BodyOverlay",true,false)==null and ui.game.export_snapshot()==before and ui.card_buttons.has(card.uid),"RESTRAINT PICK restraint_pick_entry: a release card click opens the picker without a command")
  if picker==null: return
  var frames=picker.find_children("RestraintFrame_*","",true,false)
- t.check(frames.size()==ids.size(),"RESTRAINT PICK entry: one frame per restraint on the body: frames=%d restraints=%d" % [frames.size(),ids.size()])
+ t.check(frames.size()==ids.size(),"RESTRAINT PICK restraint_pick_entry: one frame per restraint on the body: frames=%d restraints=%d" % [frames.size(),ids.size()])
  var offered={}
  for c in offers: offered[String(c.payload.target)]=c
  for id in ids:
   var frame=picker.find_child("RestraintFrame_"+id,true,false)
   var want="open" if offered.has(id) and offered[id].valid else ("blocked" if offered.has(id) else "refused")
-  t.check(frame!=null and String(frame.get_meta("frame_kind",""))==want,"RESTRAINT PICK entry: frame kind follows release_offers / target_refusals: "+id+" want="+want)
-  if want=="refused": t.check(refusals.has(id),"RESTRAINT PICK entry: a refused frame has a rule-layer reason: "+id)
- t.check(ui.find_child("BattleFilter",true,false)!=null and not ui.find_child("BodyEquipmentPanel",true,false).get_node("Canvas/EquipmentPortrait").visible,"RESTRAINT PICK entry: the dim layer is on and the portrait column draws no portrait")
+  t.check(frame!=null and String(frame.get_meta("frame_kind",""))==want,"RESTRAINT PICK restraint_pick_entry: frame kind follows release_offers / target_refusals: "+id+" want="+want)
+  if want=="refused": t.check(refusals.has(id),"RESTRAINT PICK restraint_pick_entry: a refused frame has a rule-layer reason: "+id)
+ t.check(ui.find_child("BattleFilter",true,false)!=null and not ui.find_child("BodyEquipmentPanel",true,false).get_node("Canvas/EquipmentPortrait").visible,"RESTRAINT PICK restraint_pick_entry: the dim layer is on and the portrait column draws no portrait")
  var gray=frames.filter(func(f):return String(f.get_meta("frame_kind",""))!="open")
  if not gray.is_empty():
   await t.click_control(gray[0])
-  t.check(ui.game.export_snapshot()==before and ui._body_overlay_mode()=="restraint","RESTRAINT PICK entry: a gray frame click submits nothing and keeps the picker")
+  t.check(ui.game.export_snapshot()==before and ui._body_overlay_mode()=="restraint","RESTRAINT PICK restraint_pick_entry: a gray frame click submits nothing and keeps the picker")
  # Focus order: left column top-down, then right column top-down; gray frames included; wraps.
  var order=picker.focus_order()
- t.check(order.size()==frames.size(),"RESTRAINT PICK entry: focus order covers every frame")
+ t.check(order.size()==frames.size(),"RESTRAINT PICK restraint_pick_entry: focus order covers every frame")
  for i in order.size()+1:
   await keys.tap(t,KEY_TAB)
-  t.check(picker.focus_id==order[i%order.size()],"RESTRAINT PICK entry: Tab focuses frame %d" % i)
+  t.check(picker.focus_id==order[i%order.size()],"RESTRAINT PICK restraint_pick_entry: Tab focuses frame %d" % i)
  await keys.tap(t,KEY_ESCAPE)
- t.check(ui.find_child("RestraintPicker",true,false)==null and ui.selected_card=="" and ui.card_buttons.has(card.uid) and ui.game.export_snapshot()==before and ui.find_child("BodyEquipmentPanel",true,false).get_node("Canvas/EquipmentPortrait").visible,"RESTRAINT PICK entry: Escape exits without a command and the portrait returns")
+ t.check(ui.find_child("RestraintPicker",true,false)==null and ui.selected_card=="" and ui.card_buttons.has(card.uid) and ui.game.export_snapshot()==before and ui.find_child("BodyEquipmentPanel",true,false).get_node("Canvas/EquipmentPortrait").visible,"RESTRAINT PICK restraint_pick_entry: Escape exits without a command and the portrait returns")
  await curse.click_card(t,card.uid)
  await t.mouse_button(Vector2(1500,500),MOUSE_BUTTON_RIGHT,true);await t.mouse_button(Vector2(1500,500),MOUSE_BUTTON_RIGHT,false);await t.frames()
- t.check(ui.find_child("RestraintPicker",true,false)==null and ui.game.export_snapshot()==before,"RESTRAINT PICK entry: a right click exits without a command")
+ t.check(ui.find_child("RestraintPicker",true,false)==null and ui.game.export_snapshot()==before,"RESTRAINT PICK restraint_pick_entry: a right click exits without a command")
  await curse.click_card(t,card.uid)
  await t.click_control(ui.find_child("BattleFilter",true,false))
- t.check(ui.find_child("RestraintPicker",true,false)==null and ui.game.export_snapshot()==before,"RESTRAINT PICK entry: a dim layer click exits without a command")
+ t.check(ui.find_child("RestraintPicker",true,false)==null and ui.game.export_snapshot()==before,"RESTRAINT PICK restraint_pick_entry: a dim layer click exits without a command")
  await curse.click_card(t,card.uid)
  await t.click_control(ui.find_child("RestraintPickCard",true,false))
- t.check(ui.find_child("RestraintPicker",true,false)==null and ui.game.export_snapshot()==before,"RESTRAINT PICK entry: a click on the played card exits without a command")
+ t.check(ui.find_child("RestraintPicker",true,false)==null and ui.game.export_snapshot()==before,"RESTRAINT PICK restraint_pick_entry: a click on the played card exits without a command")
  # Nearest counterexample: an enemy-target card never opens the picker.
  ui.restart(42);ui.game.state.equipment.clear();ui.game._start_battle();ui.render();await t.frames()
  var enemy_cards=ui.view.hand.filter(func(h):return not Queries.find(ui.view,"card",{"uid":h.uid,"free":ui.card_faces.get(h.uid,false),"mode":"enemy"}).is_empty())
  if not enemy_cards.is_empty():
   await curse.click_card(t,enemy_cards[0].uid)
-  t.check(ui.find_child("RestraintPicker",true,false)==null,"RESTRAINT PICK entry: an enemy-target card never opens the picker")
+  t.check(ui.find_child("RestraintPicker",true,false)==null,"RESTRAINT PICK restraint_pick_entry: an enemy-target card never opens the picker")
   await keys.tap(t,KEY_ESCAPE)
 
 # Pure callout layout: frames never overlap, stay on the canvas, avoid the portrait and the card,
@@ -910,17 +910,17 @@ static func restraint_callout_layout(t) -> void:
    var ok=rects.all(func(r):return r.size.y>=tokens.hit and Rect2(0,0,1600,900).encloses(r) and not r.intersects(portrait) and not r.intersects(card))
    for a in rects.size():
     for b in range(a+1,rects.size()): ok=ok and not rects[a].intersects(rects[b])
-   t.check(ok,"RESTRAINT LAYOUT frames separate, on canvas, off portrait and card: count=%d coarse=%s" % [count,str(tokens.coarse)])
+   t.check(ok,"RESTRAINT LAYOUT restraint_callout_layout: frames separate, on canvas, off portrait and card: count=%d coarse=%s" % [count,str(tokens.coarse)])
    var paged=count>2*Layout.capacity(tokens)
-   t.check(paged==(out.pages.size()>1),"RESTRAINT LAYOUT pages only over capacity: count=%d pages=%d" % [count,out.pages.size()])
+   t.check(paged==(out.pages.size()>1),"RESTRAINT LAYOUT restraint_callout_layout: pages only over capacity: count=%d pages=%d" % [count,out.pages.size()])
    for side in ["left","right"]:
     var ids=out.frames.keys().filter(func(id):return out.side[id]==side)
     ids.sort_custom(func(a,b):return out.frames[a].position.y<out.frames[b].position.y)
     var ordered=true
     for i in range(1,ids.size()): ordered=ordered and out.leaders[ids[i]][1].y>=out.leaders[ids[i-1]][1].y
-    t.check(ordered,"RESTRAINT LAYOUT same-side leaders keep order (no crossing): "+side)
+    t.check(ordered,"RESTRAINT LAYOUT restraint_callout_layout: same-side leaders keep order (no crossing): "+side)
    if count>=2:
-    t.check(out.side.e0==out.side.e1 and absf(out.frames.e0.position.y-out.frames.e1.position.y)<=tokens.hit+tokens.gap_m+0.5 and out.leaders.e0[0].distance_to(out.rings.p0)<=0.28*tokens.hit+0.5,"RESTRAINT LAYOUT two items on one part sit adjacent on one side from one ring")
+    t.check(out.side.e0==out.side.e1 and absf(out.frames.e0.position.y-out.frames.e1.position.y)<=tokens.hit+tokens.gap_m+0.5 and out.leaders.e0[0].distance_to(out.rings.p0)<=0.28*tokens.hit+0.5,"RESTRAINT LAYOUT restraint_callout_layout: two items on one part sit adjacent on one side from one ring")
 
 # Durability stroke path: starts at the bottom middle, runs clockwise for ratio of the perimeter,
 # colours low -> mid -> high along the line; a maximum of zero draws only the frame.
@@ -929,16 +929,16 @@ static func restraint_durability_stroke(t) -> void:
  var Palette=preload("res://ui/visual_theme.gd")
  var rect=Rect2(0,0,200,50)
  var full=Stroke.path(rect,1.0)
- t.check(full.points[0]==Vector2(100,50) and full.points[1].x<100 and is_equal_approx(full.params[0],0.0) and is_equal_approx(full.params[full.params.size()-1],1.0),"DURABILITY STROKE full: starts bottom middle, runs clockwise (left first), ends at 1")
- t.check(Stroke.color_at(0.0)==Palette.color(&"restraint_pick.durability_low") and Stroke.color_at(1.0)==Palette.color(&"restraint_pick.durability_high") and Stroke.color_at(0.5)==Palette.color(&"restraint_pick.durability_mid"),"DURABILITY STROKE colours: low at 0, mid at 0.5, high at 1")
- t.check(Stroke.color_at(0.25).is_equal_approx(Palette.color(&"restraint_pick.durability_low").lerp(Palette.color(&"restraint_pick.durability_mid"),0.5)),"DURABILITY STROKE quarter: halfway between low and mid")
+ t.check(full.points[0]==Vector2(100,50) and full.points[1].x<100 and is_equal_approx(full.params[0],0.0) and is_equal_approx(full.params[full.params.size()-1],1.0),"DURABILITY STROKE restraint_durability_stroke: full: starts bottom middle, runs clockwise (left first), ends at 1")
+ t.check(Stroke.color_at(0.0)==Palette.color(&"restraint_pick.durability_low") and Stroke.color_at(1.0)==Palette.color(&"restraint_pick.durability_high") and Stroke.color_at(0.5)==Palette.color(&"restraint_pick.durability_mid"),"DURABILITY STROKE restraint_durability_stroke: colours: low at 0, mid at 0.5, high at 1")
+ t.check(Stroke.color_at(0.25).is_equal_approx(Palette.color(&"restraint_pick.durability_low").lerp(Palette.color(&"restraint_pick.durability_mid"),0.5)),"DURABILITY STROKE restraint_durability_stroke: quarter: halfway between low and mid")
  for ratio in [0.5,0.25]:
   var part=Stroke.path(rect,ratio)
   var length=0.0
   for i in range(1,part.points.size()): length+=part.points[i].distance_to(part.points[i-1])
-  t.check(is_equal_approx(length,500.0*ratio) and is_equal_approx(part.params[part.params.size()-1],ratio),"DURABILITY STROKE partial length equals ratio of the perimeter: %s" % str(ratio))
- t.check(Stroke.path(rect,0.0).points.is_empty() and Stroke.ratio_of(5,0)<0.0,"DURABILITY STROKE nearest counterexample: no maximum draws no stroke")
- t.check(Palette.TOKENS.has(&"restraint_pick.frame") and Palette.DEFAULT_PALETTE[&"restraint_pick.durability_low"]==Palette.DEFAULT_PALETTE[&"state.danger"] and Palette.DEFAULT_PALETTE[&"restraint_pick.durability_mid"]==Palette.DEFAULT_PALETTE[&"accent.primary"] and Palette.DEFAULT_PALETTE[&"restraint_pick.durability_high"]==Palette.DEFAULT_PALETTE[&"screen.success"] and not Palette.TOKENS.has(&"restraint_pick.ring") and not Palette.TOKENS.has(&"restraint_pick.leader"),"DURABILITY STROKE tokens: three stroke tokens registered with their source values; no ring or leader token")
+  t.check(is_equal_approx(length,500.0*ratio) and is_equal_approx(part.params[part.params.size()-1],ratio),"DURABILITY STROKE restraint_durability_stroke: partial length equals ratio of the perimeter: %s" % str(ratio))
+ t.check(Stroke.path(rect,0.0).points.is_empty() and Stroke.ratio_of(5,0)<0.0,"DURABILITY STROKE restraint_durability_stroke: nearest counterexample: no maximum draws no stroke")
+ t.check(Palette.TOKENS.has(&"restraint_pick.frame") and Palette.DEFAULT_PALETTE[&"restraint_pick.durability_low"]==Palette.DEFAULT_PALETTE[&"state.danger"] and Palette.DEFAULT_PALETTE[&"restraint_pick.durability_mid"]==Palette.DEFAULT_PALETTE[&"accent.primary"] and Palette.DEFAULT_PALETTE[&"restraint_pick.durability_high"]==Palette.DEFAULT_PALETTE[&"screen.success"] and not Palette.TOKENS.has(&"restraint_pick.ring") and not Palette.TOKENS.has(&"restraint_pick.leader"),"DURABILITY STROKE restraint_durability_stroke: tokens: three stroke tokens registered with their source values; no ring or leader token")
 
 # Settling a selectable frame: one submit through the router, the chosen frame's stroke runs back
 # to the new value while the picker stays at most 0.24 s (input not locked: a press meanwhile ends
@@ -991,9 +991,9 @@ static func restraint_pick_settle(t) -> void:
   results[motion]=[submitted,seen_leaving,stroke_ratio<=old_ratio,elapsed,is_instance_valid(leaving)]
   await t.frames()
  ui.display_settings.reduced_card_motion=reduced
- t.check(results.full[0] and results.full[1] and results.full[2] and not results.full[4] and results.full[3]<=int(Picker.LEAVE_SECONDS*1000)+250,"RESTRAINT SETTLE a frame click submits once; the picker stays at most 0.24 s with the stroke running back, then closes: "+str(results.full))
- t.check(results.reduced[0] and not results.reduced[1],"RESTRAINT SETTLE reduced motion closes the picker in the same frame: "+str(results.reduced))
- t.check(results.pressed[0] and results.pressed[1] and not results.pressed[4] and results.pressed[3]<int(Picker.LEAVE_SECONDS*1000),"RESTRAINT SETTLE a press while leaving ends it at once: "+str(results.pressed))
+ t.check(results.full[0] and results.full[1] and results.full[2] and not results.full[4] and results.full[3]<=int(Picker.LEAVE_SECONDS*1000)+250,"RESTRAINT SETTLE restraint_pick_settle: a frame click submits once; the picker stays at most 0.24 s with the stroke running back, then closes: "+str(results.full))
+ t.check(results.reduced[0] and not results.reduced[1],"RESTRAINT SETTLE restraint_pick_settle: reduced motion closes the picker in the same frame: "+str(results.reduced))
+ t.check(results.pressed[0] and results.pressed[1] and not results.pressed[4] and results.pressed[3]<int(Picker.LEAVE_SECONDS*1000),"RESTRAINT SETTLE restraint_pick_settle: a press while leaving ends it at once: "+str(results.pressed))
 
 # Over two columns' capacity (coarse 2400x1080: 14) the frames page by region with tabs under the
 # played card; the default page is the first region holding a selectable frame and a tab switches
@@ -1038,5 +1038,5 @@ static func restraint_pick_pages(t) -> void:
  ui.density_override=0.0
  t.root.size=old_size;await t.frames(8)
  ui.render();await t.frames()
- t.check(shown.has(false) and not shown[false][0] and shown[false][2] and shown[false][3]>14,"RESTRAINT PAGES desktop within capacity shows every frame and no region tabs: "+str(shown.get(false)))
- t.check(shown.has(true) and shown[true][0] and shown[true].size()==6 and shown[true][4] and shown[true][5],"RESTRAINT PAGES coarse over capacity pages by region: default page holds a selectable frame, a tab switches pages with no command: "+str(shown.get(true))+" grain="+str(grain))
+ t.check(shown.has(false) and not shown[false][0] and shown[false][2] and shown[false][3]>14,"RESTRAINT PAGES restraint_pick_pages: desktop within capacity shows every frame and no region tabs: "+str(shown.get(false)))
+ t.check(shown.has(true) and shown[true][0] and shown[true].size()==6 and shown[true][4] and shown[true][5],"RESTRAINT PAGES restraint_pick_pages: coarse over capacity pages by region: default page holds a selectable frame, a tab switches pages with no command: "+str(shown.get(true))+" grain="+str(grain))
