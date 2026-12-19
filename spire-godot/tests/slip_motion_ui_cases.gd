@@ -34,7 +34,7 @@ static func run(t) -> void:
  await t.start_drag(uid,"calf")
  # The release opened the restraint picker: the calf frame's details show the row's numeric
  # before/after (release_preview.headline) at the ordinary multiplier, never the ×1.25 one.
- var shown=await t.restraint_detail(t.restraint_frame("",card.key))
+ var shown=await t.hover_detail(t.restraint_frame("",card.key))
  t.check(shown.contains(String(card.release_preview.headline)) and String(card.release_preview.headline)!="" and not shown.contains("×1.25"),"SLIP UI shows final slip damage at the ordinary multiplier"+": "+shown)
  await t.capture("ui-ordinary-slip.png")
  await t.release_target(await t.reveal_drop_target(card.key))

@@ -419,19 +419,18 @@ func card_part_hover_text(uid: String, slot: String) -> String:
   if ui._body_overlay_mode()=="restraint": return ""
   await reveal_body(slot)
   part=ui.body_buttons[slot]
- await move_mouse(part.get_global_rect().get_center());await frames()
- var term=ui.find_child("TermExplanation",true,false)
- var shown=visible_text(term) if term!=null and ui.term_anchor==part else ""
+ var shown=await hover_detail(part)
  await move_mouse(Vector2(1500,70))
  await preload("res://tests/keyboard_ui_cases.gd").tap(self,KEY_ESCAPE)
  return shown
 
 # A real click on the part holding `slot` in the open overlay (its region tab first when that
-# region is not on show); the free-face pick grid clicks its PlayerPart_* button instead.
-func pick_body_part(slot: String) -> void:
+# region is not on show); the free-face pick grid clicks its PlayerPart_* button instead; the
+# restraint picker clicks the frame of `id` (restraint_frame), else its frame on that part.
+func pick_body_part(slot: String, id: String="") -> void:
  if ui._body_overlay_mode()=="restraint":
-  var frame=restraint_frame(slot)
-  check(frame!=null,"RESTRAINT PICK picker shows a frame on the part "+slot)
+  var frame=restraint_frame(slot,id)
+  check(frame!=null,"RESTRAINT PICK picker shows the requested frame: slot="+slot+" id="+id)
   if frame!=null: await click_control(frame)
   return
  if ui._body_overlay_mode()=="pick":
@@ -474,12 +473,13 @@ func restraint_frame(slot: String, id: String="") -> Control:
  if not usable.is_empty(): return usable[0]
  return null if frames.is_empty() else frames[0]
 
-# What the pointer resting on a restraint picker frame shows (its detail panel), "" when none.
-func restraint_detail(frame: Control) -> String:
- if frame==null: return ""
- await move_mouse(frame.get_global_rect().get_center());await frames()
+# What the pointer resting on `control` (a restraint picker frame or a body part) shows: its
+# detail panel, "" when none or when the control is null.
+func hover_detail(control: Control) -> String:
+ if control==null: return ""
+ await move_mouse(control.get_global_rect().get_center());await frames()
  var term=ui.find_child("TermExplanation",true,false)
- return visible_text(term) if term!=null and ui.term_anchor==frame else ""
+ return visible_text(term) if term!=null and ui.term_anchor==control else ""
 
 # Plays a body-target card by real clicks only: click the card, click the part, and when the
 # part lists several rows click the row `id` (a fact key or physical target id; empty picks the
@@ -488,10 +488,7 @@ func play_body_card(uid: String, slot: String, id: String="") -> void:
  var version=ui.view.version
  await open_body_menu(uid)
  if ui.view.version==version and ui._body_overlay_mode()=="restraint":
-  var frame=restraint_frame(slot,id)
-  check(frame!=null,"RESTRAINT PICK play_body_card: the picker shows the requested restraint: "+slot+" "+id)
-  if frame!=null: await click_control(frame)
-  return
+  await pick_body_part(slot,id);return
  if ui.view.version!=version or ui._body_overlay_mode() not in ["card","pick"]: return
  await pick_body_part(slot)
  if ui.view.version!=version or ui.drop_targets.is_empty(): return

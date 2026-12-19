@@ -145,7 +145,7 @@ static func r4_pointer_paths(t) -> void:
  var body_valid=queries.body_cards(ui.view,ui._body_at("ankle"),uid).any(func(c):return c.valid and c.payload.free==false)
  t.check(not fact.is_empty() and not fact.valid and String(fact.reason)!="","R4 body drag fixture has an invalid determination with a reason")
  t.check(bool(ui.body_buttons.ankle.get_meta("target_selectable",false))==body_valid,"R4 body-bar highlight matches determination availability")
- var drag_shown=await t.restraint_detail(t.restraint_frame("ankle",ankle.id))
+ var drag_shown=await t.hover_detail(t.restraint_frame("ankle",ankle.id))
  t.check(drag_shown.contains(String(fact.reason)),"R4 body drag shows the determination reason verbatim: "+drag_shown)
  await preload("res://tests/keyboard_ui_cases.gd").tap(t,KEY_ESCAPE)
  t.check(ui._body_overlay_mode()=="" and ui.active_drag.is_empty() and ui.game.export_snapshot()==before,"R4 closing the body menu commits nothing")

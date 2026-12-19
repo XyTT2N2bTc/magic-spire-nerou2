@@ -561,7 +561,7 @@ static func quick_release_magic(t) -> void:
  var gray=t.restraint_frame("",c.payload.target)
  if gray!=null: await t.click_control(gray)
  var gray_reason=""
- if gray!=null: gray_reason=await t.restraint_detail(gray)
+ if gray!=null: gray_reason=await t.hover_detail(gray)
  t.check(ui.game.export_snapshot()==frozen and gray!=null and String(gray.get_meta("frame_kind",""))!="open" and gray_reason.contains(c.reason),"QUICK MAGIC invalid direct unlock keeps exact target and original reason without spending: "+str([ui.game.export_snapshot()==frozen,gray!=null,String(gray.get_meta("frame_kind","")) if gray!=null else "",gray_reason,c.reason,ui._body_overlay_mode()]))
  # The rejected click leaves the picker open, which folds the action menu; Esc closes it so the
  # release page can be expanded again through its entry.

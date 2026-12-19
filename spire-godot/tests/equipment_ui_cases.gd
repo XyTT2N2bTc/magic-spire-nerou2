@@ -143,7 +143,7 @@ static func run(t) -> void:
  # show the row's numeric before/after.
  var band_frame=t.restraint_frame("",c.key)
  var preview_text=""
- if band_frame!=null: preview_text=await t.restraint_detail(band_frame)
+ if band_frame!=null: preview_text=await t.hover_detail(band_frame)
  t.check(t.picker_offers(c.key) and String(c.release_preview.headline)!="" and preview_text.contains(String(c.release_preview.headline)),"LEG drag offers the surviving band as a selectable frame with its numeric before/after: "+preview_text)
  await t.release_target(drop_index)
  t.check(is_equal_approx(ui.game._equipment(band.id).durability,before-expected) and ui.view.energy==2,"LEG native drag targets surviving independent band exactly once")
