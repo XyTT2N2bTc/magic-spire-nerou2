@@ -3949,9 +3949,38 @@ static func present_demand_recorder(t) -> void:
   present_demand_recorder_snapshot(session,fixture.export_snapshot())
   present_demand_recorder_end(t,session)
   ui._close_drawers();ui.show_body=false
+ await _record_hook_pick(t)
  section_read_sets_runtime(t)
  ui.game_factory=preload("res://tests/game_fixture.gd")
  ui.restart(42);await t.frames(2)
+
+# Rest hook pick (player_pick, a non-card source) under observation: a real click on 「使用挂钩」,
+# a hover on the part (ui/battle/body_overlay.gd::card_part_entry) and a click on it
+# (ui/main.gd::_pick_player_part); their reads must be owned and inside the declared read sets.
+static func _record_hook_pick(t) -> void:
+ var ui=t.ui
+ await t.start_practice("Practice_head_harness")
+ var seated=await t.click("posture",{"dest":"sit","wall":false})
+ t.check(seated,"F3 present_demand_recorder hook setup: seated practice reaches the hook")
+ if not seated or not _read_fixture_ready(t,ui.game,"hook"): return
+ var hook_game=ui.game
+ var rows=ReadQueries.facts(ui.view,"hook").filter(func(r):return r.valid)
+ t.check(not rows.is_empty(),"F3 present_demand_recorder hook setup: the seated practice has a usable hook row")
+ if rows.is_empty(): return
+ var target=String(rows[0].payload.target)
+ var uses=int(ui.view.hook_uses)
+ var session=present_demand_recorder_begin(t)
+ present_demand_recorder_snapshot(session,hook_game.export_snapshot())
+ await t.open_hook_pick();await t.frames(2)
+ var part=t.hook_part(target)
+ var opened=ui._body_overlay_mode()=="pick" and part!=null
+ if opened:
+  await t.move_mouse(part.get_global_rect().get_center());await t.frames(2)
+  await t.click_control(part);await t.frames(2)
+ present_demand_recorder_snapshot(session,hook_game.export_snapshot())
+ present_demand_recorder_end(t,session)
+ t.check(opened,"F3 present_demand_recorder hook pick: the hook opens the pick layer with the target part under real input (uses before/after): "+str([opened,uses,ui.view.hook_uses]))
+ if ui._close_body_overlay(): ui.render()
 
 # Display-settings import parity (docs/spec/save-fixed-points.md legacy import section): one display-settings.cfg read by initialize()
 # and imported by import_from() yields the same value for every key save() writes. Legal values are kept
