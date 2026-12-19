@@ -946,7 +946,9 @@ static func restraint_durability_stroke(t) -> void:
 static func restraint_pick_settle(t) -> void:
  var ui=t.ui
  var curse=preload("res://tests/curse_ui_cases.gd")
- var Picker=preload("res://ui/battle/restraint_picker.gd")
+ # Literal bound on purpose: the leave lasts at most 0.24 s by design; reading the picker's own
+ # constant here would let a lengthened leave pass unnoticed.
+ const LEAVE_LIMIT_MS=240
  var reduced=ui.display_settings.reduced_card_motion
  var results={}
  for motion in ["full","reduced","pressed"]:
@@ -991,9 +993,9 @@ static func restraint_pick_settle(t) -> void:
   results[motion]=[submitted,seen_leaving,stroke_ratio<=old_ratio,elapsed,is_instance_valid(leaving)]
   await t.frames()
  ui.display_settings.reduced_card_motion=reduced
- t.check(results.full[0] and results.full[1] and results.full[2] and not results.full[4] and results.full[3]<=int(Picker.LEAVE_SECONDS*1000)+250,"RESTRAINT SETTLE restraint_pick_settle: a frame click submits once; the picker stays at most 0.24 s with the stroke running back, then closes: "+str(results.full))
+ t.check(results.full[0] and results.full[1] and results.full[2] and not results.full[4] and results.full[3]<=LEAVE_LIMIT_MS+250,"RESTRAINT SETTLE restraint_pick_settle: a frame click submits once; the picker stays at most 0.24 s with the stroke running back, then closes: "+str(results.full))
  t.check(results.reduced[0] and not results.reduced[1],"RESTRAINT SETTLE restraint_pick_settle: reduced motion closes the picker in the same frame: "+str(results.reduced))
- t.check(results.pressed[0] and results.pressed[1] and not results.pressed[4] and results.pressed[3]<int(Picker.LEAVE_SECONDS*1000),"RESTRAINT SETTLE restraint_pick_settle: a press while leaving ends it at once: "+str(results.pressed))
+ t.check(results.pressed[0] and results.pressed[1] and not results.pressed[4] and results.pressed[3]<LEAVE_LIMIT_MS,"RESTRAINT SETTLE restraint_pick_settle: a press while leaving ends it at once: "+str(results.pressed))
 
 # Over two columns' capacity (coarse 2400x1080: 14) the frames page by region with tabs under the
 # played card; the default page is the first region holding a selectable frame and a tab switches

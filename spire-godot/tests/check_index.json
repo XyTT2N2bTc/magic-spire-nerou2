@@ -3,6 +3,7 @@
     "spire-godot/core/item_presentation.gd",
     "spire-godot/core/tool_rules.gd",
     "spire-godot/data/phases.gd",
+    "spire-godot/ui/battle/restraint_picker.gd",
     "spire-godot/ui/legacy_import.gd"
   ],
   "case_files": {
@@ -88,7 +89,7 @@
     },
     "spire-godot/tests/body_layout_ui_cases.gd": {
       "owner": "ui:body_layout",
-      "signals": 14
+      "signals": 13
     },
     "spire-godot/tests/boss_relic_cases.gd": {
       "owner": "rule:relics",
@@ -991,7 +992,7 @@
       "signals": 2
     }
   },
-  "digest": "6bb194da017697a988f44677cb28201b78611468dbc96825e75d58941bafa164",
+  "digest": "c119c645a398fb4850e8724dbc10c6653d344009164a17a97b1d3b1b52e2b356",
   "domain_words": {
     "ANTI": [
       "rule:anti_mage_drone",
@@ -2096,7 +2097,7 @@
       ]
     }
   },
-  "generated_from": "673788d6bc49ff22cc1be696467ddebd073af5a190cde8698fa041472cc6ac7e",
+  "generated_from": "97042d4b6055a2dd6ea00440af6f214d1bfeb39b1dcfa5f01fdadaf74a38123e",
   "registries": {
     "rule": [
       "drone_operator",
@@ -2216,7 +2217,7 @@
   },
   "schema": 1,
   "stats": {
-    "blind": 4,
+    "blind": 5,
     "blind_by_design": 4,
     "case_files": 246,
     "domains": 73,
@@ -2225,8 +2226,8 @@
     "inputs": 416,
     "rule_suites": 60,
     "source_files": 165,
-    "sources_with_edges": 162,
-    "suite_edges": 637,
+    "sources_with_edges": 161,
+    "suite_edges": 636,
     "suites_with_edges": 108,
     "ui_suites": 51,
     "widen": 1
@@ -3208,9 +3209,6 @@
         "preload"
       ],
       "spire-godot/ui/battle/durability_stroke.gd": [
-        "preload"
-      ],
-      "spire-godot/ui/battle/restraint_picker.gd": [
         "preload"
       ],
       "spire-godot/ui/drag_targets.gd": [
