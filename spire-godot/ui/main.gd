@@ -843,7 +843,7 @@ const PRESENT_DEMAND={
  "resources":["surrender","flask"],
  "show_log":[],
  "body_bar":[],
- "body_details":["attack","retain"],
+ "body_details":["attack","hook","retain"],
  "pickers":[],
  "speech":[],
  "notice":[],

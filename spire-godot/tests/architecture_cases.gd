@@ -4198,7 +4198,7 @@ const SECTION_BODIES={
  "target_drag":{"adj":[],"extra":["_begin_target_drag",{"file":"ui/drag_targets.gd","function":"focus_bodies"}]},
 }
 # 组字面在外部 ui 文件里的包装调用（判据侧声明；包装体本身在 ui/main.gd 内无组字面）。
-const QUERY_WRAPPER_GROUPS={"_build_resource_bar":["flask"],"_restraint_door":["prison"]}
+const QUERY_WRAPPER_GROUPS={"_build_resource_bar":["flask"],"_pick_usable_parts":["hook"],"_restraint_door":["prison"]}
 # 各节构建器（PRESENT_ADJACENCY 的归属根；header／body_bar 的构建器在 ui/shell/ 外部文件，本表只扫 main.gd）。
 const SECTION_BUILDERS={
  "relics":"_relic_row","hand":"_hand","actions":"_build_action_rail","posture":"_refresh_posture_section",
