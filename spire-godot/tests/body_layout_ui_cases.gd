@@ -908,13 +908,22 @@ static func restraint_pick_entry(t) -> void:
  await t.mouse_button(spot,MOUSE_BUTTON_LEFT,true);await t.mouse_button(spot,MOUSE_BUTTON_LEFT,false);await t.frames()
  t.check(not held.is_empty() and closed and ui.game.export_snapshot()==away,"RESTRAINT PICK restraint_pick_entry: the card leaving the hand while open closes the picker and a click where a frame was submits nothing: mode="+ui._body_overlay_mode())
  await keys.tap(t,KEY_ESCAPE)
- # Nearest counterexample: an enemy-target card never opens the picker.
+ # Nearest counterexample: a card aiming at no restraint never opens the picker and keeps its own
+ # entry: an enemy-target card selects its enemy target; a free-slot body card (its rows aim at a
+ # free part, never a restraint) opens the part menu (card mode). A missing fixture fails.
  ui.restart(42);ui.game.state.equipment.clear();ui.game._start_battle();ui.render();await t.frames()
  var enemy_cards=ui.view.hand.filter(func(h):return not Queries.find(ui.view,"card",{"uid":h.uid,"free":ui.card_faces.get(h.uid,false),"mode":"enemy"}).is_empty())
- if not enemy_cards.is_empty():
-  await curse.click_card(t,enemy_cards[0].uid)
-  t.check(ui.find_child("RestraintPicker",true,false)==null,"RESTRAINT PICK restraint_pick_entry: an enemy-target card never opens the picker")
-  await keys.tap(t,KEY_ESCAPE)
+ var attack=String(enemy_cards[0].uid) if not enemy_cards.is_empty() else ""
+ if attack!="": await curse.click_card(t,attack)
+ t.check(attack!="" and ui.find_child("RestraintPicker",true,false)==null and ui.selected_card==attack and not ui.show_body and ui._body_overlay_mode()=="","RESTRAINT PICK restraint_pick_entry: an enemy-target card never opens the picker and selects its enemy target: mode="+ui._body_overlay_mode())
+ await keys.tap(t,KEY_ESCAPE)
+ var free_card=preload("res://tests/curse_cases.gd").give(ui.game,"breath_control")
+ ui.card_faces[free_card.uid]=false;ui.render();await t.frames()
+ var free_rows=Queries.select(ui.view,"card",{"uid":free_card.uid})
+ var free_before=ui.game.export_snapshot()
+ await curse.click_card(t,free_card.uid);await t.frames()
+ t.check(not free_rows.is_empty() and Queries.release_offers(ui.view,{"card_uid":free_card.uid,"free":false,"version":ui.view.version},ui.view.version).is_empty() and ui.find_child("RestraintPicker",true,false)==null and ui._body_overlay_mode()=="card" and ui.selected_card==free_card.uid and ui.find_child("BodyOverlay",true,false)!=null and ui.game.export_snapshot()==free_before,"RESTRAINT PICK restraint_pick_entry: a free-slot body card never opens the picker and opens the part menu (card mode): rows=%d mode=%s" % [free_rows.size(),ui._body_overlay_mode()])
+ await keys.tap(t,KEY_ESCAPE)
 
 # Pure callout layout: frames never overlap, stay on the canvas, avoid the portrait and the card,
 # are at least one hit tall; same-side leaders never cross; two items on one part share a ring and
