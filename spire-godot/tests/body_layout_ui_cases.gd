@@ -995,6 +995,11 @@ static func restraint_link_ends(t) -> void:
  var thigh_row=Queries.find(ui.view,"card",{"uid":card.uid,"target":link.id,"slot":"thigh","free":false})
  var shell_parts=ui.view.body_groups.filter(func(b):return b.targets.has(shell.id)).size()
  await curse.click_card(t,card.uid);await t.frames()
+ if "ui-v2-1920x1080-restraint-link.png" in t.screenshots:
+  var old_size=t.root.size
+  t.root.size=Vector2i(1920,1080);await t.frames(8)
+  await t.capture("ui-v2-1920x1080-restraint-link.png")
+  t.root.size=old_size;await t.frames(8)
  var picker=ui.find_child("RestraintPicker",true,false)
  var frames=picker.find_children("RestraintFrame_*","",true,false) if picker!=null else []
  var ends=frames.filter(func(f):return String(f.get_meta("target",""))==link.id)
