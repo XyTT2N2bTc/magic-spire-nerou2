@@ -852,8 +852,8 @@ static func bind_pick_overlay(t) -> void:
 
 # Restraint picker (a derived body-overlay mode for release cards): a click enters without a
 # command; every restraint on the body gets one frame (selectable, judged-but-blocked, or refused
-# by the rule layer); a gray frame click never submits; Escape, a right click, the dim layer and the
-# played card exit without a command; Tab cycles frames left column then right column, gray ones
+# by the rule layer); a gray frame click never submits; Escape, the dim layer and the played card
+# exit without a command (the right-click exit is restraint_pick_pages'); Tab cycles frames left column then right column, gray ones
 # included.
 static func restraint_pick_entry(t) -> void:
  var ui=t.ui
@@ -885,15 +885,6 @@ static func restraint_pick_entry(t) -> void:
   t.check(ui.game.export_snapshot()==before and ui._body_overlay_mode()=="restraint","RESTRAINT PICK restraint_pick_entry: a gray frame click submits nothing and keeps the picker")
  await keys.tap(t,KEY_ESCAPE)
  t.check(ui.find_child("RestraintPicker",true,false)==null and ui.selected_card=="" and ui.card_buttons.has(card.uid) and ui.game.export_snapshot()==before and ui.find_child("BodyEquipmentPanel",true,false).get_node("Canvas/EquipmentPortrait").visible,"RESTRAINT PICK restraint_pick_entry: Escape exits without a command and the portrait returns")
- await curse.click_card(t,card.uid)
- await t.mouse_button(Vector2(1500,500),MOUSE_BUTTON_RIGHT,true);await t.mouse_button(Vector2(1500,500),MOUSE_BUTTON_RIGHT,false);await t.frames()
- t.check(ui.find_child("RestraintPicker",true,false)==null and ui.game.export_snapshot()==before,"RESTRAINT PICK restraint_pick_entry: a right click exits without a command")
- await curse.click_card(t,card.uid)
- var played=ui.find_child("RestraintPickCard",true,false)
- # Read before the click: the freed button compares equal to null afterwards.
- var found_played=played!=null
- if found_played: await right_click(t,played)
- t.check(found_played and ui.find_child("RestraintPicker",true,false)==null and ui.game.export_snapshot()==before,"RESTRAINT PICK restraint_pick_entry: a right click on the played card exits without a command")
  await curse.click_card(t,card.uid)
  await t.click_control(ui.find_child("BattleFilter",true,false))
  t.check(ui.find_child("RestraintPicker",true,false)==null and ui.game.export_snapshot()==before,"RESTRAINT PICK restraint_pick_entry: a dim layer click exits without a command")
@@ -975,8 +966,7 @@ static func restraint_offer_reuse(t) -> void:
 # restraint · part; a click on one end submits that end's row and the splash lands at that end;
 # a composite covering several parts keeps one frame (nearest counterexample); the two end frames
 # sit on one side, adjacent, joined by a connector; frames on one part share one ring; Tab walks
-# both end frames in turn. The pure layout pins a link's frames to one side first (boundary: ends
-# whose anchors lie on opposite sides).
+# both end frames in turn. The pure layout boundary is restraint_link_layout's.
 static func restraint_link_ends(t) -> void:
  var ui=t.ui
  var keys=preload("res://tests/keyboard_ui_cases.gd")
@@ -1185,7 +1175,7 @@ static func restraint_pick_pages(t) -> void:
  var curse=preload("res://tests/curse_ui_cases.gd")
  var keys=preload("res://tests/keyboard_ui_cases.gd")
  var old_size=t.root.size
- var shown={};var grain={};var resized=[]
+ var shown={};var grain={};var resized=[];var exits=[]
  for entry in [[Vector2i(1920,1080),false],[Vector2i(2400,1080),true]]:
   # Two pieces per part at desktop (within capacity), three under the coarse grain (over it).
   var slots=[]
@@ -1215,11 +1205,14 @@ static func restraint_pick_pages(t) -> void:
     await t.click_control(other[0]);await t.frames()
     var now=regions_of.call()
     record.append(picker.page==want and not now.is_empty() and now.all(func(r):return r==want) and ui.game.export_snapshot()==before)
-    # A right click on a tab exits like a right click anywhere on the picker, with no command.
-    var tab=picker.find_child("RestraintRegion_"+picker.page,true,false)
-    var found_tab=tab!=null
-    if found_tab: await right_click(t,tab)
-    record.append(found_tab and ui.find_child("RestraintPicker",true,false)==null and ui.game.export_snapshot()==before)
+    # The right-click exit: on a region tab, the dim layer and the played card alike, each with
+    # no command. Each node is found before the click: a freed node compares equal to null after.
+    for name in ["RestraintRegion_"+picker.page,"BattleFilter","RestraintPickCard"]:
+     if ui.find_child("RestraintPicker",true,false)==null: await curse.click_card(t,card.uid);await t.frames()
+     var target=ui.find_child(name,true,false)
+     var found=target!=null
+     if found: await right_click(t,target)
+     exits.append([name.get_slice("_",0),found and ui.find_child("RestraintPicker",true,false)==null and ui.game.export_snapshot()==before])
   shown[entry[1]]=record
   if not entry[1] and picker!=null:
    # Resize while open (desktop -> coarse grain): the frames reflow at the new hit size, and
@@ -1238,7 +1231,8 @@ static func restraint_pick_pages(t) -> void:
  ui.render();await t.frames()
  t.check(shown.has(false) and not shown[false][0] and shown[false][2] and shown[false][3]>14,"RESTRAINT PAGES restraint_pick_pages: desktop within capacity shows every frame and no region tabs: "+str(shown.get(false)))
  t.check(resized.size()==4 and resized[0] and resized[1]>56.0 and resized[2] and resized[3],"RESTRAINT PAGES restraint_pick_pages: a resize while open reflows frames and leaders on the canvas at the new grain, with no command: "+str(resized))
- t.check(shown.has(true) and shown[true][0] and shown[true].size()==7 and shown[true][4] and shown[true][5] and shown[true][6],"RESTRAINT PAGES restraint_pick_pages: coarse over capacity pages by region: default page holds a selectable frame, a tab switches pages and a right click on a tab exits, with no command: "+str(shown.get(true))+" grain="+str(grain))
+ t.check(shown.has(true) and shown[true][0] and shown[true].size()==6 and shown[true][4] and shown[true][5],"RESTRAINT PAGES restraint_pick_pages: coarse over capacity pages by region: default page holds a selectable frame, a tab switches pages with no command: "+str(shown.get(true))+" grain="+str(grain))
+ t.check(exits.size()==3 and exits.all(func(e):return e[1]),"RESTRAINT PICK restraint_pick_pages: a right click on a region tab, the dim layer or the played card exits without a command: "+str(exits))
 
 # A real right click (press and release) on `control`.
 static func right_click(t, control: Control) -> void:
