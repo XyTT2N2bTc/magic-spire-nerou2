@@ -3084,14 +3084,14 @@ func _battle_filter_sync() -> void:
 const RESTRAINT_MIXED_NODES={"guard_bind":["HeroGuardBindCaption","HeroGuardBind","HeroGuardBindValue"],"prison_door":[]}
 
 # Mixed targets of a picker source: stable target ids among TargetQueries.MIXED_TARGETS it has a
-# card row on (the capture bar), plus the cell door when the door receiver's own entry
+# usable card row on (the capture bar; an unusable row stays under the dim layer), plus the cell door when the door receiver's own entry
 # (_door_candidate, through _restraint_door) gives a usable row. Empty source -> none.
 func _restraint_mixed_targets(source: Dictionary) -> Array:
  if source.is_empty(): return []
  var out=[]
  for c in TargetQueries.select(view,"card",{"uid":String(source.card_uid),"free":bool(source.free)}):
   var target=String(c.payload.get("target",""))
-  if target in TargetQueries.MIXED_TARGETS and target in RESTRAINT_MIXED_NODES and not out.has(target): out.append(target)
+  if target in TargetQueries.MIXED_TARGETS and target in RESTRAINT_MIXED_NODES and bool(c.valid) and not out.has(target): out.append(target)
  if "prison_door" in TargetQueries.MIXED_TARGETS and bool(_restraint_door(source).get("valid",false)): out.append("prison_door")
  return out
 
