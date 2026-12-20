@@ -20,10 +20,11 @@ const EquipmentPortrait=preload("res://ui/equipment_portrait.gd")
 
 # Longest stay after a submit (the chosen stroke runs back to its new value, then the picker goes).
 const LEAVE_SECONDS=0.24
-# Ring and leader opacity over accent.primary (named constants, no colour literals).
-const RING_ALPHA=0.35
-const LEADER_ALPHA=0.45
-const RING_ALPHA_FOCUS=0.80
+# Ring and leader opacity over accent.primary (named constants, no colour literals); raised over
+# the deeper filter.dim so the rings read clearly while the hue still follows the palette.
+const RING_ALPHA=0.55
+const LEADER_ALPHA=0.60
+const RING_ALPHA_FOCUS=0.95
 # Frame names use the body font (battle_metrics.gd::tokens font_body at the minimum font size).
 const FONT_BODY=16
 

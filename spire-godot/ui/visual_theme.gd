@@ -290,7 +290,7 @@ const DEFAULT_PALETTE={
  &"accent.selection":Color("33585f"),
  &"state.danger":Color("ed9393"),
  &"state.target":Color("89d6d2"),
- &"filter.dim":Color(0,0,0,0.55),
+ &"filter.dim":Color(0,0,0,0.70),
  &"shadow.panel":Color(0.015,0.022,0.035,0.45),
  &"shadow.window":Color(0,0,0,0.32),
  &"shadow.primary":Color(0.78,0.64,0.38,0.12),
