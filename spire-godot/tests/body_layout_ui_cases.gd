@@ -1075,7 +1075,8 @@ static func restraint_pick_settle(t) -> void:
   else:
    # The stay is measured in process time (the clock the leave tween runs on), not wall time:
    # the sum of frame deltas the picker survived stays under the leave length, give or take the
-   # one frame it ends in, so a busy machine only widens the bound by its longest frame.
+   # frame it starts in and the one it ends in, so a busy machine only widens the bound by two of
+   # its longest frames.
    var alive=0.0;var longest=0.0
    while is_instance_valid(leaving) and Time.get_ticks_msec()-started<1000:
     await t.root.get_tree().process_frame
@@ -1086,7 +1087,7 @@ static func restraint_pick_settle(t) -> void:
   results[motion]=[submitted,seen_leaving,stroke_ratio<=old_ratio,elapsed,is_instance_valid(leaving),step_ms]
   await t.frames()
  ui.display_settings.reduced_card_motion=reduced
- t.check(results.full[0] and results.full[1] and results.full[2] and not results.full[4] and results.full[3]<=LEAVE_LIMIT_MS+results.full[5],"RESTRAINT SETTLE restraint_pick_settle: a frame click submits once; the picker stays at most 0.24 s with the stroke running back, then closes: "+str(results.full))
+ t.check(results.full[0] and results.full[1] and results.full[2] and not results.full[4] and results.full[3]<=LEAVE_LIMIT_MS+2*results.full[5],"RESTRAINT SETTLE restraint_pick_settle: a frame click submits once; the picker stays at most 0.24 s with the stroke running back, then closes: "+str(results.full))
  t.check(results.reduced[0] and not results.reduced[1],"RESTRAINT SETTLE restraint_pick_settle: reduced motion closes the picker in the same frame: "+str(results.reduced))
  t.check(results.pressed[0] and results.pressed[1] and not results.pressed[4] and results.pressed[3]<LEAVE_LIMIT_MS,"RESTRAINT SETTLE restraint_pick_settle: a press while leaving ends it at once: "+str(results.pressed))
 
