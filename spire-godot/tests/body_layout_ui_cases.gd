@@ -94,6 +94,7 @@ static func run(t) -> void:
  await restraint_offer_reuse(t)
  await restraint_pick_settle(t)
  await restraint_pick_pages(t)
+ await restraint_link_ends(t)
  restraint_callout_layout(t)
  restraint_durability_stroke(t)
  if "ui-compact-glove-art.png" in t.screenshots:
@@ -968,6 +969,82 @@ static func restraint_offer_reuse(t) -> void:
  var reread=not is_same(after,back) and not after.is_empty() and after.all(func(c):return not c.valid) and after==Queries.release_offers(ui.view,renewed,ui.view.version)
  t.check(shared and swapped and reread and ui._body_overlay_mode()=="restraint","RESTRAINT REUSE restraint_offer_reuse: one view and one source read the offers once for every reader; another source or a new view reads again: "+str([shared,swapped,reread]))
  await preload("res://tests/keyboard_ui_cases.gd").tap(t,KEY_ESCAPE)
+
+# Link restraints (a link rope whose two ends sit on different parts): one frame per end, named
+# restraint · part; a click on one end submits that end's row and the splash lands at that end;
+# a composite covering several parts keeps one frame (nearest counterexample); the two end frames
+# sit on one side, adjacent, joined by a connector; frames on one part share one ring; Tab walks
+# both end frames in turn. The pure layout pins a link's frames to one side first (boundary: ends
+# whose anchors lie on opposite sides).
+static func restraint_link_ends(t) -> void:
+ var ui=t.ui
+ var keys=preload("res://tests/keyboard_ui_cases.gd")
+ var curse=preload("res://tests/curse_ui_cases.gd")
+ var Layout=preload("res://ui/battle/callout_layout.gd")
+ ui.game=preload("res://tests/game_fixture.gd").new(42)
+ ui.game.state.equipment.clear();ui.game.state.links.clear();ui.game.state.composites.clear()
+ ui.game.state.energy=5
+ var anchor=ui.game._install_special("crotch_rope_low","special_3_a")
+ var thigh=ui.game.add_fixture("thigh",8)
+ var link=ui.game._install_link(anchor.id,thigh.id,8,"fixture")
+ var root=ui.game._install_assembly("glove","long","fixture",2,2)
+ var shell=ui.game._composite_body(root)
+ var card=preload("res://tests/curse_cases.gd").give(ui.game,"strain")
+ ui.card_faces[card.uid]=false
+ ui.render();await t.frames()
+ var thigh_row=Queries.find(ui.view,"card",{"uid":card.uid,"target":link.id,"slot":"thigh","free":false})
+ var shell_parts=ui.view.body_groups.filter(func(b):return b.targets.has(shell.id)).size()
+ await curse.click_card(t,card.uid);await t.frames()
+ var picker=ui.find_child("RestraintPicker",true,false)
+ var frames=picker.find_children("RestraintFrame_*","",true,false) if picker!=null else []
+ var ends=frames.filter(func(f):return String(f.get_meta("target",""))==link.id)
+ var names={}
+ for body in ui.view.body_groups: names[String(body.id)]=String(body.name)
+ var parts=ends.map(func(f):return String(f.get_meta("body_id","")))
+ var named=ends.all(func(f):
+  var text=String(f.get_node("RestraintFrameName").text)
+  return text.contains(String(link.name)) and text.contains(names.get(String(f.get_meta("body_id","")),"?")))
+ t.check(ends.size()==2 and "thigh" in parts and parts[0]!=parts[1] and named and thigh_row.valid,"RESTRAINT LINK restraint_link_ends: one frame per link end on its own part, named restraint and part: ends=%d parts=%s" % [ends.size(),str(parts)])
+ var shells=frames.filter(func(f):return String(f.get_meta("target",""))==shell.id)
+ t.check(shell_parts>=2 and shells.size()==1,"RESTRAINT LINK restraint_link_ends: a composite over several parts keeps one frame: parts=%d frames=%d" % [shell_parts,shells.size()])
+ if ends.size()!=2: return
+ var a=String(ends[0].name).trim_prefix("RestraintFrame_");var b=String(ends[1].name).trim_prefix("RestraintFrame_")
+ var lay: Dictionary=picker._layout
+ var joined=lay.get("links",{}).values().any(func(pair):return a in pair and b in pair)
+ var adjacent=absf(lay.frames[a].position.y-lay.frames[b].position.y)<=float(ui.battle_regions.get("hit",56))*1.5+12.5
+ t.check(lay.side[a]==lay.side[b] and adjacent and joined,"RESTRAINT LINK restraint_link_ends: the two end frames sit adjacent on one side with a connector: sides=%s/%s joined=%s" % [lay.side[a],lay.side[b],str(joined)])
+ var ring_ok=true;var distinct={};var per_part={}
+ for id in lay.frames:
+  var node=picker.find_child("RestraintFrame_"+String(id),true,false)
+  var part=String(node.get_meta("body_id","")) if node!=null else ""
+  distinct[part]=true;per_part[part]=int(per_part.get(part,0))+1
+  ring_ok=ring_ok and lay.rings.has(part) and lay.leaders[id][0].distance_to(lay.rings[part])<=float(lay.ring_radius)+0.5
+ var shared=per_part.values().any(func(n):return n>=2)
+ t.check(ring_ok and shared and lay.rings.size()==distinct.size(),"RESTRAINT LINK restraint_link_ends: frames on one part share one ring: rings=%d parts=%d per_part=%s" % [lay.rings.size(),distinct.size(),str(per_part)])
+ var visited=[]
+ for i in frames.size():
+  await keys.tap(t,KEY_TAB);visited.append(String(picker.focus_id))
+ var ia=visited.find(a);var ib=visited.find(b)
+ t.check(ia>=0 and ib>=0 and absi(ia-ib)==1,"RESTRAINT LINK restraint_link_ends: Tab walks both end frames in turn: "+str(visited))
+ var hits={}
+ for hit in ui.game.Cards.Splash.select(ui.game,thigh_row.payload): hits[String(hit.target)]=float(hit.preview.damage)
+ var before={String(link.id):float(link.durability),String(anchor.id):float(anchor.durability),String(thigh.id):float(thigh.durability)}
+ var thigh_frame=ends.filter(func(f):return String(f.get_meta("body_id",""))=="thigh")[0]
+ await t.click_control(thigh_frame);await t.frames()
+ var settled=is_equal_approx(ui.game._equipment(link.id).durability,before[link.id]-float(thigh_row.payload.preview.damage)) and not hits.has(String(anchor.id)) and is_equal_approx(ui.game._equipment(anchor.id).durability,before[anchor.id])
+ for id in hits:
+  if before.has(id) and id!=String(link.id): settled=settled and is_equal_approx(ui.game._equipment(id).durability,before[id]-hits[id])
+ t.check(settled,"RESTRAINT LINK restraint_link_ends: a click on the thigh end charges the rope there and the splash stays at that end: hits=%s" % str(hits))
+ # Pure layout boundary: link ends anchored on opposite sides are pinned to one side first.
+ var tokens={"hit":56.0,"gap_l":16.0,"gap_m":8.0,"coarse":false}
+ var portrait=Layout.portrait_rect(Vector2(1600,900),tokens,0.5)
+ var items=[]
+ for i in 6: items.append({"id":"e%d" % i,"part":"p%d" % i,"region":"r","anchor":Vector2(portrait.position.x+portrait.size.x*(0.2 if i%2==0 else 0.8),portrait.position.y+60.0*(i+1)),"selectable":true})
+ items.append({"id":"L_a","part":"p1","region":"r","anchor":items[1].anchor,"selectable":true,"link":"L"})
+ items.append({"id":"L_b","part":"p4","region":"r","anchor":items[4].anchor,"selectable":true,"link":"L"})
+ var out=Layout.layout(items,portrait,Rect2(16,16,120,160),tokens,"")
+ var pure_joined=out.get("links",{}).has("L") and Rect2(0,0,1600,900).has_point(out.links.L[1]) and Rect2(0,0,1600,900).has_point(out.links.L[2])
+ t.check(out.side.L_a==out.side.L_b and absf(out.frames.L_a.position.y-out.frames.L_b.position.y)<=tokens.hit+tokens.gap_m+0.5 and pure_joined,"RESTRAINT LINK restraint_link_ends: layout pins a link's two frames to one side, adjacent and joined: %s/%s" % [out.side.L_a,out.side.L_b])
 
 # Pure callout layout: frames never overlap, stay on the canvas, avoid the portrait and the card,
 # are at least one hit tall; same-side leaders never cross; two items on one part share a ring and
