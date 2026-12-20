@@ -817,6 +817,18 @@ static func bind_pick_overlay(t) -> void:
  await preload("res://tests/keyboard_ui_cases.gd").tap(t,KEY_ESCAPE)
  row=ui.actor_targets.get("guard_bind")
  t.check(bind.valid and raised and is_instance_valid(row) and row.z_index==idle_z and ui.game.export_snapshot()==frozen,"BIND OVERLAY mixed target: the capture bar rises above the dim layer while the picker is open and drops back on exit: raised="+str(raised))
+ # Nearest counterexample: an unusable capture row (no energy) stays under the dim layer, like an
+ # unusable cell door; the picker still opens.
+ ui.game.state.energy=0;ui.render();await t.frames()
+ var broke=ui.game.export_snapshot()
+ var dead=Queries.find(ui.view,"card",{"uid":card.uid,"target":"guard_bind","free":false})
+ await preload("res://tests/curse_ui_cases.gd").click_card(t,card.uid);await t.frames()
+ row=ui.actor_targets.get("guard_bind")
+ var dim=ui.find_child("BattleFilter",true,false)
+ t.check(not dead.is_empty() and not dead.valid and dim!=null and is_instance_valid(row) and row.z_index<dim.z_index and ui._body_overlay_mode()=="restraint" and ui.game.export_snapshot()==broke,"BIND OVERLAY mixed target: an unusable capture row is not raised above the dim layer")
+ await preload("res://tests/keyboard_ui_cases.gd").tap(t,KEY_ESCAPE)
+ ui.game.state.energy=5;ui.render();await t.frames()
+ row=ui.actor_targets.get("guard_bind")
  if not is_instance_valid(row): return
  await preload("res://tests/curse_ui_cases.gd").click_card(t,card.uid);await t.frames()
  await t.click_control(ui.actor_targets.get("guard_bind"))
