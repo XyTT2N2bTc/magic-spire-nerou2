@@ -414,7 +414,7 @@ static func single_click_play(t) -> void:
  await curse.click_card(t,card.uid);await t.frames()
  var stale=t.restraint_frame("ankle",target.id)
  if stale!=null: await t.click_control(stale);await t.frames()
- t.check(ui.game.state==before and ui.card_buttons.has(card.uid) and ui.notice.contains("状态已更新"),"SINGLE CLICK stale view cannot spend a card through the picker")
+ t.check(ui.game.state==before and ui.card_buttons.has(card.uid) and ui.notice.contains("状态已更新") and ui._body_overlay_mode()=="restraint" and ui.layout.get_node_or_null("RestraintPicker")!=null and ui.layout.get_node("RestraintPicker").has_node("RestraintFrame_"+target.id),"SINGLE CLICK stale view cannot spend a card through the picker; the rejected submit leaves the picker in place: picker="+str(ui.layout.get_node_or_null("RestraintPicker")!=null))
  await keys.tap(t,KEY_ESCAPE)
  await t.start_practice("Practice_guard")
  ui.game.state.equipment.clear();ui.game.state.links.clear();ui.game.state.composites.clear()
