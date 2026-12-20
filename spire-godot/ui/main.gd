@@ -3156,10 +3156,13 @@ func _set_restraint_focus(id: String) -> void:
 # drag release through _activate_card). A source aiming at no restraint (_restraint_offers empty)
 # writes nothing and returns false; otherwise it writes the chosen card and show_body, clears the
 # chosen candidate, sends no command and returns true. `focus` pre-focuses a restraint; without it
-# a single selectable restraint is focused.
+# the parked quick-release region's restraint is focused (quick_release_source, whatever the input:
+# click, keyboard or drag release), else a single selectable restraint.
 func _open_restraint_pick(source: Dictionary, focus: String="") -> bool:
  var offers=_restraint_offers(source)
  if offers.is_empty(): return false
+ if focus=="" and quick_release_open and quick_release_region!="":
+  focus=String(quick_release_source({"uid":String(source.card_uid),"free":bool(source.free)},int(source.version)).get("focus",""))
  if focus=="":
   var usable=offers.filter(func(c):return bool(c.valid))
   if usable.size()==1: focus=String(usable[0].payload.target)
