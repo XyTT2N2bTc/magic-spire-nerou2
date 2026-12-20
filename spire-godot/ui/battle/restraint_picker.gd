@@ -29,8 +29,8 @@ const RING_ALPHA_FOCUS=0.95
 const FONT_BODY=16
 
 var focus_id=""
-# The frame chosen by the last selectable press (read by ui/main.gd::_restraint_choose for the
-# leaving stroke); "" until then.
+# The frame chosen by the last selectable press (read by leave for the stroke that runs back);
+# "" until then.
 var chosen=""
 var _leaving: Tween=null
 var hover_id=""
