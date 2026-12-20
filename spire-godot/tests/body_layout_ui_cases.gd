@@ -1010,7 +1010,7 @@ static func restraint_link_ends(t) -> void:
  if ends.size()!=2: return
  var a=String(ends[0].name).trim_prefix("RestraintFrame_");var b=String(ends[1].name).trim_prefix("RestraintFrame_")
  var lay: Dictionary=picker._layout
- var joined=lay.get("links",{}).values().any(func(pair):return a in pair and b in pair)
+ var joined=lay.get("links",{}).has(String(link.id)) and lay.links[String(link.id)].size()==4
  var adjacent=absf(lay.frames[a].position.y-lay.frames[b].position.y)<=float(ui.battle_regions.get("hit",56))*1.5+12.5
  t.check(lay.side[a]==lay.side[b] and adjacent and joined,"RESTRAINT LINK restraint_link_ends: the two end frames sit adjacent on one side with a connector: sides=%s/%s joined=%s" % [lay.side[a],lay.side[b],str(joined)])
  var ring_ok=true;var distinct={};var per_part={}

@@ -3125,18 +3125,31 @@ func _restraint_offers(source: Dictionary) -> Array:
  return rows
 
 # One frame per restraint on the body (equipment_entries over body_groups, first holding part
-# wins), each with the source's offer row or {} when the source cannot aim at it.
+# wins), each with the source's offer row or {} when the source cannot aim at it. A link
+# (TargetQueries.link_ids) gets one frame per end instead (one per body group holding it, id
+# TargetQueries.link_frame_id, named restraint · part, `link` = its id) carrying the row of that
+# end's slot (TargetQueries.release_frame_id); a slot-less row (fireball) serves every end.
+# Composites and every other restraint keep one frame.
 func _restraint_frames(source: Dictionary) -> Array:
- var offers={}
- for c in _restraint_offers(source): offers[String(c.payload.target)]=c
+ var links=TargetQueries.link_ids(view)
+ var offers={};var any_end={}
+ for c in _restraint_offers(source):
+  var target=String(c.payload.target)
+  var key=TargetQueries.release_frame_id(view,c.payload,links)
+  if links.has(target) and not c.payload.has("slot"): any_end[target]=c
+  elif not offers.has(key) or (bool(c.valid) and not bool(offers[key].valid)): offers[key]=c
  var frames=[];var seen={}
  for body in view.body_groups:
   var entries=TargetQueries.equipment_entries(body)
   for id in entries:
-   if seen.has(id): continue
-   seen[id]=true
+   var target=String(id)
+   var link=links.has(target)
+   var key=TargetQueries.link_frame_id(target,String(body.id)) if link else target
+   if seen.has(key): continue
+   seen[key]=true
    var e=entries[id].equipment
-   frames.append({"id":String(id),"part":String(body.id),"region":BodyOverlay.region_for(view,String(body.id)),"name":String(e.name),"durability":e.get("durability",0),"maximum":e.get("maximum",0),"row":offers.get(String(id),{})})
+   var name=String(e.name)+"·"+String(body.name) if link else String(e.name)
+   frames.append({"id":key,"target":target,"link":target if link else "","part":String(body.id),"region":BodyOverlay.region_for(view,String(body.id)),"name":name,"durability":e.get("durability",0),"maximum":e.get("maximum",0),"row":offers.get(key,any_end.get(target,{}))})
  return frames
 
 # A selectable frame's submit: the picker leaves the layout first (a submit may rebuild it) and,
@@ -3161,9 +3174,10 @@ func _restraint_choose(row: Dictionary) -> void:
  if int(view.version)==version or display_settings.reduced_card_motion:
   picker.queue_free();return
  var value=[0,0]
+ var target=String(row.payload.get("target",""))
  for body in view.get("body_groups",[]):
   var entries=TargetQueries.equipment_entries(body)
-  if entries.has(picker.chosen): value=[entries[picker.chosen].equipment.get("durability",0),entries[picker.chosen].equipment.get("maximum",0)]
+  if entries.has(target): value=[entries[target].equipment.get("durability",0),entries[target].equipment.get("maximum",0)]
  picker.leave(value)
 
 # The only writer of restraint_focus.
@@ -3183,7 +3197,7 @@ func _open_restraint_pick(source: Dictionary, focus: String="") -> bool:
   focus=String(quick_release_source({"uid":String(source.card_uid),"free":bool(source.free)},int(source.version)).get("focus",""))
  if focus=="":
   var usable=offers.filter(func(c):return bool(c.valid))
-  if usable.size()==1: focus=String(usable[0].payload.target)
+  if usable.size()==1: focus=TargetQueries.release_frame_id(view,usable[0].payload,TargetQueries.link_ids(view))
  if is_instance_valid(keyboard_input): keyboard_input.clear()
  player_pick=false
  selected_card=String(source.card_uid);selected_candidate="";show_body=true;_set_restraint_focus(focus)
@@ -4990,7 +5004,7 @@ func quick_release_source(source: Dictionary, expected_version: int) -> Dictiona
  var data={"card_uid":String(source.get("uid","")),"free":bool(source.get("free",false)),"version":expected_version}
  if _restraint_offers(data).is_empty(): return {}
  var quick=preload("res://ui/quick_release_bar.gd").candidate(self,quick_release_region,data)
- return {"source":data,"focus":String(quick.payload.get("target","")) if not quick.is_empty() else ""}
+ return {"source":data,"focus":TargetQueries.release_frame_id(view,quick.payload,TargetQueries.link_ids(view)) if not quick.is_empty() else ""}
 
 # 手牌选择器（原提交前改道链的本地选中态部分，R2 起由分类子路由调用）：只切换界面状态，不提交。
 func open_hand_selection(payload: Dictionary, expected_version: int) -> void:

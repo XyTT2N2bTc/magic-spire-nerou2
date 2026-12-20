@@ -1698,6 +1698,20 @@
       "suite": "body_layout",
       "execution": "ui"
     },
+    "restraint_link_ends_split": {
+      "file": "ui/main.gd",
+      "find": "   var key=TargetQueries.link_frame_id(target,String(body.id)) if link else target\n",
+      "replace": "   var key=target\n",
+      "suite": "body_layout",
+      "execution": "ui"
+    },
+    "restraint_link_same_side": {
+      "file": "ui/battle/callout_layout.gd",
+      "find": "  parts[part].side=parts[lead].side\n",
+      "replace": "  pass\n",
+      "suite": "body_layout",
+      "execution": "ui"
+    },
     "restraint_durability_stroke": {
       "file": "ui/battle/durability_stroke.gd",
       "find": " if u<=0.5: return low.lerp(mid,clampf(u/0.5,0.0,1.0))\n",

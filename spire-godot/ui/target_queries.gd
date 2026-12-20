@@ -164,8 +164,9 @@ static func drag_facts(view: Dictionary, data: Dictionary, version: int) -> Arra
 static func release_offers(view: Dictionary, source: Dictionary, version: int) -> Array:
  if source.get("version",-1)!=version: return []
  var ids=restraint_ids(view)
- if source.has("card_uid"): return release_offers_from(select(view,"card",{"uid":source.card_uid,"free":source.get("free",false)}),ids)
- return release_offers_from(drag_facts(view,source,version),ids)
+ var links=link_ids(view)
+ if source.has("card_uid"): return release_offers_from(select(view,"card",{"uid":source.card_uid,"free":source.get("free",false)}),ids,links)
+ return release_offers_from(drag_facts(view,source,version),ids,links)
 
 # Restraint ids on the body: the keys of every body group's targets (equipment and link ids only,
 # never part ids; core/game_view.gd::body_groups). The only derivation of this set.
@@ -175,11 +176,35 @@ static func restraint_ids(view: Dictionary) -> Dictionary:
   for id in body.get("targets",{}): ids[id]=true
  return ids
 
+# Link ids on the body: the ids of every body group's `links` entries (link ropes; their two ends
+# sit on different slots, core/game_view.gd::body_groups). Stable ids only; the only derivation.
+static func link_ids(view: Dictionary) -> Dictionary:
+ var ids={}
+ for body in view.get("body_groups",[]):
+  for e in body.get("links",[]): ids[String(e.id)]=true
+ return ids
+
+# The picker frame id of a link end: the link id and the body group id of that end.
+static func link_frame_id(target: String, body_id: String) -> String:
+ return target+"__"+body_id
+
+# The picker frame id a release row lands on: its target, or for a link (`links`, link_ids) the end
+# on the body group holding the row's slot; a row without a slot (fireball) takes the link's first
+# end in body group order.
+static func release_frame_id(view: Dictionary, payload: Dictionary, links: Dictionary) -> String:
+ var target=String(payload.get("target",""))
+ if not links.has(target): return target
+ if payload.has("slot"): return link_frame_id(target,String(body_at(view,String(payload.slot)).id))
+ for body in view.get("body_groups",[]):
+  if body.get("targets",{}).has(target): return link_frame_id(target,String(body.id))
+ return target
+
 # Filter of already-read rows: a card row whose mode is a release mode, or a fireball self-release
 # row (attack, fireball, no enemy), whose target is a restraint id (restraint_ids; a tool row aimed
-# at a body part and the capture bar, a mixed target beside them, are not); one row per target, a
-# usable row replacing an unusable one in place. Reads nothing (same shape as body_cards_from).
-static func release_offers_from(rows: Array, ids: Dictionary) -> Array:
+# at a body part and the capture bar, a mixed target beside them, are not); one row per target, or
+# for a link id in `links` one row per (target, slot), a usable row replacing an unusable one in
+# place. Reads nothing (same shape as body_cards_from).
+static func release_offers_from(rows: Array, ids: Dictionary, links: Dictionary={}) -> Array:
  var out=[];var seen={}
  for c in rows:
   var p=c.payload
@@ -188,10 +213,11 @@ static func release_offers_from(rows: Array, ids: Dictionary) -> Array:
   var card=String(p.get("kind",""))=="card" and String(p.get("mode","")) in RELEASE_MODES
   var fireball=String(p.get("kind",""))=="attack" and String(p.get("type",""))=="fireball" and String(p.get("enemy",""))==""
   if not (card or fireball): continue
-  if not seen.has(target):
-   seen[target]=out.size();out.append(c)
-  elif bool(c.valid) and not bool(out[seen[target]].valid):
-   out[seen[target]]=c
+  var key=target+"|"+String(p.get("slot","")) if links.has(target) else target
+  if not seen.has(key):
+   seen[key]=out.size();out.append(c)
+  elif bool(c.valid) and not bool(out[seen[key]].valid):
+   out[seen[key]]=c
  return out
 
 static func equipment_choices(view: Dictionary, data: Dictionary, version: int, body: Dictionary) -> Array:
