@@ -121,6 +121,7 @@ func _build(ui) -> void:
  card_button.add_theme_stylebox_override("normal",StyleBoxEmpty.new());card_button.add_theme_stylebox_override("hover",StyleBoxEmpty.new())
  card_button.add_theme_stylebox_override("pressed",StyleBoxEmpty.new());card_button.add_theme_stylebox_override("focus",StyleBoxEmpty.new())
  card_button.pressed.connect(func():_data.dismiss.call())
+ _exit_on_right(card_button)
  add_child(card_button)
  if card is Control: card.mouse_filter=Control.MOUSE_FILTER_IGNORE
  if _layout.pages.size()>1:
@@ -128,7 +129,7 @@ func _build(ui) -> void:
   add_child(tabs)
   for region in _layout.pages:
    var tab=ui._button(String(_data.region_names.get(region,region)),func():page=String(region);_key=[];configure(ui,_data),Palette.color(&"accent.focus" if region==page else &"text.muted"))
-   tab.name="RestraintRegion_"+String(region);tabs.add_child(tab)
+   tab.name="RestraintRegion_"+String(region);_exit_on_right(tab);tabs.add_child(tab)
  for id in _layout.frames:
   var f=_frame(id)
   var kind=frame_kind(id)
@@ -154,12 +155,18 @@ func _build(ui) -> void:
   button.mouse_exited.connect(func():
    if hover_id==frame_id: hover_id="";rings.queue_redraw())
   button.pressed.connect(func():_press(frame_id))
-  button.gui_input.connect(func(event):
-   # A touch hold arrives as a right press/release pair for details; only a real right click exits.
-   if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_RIGHT and not event.pressed and not bool(_data.get("touch_hold",func():return false).call()): _data.dismiss.call())
+  _exit_on_right(button)
   add_child(button)
   _frames[id]=button;_values[id]=[f.durability,f.maximum]
  _apply_focus()
+
+# The one right-click exit of the picker's buttons (frames, the played card, region tabs): a
+# button takes the right release itself, so each one forwards it to `dismiss`, the same exit as a
+# right click on the dim layer. A touch hold arrives as a right press/release pair for details;
+# only a real right click exits.
+func _exit_on_right(button: Control) -> void:
+ button.gui_input.connect(func(event):
+  if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_RIGHT and not event.pressed and not bool(_data.get("touch_hold",func():return false).call()): _data.dismiss.call())
 
 func _update_values() -> void:
  for f in _data.frames:
