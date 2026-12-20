@@ -188,6 +188,15 @@ static func r4_pointer_paths(t) -> void:
   # The parked region pre-focuses its restraint in the picker; the frame click plays the card.
   var qp=ui.find_child("RestraintPicker",true,false)
   t.check(qp!=null and qp.focus_id==target_id and ui.view.energy==energy,"R4 quick release enters the restraint picker focused on the region's equipment, with no command")
+  # Keyboard selection enters through the same entry with the same region focus.
+  var key_tap=preload("res://tests/keyboard_ui_cases.gd")
+  await key_tap.tap(t,KEY_ESCAPE)
+  # A second usable restraint elsewhere, so only the region focus (not the single-usable one)
+  # can pick the focused frame.
+  ui.game.add_fixture("wrist",400,1000);ui.render();await t.frames()
+  await key_tap.tap(t,KEY_1+ui.view.hand.find(ui.view.hand.filter(func(c):return c.uid==uid)[0]))
+  qp=ui.find_child("RestraintPicker",true,false)
+  t.check(qp!=null and qp.focus_id==target_id and ui.view.energy==energy and ui.quick_release_region=="region_lower" and qp.focus_order().size()>=2,"R4 quick release: keyboard card selection enters the restraint picker focused on the region's equipment, with no command: focus="+(qp.focus_id if qp!=null else "<none>"))
   if qp!=null and qp.focus_id!="": await t.click_control(qp.find_child("RestraintFrame_"+qp.focus_id,true,false));await t.frames()
   t.check(not ui.view.hand.any(func(c):return c.uid==uid) and ui.view.energy==energy-int(offer.cost),"R4 quick release selects a region then plays the card once")
   t.check(ui.game._equipment(target_id).durability<spent,"R4 quick release applies the selected region's equipment")
