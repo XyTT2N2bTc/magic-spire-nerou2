@@ -142,6 +142,8 @@ var show_body=false
 # writer is _set_restraint_focus (opening, the picker's focus moves, closing); a full rebuild
 # restores the picker's focus from it.
 var restraint_focus=""
+# The single reuse slot of _restraint_offers ({view, version, source, rows}); its only writer.
+var _restraint_offers_slot={}
 var expanded_body_regions: Array=[]
 var show_log=false
 var show_feedback=false
@@ -3108,9 +3110,19 @@ func _restraint_source() -> Dictionary:
 
 # The only ui/main.gd caller of TargetQueries.release_offers: rows of the restraints the source
 # aims at (empty source -> none). "The source targets a restraint" is this being non-empty.
+# Single-slot reuse (docs/spec/response-pipeline.md, body_details): the rows of the last source
+# read against the current view object are returned again while the view object, view.version and
+# the source (card uid and face, or the drag source, with its version) are all the same, so the
+# mode, frames, presentation key and sync of one render scan the fact table once. A new view
+# (every render and submit installs one), a version change or another source reads again. Callers
+# never mutate the returned rows.
 func _restraint_offers(source: Dictionary) -> Array:
  if source.is_empty(): return []
- return TargetQueries.release_offers(view,source,int(source.version))
+ var slot=_restraint_offers_slot
+ if not slot.is_empty() and is_same(slot.view,view) and int(slot.version)==int(view.version) and slot.source==source: return slot.rows
+ var rows=TargetQueries.release_offers(view,source,int(source.version))
+ _restraint_offers_slot={"view":view,"version":int(view.version),"source":source.duplicate(),"rows":rows}
+ return rows
 
 # One frame per restraint on the body (equipment_entries over body_groups, first holding part
 # wins), each with the source's offer row or {} when the source cannot aim at it.
