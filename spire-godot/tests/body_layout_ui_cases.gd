@@ -91,6 +91,7 @@ static func run(t) -> void:
  await hero_scope(t)
  await bind_pick_overlay(t)
  await restraint_pick_entry(t)
+ await restraint_offer_reuse(t)
  await restraint_pick_settle(t)
  await restraint_pick_pages(t)
  restraint_callout_layout(t)
@@ -940,6 +941,31 @@ static func restraint_pick_entry(t) -> void:
  await curse.click_card(t,free_card.uid);await t.frames()
  t.check(not free_rows.is_empty() and Queries.release_offers(ui.view,{"card_uid":free_card.uid,"free":false,"version":ui.view.version},ui.view.version).is_empty() and ui.find_child("RestraintPicker",true,false)==null and ui._body_overlay_mode()=="card" and ui.selected_card==free_card.uid and ui.find_child("BodyOverlay",true,false)!=null and ui.game.export_snapshot()==free_before,"RESTRAINT PICK restraint_pick_entry: a free-slot body card never opens the picker and opens the part menu (card mode): rows=%d mode=%s" % [free_rows.size(),ui._body_overlay_mode()])
  await keys.tap(t,KEY_ESCAPE)
+
+# Offer reuse: within one view the restraint offers of one source are read once and shared by
+# every reader (mode, frames, presentation key, sync); another source or a new view reads again
+# (one slot: switching sources back reads again too). The rows always equal release_offers.
+static func restraint_offer_reuse(t) -> void:
+ var ui=t.ui
+ var curse=preload("res://tests/curse_ui_cases.gd")
+ var card=await menu_fixture(t,["wrist","ankle"])
+ var other=preload("res://tests/curse_cases.gd").give(ui.game,"strain")
+ ui.card_faces[other.uid]=false;ui.render();await t.frames()
+ await curse.click_card(t,card.uid);await t.frames()
+ var source=ui._restraint_source()
+ var first=ui._restraint_offers(source)
+ for i in 3: ui._body_overlay_mode()
+ ui._restraint_frames(source);ui._body_details_presentation_key();ui._body_overlay_sync()
+ var shared=not first.is_empty() and is_same(first,ui._restraint_offers(source)) and first==Queries.release_offers(ui.view,source,ui.view.version)
+ var moved=ui._restraint_offers({"card_uid":other.uid,"free":false,"version":ui.view.version})
+ var back=ui._restraint_offers(source)
+ var swapped=not moved.is_empty() and not is_same(moved,first) and not is_same(back,first) and back==first
+ ui.game.state.energy=0;ui.render();await t.frames()
+ var renewed=ui._restraint_source()
+ var after=ui._restraint_offers(renewed)
+ var reread=not is_same(after,back) and not after.is_empty() and after.all(func(c):return not c.valid) and after==Queries.release_offers(ui.view,renewed,ui.view.version)
+ t.check(shared and swapped and reread and ui._body_overlay_mode()=="restraint","RESTRAINT REUSE restraint_offer_reuse: one view and one source read the offers once for every reader; another source or a new view reads again: "+str([shared,swapped,reread]))
+ await preload("res://tests/keyboard_ui_cases.gd").tap(t,KEY_ESCAPE)
 
 # Pure callout layout: frames never overlap, stay on the canvas, avoid the portrait and the card,
 # are at least one hit tall; same-side leaders never cross; two items on one part share a ring and
