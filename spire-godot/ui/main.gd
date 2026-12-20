@@ -3130,7 +3130,9 @@ func _restraint_frames(source: Dictionary) -> Array:
 # A selectable frame's submit: the picker leaves the layout first (a submit may rebuild it) and,
 # once the submit landed, stays as RestraintPickerLeaving while the chosen stroke runs back to the
 # new value (ui/battle/restraint_picker.gd::leave, at most LEAVE_SECONDS); reduced motion or a
-# rejected submit frees it at once.
+# rejected submit frees it at once, and a rejected submit (the view unchanged, the mode still
+# restraint) rebuilds the picker in the layout through _body_overlay_sync in the same call, so the
+# dim layer never shows alone.
 func _restraint_choose(row: Dictionary) -> void:
  var picker=layout.get_node_or_null("RestraintPicker") if is_instance_valid(layout) else null
  var version=int(view.version)
@@ -3141,7 +3143,9 @@ func _restraint_choose(row: Dictionary) -> void:
  command_router.emit(String(row.payload.get("kind","")),row,version)
  if picker==null: return
  if int(view.version)==version or display_settings.reduced_card_motion:
-  picker.queue_free();return
+  picker.queue_free()
+  if int(view.version)==version: _body_overlay_sync()
+  return
  var value=[0,0]
  for body in view.get("body_groups",[]):
   var entries=TargetQueries.equipment_entries(body)
