@@ -888,8 +888,10 @@ static func restraint_pick_entry(t) -> void:
  t.check(ui.find_child("RestraintPicker",true,false)==null and ui.game.export_snapshot()==before,"RESTRAINT PICK restraint_pick_entry: a right click exits without a command")
  await curse.click_card(t,card.uid)
  var played=ui.find_child("RestraintPickCard",true,false)
- if played!=null: await right_click(t,played)
- t.check(played!=null and ui.find_child("RestraintPicker",true,false)==null and ui.game.export_snapshot()==before,"RESTRAINT PICK restraint_pick_entry: a right click on the played card exits without a command")
+ # Read before the click: the freed button compares equal to null afterwards.
+ var found_played=played!=null
+ if found_played: await right_click(t,played)
+ t.check(found_played and ui.find_child("RestraintPicker",true,false)==null and ui.game.export_snapshot()==before,"RESTRAINT PICK restraint_pick_entry: a right click on the played card exits without a command")
  await curse.click_card(t,card.uid)
  await t.click_control(ui.find_child("BattleFilter",true,false))
  t.check(ui.find_child("RestraintPicker",true,false)==null and ui.game.export_snapshot()==before,"RESTRAINT PICK restraint_pick_entry: a dim layer click exits without a command")
@@ -1128,8 +1130,9 @@ static func restraint_pick_pages(t) -> void:
     record.append(picker.page==want and not now.is_empty() and now.all(func(r):return r==want) and ui.game.export_snapshot()==before)
     # A right click on a tab exits like a right click anywhere on the picker, with no command.
     var tab=picker.find_child("RestraintRegion_"+picker.page,true,false)
-    if tab!=null: await right_click(t,tab)
-    record.append(tab!=null and ui.find_child("RestraintPicker",true,false)==null and ui.game.export_snapshot()==before)
+    var found_tab=tab!=null
+    if found_tab: await right_click(t,tab)
+    record.append(found_tab and ui.find_child("RestraintPicker",true,false)==null and ui.game.export_snapshot()==before)
   shown[entry[1]]=record
   if not entry[1] and picker!=null:
    # Resize while open (desktop -> coarse grain): the frames reflow at the new hit size, and
