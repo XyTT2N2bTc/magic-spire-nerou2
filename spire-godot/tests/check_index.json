@@ -3,7 +3,6 @@
     "spire-godot/core/item_presentation.gd",
     "spire-godot/core/tool_rules.gd",
     "spire-godot/data/phases.gd",
-    "spire-godot/ui/battle/restraint_picker.gd",
     "spire-godot/ui/legacy_import.gd"
   ],
   "case_files": {
@@ -992,7 +991,7 @@
       "signals": 2
     }
   },
-  "digest": "c119c645a398fb4850e8724dbc10c6653d344009164a17a97b1d3b1b52e2b356",
+  "digest": "d2f4e1ad980e1d10c8e07157bb818631104154357c97e0607b2441ee5f697e13",
   "domain_words": {
     "ANTI": [
       "rule:anti_mage_drone",
@@ -1786,6 +1785,14 @@
         "ui:prison"
       ]
     },
+    "spire-godot/ui/battle/restraint_picker.gd": {
+      "domains": [
+        "RESTRAINT"
+      ],
+      "suites": [
+        "ui:body_layout"
+      ]
+    },
     "spire-godot/ui/battle_feed.gd": {
       "domains": [
         "FEED"
@@ -2097,7 +2104,7 @@
       ]
     }
   },
-  "generated_from": "f293a19dfdf08c8927219796b715301eac292c898a86c643384819d5e5094f1e",
+  "generated_from": "6cbc36cd444578c46cd10382b5acb6aa5b6b8f1b1f3d1f18d011cb670fb67456",
   "registries": {
     "rule": [
       "drone_operator",
@@ -2217,17 +2224,17 @@
   },
   "schema": 1,
   "stats": {
-    "blind": 5,
+    "blind": 4,
     "blind_by_design": 4,
     "case_files": 246,
-    "domains": 73,
-    "domains_declared": 73,
+    "domains": 74,
+    "domains_declared": 74,
     "excluded": 15,
     "inputs": 416,
     "rule_suites": 60,
     "source_files": 165,
-    "sources_with_edges": 161,
-    "suite_edges": 636,
+    "sources_with_edges": 162,
+    "suite_edges": 637,
     "suites_with_edges": 108,
     "ui_suites": 51,
     "widen": 1
@@ -3210,6 +3217,9 @@
       ],
       "spire-godot/ui/battle/durability_stroke.gd": [
         "preload"
+      ],
+      "spire-godot/ui/battle/restraint_picker.gd": [
+        "domain"
       ],
       "spire-godot/ui/drag_targets.gd": [
         "domain"
