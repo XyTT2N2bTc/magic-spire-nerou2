@@ -1009,7 +1009,7 @@ static func restraint_link_ends(t) -> void:
  var named=ends.all(func(f):
   var text=String(f.get_node("RestraintFrameName").text)
   return text.contains(String(link.name)) and text.contains(names.get(String(f.get_meta("body_id","")),"?")))
- t.check(ends.size()==2 and "thigh" in parts and parts[0]!=parts[1] and named and thigh_row.valid,"RESTRAINT LINK restraint_link_ends: one frame per link end on its own part, named restraint and part: ends=%d parts=%s" % [ends.size(),str(parts)])
+ t.check(ends.size()==2 and "thigh" in parts and parts[0]!=parts[1] and named and thigh_row.valid,"RESTRAINT LINK restraint_link_ends_split: one frame per link end on its own part, named restraint and part: ends=%d parts=%s" % [ends.size(),str(parts)])
  var shells=frames.filter(func(f):return String(f.get_meta("target",""))==shell.id)
  t.check(shell_parts>=2 and shells.size()==1,"RESTRAINT LINK restraint_link_ends: a composite over several parts keeps one frame: parts=%d frames=%d" % [shell_parts,shells.size()])
  if ends.size()!=2: return
@@ -1017,7 +1017,7 @@ static func restraint_link_ends(t) -> void:
  var lay: Dictionary=picker._layout
  var joined=lay.get("links",{}).has(String(link.id)) and lay.links[String(link.id)].size()==4
  var adjacent=absf(lay.frames[a].position.y-lay.frames[b].position.y)<=float(ui.battle_regions.get("hit",56))*1.5+12.5
- t.check(lay.side[a]==lay.side[b] and adjacent and joined,"RESTRAINT LINK restraint_link_ends: the two end frames sit adjacent on one side with a connector: sides=%s/%s joined=%s" % [lay.side[a],lay.side[b],str(joined)])
+ t.check(lay.side[a]==lay.side[b] and adjacent and joined,"RESTRAINT LINK restraint_link_same_side: the two end frames sit adjacent on one side with a connector: sides=%s/%s joined=%s" % [lay.side[a],lay.side[b],str(joined)])
  var ring_ok=true;var distinct={};var per_part={}
  for id in lay.frames:
   var node=picker.find_child("RestraintFrame_"+String(id),true,false)
@@ -1049,7 +1049,7 @@ static func restraint_link_ends(t) -> void:
  items.append({"id":"L_b","part":"p4","region":"r","anchor":items[4].anchor,"selectable":true,"link":"L"})
  var out=Layout.layout(items,portrait,Rect2(16,16,120,160),tokens,"")
  var pure_joined=out.get("links",{}).has("L") and Rect2(0,0,1600,900).has_point(out.links.L[1]) and Rect2(0,0,1600,900).has_point(out.links.L[2])
- t.check(out.side.L_a==out.side.L_b and absf(out.frames.L_a.position.y-out.frames.L_b.position.y)<=tokens.hit+tokens.gap_m+0.5 and pure_joined,"RESTRAINT LINK restraint_link_ends: layout pins a link's two frames to one side, adjacent and joined: %s/%s" % [out.side.L_a,out.side.L_b])
+ t.check(out.side.L_a==out.side.L_b and absf(out.frames.L_a.position.y-out.frames.L_b.position.y)<=tokens.hit+tokens.gap_m+0.5 and pure_joined,"RESTRAINT LINK restraint_link_same_side: layout pins a link's two frames to one side, adjacent and joined: %s/%s" % [out.side.L_a,out.side.L_b])
 
 # Pure callout layout: frames never overlap, stay on the canvas, avoid the portrait and the card,
 # are at least one hit tall; same-side leaders never cross; two items on one part share a ring and
