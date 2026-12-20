@@ -886,6 +886,10 @@ static func restraint_pick_entry(t) -> void:
  await t.mouse_button(Vector2(1500,500),MOUSE_BUTTON_RIGHT,true);await t.mouse_button(Vector2(1500,500),MOUSE_BUTTON_RIGHT,false);await t.frames()
  t.check(ui.find_child("RestraintPicker",true,false)==null and ui.game.export_snapshot()==before,"RESTRAINT PICK restraint_pick_entry: a right click exits without a command")
  await curse.click_card(t,card.uid)
+ var played=ui.find_child("RestraintPickCard",true,false)
+ if played!=null: await right_click(t,played)
+ t.check(played!=null and ui.find_child("RestraintPicker",true,false)==null and ui.game.export_snapshot()==before,"RESTRAINT PICK restraint_pick_entry: a right click on the played card exits without a command")
+ await curse.click_card(t,card.uid)
  await t.click_control(ui.find_child("BattleFilter",true,false))
  t.check(ui.find_child("RestraintPicker",true,false)==null and ui.game.export_snapshot()==before,"RESTRAINT PICK restraint_pick_entry: a dim layer click exits without a command")
  await curse.click_card(t,card.uid)
@@ -1096,6 +1100,10 @@ static func restraint_pick_pages(t) -> void:
     await t.click_control(other[0]);await t.frames()
     var now=regions_of.call()
     record.append(picker.page==want and not now.is_empty() and now.all(func(r):return r==want) and ui.game.export_snapshot()==before)
+    # A right click on a tab exits like a right click anywhere on the picker, with no command.
+    var tab=picker.find_child("RestraintRegion_"+picker.page,true,false)
+    if tab!=null: await right_click(t,tab)
+    record.append(tab!=null and ui.find_child("RestraintPicker",true,false)==null and ui.game.export_snapshot()==before)
   shown[entry[1]]=record
   if not entry[1] and picker!=null:
    # Resize while open (desktop -> coarse grain): the frames reflow at the new hit size, and
@@ -1114,4 +1122,10 @@ static func restraint_pick_pages(t) -> void:
  ui.render();await t.frames()
  t.check(shown.has(false) and not shown[false][0] and shown[false][2] and shown[false][3]>14,"RESTRAINT PAGES restraint_pick_pages: desktop within capacity shows every frame and no region tabs: "+str(shown.get(false)))
  t.check(resized.size()==4 and resized[0] and resized[1]>56.0 and resized[2] and resized[3],"RESTRAINT PAGES restraint_pick_pages: a resize while open reflows frames and leaders on the canvas at the new grain, with no command: "+str(resized))
- t.check(shown.has(true) and shown[true][0] and shown[true].size()==6 and shown[true][4] and shown[true][5],"RESTRAINT PAGES restraint_pick_pages: coarse over capacity pages by region: default page holds a selectable frame, a tab switches pages with no command: "+str(shown.get(true))+" grain="+str(grain))
+ t.check(shown.has(true) and shown[true][0] and shown[true].size()==7 and shown[true][4] and shown[true][5] and shown[true][6],"RESTRAINT PAGES restraint_pick_pages: coarse over capacity pages by region: default page holds a selectable frame, a tab switches pages and a right click on a tab exits, with no command: "+str(shown.get(true))+" grain="+str(grain))
+
+# A real right click (press and release) on `control`.
+static func right_click(t, control: Control) -> void:
+ var point=control.get_global_rect().get_center()
+ await t.move_mouse(point)
+ await t.mouse_button(point,MOUSE_BUTTON_RIGHT,true);await t.mouse_button(point,MOUSE_BUTTON_RIGHT,false);await t.frames()
