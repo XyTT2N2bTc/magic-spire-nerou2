@@ -1021,6 +1021,7 @@ static func restraint_pick_settle(t) -> void:
   # Read now: a freed leaving node compares equal to null afterwards.
   var seen_leaving=leaving!=null
   var elapsed=-1
+  var step_ms=0
   if motion=="pressed" and leaving!=null:
    var press=InputEventMouseButton.new();press.position=Vector2(1500,70);press.global_position=press.position;press.button_index=MOUSE_BUTTON_LEFT;press.pressed=true;press.button_mask=MOUSE_BUTTON_MASK_LEFT
    await t.root.get_tree().process_frame
@@ -1028,12 +1029,20 @@ static func restraint_pick_settle(t) -> void:
    elapsed=Time.get_ticks_msec()-started
    await t.mouse_button(Vector2(1500,70),MOUSE_BUTTON_LEFT,false)
   else:
-   while is_instance_valid(leaving) and Time.get_ticks_msec()-started<1000: await t.root.get_tree().process_frame
-   elapsed=Time.get_ticks_msec()-started
-  results[motion]=[submitted,seen_leaving,stroke_ratio<=old_ratio,elapsed,is_instance_valid(leaving)]
+   # The stay is measured in process time (the clock the leave tween runs on), not wall time:
+   # the sum of frame deltas the picker survived stays under the leave length, give or take the
+   # one frame it ends in, so a busy machine only widens the bound by its longest frame.
+   var alive=0.0;var longest=0.0
+   while is_instance_valid(leaving) and Time.get_ticks_msec()-started<1000:
+    await t.root.get_tree().process_frame
+    var delta=ui.get_process_delta_time()
+    longest=maxf(longest,delta)
+    if is_instance_valid(leaving): alive+=delta
+   elapsed=roundi(alive*1000.0);step_ms=ceili(longest*1000.0)
+  results[motion]=[submitted,seen_leaving,stroke_ratio<=old_ratio,elapsed,is_instance_valid(leaving),step_ms]
   await t.frames()
  ui.display_settings.reduced_card_motion=reduced
- t.check(results.full[0] and results.full[1] and results.full[2] and not results.full[4] and results.full[3]<=LEAVE_LIMIT_MS+250,"RESTRAINT SETTLE restraint_pick_settle: a frame click submits once; the picker stays at most 0.24 s with the stroke running back, then closes: "+str(results.full))
+ t.check(results.full[0] and results.full[1] and results.full[2] and not results.full[4] and results.full[3]<=LEAVE_LIMIT_MS+results.full[5],"RESTRAINT SETTLE restraint_pick_settle: a frame click submits once; the picker stays at most 0.24 s with the stroke running back, then closes: "+str(results.full))
  t.check(results.reduced[0] and not results.reduced[1],"RESTRAINT SETTLE restraint_pick_settle: reduced motion closes the picker in the same frame: "+str(results.reduced))
  t.check(results.pressed[0] and results.pressed[1] and not results.pressed[4] and results.pressed[3]<LEAVE_LIMIT_MS,"RESTRAINT SETTLE restraint_pick_settle: a press while leaving ends it at once: "+str(results.pressed))
 
