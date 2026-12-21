@@ -5833,7 +5833,13 @@ static func target_refusals_link_ends(t) -> void:
  var gray=String(rope.id)+"|special_3_a"
  var others={}
  for id in ends: if not String(id).contains("|"): others[id]=ends[id]
- t.check(not rope.is_empty() and String(ends.get(gray,{}).get("code",""))=="no_route" and String(ends.get(gray,{}).get("reason",""))!="" and not ends.has(String(rope.id)+"|wrist") and not plain.has(String(rope.id)) and others==plain and plain.keys().all(func(id):return not String(id).contains("|")),"TARGET REFUSALS target_refusals_link_ends: only the gray link end gets an end reason; other keys equal the default call: "+str([ends,plain]))
+ # The gray end's reason is that end's own: the crotch end is a special slot, so the knife gets the
+ # same reason a chain gets on that end (not the generic per-piece no_route).
+ var chain=preload("res://tests/curse_cases.gd").give(g,"chain")
+ var chain_gray=g.target_refusals("card",{"uid":chain.uid,"free":false,"ends":true}).get(gray,{})
+ t.check(String(ends.get(gray,{}).get("code",""))=="outside_target_slots" and not chain_gray.is_empty() and ends.get(gray,{})==chain_gray,"TARGET REFUSALS target_refusals_link_ends: a gray link end carries that end's own reason: "+str([ends.get(gray,{}),chain_gray]))
+ g.state.hand=g.state.hand.filter(func(c):return c.uid!=chain.uid)
+ t.check(not rope.is_empty() and String(ends.get(gray,{}).get("reason",""))!="" and not ends.has(String(rope.id)+"|wrist") and not plain.has(String(rope.id)) and others==plain and plain.keys().all(func(id):return not String(id).contains("|")),"TARGET REFUSALS target_refusals_link_ends: only the gray link end gets an end reason; other keys equal the default call: "+str([ends,plain]))
  var selfish=preload("res://tests/curse_cases.gd").give(g,"self_satisfaction")
  var none=g.target_refusals("card",{"uid":selfish.uid,"free":false,"ends":true})
  t.check(none.has(String(rope.id)) and none.keys().all(func(id):return not String(id).contains("|")),"TARGET REFUSALS target_refusals_link_ends: a link with no row keeps its plain id key and no end keys: "+str(none))

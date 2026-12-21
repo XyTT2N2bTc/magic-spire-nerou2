@@ -865,9 +865,17 @@ static func restraint_pick_entry(t) -> void:
  var refusals=ui.game.target_refusals("card",{"uid":card.uid,"free":false})
  var ids=ui.game.state.equipment.map(func(e):return String(e.id))
  var before=ui.game.export_snapshot()
+ var Palette=preload("res://ui/visual_theme.gd")
+ var idle_tints={}
+ for uid in ui.card_buttons: idle_tints[uid]=ui.card_buttons[uid].modulate
+ var idle_kept=func():return not idle_tints.is_empty() and idle_tints.keys().all(func(uid):return ui.card_buttons.has(uid) and ui.card_buttons[uid].modulate==idle_tints[uid])
  await curse.click_card(t,card.uid)
  var picker=ui.find_child("RestraintPicker",true,false)
  t.check(picker!=null and ui._body_overlay_mode()=="restraint" and ui.find_child("BodyOverlay",true,false)==null and ui.game.export_snapshot()==before and ui.card_buttons.has(card.uid),"RESTRAINT PICK restraint_pick_entry: a release card click opens the picker without a command")
+ # Under the dim layer the whole hand wears its own picker tint, darker than every other hand tint.
+ var pick_tint=Palette.color(&"hand.restraint_tint") if Palette.TOKENS.has(&"hand.restraint_tint") else Color.TRANSPARENT
+ var hand_dark=Palette.TOKENS.has(&"hand.restraint_tint") and pick_tint.v<Palette.color(&"hand.unselectable_tint").v and ui.card_buttons.values().all(func(b):return b.modulate==pick_tint)
+ t.check(hand_dark and Palette.color(&"filter.dim").a>0.70,"RESTRAINT PICK restraint_pick_entry: the open picker tints every hand card with hand.restraint_tint over a deeper dim: "+str([pick_tint,ui.card_buttons.values().map(func(b):return b.modulate),Palette.color(&"filter.dim")]))
  if picker==null: return
  var frames=picker.find_children("RestraintFrame_*","",true,false)
  t.check(frames.size()==ids.size(),"RESTRAINT PICK restraint_pick_entry: one frame per restraint on the body: frames=%d restraints=%d" % [frames.size(),ids.size()])
@@ -885,6 +893,12 @@ static func restraint_pick_entry(t) -> void:
   t.check(ui.game.export_snapshot()==before and ui._body_overlay_mode()=="restraint","RESTRAINT PICK restraint_pick_entry: a gray frame click submits nothing and keeps the picker")
  await keys.tap(t,KEY_ESCAPE)
  t.check(ui.find_child("RestraintPicker",true,false)==null and ui.selected_card=="" and ui.card_buttons.has(card.uid) and ui.game.export_snapshot()==before and ui.find_child("BodyEquipmentPanel",true,false).get_node("Canvas/EquipmentPortrait").visible,"RESTRAINT PICK restraint_pick_entry: Escape exits without a command and the portrait returns")
+ t.check(idle_kept.call(),"RESTRAINT PICK restraint_pick_entry: closing the picker gives every hand card its idle tint back")
+ # Nearest counterexample: the body overlay in another mode (browse) leaves the hand tint alone.
+ ui.show_body=true;ui.render();await t.frames()
+ var browse_kept=ui._body_overlay_mode()=="browse" and idle_kept.call()
+ ui.show_body=false;ui.render();await t.frames()
+ t.check(browse_kept,"RESTRAINT PICK restraint_pick_entry: another overlay mode keeps the idle hand tint")
  await curse.click_card(t,card.uid)
  await t.click_control(ui.find_child("BattleFilter",true,false))
  t.check(ui.find_child("RestraintPicker",true,false)==null and ui.game.export_snapshot()==before,"RESTRAINT PICK restraint_pick_entry: a dim layer click exits without a command")
@@ -1041,7 +1055,7 @@ static func restraint_link_ends(t) -> void:
  var gray_end=rope_ends.filter(func(f):return String(f.get_meta("frame_kind",""))!="open")
  var mixed_before=ui.game.export_snapshot()
  var gray_detail=String(mixed._entry(String(gray_end[0].name).trim_prefix("RestraintFrame_")).detail) if gray_end.size()==1 else "?"
- var gray_want=ui.game.CopyRouter.text(ui.game,{"kind":"game.target_refusal","args":{"code":"no_route"},"fallback":""})
+ var gray_want=ui.game.CopyRouter.text(ui.game,{"kind":"game.target_refusal","args":{"code":"outside_target_slots","slots":ui.game.Cards.Rules.FOLLOW_THROUGH_SLOTS},"fallback":""})
  var gray_ok=false
  if gray_end.size()==1:
   await t.click_control(gray_end[0]);await t.frames()
@@ -1049,8 +1063,8 @@ static func restraint_link_ends(t) -> void:
  var wrist_end=open_end.size()==1 and String(open_end[0].get_meta("body_id",""))=="wrist"
  if open_end.size()==1: await t.click_control(open_end[0]);await t.frames()
  t.check(rope_ends.size()==2 and wrist_end and gray_ok and ui.game.state.version==mixed_before.version+1 and not ui.card_buttons.has(knife.uid),"RESTRAINT LINK restraint_link_ends: with one end gray only the usable end submits; a gray end click only opens its detail: "+str([rope_ends.size(),wrist_end,gray_end.size(),gray_ok]))
- # The gray end's reason is the rule's refusal for that end (the knife has no route to the crotch
- # end), not empty although the other end of the same link has a row.
+ # The gray end's reason is the rule's refusal for that end (the crotch end sits on a special
+ # slot the knife cannot reach), not the generic per-piece reason of the link.
  t.check(gray_detail!="" and gray_detail==gray_want,"RESTRAINT LINK restraint_link_ends: a gray link end shows the rule's reason for that end: "+str([gray_detail,gray_want]))
 
 
