@@ -99,6 +99,10 @@ static func layout(items: Array, portrait: Rect2, card: Rect2, tokens: Dictionar
    var lead=String(pinned.get(part,""))
    grouped.append_array([part] if lead=="" else column.filter(func(p):return String(pinned.get(p,""))==lead))
   column=grouped
+  # The first part of each link unit in the column (keyed by its lead), read once per column.
+  var head={}
+  for part in column:
+   if pinned.has(part) and not head.has(pinned[part]): head[pinned[part]]=part
   var ids=[];var ideal=[]
   for k in column.size():
    var part=column[k]
@@ -112,7 +116,7 @@ static func layout(items: Array, portrait: Rect2, card: Rect2, tokens: Dictionar
     list=rest+ends if upper else ends+rest
    # A link unit packs from its first part's anchor, so its frames stay contiguous.
    var from=part
-   if pinned.has(part): from=column.filter(func(p):return String(pinned.get(p,""))==String(pinned[part]))[0]
+   if pinned.has(part): from=head[pinned[part]]
    for item in list:
     ids.append(String(item.id));ideal.append(float(parts[from].anchor.y)-hit/2.0)
   var top=margin
