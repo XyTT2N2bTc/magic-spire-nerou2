@@ -153,7 +153,7 @@ flowchart LR
   选中的牌以束具为目标（`ui/main.gd::_restraint_offers` 对 `ui/main.gd::_restraint_source` 非空）时为脱缚选择模式 `restraint`，取代选牌模式：
   「以束具为目标」只经 `ui/target_queries.gd::release_offers`（牌来源读该牌的 `card` 组行，其它来源读一次 `drag_facts`，连同 `ui/target_queries.gd::restraint_ids` 派生的束具 id 集合交给 `ui/target_queries.gd::release_offers_from` 过滤、按束具去重；连接件（`ui/target_queries.gd::link_ids`：身体组 `links` 里的链接绳 id）按（束具、端点 slot）去重）判定，`ui/main.gd` 里唯一调用处是 `_restraint_offers`；
   进入唯一入口 `ui/main.gd::_open_restraint_pick`（点选回落、挣脱区域预选、键盘选牌、拖到战场松手都经它；来源不以束具为目标时不写任何字段并返回 `false`；不发指令），呈现者 `ui/battle/restraint_picker.gd` 只由 `ui/main.gd::_body_overlay_sync` 配置：
-  居中立绘、身上每件束具一个指示框（可选、有判定不可选、指不到三种；后两种灰框，原因取该行 `reason` 或 `Game.target_refusals`）、靶环与引线（`ui/battle/callout_layout.gd::layout` 纯函数布局）、按耐久的描线（`ui/battle/durability_stroke.gd`）；
+  居中立绘、身上每件束具一个指示框（可选、有判定不可选、指不到三种；后两种灰框，原因取该行 `reason` 或 `Game.target_refusals`；连接件每端一个框，灰端原因按端取 `Game.target_refusals` 的 `ends` 键 `<连接件 id>|<部位>`）、靶环与引线（`ui/battle/callout_layout.gd::layout` 纯函数布局）、按耐久的描线（`ui/battle/durability_stroke.gd`）；
   连接件每端一个框（`ui/main.gd::_restraint_frames`：框 id 为 `ui/target_queries.gd::link_frame_id`，框名「束具名·部位名」，带该端 slot 的行，行到框的唯一映射是 `ui/target_queries.gd::release_frame_id`；无 slot 的行（火球）供两端），点哪端提交哪端的行、波及按该端落点结算；复合件与其它束具仍一件一框。布局先放连接件：两端框钉在同侧、相邻，外缘画一条连线；其余部位再按锚点排布；同一部位的多个框共用一个靶环；
   单击可选框经指令路由提交（只在此处扣费），灰框只显示原因（触屏长按任一框只看详情，不退出、不提交）；Esc、右键、点压暗层（`ui/battle/battle_filter.gd`，开合只经 `ui/main.gd::_battle_filter_sync`）或左上角打出的牌退出，经 `ui/main.gd::_dismiss_top_layer`。只有一件可选束具时预先聚焦，再点才提交。
   可选框的详情为行文案与费用，解除行另附数值前后对照（行的 `release_preview.headline`）。

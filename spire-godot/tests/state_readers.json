@@ -116,11 +116,11 @@
     }
   },
   "generated_from": {
-    "cells": 1442,
+    "cells": 1443,
     "fields": 123,
     "files": 165,
-    "inputs_sha256": "e4fd894d1ea5cd50aadcc2943b242c2c43df21ef1076ece050b7f2dbef4cc55a",
-    "sites": 2383,
+    "inputs_sha256": "21380e324808f62c578f64c1e4aab767db5a3b8005e1dbe7aa3d227566ac644b",
+    "sites": 2384,
     "ui_reads": 0,
     "whole_state": 67
   },
@@ -1491,6 +1491,9 @@
     "core/game.gd::surrender_fact": {
       "enemies": 1,
       "phase": 1
+    },
+    "core/game.gd::target_refusals": {
+      "links": 1
     },
     "core/game.gd::travel_route_reason": {
       "journey": 3,

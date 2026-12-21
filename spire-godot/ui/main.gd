@@ -3023,7 +3023,7 @@ func _body_overlay_sync(usable=null) -> void:
    "key":[source.card_uid,bool(source.free),localization.locale,battle_regions.get("hit",56),battle_regions.get("coarse",false),RestraintPicker.presentation_key(frames)],
    "frames":frames,"focus":restraint_focus,"region_names":regions,"focus_changed":func(id):_set_restraint_focus(id),
    "card_size":card_buttons[selected_card].size if card_buttons.has(selected_card) else Vector2(170,230),
-   "refusals_fn":func():return game.target_refusals("card",{"uid":String(source.card_uid),"free":bool(source.free)}),
+   "refusals_fn":func():return game.target_refusals("card",{"uid":String(source.card_uid),"free":bool(source.free),"ends":true}),
    "choose":func(row):_restraint_choose(row),
    "dismiss":func():_dismiss_top_layer(),
    "touch_hold":func():return is_instance_valid(touch_input) and touch_input.held,
@@ -3149,7 +3149,7 @@ func _restraint_frames(source: Dictionary) -> Array:
    seen[key]=true
    var e=entries[id].equipment
    var name=String(e.name)+"·"+String(body.name) if link else String(e.name)
-   frames.append({"id":key,"target":target,"link":target if link else "","part":String(body.id),"region":BodyOverlay.region_for(view,String(body.id)),"name":name,"durability":e.get("durability",0),"maximum":e.get("maximum",0),"row":offers.get(key,any_end.get(target,{}))})
+   frames.append({"id":key,"target":target,"link":target if link else "","part":String(body.id),"slots":body.get("slots",[String(body.id)]),"region":BodyOverlay.region_for(view,String(body.id)),"name":name,"durability":e.get("durability",0),"maximum":e.get("maximum",0),"row":offers.get(key,any_end.get(target,{}))})
  return frames
 
 # A selectable frame's submit: the picker leaves the layout first (a submit may rebuild it) and,

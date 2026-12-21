@@ -3367,12 +3367,14 @@ func _is_fireball_release_target(target: Dictionary) -> bool:
 func target_refusals(kind: String, params: Dictionary) -> Dictionary:
  if kind not in ["card","attack"]: return {}
  var rowed={}
+ var rowed_ends={}
  var collected={}
  if kind=="card":
   var uid=String(params.get("uid",""))
   var free=bool(params.get("free",false))
   for p in card_point_keys(self):
-   if String(p.get("uid",""))==uid and bool(p.get("free",false))==free and not command_fact({"kind":"card","params":p}).is_empty(): rowed[String(p.get("target",""))]=true
+   if String(p.get("uid",""))==uid and bool(p.get("free",false))==free and not command_fact({"kind":"card","params":p}).is_empty():
+    rowed[String(p.get("target",""))]=true;rowed_ends[String(p.get("target",""))+"|"+String(p.get("slot",""))]=true
   var card=_card(uid)
   if not card.is_empty() and Cards._card_turn_open(self,card,Cards._card_phase_open(self)): Cards._card_point_sites(self,card,collected,free)
  else:
@@ -3381,14 +3383,24 @@ func target_refusals(kind: String, params: Dictionary) -> Dictionary:
   for p in attack_point_keys(self):
    if String(p.get("type",""))==type and int(p.get("form",0))==form and not command_fact({"kind":"attack","params":p}).is_empty(): rowed[String(p.get("target",""))]=true
   if type=="fireball": attack_point_walk(self,collected)
+ var refusal=func(id: String) -> Dictionary:
+  var hit=collected.get(id,{"code":"no_route","args":{}})
+  var args=(hit.args as Dictionary).duplicate(true)
+  args.code=hit.code
+  return {"code":String(hit.code),"reason":CopyRouter.text(self,{"kind":"game.target_refusal","args":args,"fallback":""})}
  var out={}
  for target in action_targets():
   var id=String(target.get("id",""))
   if id=="" or rowed.has(id) or out.has(id): continue
-  var hit=collected.get(id,{"code":"no_route","args":{}})
-  var args=(hit.args as Dictionary).duplicate(true)
-  args.code=hit.code
-  out[id]={"code":String(hit.code),"reason":CopyRouter.text(self,{"kind":"game.target_refusal","args":args,"fallback":""})}
+  out[id]=refusal.call(id)
+ # ends=true: a link with a row on one end gets "<link id>|<slot>" for each end slot without a row
+ # (the same per-piece reason; the default output never carries these keys).
+ if bool(params.get("ends",false)):
+  for link in state.links:
+   var id=String(link.id)
+   if not rowed.has(id) or link.durability<=0: continue
+   for slot in link.slots:
+    if not rowed_ends.has(id+"|"+String(slot)): out[id+"|"+String(slot)]=refusal.call(id)
  return out
 
 # 卡牌域 point 登记面的 g 方法转发（S3）：枚举与构造的唯一实现在 core/card_effects.gd（登记项只存 g 上

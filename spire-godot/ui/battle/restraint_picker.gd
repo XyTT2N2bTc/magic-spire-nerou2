@@ -183,7 +183,15 @@ func _entry(id: String) -> Dictionary:
  var f=_frame(id)
  var row: Dictionary=f.get("row",{})
  var detail=""
- if row.is_empty(): detail=String(_refusals.get(String(f.get("target",id)),{}).get("reason",""))
+ if row.is_empty():
+  # A link end is its own frame: its reason is the refusal for that end's slot (target_refusals
+  # ends=true), the plain id entry when the whole link has no row.
+  var target=String(f.get("target",id))
+  var hit: Dictionary=_refusals.get(target,{})
+  if String(f.get("link",""))!="":
+   for slot in f.get("slots",[]):
+    if _refusals.has(target+"|"+String(slot)): hit=_refusals[target+"|"+String(slot)]
+  detail=String(hit.get("reason",""))
  elif bool(row.valid):
   detail=String(row.label)+" · "+str(row.cost)+"能量"
   # A release row's numeric before/after replaces the default formula text.
