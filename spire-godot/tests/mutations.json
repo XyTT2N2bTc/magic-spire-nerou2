@@ -1712,6 +1712,13 @@
       "suite": "body_layout",
       "execution": "ui"
     },
+    "restraint_link_ring": {
+      "file": "ui/battle/callout_layout.gd",
+      "find": "   out.rings[String(item.part)]=ring\n",
+      "replace": "   out.rings[id]=ring\n",
+      "suite": "body_layout",
+      "execution": "ui"
+    },
     "restraint_durability_stroke": {
       "file": "ui/battle/durability_stroke.gd",
       "find": " if u<=0.5: return low.lerp(mid,clampf(u/0.5,0.0,1.0))\n",

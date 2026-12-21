@@ -966,7 +966,8 @@ static func restraint_offer_reuse(t) -> void:
 # restraint · part; a click on one end submits that end's row and the splash lands at that end;
 # a composite covering several parts keeps one frame (nearest counterexample); the two end frames
 # sit on one side, adjacent, joined by a connector; frames on one part share one ring; Tab walks
-# both end frames in turn. The pure layout boundary is restraint_link_layout's.
+# both end frames in turn; with one end gray only the usable end submits (nearest counterexample).
+# The pure layout boundary is restraint_link_layout's.
 static func restraint_link_ends(t) -> void:
  var ui=t.ui
  var keys=preload("res://tests/keyboard_ui_cases.gd")
@@ -1030,9 +1031,32 @@ static func restraint_link_ends(t) -> void:
  for id in hits:
   if before.has(id) and id!=String(link.id): settled=settled and is_equal_approx(ui.game._equipment(id).durability,before[id]-hits[id])
  t.check(settled,"RESTRAINT LINK restraint_link_ends: a click on the thigh end charges the rope there and the splash stays at that end: hits=%s" % str(hits))
+ # Nearest counterexample: one end gray. A knife on a crotch-wrist link offers the wrist end
+ # only; the crotch end is gray, its click submits nothing and opens its detail, and the usable
+ # end then submits once.
+ ui.restart(42);ui.game.state.equipment.clear();ui.game.state.links.clear();ui.game.state.composites.clear();ui.game._discard_end()
+ ui.game.state.wall="normal";ui.game.state.wall_distance=0;ui.game.state.energy=5
+ var crotch=ui.game._install_special("crotch_rope_low","special_3_a")
+ var wrist=ui.game.add_fixture("wrist",4,10)
+ var rope=ui.game._install_link(crotch.id,wrist.id,8,"fixture")
+ var knife=preload("res://tests/curse_cases.gd").give(ui.game,"pocket_knife")
+ ui.card_faces[knife.uid]=false;ui.render();await t.frames()
+ await curse.click_card(t,knife.uid);await t.frames()
+ var mixed=ui.find_child("RestraintPicker",true,false)
+ var rope_ends=(mixed.find_children("RestraintFrame_*","",true,false) if mixed!=null and not rope.is_empty() else []).filter(func(f):return String(f.get_meta("target",""))==String(rope.id))
+ var open_end=rope_ends.filter(func(f):return String(f.get_meta("frame_kind",""))=="open")
+ var gray_end=rope_ends.filter(func(f):return String(f.get_meta("frame_kind",""))!="open")
+ var mixed_before=ui.game.export_snapshot()
+ var gray_ok=false
+ if gray_end.size()==1:
+  await t.click_control(gray_end[0]);await t.frames()
+  gray_ok=ui.game.export_snapshot()==mixed_before and ui.term_anchor==gray_end[0]
+ var wrist_end=open_end.size()==1 and String(open_end[0].get_meta("body_id",""))=="wrist"
+ if open_end.size()==1: await t.click_control(open_end[0]);await t.frames()
+ t.check(rope_ends.size()==2 and wrist_end and gray_ok and ui.game.state.version==mixed_before.version+1 and not ui.card_buttons.has(knife.uid),"RESTRAINT LINK restraint_link_ends: with one end gray only the usable end submits; a gray end click only opens its detail: "+str([rope_ends.size(),wrist_end,gray_end.size(),gray_ok]))
 
 # Pure link layout: link end frames are pinned to one side first, adjacent and joined by a
-# connector (boundary: ends whose anchors lie on opposite sides).
+# connector (boundary: ends whose anchors lie on opposite sides; ends in two paged regions).
 static func restraint_link_layout(t) -> void:
  var Layout=preload("res://ui/battle/callout_layout.gd")
  var tokens={"hit":56.0,"gap_l":16.0,"gap_m":8.0,"coarse":false}
@@ -1044,6 +1068,18 @@ static func restraint_link_layout(t) -> void:
  var out=Layout.layout(items,portrait,Rect2(16,16,120,160),tokens,"")
  var pure_joined=out.get("links",{}).has("L") and Rect2(0,0,1600,900).has_point(out.links.L[1]) and Rect2(0,0,1600,900).has_point(out.links.L[2])
  t.check(out.side.L_a==out.side.L_b and absf(out.frames.L_a.position.y-out.frames.L_b.position.y)<=tokens.hit+tokens.gap_m+0.5 and pure_joined,"RESTRAINT LINK restraint_link_layout: layout pins a link's two frames to one side, adjacent and joined: %s/%s" % [out.side.L_a,out.side.L_b])
+ # Boundary: over capacity the frames page by region; a link whose ends lie in two regions shows
+ # one end per page and no connector (a connector never leads to a frame off the page).
+ var cap=Layout.capacity(tokens)
+ var paged=[]
+ for i in 2*cap+1: paged.append({"id":"q%d" % i,"part":"q%d" % i,"region":"ra" if i<=cap else "rb","anchor":Vector2(portrait.position.x+portrait.size.x*(0.2 if i%2==0 else 0.8),portrait.position.y+20.0*(i+1)),"selectable":true})
+ paged.append({"id":"M_a","part":"q0","region":"ra","anchor":paged[0].anchor,"selectable":true,"link":"M"})
+ paged.append({"id":"M_b","part":"q%d" % (2*cap),"region":"rb","anchor":paged[2*cap].anchor,"selectable":true,"link":"M"})
+ var split={}
+ for page in ["ra","rb"]:
+  var o=Layout.layout(paged,portrait,Rect2(16,16,120,160),tokens,page)
+  split[page]=[String(o.page),o.frames.has("M_a"),o.frames.has("M_b"),o.links.size()]
+ t.check(split.ra==["ra",true,false,0] and split.rb==["rb",false,true,0],"RESTRAINT LINK restraint_link_layout: link ends in two paged regions show one end per page with no connector: "+str(split))
 
 # Pure callout layout: frames never overlap, stay on the canvas, avoid the portrait and the card,
 # are at least one hit tall; same-side leaders never cross; two items on one part share a ring and
