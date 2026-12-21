@@ -1128,7 +1128,7 @@ static func restraint_callout_layout(t) -> void:
     for i in range(1,ids.size()): ordered=ordered and out.leaders[ids[i]][1].y>=out.leaders[ids[i-1]][1].y
     t.check(ordered,"RESTRAINT LAYOUT restraint_callout_layout: same-side leaders keep order (no crossing): "+side)
    if count>=2:
-    t.check(out.side.e0==out.side.e1 and absf(out.frames.e0.position.y-out.frames.e1.position.y)<=tokens.hit+tokens.gap_m+0.5 and out.leaders.e0[0].distance_to(out.rings.p0)<=0.28*tokens.hit+0.5,"RESTRAINT LAYOUT restraint_callout_layout: two items on one part sit adjacent on one side from one ring")
+    t.check(out.side.e0==out.side.e1 and absf(out.frames.e0.position.y-out.frames.e1.position.y)<=tokens.hit+tokens.gap_m+0.5 and out.leaders.e0[0].distance_to(out.rings.get("p0",Vector2.INF))<=0.28*tokens.hit+0.5,"RESTRAINT LAYOUT restraint_callout_layout: two items on one part sit adjacent on one side from one ring")
 
 # Durability stroke path: starts at the bottom middle, runs clockwise for ratio of the perimeter,
 # colours low -> mid -> high along the line; a maximum of zero draws only the frame.
