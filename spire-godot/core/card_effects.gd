@@ -1180,8 +1180,9 @@ static func _card_point_card_keys(g, card: Dictionary) -> Array:
 # refusals!=null themselves (a null collector costs no call), and the first recorded reason wins.
 # With a slot the reason is also kept under that slot's end key (link_end_key), first one wins per
 # end; Game.target_refusals reads end keys only for link ends, never in its default output.
-static func _record_refusal(refusals: Dictionary, id: String, code: String, args: Dictionary, slot: String="") -> void:
- if not refusals.has(id): refusals[id]={"code":code,"args":args}
+# piece=false keeps only the end key (a reason true for that end alone, not for the whole piece).
+static func _record_refusal(refusals: Dictionary, id: String, code: String, args: Dictionary, slot: String="", piece: bool=true) -> void:
+ if piece and not refusals.has(id): refusals[id]={"code":code,"args":args}
  if slot!="" and not refusals.has(link_end_key(id,slot)): refusals[link_end_key(id,slot)]={"code":code,"args":args}
 
 # The one spelling of a link end key "<link id>|<slot>" (refusal collector and Game.target_refusals'
@@ -1198,7 +1199,7 @@ static func _item_link_end_refusals(g, sites: Array, refusals: Dictionary) -> vo
  for link in g.state.links:
   for slot in link.slots:
    if String(slot) in Rules.FOLLOW_THROUGH_SLOTS or rowed.has(link_end_key(String(link.id),String(slot))): continue
-   _record_refusal(refusals,String(link.id),"outside_target_slots",{"slots":Rules.FOLLOW_THROUGH_SLOTS},String(slot))
+   _record_refusal(refusals,String(link.id),"outside_target_slots",{"slots":Rules.FOLLOW_THROUGH_SLOTS},String(slot),false)
 
 # 槽位走查（原 card_facts 槽位遍历的唯一步骤表）：只产出「槽位＋目标＋面」定位项，不构造 preview 与行；
 # 跳过条件逐条保留（声明外槽位、特殊装备 seen_special 去重、空目标补位、bound_modes 无目标跳过、
