@@ -36,7 +36,7 @@
 | `Game.live_card_text(type, uid="")` | 任意注册牌型（含 `encyclopedia_hidden`） | 全新 Dictionary，与 S 同键条目逐字段相等 | UI 显示边界、测试 |
 | `Game.live_card_text_set(cards)` | `cards=[{"type":String,"uid":String}]`（uid 可缺省） | 全新 `{"texts":{type:entry},"instances":{uid:entry}}` | 牌堆浏览、商店去卡、测试 |
 | `Game.candidate_detail(candidate)` | 当前 View 的候选 | String；card 组现算，非 card 组逐字节等于 `candidate.detail` | UI 显示边界、测试 |
-| `Game.target_refusals(kind, params)` | `kind="card"`＋`{uid, free}`，或 `kind="attack"`＋`{type:"fireball", form}`；可选 `ends: true`（连接件按端给原因）；只用稳定 ID | 全新 `{<束具 id>: {"code": String, "reason": String}}`；键＝`core/game.gd::action_targets` 中该来源没有任何显示事实行的束具 id，有行的束具不出现（其状态由行的 `valid`／`reason` 表达）；给 `ends: true` 时，一端有行的连接件对每个无行端另出键 `<连接件 id>|<部位>`；不给时输出与原先逐字节相同；未知 `kind` 返回空字典 | 脱缚选择界面（布局键变化时）、测试 |
+| `Game.target_refusals(kind, params)` | `kind="card"`＋`{uid, free}`，或 `kind="attack"`＋`{type:"fireball", form}`；可选 `ends: true`（连接件按端给原因）；只用稳定 ID | 全新 `{<束具 id>: {"code": String, "reason": String}}`；键＝`core/game.gd::action_targets` 中该来源没有任何显示事实行的束具 id，有行的束具不出现（其状态由行的 `valid`／`reason` 表达）；给 `ends: true` 时，一端有行的连接件对每个无行端的 slot 另出键 `<连接件 id>|<slot>`，原因与该件的单件原因同一构造；不给时输出不含这类键；未知 `kind` 返回空字典 | 脱缚选择界面（布局键变化时）、测试 |
 
 - 共同语义：只读（不写 `state`、不推进随机、不改 `state.version`、不产日志与事件、不进存档与快照）；
   每次调用返回**新容器**，调用方可以改写返回值且不影响 View 与后续调用；判定按字段比对，不按 JSON 字符串顺序。
