@@ -1591,8 +1591,8 @@
     },
     "target_refusals_link_ends": {
       "file": "core/game.gd",
-      "find": "    if not rowed_ends.has(id+\"|\"+String(slot)): out[",
-      "replace": "    if rowed_ends.has(id+\"|\"+String(slot)): out[",
+      "find": "    if not rowed_ends.has(key): out[key]",
+      "replace": "    if rowed_ends.has(key): out[key]",
       "suite": "architecture"
     },
     "target_refusals_share_skip_conditions": {

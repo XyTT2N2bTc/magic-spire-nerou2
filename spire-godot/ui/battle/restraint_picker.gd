@@ -190,7 +190,7 @@ func _entry(id: String) -> Dictionary:
   var hit: Dictionary=_refusals.get(target,{})
   if String(f.get("link",""))!="":
    for slot in f.get("slots",[]):
-    if _refusals.has(target+"|"+String(slot)): hit=_refusals[target+"|"+String(slot)]
+    hit=_refusals.get(target+"|"+String(slot),hit)
   detail=String(hit.get("reason",""))
  elif bool(row.valid):
   detail=String(row.label)+" · "+str(row.cost)+"能量"

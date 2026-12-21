@@ -3368,13 +3368,15 @@ func target_refusals(kind: String, params: Dictionary) -> Dictionary:
  if kind not in ["card","attack"]: return {}
  var rowed={}
  var rowed_ends={}
+ # The one spelling of a link end key "<link id>|<slot>" (read by ui/battle/restraint_picker.gd::_entry).
+ var end_key=func(id: String, slot: String) -> String: return id+"|"+slot
  var collected={}
  if kind=="card":
   var uid=String(params.get("uid",""))
   var free=bool(params.get("free",false))
   for p in card_point_keys(self):
    if String(p.get("uid",""))==uid and bool(p.get("free",false))==free and not command_fact({"kind":"card","params":p}).is_empty():
-    rowed[String(p.get("target",""))]=true;rowed_ends[String(p.get("target",""))+"|"+String(p.get("slot",""))]=true
+    rowed[String(p.get("target",""))]=true;rowed_ends[end_key.call(String(p.get("target","")),String(p.get("slot","")))]=true
   var card=_card(uid)
   if not card.is_empty() and Cards._card_turn_open(self,card,Cards._card_phase_open(self)): Cards._card_point_sites(self,card,collected,free)
  else:
@@ -3400,7 +3402,8 @@ func target_refusals(kind: String, params: Dictionary) -> Dictionary:
    var id=String(link.id)
    if not rowed.has(id) or link.durability<=0: continue
    for slot in link.slots:
-    if not rowed_ends.has(id+"|"+String(slot)): out[id+"|"+String(slot)]=refusal.call(id)
+    var key=end_key.call(id,String(slot))
+    if not rowed_ends.has(key): out[key]=refusal.call(id)
  return out
 
 # 卡牌域 point 登记面的 g 方法转发（S3）：枚举与构造的唯一实现在 core/card_effects.gd（登记项只存 g 上
