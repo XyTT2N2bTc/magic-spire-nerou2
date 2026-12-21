@@ -5839,6 +5839,22 @@ static func target_refusals_link_ends(t) -> void:
  var chain_gray=g.target_refusals("card",{"uid":chain.uid,"free":false,"ends":true}).get(gray,{})
  t.check(String(ends.get(gray,{}).get("code",""))=="outside_target_slots" and not chain_gray.is_empty() and ends.get(gray,{})==chain_gray,"TARGET REFUSALS target_refusals_link_ends: a gray link end carries that end's own reason: "+str([ends.get(gray,{}),chain_gray]))
  g.state.hand=g.state.hand.filter(func(c):return c.uid!=chain.uid)
+ # The single write keeps each end's own reason (first per end wins) apart from the piece's, and
+ # piece=false writes the end key only.
+ var col={}
+ g.Cards._record_refusal(col,"L","outside_target_slots",{"slots":["wrist"]},"wrist")
+ g.Cards._record_refusal(col,"L","hogtie_first",{},"special_3_a")
+ g.Cards._record_refusal(col,"L","no_route",{},"wrist")
+ g.Cards._record_refusal(col,"M","outside_target_slots",{},"thigh",false)
+ t.check(String(col.get("L|wrist",{}).get("code",""))=="outside_target_slots" and String(col.get("L|special_3_a",{}).get("code",""))=="hogtie_first" and String(col.get("L",{}).get("code",""))=="outside_target_slots" and col.has("M|thigh") and not col.has("M"),"TARGET REFUSALS target_refusals_link_ends: each end keeps its own first reason apart from the piece; piece=false writes the end only: "+str(col))
+ # Two ends with the same reason still get one key each (a strong_elbow walk over a crotch-thigh link).
+ var same=r1_build("battle",0)
+ var same_rope=same._install_link(same._install_special("crotch_rope_low","special_3_a").id,same.add_fixture("thigh",4,10).id,8,"fixture")
+ var elbow=preload("res://tests/curse_cases.gd").give(same,"strong_elbow")
+ var walked={}
+ same.Cards._card_point_sites(same,elbow,walked,false)
+ var thigh_key=same.Cards.link_end_key(String(same_rope.id),"thigh");var crotch_key=same.Cards.link_end_key(String(same_rope.id),"special_3_a")
+ t.check(not same_rope.is_empty() and walked.has(thigh_key) and walked.has(crotch_key) and walked[thigh_key]==walked[crotch_key] and String(walked[thigh_key].get("code",""))=="outside_target_slots","TARGET REFUSALS target_refusals_link_ends: two ends with the same reason get one end key each: "+str(walked))
  t.check(not rope.is_empty() and String(ends.get(gray,{}).get("reason",""))!="" and not ends.has(String(rope.id)+"|wrist") and not plain.has(String(rope.id)) and others==plain and plain.keys().all(func(id):return not String(id).contains("|")),"TARGET REFUSALS target_refusals_link_ends: only the gray link end gets an end reason; other keys equal the default call: "+str([ends,plain]))
  var selfish=preload("res://tests/curse_cases.gd").give(g,"self_satisfaction")
  var none=g.target_refusals("card",{"uid":selfish.uid,"free":false,"ends":true})
