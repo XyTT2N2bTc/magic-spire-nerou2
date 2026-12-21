@@ -116,11 +116,11 @@
     }
   },
   "generated_from": {
-    "cells": 1443,
+    "cells": 1444,
     "fields": 123,
     "files": 165,
-    "inputs_sha256": "4b89179a217e8e0ec9b09b6e722a1b5851affc564a23fc5668523ccf39778cf3",
-    "sites": 2384,
+    "inputs_sha256": "6d644aabe1afad304a74c6e839ff58b742c141369de6ddd1b9f076c17e6870a0",
+    "sites": 2385,
     "ui_reads": 0,
     "whole_state": 67
   },
@@ -226,6 +226,9 @@
     },
     "core/card_effects.gd::_free_magic": {
       "card_buffs": 1
+    },
+    "core/card_effects.gd::_item_link_end_refusals": {
+      "links": 1
     },
     "core/card_effects.gd::_power_draw": {
       "hand": 3

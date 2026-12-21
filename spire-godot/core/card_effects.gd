@@ -1131,12 +1131,15 @@ static func _card_point_sites(g, card: Dictionary, refusals=null, on_face=null) 
   if rope.is_empty() or spec.mode!="strain" or spec.get("sweep_slots",false) or g.B.CARD_TRAITS.get(card.type,{}).get("unplayable",false): return sites
   for slot in g.Equipment.coverage(rope):
    if spec.has("target_slots") and slot not in spec.target_slots:
-    if refusals!=null and _card_slot_on_face(card,slot,rope,on_face): _record_refusal(refusals,String(rope.id),"outside_target_slots",{"slots":spec.target_slots})
+    if refusals!=null and _card_slot_on_face(card,slot,rope,on_face): _record_refusal(refusals,String(rope.id),"outside_target_slots",{"slots":spec.target_slots},String(slot))
     continue
    var item={"slot":slot,"target":rope,"second":false}
    sites.append({"family":"slots","base":_card_slot_key(card,item),"item":item,"enabled":spec.get("exhaust_hand",false)})
   return sites
- if Rules.SPECS[card.type].card_type=="item": return ItemCards.sites(g,card)
+ if Rules.SPECS[card.type].card_type=="item":
+  var item_sites=ItemCards.sites(g,card)
+  if refusals!=null: _item_link_end_refusals(g,item_sites,refusals)
+  return item_sites
  if g.B.CARD_TRAITS.get(card.type,{}).get("unplayable",false): return sites
  var spec=Rules.SPECS[card.type]
  if spec.has("free_slots"):
@@ -1175,8 +1178,27 @@ static func _card_point_card_keys(g, card: Dictionary) -> Array:
 
 # Single write for the refusal collector of the walks above and Game.attack_point_walk: callers guard
 # refusals!=null themselves (a null collector costs no call), and the first recorded reason wins.
-static func _record_refusal(refusals: Dictionary, id: String, code: String, args: Dictionary) -> void:
+# With a slot the reason is also kept under that slot's end key (link_end_key), first one wins per
+# end; Game.target_refusals reads end keys only for link ends, never in its default output.
+static func _record_refusal(refusals: Dictionary, id: String, code: String, args: Dictionary, slot: String="") -> void:
  if not refusals.has(id): refusals[id]={"code":code,"args":args}
+ if slot!="" and not refusals.has(link_end_key(id,slot)): refusals[link_end_key(id,slot)]={"code":code,"args":args}
+
+# The one spelling of a link end key "<link id>|<slot>" (refusal collector and Game.target_refusals'
+# ends output, read by ui/battle/restraint_picker.gd::_entry); a "|" never occurs in an equipment id.
+static func link_end_key(id: String, slot: String) -> String:
+ return id+"|"+slot
+
+# Item cards row a link only on its own slot (core/item_cards.gd::sites), so a link end on a slot
+# outside the ordinary slots has no row there: that end's reason is outside_target_slots over the
+# ordinary slots (the copy "only ordinary parts"). An end on an ordinary slot records nothing here.
+static func _item_link_end_refusals(g, sites: Array, refusals: Dictionary) -> void:
+ var rowed={}
+ for site in sites: rowed[link_end_key(String(site.base.target),String(site.base.slot))]=true
+ for link in g.state.links:
+  for slot in link.slots:
+   if String(slot) in Rules.FOLLOW_THROUGH_SLOTS or rowed.has(link_end_key(String(link.id),String(slot))): continue
+   _record_refusal(refusals,String(link.id),"outside_target_slots",{"slots":Rules.FOLLOW_THROUGH_SLOTS},String(slot))
 
 # 槽位走查（原 card_facts 槽位遍历的唯一步骤表）：只产出「槽位＋目标＋面」定位项，不构造 preview 与行；
 # 跳过条件逐条保留（声明外槽位、特殊装备 seen_special 去重、空目标补位、bound_modes 无目标跳过、
@@ -1198,7 +1220,7 @@ static func _card_slot_walk(g, card: Dictionary, refusals=null, on_face=null) ->
    if special or spec.has("bound_modes") or g.occupied(slot):
     if refusals!=null:
      for skipped in g.targets_at(slot):
-      if _card_slot_on_face(card,slot,skipped,on_face): _record_refusal(refusals,String(skipped.id),"outside_target_slots",{"slots":spec.target_slots})
+      if _card_slot_on_face(card,slot,skipped,on_face): _record_refusal(refusals,String(skipped.id),"outside_target_slots",{"slots":spec.target_slots},String(slot))
     continue
    targets=[{}]
   else:
