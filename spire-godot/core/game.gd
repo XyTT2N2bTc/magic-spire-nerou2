@@ -3368,14 +3368,13 @@ func target_refusals(kind: String, params: Dictionary) -> Dictionary:
  if kind not in ["card","attack"]: return {}
  var rowed={}
  var rowed_ends={}
- var end_key=Cards.link_end_key
  var collected={}
  if kind=="card":
   var uid=String(params.get("uid",""))
   var free=bool(params.get("free",false))
   for p in card_point_keys(self):
    if String(p.get("uid",""))==uid and bool(p.get("free",false))==free and not command_fact({"kind":"card","params":p}).is_empty():
-    rowed[String(p.get("target",""))]=true;rowed_ends[end_key.call(String(p.get("target","")),String(p.get("slot","")))]=true
+    rowed[String(p.get("target",""))]=true;rowed_ends[Cards.link_end_key(String(p.get("target","")),String(p.get("slot","")))]=true
   var card=_card(uid)
   if not card.is_empty() and Cards._card_turn_open(self,card,Cards._card_phase_open(self)): Cards._card_point_sites(self,card,collected,free)
  else:
@@ -3403,7 +3402,7 @@ func target_refusals(kind: String, params: Dictionary) -> Dictionary:
    var id=String(link.id)
    if not rowed.has(id) or link.durability<=0: continue
    for slot in link.slots:
-    var key=end_key.call(id,String(slot))
+    var key=Cards.link_end_key(id,String(slot))
     if not rowed_ends.has(key): out[key]=refusal.call(key,id)
  return out
 

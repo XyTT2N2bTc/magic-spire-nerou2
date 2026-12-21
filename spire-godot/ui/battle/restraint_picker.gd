@@ -185,12 +185,13 @@ func _entry(id: String) -> Dictionary:
  var detail=""
  if row.is_empty():
   # A link end is its own frame: its reason is the refusal for that end's slot (target_refusals
-  # ends=true), the plain id entry when the whole link has no row.
+  # ends=true, keyed by the core spelling handed in as end_key), the plain id entry when the whole
+  # link has no row.
   var target=String(f.get("target",id))
   var hit: Dictionary=_refusals.get(target,{})
   if String(f.get("link",""))!="":
    for slot in f.get("slots",[]):
-    hit=_refusals.get(target+"|"+String(slot),hit)
+    hit=_refusals.get(_data.end_key.call(target,String(slot)),hit)
   detail=String(hit.get("reason",""))
  elif bool(row.valid):
   detail=String(row.label)+" · "+str(row.cost)+"能量"
