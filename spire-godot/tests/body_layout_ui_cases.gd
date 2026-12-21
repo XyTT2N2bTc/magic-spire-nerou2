@@ -965,7 +965,7 @@ static func restraint_offer_reuse(t) -> void:
 # Link restraints (a link rope whose two ends sit on different parts): one frame per end, named
 # restraint · part; a click on one end submits that end's row and the splash lands at that end;
 # a composite covering several parts keeps one frame (nearest counterexample); the two end frames
-# sit on one side, adjacent, joined by a connector; frames on one part share one ring; Tab walks
+# sit on one side, adjacent, joined by a connector; frames on one part share one ring (restraint_link_ring); Tab walks
 # both end frames in turn; with one end gray only the usable end submits (nearest counterexample).
 # The pure layout boundary is restraint_link_layout's.
 static func restraint_link_ends(t) -> void:
@@ -1009,14 +1009,7 @@ static func restraint_link_ends(t) -> void:
  var joined=lay.get("links",{}).has(String(link.id)) and lay.links[String(link.id)].size()==4
  var adjacent=absf(lay.frames[a].position.y-lay.frames[b].position.y)<=float(ui.battle_regions.get("hit",56))*1.5+12.5
  t.check(lay.side[a]==lay.side[b] and adjacent and joined,"RESTRAINT LINK restraint_link_ends: the two end frames sit adjacent on one side with a connector: sides=%s/%s joined=%s" % [lay.side[a],lay.side[b],str(joined)])
- var ring_ok=true;var distinct={};var per_part={}
- for id in lay.frames:
-  var node=picker.find_child("RestraintFrame_"+String(id),true,false)
-  var part=String(node.get_meta("body_id","")) if node!=null else ""
-  distinct[part]=true;per_part[part]=int(per_part.get(part,0))+1
-  ring_ok=ring_ok and lay.rings.has(part) and lay.leaders[id][0].distance_to(lay.rings[part])<=float(lay.ring_radius)+0.5
- var shared=per_part.values().any(func(n):return n>=2)
- t.check(ring_ok and shared and lay.rings.size()==distinct.size(),"RESTRAINT LINK restraint_link_ends: frames on one part share one ring: rings=%d parts=%d per_part=%s" % [lay.rings.size(),distinct.size(),str(per_part)])
+ restraint_link_ring(t,picker)
  var visited=[]
  for i in frames.size():
   await keys.tap(t,KEY_TAB);visited.append(String(picker.focus_id))
@@ -1047,6 +1040,8 @@ static func restraint_link_ends(t) -> void:
  var open_end=rope_ends.filter(func(f):return String(f.get_meta("frame_kind",""))=="open")
  var gray_end=rope_ends.filter(func(f):return String(f.get_meta("frame_kind",""))!="open")
  var mixed_before=ui.game.export_snapshot()
+ var gray_detail=String(mixed._entry(String(gray_end[0].name).trim_prefix("RestraintFrame_")).detail) if gray_end.size()==1 else "?"
+ var gray_want=ui.game.CopyRouter.text(ui.game,{"kind":"game.target_refusal","args":{"code":"no_route"},"fallback":""})
  var gray_ok=false
  if gray_end.size()==1:
   await t.click_control(gray_end[0]);await t.frames()
@@ -1054,6 +1049,23 @@ static func restraint_link_ends(t) -> void:
  var wrist_end=open_end.size()==1 and String(open_end[0].get_meta("body_id",""))=="wrist"
  if open_end.size()==1: await t.click_control(open_end[0]);await t.frames()
  t.check(rope_ends.size()==2 and wrist_end and gray_ok and ui.game.state.version==mixed_before.version+1 and not ui.card_buttons.has(knife.uid),"RESTRAINT LINK restraint_link_ends: with one end gray only the usable end submits; a gray end click only opens its detail: "+str([rope_ends.size(),wrist_end,gray_end.size(),gray_ok]))
+ # The gray end's reason is the rule's refusal for that end (the knife has no route to the crotch
+ # end), not empty although the other end of the same link has a row.
+ t.check(gray_detail!="" and gray_detail==gray_want,"RESTRAINT LINK restraint_link_ends: a gray link end shows the rule's reason for that end: "+str([gray_detail,gray_want]))
+
+
+# Shared ring of an open picker (called by restraint_link_ends on its link fixture): every frame's
+# leader starts on its part's ring, one ring per part, and at least one part carries two frames.
+static func restraint_link_ring(t, picker) -> void:
+ var lay: Dictionary=picker._layout
+ var ring_ok=true;var distinct={};var per_part={}
+ for id in lay.frames:
+  var node=picker.find_child("RestraintFrame_"+String(id),true,false)
+  var part=String(node.get_meta("body_id","")) if node!=null else ""
+  distinct[part]=true;per_part[part]=int(per_part.get(part,0))+1
+  ring_ok=ring_ok and lay.rings.has(part) and lay.leaders[id][0].distance_to(lay.rings[part])<=float(lay.ring_radius)+0.5
+ var shared=per_part.values().any(func(n):return n>=2)
+ t.check(ring_ok and shared and lay.rings.size()==distinct.size(),"RESTRAINT LINK restraint_link_ring: frames on one part share one ring: rings=%d parts=%d per_part=%s" % [lay.rings.size(),distinct.size(),str(per_part)])
 
 # Pure link layout: link end frames are pinned to one side first, adjacent and joined by a
 # connector (boundary: ends whose anchors lie on opposite sides; ends in two paged regions).

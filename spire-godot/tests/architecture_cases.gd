@@ -1333,6 +1333,7 @@ static func run(t) -> void:
  target_refusals_follow_face(t)
  target_refusals_share_turn_guard(t)
  target_refusals_share_skip_conditions(t)
+ target_refusals_link_ends(t)
  table_walk_single_entry(t)
  point_family_rows_respect_read_scope(t)
  fact_table_reuse_within_batch(t)
@@ -5814,6 +5815,28 @@ static func target_refusals_share_skip_conditions(t) -> void:
  var refusals=g.target_refusals("card",{"uid":card.uid,"free":false})
  t.check(not rowed.has(String(outside.id)) and String(refusals.get(outside.id,{}).get("code",""))=="outside_target_slots","TARGET REFUSALS target_refusals_share_skip_conditions: the skipped thigh has no row and has outside_target_slots: "+str([rowed.keys(),refusals]))
  t.check(rowed.has(String(inside.id)) and not refusals.has(inside.id),"TARGET REFUSALS target_refusals_share_skip_conditions: the walked upper arm has a row and no reason: "+str([rowed.keys(),refusals]))
+
+# Game.target_refusals with ends=true: a link whose one end has a row and whose other end has none
+# gets a reason keyed "<link id>|<slot>" for the gray end only (the knife reaches the wrist end, the
+# crotch end has no route); the rowed end gets no key; every other key equals the default call, and
+# the default call has no end keys (boundary: a link with no row at all keeps its plain id key).
+static func target_refusals_link_ends(t) -> void:
+ var g=r1_build("battle",0)
+ var crotch=g._install_special("crotch_rope_low","special_3_a")
+ var wrist=g.add_fixture("wrist",4,10)
+ var rope=g._install_link(crotch.id,wrist.id,8,"fixture")
+ var knife=preload("res://tests/curse_cases.gd").give(g,"pocket_knife")
+ var source={"uid":knife.uid,"free":false}
+ var plain=g.target_refusals("card",source)
+ var ends_source=source.duplicate();ends_source.ends=true
+ var ends=g.target_refusals("card",ends_source)
+ var gray=String(rope.id)+"|special_3_a"
+ var others={}
+ for id in ends: if not String(id).contains("|"): others[id]=ends[id]
+ t.check(not rope.is_empty() and String(ends.get(gray,{}).get("code",""))=="no_route" and String(ends.get(gray,{}).get("reason",""))!="" and not ends.has(String(rope.id)+"|wrist") and not plain.has(String(rope.id)) and others==plain and plain.keys().all(func(id):return not String(id).contains("|")),"TARGET REFUSALS target_refusals_link_ends: only the gray link end gets an end reason; other keys equal the default call: "+str([ends,plain]))
+ var selfish=preload("res://tests/curse_cases.gd").give(g,"self_satisfaction")
+ var none=g.target_refusals("card",{"uid":selfish.uid,"free":false,"ends":true})
+ t.check(none.has(String(rope.id)) and none.keys().all(func(id):return not String(id).contains("|")),"TARGET REFUSALS target_refusals_link_ends: a link with no row keeps its plain id key and no end keys: "+str(none))
 
 # C-C-2（K3；gherkin C-3）：点形家族的表生产者只有一个走查入口（源码文本）——三个生产者体内各恰出现走查
 # 入口一次，且不出现「先取键再构造」的两步形态；走查与单行构造各只有一处实现（keys／build／member 仍各自
