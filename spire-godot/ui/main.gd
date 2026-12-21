@@ -3128,16 +3128,14 @@ func _restraint_offers(source: Dictionary) -> Array:
 # wins), each with the source's offer row or {} when the source cannot aim at it. A link
 # (TargetQueries.link_ids) gets one frame per end instead (one per body group holding it, id
 # TargetQueries.link_frame_id, named restraint · part, `link` = its id) carrying the row of that
-# end's slot (TargetQueries.release_frame_id); a slot-less row (fireball) serves every end.
+# end's slot (TargetQueries.release_frame_id; every card row carries a slot).
 # Composites and every other restraint keep one frame.
 func _restraint_frames(source: Dictionary) -> Array:
  var links=TargetQueries.link_ids(view)
- var offers={};var any_end={}
+ var offers={}
  for c in _restraint_offers(source):
-  var target=String(c.payload.target)
   var key=TargetQueries.release_frame_id(view,c.payload,links)
-  if links.has(target) and not c.payload.has("slot"): any_end[target]=c
-  elif not offers.has(key) or (bool(c.valid) and not bool(offers[key].valid)): offers[key]=c
+  if not offers.has(key) or (bool(c.valid) and not bool(offers[key].valid)): offers[key]=c
  var frames=[];var seen={}
  for body in view.body_groups:
   var entries=TargetQueries.equipment_entries(body)
@@ -3149,7 +3147,7 @@ func _restraint_frames(source: Dictionary) -> Array:
    seen[key]=true
    var e=entries[id].equipment
    var name=String(e.name)+"·"+String(body.name) if link else String(e.name)
-   frames.append({"id":key,"target":target,"link":target if link else "","part":String(body.id),"slots":body.get("slots",[String(body.id)]),"region":BodyOverlay.region_for(view,String(body.id)),"name":name,"durability":e.get("durability",0),"maximum":e.get("maximum",0),"row":offers.get(key,any_end.get(target,{}))})
+   frames.append({"id":key,"target":target,"link":target if link else "","part":String(body.id),"slots":body.get("slots",[String(body.id)]),"region":BodyOverlay.region_for(view,String(body.id)),"name":name,"durability":e.get("durability",0),"maximum":e.get("maximum",0),"row":offers.get(key,{})})
  return frames
 
 # A selectable frame's submit: the picker leaves the layout first (a submit may rebuild it) and,
