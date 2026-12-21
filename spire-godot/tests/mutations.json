@@ -1690,7 +1690,7 @@
       "suite": "card_power",
       "execution": "ui"
     },
-    "restraint_pick_entry": {
+    "restraint_pick_exit": {
       "file": "ui/main.gd",
       "find": "  filter.configure(func():_dismiss_top_layer())\n",
       "replace": "  filter.configure(func():pass)\n",
