@@ -1186,8 +1186,8 @@ static func _record_refusal(refusals: Dictionary, id: String, code: String, args
  if slot!="" and not refusals.has(link_end_key(id,slot)): refusals[link_end_key(id,slot)]={"code":code,"args":args}
 
 # The one spelling of a link end key "<link id>|<slot>" (refusal collector and Game.target_refusals'
-# ends output; ui/battle/restraint_picker.gd::_entry gets it from ui/main.gd as end_key); a "|"
-# never occurs in an equipment id.
+# ends output; the restraint picker reads it as the end_key the main UI hands in); a "|" never
+# occurs in an equipment id.
 static func link_end_key(id: String, slot: String) -> String:
  return id+"|"+slot
 
