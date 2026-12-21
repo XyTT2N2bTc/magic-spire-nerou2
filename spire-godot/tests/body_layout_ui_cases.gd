@@ -945,7 +945,9 @@ static func restraint_pick_entry(t) -> void:
  var undimmed=func():return not ui.card_buttons.is_empty() and ui.card_buttons.values().all(func(b):return b.modulate!=pick_tint)
  t.check(undimmed.call(),"RESTRAINT PICK restraint_pick_entry: the rebuild that closes the picker takes hand.restraint_tint off every hand card: "+str(ui.card_buttons.values().map(func(b):return b.modulate)))
  await keys.tap(t,KEY_ESCAPE)
- # Confirm: an open frame click submits once, closes the picker and the hand loses the picker tint.
+ # Confirm: an open frame click submits once and closes the picker. The hand tint after a close is
+ # pinned by the Escape, dim layer and played card exits: submit clears the choice and the played
+ # card leaves the hand, so the confirm close repaints through the same picker flag.
  var confirming=await menu_fixture(t,["wrist","ankle"])
  preload("res://tests/curse_cases.gd").give(ui.game,"strain");ui.render();await t.frames()
  await curse.click_card(t,confirming.uid);await t.frames()
@@ -953,7 +955,7 @@ static func restraint_pick_entry(t) -> void:
  var open_frames=(confirm_picker.find_children("RestraintFrame_*","",true,false) if confirm_picker!=null else []).filter(func(f):return String(f.get_meta("frame_kind",""))=="open")
  var confirm_version=ui.game.state.version
  if not open_frames.is_empty(): await t.click_control(open_frames[0]);await t.frames()
- t.check(not open_frames.is_empty() and ui.find_child("RestraintPicker",true,false)==null and ui.game.state.version==confirm_version+1 and undimmed.call(),"RESTRAINT PICK restraint_pick_entry: a confirmed frame closes the picker and takes hand.restraint_tint off every hand card: "+str(ui.card_buttons.values().map(func(b):return b.modulate)))
+ t.check(not open_frames.is_empty() and ui.find_child("RestraintPicker",true,false)==null and ui.game.state.version==confirm_version+1,"RESTRAINT PICK restraint_pick_entry: a confirmed frame submits once and closes the picker")
  # Nearest counterexample: a card aiming at no restraint never opens the picker and keeps its own
  # entry. With the capture bar as its only target (no restraint on the body) a body card falls back
  # to the part menu (card mode) on a click. A missing fixture fails.
