@@ -1094,8 +1094,9 @@ static func restraint_link_layout(t) -> void:
  t.check(split.ra==["ra",true,false,0] and split.rb==["rb",false,true,0],"RESTRAINT LINK restraint_link_layout: link ends in two paged regions show one end per page with no connector: "+str(split))
 
 # Pure callout layout: frames never overlap, stay on the canvas, avoid the portrait and the card,
-# are at least one hit tall; same-side leaders never cross; two items on one part share a ring and
-# sit next to each other; over capacity pages by region (tabs only then).
+# are at least one hit tall; same-side leaders never cross; two items on one part sit next to each
+# other on one side (their shared ring is restraint_link_ring's); over capacity pages by region
+# (tabs only then).
 static func restraint_callout_layout(t) -> void:
  var Layout=preload("res://ui/battle/callout_layout.gd")
  for tokens in [{"hit":56.0,"gap_l":16.0,"gap_m":8.0,"coarse":false},{"hit":84.0,"gap_l":24.0,"gap_m":12.0,"coarse":true}]:
@@ -1128,7 +1129,7 @@ static func restraint_callout_layout(t) -> void:
     for i in range(1,ids.size()): ordered=ordered and out.leaders[ids[i]][1].y>=out.leaders[ids[i-1]][1].y
     t.check(ordered,"RESTRAINT LAYOUT restraint_callout_layout: same-side leaders keep order (no crossing): "+side)
    if count>=2:
-    t.check(out.side.e0==out.side.e1 and absf(out.frames.e0.position.y-out.frames.e1.position.y)<=tokens.hit+tokens.gap_m+0.5 and out.leaders.e0[0].distance_to(out.rings.get("p0",Vector2.INF))<=0.28*tokens.hit+0.5,"RESTRAINT LAYOUT restraint_callout_layout: two items on one part sit adjacent on one side from one ring")
+    t.check(out.side.e0==out.side.e1 and absf(out.frames.e0.position.y-out.frames.e1.position.y)<=tokens.hit+tokens.gap_m+0.5,"RESTRAINT LAYOUT restraint_callout_layout: two items on one part sit adjacent on one side")
 
 # Durability stroke path: starts at the bottom middle, runs clockwise for ratio of the perimeter,
 # colours low -> mid -> high along the line; a maximum of zero draws only the frame.
