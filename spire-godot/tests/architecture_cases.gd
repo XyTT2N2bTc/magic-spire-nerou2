@@ -5837,6 +5837,23 @@ static func target_refusals_link_ends(t) -> void:
  var selfish=preload("res://tests/curse_cases.gd").give(g,"self_satisfaction")
  var none=g.target_refusals("card",{"uid":selfish.uid,"free":false,"ends":true})
  t.check(none.has(String(rope.id)) and none.keys().all(func(id):return not String(id).contains("|")),"TARGET REFUSALS target_refusals_link_ends: a link with no row keeps its plain id key and no end keys: "+str(none))
+ # Boundary: with no link in play ends=true adds nothing, so the whole output equals the default call.
+ var bare=r1_build("battle",0)
+ bare.add_fixture("wrist",4,10)
+ var bare_knife=preload("res://tests/curse_cases.gd").give(bare,"pocket_knife")
+ var bare_plain=bare.target_refusals("card",{"uid":bare_knife.uid,"free":false})
+ var bare_ends=bare.target_refusals("card",{"uid":bare_knife.uid,"free":false,"ends":true})
+ t.check(bare.state.links.is_empty() and bare_ends==bare_plain,"TARGET REFUSALS target_refusals_link_ends: without a link ends=true equals the default call: "+str([bare_ends,bare_plain]))
+ # Boundary: a link whose both ends have a row gets no end key and no plain key.
+ var pair=r1_build("battle",0)
+ var pair_rope=pair._install_link(pair._install_special("crotch_rope_low","special_3_a").id,pair.add_fixture("wrist",4,10).id,8,"fixture")
+ var pair_strain=preload("res://tests/curse_cases.gd").give(pair,"strain")
+ var pair_ends=pair.target_refusals("card",{"uid":pair_strain.uid,"free":false,"ends":true})
+ t.check(not pair_rope.is_empty() and not pair_ends.has(String(pair_rope.id)) and pair_ends.keys().all(func(id):return not String(id).contains("|")),"TARGET REFUSALS target_refusals_link_ends: a link rowed on both ends gets no end key: "+str(pair_ends))
+ # Boundary: a broken link (durability 0) gets no end key even though one of its ends once had a row.
+ rope.durability=0.0
+ var broken=g.target_refusals("card",ends_source)
+ t.check(broken.keys().all(func(id):return not String(id).begins_with(String(rope.id)+"|")),"TARGET REFUSALS target_refusals_link_ends: a broken link gets no end key: "+str(broken))
 
 # C-C-2（K3；gherkin C-3）：点形家族的表生产者只有一个走查入口（源码文本）——三个生产者体内各恰出现走查
 # 入口一次，且不出现「先取键再构造」的两步形态；走查与单行构造各只有一处实现（keys／build／member 仍各自
