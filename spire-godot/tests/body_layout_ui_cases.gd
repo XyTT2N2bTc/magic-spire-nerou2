@@ -1000,6 +1000,7 @@ static func restraint_pick_under_dim(t) -> void:
 # not breaks once at the most even typographic point where both lines fit (before an opening
 # bracket, after a separator dot; a space only when no separator works). Boundary: with no such
 # point the text is left to the label (wrap, then ellipsis); a word is never split by a break.
+# On presented frames the name stays within two lines, inside the drawn frame and clear of "+n".
 static func restraint_name_wrap(t) -> void:
  # Looked up at run time: the static is called through the script resource.
  var Picker: Variant=load("res://ui/battle/restraint_picker.gd")
@@ -1067,7 +1068,12 @@ static func restraint_name_wrap(t) -> void:
       "short": bad=lines!=1 or shown!=1 or label.has_theme_constant_override(&"line_spacing")
       "solid": bad=not (shown<lines) or pitch<float(size)
      if label.position.y<drawn.position.y+1.0 or label.position.y+label.size.y>drawn.end.y-1.0: bad=true
-     if bad: faults.append(row)
+     # At most two lines, inside the drawn frame and clear of the "+n" text (right aligned at the
+     # badge inset) when there is one.
+     var inset=float(picker._line)*2.0+float(preload("res://ui/battle/restraint_picker.gd").RADIUS[coarse])/3.0
+     var over=label.position.x+label.size.x-(drawn.end.x-inset-badge)
+     if shown>2 or label.position.x<drawn.position.x or over>0.01: bad=true
+     if bad: faults.append(row+[snappedf(over,0.01)])
   await arc_close(t)
  ui.density_override=0.0;t.root.size=old_size;await t.frames(8)
  t.check(cases==36 and faults.is_empty(),"RESTRAINT NAME restraint_name_wrap: on presented frames a two-line name draws two lines without ellipsis or overlapping glyphs, a one-line name keeps the theme spacing, an unbreakable overlong name ends in an ellipsis [coarse,grade,badge,kind,label_h,font_h,spacing,lines,shown]: "+str([cases,faults.slice(0,6),table]))
