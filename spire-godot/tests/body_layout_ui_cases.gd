@@ -1603,11 +1603,12 @@ static func restraint_pick_pages(t) -> void:
   # Two more links push touch past what both sides hold, so it pages. The crotch rope only reaches
   # the wrist and the thigh, so these join plain pieces of adjacent parts.
   var extra=0
-  for pair in [["calf","ankle"],["ankle","feet"],["upper_arm","forearm"],["forearm","wrist"]]:
+  for pair in [["calf","ankle"],["thigh","calf"],["upper_arm","forearm"],["forearm","wrist"],["ankle","feet"],["neck","upper_arm"]]:
    if extra>=2: break
-   var a=ui.game.state.equipment.filter(func(e):return e.slot==pair[0])[1]
-   var b=ui.game.state.equipment.filter(func(e):return e.slot==pair[1])[1]
-   if not ui.game._install_link(a.id,b.id,8,"fixture").is_empty(): extra+=1
+   var a=ui.game.state.equipment.filter(func(e):return e.slot==pair[0])
+   var b=ui.game.state.equipment.filter(func(e):return e.slot==pair[1])
+   if a.is_empty() or b.is_empty(): continue
+   if not ui.game._install_link(a.back().id,b.back().id,8,"fixture").is_empty(): extra+=1
   ui.render();await t.frames()
   var before=ui.game.export_snapshot()
   var picker=await arc_open(t,card)
