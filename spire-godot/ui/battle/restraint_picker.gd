@@ -125,7 +125,7 @@ func configure(ui, data: Dictionary) -> void:
  position=Vector2.ZERO;size=Layout.CANVAS
  mouse_filter=Control.MOUSE_FILTER_IGNORE
  var key=data.key+[page]
- if key!=_key or get_child_count()==0:
+ if key!=_key:
   _key=key
   _set_expanded("")
   _refusals=data.refusals_fn.call()
@@ -193,7 +193,7 @@ func _has(id: String) -> bool:
 # The live button of a frame: its slot button, or its card while its overlay is open.
 func _node(id: String) -> Control:
  if _frames.has(id): return _frames[id]
- if _cards.has(id) and is_instance_valid(_cards[id]): return _cards[id]
+ if _cards.has(id): return _cards[id]
  return null
 
 func _build(ui) -> void:
@@ -454,14 +454,12 @@ func _entry(id: String) -> Dictionary:
  return {"label":String(f.get("name","")),"detail":detail}
 
 func _press(id: String) -> void:
- if _leaving!=null: return
  if frame_kind(id)=="open":
   chosen=id
   _data.choose.call(_frame(id).row)
   return
  _set_focus(id,true)
- var node=_node(id)
- if node!=null: DetailHint.open(node)
+ DetailHint.open(_node(id))
 
 func _set_focus(id: String, grab: bool) -> void:
  var moved=(id if _has(id) else "")!=focus_id
@@ -476,19 +474,17 @@ func _set_focus(id: String, grab: bool) -> void:
  elif expanded!="" and focus_id!="": _set_expanded("")
  _apply_focus()
  var node=_node(focus_id)
- if grab and node!=null:
+ if grab:
   if node.has_focus(): DetailHint.open(node)
   else: node.grab_focus()
 
 func _apply_focus() -> void:
  for map in [_frames,_cards]:
   for id in map:
-   if not is_instance_valid(map[id]): continue
    var stroke=_stroke(map[id])
    if stroke.focused!=(id==focus_id):
     stroke.focused=id==focus_id;stroke.queue_redraw()
- var rings=get_node_or_null("RestraintRings")
- if rings!=null: rings.queue_redraw()
+ get_node("RestraintRings").queue_redraw()
 
 # The one writer of `expanded`: opening builds RestraintExpand over every frame, ring and leader
 # (the canvas dims, the shown frame is lifted above it in place with its ring and leader deepened,
@@ -499,7 +495,7 @@ func _set_expanded(id: String) -> void:
  var old=get_node_or_null("RestraintExpand")
  if old!=null:
   remove_child(old);old.queue_free()
- if _frames.has(expanded) and is_instance_valid(_frames[expanded]):
+ if _frames.has(expanded):
   move_child(_frames[expanded],int(_frames[expanded].get_meta("index",_frames[expanded].get_index())))
  _cards.clear()
  expanded=id if _layout.get("stacks",{}).has(id) else ""
@@ -595,8 +591,8 @@ func _draw_rings(layer: Control, ids: Array, deep: bool) -> void:
   var color=Color(base.r,base.g,base.b,RING_ALPHA_FOCUS if focus else LEADER_ALPHA)
   if frame_kind(id)!="open": color*=tint
   var points=PackedVector2Array(_layout.leaders[id])
-  var stroke: Control=_stroke(_frames[id]) if _frames.has(id) else null
-  var drawn: Rect2=Rect2(_frames[id].position+stroke.position,stroke.size) if stroke!=null else _layout.drawn[id]
+  var stroke: Control=_stroke(_frames[id])
+  var drawn=Rect2(_frames[id].position+stroke.position,stroke.size)
   var join=drawn.position.x+LEADER_TUCK if String(_layout.side[id])=="right" else drawn.end.x-LEADER_TUCK
   points[2]=Vector2(join,points[2].y)
   # Entrance: the leader draws out from the ring (its first point).
@@ -629,7 +625,7 @@ func leave(value: Array) -> void:
  _enter_from=-1.0;_slide_from=-1.0;_apply_motion();set_process(false)
  for map in [_frames,_cards]:
   for id in map:
-   if is_instance_valid(map[id]): map[id].mouse_filter=Control.MOUSE_FILTER_IGNORE;map[id].focus_mode=Control.FOCUS_NONE
+   map[id].mouse_filter=Control.MOUSE_FILTER_IGNORE;map[id].focus_mode=Control.FOCUS_NONE
  var target=Stroke.ratio_of(float(value[0]),float(value[1]))
  var node=_node(chosen)
  var stroke=_stroke(node) if node!=null else null
@@ -653,11 +649,8 @@ func _process(delta: float) -> void:
  var entering=_enter_from>=0.0 and _clock-_enter_from<=ENTER_SECONDS+delta
  var lit=focus_id!="" or hover_id!=""
  if entering or (expanded=="" and lit):
-  var rings=get_node_or_null("RestraintRings")
-  if rings!=null: rings.queue_redraw()
- if expanded!="":
-  var layer=get_node_or_null("RestraintExpand")
-  if layer!=null: layer.queue_redraw()
+  get_node("RestraintRings").queue_redraw()
+ if expanded!="": get_node("RestraintExpand").queue_redraw()
 
 # Writes every art child for the current clock: entrance scale, float offset (not on the open
 # overlay's frame), card slide. At rest (reduced motion, or after the entrance and slide) every
@@ -665,7 +658,6 @@ func _process(delta: float) -> void:
 func _apply_motion() -> void:
  var enter=_clock-_enter_from if _enter_from>=0.0 else INF
  for id in _frames:
-  if not is_instance_valid(_frames[id]): continue
   var art: Control=_frames[id].get_node("RestraintFrameArt")
   var pop=clampf((enter-float(_delay.get(id,0.0))-ENTER_POP_AFTER)/ENTER_POP,0.0,1.0)
   var grow=_back_out(pop)
@@ -677,8 +669,7 @@ func _apply_motion() -> void:
  var slide=_clock-_slide_from if _slide_from>=0.0 else INF
  var stacked: Array=_layout.stacks[expanded]
  for i in stacked.size():
-  var card: Control=_cards.get(stacked[i])
-  if card==null or not is_instance_valid(card): continue
+  var card: Control=_cards[stacked[i]]
   var start=SLIDE_CARD_DELAY*float(i)
   var p=clampf((slide-start)/maxf(SLIDE_SECONDS-start,0.001),0.0,1.0)
   card.get_node("RestraintFrameArt").position=Vector2(card.get_meta("slide_from",Vector2.ZERO))*pow(1.0-p,3.0)
