@@ -2173,7 +2173,8 @@ static func restraint_motion(t) -> void:
   for i in 60:
    await t.root.get_tree().process_frame
    for f in picker.find_children("RestraintFrame_*","",true,false):
-    var art: Control=f.get_node("RestraintFrameArt")
+    var art: Control=f.get_node_or_null("RestraintFrameArt")
+    if art==null: far=INF;break
     far=maxf(far,art.position.length());moved=moved or art.position!=Vector2.ZERO
     if not f.get_global_rect().is_equal_approx(rects.get(f.name,Rect2())): faults.append("rect moved "+f.name);break
   if not moved or far>FLOAT_LIMIT or picker._layout.leaders!=leaders or picker.find_children("*","",true,false).size()!=nodes or reads[0]!=0 or not is_same(view,ui.view) or picker._key!=key: faults.append("float coarse=%s %s" % [coarse,str([moved,far,reads[0],picker.find_children("*","",true,false).size(),nodes])])
@@ -2221,7 +2222,7 @@ static func restraint_motion(t) -> void:
   var still=true
   for i in 30:
    await t.root.get_tree().process_frame
-   for node in [host]+cards: still=still and node.get_node("RestraintFrameArt").position==Vector2.ZERO
+   for node in [host]+cards: still=still and node.get_node_or_null("RestraintFrameArt")!=null and node.get_node("RestraintFrameArt").position==Vector2.ZERO
   if not still or picker.expanded!=id: faults.append("overlay floats")
   await arc_close(t)
  # Reduced motion, desktop and coarse: end state on the first frame, still for 60 frames.
