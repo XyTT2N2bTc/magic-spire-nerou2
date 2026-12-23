@@ -1,28 +1,44 @@
 extends RefCounted
 # Pure layout of the restraint picker (docs/spec/release-interface.md「脱缚选择界面」): the centred
-# portrait, the played card corner, one callout frame per restraint in two columns beside the
-# portrait, and the leader from each part's ring to its frame. Static, no nodes, no reads: the
-# caller passes the tokens (hit, gap_l, gap_m, coarse), the portrait aspect and the items
-# (id, part, region, anchor in canvas coordinates, selectable, link: the link id of a link end
-# frame or ""). The tests call it directly.
+# portrait, the played card corner and the arc template of callout frames around the portrait.
+# Static, no nodes, no reads, no randomness and no clock: the caller passes the tokens (hit,
+# gap_s, gap_m, gap_l, coarse, optional region order), the portrait and card rects and the items
+# (id, part, region, anchor in canvas coordinates, grade big|normal|small, link: the link id of a
+# link end frame or "", host: the frame id a covered piece stacks behind or ""). Items arrive in
+# body group order, inside a part in the one restraint order. The same input gives the same output
+# field by field. The tests call it directly.
 #
-# Invariants: frames are at least one hit tall, never overlap, stay inside the canvas and clear
-# of the portrait and the card; inside a column frames keep their anchors' vertical order, so
-# same-side leaders never cross; frames of one part are adjacent on one side and share one ring.
-# A link's end frames are placed first: their parts are pinned to one side (the first end's) and
-# never moved by the capacity balance, and the two frames sit next to each other, joined by a
-# connector on the column's outer edge; the remaining parts then spread by their anchors.
+# Steps (fixed order): units (a part spreads one frame per shown piece while the body holds at most
+# SPREAD_MAX frames counted by pieces, else folds to one frame; a link is one unit of its end
+# frames and never folds) -> sides (links first, then parts split at the portrait midline by
+# anchor x, then balance moves only the part next to the cut; over K frames a side folds its
+# busiest part, then moves a link, else pages by region) -> one fixed template of rows per side
+# (even pitch, staggered, bowed round the portrait) -> units take rows by anchor y -> two-segment
+# leaders (horizontal first run, bend from the STAG table) with deterministic repairs (swap single
+# rows, swap units, lambda 1 / 0.5 / 0, fold a block, try link sides) -> stacks, drawn frames and
+# the overlay geometry of every frame that carries "+n".
+#
+# Invariants: slots (= click areas) are at least one hit tall, never overlap, stay on the canvas,
+# clear of the portrait, the card and the region tabs; every item is shown exactly once, in its own
+# frame or in one frame's stack; a side never holds more than K frames; frames of one part are
+# adjacent on one side and share one ring; leaders without a link crossing the cut never cross and
+# never pass through a frame.
 
 const CANVAS=Vector2(1600,900)
 const RING_OUTER=0.28
 const RING_INNER=0.14
-
-static func frame_width(tokens: Dictionary) -> float:
- return float(tokens.hit)*(3.0 if bool(tokens.get("coarse",false)) else 4.0)
-
-# Frames one column holds: floor((900 - 2 gap_l + gap_m) / (hit + gap_m)).
-static func capacity(tokens: Dictionary) -> int:
- return int(floor((CANVAS.y-2.0*float(tokens.gap_l)+float(tokens.gap_m))/(float(tokens.hit)+float(tokens.gap_m))))
+const SPREAD_MAX=14
+# Drawn normal frame (desktop / coarse) and grade factors (big, normal, small).
+const DRAWN={false:Vector2(224,56),true:Vector2(264,84)}
+const GRADE={false:{"big":1.10,"normal":1.0,"small":0.88},true:{"big":1.06,"normal":1.0,"small":0.93}}
+# Arc: minimum offset from the portrait edge, bow amplitude, stagger scale.
+const ARC={false:{"omin":40.0,"oamp":190.0,"jx":1.0},true:{"omin":28.0,"oamp":80.0,"jx":0.6}}
+const BOW_K=0.9
+# Stagger tables per side (cycled by row index, the two sides differ) and bend shares.
+const JX={"left":[14,-20,16,-10,22,-14],"right":[-16,18,-12,20,-18,12]}
+const JY={"left":[-6,10,-12,8,-10,6],"right":[8,-10,12,-6,10,-8]}
+const STAG={"left":[0.32,0.62,0.45,0.80,0.55,0.30],"right":[0.55,0.30,0.75,0.42,0.60,0.35]}
+const LAMBDAS=[1.0,0.5,0.0]
 
 # The centred portrait: full height minus 2 gap_l, centred on the canvas midline, width from the
 # base texture aspect (width / height).
@@ -35,128 +51,472 @@ static func portrait_rect(canvas: Vector2, tokens: Dictionary, aspect: float) ->
 static func card_rect(tokens: Dictionary, card_size: Vector2) -> Rect2:
  return Rect2(Vector2(float(tokens.gap_l),float(tokens.gap_l)),card_size)
 
-# Returns {frames:{id:Rect2}, side:{id:"left"|"right"}, order:[ids, left top-down then right],
-# leaders:{id:[ring point, bend, frame point]}, rings:{part:Vector2}, links:{link id:[frame point,
-# outer point, outer point, frame point]}, ring_radius, pages:[region
-# ids], page}. Over two columns' capacity the items are paged by region; `page` picks the region
-# ("" = the first region holding a selectable item, else the first region).
+# Slot size (click area), row pitch floor and rows per side for the tokens.
+static func sizes(tokens: Dictionary) -> Dictionary:
+ var coarse=bool(tokens.get("coarse",false))
+ var drawn: Vector2=DRAWN[coarse];var big=float(GRADE[coarse].big)
+ var gs=float(tokens.gap_s);var hit=float(tokens.hit)
+ var ws=drawn.x*big+2.0*gs
+ var hs=maxf(hit,drawn.y*big+2.0*gs)
+ var span=CANVAS.y-2.0*float(tokens.gap_l)
+ return {"ws":ws,"hs":hs,"span":span,"k":int(floor((span+gs)/(hs+gs))),"pitch_min":hs+gs,"pcap":2.4*hs}
+
+# Returns {frames:{id:Rect2 slot}, drawn:{id:Rect2}, side:{id:"left"|"right"}, order:[focus order],
+# stacks:{shown id:[stacked ids]}, expand:{shown id:{dir, cols, cards, ids, stay, view, scroll}},
+# leaders:{id:[ring point, bend, join point]}, rings:{part:Vector2}, links:{link id:[points]},
+# ring_radius, mode:"spread"|"fold", folded:[parts], pages:[regions], page, crossings, lambda, repairs}.
 static func layout(items: Array, portrait: Rect2, card: Rect2, tokens: Dictionary, page: String) -> Dictionary:
- var hit=float(tokens.hit);var gap=float(tokens.gap_m);var margin=float(tokens.gap_l)
- var cap=capacity(tokens)
- var pages=[]
- for item in items:
-  if not String(item.region) in pages: pages.append(String(item.region))
- var shown=items
- if items.size()>2*cap:
-  if not page in pages:
-   page=String(pages[0])
-   for item in items:
-    if bool(item.get("selectable",false)): page=String(item.region);break
-  shown=items.filter(func(item):return String(item.region)==page)
- else:
-  pages=[pages[0]] if not pages.is_empty() else []
-  page=""
- var mid=portrait.get_center().x
- # Parts in first-seen order; a part's side follows its anchor.
- var parts={};var part_order=[]
- for item in shown:
-  var part=String(item.part)
-  if not parts.has(part):
-   parts[part]={"anchor":item.anchor,"items":[],"side":"left" if item.anchor.x<mid else "right"}
-   part_order.append(part)
-  parts[part].items.append(item)
- # Link ends first: every part holding an end of one link joins the side of its first end, pinned
- # (never moved by the balance below); those parts form one unit kept together in the column.
- var unit={};var pinned={}
- for item in shown:
-  var link=String(item.get("link",""))
-  if link=="": continue
-  var part=String(item.part)
-  if not unit.has(link): unit[link]=String(pinned.get(part,part))
-  var lead=String(unit[link])
-  parts[part].side=parts[lead].side
-  pinned[part]=lead
- for side in ["left","right"]:
-  var other="right" if side=="left" else "left"
-  while _count(parts,side)>cap:
-   var nearest="";var best=INF
-   for part in part_order:
-    if parts[part].side!=side or pinned.has(part): continue
-    var d=absf(parts[part].anchor.x-mid)
-    if d<best: best=d;nearest=part
-   if nearest=="" or _count(parts,other)+parts[nearest].items.size()>cap: break
-   parts[nearest].side=other
- var width=frame_width(tokens)
- var out={"frames":{},"side":{},"order":[],"leaders":{},"rings":{},"links":{},"ring_radius":RING_OUTER*hit,"pages":pages,"page":page}
- for side in ["left","right"]:
-  var x=portrait.position.x-hit-width if side=="left" else portrait.end.x+hit
-  var column=part_order.filter(func(part):return parts[part].side==side)
-  column.sort_custom(func(a,b):return parts[a].anchor.y<parts[b].anchor.y)
-  # A link's parts stay together at the place of its first part in the column.
-  var grouped=[]
-  for part in column:
-   if part in grouped: continue
-   var lead=String(pinned.get(part,""))
-   grouped.append_array([part] if lead=="" else column.filter(func(p):return String(pinned.get(p,""))==lead))
-  column=grouped
-  # The first part of each link unit in the column (keyed by its lead), read once per column.
-  var head={}
-  for part in column:
-   if pinned.has(part) and not head.has(pinned[part]): head[pinned[part]]=part
-  var ids=[];var ideal=[]
-  for k in column.size():
-   var part=column[k]
-   var list: Array=parts[part].items.duplicate()
-   # Inside a link unit the end frames meet at the parts' boundary: the upper part lists its link
-   # end last, the lower part first.
-   if pinned.has(part):
-    var ends=list.filter(func(item):return String(item.get("link",""))!="")
-    var rest=list.filter(func(item):return String(item.get("link",""))=="")
-    var upper=k+1<column.size() and String(pinned.get(column[k+1],""))==String(pinned[part])
-    list=rest+ends if upper else ends+rest
-   # A link unit packs from its first part's anchor, so its frames stay contiguous.
-   var from=part
-   if pinned.has(part): from=head[pinned[part]]
-   for item in list:
-    ids.append(String(item.id));ideal.append(float(parts[from].anchor.y)-hit/2.0)
-  var top=margin
-  # A column sharing the card's horizontal span starts below the card.
-  if Rect2(x,0,width,CANVAS.y).intersects(card): top=maxf(top,card.end.y+gap)
-  var tops=[]
-  for i in ids.size():
-   tops.append(maxf(ideal[i],top if i==0 else tops[i-1]+hit+gap))
-  for i in range(ids.size()-1,-1,-1):
-   var limit=CANVAS.y-margin-hit if i==ids.size()-1 else tops[i+1]-gap-hit
-   tops[i]=maxf(top if i==0 else margin,minf(tops[i],limit))
-  var bend_x=portrait.position.x-hit/2.0 if side=="left" else portrait.end.x+hit/2.0
-  for i in ids.size():
-   var id=ids[i]
-   var rect=Rect2(x,tops[i],width,hit)
-   out.frames[id]=rect;out.side[id]=side;out.order.append(id)
-   var item=shown.filter(func(entry):return String(entry.id)==id)[0]
-   var ring: Vector2=parts[String(item.part)].anchor
-   out.rings[String(item.part)]=ring
-   var bend=Vector2(bend_x,rect.get_center().y)
-   var start=ring+(bend-ring).normalized()*out.ring_radius if bend!=ring else ring
-   var end=Vector2(rect.end.x if side=="left" else rect.position.x,rect.get_center().y)
-   out.leaders[id]=[start,bend,end]
- # Connectors: one per link with two shown end frames, along the outer edge of their column.
- var ends_of={}
- for item in shown:
-  var link=String(item.get("link",""))
-  if link!="" and out.frames.has(String(item.id)): ends_of[link]=ends_of.get(link,[])+[String(item.id)]
- for link in ends_of:
-  if ends_of[link].size()<2: continue
-  var a=String(ends_of[link][0]);var b=String(ends_of[link][1])
-  var left=out.side[a]=="left"
-  var dx=-gap if left else gap
-  var pa=Vector2(out.frames[a].position.x if left else out.frames[a].end.x,out.frames[a].get_center().y)
-  var pb=Vector2(out.frames[b].position.x if left else out.frames[b].end.x,out.frames[b].get_center().y)
-  out.links[link]=[pa,pa+Vector2(dx,0),pb+Vector2(dx,0),pb]
+ var out=_with_fallbacks(items,portrait,card,tokens,page)
+ _finish(out,items,tokens)
  return out
 
-static func _count(parts: Dictionary, side: String) -> int:
- var n=0
- for part in parts:
-  if parts[part].side==side: n+=parts[part].items.size()
+# Fallback chain: default; crossings left while a spread block exists -> fold the busiest block
+# (repeat); crossings left with links -> every side choice of the links whose ends straddle the
+# cut (at most 2^4), the fewest crossings wins, ties keep the default.
+static func _with_fallbacks(items: Array, portrait: Rect2, card: Rect2, tokens: Dictionary, page: String) -> Dictionary:
+ var o=_once(items,portrait,card,tokens,page,{},[])
+ var folds=[]
+ while int(o.crossings)>0:
+  var big=_busiest(o.units,o.rank,[])
+  if big=="": break
+  folds.append(big)
+  o=_once(items,portrait,card,tokens,page,{},folds)
+  o.repairs=int(o.repairs)+folds.size()
+ if int(o.crossings)>0 and not o.link_side.is_empty():
+  var mid=portrait.get_center().x
+  var keys=[]
+  for link in o.link_side:
+   var ends: Array=o.link_items[link]
+   if ends.size()==2 and (ends[0].anchor.x<mid)!=(ends[1].anchor.x<mid): keys.append(link)
+  var best=o
+  var k=int(sizes(tokens).k)
+  for combo in range(1<<keys.size()):
+   var forced=o.link_side.duplicate()
+   for i in keys.size(): forced[keys[i]]="right" if (combo>>(keys.size()-1-i))&1 else "left"
+   if forced==o.link_side: continue
+   var c=_once(items,portrait,card,tokens,page,forced,folds)
+   if int(c.count.left)>k or int(c.count.right)>k: continue
+   if int(c.crossings)<int(best.crossings): best=c
+   if int(best.crossings)==0: break
+  o=best
+ return o
+
+# The part with the most frames among those with two or more (ties: earlier body group), "".
+static func _busiest(units: Dictionary, rank: Dictionary, among: Array) -> String:
+ var pick="";var size=1
+ for part in units:
+  if not among.is_empty() and not part in among: continue
+  var n=int(units[part])
+  if n>size or (n==size and n>=2 and pick!="" and int(rank[part])<int(rank[pick])): pick=part;size=n
+ return pick if size>=2 else ""
+
+static func _once(items: Array, portrait: Rect2, card: Rect2, tokens: Dictionary, page: String, force_sides: Dictionary, force_fold: Array) -> Dictionary:
+ var hit=float(tokens.hit);var gs=float(tokens.gap_s);var gm=float(tokens.gap_m);var gl=float(tokens.gap_l)
+ var size=sizes(tokens)
+ var mid=portrait.get_center().x
+ var radius=RING_OUTER*hit
+ # Parts (non-link items, item order) and links (end items, first-seen order); rank = body group
+ # order (first appearance of the part among all items).
+ var rank={};var anchor={};var region={};var pieces={};var link_items={}
+ for item in items:
+  var part=String(item.part)
+  if not rank.has(part): rank[part]=rank.size();anchor[part]=item.anchor;region[part]=String(item.region)
+  var link=String(item.get("link",""))
+  if link!="": link_items[link]=link_items.get(link,[])+[item]
+  else: pieces[part]=pieces.get(part,[])+[item]
+ var total=0
+ for part in pieces: total+=pieces[part].size()
+ for link in link_items: total+=link_items[link].size()
+ var spread=total<=SPREAD_MAX
+ # Shown pieces per part: in spread a piece whose host is a shown frame of its own part stacks.
+ var shown={}
+ for part in pieces:
+  var ids=pieces[part].map(func(it):return String(it.id))
+  var stacked={}
+  if spread:
+   for it in pieces[part]:
+    var host=String(it.get("host",""))
+    if host!="" and host in ids and host!=String(it.id): stacked[String(it.id)]=host
+  # A host must itself be shown: a piece whose host stacks keeps its own frame.
+  for id in stacked.keys():
+   if stacked.has(stacked[id]): stacked.erase(id)
+  shown[part]=pieces[part].filter(func(it):return not stacked.has(String(it.id)))
+ var units={}
+ for part in pieces: units[part]=1 if (not spread or part in force_fold) else shown[part].size()
+ var pages=[];var band=card.end.y
+ var links=link_items.keys()
+ var res=_sides(units,links,link_items,anchor,rank,mid,int(size.k),spread)
+ if res.is_empty():
+  var found=[]
+  for item in items:
+   if not String(item.region) in found: found.append(String(item.region))
+  var order: Array=tokens.get("regions",[])
+  pages=order.filter(func(r):return r in found)+found.filter(func(r):return not r in order)
+  if not page in pages:
+   page=String(pages[0])
+   for r in pages:
+    if items.any(func(it):return String(it.region)==r and String(it.get("grade","normal"))!="small"): page=r;break
+  units={}
+  for part in pieces:
+   if region[part]==page: units[part]=1
+  links=links.filter(func(l):return link_items[l].any(func(it):return String(it.region)==page))
+  band=card.end.y+gm+float(pages.size())*hit+float(pages.size()-1)*gm
+  res=_sides(units,links,link_items,anchor,rank,mid,int(size.k),false)
+  if res.is_empty(): res=_sides_forced(units,links,link_items,anchor,rank,mid)
+ else: page=""
+ var side: Dictionary=res.side;var link_side: Dictionary=res.link_side;units=res.units
+ if not force_sides.is_empty():
+  for link in link_side: link_side[link]=force_sides.get(link,link_side[link])
+ var folded=[]
+ for part in units:
+  if pieces[part].size()>=2 and int(units[part])==1 and (not spread or shown[part].size()>=2 or part in force_fold): folded.append(part)
+ var out={"frames":{},"drawn":{},"side":{},"order":[],"stacks":{},"expand":{},"leaders":{},"rings":{},"links":{},
+  "ring_radius":radius,"mode":"spread" if spread else "fold","folded":folded,"pages":pages,"page":page,
+  "crossings":0,"lambda":1.0,"repairs":0,"units":units,"rank":rank,"link_side":link_side,"link_items":link_items,
+  "count":{"left":0,"right":0},"part_of":{},"anchor_of":{}}
+ var fixed=[]
+ for s in ["left","right"]:
+  # Units of this side by anchor y (a link by its ends' mean; ties by body group order).
+  var seq=[]
+  for part in units:
+   if side[part]==s: seq.append({"y":float(anchor[part].y),"r":float(rank[part]),"kind":"part","key":part})
+  for link in links:
+   if link_side[link]!=s: continue
+   var ends: Array=link_items[link]
+   var y=0.0;var r=INF
+   for it in ends: y+=float(it.anchor.y)/float(ends.size());r=minf(r,float(rank[String(it.part)]))
+   seq.append({"y":y,"r":r-0.5,"kind":"link","key":link})
+  seq.sort_custom(func(a,b):return a.y<b.y or (a.y==b.y and a.r<b.r))
+  var k=0
+  for u in seq: k+=int(units[u.key]) if u.kind=="part" else link_items[u.key].size()
+  out.count[s]=k
+  if k==0: continue
+  var xs=[]
+  for u in seq:
+   if u.kind=="part": xs.append(float(anchor[u.key].x))
+   else:
+    for it in link_items[u.key]: xs.append(float(it.anchor.x))
+  var xb=(xs.min()-radius-gs) if s=="left" else (xs.max()+radius+gs)
+  var rows=_template(tokens,size,s,k,portrait,card,xb,band)
+  var ctx={"s":s,"rows":rows,"xb":xb,"hit":hit,"radius":radius,"units":units,"anchor":anchor,"link_items":link_items,"rank":rank,"fixed":fixed,"shown":shown}
+  var blocky=seq.any(func(u):return u.kind=="link" or int(units[u.key])>=2)
+  var best={}
+  for lam in LAMBDAS:
+   var cur=_build(ctx,seq,lam)
+   var moves=0
+   while int(cur.bad)>0 and blocky:
+    var improved={}
+    var sq: Array=cur.seq
+    for a in sq.size():
+     if not a in cur.inv: continue
+     for b in sq.size():
+      if a==b: continue
+      if not (_block(sq[a],units) or _block(sq[b],units)): continue
+      var trial=sq.duplicate();trial[a]=sq[b];trial[b]=sq[a]
+      var c=_build(ctx,trial,lam)
+      if int(c.bad)<int(cur.bad): improved=c;break
+     if not improved.is_empty(): break
+    if improved.is_empty(): break
+    cur=improved;moves+=1
+   cur.lam=lam;cur.moves=moves
+   best=cur
+   if int(cur.bad)==0: break
+  out.lambda=minf(float(out.lambda),float(best.lam))
+  out.repairs=int(out.repairs)+int(best.swaps)+int(best.moves)
+  var frames: Array=best.frames
+  for i in frames.size():
+   var f: Dictionary=frames[i]
+   var item: Dictionary=f.item if not f.single else shown[best.assign[i]][0]
+   var id=String(item.id)
+   out.frames[id]=rows[i];out.side[id]=s;out.leaders[id]=best.L[i]
+   out.part_of[id]=String(item.part);out.anchor_of[id]=best.anchors[i]
+   out.rings[String(item.part)]=anchor[String(item.part)]
+   fixed.append([best.L[i][0],best.L[i][1]]);fixed.append([best.L[i][1],best.L[i][2]])
+ # Stacks: a folded part's first piece carries every other piece; in spread a host carries the
+ # pieces that name it. One output for both modes.
+ for part in units:
+  if part in folded:
+   var first=String(shown[part][0].id)
+   var rest=pieces[part].map(func(it):return String(it.id)).filter(func(id):return id!=first)
+   if out.frames.has(first) and not rest.is_empty(): out.stacks[first]=rest
+  elif spread:
+   for it in pieces[part]:
+    if it in shown[part]: continue
+    var host=String(it.host)
+    if out.frames.has(host): out.stacks[host]=out.stacks.get(host,[])+[String(it.id)]
+ out.crossings=_crossings(out.leaders)
+ return out
+
+static func _block(u: Dictionary, units: Dictionary) -> bool:
+ return u.kind=="link" or int(units[u.key])>=2
+
+# Rows of one side: slot rects from the fixed template for k rows (see header).
+static func _template(tokens: Dictionary, size: Dictionary, s: String, k: int, portrait: Rect2, card: Rect2, xb: float, band: float) -> Array:
+ var coarse=bool(tokens.get("coarse",false))
+ var arc: Dictionary=ARC[coarse]
+ var hit=float(tokens.hit);var gm=float(tokens.gap_m);var gl=float(tokens.gap_l)
+ var hs=float(size.hs);var ws=float(size.ws)
+ var p=0.0 if k==1 else minf(float(size.pcap),(float(size.span)-hs)/float(k-1))
+ var room=maxf(0.0,(p-float(size.pitch_min))/2.0) if k>1 else 0.0
+ var half=(float(size.span)-hs)/2.0
+ var bow_min=sqrt(1.0-BOW_K*BOW_K)
+ var rows=[]
+ for i in k:
+  var jy=clampf(float(JY[s][i%6]),-room,room)
+  var yc=CANVAS.y/2.0+(float(i)-float(k-1)/2.0)*p+jy
+  var u=clampf((yc-CANVAS.y/2.0)/half,-1.0,1.0) if half>0.0 else 0.0
+  var bow=sqrt(maxf(0.0,1.0-pow(BOW_K*u,2.0)))
+  var off=float(arc.omin)+float(arc.oamp)*(bow-bow_min)/(1.0-bow_min)+float(JX[s][i%6])*float(arc.jx)
+  var top=yc-hs/2.0
+  var x=0.0
+  if s=="left":
+   if top<band+gm: off=minf(off,portrait.position.x-(card.end.x+gm)-ws)
+   off=minf(off,portrait.position.x-gl-ws)
+   off=maxf(off,maxf(gm,portrait.position.x-xb+hit/4.0))
+   x=portrait.position.x-off-ws
+  else:
+   off=minf(off,CANVAS.x-gl-ws-portrait.end.x)
+   off=maxf(off,maxf(gm,xb-portrait.end.x+hit/4.0))
+   x=portrait.end.x+off
+  rows.append(Rect2(x,top,ws,hs))
+ return rows
+
+# Frames of a unit sequence: a part block lists its shown pieces, a single part one frame
+# (swappable), a link its ends by anchor y (ties by body group order).
+static func _frames_of(ctx: Dictionary, seq: Array) -> Array:
+ var frames=[]
+ for ui in seq.size():
+  var u: Dictionary=seq[ui]
+  if u.kind=="part":
+   var n=int(ctx.units[u.key])
+   for j in n: frames.append({"part":u.key,"unit":ui,"single":n==1,"item":ctx.shown[u.key][j] if n>1 else {},"anchor":ctx.anchor[u.key]})
+  else:
+   var ends: Array=ctx.link_items[u.key].duplicate()
+   ends.sort_custom(func(a,b):return a.anchor.y<b.anchor.y or (a.anchor.y==b.anchor.y and int(ctx.rank[String(a.part)])<int(ctx.rank[String(b.part)])))
+   for it in ends: frames.append({"part":String(it.part),"unit":ui,"single":false,"item":it,"anchor":it.anchor})
+ return frames
+
+static func _leaders(ctx: Dictionary, anchors: Array, lam: float) -> Array:
+ var out=[]
+ var rows: Array=ctx.rows;var s=String(ctx.s);var xb=float(ctx.xb);var hit=float(ctx.hit);var r=float(ctx.radius)
+ for i in rows.size():
+  var rect: Rect2=rows[i]
+  var e=Vector2(rect.end.x if s=="left" else rect.position.x,rect.get_center().y)
+  var run=absf(xb-e.x)-hit/4.0
+  var bx=xb-lam*float(STAG[s][i%6])*run if s=="left" else xb+lam*float(STAG[s][i%6])*run
+  var a: Vector2=anchors[i]
+  var d=Vector2(bx,e.y)-a
+  var dl=d.length()
+  if dl==0.0: dl=1.0
+  out.append([a+d/dl*r,Vector2(bx,e.y),e])
+ return out
+
+# Crossings and leaders through slots of one side (against itself and the leaders already placed
+# on the other side); inv = unit indices involved.
+static func _bad(ctx: Dictionary, L: Array, frames: Array) -> Dictionary:
+ var bad=0;var inv={}
+ var rows: Array=ctx.rows;var k=rows.size();var fixed: Array=ctx.fixed
+ for i in k:
+  var p0: Vector2=L[i][0];var p1: Vector2=L[i][1];var p2: Vector2=L[i][2]
+  for j in range(i+1,k):
+   var q0: Vector2=L[j][0];var q1: Vector2=L[j][1];var q2: Vector2=L[j][2]
+   var n=int(seg_cross(p0,p1,q0,q1))+int(seg_cross(p0,p1,q1,q2))+int(seg_cross(p1,p2,q0,q1))+int(seg_cross(p1,p2,q1,q2))
+   if n>0: bad+=n;inv[frames[i].unit]=true;inv[frames[j].unit]=true
+  for b in fixed:
+   var n=int(seg_cross(p0,p1,b[0],b[1]))+int(seg_cross(p1,p2,b[0],b[1]))
+   if n>0: bad+=n;inv[frames[i].unit]=true
+  for j in k:
+   if j!=i and (seg_rect(p0,p1,rows[j]) or seg_rect(p1,p2,rows[j])): bad+=1;inv[frames[i].unit]=true;inv[frames[j].unit]=true
+ return {"bad":bad,"inv":inv.keys()}
+
+# One placement at lambda: single-frame units swap rows while their second segments cross (each
+# swap shortens the total, guard k^3), then the crossings and through-slot count.
+static func _build(ctx: Dictionary, seq: Array, lam: float) -> Dictionary:
+ var frames=_frames_of(ctx,seq)
+ var assign=frames.map(func(f):return f.part)
+ var anchors=frames.map(func(f):return f.anchor)
+ var singles=[]
+ for i in frames.size():
+  if frames[i].single: singles.append(i)
+ var k=frames.size();var swaps=0
+ while true:
+  var L=_leaders(ctx,anchors,lam)
+  var pair=[]
+  for ii in singles.size():
+   for jj in range(ii+1,singles.size()):
+    var i=singles[ii];var j=singles[jj]
+    if seg_cross(L[i][0],L[i][1],L[j][0],L[j][1]): pair=[i,j];break
+   if not pair.is_empty(): break
+  if pair.is_empty() or swaps>=k*k*k: break
+  var t=assign[pair[0]];assign[pair[0]]=assign[pair[1]];assign[pair[1]]=t
+  var ta=anchors[pair[0]];anchors[pair[0]]=anchors[pair[1]];anchors[pair[1]]=ta
+  swaps+=1
+ var leaders=_leaders(ctx,anchors,lam)
+ var b=_bad(ctx,leaders,frames)
+ return {"frames":frames,"assign":assign,"anchors":anchors,"L":leaders,"bad":b.bad,"inv":b.inv,"seq":seq,"lam":lam,"swaps":swaps}
+
+# Sides: links by their ends' mean x, parts split at the cut by anchor x, then balance moves the
+# part next to the cut while the difference shrinks; over K a spread side folds its busiest block,
+# else a link moves to the other side (each at most once per link); {} when nothing fits.
+static func _sides(units_in: Dictionary, links: Array, link_items: Dictionary, anchor: Dictionary, rank: Dictionary, mid: float, kmax: int, spread: bool) -> Dictionary:
+ var units=units_in.duplicate()
+ var order=units.keys()
+ order.sort_custom(func(a,b):return anchor[a].x<anchor[b].x or (anchor[a].x==anchor[b].x and int(rank[a])<int(rank[b])))
+ var link_side={}
+ for link in links:
+  var x=0.0
+  for it in link_items[link]: x+=float(it.anchor.x)/float(link_items[link].size())
+  link_side[link]="left" if x<mid else "right"
+ var moved=0
+ while true:
+  var cut=order.filter(func(p):return anchor[p].x<mid).size()
+  var counts=func(c: int) -> Array:
+   var l=0;var r=0
+   for i in order.size():
+    if i<c: l+=int(units[order[i]])
+    else: r+=int(units[order[i]])
+   for link in link_side:
+    if link_side[link]=="left": l+=link_items[link].size()
+    else: r+=link_items[link].size()
+   return [l,r]
+  while true:
+   var lr=counts.call(cut);var d=lr[0]-lr[1]
+   if absi(d)<=1: break
+   var n=-1
+   if d>0 and cut>0: n=cut-1
+   elif d<0 and cut<order.size(): n=cut+1
+   else: break
+   var lr2=counts.call(n)
+   if absi(lr2[0]-lr2[1])<absi(d): cut=n
+   else: break
+  var lr=counts.call(cut)
+  if maxi(lr[0],lr[1])<=kmax:
+   var side={}
+   for i in order.size(): side[order[i]]="left" if i<cut else "right"
+   return {"side":side,"link_side":link_side,"units":units}
+  var over="left" if lr[0]>lr[1] else "right"
+  var overset=order.slice(0,cut) if over=="left" else order.slice(cut)
+  if spread:
+   var big=_busiest(units,rank,overset)
+   if big!="": units[big]=1;continue
+  var cand=link_side.keys().filter(func(l):return link_side[l]==over)
+  if not cand.is_empty() and moved<links.size():
+   var pick=cand[0];var best=INF
+   for l in cand:
+    var x=0.0
+    for it in link_items[l]: x+=float(it.anchor.x)/float(link_items[l].size())
+    if absf(x-mid)<best: best=absf(x-mid);pick=l
+   link_side[pick]="right" if over=="left" else "left"
+   moved+=1
+   continue
+  return {}
+ return {}
+
+# Last resort inside one page (never reached by the measured inputs): the plain cut, unbalanced.
+static func _sides_forced(units: Dictionary, links: Array, link_items: Dictionary, anchor: Dictionary, rank: Dictionary, mid: float) -> Dictionary:
+ var side={};var link_side={}
+ for part in units: side[part]="left" if anchor[part].x<mid else "right"
+ for link in links: link_side[link]="left" if link_items[link][0].anchor.x<mid else "right"
+ return {"side":side,"link_side":link_side,"units":units}
+
+# Proper crossings between any two leaders (segments sharing only an end do not count).
+static func _crossings(leaders: Dictionary) -> int:
+ var ids=leaders.keys();var n=0
+ for a in ids.size():
+  for b in range(a+1,ids.size()):
+   var la: Array=leaders[ids[a]];var lb: Array=leaders[ids[b]]
+   for i in 2:
+    for j in 2:
+     if seg_cross(la[i],la[i+1],lb[j],lb[j+1]): n+=1
  return n
+
+static func seg_cross(a: Vector2, b: Vector2, c: Vector2, d: Vector2) -> bool:
+ var d1=_turn(a,b,c);var d2=_turn(a,b,d)
+ if d1*d2>= -1e-9: return false
+ return _turn(c,d,a)*_turn(c,d,b)< -1e-9
+
+static func _turn(p: Vector2, q: Vector2, r: Vector2) -> float:
+ return (q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x)
+
+# A segment entering the open interior of `r`.
+static func seg_rect(a: Vector2, b: Vector2, r: Rect2) -> bool:
+ if maxf(a.x,b.x)<=r.position.x or minf(a.x,b.x)>=r.end.x or maxf(a.y,b.y)<=r.position.y or minf(a.y,b.y)>=r.end.y: return false
+ var inside=func(p: Vector2) -> bool:return p.x>r.position.x and p.x<r.end.x and p.y>r.position.y and p.y<r.end.y
+ if inside.call(a) or inside.call(b): return true
+ var q=[r.position,Vector2(r.end.x,r.position.y),r.end,Vector2(r.position.x,r.end.y)]
+ for i in 4:
+  if seg_cross(a,b,q[i],q[(i+1)%4]): return true
+ return false
+
+# Drawn frames (grade inside the slot, hugging its inner edge, centred vertically), focus order,
+# link connectors and the overlay geometry of every frame with a stack.
+static func _finish(out: Dictionary, items: Array, tokens: Dictionary) -> void:
+ var gm=float(tokens.gap_m)
+ var grade_of={}
+ for item in items: grade_of[String(item.id)]=String(item.get("grade","normal"))
+ for id in out.frames: out.drawn[id]=drawn_rect(out.frames[id],String(out.side[id]),String(grade_of.get(id,"normal")),tokens)
+ for s in ["left","right"]:
+  var ids=out.frames.keys().filter(func(id):return out.side[id]==s)
+  ids.sort_custom(func(a,b):return out.frames[a].position.y<out.frames[b].position.y)
+  out.order.append_array(ids)
+ for link in out.link_items:
+  var ends=out.link_items[link].map(func(it):return String(it.id)).filter(func(id):return out.frames.has(id))
+  if ends.size()<2: continue
+  ends.sort_custom(func(a,b):return out.frames[a].position.y<out.frames[b].position.y)
+  var left=out.side[ends[0]]=="left"
+  var a: Rect2=out.frames[ends[0]];var b: Rect2=out.frames[ends[1]]
+  var pa=Vector2(a.position.x if left else a.end.x,a.get_center().y)
+  var pb=Vector2(b.position.x if left else b.end.x,b.get_center().y)
+  var xo=minf(pa.x,pb.x)-gm if left else maxf(pa.x,pb.x)+gm
+  out.links[link]=[pa,Vector2(xo,pa.y),Vector2(xo,pb.y),pb]
+ for id in out.stacks: out.expand[id]=expand(out.frames[id],out.drawn[id],out.side[id],out.stacks[id].size(),tokens)
+ for key in ["units","rank","link_side","link_items","count","part_of","anchor_of"]: out.erase(key)
+
+# The drawn frame of a grade inside a slot: the normal drawn size times the grade factor, hugging
+# the slot's inner edge (gap_s in), centred vertically. An overlay card (card=true) is drawn at the
+# normal size from the card rect's inner edge.
+static func drawn_rect(slot: Rect2, side: String, grade: String, tokens: Dictionary, card: bool=false) -> Rect2:
+ var coarse=bool(tokens.get("coarse",false))
+ var gs=0.0 if card else float(tokens.gap_s)
+ var g=1.0 if card else float(GRADE[coarse].get(grade,1.0))
+ var w=float(DRAWN[coarse].x)*g;var h=float(DRAWN[coarse].y)*g
+ var x=slot.end.x-gs-w if side=="left" else slot.position.x+gs
+ return Rect2(x,slot.get_center().y-h/2.0,w,h)
+
+# Overlay geometry for a shown frame with m stacked pieces: cards of the normal drawn size, click
+# height hit, pitch hit + gap_s, first column aligned with the shown frame's drawn frame; down when
+# it fits below, else up; else the mouse uses two columns (the second toward the portrait, gap_m
+# apart); touch keeps one column in the larger room and scrolls. stay = slot plus every card (or
+# the visible window), so the pointer never leaves it between the frame and the cards.
+static func expand(slot: Rect2, drawn: Rect2, side: String, m: int, tokens: Dictionary) -> Dictionary:
+ var coarse=bool(tokens.get("coarse",false))
+ var hit=float(tokens.hit);var gs=float(tokens.gap_s);var gm=float(tokens.gap_m);var gl=float(tokens.gap_l)
+ var w=float(DRAWN[coarse].x)
+ var q=hit+gs
+ var below=CANVAS.y-gl-(slot.end.y+gs)
+ var above=slot.position.y-gs-gl
+ var need=float(m)*q-gs
+ var dir="down";var cols=1;var scroll=false
+ if need<=below: dir="down"
+ elif need<=above: dir="up"
+ elif not coarse and float(ceili(m/2.0))*q-gs<=below: cols=2
+ elif not coarse and float(ceili(m/2.0))*q-gs<=above: cols=2;dir="up"
+ else:
+  scroll=true;dir="down" if below>=above else "up"
+ var per=ceili(m/2.0) if cols==2 else m
+ var x0=drawn.end.x-w if side=="left" else drawn.position.x
+ var step=(w+gm)*(1.0 if side=="left" else -1.0)
+ var cards=[]
+ for i in m:
+  var col=i/per;var row=i%per
+  var y=slot.end.y+gs+float(row)*q if dir=="down" else slot.position.y-float(row+1)*q
+  cards.append(Rect2(x0+float(col)*step,y,w,hit))
+ var view=Rect2()
+ if scroll:
+  var room=below if dir=="down" else above
+  view=Rect2(x0,slot.end.y+gs,w,room) if dir=="down" else Rect2(x0,slot.position.y-gs-room,w,room)
+ var stay=slot
+ if scroll: stay=stay.merge(view)
+ else:
+  for c in cards: stay=stay.merge(c)
+ return {"dir":dir,"cols":cols,"cards":cards,"stay":stay,"view":view,"scroll":scroll}

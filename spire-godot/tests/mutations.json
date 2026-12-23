@@ -1690,6 +1690,13 @@
       "suite": "card_power",
       "execution": "ui"
     },
+    "cover_ids_projection": {
+      "file": "core/release_view.gd",
+      "find": "\"cover_ids\":covers.keys()",
+      "replace": "\"cover_ids\":covers.values()",
+      "suite": "equipment",
+      "execution": "rules"
+    },
     "restraint_pick_exit": {
       "file": "ui/main.gd",
       "find": "  filter.configure(func():_dismiss_top_layer())\n",
@@ -1699,8 +1706,8 @@
     },
     "restraint_callout_layout": {
       "file": "ui/battle/callout_layout.gd",
-      "find": "   tops.append(maxf(ideal[i],top if i==0 else tops[i-1]+hit+gap))\n",
-      "replace": "   tops.append(maxf(ideal[i],top if i==0 else tops[i-1]+hit*0.5))\n",
+      "find": "  var yc=CANVAS.y/2.0+(float(i)-float(k-1)/2.0)*p+jy\n",
+      "replace": "  var yc=CANVAS.y/2.0+(float(i)-float(k-1)/2.0)*p*0.5+jy\n",
       "suite": "body_layout",
       "execution": "ui"
     },
@@ -1720,22 +1727,64 @@
     },
     "restraint_link_layout": {
       "file": "ui/battle/callout_layout.gd",
-      "find": "  parts[part].side=parts[lead].side\n",
-      "replace": "  pass\n",
+      "find": "  link_side[link]=\"left\" if x<mid else \"right\"\n",
+      "replace": "  link_side[link]=\"right\" if x<mid else \"left\"\n",
       "suite": "body_layout",
       "execution": "ui"
     },
     "restraint_link_ring": {
       "file": "ui/battle/callout_layout.gd",
-      "find": "   out.rings[String(item.part)]=ring\n",
-      "replace": "   out.rings[id]=ring\n",
+      "find": "   out.rings[String(item.part)]=anchor[String(item.part)]\n",
+      "replace": "   out.rings[id]=anchor[String(item.part)]\n",
       "suite": "body_layout",
       "execution": "ui"
     },
     "restraint_durability_stroke": {
       "file": "ui/battle/durability_stroke.gd",
-      "find": " if u<=0.5: return low.lerp(mid,clampf(u/0.5,0.0,1.0))\n",
-      "replace": " if u<=0.5: return low\n",
+      "find": " var r=clampf(corner,0.0,minf(rect.size.x,rect.size.y)/2.0)\n",
+      "replace": " var r=0.0\n",
+      "suite": "body_layout",
+      "execution": "ui"
+    },
+    "restraint_spread_fold": {
+      "file": "ui/main.gd",
+      "find": "if covers.is_empty() or (not frame.row.is_empty() and bool(frame.row.valid)): return \"\"",
+      "replace": "if covers.is_empty(): return \"\"",
+      "suite": "body_layout",
+      "execution": "ui"
+    },
+    "restraint_leader_bends": {
+      "file": "ui/battle/callout_layout.gd",
+      "find": "  var run=absf(xb-e.x)-hit/4.0\n",
+      "replace": "  var run=absf(xb-e.x)*3.0\n",
+      "suite": "body_layout",
+      "execution": "ui"
+    },
+    "restraint_frame_grade": {
+      "file": "ui/main.gd",
+      "find": "grade=\"big\" if float(row.get(\"release_preview\",{}).get(\"after\",-1.0))==0.0 else \"normal\"",
+      "replace": "grade=\"normal\"",
+      "suite": "body_layout",
+      "execution": "ui"
+    },
+    "restraint_stack_count": {
+      "file": "ui/battle/callout_layout.gd",
+      "find": "  elif spread:\n",
+      "replace": "  elif false:\n",
+      "suite": "body_layout",
+      "execution": "ui"
+    },
+    "restraint_expand_geometry": {
+      "file": "ui/battle/callout_layout.gd",
+      "find": "if need<=below: dir=\"down\"",
+      "replace": "if need<=above: dir=\"down\"",
+      "suite": "body_layout",
+      "execution": "ui"
+    },
+    "restraint_expand_overlay": {
+      "file": "ui/battle/restraint_picker.gd",
+      "find": "if not Rect2(_layout.expand[expanded].stay).grow(0.5).has_point(point): _set_expanded(\"\")",
+      "replace": "if true: _set_expanded(\"\")",
       "suite": "body_layout",
       "execution": "ui"
     },

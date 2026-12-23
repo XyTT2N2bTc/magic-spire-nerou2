@@ -268,6 +268,12 @@ const TOKENS=[
  &"restraint_pick.durability_low",
  &"restraint_pick.durability_mid",
  &"restraint_pick.durability_high",
+ &"restraint_pick.edge",
+ &"restraint_pick.stack",
+ &"restraint_pick.tier_3",
+ &"restraint_pick.tier_2",
+ &"restraint_pick.tier_1",
+ &"restraint_pick.tier_0",
 ]
 const DEFAULT_PALETTE={
  &"surface.bg":Color("17191f"),
@@ -535,6 +541,14 @@ const DEFAULT_PALETTE={
  &"restraint_pick.durability_low":Color("ed9393"),
  &"restraint_pick.durability_mid":Color("c9ad79"),
  &"restraint_pick.durability_high":Color("8fdfba"),
+ # Frame edge and stacked shadow are placeholders (gray, dark gray); the "+n" tier colours start
+ # at state.danger, accent.primary, screen.success and text.muted and are registered separately.
+ &"restraint_pick.edge":Color("5c5c68"),
+ &"restraint_pick.stack":Color("2c2c36"),
+ &"restraint_pick.tier_3":Color("ed9393"),
+ &"restraint_pick.tier_2":Color("c9ad79"),
+ &"restraint_pick.tier_1":Color("8fdfba"),
+ &"restraint_pick.tier_0":Color("a5b3bd"),
 }
 # Per-character override tables: only tokens that differ from DEFAULT_PALETTE. Both are empty
 # until a character colour scheme is decided, so every character renders the default table.

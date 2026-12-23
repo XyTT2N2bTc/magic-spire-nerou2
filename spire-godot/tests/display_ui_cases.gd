@@ -2470,6 +2470,53 @@ static func battle_metrics_geometry(t) -> void:
  ui.get_viewport().size_changed.emit();await t.frames()
  t.check(int(ui.battle_metrics_recomputes)==int(counter)+1,"METRICS a viewport size change recomputes the region table exactly once")
 
+# Arc template picker shots, each reached through real input (card click, pointer hover, touch
+# hold); taken only when named (or "*"). Dense: eleven parts with three to six pieces (folded,
+# "+n" in three tier colours). Spread (1920x1080 only): a slip card cannot reach the two thigh
+# pieces under the outer thigh piece, so they stack behind it.
+static func restraint_arc_shots(t, tag: String, coarse: bool) -> void:
+ var ui=t.ui
+ var Layout=preload("res://tests/body_layout_ui_cases.gd")
+ var keys=preload("res://tests/keyboard_ui_cases.gd")
+ var wanted=func(name: String) -> bool:return name in t.screenshots or "*" in t.screenshots
+ var dense="ui-v2-"+tag+"-restraint-dense.png";var expand="ui-v2-"+tag+"-restraint-expand.png"
+ if wanted.call(dense) or (tag!="1280x720" and wanted.call(expand)):
+  var pieces={"eyes":[3,9],"mouth":[5,9],"neck":[2,6,9],"upper_arm":[3,7,9,9],"forearm":[2,5,5],"wrist":[2,9,9],"hands":[4,8],"thigh":[1,2,3,6,8,9],"calf":[3,3,5],"ankle":[2,5,5],"feet":[6,9]}
+  var card=await Layout.arc_fixture(t,pieces)
+  var picker=await Layout.arc_open(t,card)
+  await t.move_mouse(Vector2(t.root.size)-Vector2(12,12));await t.frames(10)
+  t.check(picker!=null and not picker._layout.stacks.is_empty(),"VIEWPORTS "+tag+" the dense restraint picker folds parts with +n")
+  if wanted.call(dense): await t.capture(dense)
+  if picker!=null and tag!="1280x720" and wanted.call(expand) and not picker._layout.stacks.is_empty():
+   var id=""
+   for k in picker._layout.stacks:
+    if id=="" or picker._layout.stacks[k].size()>picker._layout.stacks[id].size(): id=k
+   var point=picker.find_child("RestraintFrame_"+id,true,false).get_global_rect().get_center()
+   if coarse:
+    var touch=preload("res://tests/touch_ui_cases.gd")
+    await touch.hold(t,point);await touch.finger(t,point,false)
+   else: await t.move_mouse(point)
+   await t.frames(10)
+   t.check(picker.expanded==id,"VIEWPORTS "+tag+" a real hover or hold opens the restraint overlay")
+   await t.capture(expand)
+  await Layout.arc_close(t)
+ var spread="ui-v2-"+tag+"-restraint-spread.png";var spread_expand="ui-v2-"+tag+"-restraint-spread-expand.png"
+ if tag=="1920x1080" and (wanted.call(spread) or wanted.call(spread_expand)):
+  var card=await Layout.menu_fixture(t,["wrist","ankle","neck","eyes"],"slip")
+  for layer in 3: ui.game.add_fixture("thigh",6+layer,10,false,layer)
+  ui.render();await t.frames()
+  var picker=await Layout.arc_open(t,card)
+  await t.move_mouse(Vector2(t.root.size)-Vector2(12,12));await t.frames(10)
+  var hosted=picker!=null and picker._layout.mode=="spread" and not picker._layout.stacks.is_empty()
+  t.check(hosted,"VIEWPORTS "+tag+" a spread body stacks covered pieces behind their outer frame")
+  if wanted.call(spread): await t.capture(spread)
+  if hosted and wanted.call(spread_expand):
+   var id=String(picker._layout.stacks.keys()[0])
+   await t.move_mouse(picker.find_child("RestraintFrame_"+id,true,false).get_global_rect().get_center());await t.frames(10)
+   await t.capture(spread_expand)
+  await Layout.arc_close(t)
+ await Layout.menu_fixture(t,["wrist","ankle"])
+
 # docs/record/proposals/battle-rewrite-v2.md §11.2: the nine reference screenshots (three viewports x
 # idle/open/target) are reached through real input only; 2400x1080 uses the phone density through
 # ui/main.gd::density_override so the coarse tokens are exercised on a desktop host.
@@ -2525,6 +2572,10 @@ static func battle_three_viewports(t) -> void:
     await preload("res://tests/keyboard_ui_cases.gd").tap(t,KEY_ESCAPE)
     ui.selected_character=character
     await preload("res://tests/body_layout_ui_cases.gd").menu_fixture(t,["wrist","ankle"])
+   # Arc template shots (named only): dense (folded parts with "+n"), the overlay on a folded
+   # frame (mouse hover on desktop, a touch hold under the coarse grain), and at 1920x1080 a
+   # spread body with a covered piece stacked behind its outer frame, then that overlay.
+   await restraint_arc_shots(t,tag,entry[1])
    # Body drag shot: a real drag of the same card held over the battlefield (that the body layer
    # stays closed is judged by body_layout_ui_cases.gd::drag_overlay).
    var point=t.card_point(body_cards[0].uid)

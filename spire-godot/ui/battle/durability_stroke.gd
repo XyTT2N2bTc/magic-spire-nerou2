@@ -1,17 +1,26 @@
 extends Control
-# One restraint picker frame's two strokes (draw only; no input, no reads): the base frame in
-# token restraint_pick.frame and, over it, the durability stroke from the bottom middle running
-# clockwise for clamp(durability / maximum, 0, 1) of the perimeter, coloured along the line low
-# -> mid -> high (restraint_pick.durability_*). A maximum of zero or less draws the frame only.
-# Gray frames multiply everything by drag.blocked_tint; the focused frame adds an accent.focus
-# outline. The owner sets the fields and calls queue_redraw only when its value key changes.
+# One restraint picker frame drawn inside its slot (draw only; no input, no reads): the rounded
+# frame filled with restraint_pick.frame and edged with restraint_pick.edge, a big frame's glow
+# (accent.primary at GLOW_ALPHA) and, over the frame, the durability stroke from the bottom middle
+# running clockwise for clamp(durability / maximum, 0, 1) of the rounded perimeter, coloured along
+# the line low -> mid -> high (restraint_pick.durability_*). A maximum of zero or less draws no
+# stroke. Gray frames multiply everything by drag.blocked_tint; the focused frame adds an
+# accent.focus outline. The owner sets the fields and calls queue_redraw only when its value key
+# changes.
 
 const Palette=preload("res://ui/visual_theme.gd")
 
+# Glow opacity over accent.primary for a big frame (a named constant, no colour literal).
+const GLOW_ALPHA=0.55
+# Segments per rounded corner of the stroke path.
+const CORNER_STEPS=6
+
 var ratio=-1.0
 var line_width=2.0
+var radius=12.0
 var blocked=false
 var focused=false
+var glow=false
 
 # Stroke share of the perimeter; -1 when there is no maximum (frame only).
 static func ratio_of(durability: float, maximum: float) -> float:
@@ -26,34 +35,68 @@ static func color_at(u: float) -> Color:
  if u<=0.5: return low.lerp(mid,clampf(u/0.5,0.0,1.0))
  return mid.lerp(high,clampf((u-0.5)/0.5,0.0,1.0))
 
-# Polyline from the bottom middle, clockwise on screen (left along the bottom first), covering
-# `share` of the perimeter. params[i] is the loop position (0..1) of points[i].
-static func path(rect: Rect2, share: float) -> Dictionary:
+# The closed rounded outline from the bottom middle, clockwise on screen (left along the bottom
+# first), each corner CORNER_STEPS segments, ending where it started.
+static func outline(rect: Rect2, corner: float) -> PackedVector2Array:
+ var r=clampf(corner,0.0,minf(rect.size.x,rect.size.y)/2.0)
+ var start=Vector2(rect.get_center().x,rect.end.y)
+ var points=PackedVector2Array([start])
+ var centres=[Vector2(rect.position.x+r,rect.end.y-r),Vector2(rect.position.x+r,rect.position.y+r),Vector2(rect.end.x-r,rect.position.y+r),Vector2(rect.end.x-r,rect.end.y-r)]
+ for c in 4:
+  var a0=PI/2.0+PI/2.0*float(c)
+  for i in CORNER_STEPS+1:
+   var t=a0+float(i)/float(CORNER_STEPS)*PI/2.0
+   points.append(centres[c]+Vector2(cos(t),sin(t))*r)
+ points.append(start)
+ return points
+
+# Length of the closed rounded outline.
+static func perimeter(rect: Rect2, corner: float) -> float:
+ var loop=outline(rect,corner);var length=0.0
+ for i in range(1,loop.size()): length+=loop[i].distance_to(loop[i-1])
+ return length
+
+# Polyline along the rounded outline covering `share` of its length. params[i] is the loop
+# position (0..1) of points[i].
+static func path(rect: Rect2, share: float, corner: float) -> Dictionary:
  var points=PackedVector2Array();var params=PackedFloat32Array()
  if share<=0.0: return {"points":points,"params":params}
- var start=Vector2(rect.get_center().x,rect.end.y)
- var corners=[start,rect.position+Vector2(0,rect.size.y),rect.position,Vector2(rect.end.x,rect.position.y),rect.end,start]
- var perimeter=2.0*(rect.size.x+rect.size.y)
- var goal=perimeter*clampf(share,0.0,1.0)
+ var loop=outline(rect,corner)
+ var total=perimeter(rect,corner)
+ var goal=total*clampf(share,0.0,1.0)
  var walked=0.0
- points.append(start);params.append(0.0)
- for i in range(1,corners.size()):
-  var length=corners[i].distance_to(corners[i-1])
+ points.append(loop[0]);params.append(0.0)
+ for i in range(1,loop.size()):
+  var length=loop[i].distance_to(loop[i-1])
+  if length<=0.0: continue
   if walked+length>=goal:
-   var rest=goal-walked
-   points.append(corners[i-1].lerp(corners[i],rest/length if length>0.0 else 0.0));params.append(goal/perimeter)
+   points.append(loop[i-1].lerp(loop[i],(goal-walked)/length));params.append(goal/total)
    break
   walked+=length
-  points.append(corners[i]);params.append(walked/perimeter)
+  points.append(loop[i]);params.append(walked/total)
  return {"points":points,"params":params}
+
+# A rounded box in the token colours (fill, edge) used by the frame and its stacked shadows.
+static func box(fill: Color, edge: Color, corner: float, width: float) -> StyleBoxFlat:
+ var style=StyleBoxFlat.new()
+ style.bg_color=fill;style.border_color=edge
+ style.set_border_width_all(maxi(1,roundi(width/2.0)))
+ style.set_corner_radius_all(roundi(corner))
+ style.anti_aliasing=true
+ return style
 
 func _draw() -> void:
  var tint=Palette.color(&"drag.blocked_tint") if blocked else Color.WHITE
- var rect=Rect2(Vector2(line_width,line_width)/2.0,size-Vector2(line_width,line_width))
- draw_rect(rect,Palette.color(&"restraint_pick.frame")*tint,false,line_width)
- var stroke=path(rect,ratio)
+ var rect=Rect2(Vector2.ZERO,size)
+ var style=box(Palette.color(&"restraint_pick.frame")*tint,Palette.color(&"restraint_pick.edge")*tint,radius,line_width)
+ if glow:
+  var accent=Palette.color(&"accent.primary")
+  style.shadow_color=Color(accent.r,accent.g,accent.b,GLOW_ALPHA);style.shadow_size=roundi(line_width*4.0)
+ draw_style_box(style,rect)
+ var inner=rect.grow(-line_width/2.0)
+ var stroke=path(inner,ratio,maxf(0.0,radius-line_width/2.0))
  if stroke.points.size()>=2:
   var colors=PackedColorArray()
   for u in stroke.params: colors.append(color_at(u)*tint)
   draw_polyline_colors(stroke.points,colors,line_width)
- if focused: draw_rect(Rect2(Vector2(-line_width,-line_width),size+Vector2(line_width,line_width)*2.0),Palette.color(&"accent.focus"),false,line_width)
+ if focused: draw_polyline(outline(rect.grow(line_width),radius+line_width),Palette.color(&"accent.focus"),line_width)

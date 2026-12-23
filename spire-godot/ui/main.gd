@@ -976,12 +976,13 @@ const PHASE_OPEN_DEMAND={
 # present does not call _bottom_controls, _wall_controls, _posture_controls,
 # mana_flask.build, _refresh_drawers, _open_drawer, _close_drawers,
 # _drawer_shell, _body_drawer, _refresh_body_details, _equipment_tile,
-# _action_row, _card_target, release_details, quick_release_bar,
+# _action_row, _card_target, release_details,
 # _player_picker, _clear_player_picker, open_hand_selection,
 # _npc_speech_bubble, _skip_hero_speech, _battle_scene, layout.enemy_group,
 # _shop_chatter,
 # _dismiss_speech, _speech_visible, _show_term, _drag_rejection,
-# _card_tooltip, or _takeover_banner.
+# _card_tooltip, or _takeover_banner. Through `_restraint_frames` it reaches only the pure
+# ordering helpers of quick_release_bar (`_ordered_equipment`, `release_standing`; no fact reads).
 const PRESENT_ADJACENCY={
  "present":["_present_needs_full_render","render","header.configure","_relic_row","_hand","_build_action_rail","_refresh_posture_section","_refresh_resource_section","_refresh_log_section","_refresh_body_details_section","_refresh_picker_section","_refresh_speech_section","_refresh_notice_section","_refresh_drawer_section","_refresh_scene_instances_section","_sync_drag_versions","layout.body_sidebar","_hide_term"],
  "_present_needs_full_render":["_scene_instances_need_full","_selecting_hand"],
@@ -3138,6 +3139,15 @@ func _restraint_offers(source: Dictionary) -> Array:
 # Order: body groups in view order; inside a group its restraint frames follow the one restraint
 # order (ui/quick_release_bar.gd::_ordered_equipment over release_standing of the source's rows),
 # then that group's link end frames in equipment_entries order (links stay outside the ranking).
+# Each frame also carries `grade` (big: its row is valid and release_preview.after is 0; normal:
+# other valid rows; small: blocked or refused), `tier` (the entry's tightness tier) and `host`.
+# `host` is the only reader of the entries' cover_ids: a piece that is covered (cover_ids not
+# empty), that this source cannot use now (no row or an invalid one) and whose cover has a frame
+# on the same part stacks behind the outermost such cover: take the highest-layer cover among the
+# part's own (non-link) frames (ties: earlier in the part's order) and climb while that cover meets
+# the same three conditions itself. Every step raises the layer (_outer_cover_at only takes
+# strictly higher layers), so the climb ends within the part's frame count; the end has its own
+# frame. Links never stack and never host.
 func _restraint_frames(source: Dictionary) -> Array:
  var quick=preload("res://ui/quick_release_bar.gd")
  var links=TargetQueries.link_ids(view)
@@ -3159,11 +3169,38 @@ func _restraint_frames(source: Dictionary) -> Array:
    seen[key]=true
    var e=entries[id].equipment
    var name=String(e.name)+"·"+String(body.name) if link else String(e.name)
-   var frame={"id":key,"target":target,"link":target if link else "","part":String(body.id),"slots":body.get("slots",[String(body.id)]),"region":BodyOverlay.region_for(view,String(body.id)),"name":name,"durability":e.get("durability",0),"maximum":e.get("maximum",0),"row":offers.get(key,{})}
+   var row: Dictionary=offers.get(key,{})
+   var grade="small"
+   if not row.is_empty() and bool(row.valid): grade="big" if float(row.get("release_preview",{}).get("after",-1.0))==0.0 else "normal"
+   var frame={"id":key,"target":target,"link":target if link else "","part":String(body.id),"slots":body.get("slots",[String(body.id)]),"region":BodyOverlay.region_for(view,String(body.id)),"name":name,"durability":e.get("durability",0),"maximum":e.get("maximum",0),"row":row,"grade":grade,"tier":int(e.get("tier",0)),"host":""}
    if link: ends.append(frame)
    else:
     own[target]=frame;ranked[target]=e
-  for e in quick._ordered_equipment({"targets":ranked},standing): frames.append(own[String(e.id)])
+  var ordered=quick._ordered_equipment({"targets":ranked},standing)
+  var place={}
+  for i in ordered.size(): place[String(ordered[i].id)]=i
+  # The pick among a piece's same-part covers, or "" when the piece keeps its own frame.
+  var cover_of=func(target: String) -> String:
+   var frame: Dictionary=own[target]
+   var covers: Array=ranked[target].get("cover_ids",[])
+   if covers.is_empty() or (not frame.row.is_empty() and bool(frame.row.valid)): return ""
+   var pick=""
+   for c in covers:
+    var cover=String(c)
+    if not own.has(cover): continue
+    if pick=="" or int(ranked[cover].get("layer",0))>int(ranked[pick].get("layer",0)) or (int(ranked[cover].get("layer",0))==int(ranked[pick].get("layer",0)) and int(place[cover])<int(place[pick])): pick=cover
+   return pick
+  for e in ordered:
+   var target=String(e.id)
+   var host=cover_of.call(target)
+   var steps=0
+   while host!="" and steps<own.size():
+    var next=cover_of.call(host)
+    if next=="": break
+    host=next;steps+=1
+   assert(host=="" or cover_of.call(host)=="","_restraint_frames: the cover climb ends on a frame of its own")
+   own[target].host=host
+   frames.append(own[target])
   frames.append_array(ends)
  return frames
 
@@ -3418,9 +3455,9 @@ func _body_details_presentation_key(usable=null) -> Array:
  elif not usable is Dictionary: usable=_pick_usable_parts()
  var overlay=[]
  if mode=="restraint":
-  # The picker's layout key plus every frame's value key (durability); refusals stay inside it.
+  # The picker's layout key plus every frame's value key (durability, grade, tier); refusals stay inside it.
   var frames=_restraint_frames(_restraint_source())
-  overlay=[RestraintPicker.presentation_key(frames),frames.map(func(f):return [f.durability,f.maximum]),restraint_focus,localization.locale]
+  overlay=[RestraintPicker.presentation_key(frames),frames.map(func(f):return RestraintPicker.value_key(f)),restraint_focus,localization.locale]
  elif mode!="": overlay=BodyOverlay.presentation_key(self,mode=="pick",_body_overlay_region(),_body_overlay_area(),usable)
  return [String(selected_slot),String(selected_card),String(selected_candidate),bool(show_body),bool(view.pending_retain),bool(quick_release_open),bool(view.guard_bind.is_empty()),faces,candidates,mode,overlay,battle_regions.get("overlay",Rect2())]
 
