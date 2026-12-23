@@ -113,6 +113,7 @@ static func run(t) -> void:
  await restraint_link_gray_submit(t,gray_fix)
  restraint_link_layout(t)
  restraint_callout_layout(t)
+ restraint_layout_avoid(t)
  restraint_leader_bends(t)
  await restraint_spread_fold(t)
  await restraint_frame_grade(t)
@@ -1571,6 +1572,74 @@ static func restraint_callout_layout(t) -> void:
  t.check(cut.is_empty(),"RESTRAINT LAYOUT restraint_callout_layout: every left part anchor lies left of every right part anchor: "+str(cut.slice(0,4)))
  t.check(drift.is_empty(),"RESTRAINT LAYOUT restraint_callout_layout: the same input gives the same layout field by field: "+str(drift.slice(0,4)))
  t.check(mirrored.is_empty(),"RESTRAINT LAYOUT restraint_callout_layout: the two sides stagger differently: "+str(mirrored))
+
+# Pieces shown by one layout: id -> times it appears in a frame or a stack.
+static func arc_seen(out: Dictionary) -> Dictionary:
+ var seen={}
+ for id in out.frames: seen[id]=int(seen.get(id,0))+1
+ for id in out.stacks:
+  for piece in out.stacks[id]: seen[piece]=int(seen.get(piece,0))+1
+ return seen
+
+# Layout around raised mixed targets (pure): with avoid rects (a cell door across the right column,
+# a rect in the left column) no slot comes within gap_s of them, on desktop and touch, dense, spread
+# and with links, every piece still shows exactly once and the other slot faults stay clear.
+# Nearest counterexample: the same input with no avoid rect lays out field by field like the call
+# without the argument, and there a slot does lie on the door (so the positive case is not empty).
+# Boundary: a door tall enough to leave the right column little room folds or pages, still with
+# no slot on it and every piece shown exactly once over the pages.
+static func restraint_layout_avoid(t) -> void:
+ # Loaded untyped so the call is checked when it runs, not when this file parses.
+ var lay=load("res://ui/battle/callout_layout.gd")
+ var hits=[];var faults=[];var lost=[];var same=[];var under=[];var tight=[]
+ for token in ["desktop","coarse102","coarse112"]:
+  var scene=arc_scene(token,"bound" if token!="coarse112" else "sidebar")
+  var gs=float(scene.tokens.gap_s)
+  var door=Rect2(803,280,735,42)
+  var left=Rect2(scene.tokens.gap_l,560,scene.portrait.position.x-scene.tokens.gap_l,40)
+  var full={}
+  for part in scene.anchors: full[part]=2
+  var inputs={"dense":[full,[]],"spread":[{"neck":3,"wrist":3,"thigh":4,"ankle":2,"eyes":2},[]],"links":[{"neck":1,"wrist":2,"thigh":2,"ankle":1,"eyes":1,"feet":1,"calf":1},ARC_CROSS_LINKS.slice(0,2)]}
+  for name in inputs:
+   var items=arc_items(scene,inputs[name][0],inputs[name][1])
+   var ids=items.map(func(it):return String(it.id))
+   for avoid in [[door],[door,left]]:
+    var tag="%s/%s/%d" % [token,name,avoid.size()]
+    var out=lay.layout(items,scene.portrait,scene.card,scene.tokens,"",avoid)
+    if not out is Dictionary: faults.append(tag+":no layout");continue
+    for id in out.frames:
+     for r in avoid:
+      if out.frames[id].intersects(r.grow(gs-0.001)): hits.append(tag+":"+id)
+    var bad=arc_faults(scene,out)
+    if not bad.is_empty(): faults.append(tag+":"+str(bad.slice(0,3)))
+    var all_pages={}
+    for page in (out.pages if out.pages.size()>1 else [""]):
+     var sub=out if page=="" else lay.layout(items,scene.portrait,scene.card,scene.tokens,page,avoid)
+     var seen=arc_seen(sub)
+     if seen.values().any(func(n):return n!=1): lost.append(tag+"@"+page+":twice")
+     for id in seen: all_pages[id]=true
+    if all_pages.size()!=ids.size(): lost.append(tag+":%d/%d" % [all_pages.size(),ids.size()])
+   var plain=arc_layout(scene,items)
+   var empty=lay.layout(items,scene.portrait,scene.card,scene.tokens,"",[])
+   if not empty is Dictionary or empty!=plain: same.append(token+"/"+name)
+   if plain.frames.values().any(func(r):return r.intersects(door)): under.append(token+"/"+name)
+  var tall=Rect2(803,170,735,460)
+  var items=arc_items(scene,full,ARC_CROSS_LINKS.slice(0,1))
+  var out=lay.layout(items,scene.portrait,scene.card,scene.tokens,"",[tall])
+  if not out is Dictionary: tight.append(token+":no layout");continue
+  var all_pages={}
+  for page in (out.pages if out.pages.size()>1 else [""]):
+   var sub=out if page=="" else lay.layout(items,scene.portrait,scene.card,scene.tokens,page,[tall])
+   for id in sub.frames:
+    if sub.frames[id].intersects(tall.grow(gs-0.001)): tight.append(token+"@"+page+":"+id)
+   var seen=arc_seen(sub)
+   if seen.values().any(func(n):return n!=1): tight.append(token+"@"+page+":twice")
+   for id in seen: all_pages[id]=true
+  if all_pages.size()!=items.size(): tight.append(token+":%d/%d" % [all_pages.size(),items.size()])
+ t.check(faults.is_empty() and hits.is_empty(),"RESTRAINT AVOID restraint_layout_avoid: no slot within gap_s of a raised target, other slot faults clear: "+str((faults+hits).slice(0,4)))
+ t.check(lost.is_empty(),"RESTRAINT AVOID restraint_layout_avoid: around raised targets every piece shows exactly once: "+str(lost.slice(0,4)))
+ t.check(same.is_empty() and under.size()>0,"RESTRAINT AVOID restraint_layout_avoid: no avoid rect lays out as before and there a slot lies on the door: "+str([same.slice(0,4),under.size()]))
+ t.check(tight.is_empty(),"RESTRAINT AVOID restraint_layout_avoid: a door leaving little room folds or pages, clear of it, each piece once: "+str(tight.slice(0,4)))
 
 # Leader bends (pure): every leader's first run is horizontal with its bend between the join and
 # the bend line; on the fixed worst inputs (14 parts x 12 pieces, one part with 12 pieces in
