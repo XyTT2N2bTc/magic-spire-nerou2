@@ -1749,14 +1749,14 @@
     "restraint_spread_fold": {
       "file": "ui/main.gd",
       "find": "if covers.is_empty() or (not frame.row.is_empty() and bool(frame.row.valid)): return \"\"",
-      "replace": "if covers.is_empty(): return \"\"",
+      "replace": "if covers.is_empty() or true: return \"\"",
       "suite": "body_layout",
       "execution": "ui"
     },
     "restraint_leader_bends": {
       "file": "ui/battle/callout_layout.gd",
-      "find": "  var run=absf(xb-e.x)-hit/4.0\n",
-      "replace": "  var run=absf(xb-e.x)*3.0\n",
+      "find": " var run=absf(xb-e.x)-hit/4.0\n",
+      "replace": " var run=absf(xb-e.x)*3.0\n",
       "suite": "body_layout",
       "execution": "ui"
     },
@@ -1783,8 +1783,8 @@
     },
     "restraint_expand_overlay": {
       "file": "ui/battle/restraint_picker.gd",
-      "find": "if not Rect2(_layout.expand[expanded].stay).grow(0.5).has_point(point): _set_expanded(\"\")",
-      "replace": "if true: _set_expanded(\"\")",
+      "find": "if expanded!=\"\" and not Rect2(_layout.expand[expanded].stay).grow(0.5).has_point(point): _set_expanded(\"\")",
+      "replace": "if expanded!=\"\": _set_expanded(\"\")",
       "suite": "body_layout",
       "execution": "ui"
     },
