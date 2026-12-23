@@ -2472,8 +2472,8 @@ static func battle_metrics_geometry(t) -> void:
 
 # Arc template picker shots, each reached through real input (card click, pointer hover, touch
 # hold); taken only when named (or "*"). Dense: eleven parts with three to six pieces (folded,
-# "+n" in three tier colours). Spread (1920x1080 only): a slip card cannot reach the two thigh
-# pieces under the outer thigh piece, so they stack behind it.
+# "+n" in three tier colours). Spread (1920x1080 only): a slip card cannot reach the two wrist
+# pieces under the outer wrist piece, so they stack behind it.
 static func restraint_arc_shots(t, tag: String, coarse: bool) -> void:
  var ui=t.ui
  var Layout=preload("res://tests/body_layout_ui_cases.gd")
@@ -2502,8 +2502,8 @@ static func restraint_arc_shots(t, tag: String, coarse: bool) -> void:
   await Layout.arc_close(t)
  var spread="ui-v2-"+tag+"-restraint-spread.png";var spread_expand="ui-v2-"+tag+"-restraint-spread-expand.png"
  if tag=="1920x1080" and (wanted.call(spread) or wanted.call(spread_expand)):
-  var card=await Layout.menu_fixture(t,["wrist","ankle","neck","eyes"],"slip")
-  for layer in 3: ui.game.add_fixture("thigh",6+layer,10,false,layer)
+  var card=await Layout.menu_fixture(t,["ankle","neck","eyes"],"slip")
+  for layer in 3: ui.game.add_fixture("wrist",6+layer,10,false,layer)
   ui.render();await t.frames()
   var picker=await Layout.arc_open(t,card)
   await t.move_mouse(Vector2(t.root.size)-Vector2(12,12));await t.frames(10)
