@@ -1601,7 +1601,8 @@ static func restraint_pick_pages(t) -> void:
   ui.game._install_link(crotch.id,thigh.id,8,"fixture")
   ui.game._install_link(crotch.id,wrist.id,8,"fixture")
   # Two more links push touch past what both sides hold, so it pages.
-  for slot in ["ankle","neck"]: ui.game._install_link(crotch.id,ui.game.state.equipment.filter(func(e):return e.slot==slot)[0].id,8,"fixture")
+  var spare=ui.game.state.equipment.filter(func(e):return not String(e.id) in [crotch.id,thigh.id,wrist.id] and e.get("template","")!="link_rope" and not ui.game.SpecialEquipment.is_special(e) and e.slot in ["neck","calf","ankle","feet","upper_arm"])
+  for e in spare.slice(0,2): ui.game._install_link(crotch.id,e.id,8,"fixture")
   ui.render();await t.frames()
   var before=ui.game.export_snapshot()
   var picker=await arc_open(t,card)
