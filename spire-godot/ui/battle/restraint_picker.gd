@@ -11,8 +11,10 @@ extends Control
 #
 # Frames sit in the slots of ui/battle/callout_layout.gd::layout (slot = click area, never shrunk
 # by the grade or the coarse grain), laid out clear of `avoid` (canvas rects of the mixed targets
-# raised in place for this choice, handed in by the same sync; [] when none); each draws a rounded frame of its grade inside the slot. A
-# frame with a stack (a folded part's first piece, or a spread host with covered pieces behind it)
+# raised in place for this choice, handed in by the same sync; [] when none). Each frame draws
+# a rounded frame of its grade inside the slot.
+#
+# A frame with a stack (a folded part's first piece, or a spread host with covered pieces behind it)
 # draws one or two stacked gray shadows and "+n" coloured by the tightest stacked tier
 # (restraint_pick.tier_*). Its overlay `RestraintExpand` (at most one, `expanded`, written only by
 # `_set_expanded`) dims the canvas and shows one card per stacked piece at the layout's `expand`
