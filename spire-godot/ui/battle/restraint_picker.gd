@@ -282,9 +282,7 @@ func _frame_button(id: String, slot: Rect2, drawn: Rect2, side: String, prefix: 
  button.add_child(art)
  var stroke=Stroke.new();stroke.name="DurabilityStroke";stroke.mouse_filter=Control.MOUSE_FILTER_IGNORE
  stroke.line_width=_line;stroke.radius=float(RADIUS[bool(_tokens.coarse)]);stroke.blocked=kind!="open"
- stroke.glow=String(f.get("grade",""))=="big"
- stroke.position=drawn.position-slot.position;stroke.size=drawn.size
- stroke.ratio=Stroke.ratio_of(float(f.durability),float(f.maximum))
+ _place_stroke(stroke,f,slot,drawn)
  art.add_child(stroke)
  var label=_ui._label(String(f.name),FONT_BODY,Palette.color(&"text.body" if kind=="open" else &"text.muted"))
  label.name="RestraintFrameName"
@@ -298,6 +296,17 @@ func _frame_button(id: String, slot: Rect2, drawn: Rect2, side: String, prefix: 
  button.pressed.connect(func():_press(id))
  _exit_on_right(button)
  return button
+
+# The one way to a frame or card button's durability stroke.
+static func _stroke(button: Control) -> Control:
+ return button.get_node("RestraintFrameArt/DurabilityStroke")
+
+# The one placement of a stroke: the drawn rect relative to its slot, the big grade's glow and
+# the durability share. Build and value redraw both come here.
+static func _place_stroke(stroke: Control, f: Dictionary, slot: Rect2, drawn: Rect2) -> void:
+ stroke.position=drawn.position-slot.position;stroke.size=drawn.size
+ stroke.glow=String(f.get("grade",""))=="big"
+ stroke.ratio=Stroke.ratio_of(float(f.durability),float(f.maximum))
 
 # The name area inside the drawn frame: the same side inset as the "+n" badge (two stroke widths
 # plus a third of the corner radius); with a badge of text width `badge` it also keeps clear of
@@ -350,7 +359,7 @@ func _dress_stack(id: String) -> void:
  for old in ["RestraintStack","RestraintStackCount"]:
   var node=art.get_node_or_null(old)
   if node!=null: art.remove_child(node);node.queue_free()
- var stroke=art.get_node("DurabilityStroke")
+ var stroke=_stroke(button)
  var name_label: Label=art.get_node("RestraintFrameName")
  var n: int=_layout.stacks.get(id,[]).size()
  # Badge text width: "+n" at the body size plus its one-pixel outline on both sides.
@@ -414,11 +423,9 @@ func _update_values() -> void:
   if _values.get(f.id)==value: continue
   _values[f.id]=value
   var button: Control=_frames[f.id]
-  var stroke=button.get_node("RestraintFrameArt/DurabilityStroke")
-  var drawn=Layout.drawn_rect(_layout.frames[f.id],String(_layout.side[f.id]),String(f.get("grade","normal")),_tokens)
-  stroke.position=drawn.position-_layout.frames[f.id].position;stroke.size=drawn.size
-  stroke.glow=String(f.get("grade",""))=="big"
-  stroke.ratio=Stroke.ratio_of(float(f.durability),float(f.maximum));stroke.queue_redraw()
+  var stroke=_stroke(button)
+  _place_stroke(stroke,f,_layout.frames[f.id],Layout.drawn_rect(_layout.frames[f.id],String(_layout.side[f.id]),String(f.get("grade","normal")),_tokens))
+  stroke.queue_redraw()
   _dress_stack(f.id)
 
 func _entry(id: String) -> Dictionary:
@@ -475,7 +482,7 @@ func _apply_focus() -> void:
  for map in [_frames,_cards]:
   for id in map:
    if not is_instance_valid(map[id]): continue
-   var stroke=map[id].get_node("RestraintFrameArt/DurabilityStroke")
+   var stroke=_stroke(map[id])
    if stroke.focused!=(id==focus_id):
     stroke.focused=id==focus_id;stroke.queue_redraw()
  var rings=get_node_or_null("RestraintRings")
@@ -586,7 +593,7 @@ func _draw_rings(layer: Control, ids: Array, deep: bool) -> void:
   var color=Color(base.r,base.g,base.b,RING_ALPHA_FOCUS if focus else LEADER_ALPHA)
   if frame_kind(id)!="open": color*=tint
   var points=PackedVector2Array(_layout.leaders[id])
-  var stroke: Control=_frames[id].get_node("RestraintFrameArt/DurabilityStroke") if _frames.has(id) else null
+  var stroke: Control=_stroke(_frames[id]) if _frames.has(id) else null
   var drawn: Rect2=Rect2(_frames[id].position+stroke.position,stroke.size) if stroke!=null else _layout.drawn[id]
   var join=drawn.position.x+LEADER_TUCK if String(_layout.side[id])=="right" else drawn.end.x-LEADER_TUCK
   points[2]=Vector2(join,points[2].y)
@@ -623,7 +630,7 @@ func leave(value: Array) -> void:
    if is_instance_valid(map[id]): map[id].mouse_filter=Control.MOUSE_FILTER_IGNORE;map[id].focus_mode=Control.FOCUS_NONE
  var target=Stroke.ratio_of(float(value[0]),float(value[1]))
  var node=_node(chosen)
- var stroke=node.get_node("RestraintFrameArt/DurabilityStroke") if node!=null else null
+ var stroke=_stroke(node) if node!=null else null
  _leaving=create_tween()
  # The frame may be freed before the leave ends (the picker rebuilt or reset): the step holds the
  # stroke's instance id, not the node (a freed captured node errors on every call), and skips it.
