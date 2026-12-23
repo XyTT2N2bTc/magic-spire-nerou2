@@ -1600,14 +1600,19 @@ static func restraint_pick_pages(t) -> void:
   var wrist=ui.game.state.equipment.filter(func(e):return e.slot=="wrist")[0]
   ui.game._install_link(crotch.id,thigh.id,8,"fixture")
   ui.game._install_link(crotch.id,wrist.id,8,"fixture")
-  # Two more links push touch past what both sides hold, so it pages.
-  var spare=ui.game.state.equipment.filter(func(e):return not String(e.id) in [crotch.id,thigh.id,wrist.id] and e.get("template","")!="link_rope" and not ui.game.SpecialEquipment.is_special(e) and e.slot in ["neck","calf","ankle","feet","upper_arm"])
-  for e in spare.slice(0,2): ui.game._install_link(crotch.id,e.id,8,"fixture")
+  # Two more links push touch past what both sides hold, so it pages. The crotch rope only reaches
+  # the wrist and the thigh, so these join plain pieces of adjacent parts.
+  var extra=0
+  for pair in [["calf","ankle"],["ankle","feet"],["upper_arm","forearm"],["forearm","wrist"]]:
+   if extra>=2: break
+   var a=ui.game.state.equipment.filter(func(e):return e.slot==pair[0])[1]
+   var b=ui.game.state.equipment.filter(func(e):return e.slot==pair[1])[1]
+   if not ui.game._install_link(a.id,b.id,8,"fixture").is_empty(): extra+=1
   ui.render();await t.frames()
   var before=ui.game.export_snapshot()
   var picker=await arc_open(t,card)
   var tabs=picker.find_child("RestraintRegions",true,false) if picker!=null else null
-  var record=[picker!=null,tabs!=null,picker._layout.frames.size() if picker!=null else 0]
+  var record=[picker!=null,tabs!=null,picker._layout.frames.size() if picker!=null else 0,extra]
   if tabs!=null:
    var column=tabs is VBoxContainer and tabs.position.y>=ui.find_child("RestraintPickCard",true,false).position.y+ui.find_child("RestraintPickCard",true,false).size.y
    var default_ok=picker._layout.frames.keys().any(func(id):return picker.frame_kind(id)=="open")
@@ -1641,7 +1646,7 @@ static func restraint_pick_pages(t) -> void:
  ui.render();await t.frames()
  t.check(shown.has(false) and shown[false][0] and not shown[false][1],"RESTRAINT PAGES restraint_pick_pages: desktop shows a dense body with links on one screen without tabs: "+str(shown.get(false)))
  t.check(resized.size()==4 and resized[0] and resized[1]>56.0 and resized[2] and resized[3],"RESTRAINT PAGES restraint_pick_pages: a resize while open reflows frames and leaders on the canvas at the new grain, with no command: "+str(resized))
- t.check(shown.has(true) and shown[true][1] and shown[true].size()==6 and shown[true][3] and shown[true][4] and shown[true][5],"RESTRAINT PAGES restraint_pick_pages: touch past 14 frames pages by region: tabs in a column under the card, default page selectable, a tab switches with no command: "+str(shown.get(true)))
+ t.check(shown.has(true) and shown[true][1] and shown[true].size()==7 and shown[true][3]==2 and shown[true][4] and shown[true][5] and shown[true][6],"RESTRAINT PAGES restraint_pick_pages: touch past 14 frames pages by region: tabs in a column under the card, default page selectable, a tab switches with no command: "+str(shown.get(true)))
  t.check(exits.size()==3 and exits.all(func(e):return e[1]),"RESTRAINT PICK restraint_pick_pages: a right click on a region tab, the dim layer or the played card exits without a command: "+str(exits))
 
 # Durability stroke path: along the rounded frame (corner radius) from the bottom middle,
