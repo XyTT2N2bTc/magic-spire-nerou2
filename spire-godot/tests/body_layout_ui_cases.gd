@@ -120,6 +120,7 @@ static func run(t) -> void:
  restraint_expand_geometry(t)
  await restraint_expand_overlay(t)
  restraint_durability_stroke(t)
+ restraint_name_wrap(t)
  if "ui-compact-glove-art.png" in t.screenshots:
   await t.start_practice("StartShortGlovePractice")
   await t.inspect_body("upper_arm")
@@ -992,6 +993,32 @@ static func restraint_pick_under_dim(t) -> void:
  var opened=ui.action_menu_open
  if opened: ui._set_action_menu(false);await t.frames()
  t.check(low and back==idle and opened and ui.game.export_snapshot()==before,"RESTRAINT PICK restraint_pick_under_dim: an action area rebuilt while the picker is open stays under the dim layer, and leaving restores every z: rebuilt_under=%s back=%s idle=%s entry_opens=%s" % [str(low),str(back),str(idle),str(opened)])
+
+# Frame name lines (restraint_picker.gd::wrap_name): a name that fits stays one line; one that does
+# not breaks once at the most even typographic point where both lines fit (before an opening
+# bracket, after a separator dot; a space only when no separator works). Boundary: with no such
+# point the text is left to the label (wrap, then ellipsis); a word is never split by a break.
+static func restraint_name_wrap(t) -> void:
+ var Picker=preload("res://ui/battle/restraint_picker.gd")
+ var font: Font=load("res://assets/fonts/NotoSansCJKsc-Regular.otf")
+ var size=16
+ var w=func(text):return font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x
+ var ok=Picker.has_method("wrap_name")
+ var got={}
+ if ok:
+  var bracket="甲乙丙丁戊己（庚辛）"
+  got.fits=Picker.call("wrap_name","甲乙丙",font,size,200.0)
+  got.bracket=Picker.call("wrap_name",bracket,font,size,w.call(bracket)-1.0)
+  var dot="甲乙丙丁・戊己庚辛"
+  got.dot=Picker.call("wrap_name",dot,font,size,w.call(dot)-1.0)
+  var words="Alpha beta gamma delta"
+  got.words=Picker.call("wrap_name",words,font,size,w.call(words)*0.6)
+  var mixed="Alpha beta · gamma delta epsilon"
+  got.mixed=Picker.call("wrap_name",mixed,font,size,w.call(mixed)*0.7)
+  var solid="甲乙丙丁戊己庚辛壬癸"
+  got.solid=Picker.call("wrap_name",solid,font,size,w.call(solid)*0.6)
+ var want={"fits":"甲乙丙","bracket":"甲乙丙丁戊己\n（庚辛）","dot":"甲乙丙丁・\n戊己庚辛","words":"Alpha beta\ngamma delta","mixed":"Alpha beta ·\ngamma delta epsilon","solid":"甲乙丙丁戊己庚辛壬癸"}
+ t.check(ok and got==want,"RESTRAINT NAME restraint_name_wrap: a frame name breaks once at an even typographic point where both lines fit, else stays as is: "+str(got))
 
 # Draw order of a canvas item: its z plus every relative ancestor's.
 static func drawn_z(node: CanvasItem) -> int:
