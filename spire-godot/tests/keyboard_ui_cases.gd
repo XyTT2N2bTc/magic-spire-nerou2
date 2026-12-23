@@ -485,7 +485,7 @@ static func keyboard_body_card_menu(t) -> void:
  t.check(not gray.is_empty() and gray_shown,"KEYS MENU keyboard_body_card_menu: Space on a gray frame only shows its reason, with no command")
  while picker.focus_id!=valid[0]: await tap(t,KEY_TAB)
  var frame=picker.find_child("RestraintFrame_"+valid[0],true,false)
- t.check(frame.get_node("DurabilityStroke").focused and ui.term_anchor==frame and ui.game.export_snapshot()==before,"KEYS MENU keyboard_body_card_menu: Tab focuses a frame with the focus outline and its details, without a command")
+ t.check(frame.get_node("RestraintFrameArt/DurabilityStroke").focused and ui.term_anchor==frame and ui.game.export_snapshot()==before,"KEYS MENU keyboard_body_card_menu: Tab focuses a frame with the focus outline and its details, without a command")
  var row=preload("res://ui/target_queries.gd").find(ui.view,"card",{"uid":card.uid,"target":valid[0],"free":false})
  await key(t,KEY_SPACE);await key(t,KEY_SPACE,false)
  t.check(ui.game.state.version==before.version+1 and ui.game.state.energy==before.energy-row.cost and not ui.card_buttons.has(card.uid),"KEYS MENU keyboard_body_card_menu: Space submits the focused frame once")

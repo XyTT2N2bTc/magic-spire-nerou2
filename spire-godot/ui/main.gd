@@ -3030,6 +3030,7 @@ func _body_overlay_sync(usable=null) -> void:
   picker.configure(self,{
    "key":[source.card_uid,bool(source.free),localization.locale,battle_regions.get("hit",56),battle_regions.get("coarse",false),RestraintPicker.presentation_key(frames),avoid],
    "frames":frames,"avoid":avoid,"focus":restraint_focus,"region_names":regions,"focus_changed":func(id):_set_restraint_focus(id),
+   "reduced_motion":display_settings.reduced_card_motion,
    "card_size":card_buttons[selected_card].size if card_buttons.has(selected_card) else Vector2(170,230),
    "refusals_fn":func():return game.target_refusals("card",{"uid":String(source.card_uid),"free":bool(source.free),"ends":true}),
    "end_key":game.Cards.link_end_key,
