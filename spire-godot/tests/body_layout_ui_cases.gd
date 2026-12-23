@@ -92,6 +92,7 @@ static func run(t) -> void:
  await bind_pick_overlay(t)
  await restraint_pick_entry(t)
  await restraint_pick_exit(t)
+ await restraint_pick_under_dim(t)
  await restraint_pick_gray(t)
  await restraint_pick_tint(t)
  await restraint_pick_stale(t)
@@ -939,6 +940,67 @@ static func restraint_pick_exit(t) -> void:
  await curse.click_card(t,card.uid)
  await t.click_control(ui.find_child("RestraintPickCard",true,false))
  t.check(ui.find_child("RestraintPicker",true,false)==null and ui.game.export_snapshot()==before,"RESTRAINT PICK restraint_pick_exit: a click on the played card exits without a command")
+
+# Under the dim layer: while the picker is open, every control other than the picker, the hand and
+# the usable mixed targets draws below the dim layer and takes no click, so a click on the action
+# entry or on either "≡" entry (the action log, the header menu) exits like a dim layer click,
+# without a command, a drawer or the action menu. Nearest counterexample: a usable mixed target
+# (the capture bar) stays above the layer. Boundary: the action area rebuilt while the picker is
+# open is under it as well; leaving restores every z and the action entry works again.
+static func restraint_pick_under_dim(t) -> void:
+ var ui=t.ui
+ var curse=preload("res://tests/curse_ui_cases.gd")
+ var keys=preload("res://tests/keyboard_ui_cases.gd")
+ ui.restart(42,true,"guard")
+ preload("res://tests/guard_cases.gd").bind(ui.game,ui.game.state.enemies[0],36.0)
+ ui.game.state.equipment.clear();ui.game.state.links.clear();ui.game.state.composites.clear()
+ ui.game.state.wall="normal";ui.game.state.energy=5
+ ui.game.add_fixture("wrist",4,10);ui.game.add_fixture("wrist",4,10)
+ var card=preload("res://tests/curse_cases.gd").give(ui.game,"strain")
+ ui.card_faces[card.uid]=false
+ ui.render();await t.frames()
+ var before=ui.game.export_snapshot()
+ var names=["ActionMenuButton","OpenBattleLog","OpenMenu"]
+ var idle={}
+ for name in names:
+  var node=ui.find_child(name,true,false)
+  idle[name]=drawn_z(node) if node!=null else null
+ var under={};var exits={}
+ for name in names:
+  await curse.click_card(t,card.uid)
+  var filter=ui.find_child("BattleFilter",true,false)
+  var node=ui.find_child(name,true,false)
+  var row=ui.actor_targets.get("guard_bind")
+  under[name]=filter!=null and node!=null and drawn_z(node)<drawn_z(filter) and is_instance_valid(row) and drawn_z(row)>drawn_z(filter)
+  if node!=null: await t.click_control(node)
+  await t.frames()
+  exits[name]=ui.find_child("RestraintPicker",true,false)==null and ui.find_child("InformationDrawer",true,false)==null and not ui.action_menu_open and ui.game.export_snapshot()==before
+ t.check(idle.values().all(func(z):return z!=null) and under.values().all(func(on):return on) and exits.values().all(func(on):return on),"RESTRAINT PICK restraint_pick_under_dim: the action entry and both menu entries draw under the dim layer (the capture bar above it) and a click on them exits without a command: under=%s exits=%s" % [str(under),str(exits)])
+ await curse.click_card(t,card.uid)
+ ui._action_key=[];ui._build_action_rail();await t.frames()
+ var rebuilt=ui.find_child("ActionMenuButton",true,false)
+ var dim=ui.find_child("BattleFilter",true,false)
+ var low=dim!=null and rebuilt!=null and drawn_z(rebuilt)<drawn_z(dim)
+ await keys.tap(t,KEY_ESCAPE);await t.frames()
+ var back={}
+ for name in names:
+  var node=ui.find_child(name,true,false)
+  back[name]=drawn_z(node) if node!=null else null
+ var entry=ui.find_child("ActionMenuButton",true,false)
+ if entry!=null: await t.click_control(entry)
+ await t.frames()
+ var opened=ui.action_menu_open
+ if opened: ui._set_action_menu(false);await t.frames()
+ t.check(low and back==idle and opened and ui.game.export_snapshot()==before,"RESTRAINT PICK restraint_pick_under_dim: an action area rebuilt while the picker is open stays under the dim layer, and leaving restores every z: rebuilt_under=%s back=%s idle=%s entry_opens=%s" % [str(low),str(back),str(idle),str(opened)])
+
+# Draw order of a canvas item: its z plus every relative ancestor's.
+static func drawn_z(node: CanvasItem) -> int:
+ var z=0;var n=node
+ while n is CanvasItem:
+  z+=n.z_index
+  if not n.z_as_relative: break
+  n=n.get_parent()
+ return z
 
 # Gray frames: a gray frame click submits nothing and keeps the picker. Boundary: every frame gray
 # (no energy): a frame click submits nothing, keeps the same picker and shows that frame's reason.
