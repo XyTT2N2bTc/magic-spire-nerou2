@@ -74,7 +74,7 @@ static func sizes(tokens: Dictionary) -> Dictionary:
  return {"ws":ws,"hs":hs,"span":span,"k":int(floor((span+gs)/(hs+gs))),"pitch_min":hs+gs,"pcap":2.4*hs}
 
 # Returns {frames:{id:Rect2 slot}, drawn:{id:Rect2}, side:{id:"left"|"right"}, order:[focus order],
-# stacks:{shown id:[stacked ids]}, expand:{shown id:{dir, cols, cards, ids, stay, view, scroll}},
+# stacks:{shown id:[stacked ids]}, expand:{shown id:{dir, cols, cards, stay, view, scroll}},
 # leaders:{id:[ring point, bend, join point]}, rings:{part:Vector2}, links:{link id:[points]},
 # ring_radius, mode:"spread"|"fold", folded:[parts], pages:[regions], page, crossings, lambda, repairs}.
 # avoid: canvas rects the slots keep gap_s clear of (see header); [] changes nothing.
@@ -223,7 +223,7 @@ static func _once(items: Array, portrait: Rect2, card: Rect2, tokens: Dictionary
    for at in ats:
     if not aid.has(at): aid[at]=aid.size()
   var ctx={"s":s,"rows":rows,"xb":xb,"hit":hit,"radius":radius,"units":units,"anchor":anchor,"link_items":link_items,"rank":rank,"fixed":fixed,"shown":shown,"aid":aid,"lids":aid.size()*k,"memo":{},"unit_frames":{},"budget":budget}
-  var blocky=seq.any(func(u):return u.kind=="link" or int(units[u.key])>=2)
+  var blocky=seq.any(func(u):return _block(u,units))
   var best={}
   for lam in LAMBDAS:
    if not best.is_empty() and int(budget.n)<=0: break
@@ -274,6 +274,7 @@ static func _once(items: Array, portrait: Rect2, card: Rect2, tokens: Dictionary
  out.crossings=_crossings(out.leaders)
  return out
 
+# A unit that moves as a block in the repair swaps: a link, or a part spread over two or more rows.
 static func _block(u: Dictionary, units: Dictionary) -> bool:
  return u.kind=="link" or int(units[u.key])>=2
 
@@ -590,7 +591,7 @@ static func _crossings(leaders: Dictionary) -> int:
      if seg_cross(la[i],la[i+1],lb[j],lb[j+1]): n+=1
  return n
 
-# Same arithmetic as _turn, written out (hot path); segments whose boxes are apart never cross.
+# Orientation tests written out (hot path); segments whose boxes are apart never cross.
 static func seg_cross(a: Vector2, b: Vector2, c: Vector2, d: Vector2) -> bool:
  if maxf(a.x,b.x)<minf(c.x,d.x) or maxf(c.x,d.x)<minf(a.x,b.x) or maxf(a.y,b.y)<minf(c.y,d.y) or maxf(c.y,d.y)<minf(a.y,b.y): return false
  var ex=b.x-a.x;var ey=b.y-a.y
@@ -598,9 +599,6 @@ static func seg_cross(a: Vector2, b: Vector2, c: Vector2, d: Vector2) -> bool:
  if d1*d2>= -1e-9: return false
  var fx=d.x-c.x;var fy=d.y-c.y
  return (fx*(a.y-c.y)-fy*(a.x-c.x))*(fx*(b.y-c.y)-fy*(b.x-c.x))< -1e-9
-
-static func _turn(p: Vector2, q: Vector2, r: Vector2) -> float:
- return (q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x)
 
 # A segment entering the open interior of `r`.
 static func seg_rect(a: Vector2, b: Vector2, r: Rect2) -> bool:
