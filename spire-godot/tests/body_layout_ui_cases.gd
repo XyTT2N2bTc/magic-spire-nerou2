@@ -1834,8 +1834,7 @@ static func restraint_expand_overlay(t) -> void:
   for f in picker.find_children("RestraintFrame_*","",true,false): rects[f.name]=f.get_global_rect()
   var refusals=picker._refusals
   var before=ui.game.export_snapshot()
-  var toggles=0;var was=false
-   for i in 10:
+  for i in 10:
    await t.move_mouse(frame.get_global_rect().get_center());await t.frames()
    var opened=picker.expanded==id
    var cards=picker.find_children("RestraintCard_*","",true,false)
