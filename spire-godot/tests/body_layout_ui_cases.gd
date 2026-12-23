@@ -1426,7 +1426,7 @@ static func arc_leader_faults(scene: Dictionary, out: Dictionary) -> Dictionary:
  for id in ids:
   var l: Array=out.leaders[id]
   var e: Vector2=l[2];var b: Vector2=l[1]
-  var inner=e.x>=b.x if out.side[id]=="left" else e.x<=b.x
+  var inner=b.x>=e.x if out.side[id]=="left" else b.x<=e.x
   if not is_equal_approx(b.y,e.y) or not inner: bends.append(id)
   for other in ids:
    if other!=id and (Layout.seg_rect(l[0],l[1],out.frames[other]) or Layout.seg_rect(l[1],l[2],out.frames[other])): through.append(id+">"+other)
@@ -1550,8 +1550,10 @@ static func restraint_spread_fold(t) -> void:
  ui.game.state.energy=5;ui.render();await t.frames()
  frames={}
  for f in ui._restraint_frames({"card_uid":card.uid,"free":false,"version":ui.view.version}): frames[String(f.id)]=f
- var usable_covered=ids.slice(0,2).filter(func(id):return not frames[id].row.is_empty() and bool(frames[id].row.valid))
- t.check(not usable_covered.is_empty() and usable_covered.all(func(id):return String(frames[id].host)==""),"RESTRAINT STACK restraint_spread_fold: a covered piece this card can use keeps its own frame: "+str(usable_covered))
+ var agree=ids.slice(0,2).all(func(id):
+  var usable=not frames[id].row.is_empty() and bool(frames[id].row.valid)
+  return String(frames[id].host)==("" if usable else outer))
+ t.check(agree,"RESTRAINT STACK restraint_spread_fold: with energy a covered piece stacks exactly when this card cannot use it: "+str(ids.slice(0,2).map(func(id):return [frames[id].host,frames[id].row.get("valid",null)])))
 
 # Pure link layout: a link's two end frames sit on one side in adjacent rows, joined by a connector
 # along their outer edges; the link is placed first (its side follows its ends' mean x and the
@@ -1598,6 +1600,8 @@ static func restraint_pick_pages(t) -> void:
   var wrist=ui.game.state.equipment.filter(func(e):return e.slot=="wrist")[0]
   ui.game._install_link(crotch.id,thigh.id,8,"fixture")
   ui.game._install_link(crotch.id,wrist.id,8,"fixture")
+  # Two more links push touch past what both sides hold, so it pages.
+  for slot in ["ankle","neck"]: ui.game._install_link(crotch.id,ui.game.state.equipment.filter(func(e):return e.slot==slot)[0].id,8,"fixture")
   ui.render();await t.frames()
   var before=ui.game.export_snapshot()
   var picker=await arc_open(t,card)
@@ -1711,7 +1715,8 @@ static func restraint_frame_grade(t) -> void:
  for coarse in [false,true]:
   await arc_viewport(t,coarse)
   var card=await arc_fixture(t,{"wrist":[0.2],"ankle":[9],"neck":[6]},{},5)
-  ui.game.state.energy=5
+  # Coarse runs with no energy: every row refused, so the small grade is seen too.
+  ui.game.state.energy=0 if coarse else 5
   var crotch=ui.game._install_special("crotch_rope_low","special_3_a")
   ui.render();await t.frames()
   var picker=await arc_open(t,card)
@@ -1730,7 +1735,7 @@ static func restraint_frame_grade(t) -> void:
    var drawn: Vector2=node.get_node("DurabilityStroke").size
    var factor=float(Layout.GRADE[coarse][want])
    if not drawn.is_equal_approx(Layout.DRAWN[coarse]*factor): faults.append("drawn:%s:%s" % [String(f.id),str(drawn)])
-   fonts[coarse]=node.get_node("DurabilityStroke/RestraintFrameName").get_theme_font_size("font_size")
+   fonts[coarse]=node.get_node("RestraintFrameName").get_theme_font_size("font_size")
    if want=="small":
     var before=ui.game.export_snapshot()
     await t.click_control(node);await t.frames()
@@ -1758,7 +1763,7 @@ static func restraint_stack_count(t) -> void:
   for node in picker.find_children("RestraintFrame_*","",true,false):
    var id=String(node.name).trim_prefix("RestraintFrame_")
    var stacked: Array=picker._layout.stacks.get(id,[])
-   var count=node.get_node_or_null("DurabilityStroke/RestraintStackCount")
+   var count=node.get_node_or_null("RestraintStackCount")
    var shadow=node.get_node_or_null("RestraintStack")
    var part=String(node.get_meta("body_id",""))
    var pieces=ui.game.state.equipment.filter(func(e):return String(ui._body_at(e.slot).id)==part).size()
@@ -1776,7 +1781,7 @@ static func restraint_stack_count(t) -> void:
  if picker!=null:
   for id in picker._layout.stacks:
    var node=picker.find_child("RestraintFrame_"+id,true,false)
-   var count=node.get_node_or_null("DurabilityStroke/RestraintStackCount") if node!=null else null
+   var count=node.get_node_or_null("RestraintStackCount") if node!=null else null
    if count!=null: host_shape=[count.position,count.size,node.get_node("RestraintStack").get_index(),String(count.text)]
  await arc_close(t)
  t.check(not shapes.is_empty() and host_shape.size()==4 and host_shape[3]=="+2" and host_shape[2]==shapes[0][2] and host_shape[1]==shapes[0][1],"RESTRAINT STACK restraint_stack_count: a spread host draws the same stack and +n as a folded frame: "+str([host_shape,shapes.slice(0,1)]))
@@ -1861,8 +1866,13 @@ static func restraint_expand_overlay(t) -> void:
    follow=follow and walked[at][1]==id and walked[at+1+picker._layout.stacks[id].size()][1]!=id
   if not follow: faults.append(scene+":tab "+str(walked))
   # A click on a card submits once (the first selectable card, else none is asked).
-  await t.move_mouse(frame.get_global_rect().get_center());await t.frames()
-  var open_cards=picker.find_children("RestraintCard_*","",true,false).filter(func(c):return String(c.get_meta("frame_kind",""))=="open")
+  var open_cards=[]
+  for sid in picker._layout.stacks:
+   var sframe=picker.find_child("RestraintFrame_"+String(sid),true,false)
+   if sframe==null: continue
+   await t.move_mouse(sframe.get_global_rect().get_center());await t.frames()
+   open_cards=picker.find_children("RestraintCard_*","",true,false).filter(func(c):return String(c.get_meta("frame_kind",""))=="open")
+   if not open_cards.is_empty(): break
   if scene=="fold":
    var version=ui.game.state.version
    if open_cards.is_empty(): faults.append("fold:no open card")

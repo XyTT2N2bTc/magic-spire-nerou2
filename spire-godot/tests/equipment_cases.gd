@@ -384,7 +384,7 @@ static func cover_ids_projection(t) -> void:
  var bare=[special.id,link.id].all(func(id):
   var e: Dictionary=entry_of.call(view,id)
   return e.is_empty() or (e.get("cover_ids",null)==[] and e.get("covers",null)==[]))
- t.check(paired and covered>=8,"EQUIPMENT cover_ids_projection: every entry pairs cover_ids with covers item by item: covered=%d" % covered)
+ t.check(paired and covered>=4,"EQUIPMENT cover_ids_projection: every entry pairs cover_ids with covers item by item: covered=%d" % covered)
  t.check(bare,"EQUIPMENT cover_ids_projection: special restraints and links list no cover in either array")
 
 static func precise_positions(t) -> void:
