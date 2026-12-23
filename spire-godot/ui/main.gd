@@ -1799,7 +1799,7 @@ func _build_action_rail() -> void:
   return
  _remove_local_panel("AttackActions")
  if _action_rail_phase():
-  var container=Control.new();container.name="AttackActions";container.mouse_filter=Control.MOUSE_FILTER_IGNORE;container.z_index=ACTION_PANEL_Z
+  var container=Control.new();container.name="AttackActions";container.mouse_filter=Control.MOUSE_FILTER_IGNORE;_battle_filter_place(container,ACTION_PANEL_Z)
   _place(container,Rect2(0,0,1600,900))
   var entry=_button("行动",func():_set_action_menu(not action_menu_open),Palette.color(&"accent.primary"))
   entry.name="ActionMenuButton";entry.toggle_mode=false
@@ -2077,7 +2077,7 @@ func _posture_controls() -> void:
  var placement=_posture_layout()
  var first=ActionMenu.posture_rect(placement.panel,placement.first)
  var last=ActionMenu.posture_rect(placement.panel,placement.first+choices.size()-1)
- var container=Panel.new();container.name="PostureChoices";container.mouse_filter=Control.MOUSE_FILTER_IGNORE;container.z_index=ACTION_PANEL_Z
+ var container=Panel.new();container.name="PostureChoices";container.mouse_filter=Control.MOUSE_FILTER_IGNORE;_battle_filter_place(container,ACTION_PANEL_Z)
  container.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
  _place(container,Rect2(first.position,last.end-first.position))
  for i in range(choices.size()):
@@ -2944,7 +2944,7 @@ func _wall_controls() -> void:
   text+="
 "+c.reason
  var btn=_button(text,func():command_router.emit(String(c.payload.get("kind","")),c),Palette.color(&"accent.primary"))
- btn.name="WallMove_toward";btn.disabled=not c.valid;btn.z_index=ACTION_PANEL_Z
+ btn.name="WallMove_toward";btn.disabled=not c.valid;_battle_filter_place(btn,ACTION_PANEL_Z)
  btn.add_theme_font_size_override("font_size",12)
  btn.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
  btn.clip_contents=true
@@ -3062,7 +3062,11 @@ func _body_overlay_sync(usable=null) -> void:
 # The only open/close entry of the battle dim layer (ui/battle/battle_filter.gd): on while the
 # restraint picker shows, below it; a press on it dismisses through _dismiss_top_layer.
 # Mixed targets the source can also aim at (the capture bar, the cell door) stay in place, raised
-# above the layer, and the layer lets presses through to them; leaving restores their z.
+# above the layer, and the layer lets presses through to them. Every other control drawn between
+# the layer and the raised hand card (the action area, the detail columns, the action log entry)
+# is lowered under it and takes no mouse input, so a press there reaches the layer and dismisses;
+# the hand (its own tint), drawers, popups and term explanations keep their order. Leaving
+# restores every z and mouse behaviour recorded on the way in.
 func _battle_filter_sync() -> void:
  if not is_instance_valid(layout): return
  var on=_body_overlay_mode()=="restraint"
@@ -3075,6 +3079,7 @@ func _battle_filter_sync() -> void:
   filter.configure(func():_dismiss_top_layer())
  var mixed=_restraint_mixed_targets(_restraint_source()) if on else []
  var holes=[]
+ var raised=[]
  for target in RESTRAINT_MIXED_NODES:
   var nodes=RESTRAINT_MIXED_NODES[target].map(func(n):return _stage_control(n))
   nodes.append(actor_targets.get(target))
@@ -3083,10 +3088,54 @@ func _battle_filter_sync() -> void:
    if target in mixed:
     if not node.has_meta("pick_idle_z"): node.set_meta("pick_idle_z",node.z_index)
     node.z_index=filter.z_index+1
+    # A control lowered earlier in this opening and now a mixed target takes the mouse again.
+    if node.has_meta("pick_idle_mouse"):
+     node.mouse_behavior_recursive=int(node.get_meta("pick_idle_mouse"));node.remove_meta("pick_idle_mouse")
+    _battle_filter_lowered.erase(node)
+    raised.append(node)
     if node==actor_targets.get(target): holes.append(node)
    elif node.has_meta("pick_idle_z"):
-    node.z_index=int(node.get_meta("pick_idle_z"));node.remove_meta("pick_idle_z")
+    _battle_filter_restore(node)
  if filter!=null: filter.holes=holes
+ if not on:
+  for node in _battle_filter_lowered:
+   if is_instance_valid(node) and node.has_meta("pick_idle_z"): _battle_filter_restore(node)
+  _battle_filter_lowered.clear()
+  return
+ var lower=layout.get_children()
+ if is_instance_valid(battle_feed): lower.append(battle_feed)
+ for node in lower:
+  if not node is CanvasItem or node==filter or node in raised or node.name=="RestraintPicker": continue
+  var idle=int(node.get_meta("pick_idle_z",node.z_index))
+  if idle>=filter.z_index and idle<BATTLE_FILTER_TOP_Z: _battle_filter_place(node,idle)
+
+# Controls _battle_filter_sync lowered under the dim layer (restored and cleared when it closes),
+# and the first z it leaves alone: the raised hand card (ui/card_face.gd::_hover) and everything
+# above it (drawers, popups, term explanations).
+var _battle_filter_lowered: Array=[]
+const BATTLE_FILTER_TOP_Z=200
+
+# The one z writer for a control that may sit under the dim layer: with the layer off it takes its
+# own idle z; with the layer on it is recorded and drawn just below the layer with mouse input
+# disabled for its whole subtree. Builders of such controls (the action area, the posture choices,
+# the wall move) call this instead of setting z, so a section rebuilt while the picker is open
+# stays under the layer.
+func _battle_filter_place(node: CanvasItem, idle_z: int) -> void:
+ var filter=layout.get_node_or_null("BattleFilter") if is_instance_valid(layout) else null
+ if filter==null:
+  node.z_index=idle_z
+  return
+ node.set_meta("pick_idle_z",idle_z);node.z_index=filter.z_index-1
+ if node is Control:
+  if not node.has_meta("pick_idle_mouse"): node.set_meta("pick_idle_mouse",node.mouse_behavior_recursive)
+  node.mouse_behavior_recursive=Control.MOUSE_BEHAVIOR_DISABLED
+ if not node in _battle_filter_lowered: _battle_filter_lowered.append(node)
+
+# Puts back the z (and mouse behaviour) recorded when a control was raised or lowered.
+func _battle_filter_restore(node: CanvasItem) -> void:
+ node.z_index=int(node.get_meta("pick_idle_z"));node.remove_meta("pick_idle_z")
+ if node.has_meta("pick_idle_mouse"):
+  node.mouse_behavior_recursive=int(node.get_meta("pick_idle_mouse"));node.remove_meta("pick_idle_mouse")
 
 # Stage nodes drawn with each mixed target (its actor_targets receiver is raised as well).
 const RESTRAINT_MIXED_NODES={"guard_bind":["HeroGuardBindCaption","HeroGuardBind","HeroGuardBindValue"],"prison_door":[]}

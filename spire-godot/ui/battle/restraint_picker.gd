@@ -228,18 +228,46 @@ func _frame_button(id: String, slot: Rect2, drawn: Rect2, side: String, prefix: 
  label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
  label.mouse_filter=Control.MOUSE_FILTER_IGNORE
  button.add_child(label)
- _place_name(label,Rect2(drawn.position-slot.position,drawn.size),false)
+ _place_name(label,Rect2(drawn.position-slot.position,drawn.size),0.0)
  DetailHint.attach(button,func():return _entry(id),&"target")
  button.pressed.connect(func():_press(id))
  _exit_on_right(button)
  return button
 
-# The name area inside the drawn frame; with "+n" it keeps clear of the bottom-right badge.
-func _place_name(label: Label, drawn: Rect2, badge: bool) -> void:
- var inset=_line*2.0+float(RADIUS[bool(_tokens.coarse)])/2.0
- var right=float(FONT_BODY)*2.4 if badge else inset
+# The name area inside the drawn frame: the same side inset as the "+n" badge (two stroke widths
+# plus a third of the corner radius); with a badge of text width `badge` it also keeps clear of
+# the badge and a small gap. The text is the full name, laid out by wrap_name.
+func _place_name(label: Label, drawn: Rect2, badge: float) -> void:
+ var inset=_line*2.0+float(RADIUS[bool(_tokens.coarse)])/3.0
+ var right=inset+badge+float(_tokens.gap_s) if badge>0.0 else inset
  label.position=drawn.position+Vector2(inset,_line)
  label.size=Vector2(maxf(1.0,drawn.size.x-inset-right),maxf(1.0,drawn.size.y-_line*2.0))
+ if not label.has_meta("full_text"): label.set_meta("full_text",label.text)
+ label.text=wrap_name(String(label.get_meta("full_text")),label.get_theme_font(&"font"),FONT_BODY,label.size.x)
+
+# Typographic break points of a frame name: before an opening bracket, after a separator (dot,
+# enumeration comma, comma, dash, slash), then at a space. Plain typography; no name is matched.
+const BREAK_BEFORE="（([【「"
+const BREAK_AFTER="・·、，,—／/"
+
+# Lines of a frame name `width` wide: the text itself when it fits on one line; otherwise two lines
+# split at the most even break point where both halves fit (separators first, spaces only when no
+# separator works); otherwise the text unchanged (the label wraps it, then ends it with an ellipsis).
+static func wrap_name(text: String, font: Font, size: int, width: float) -> String:
+ if font==null or _text_width(font,text,size)<=width: return text
+ for spaces in [false,true]:
+  var best=-1;var best_gap=INF
+  for i in range(1,text.length()):
+   var hit=(text[i]==" " or text[i-1]==" ") if spaces else (BREAK_BEFORE.contains(text[i]) or BREAK_AFTER.contains(text[i-1]))
+   if not hit: continue
+   var head=_text_width(font,text.substr(0,i).strip_edges(),size)
+   var tail=_text_width(font,text.substr(i).strip_edges(),size)
+   if head<=width and tail<=width and absf(head-tail)<best_gap: best=i;best_gap=absf(head-tail)
+  if best>0: return text.substr(0,best).strip_edges()+"\n"+text.substr(best).strip_edges()
+ return text
+
+static func _text_width(font: Font, text: String, size: int) -> float:
+ return font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x
 
 # The stacked look of a frame with a stack: one gray shadow (n <= 4) or two (n > 4), each offset
 # gap_s further right and down and kept inside the slot, and "+n" in the bottom-right corner in the
@@ -250,9 +278,12 @@ func _dress_stack(id: String) -> void:
   var node=button.get_node_or_null(old)
   if node!=null: button.remove_child(node);node.queue_free()
  var stroke=button.get_node("DurabilityStroke")
- _place_name(button.get_node("RestraintFrameName"),Rect2(stroke.position,stroke.size),_layout.stacks.has(id))
+ var name_label: Label=button.get_node("RestraintFrameName")
+ var n: int=_layout.stacks.get(id,[]).size()
+ # Badge text width: "+n" at the body size plus its one-pixel outline on both sides.
+ var badge_w=_text_width(name_label.get_theme_font(&"font"),"+%d" % n,FONT_BODY)+2.0 if n>0 else 0.0
+ _place_name(name_label,Rect2(stroke.position,stroke.size),badge_w)
  if not _layout.stacks.has(id): return
- var n: int=_layout.stacks[id].size()
  var gs=float(_tokens.gap_s)
  var shadow=Control.new();shadow.name="RestraintStack";shadow.mouse_filter=Control.MOUSE_FILTER_IGNORE
  shadow.size=button.size
