@@ -198,22 +198,31 @@ static func _once(items: Array, portrait: Rect2, card: Rect2, tokens: Dictionary
     for it in link_items[u.key]: xs.append(float(it.anchor.x))
   var xb=(xs.min()-radius-gs) if s=="left" else (xs.max()+radius+gs)
   var rows=_template(tokens,size,s,k,portrait,card,xb,band)
-  var ctx={"s":s,"rows":rows,"xb":xb,"hit":hit,"radius":radius,"units":units,"anchor":anchor,"link_items":link_items,"rank":rank,"fixed":fixed,"shown":shown}
+  # memo: per-lambda tables of leaders and their crossing / through-slot facts, keyed by leader id
+  # (anchor index * rows + row; aid numbers every anchor of this side); unit_frames: the frames of
+  # each unit. They live for this side of this call only.
+  var aid={}
+  for u in seq:
+   var ats=[anchor[u.key]] if u.kind=="part" else link_items[u.key].map(func(it):return it.anchor)
+   for at in ats:
+    if not aid.has(at): aid[at]=aid.size()
+  var ctx={"s":s,"rows":rows,"xb":xb,"hit":hit,"radius":radius,"units":units,"anchor":anchor,"link_items":link_items,"rank":rank,"fixed":fixed,"shown":shown,"aid":aid,"lids":aid.size()*k,"memo":{},"unit_frames":{}}
   var blocky=seq.any(func(u):return u.kind=="link" or int(units[u.key])>=2)
   var best={}
   for lam in LAMBDAS:
-   var cur=_build(ctx,seq,lam)
+   var cur=_build(ctx,seq,lam,0)
    var moves=0
    while int(cur.bad)>0 and blocky:
     var improved={}
     var sq: Array=cur.seq
+    var blk=sq.map(func(u):return _block(u,units))
     for a in sq.size():
-     if not a in cur.inv: continue
+     if not cur.inv.has(a): continue
      for b in sq.size():
       if a==b: continue
-      if not (_block(sq[a],units) or _block(sq[b],units)): continue
+      if not (blk[a] or blk[b]): continue
       var trial=sq.duplicate();trial[a]=sq[b];trial[b]=sq[a]
-      var c=_build(ctx,trial,lam)
+      var c=_build(ctx,trial,lam,int(cur.bad))
       if int(c.bad)<int(cur.bad): improved=c;break
      if not improved.is_empty(): break
     if improved.is_empty(): break
@@ -282,77 +291,139 @@ static func _template(tokens: Dictionary, size: Dictionary, s: String, k: int, p
  return rows
 
 # Frames of a unit sequence: a part block lists its shown pieces, a single part one frame
-# (swappable), a link its ends by anchor y (ties by body group order).
+# (swappable), a link its ends by anchor y (ties by body group order). Returns [frames, unit index
+# of each frame]; the frames of a unit are built once per side (ctx.unit_frames).
 static func _frames_of(ctx: Dictionary, seq: Array) -> Array:
- var frames=[]
+ var frames=[];var fu=[]
+ var cache: Dictionary=ctx.unit_frames
  for ui in seq.size():
   var u: Dictionary=seq[ui]
-  if u.kind=="part":
-   var n=int(ctx.units[u.key])
-   for j in n: frames.append({"part":u.key,"unit":ui,"single":n==1,"item":ctx.shown[u.key][j] if n>1 else {},"anchor":ctx.anchor[u.key]})
-  else:
-   var ends: Array=ctx.link_items[u.key].duplicate()
-   ends.sort_custom(func(a,b):return a.anchor.y<b.anchor.y or (a.anchor.y==b.anchor.y and int(ctx.rank[String(a.part)])<int(ctx.rank[String(b.part)])))
-   for it in ends: frames.append({"part":String(it.part),"unit":ui,"single":false,"item":it,"anchor":it.anchor})
+  var key=String(u.kind)+":"+String(u.key)
+  if not cache.has(key): cache[key]=_unit_frames(ctx,u)
+  var list: Array=cache[key]
+  frames.append_array(list)
+  for f in list: fu.append(ui)
+ return [frames,fu]
+
+static func _unit_frames(ctx: Dictionary, u: Dictionary) -> Array:
+ var frames=[]
+ if u.kind=="part":
+  var n=int(ctx.units[u.key])
+  for j in n: frames.append({"part":u.key,"single":n==1,"item":ctx.shown[u.key][j] if n>1 else {},"anchor":ctx.anchor[u.key]})
+ else:
+  var ends: Array=ctx.link_items[u.key].duplicate()
+  ends.sort_custom(func(a,b):return a.anchor.y<b.anchor.y or (a.anchor.y==b.anchor.y and int(ctx.rank[String(a.part)])<int(ctx.rank[String(b.part)])))
+  for it in ends: frames.append({"part":String(it.part),"single":false,"item":it,"anchor":it.anchor})
  return frames
 
-static func _leaders(ctx: Dictionary, anchors: Array, lam: float) -> Array:
+# The leader of an anchor on row i at lam (ring point, bend, join point), memoised in the table of
+# the current lambda (ctx.L, set by _build) under its leader id.
+static func _leader(ctx: Dictionary, lid: int, a: Vector2, i: int, lam: float) -> Array:
+ var tab: Array=ctx.L
+ var v=tab[lid]
+ if v!=null: return v
+ var rect: Rect2=ctx.rows[i];var s=String(ctx.s);var xb=float(ctx.xb);var hit=float(ctx.hit);var r=float(ctx.radius)
+ var e=Vector2(rect.end.x if s=="left" else rect.position.x,rect.get_center().y)
+ var run=absf(xb-e.x)-hit/4.0
+ var bx=xb-lam*float(STAG[s][i%6])*run if s=="left" else xb+lam*float(STAG[s][i%6])*run
+ var d=Vector2(bx,e.y)-a
+ var dl=d.length()
+ if dl==0.0: dl=1.0
+ v=[a+d/dl*r,Vector2(bx,e.y),e]
+ tab[lid]=v
+ return v
+
+# Tables of one lambda: L leaders by leader id, P crossings of two leaders, F first-run crossings,
+# O facts of one leader (see _own).
+static func _tables(ctx: Dictionary, lam: float) -> void:
+ var memo: Dictionary=ctx.memo
+ if not memo.has(lam):
+  var L=[];L.resize(int(ctx.lids))
+  memo[lam]={"L":L,"P":{},"F":{},"O":{}}
+ var t: Dictionary=memo[lam]
+ ctx.L=t.L;ctx.P=t.P;ctx.F=t.F;ctx.O=t.O
+
+# Leader ids (anchor index * rows + row) of an anchor sequence; ctx.aid holds every anchor of the side.
+static func _lids(ctx: Dictionary, anchors: Array) -> Array:
+ var aid: Dictionary=ctx.aid;var k=ctx.rows.size()
  var out=[]
- var rows: Array=ctx.rows;var s=String(ctx.s);var xb=float(ctx.xb);var hit=float(ctx.hit);var r=float(ctx.radius)
- for i in rows.size():
-  var rect: Rect2=rows[i]
-  var e=Vector2(rect.end.x if s=="left" else rect.position.x,rect.get_center().y)
-  var run=absf(xb-e.x)-hit/4.0
-  var bx=xb-lam*float(STAG[s][i%6])*run if s=="left" else xb+lam*float(STAG[s][i%6])*run
-  var a: Vector2=anchors[i]
-  var d=Vector2(bx,e.y)-a
-  var dl=d.length()
-  if dl==0.0: dl=1.0
-  out.append([a+d/dl*r,Vector2(bx,e.y),e])
+ for i in anchors.size(): out.append(int(aid[anchors[i]])*k+i)
  return out
 
 # Crossings and leaders through slots of one side (against itself and the leaders already placed
-# on the other side); inv = unit indices involved.
-static func _bad(ctx: Dictionary, L: Array, frames: Array) -> Dictionary:
+# on the other side); inv = unit indices involved. With limit > 0 the count stops once it reaches
+# limit (the caller only asks whether the placement beats limit).
+static func _bad(ctx: Dictionary, lids: Array, anchors: Array, fu: Array, lam: float, limit: int) -> Dictionary:
  var bad=0;var inv={}
- var rows: Array=ctx.rows;var k=rows.size();var fixed: Array=ctx.fixed
+ var k=ctx.rows.size();var n_ids=int(ctx.lids)
+ var pair: Dictionary=ctx.P;var own: Dictionary=ctx.O
  for i in k:
-  var p0: Vector2=L[i][0];var p1: Vector2=L[i][1];var p2: Vector2=L[i][2]
+  var li: int=lids[i]
+  var Li: Array=_leader(ctx,li,anchors[i],i,lam)
   for j in range(i+1,k):
-   var q0: Vector2=L[j][0];var q1: Vector2=L[j][1];var q2: Vector2=L[j][2]
-   var n=int(seg_cross(p0,p1,q0,q1))+int(seg_cross(p0,p1,q1,q2))+int(seg_cross(p1,p2,q0,q1))+int(seg_cross(p1,p2,q1,q2))
-   if n>0: bad+=n;inv[frames[i].unit]=true;inv[frames[j].unit]=true
-  for b in fixed:
-   var n=int(seg_cross(p0,p1,b[0],b[1]))+int(seg_cross(p1,p2,b[0],b[1]))
-   if n>0: bad+=n;inv[frames[i].unit]=true
-  for j in k:
-   if j!=i and (seg_rect(p0,p1,rows[j]) or seg_rect(p1,p2,rows[j])): bad+=1;inv[frames[i].unit]=true;inv[frames[j].unit]=true
- return {"bad":bad,"inv":inv.keys()}
+   var lj: int=lids[j]
+   var key=li*n_ids+lj
+   var n=pair.get(key,-1)
+   if n<0:
+    var Lj: Array=_leader(ctx,lj,anchors[j],j,lam)
+    n=int(seg_cross(Li[0],Li[1],Lj[0],Lj[1]))+int(seg_cross(Li[0],Li[1],Lj[1],Lj[2]))+int(seg_cross(Li[1],Li[2],Lj[0],Lj[1]))+int(seg_cross(Li[1],Li[2],Lj[1],Lj[2]))
+    pair[key]=n
+   if n>0: bad+=n;inv[fu[i]]=true;inv[fu[j]]=true
+  var o=own.get(li)
+  if o==null: o=_own(ctx,Li,i);own[li]=o
+  if int(o[0])>0: bad+=int(o[0]);inv[fu[i]]=true
+  for j in o[1]: bad+=1;inv[fu[i]]=true;inv[fu[j]]=true
+  if limit>0 and bad>=limit: break
+ return {"bad":bad,"inv":inv}
 
-# One placement at lambda: single-frame units swap rows while their second segments cross (each
-# swap shortens the total, guard k^3), then the crossings and through-slot count.
-static func _build(ctx: Dictionary, seq: Array, lam: float) -> Dictionary:
- var frames=_frames_of(ctx,seq)
+# Facts of one leader on row i: crossings with the other side's placed leaders and the rows
+# (other than i) it passes through.
+static func _own(ctx: Dictionary, L: Array, i: int) -> Array:
+ var p0: Vector2=L[0];var p1: Vector2=L[1];var p2: Vector2=L[2]
+ var n=0
+ for b in ctx.fixed: n+=int(seg_cross(p0,p1,b[0],b[1]))+int(seg_cross(p1,p2,b[0],b[1]))
+ var through=[]
+ var rows: Array=ctx.rows
+ for j in rows.size():
+  if j!=i and (seg_rect(p0,p1,rows[j]) or seg_rect(p1,p2,rows[j])): through.append(j)
+ return [n,through]
+
+# One placement at lambda: single-frame units swap rows while their first runs cross (each swap
+# shortens the total, guard k^3), then the crossings and through-slot count (limit: see _bad).
+static func _build(ctx: Dictionary, seq: Array, lam: float, limit: int) -> Dictionary:
+ _tables(ctx,lam)
+ var ff=_frames_of(ctx,seq)
+ var frames: Array=ff[0];var fu: Array=ff[1]
  var assign=frames.map(func(f):return f.part)
  var anchors=frames.map(func(f):return f.anchor)
  var singles=[]
  for i in frames.size():
   if frames[i].single: singles.append(i)
- var k=frames.size();var swaps=0
+ var k=frames.size();var swaps=0;var n_ids=int(ctx.lids)
+ var lids=_lids(ctx,anchors)
+ var first: Dictionary=ctx.F
  while true:
-  var L=_leaders(ctx,anchors,lam)
   var pair=[]
   for ii in singles.size():
+   var i=singles[ii];var li: int=lids[i]
    for jj in range(ii+1,singles.size()):
-    var i=singles[ii];var j=singles[jj]
-    if seg_cross(L[i][0],L[i][1],L[j][0],L[j][1]): pair=[i,j];break
+    var j=singles[jj];var lj: int=lids[j]
+    var key=li*n_ids+lj
+    var x=first.get(key)
+    if x==null:
+     var Li: Array=_leader(ctx,li,anchors[i],i,lam);var Lj: Array=_leader(ctx,lj,anchors[j],j,lam)
+     x=seg_cross(Li[0],Li[1],Lj[0],Lj[1]);first[key]=x
+    if x: pair=[i,j];break
    if not pair.is_empty(): break
   if pair.is_empty() or swaps>=k*k*k: break
   var t=assign[pair[0]];assign[pair[0]]=assign[pair[1]];assign[pair[1]]=t
   var ta=anchors[pair[0]];anchors[pair[0]]=anchors[pair[1]];anchors[pair[1]]=ta
+  var aid: Dictionary=ctx.aid
+  lids[pair[0]]=int(aid[anchors[pair[0]]])*k+pair[0];lids[pair[1]]=int(aid[anchors[pair[1]]])*k+pair[1]
   swaps+=1
- var leaders=_leaders(ctx,anchors,lam)
- var b=_bad(ctx,leaders,frames)
+ var b=_bad(ctx,lids,anchors,fu,lam,limit)
+ var leaders=[]
+ for i in k: leaders.append(_leader(ctx,lids[i],anchors[i],i,lam))
  return {"frames":frames,"assign":assign,"anchors":anchors,"L":leaders,"bad":b.bad,"inv":b.inv,"seq":seq,"lam":lam,"swaps":swaps}
 
 # Sides: links by their ends' mean x, parts split at the cut by anchor x, then balance moves the
@@ -430,23 +501,25 @@ static func _crossings(leaders: Dictionary) -> int:
      if seg_cross(la[i],la[i+1],lb[j],lb[j+1]): n+=1
  return n
 
+# Same arithmetic as _turn, written out (hot path); segments whose boxes are apart never cross.
 static func seg_cross(a: Vector2, b: Vector2, c: Vector2, d: Vector2) -> bool:
- var d1=_turn(a,b,c);var d2=_turn(a,b,d)
+ if maxf(a.x,b.x)<minf(c.x,d.x) or maxf(c.x,d.x)<minf(a.x,b.x) or maxf(a.y,b.y)<minf(c.y,d.y) or maxf(c.y,d.y)<minf(a.y,b.y): return false
+ var ex=b.x-a.x;var ey=b.y-a.y
+ var d1=ex*(c.y-a.y)-ey*(c.x-a.x);var d2=ex*(d.y-a.y)-ey*(d.x-a.x)
  if d1*d2>= -1e-9: return false
- return _turn(c,d,a)*_turn(c,d,b)< -1e-9
+ var fx=d.x-c.x;var fy=d.y-c.y
+ return (fx*(a.y-c.y)-fy*(a.x-c.x))*(fx*(b.y-c.y)-fy*(b.x-c.x))< -1e-9
 
 static func _turn(p: Vector2, q: Vector2, r: Vector2) -> float:
  return (q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x)
 
 # A segment entering the open interior of `r`.
 static func seg_rect(a: Vector2, b: Vector2, r: Rect2) -> bool:
- if maxf(a.x,b.x)<=r.position.x or minf(a.x,b.x)>=r.end.x or maxf(a.y,b.y)<=r.position.y or minf(a.y,b.y)>=r.end.y: return false
- var inside=func(p: Vector2) -> bool:return p.x>r.position.x and p.x<r.end.x and p.y>r.position.y and p.y<r.end.y
- if inside.call(a) or inside.call(b): return true
- var q=[r.position,Vector2(r.end.x,r.position.y),r.end,Vector2(r.position.x,r.end.y)]
- for i in 4:
-  if seg_cross(a,b,q[i],q[(i+1)%4]): return true
- return false
+ var x0=r.position.x;var y0=r.position.y;var x1=r.end.x;var y1=r.end.y
+ if maxf(a.x,b.x)<=x0 or minf(a.x,b.x)>=x1 or maxf(a.y,b.y)<=y0 or minf(a.y,b.y)>=y1: return false
+ if (a.x>x0 and a.x<x1 and a.y>y0 and a.y<y1) or (b.x>x0 and b.x<x1 and b.y>y0 and b.y<y1): return true
+ var c0=r.position;var c1=Vector2(x1,y0);var c2=r.end;var c3=Vector2(x0,y1)
+ return seg_cross(a,b,c0,c1) or seg_cross(a,b,c1,c2) or seg_cross(a,b,c2,c3) or seg_cross(a,b,c3,c0)
 
 # Drawn frames (grade inside the slot, hugging its inner edge, centred vertically), focus order,
 # link connectors and the overlay geometry of every frame with a stack.
