@@ -999,7 +999,8 @@ static func restraint_pick_under_dim(t) -> void:
 # bracket, after a separator dot; a space only when no separator works). Boundary: with no such
 # point the text is left to the label (wrap, then ellipsis); a word is never split by a break.
 static func restraint_name_wrap(t) -> void:
- var Picker=preload("res://ui/battle/restraint_picker.gd")
+ # Looked up at run time: the static is called through the script resource.
+ var Picker: Variant=load("res://ui/battle/restraint_picker.gd")
  var font: Font=load("res://assets/fonts/NotoSansCJKsc-Regular.otf")
  var size=16
  var w=func(text):return font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x
