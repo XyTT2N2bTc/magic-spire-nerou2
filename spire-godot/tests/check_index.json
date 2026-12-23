@@ -88,7 +88,7 @@
     },
     "spire-godot/tests/body_layout_ui_cases.gd": {
       "owner": "ui:body_layout",
-      "signals": 13
+      "signals": 14
     },
     "spire-godot/tests/boss_relic_cases.gd": {
       "owner": "rule:relics",
@@ -991,7 +991,7 @@
       "signals": 2
     }
   },
-  "digest": "d2f4e1ad980e1d10c8e07157bb818631104154357c97e0607b2441ee5f697e13",
+  "digest": "0a297d39f293b6fe61c963d1669082ae88bf688e56c1790b9bf8046db470c028",
   "domain_words": {
     "ANTI": [
       "rule:anti_mage_drone",
@@ -2104,7 +2104,7 @@
       ]
     }
   },
-  "generated_from": "0e06f20d913677f48ae81c0a15ab27c66fcc57e603999ba55665a8ef80e23849",
+  "generated_from": "6df18d55d8c43b6d854640620e8af999824866485d9ed0f502ebfb734ba34335",
   "registries": {
     "rule": [
       "drone_operator",
@@ -2234,7 +2234,7 @@
     "rule_suites": 60,
     "source_files": 165,
     "sources_with_edges": 162,
-    "suite_edges": 637,
+    "suite_edges": 638,
     "suites_with_edges": 108,
     "ui_suites": 51,
     "widen": 1
@@ -3232,6 +3232,9 @@
       ],
       "spire-godot/ui/main.gd": [
         "symbol_ui"
+      ],
+      "spire-godot/ui/quick_release_bar.gd": [
+        "preload"
       ],
       "spire-godot/ui/release_details.gd": [
         "domain"

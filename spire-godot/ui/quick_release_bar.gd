@@ -51,24 +51,47 @@ static func _selection(ui, region_id: String, with_equipment: bool=true) -> Dict
   if not entries.is_empty():result.equipment=entries[0]
  return result
 
+# The quick release standing: the current strain rows of every hand card on its shown face.
 static func _usable_targets(ui) -> Dictionary:
- var usable={}
- for c in Queries.facts(ui.view,"card"):
-  if c.valid and c.payload.get("mode","")=="strain" and c.payload.free==ui.card_faces.get(c.payload.uid,false):usable[c.payload.target]=true
- return usable
+ return release_standing(Queries.facts(ui.view,"card").filter(func(c):return c.valid and c.payload.get("mode","")=="strain" and c.payload.free==ui.card_faces.get(c.payload.uid,false)))
+
+# Release standing (pure, reads no facts; rows already read are handed in): the valid rows merged
+# per payload.target into {after}, the least release_preview.after (projected on every row by
+# core/game_view.gd::build). A row without release_preview adds its target without an after and the
+# order then counts the current durability (no preview leaves it above the durability). Only
+# presence and the minimum are used, so the row order never changes the result.
+static func release_standing(rows: Array) -> Dictionary:
+ var standing={}
+ for c in rows:
+  if not bool(c.get("valid",false)): continue
+  var target=String(c.payload.get("target",""))
+  var merged: Dictionary=standing.get(target,{})
+  if c.has("release_preview") and (not merged.has("after") or float(c.release_preview.after)<float(merged.after)): merged.after=float(c.release_preview.after)
+  standing[target]=merged
+ return standing
 
 static func ordered_equipment(ui, body: Dictionary) -> Array:
  return _ordered_equipment(body,_usable_targets(ui))
 
-static func _ordered_equipment(body: Dictionary, usable: Dictionary) -> Array:
+# The one restraint order, shared by the quick release bar and the restraint picker
+# (ui/main.gd::_restraint_frames). Five keys form a total order (ids are unique), so the result
+# depends neither on the input order nor on sort stability: 1) 0 usable (in standing) and
+# uncovered, 1 usable but covered, 2 unusable; 2) 0 when this release clears it (after == 0);
+# 3) remaining ratio, after / maximum when usable, durability / maximum otherwise (maximum <= 0
+# counts as 1), snapped to 1e-6; 4) sort_order; 5) id. The tightness tier is not a key.
+static func _ordered_equipment(body: Dictionary, standing: Dictionary) -> Array:
  var entries=body.targets.values()
+ var keys={}
+ for e in entries:
+  var usable=standing.has(e.id)
+  var after=float(standing[e.id].get("after",e.durability)) if usable else float(e.durability)
+  var maximum=float(e.maximum) if float(e.maximum)>0.0 else 1.0
+  keys[e.id]=[(0 if e.get("covers",[]).is_empty() else 1) if usable else 2,0 if usable and after==0.0 else 1,snappedf(after/maximum,0.000001),e.sort_order]
  entries.sort_custom(func(a,b):
-  var pa=(0 if a.get("covers",[]).is_empty() and usable.has(a.id) else 1 if usable.has(a.id) else 2)
-  var pb=(0 if b.get("covers",[]).is_empty() and usable.has(b.id) else 1 if usable.has(b.id) else 2)
-  if pa!=pb:return pa<pb
-  if a.tier!=b.tier:return a.tier<b.tier
-  if not is_equal_approx(a.ratio,b.ratio):return a.ratio<b.ratio
-  return a.sort_order<b.sort_order)
+  var ka=keys[a.id];var kb=keys[b.id]
+  for i in ka.size():
+   if ka[i]!=kb[i]:return ka[i]<kb[i]
+  return String(a.id)<String(b.id))
  return entries
 
 static func equipment_at(ui, region_id: String) -> Dictionary:

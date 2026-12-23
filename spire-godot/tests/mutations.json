@@ -1704,6 +1704,13 @@
       "suite": "body_layout",
       "execution": "ui"
     },
+    "restraint_rank_order": {
+      "file": "ui/quick_release_bar.gd",
+      "find": "snappedf(after/maximum,0.000001),e.sort_order]",
+      "replace": "e.tier,e.sort_order]",
+      "suite": "body_layout",
+      "execution": "ui"
+    },
     "restraint_link_ends": {
       "file": "ui/main.gd",
       "find": "   var key=TargetQueries.link_frame_id(target,String(body.id)) if link else target\n",
