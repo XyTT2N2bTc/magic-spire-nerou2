@@ -1280,6 +1280,24 @@ static func restraint_rank_order(t) -> void:
   var ranked=quick._ordered_equipment(body,quick.release_standing(ui._restraint_offers(source))).map(func(e):return String(e.id))
   var durability=bar.map(func(id):return float(body.targets[id].durability))
   t.check(frames.size()==3 and frames==bar and bar==ranked and durability==[2.0,6.0,9.0],"RESTRAINT RANK restraint_rank_order: picker frames and the quick release bar share one order ("+character+"): frames="+str(frames)+" bar="+str(bar)+" durability="+str(durability))
+  # Link ends: a weak rope from a crotch rope to a thigh piece (the first that takes it; a
+  # fourth thigh piece as in restraint_link_ends otherwise). The thigh's own pieces keep the same
+  # order in both places, the rope's end frame follows them, and reading twice gives the same order.
+  var crotch=ui.game._install_special("crotch_rope_low","special_3_a")
+  var rope={}
+  for piece in ui.game.state.equipment.filter(func(e):return e.slot=="thigh"):
+   rope=ui.game._install_link(crotch.id,piece.id,1,"fixture")
+   if not rope.is_empty(): break
+  if rope.is_empty(): rope=ui.game._install_link(crotch.id,ui.game.add_fixture("thigh",8).id,1,"fixture")
+  ui.render();await t.frames()
+  body=ui._body_at("thigh")
+  source={"card_uid":card.uid,"free":false,"version":ui.view.version}
+  var part_frames=ui._restraint_frames(source).filter(func(f):return String(f.part)==String(body.id))
+  var own=part_frames.filter(func(f):return f.link=="").map(func(f):return String(f.target))
+  var tail=part_frames.map(func(f):return String(f.link)).slice(own.size())
+  var bar_own=quick.ordered_equipment(ui,body).map(func(e):return String(e.id)).filter(func(id):return id in own)
+  var again=ui._restraint_frames(source).filter(func(f):return String(f.part)==String(body.id)).map(func(f):return String(f.id))
+  t.check(not rope.is_empty() and own==bar_own and own.size()==3 and tail==[String(rope.id)] and again==part_frames.map(func(f):return String(f.id)),"RESTRAINT RANK restraint_rank_order: with a link end on the part both places keep one order of its own pieces and the end frame follows them ("+character+"): own="+str(own)+" bar="+str(bar_own)+" tail="+str(tail)+" rope="+str(not rope.is_empty()))
  ui.selected_character=saved
 
 # Link restraints (a link rope whose two ends sit on different parts): one frame per end, named
