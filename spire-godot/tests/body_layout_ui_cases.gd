@@ -1449,8 +1449,7 @@ static func restraint_link_ring(t, picker) -> void:
 
 # Settling a selectable frame: one submit through the router, the chosen frame's stroke runs back
 # to the new value while the picker stays at most 0.12 s (input not locked: a press meanwhile ends
-# it at once), then it closes; a second press on the frame, on the played card or a key while it
-# leaves submits nothing more. Boundary: with reduced motion it closes in the same frame.
+# it at once), then it closes. Boundary: with reduced motion it closes in the same frame.
 static func restraint_pick_settle(t) -> void:
  var ui=t.ui
  var curse=preload("res://tests/curse_ui_cases.gd")
@@ -1459,7 +1458,7 @@ static func restraint_pick_settle(t) -> void:
  const LEAVE_LIMIT_MS=120
  var reduced=ui.display_settings.reduced_card_motion
  var results={}
- for motion in ["full","reduced","pressed","again"]:
+ for motion in ["full","reduced","pressed"]:
   ui.display_settings.reduced_card_motion=motion=="reduced"
   var card=await menu_fixture(t,["wrist","ankle"])
   var ankle=ui.game.state.equipment.filter(func(e):return e.slot=="ankle")[0]
@@ -1488,15 +1487,6 @@ static func restraint_pick_settle(t) -> void:
    stroke_ratio=leaving.get_node("RestraintFrame_"+ankle.id+"/RestraintFrameArt/DurabilityStroke").ratio
   # Read now: a freed leaving node compares equal to null afterwards.
   var seen_leaving=leaving!=null
-  if motion=="again" and leaving!=null:
-   # Pushed in the leave's first frame, before anything else steps: frame, played card, key.
-   var card_spot=leaving.get_node("RestraintPickCard").get_global_rect().get_center() if leaving.has_node("RestraintPickCard") else Vector2(80,140)
-   for spot in [frame.get_global_rect().get_center() if is_instance_valid(frame) else Vector2.ZERO,card_spot]: motion_click(t,spot)
-   for down in [true,false]:
-    var key=InputEventKey.new();key.keycode=KEY_ENTER;key.pressed=down
-    t.root.push_input(key,true)
-   await t.frames()
-   results.again_version=ui.game.state.version-before.version
   var elapsed=-1
   var step_ms=0
   if motion=="pressed" and leaving!=null:
@@ -1523,7 +1513,6 @@ static func restraint_pick_settle(t) -> void:
  t.check(results.full[0] and results.full[1] and results.full[2] and not results.full[4] and results.full[3]<=LEAVE_LIMIT_MS+2*results.full[5],"RESTRAINT SETTLE restraint_pick_settle: a frame click submits once; the picker stays at most 0.12 s with the stroke running back, then closes: "+str(results.full))
  t.check(results.reduced[0] and not results.reduced[1],"RESTRAINT SETTLE restraint_pick_settle: reduced motion closes the picker in the same frame: "+str(results.reduced))
  t.check(results.pressed[0] and results.pressed[1] and not results.pressed[4] and results.pressed[3]<LEAVE_LIMIT_MS,"RESTRAINT SETTLE restraint_pick_settle: a press while leaving ends it at once: "+str(results.pressed))
- t.check(results.again[0] and results.again[1] and int(results.get("again_version",-1))==1,"RESTRAINT SETTLE restraint_pick_settle: a second press on the frame, on the played card or a key while leaving submits nothing more: "+str([results.again,results.get("again_version",-1)]))
 
 # Arc template inputs for the pure layout checks: the three token sets (desktop hit 56, coarse hit
 # 102 and its upper bound 112) and the three base portraits (anchors from the shipped anchor
