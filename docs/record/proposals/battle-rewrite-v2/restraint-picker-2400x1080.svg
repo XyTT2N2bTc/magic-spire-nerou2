@@ -1,426 +1,59 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="2400" height="1080" viewBox="0 0 2400 1080">
-<title>2400x1080 · 脱缚选择界面（片十五）· 逻辑画布 1600×900 · 令牌 粗粒度 hit 102 · 比例示意，配色与坐标示意、待定</title>
+<title>2400x1080 · 脱缚选择界面（片十五乙二密排）· 粗粒度 hit 102 · 手胸页 · 示意</title>
 <rect x="0" y="0" width="2400" height="1080" fill="#111111"/>
-<g transform="translate(240.0,0) scale(1.2)">
-<rect x="0" y="0" width="1600.0" height="900.0" fill="#38292b"/>
-<rect x="360" y="72" width="1240" height="652" fill="#2f2427"/>
-<rect x="0" y="0" width="360" height="900" fill="#2a1f22"/>
-<rect x="1110" y="240" width="140" height="280" rx="18" fill="#4b3a3f"/>
-<rect x="1350" y="240" width="140" height="280" rx="18" fill="#4b3a3f"/>
-<rect x="464" y="724" width="1000" height="176" fill="#3b2c30"/>
-<rect x="0" y="0" width="1600.0" height="900.0" fill="#000000" fill-opacity="0.55"/>
-<text x="1590.0" y="892.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="13" fill="#d1bdc0" text-anchor="end" font-weight="normal" fill-opacity="1.0">压暗层：整张画布</text>
-<rect x="24" y="24" width="160" height="257" rx="10" fill="#2e2a33" stroke="#e9a0ac" stroke-width="3"/>
-<text x="104.0" y="146.5" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="24" fill="#f6eef0" text-anchor="middle" font-weight="normal" fill-opacity="1.0">打出的牌</text>
-<text x="104.0" y="168.5" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="12" fill="#d1bdc0" text-anchor="middle" font-weight="normal" fill-opacity="1.0">pick_card</text>
-<text x="104.0" y="301.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="12" fill="#d1bdc0" text-anchor="middle" font-weight="normal" fill-opacity="1.0">未扣费；Esc／右键／</text>
-<text x="104.0" y="317.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="12" fill="#d1bdc0" text-anchor="middle" font-weight="normal" fill-opacity="1.0">点空白退出回手牌</text>
-<rect x="657.6" y="24.0" width="284.8" height="852.0" fill="#1b1517" stroke="#5a4650" stroke-dasharray="6 4"/>
-<ellipse cx="822.8" cy="109.2" rx="45.6" ry="46.9" fill="#41323b" stroke="#b892a8" stroke-width="2"/>
-<path d="M771.5,168.8 L862.6,168.8 L857.0,492.6 L834.2,850.4 L771.5,850.4 L754.4,492.6 Z" fill="#41323b" stroke="#b892a8" stroke-width="2"/>
-<text x="800.0" y="663.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="26" fill="#d1bdc0" text-anchor="middle" font-weight="normal" fill-opacity="1.0">立绘（居中）</text>
-<text x="800.0" y="693.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="12" fill="#d1bdc0" text-anchor="middle" font-weight="normal" fill-opacity="1.0">与立绘列同一底图</text>
-<polyline points="868.4,96.4 993.4,96.4 1044.4,96.4" fill="none" stroke="#c9ad79" stroke-width="3" stroke-opacity="0.45"/>
-<polyline points="881.6,144.9 993.4,210.4 1044.4,210.4" fill="none" stroke="#c9ad79" stroke-width="3" stroke-opacity="0.45"/>
-<polyline points="838.2,183.8 993.4,324.4 1044.4,324.4" fill="none" stroke="#c9ad79" stroke-width="3" stroke-opacity="0.23"/>
-<polyline points="748.7,249.8 606.6,249.8 555.6,249.8" fill="none" stroke="#c9ad79" stroke-width="3" stroke-opacity="0.45"/>
-<polyline points="731.6,390.4 606.6,390.4 555.6,390.4" fill="none" stroke="#c9ad79" stroke-width="3" stroke-opacity="0.23"/>
-<polyline points="874.1,450.0 993.4,450.0 1044.4,450.0" fill="none" stroke="#c9ad79" stroke-width="3" stroke-opacity="0.23"/>
-<polyline points="833.9,539.5 993.4,564.0 1044.4,564.0" fill="none" stroke="#c9ad79" stroke-width="3" stroke-opacity="0.80"/>
-<polyline points="828.4,552.5 993.4,678.0 1044.4,678.0" fill="none" stroke="#c9ad79" stroke-width="3" stroke-opacity="0.45"/>
-<polyline points="760.0,790.8 606.6,790.8 555.6,790.8" fill="none" stroke="#c9ad79" stroke-width="3" stroke-opacity="0.45"/>
-<circle cx="839.9" cy="96.4" r="28.6" fill="none" stroke="#c9ad79" stroke-width="3" stroke-opacity="0.35"/>
-<circle cx="839.9" cy="96.4" r="14.3" fill="none" stroke="#c9ad79" stroke-width="3" stroke-opacity="0.35"/>
-<circle cx="839.9" cy="96.4" r="3.0" fill="#c9ad79" fill-opacity="0.35"/>
-<circle cx="857.0" cy="130.5" r="28.6" fill="none" stroke="#c9ad79" stroke-width="3" stroke-opacity="0.35"/>
-<circle cx="857.0" cy="130.5" r="14.3" fill="none" stroke="#c9ad79" stroke-width="3" stroke-opacity="0.35"/>
-<circle cx="857.0" cy="130.5" r="3.0" fill="#c9ad79" fill-opacity="0.35"/>
-<circle cx="817.1" cy="164.6" r="28.6" fill="none" stroke="#c9ad79" stroke-width="3" stroke-opacity="0.35"/>
-<circle cx="817.1" cy="164.6" r="14.3" fill="none" stroke="#c9ad79" stroke-width="3" stroke-opacity="0.35"/>
-<circle cx="817.1" cy="164.6" r="3.0" fill="#c9ad79" fill-opacity="0.35"/>
-<circle cx="777.2" cy="249.8" r="28.6" fill="none" stroke="#c9ad79" stroke-width="3" stroke-opacity="0.35"/>
-<circle cx="777.2" cy="249.8" r="14.3" fill="none" stroke="#c9ad79" stroke-width="3" stroke-opacity="0.35"/>
-<circle cx="777.2" cy="249.8" r="3.0" fill="#c9ad79" fill-opacity="0.35"/>
-<circle cx="760.1" cy="390.4" r="28.6" fill="none" stroke="#c9ad79" stroke-width="3" stroke-opacity="0.35"/>
-<circle cx="760.1" cy="390.4" r="14.3" fill="none" stroke="#c9ad79" stroke-width="3" stroke-opacity="0.35"/>
-<circle cx="760.1" cy="390.4" r="3.0" fill="#c9ad79" fill-opacity="0.35"/>
-<circle cx="845.6" cy="450.0" r="28.6" fill="none" stroke="#c9ad79" stroke-width="3" stroke-opacity="0.35"/>
-<circle cx="845.6" cy="450.0" r="14.3" fill="none" stroke="#c9ad79" stroke-width="3" stroke-opacity="0.35"/>
-<circle cx="845.6" cy="450.0" r="3.0" fill="#c9ad79" fill-opacity="0.35"/>
-<circle cx="805.7" cy="535.2" r="28.6" fill="none" stroke="#c9ad79" stroke-width="3" stroke-opacity="0.80"/>
-<circle cx="805.7" cy="535.2" r="14.3" fill="none" stroke="#c9ad79" stroke-width="3" stroke-opacity="0.80"/>
-<circle cx="805.7" cy="535.2" r="3.0" fill="#c9ad79" fill-opacity="0.80"/>
-<circle cx="788.6" cy="790.8" r="28.6" fill="none" stroke="#c9ad79" stroke-width="3" stroke-opacity="0.35"/>
-<circle cx="788.6" cy="790.8" r="14.3" fill="none" stroke="#c9ad79" stroke-width="3" stroke-opacity="0.35"/>
-<circle cx="788.6" cy="790.8" r="3.0" fill="#c9ad79" fill-opacity="0.35"/>
-<rect x="249.6" y="198.8" width="306.0" height="102.0" fill="#53373c" fill-opacity="0.82"/>
-<rect x="249.6" y="198.8" width="306.0" height="102.0" fill="none" stroke="#8a8a8a" stroke-width="6"/>
-<line x1="402.6" y1="300.8" x2="385.1" y2="300.8" stroke="#ec9492" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="385.1" y1="300.8" x2="367.6" y2="300.8" stroke="#eb9591" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="367.6" y1="300.8" x2="350.2" y2="300.8" stroke="#e99690" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="350.2" y1="300.8" x2="332.7" y2="300.8" stroke="#e8978f" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="332.7" y1="300.8" x2="315.2" y2="300.8" stroke="#e6988e" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="315.2" y1="300.8" x2="297.7" y2="300.8" stroke="#e5998d" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="297.7" y1="300.8" x2="280.2" y2="300.8" stroke="#e39a8c" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="280.2" y1="300.8" x2="262.7" y2="300.8" stroke="#e19b8b" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="262.7" y1="300.8" x2="249.6" y2="296.4" stroke="#e09c8a" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="249.6" y1="296.4" x2="249.6" y2="278.9" stroke="#de9e88" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="249.6" y1="278.9" x2="249.6" y2="261.4" stroke="#dd9f87" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="249.6" y1="261.4" x2="249.6" y2="244.0" stroke="#dba086" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="249.6" y1="244.0" x2="249.6" y2="226.5" stroke="#daa185" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="249.6" y1="226.5" x2="249.6" y2="209.0" stroke="#d8a284" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="249.6" y1="209.0" x2="256.9" y2="198.8" stroke="#d7a383" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="256.9" y1="198.8" x2="274.4" y2="198.8" stroke="#d5a482" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="274.4" y1="198.8" x2="291.9" y2="198.8" stroke="#d4a581" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="291.9" y1="198.8" x2="309.4" y2="198.8" stroke="#d2a680" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="309.4" y1="198.8" x2="326.8" y2="198.8" stroke="#d0a87e" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="326.8" y1="198.8" x2="344.3" y2="198.8" stroke="#cfa97d" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="344.3" y1="198.8" x2="361.8" y2="198.8" stroke="#cdaa7c" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<circle cx="402.6" cy="300.8" r="5.4" fill="#ffffff"/>
-<text x="402.6" y="247.7" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="26" fill="#f6eef0" text-anchor="middle" font-weight="normal" fill-opacity="1.0">麻绳（上臂）</text>
-<text x="402.6" y="271.7" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="18" fill="#d1bdc0" text-anchor="middle" font-weight="normal" fill-opacity="1.0">耐久 45%</text>
-<rect x="249.6" y="339.4" width="306.0" height="102.0" fill="#3a3a3e" fill-opacity="0.82"/>
-<rect x="249.6" y="339.4" width="306.0" height="102.0" fill="none" stroke="#8a8a8a" stroke-width="6"/>
-<line x1="402.6" y1="441.4" x2="385.6" y2="441.4" stroke="#ec9492" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="385.6" y1="441.4" x2="368.6" y2="441.4" stroke="#eb9591" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="368.6" y1="441.4" x2="351.6" y2="441.4" stroke="#e99690" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="351.6" y1="441.4" x2="334.6" y2="441.4" stroke="#e8978f" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="334.6" y1="441.4" x2="317.6" y2="441.4" stroke="#e6988e" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="317.6" y1="441.4" x2="300.6" y2="441.4" stroke="#e5998d" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="300.6" y1="441.4" x2="283.6" y2="441.4" stroke="#e39a8c" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="283.6" y1="441.4" x2="266.6" y2="441.4" stroke="#e29b8b" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="266.6" y1="441.4" x2="249.6" y2="441.4" stroke="#e09c8a" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="249.6" y1="441.4" x2="249.6" y2="424.4" stroke="#df9d89" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="249.6" y1="424.4" x2="249.6" y2="407.4" stroke="#dd9e88" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="249.6" y1="407.4" x2="249.6" y2="390.4" stroke="#dc9f87" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="249.6" y1="390.4" x2="249.6" y2="373.4" stroke="#daa185" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="249.6" y1="373.4" x2="249.6" y2="356.4" stroke="#d9a284" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="249.6" y1="356.4" x2="249.6" y2="339.4" stroke="#d7a383" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="249.6" y1="339.4" x2="266.6" y2="339.4" stroke="#d6a482" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="266.6" y1="339.4" x2="283.6" y2="339.4" stroke="#d4a581" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="283.6" y1="339.4" x2="300.6" y2="339.4" stroke="#d3a680" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="300.6" y1="339.4" x2="317.6" y2="339.4" stroke="#d1a77f" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="317.6" y1="339.4" x2="334.6" y2="339.4" stroke="#d0a87e" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="334.6" y1="339.4" x2="351.6" y2="339.4" stroke="#cea97d" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="351.6" y1="339.4" x2="368.6" y2="339.4" stroke="#cdaa7c" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="368.6" y1="339.4" x2="385.6" y2="339.4" stroke="#cbab7b" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="385.6" y1="339.4" x2="402.6" y2="339.4" stroke="#caac7a" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="402.6" y1="339.4" x2="419.6" y2="339.4" stroke="#c8ae7a" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="419.6" y1="339.4" x2="436.6" y2="339.4" stroke="#c5b07d" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="436.6" y1="339.4" x2="453.6" y2="339.4" stroke="#c3b280" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="453.6" y1="339.4" x2="470.6" y2="339.4" stroke="#c1b482" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="470.6" y1="339.4" x2="487.6" y2="339.4" stroke="#beb685" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="487.6" y1="339.4" x2="504.6" y2="339.4" stroke="#bcb888" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="504.6" y1="339.4" x2="521.6" y2="339.4" stroke="#b9bb8b" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="521.6" y1="339.4" x2="538.6" y2="339.4" stroke="#b7bd8d" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="538.6" y1="339.4" x2="555.6" y2="339.4" stroke="#b4bf90" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="555.6" y1="339.4" x2="555.6" y2="356.4" stroke="#b2c193" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="555.6" y1="356.4" x2="555.6" y2="373.4" stroke="#b0c395" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="555.6" y1="373.4" x2="555.6" y2="390.4" stroke="#adc598" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="555.6" y1="390.4" x2="555.6" y2="407.4" stroke="#abc79b" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="555.6" y1="407.4" x2="555.6" y2="424.4" stroke="#a8c99e" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="555.6" y1="424.4" x2="555.6" y2="441.4" stroke="#a6cba0" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="555.6" y1="441.4" x2="538.6" y2="441.4" stroke="#a4cda3" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="538.6" y1="441.4" x2="521.6" y2="441.4" stroke="#a1cfa6" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="521.6" y1="441.4" x2="504.6" y2="441.4" stroke="#9fd1a8" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="504.6" y1="441.4" x2="487.6" y2="441.4" stroke="#9cd4ab" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="487.6" y1="441.4" x2="470.6" y2="441.4" stroke="#9ad6ae" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="470.6" y1="441.4" x2="453.6" y2="441.4" stroke="#97d8b1" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="453.6" y1="441.4" x2="436.6" y2="441.4" stroke="#95dab3" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="436.6" y1="441.4" x2="419.6" y2="441.4" stroke="#93dcb6" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="419.6" y1="441.4" x2="402.6" y2="441.4" stroke="#90deb9" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<circle cx="402.6" cy="441.4" r="5.4" fill="#ffffff"/>
-<text x="402.6" y="388.3" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="26" fill="#d1bdc0" text-anchor="middle" font-weight="normal" fill-opacity="1.0">手铐</text>
-<text x="402.6" y="412.3" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="18" fill="#d1bdc0" text-anchor="middle" font-weight="normal" fill-opacity="1.0">不可选</text>
-<rect x="249.6" y="739.8" width="306.0" height="102.0" fill="#53373c" fill-opacity="0.82"/>
-<rect x="249.6" y="739.8" width="306.0" height="102.0" fill="none" stroke="#8a8a8a" stroke-width="6"/>
-<line x1="402.6" y1="841.8" x2="385.1" y2="841.8" stroke="#ec9492" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="385.1" y1="841.8" x2="367.6" y2="841.8" stroke="#eb9591" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="367.6" y1="841.8" x2="350.2" y2="841.8" stroke="#e99690" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="350.2" y1="841.8" x2="332.7" y2="841.8" stroke="#e8978f" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="332.7" y1="841.8" x2="315.2" y2="841.8" stroke="#e6988e" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="315.2" y1="841.8" x2="297.7" y2="841.8" stroke="#e5998d" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="297.7" y1="841.8" x2="280.2" y2="841.8" stroke="#e39a8c" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="280.2" y1="841.8" x2="262.7" y2="841.8" stroke="#e19b8b" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="262.7" y1="841.8" x2="249.6" y2="837.4" stroke="#e09c8a" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="249.6" y1="837.4" x2="249.6" y2="819.9" stroke="#de9e88" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="249.6" y1="819.9" x2="249.6" y2="802.5" stroke="#dd9f87" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="249.6" y1="802.5" x2="249.6" y2="785.0" stroke="#dba086" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="249.6" y1="785.0" x2="249.6" y2="767.5" stroke="#daa185" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="249.6" y1="767.5" x2="249.6" y2="750.0" stroke="#d8a284" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="249.6" y1="750.0" x2="256.9" y2="739.8" stroke="#d7a383" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="256.9" y1="739.8" x2="274.4" y2="739.8" stroke="#d5a482" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="274.4" y1="739.8" x2="291.9" y2="739.8" stroke="#d4a581" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="291.9" y1="739.8" x2="309.4" y2="739.8" stroke="#d2a680" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="309.4" y1="739.8" x2="326.8" y2="739.8" stroke="#d0a87e" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="326.8" y1="739.8" x2="344.3" y2="739.8" stroke="#cfa97d" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="344.3" y1="739.8" x2="361.8" y2="739.8" stroke="#cdaa7c" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="361.8" y1="739.8" x2="379.3" y2="739.8" stroke="#ccab7b" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="379.3" y1="739.8" x2="396.8" y2="739.8" stroke="#caac7a" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="396.8" y1="739.8" x2="414.3" y2="739.8" stroke="#c9ad79" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="414.3" y1="739.8" x2="431.8" y2="739.8" stroke="#c6b07c" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="431.8" y1="739.8" x2="449.2" y2="739.8" stroke="#c4b27f" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="449.2" y1="739.8" x2="466.7" y2="739.8" stroke="#c1b482" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="466.7" y1="739.8" x2="484.2" y2="739.8" stroke="#bfb685" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<circle cx="402.6" cy="841.8" r="5.4" fill="#ffffff"/>
-<text x="402.6" y="788.8" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="26" fill="#f6eef0" text-anchor="middle" font-weight="normal" fill-opacity="1.0">脚镣</text>
-<text x="402.6" y="812.8" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="18" fill="#d1bdc0" text-anchor="middle" font-weight="normal" fill-opacity="1.0">耐久 60%</text>
-<rect x="1044.4" y="45.4" width="306.0" height="102.0" fill="#53373c" fill-opacity="0.82"/>
-<rect x="1044.4" y="45.4" width="306.0" height="102.0" fill="none" stroke="#8a8a8a" stroke-width="6"/>
-<line x1="1197.4" y1="147.4" x2="1180.4" y2="147.4" stroke="#ec9492" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1180.4" y1="147.4" x2="1163.4" y2="147.4" stroke="#eb9591" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1163.4" y1="147.4" x2="1146.4" y2="147.4" stroke="#e99690" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1146.4" y1="147.4" x2="1129.4" y2="147.4" stroke="#e8978f" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1129.4" y1="147.4" x2="1112.4" y2="147.4" stroke="#e6988e" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1112.4" y1="147.4" x2="1095.4" y2="147.4" stroke="#e5998d" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1095.4" y1="147.4" x2="1078.4" y2="147.4" stroke="#e39a8c" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1078.4" y1="147.4" x2="1061.4" y2="147.4" stroke="#e29b8b" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1061.4" y1="147.4" x2="1044.4" y2="147.4" stroke="#e09c8a" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1044.4" y1="147.4" x2="1044.4" y2="130.4" stroke="#df9d89" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1044.4" y1="130.4" x2="1044.4" y2="113.4" stroke="#dd9e88" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1044.4" y1="113.4" x2="1044.4" y2="96.4" stroke="#dc9f87" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1044.4" y1="96.4" x2="1044.4" y2="79.4" stroke="#daa185" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1044.4" y1="79.4" x2="1044.4" y2="62.4" stroke="#d9a284" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1044.4" y1="62.4" x2="1044.4" y2="45.4" stroke="#d7a383" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1044.4" y1="45.4" x2="1061.4" y2="45.4" stroke="#d6a482" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1061.4" y1="45.4" x2="1078.4" y2="45.4" stroke="#d4a581" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1078.4" y1="45.4" x2="1095.4" y2="45.4" stroke="#d3a680" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1095.4" y1="45.4" x2="1112.4" y2="45.4" stroke="#d1a77f" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1112.4" y1="45.4" x2="1129.4" y2="45.4" stroke="#d0a87e" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1129.4" y1="45.4" x2="1146.4" y2="45.4" stroke="#cea97d" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1146.4" y1="45.4" x2="1163.4" y2="45.4" stroke="#cdaa7c" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1163.4" y1="45.4" x2="1180.4" y2="45.4" stroke="#cbab7b" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1180.4" y1="45.4" x2="1197.4" y2="45.4" stroke="#caac7a" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1197.4" y1="45.4" x2="1214.4" y2="45.4" stroke="#c8ae7a" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1214.4" y1="45.4" x2="1231.4" y2="45.4" stroke="#c5b07d" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1231.4" y1="45.4" x2="1248.4" y2="45.4" stroke="#c3b280" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1248.4" y1="45.4" x2="1265.4" y2="45.4" stroke="#c1b482" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1265.4" y1="45.4" x2="1282.4" y2="45.4" stroke="#beb685" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1282.4" y1="45.4" x2="1299.4" y2="45.4" stroke="#bcb888" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1299.4" y1="45.4" x2="1316.4" y2="45.4" stroke="#b9bb8b" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1316.4" y1="45.4" x2="1333.4" y2="45.4" stroke="#b7bd8d" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1333.4" y1="45.4" x2="1350.4" y2="45.4" stroke="#b4bf90" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1350.4" y1="45.4" x2="1350.4" y2="62.4" stroke="#b2c193" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1350.4" y1="62.4" x2="1350.4" y2="79.4" stroke="#b0c395" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1350.4" y1="79.4" x2="1350.4" y2="96.4" stroke="#adc598" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1350.4" y1="96.4" x2="1350.4" y2="113.4" stroke="#abc79b" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1350.4" y1="113.4" x2="1350.4" y2="130.4" stroke="#a8c99e" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1350.4" y1="130.4" x2="1350.4" y2="147.4" stroke="#a6cba0" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1350.4" y1="147.4" x2="1333.4" y2="147.4" stroke="#a4cda3" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1333.4" y1="147.4" x2="1316.4" y2="147.4" stroke="#a1cfa6" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1316.4" y1="147.4" x2="1299.4" y2="147.4" stroke="#9fd1a8" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1299.4" y1="147.4" x2="1282.4" y2="147.4" stroke="#9cd4ab" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1282.4" y1="147.4" x2="1265.4" y2="147.4" stroke="#9ad6ae" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1265.4" y1="147.4" x2="1248.4" y2="147.4" stroke="#97d8b1" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1248.4" y1="147.4" x2="1231.4" y2="147.4" stroke="#95dab3" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1231.4" y1="147.4" x2="1214.4" y2="147.4" stroke="#93dcb6" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1214.4" y1="147.4" x2="1197.4" y2="147.4" stroke="#90deb9" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<circle cx="1197.4" cy="147.4" r="5.4" fill="#ffffff"/>
-<text x="1197.4" y="94.4" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="26" fill="#f6eef0" text-anchor="middle" font-weight="normal" fill-opacity="1.0">眼罩</text>
-<text x="1197.4" y="118.4" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="18" fill="#d1bdc0" text-anchor="middle" font-weight="normal" fill-opacity="1.0">耐久 100%</text>
-<rect x="1044.4" y="159.4" width="306.0" height="102.0" fill="#53373c" fill-opacity="0.82"/>
-<rect x="1044.4" y="159.4" width="306.0" height="102.0" fill="none" stroke="#8a8a8a" stroke-width="6"/>
-<line x1="1197.4" y1="261.4" x2="1180.1" y2="261.4" stroke="#ec9492" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1180.1" y1="261.4" x2="1162.8" y2="261.4" stroke="#eb9591" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1162.8" y1="261.4" x2="1145.5" y2="261.4" stroke="#e99690" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1145.5" y1="261.4" x2="1128.1" y2="261.4" stroke="#e8978f" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1128.1" y1="261.4" x2="1110.8" y2="261.4" stroke="#e6988e" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1110.8" y1="261.4" x2="1093.5" y2="261.4" stroke="#e5998d" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1093.5" y1="261.4" x2="1076.2" y2="261.4" stroke="#e39a8c" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1076.2" y1="261.4" x2="1058.9" y2="261.4" stroke="#e29b8b" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1058.9" y1="261.4" x2="1044.4" y2="258.6" stroke="#e09c8a" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1044.4" y1="258.6" x2="1044.4" y2="241.3" stroke="#de9d89" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1044.4" y1="241.3" x2="1044.4" y2="224.0" stroke="#dd9f87" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1044.4" y1="224.0" x2="1044.4" y2="206.7" stroke="#dba086" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1044.4" y1="206.7" x2="1044.4" y2="189.4" stroke="#daa185" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1044.4" y1="189.4" x2="1044.4" y2="172.1" stroke="#d8a284" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1044.4" y1="172.1" x2="1049.0" y2="159.4" stroke="#d7a383" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1049.0" y1="159.4" x2="1066.3" y2="159.4" stroke="#d5a482" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1066.3" y1="159.4" x2="1083.6" y2="159.4" stroke="#d4a581" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1083.6" y1="159.4" x2="1100.9" y2="159.4" stroke="#d2a680" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1100.9" y1="159.4" x2="1118.3" y2="159.4" stroke="#d1a77f" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1118.3" y1="159.4" x2="1135.6" y2="159.4" stroke="#cfa97d" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1135.6" y1="159.4" x2="1152.9" y2="159.4" stroke="#ceaa7c" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1152.9" y1="159.4" x2="1170.2" y2="159.4" stroke="#ccab7b" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1170.2" y1="159.4" x2="1187.5" y2="159.4" stroke="#cbac7a" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1187.5" y1="159.4" x2="1204.8" y2="159.4" stroke="#c9ad79" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1204.8" y1="159.4" x2="1222.1" y2="159.4" stroke="#c7af7c" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1222.1" y1="159.4" x2="1239.4" y2="159.4" stroke="#c4b17e" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1239.4" y1="159.4" x2="1256.7" y2="159.4" stroke="#c2b381" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1256.7" y1="159.4" x2="1274.0" y2="159.4" stroke="#bfb584" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1274.0" y1="159.4" x2="1291.3" y2="159.4" stroke="#bdb787" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1291.3" y1="159.4" x2="1308.7" y2="159.4" stroke="#baba89" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1308.7" y1="159.4" x2="1326.0" y2="159.4" stroke="#b8bc8c" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1326.0" y1="159.4" x2="1343.3" y2="159.4" stroke="#b5be8f" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1343.3" y1="159.4" x2="1350.4" y2="169.6" stroke="#b3c092" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<circle cx="1197.4" cy="261.4" r="5.4" fill="#ffffff"/>
-<text x="1197.4" y="208.4" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="26" fill="#f6eef0" text-anchor="middle" font-weight="normal" fill-opacity="1.0">口球</text>
-<text x="1197.4" y="232.4" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="18" fill="#d1bdc0" text-anchor="middle" font-weight="normal" fill-opacity="1.0">耐久 70%</text>
-<rect x="1044.4" y="273.4" width="306.0" height="102.0" fill="#3a3a3e" fill-opacity="0.82"/>
-<rect x="1044.4" y="273.4" width="306.0" height="102.0" fill="none" stroke="#8a8a8a" stroke-width="6"/>
-<line x1="1197.4" y1="375.4" x2="1180.3" y2="375.4" stroke="#ec9492" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1180.3" y1="375.4" x2="1163.2" y2="375.4" stroke="#eb9591" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1163.2" y1="375.4" x2="1146.1" y2="375.4" stroke="#e99690" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1146.1" y1="375.4" x2="1129.1" y2="375.4" stroke="#e8978f" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1129.1" y1="375.4" x2="1112.0" y2="375.4" stroke="#e6988e" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1112.0" y1="375.4" x2="1094.9" y2="375.4" stroke="#e5998d" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1094.9" y1="375.4" x2="1077.8" y2="375.4" stroke="#e39a8c" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1077.8" y1="375.4" x2="1060.8" y2="375.4" stroke="#e29b8b" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1060.8" y1="375.4" x2="1044.4" y2="374.7" stroke="#e09c8a" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1044.4" y1="374.7" x2="1044.4" y2="357.6" stroke="#df9d89" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1044.4" y1="357.6" x2="1044.4" y2="340.6" stroke="#dd9e88" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1044.4" y1="340.6" x2="1044.4" y2="323.5" stroke="#dca086" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1044.4" y1="323.5" x2="1044.4" y2="306.4" stroke="#daa185" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1044.4" y1="306.4" x2="1044.4" y2="289.3" stroke="#d9a284" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1044.4" y1="289.3" x2="1045.6" y2="273.4" stroke="#d7a383" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1045.6" y1="273.4" x2="1062.6" y2="273.4" stroke="#d6a482" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1062.6" y1="273.4" x2="1079.7" y2="273.4" stroke="#d4a581" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1079.7" y1="273.4" x2="1096.8" y2="273.4" stroke="#d3a680" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1096.8" y1="273.4" x2="1113.9" y2="273.4" stroke="#d1a77f" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1113.9" y1="273.4" x2="1131.0" y2="273.4" stroke="#d0a87e" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1131.0" y1="273.4" x2="1148.0" y2="273.4" stroke="#cea97d" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1148.0" y1="273.4" x2="1165.1" y2="273.4" stroke="#cdaa7c" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1165.1" y1="273.4" x2="1182.2" y2="273.4" stroke="#cbab7b" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1182.2" y1="273.4" x2="1199.3" y2="273.4" stroke="#caad79" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1199.3" y1="273.4" x2="1216.4" y2="273.4" stroke="#c8ae7b" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1216.4" y1="273.4" x2="1233.4" y2="273.4" stroke="#c5b07d" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1233.4" y1="273.4" x2="1250.5" y2="273.4" stroke="#c3b280" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1250.5" y1="273.4" x2="1267.6" y2="273.4" stroke="#c0b583" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1267.6" y1="273.4" x2="1284.7" y2="273.4" stroke="#beb786" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1284.7" y1="273.4" x2="1301.8" y2="273.4" stroke="#bbb988" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1301.8" y1="273.4" x2="1318.8" y2="273.4" stroke="#b9bb8b" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1318.8" y1="273.4" x2="1335.9" y2="273.4" stroke="#b7bd8e" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1335.9" y1="273.4" x2="1350.4" y2="276.0" stroke="#b4bf90" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1350.4" y1="276.0" x2="1350.4" y2="293.1" stroke="#b2c193" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1350.4" y1="293.1" x2="1350.4" y2="310.2" stroke="#afc396" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1350.4" y1="310.2" x2="1350.4" y2="327.3" stroke="#adc599" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1350.4" y1="327.3" x2="1350.4" y2="344.3" stroke="#aac79b" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1350.4" y1="344.3" x2="1350.4" y2="361.4" stroke="#a8c99e" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1350.4" y1="361.4" x2="1347.3" y2="375.4" stroke="#a6cca1" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1347.3" y1="375.4" x2="1330.2" y2="375.4" stroke="#a3cea3" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1330.2" y1="375.4" x2="1313.1" y2="375.4" stroke="#a1d0a6" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1313.1" y1="375.4" x2="1296.1" y2="375.4" stroke="#9ed2a9" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1296.1" y1="375.4" x2="1279.0" y2="375.4" stroke="#9cd4ac" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<circle cx="1197.4" cy="375.4" r="5.4" fill="#ffffff"/>
-<text x="1197.4" y="322.4" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="26" fill="#d1bdc0" text-anchor="middle" font-weight="normal" fill-opacity="1.0">项圈</text>
-<text x="1197.4" y="346.4" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="18" fill="#d1bdc0" text-anchor="middle" font-weight="normal" fill-opacity="1.0">有判定不可选</text>
-<rect x="1044.4" y="399.0" width="306.0" height="102.0" fill="#3a3a3e" fill-opacity="0.82"/>
-<rect x="1044.4" y="399.0" width="306.0" height="102.0" fill="none" stroke="#8a8a8a" stroke-width="6"/>
-<line x1="1197.4" y1="501.0" x2="1180.2" y2="501.0" stroke="#ec9492" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1180.2" y1="501.0" x2="1163.0" y2="501.0" stroke="#eb9591" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1163.0" y1="501.0" x2="1145.8" y2="501.0" stroke="#e99690" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1145.8" y1="501.0" x2="1128.7" y2="501.0" stroke="#e8978f" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1128.7" y1="501.0" x2="1111.5" y2="501.0" stroke="#e6988e" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1111.5" y1="501.0" x2="1094.3" y2="501.0" stroke="#e5998d" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1094.3" y1="501.0" x2="1077.1" y2="501.0" stroke="#e39a8c" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1077.1" y1="501.0" x2="1060.0" y2="501.0" stroke="#e29b8b" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1060.0" y1="501.0" x2="1044.4" y2="499.4" stroke="#e09c8a" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1044.4" y1="499.4" x2="1044.4" y2="482.2" stroke="#df9d89" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1044.4" y1="482.2" x2="1044.4" y2="465.0" stroke="#dd9e88" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1044.4" y1="465.0" x2="1044.4" y2="447.9" stroke="#dca086" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1044.4" y1="447.9" x2="1044.4" y2="430.7" stroke="#daa185" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1044.4" y1="430.7" x2="1044.4" y2="413.5" stroke="#d9a284" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1044.4" y1="413.5" x2="1047.1" y2="399.0" stroke="#d7a383" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1047.1" y1="399.0" x2="1064.2" y2="399.0" stroke="#d6a482" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1064.2" y1="399.0" x2="1081.4" y2="399.0" stroke="#d4a581" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1081.4" y1="399.0" x2="1098.6" y2="399.0" stroke="#d2a680" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1098.6" y1="399.0" x2="1115.8" y2="399.0" stroke="#d1a77f" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1115.8" y1="399.0" x2="1133.0" y2="399.0" stroke="#cfa87e" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1133.0" y1="399.0" x2="1150.1" y2="399.0" stroke="#cea97d" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1150.1" y1="399.0" x2="1167.3" y2="399.0" stroke="#ccab7b" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1167.3" y1="399.0" x2="1184.5" y2="399.0" stroke="#cbac7a" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1184.5" y1="399.0" x2="1201.7" y2="399.0" stroke="#c9ad79" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1201.7" y1="399.0" x2="1218.9" y2="399.0" stroke="#c7af7b" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1218.9" y1="399.0" x2="1236.0" y2="399.0" stroke="#c5b17e" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1236.0" y1="399.0" x2="1253.2" y2="399.0" stroke="#c2b381" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1253.2" y1="399.0" x2="1270.4" y2="399.0" stroke="#c0b583" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1270.4" y1="399.0" x2="1287.6" y2="399.0" stroke="#bdb786" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1287.6" y1="399.0" x2="1304.8" y2="399.0" stroke="#bbb989" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1304.8" y1="399.0" x2="1321.9" y2="399.0" stroke="#b9bb8b" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1321.9" y1="399.0" x2="1339.1" y2="399.0" stroke="#b6bd8e" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1339.1" y1="399.0" x2="1350.4" y2="404.9" stroke="#b4bf91" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1350.4" y1="404.9" x2="1350.4" y2="422.1" stroke="#b1c294" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1350.4" y1="422.1" x2="1350.4" y2="439.3" stroke="#afc496" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1350.4" y1="439.3" x2="1350.4" y2="456.4" stroke="#acc699" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1350.4" y1="456.4" x2="1350.4" y2="473.6" stroke="#aac89c" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<line x1="1350.4" y1="473.6" x2="1350.4" y2="490.8" stroke="#a7ca9f" stroke-width="6" stroke-linecap="butt" stroke-opacity="0.4"/>
-<circle cx="1197.4" cy="501.0" r="5.4" fill="#ffffff"/>
-<text x="1197.4" y="448.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="26" fill="#d1bdc0" text-anchor="middle" font-weight="normal" fill-opacity="1.0">平板锁</text>
-<text x="1197.4" y="472.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="18" fill="#d1bdc0" text-anchor="middle" font-weight="normal" fill-opacity="1.0">指不到</text>
-<rect x="1044.4" y="513.0" width="306.0" height="102.0" fill="#53373c" fill-opacity="0.82"/>
-<rect x="1044.4" y="513.0" width="306.0" height="102.0" fill="none" stroke="#8a8a8a" stroke-width="6"/>
-<line x1="1197.4" y1="615.0" x2="1180.2" y2="615.0" stroke="#ec9492" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1180.2" y1="615.0" x2="1163.0" y2="615.0" stroke="#eb9591" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1163.0" y1="615.0" x2="1145.8" y2="615.0" stroke="#e99690" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1145.8" y1="615.0" x2="1128.7" y2="615.0" stroke="#e8978f" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1128.7" y1="615.0" x2="1111.5" y2="615.0" stroke="#e6988e" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1111.5" y1="615.0" x2="1094.3" y2="615.0" stroke="#e5998d" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1094.3" y1="615.0" x2="1077.1" y2="615.0" stroke="#e39a8c" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1077.1" y1="615.0" x2="1060.0" y2="615.0" stroke="#e29b8b" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1060.0" y1="615.0" x2="1044.4" y2="613.4" stroke="#e09c8a" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1044.4" y1="613.4" x2="1044.4" y2="596.2" stroke="#df9d89" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1044.4" y1="596.2" x2="1044.4" y2="579.0" stroke="#dd9e88" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1044.4" y1="579.0" x2="1044.4" y2="561.9" stroke="#dca086" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1044.4" y1="561.9" x2="1044.4" y2="544.7" stroke="#daa185" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1044.4" y1="544.7" x2="1044.4" y2="527.5" stroke="#d9a284" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1044.4" y1="527.5" x2="1047.1" y2="513.0" stroke="#d7a383" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1047.1" y1="513.0" x2="1064.2" y2="513.0" stroke="#d6a482" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1064.2" y1="513.0" x2="1081.4" y2="513.0" stroke="#d4a581" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1081.4" y1="513.0" x2="1098.6" y2="513.0" stroke="#d2a680" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1098.6" y1="513.0" x2="1115.8" y2="513.0" stroke="#d1a77f" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1115.8" y1="513.0" x2="1133.0" y2="513.0" stroke="#cfa87e" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1133.0" y1="513.0" x2="1150.1" y2="513.0" stroke="#cea97d" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1150.1" y1="513.0" x2="1167.3" y2="513.0" stroke="#ccab7b" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1167.3" y1="513.0" x2="1184.5" y2="513.0" stroke="#cbac7a" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1184.5" y1="513.0" x2="1201.7" y2="513.0" stroke="#c9ad79" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1201.7" y1="513.0" x2="1218.9" y2="513.0" stroke="#c7af7b" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1218.9" y1="513.0" x2="1236.0" y2="513.0" stroke="#c5b17e" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1236.0" y1="513.0" x2="1253.2" y2="513.0" stroke="#c2b381" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1253.2" y1="513.0" x2="1270.4" y2="513.0" stroke="#c0b583" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1270.4" y1="513.0" x2="1287.6" y2="513.0" stroke="#bdb786" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1287.6" y1="513.0" x2="1304.8" y2="513.0" stroke="#bbb989" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1304.8" y1="513.0" x2="1321.9" y2="513.0" stroke="#b9bb8b" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1321.9" y1="513.0" x2="1339.1" y2="513.0" stroke="#b6bd8e" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1339.1" y1="513.0" x2="1350.4" y2="518.9" stroke="#b4bf91" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1350.4" y1="518.9" x2="1350.4" y2="536.1" stroke="#b1c294" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1350.4" y1="536.1" x2="1350.4" y2="553.3" stroke="#afc496" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1350.4" y1="553.3" x2="1350.4" y2="570.4" stroke="#acc699" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1350.4" y1="570.4" x2="1350.4" y2="587.6" stroke="#aac89c" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1350.4" y1="587.6" x2="1350.4" y2="604.8" stroke="#a7ca9f" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<circle cx="1197.4" cy="615.0" r="5.4" fill="#ffffff"/>
-<rect x="1038.4" y="507.0" width="318.0" height="114.0" fill="none" stroke="#5ff2de" stroke-width="2" stroke-dasharray="5 3"/>
-<text x="1197.4" y="562.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="26" fill="#f6eef0" text-anchor="middle" font-weight="normal" fill-opacity="1.0">麻绳（大腿·第1条）</text>
-<text x="1197.4" y="586.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="18" fill="#d1bdc0" text-anchor="middle" font-weight="normal" fill-opacity="1.0">焦点：Tab 轮换，空格确认</text>
-<rect x="1044.4" y="627.0" width="306.0" height="102.0" fill="#53373c" fill-opacity="0.82"/>
-<rect x="1044.4" y="627.0" width="306.0" height="102.0" fill="none" stroke="#8a8a8a" stroke-width="6"/>
-<line x1="1197.4" y1="729.0" x2="1180.4" y2="729.0" stroke="#ec9492" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1180.4" y1="729.0" x2="1163.4" y2="729.0" stroke="#eb9591" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1163.4" y1="729.0" x2="1146.4" y2="729.0" stroke="#e99690" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1146.4" y1="729.0" x2="1129.4" y2="729.0" stroke="#e8978f" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1129.4" y1="729.0" x2="1112.4" y2="729.0" stroke="#e6988e" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1112.4" y1="729.0" x2="1095.4" y2="729.0" stroke="#e5998d" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1095.4" y1="729.0" x2="1078.4" y2="729.0" stroke="#e39a8c" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1078.4" y1="729.0" x2="1061.4" y2="729.0" stroke="#e29b8b" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1061.4" y1="729.0" x2="1044.4" y2="729.0" stroke="#e09c8a" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1044.4" y1="729.0" x2="1044.4" y2="712.0" stroke="#df9d89" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1044.4" y1="712.0" x2="1044.4" y2="695.0" stroke="#dd9e88" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<line x1="1044.4" y1="695.0" x2="1044.4" y2="678.0" stroke="#dc9f87" stroke-width="6" stroke-linecap="butt" stroke-opacity="1.0"/>
-<circle cx="1197.4" cy="729.0" r="5.4" fill="#ffffff"/>
-<text x="1197.4" y="676.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="26" fill="#f6eef0" text-anchor="middle" font-weight="normal" fill-opacity="1.0">麻绳（大腿·第2条）</text>
-<text x="1197.4" y="700.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="18" fill="#d1bdc0" text-anchor="middle" font-weight="normal" fill-opacity="1.0">同部位两件 · 耐久 25%</text>
-<text x="1366.0" y="560.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="14" fill="#d1bdc0" text-anchor="start" font-weight="normal" fill-opacity="1.0">图注（不是界面文案）</text>
-<text x="1366.0" y="580.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="14" fill="#d1bdc0" text-anchor="start" font-weight="normal" fill-opacity="1.0">靶环：部位锚点</text>
-<text x="1366.0" y="600.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="14" fill="#d1bdc0" text-anchor="start" font-weight="normal" fill-opacity="1.0">（锚点表，原图坐标）</text>
-<text x="1366.0" y="620.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="14" fill="#d1bdc0" text-anchor="start" font-weight="normal" fill-opacity="1.0">引线：靶环→折点→框</text>
-<text x="1366.0" y="640.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="14" fill="#d1bdc0" text-anchor="start" font-weight="normal" fill-opacity="1.0">靶环、引线：主题色，</text>
-<text x="1366.0" y="660.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="14" fill="#d1bdc0" text-anchor="start" font-weight="normal" fill-opacity="1.0">细线、高透明，不遮立绘</text>
-<text x="1366.0" y="680.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="14" fill="#d1bdc0" text-anchor="start" font-weight="normal" fill-opacity="1.0">（焦点框的靶环加深）</text>
-<text x="1366.0" y="700.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="14" fill="#d1bdc0" text-anchor="start" font-weight="normal" fill-opacity="1.0">底框：令牌，色值待人定</text>
-<text x="1366.0" y="720.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="14" fill="#d1bdc0" text-anchor="start" font-weight="normal" fill-opacity="1.0">描线：起点＝下边中点</text>
-<text x="1366.0" y="740.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="14" fill="#d1bdc0" text-anchor="start" font-weight="normal" fill-opacity="1.0">（白点），顺时针</text>
-<text x="1366.0" y="760.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="14" fill="#d1bdc0" text-anchor="start" font-weight="normal" fill-opacity="1.0">红→黄→绿沿线渐变，</text>
-<text x="1366.0" y="780.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="14" fill="#d1bdc0" text-anchor="start" font-weight="normal" fill-opacity="1.0">可见长度＝耐久比</text>
-<text x="1366.0" y="800.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="14" fill="#d1bdc0" text-anchor="start" font-weight="normal" fill-opacity="1.0">灰框：有判定不可选或</text>
-<text x="1366.0" y="820.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="14" fill="#d1bdc0" text-anchor="start" font-weight="normal" fill-opacity="1.0">指不到，悬停／长按</text>
-<text x="1366.0" y="840.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="14" fill="#d1bdc0" text-anchor="start" font-weight="normal" fill-opacity="1.0">看规则层给的原因</text>
+<g transform="translate(240.0,0) scale(1.2000)">
+<rect x="0" y="0" width="1600.0" height="900.0" fill="#2b2427"/>
+<rect x="0" y="0" width="1600.0" height="900.0" fill="#000000" fill-opacity="0.80"/>
+<rect x="657.6" y="24.0" width="284.8" height="852.0" rx="18" fill="#5a4d52" fill-opacity="0.55" stroke="#b9aeb2" stroke-dasharray="6 6"/>
+<text x="800.0" y="450.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="16" fill="#b9aeb2" text-anchor="middle" font-weight="normal">居中立绘（几何块）</text>
+<rect x="24.0" y="24.0" width="158.0" height="252.0" rx="10" fill="#2e2a33" stroke="#e8b04a" stroke-width="3"/>
+<text x="103.0" y="150.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="16" fill="#f2ecee" text-anchor="middle" font-weight="normal">打出的牌</text>
+<rect x="24.0" y="288.0" width="158.0" height="102.0" fill="#2e2a33" stroke="#77707a" stroke-width="2"/>
+<text x="103.0" y="347.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="22" fill="#f2ecee" text-anchor="middle" font-weight="normal">头颈</text>
+<rect x="24.0" y="402.0" width="158.0" height="102.0" fill="#5a4a2c" stroke="#f4e3a0" stroke-width="2"/>
+<text x="103.0" y="461.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="22" fill="#f2ecee" text-anchor="middle" font-weight="normal">手胸</text>
+<rect x="24.0" y="516.0" width="158.0" height="102.0" fill="#2e2a33" stroke="#77707a" stroke-width="2"/>
+<text x="103.0" y="575.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="22" fill="#f2ecee" text-anchor="middle" font-weight="normal">臀腿</text>
+<rect x="24.0" y="630.0" width="158.0" height="102.0" fill="#2e2a33" stroke="#77707a" stroke-width="2"/>
+<text x="103.0" y="689.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="22" fill="#f2ecee" text-anchor="middle" font-weight="normal">性器</text>
+<polyline points="734.9,304.9 606.6,304.9 555.6,304.9" fill="none" stroke="#e8b04a" stroke-opacity="0.45" stroke-width="3"/>
+<polyline points="732.8,377.7 606.6,544.9 555.6,544.9" fill="none" stroke="#e8b04a" stroke-opacity="0.45" stroke-width="3"/>
+<polyline points="763.0,367.3 993.4,231.0 1044.4,231.0" fill="none" stroke="#e8b04a" stroke-opacity="0.45" stroke-width="3"/>
+<polyline points="739.5,424.1 993.4,585.0 1044.4,585.0" fill="none" stroke="#e8b04a" stroke-opacity="0.45" stroke-width="3"/>
+<circle cx="763.4" cy="304.9" r="28.6" fill="none" stroke="#e8b04a" stroke-opacity="0.35" stroke-width="3"/>
+<circle cx="763.4" cy="304.9" r="14.3" fill="none" stroke="#e8b04a" stroke-opacity="0.35" stroke-width="3"/>
+<circle cx="763.4" cy="304.9" r="3" fill="#e8b04a" fill-opacity="0.35"/>
+<circle cx="750.0" cy="354.9" r="28.6" fill="none" stroke="#e8b04a" stroke-opacity="0.35" stroke-width="3"/>
+<circle cx="750.0" cy="354.9" r="14.3" fill="none" stroke="#e8b04a" stroke-opacity="0.35" stroke-width="3"/>
+<circle cx="750.0" cy="354.9" r="3" fill="#e8b04a" fill-opacity="0.35"/>
+<circle cx="738.4" cy="381.9" r="28.6" fill="none" stroke="#e8b04a" stroke-opacity="0.35" stroke-width="3"/>
+<circle cx="738.4" cy="381.9" r="14.3" fill="none" stroke="#e8b04a" stroke-opacity="0.35" stroke-width="3"/>
+<circle cx="738.4" cy="381.9" r="3" fill="#e8b04a" fill-opacity="0.35"/>
+<circle cx="715.3" cy="408.8" r="28.6" fill="none" stroke="#e8b04a" stroke-opacity="0.35" stroke-width="3"/>
+<circle cx="715.3" cy="408.8" r="14.3" fill="none" stroke="#e8b04a" stroke-opacity="0.35" stroke-width="3"/>
+<circle cx="715.3" cy="408.8" r="3" fill="#e8b04a" fill-opacity="0.35"/>
+<rect x="194.0" y="253.9" width="361.6" height="228.0" fill="#2f2a35" stroke="#4a4352"/>
+<rect x="194.0" y="253.9" width="361.6" height="102.0" fill="#3a3442"/>
+<text x="204.0" y="312.6" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="22" fill="#e8b04a" text-anchor="start" font-weight="normal">大臂 · 9 件</text>
+<rect x="194.0" y="493.9" width="361.6" height="228.0" fill="#2f2a35" stroke="#4a4352"/>
+<rect x="194.0" y="493.9" width="361.6" height="102.0" fill="#3a3442"/>
+<text x="204.0" y="552.6" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="22" fill="#e8b04a" text-anchor="start" font-weight="normal">小臂 · 10 件</text>
+<rect x="1044.4" y="180.0" width="361.6" height="342.0" fill="#2f2a35" stroke="#4a4352"/>
+<rect x="1044.4" y="180.0" width="361.6" height="102.0" fill="#3a3442"/>
+<text x="1054.4" y="238.7" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="22" fill="#e8b04a" text-anchor="start" font-weight="normal">手腕 · 3 件</text>
+<rect x="1044.4" y="534.0" width="361.6" height="342.0" fill="#2f2a35" stroke="#4a4352"/>
+<rect x="1044.4" y="534.0" width="361.6" height="102.0" fill="#3a3442"/>
+<text x="1054.4" y="592.7" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="22" fill="#e8b04a" text-anchor="start" font-weight="normal">手部 · 4 件</text>
+<rect x="206.0" y="367.9" width="162.8" height="102.0" fill="#1d1a20" stroke="#5d5560" stroke-width="3"/><line x1="287.4" y1="469.9" x2="273.8" y2="469.9" stroke="#e05a4f" stroke-width="3"/><line x1="273.8" y1="469.9" x2="260.3" y2="469.9" stroke="#e15f4f" stroke-width="3"/><line x1="260.3" y1="469.9" x2="246.7" y2="469.9" stroke="#e1634e" stroke-width="3"/><line x1="246.7" y1="469.9" x2="233.1" y2="469.9" stroke="#e1684e" stroke-width="3"/><line x1="233.1" y1="469.9" x2="219.6" y2="469.9" stroke="#e26c4e" stroke-width="3"/><line x1="219.6" y1="469.9" x2="206.0" y2="469.9" stroke="#e2714e" stroke-width="3"/><line x1="206.0" y1="469.9" x2="206.0" y2="457.2" stroke="#e3754d" stroke-width="3"/><line x1="206.0" y1="457.2" x2="206.0" y2="444.4" stroke="#e3794d" stroke-width="3"/><line x1="206.0" y1="444.4" x2="206.0" y2="431.7" stroke="#e37e4d" stroke-width="3"/><line x1="206.0" y1="431.7" x2="206.0" y2="418.9" stroke="#e4824d" stroke-width="3"/><line x1="206.0" y1="418.9" x2="206.0" y2="406.2" stroke="#e4864c" stroke-width="3"/><line x1="206.0" y1="406.2" x2="206.0" y2="393.4" stroke="#e58a4c" stroke-width="3"/><line x1="206.0" y1="393.4" x2="206.0" y2="380.7" stroke="#e58f4c" stroke-width="3"/><line x1="206.0" y1="380.7" x2="206.0" y2="367.9" stroke="#e5934c" stroke-width="3"/><line x1="206.0" y1="367.9" x2="218.5" y2="367.9" stroke="#e6974b" stroke-width="3"/><line x1="218.5" y1="367.9" x2="231.0" y2="367.9" stroke="#e69b4b" stroke-width="3"/><line x1="231.0" y1="367.9" x2="243.6" y2="367.9" stroke="#e69f4b" stroke-width="3"/><line x1="243.6" y1="367.9" x2="256.1" y2="367.9" stroke="#e7a44b" stroke-width="3"/><line x1="256.1" y1="367.9" x2="268.6" y2="367.9" stroke="#e7a84a" stroke-width="3"/><line x1="268.6" y1="367.9" x2="281.1" y2="367.9" stroke="#e8ac4a" stroke-width="3"/><line x1="281.1" y1="367.9" x2="293.7" y2="367.9" stroke="#e8b04a" stroke-width="3"/><line x1="293.7" y1="367.9" x2="306.2" y2="367.9" stroke="#e1b14c" stroke-width="3"/><line x1="306.2" y1="367.9" x2="318.7" y2="367.9" stroke="#dbb24f" stroke-width="3"/><line x1="318.7" y1="367.9" x2="331.2" y2="367.9" stroke="#d4b351" stroke-width="3"/><line x1="331.2" y1="367.9" x2="343.8" y2="367.9" stroke="#ceb453" stroke-width="3"/><line x1="343.8" y1="367.9" x2="356.3" y2="367.9" stroke="#c7b555" stroke-width="3"/><line x1="356.3" y1="367.9" x2="368.8" y2="367.9" stroke="#c0b658" stroke-width="3"/><line x1="368.8" y1="367.9" x2="368.8" y2="380.7" stroke="#bab75a" stroke-width="3"/><line x1="368.8" y1="380.7" x2="368.8" y2="393.4" stroke="#b3b85c" stroke-width="3"/><line x1="368.8" y1="393.4" x2="368.8" y2="406.2" stroke="#acb95f" stroke-width="3"/><line x1="368.8" y1="406.2" x2="368.8" y2="418.9" stroke="#a5ba61" stroke-width="3"/><line x1="368.8" y1="418.9" x2="368.8" y2="431.7" stroke="#9fba63" stroke-width="3"/><line x1="368.8" y1="431.7" x2="368.8" y2="444.4" stroke="#98bb65" stroke-width="3"/><line x1="368.8" y1="444.4" x2="368.8" y2="457.2" stroke="#91bc68" stroke-width="3"/><line x1="368.8" y1="457.2" x2="368.8" y2="469.9" stroke="#8abd6a" stroke-width="3"/><line x1="368.8" y1="469.9" x2="355.2" y2="469.9" stroke="#83be6c" stroke-width="3"/><line x1="355.2" y1="469.9" x2="341.7" y2="469.9" stroke="#7cbf6f" stroke-width="3"/><line x1="341.7" y1="469.9" x2="328.1" y2="469.9" stroke="#75c071" stroke-width="3"/><line x1="328.1" y1="469.9" x2="314.5" y2="469.9" stroke="#6ec174" stroke-width="3"/><line x1="314.5" y1="469.9" x2="301.0" y2="469.9" stroke="#67c276" stroke-width="3"/><line x1="301.0" y1="469.9" x2="287.4" y2="469.9" stroke="#60c379" stroke-width="3"/><text x="287.4" y="426.6" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="22" fill="#f2ecee" text-anchor="middle" font-weight="normal">大臂束具 1</text>
+<rect x="386.8" y="373.9" width="162.8" height="102.0" fill="#77707a" fill-opacity="0.75"/><rect x="380.8" y="367.9" width="162.8" height="102.0" fill="#1d1a20" stroke="#5d5560" stroke-width="3"/><line x1="462.2" y1="469.9" x2="448.6" y2="469.9" stroke="#e05a4f" stroke-width="3"/><line x1="448.6" y1="469.9" x2="435.1" y2="469.9" stroke="#e15f4f" stroke-width="3"/><line x1="435.1" y1="469.9" x2="421.5" y2="469.9" stroke="#e1634e" stroke-width="3"/><line x1="421.5" y1="469.9" x2="407.9" y2="469.9" stroke="#e1684e" stroke-width="3"/><line x1="407.9" y1="469.9" x2="394.4" y2="469.9" stroke="#e26c4e" stroke-width="3"/><line x1="394.4" y1="469.9" x2="380.8" y2="469.9" stroke="#e2714e" stroke-width="3"/><line x1="380.8" y1="469.9" x2="380.8" y2="457.2" stroke="#e3754d" stroke-width="3"/><line x1="380.8" y1="457.2" x2="380.8" y2="444.4" stroke="#e3794d" stroke-width="3"/><line x1="380.8" y1="444.4" x2="380.8" y2="431.7" stroke="#e37e4d" stroke-width="3"/><line x1="380.8" y1="431.7" x2="380.8" y2="418.9" stroke="#e4824d" stroke-width="3"/><line x1="380.8" y1="418.9" x2="380.8" y2="406.2" stroke="#e4864c" stroke-width="3"/><line x1="380.8" y1="406.2" x2="380.8" y2="393.4" stroke="#e58a4c" stroke-width="3"/><line x1="380.8" y1="393.4" x2="380.8" y2="380.7" stroke="#e58f4c" stroke-width="3"/><line x1="380.8" y1="380.7" x2="380.8" y2="367.9" stroke="#e5934c" stroke-width="3"/><line x1="380.8" y1="367.9" x2="393.3" y2="367.9" stroke="#e6974b" stroke-width="3"/><line x1="393.3" y1="367.9" x2="405.9" y2="367.9" stroke="#e69b4b" stroke-width="3"/><line x1="405.9" y1="367.9" x2="418.4" y2="367.9" stroke="#e69f4b" stroke-width="3"/><line x1="418.4" y1="367.9" x2="430.9" y2="367.9" stroke="#e7a44b" stroke-width="3"/><line x1="430.9" y1="367.9" x2="443.4" y2="367.9" stroke="#e7a84a" stroke-width="3"/><line x1="443.4" y1="367.9" x2="455.9" y2="367.9" stroke="#e8ac4a" stroke-width="3"/><line x1="455.9" y1="367.9" x2="468.5" y2="367.9" stroke="#e8b04a" stroke-width="3"/><line x1="468.5" y1="367.9" x2="481.0" y2="367.9" stroke="#e1b14c" stroke-width="3"/><line x1="481.0" y1="367.9" x2="493.5" y2="367.9" stroke="#dbb24f" stroke-width="3"/><line x1="493.5" y1="367.9" x2="506.0" y2="367.9" stroke="#d4b351" stroke-width="3"/><line x1="506.0" y1="367.9" x2="518.6" y2="367.9" stroke="#ceb453" stroke-width="3"/><line x1="518.6" y1="367.9" x2="531.1" y2="367.9" stroke="#c7b555" stroke-width="3"/><line x1="531.1" y1="367.9" x2="543.6" y2="367.9" stroke="#c0b658" stroke-width="3"/><line x1="543.6" y1="367.9" x2="543.6" y2="380.8" stroke="#bab75a" stroke-width="3"/><line x1="543.6" y1="380.8" x2="543.6" y2="393.7" stroke="#b3b85c" stroke-width="3"/><line x1="543.6" y1="393.7" x2="543.6" y2="406.7" stroke="#acb95f" stroke-width="3"/><line x1="543.6" y1="406.7" x2="543.6" y2="419.6" stroke="#a5ba61" stroke-width="3"/><line x1="543.6" y1="419.6" x2="543.6" y2="432.5" stroke="#9ebb63" stroke-width="3"/><line x1="543.6" y1="432.5" x2="543.6" y2="445.4" stroke="#97bc66" stroke-width="3"/><text x="462.2" y="426.6" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="22" fill="#f2ecee" text-anchor="middle" font-weight="normal">大臂束具 2</text><rect x="487.2" y="439.2" width="62.4" height="36.7" rx="9.2" fill="#2f2a35" stroke="#5cc47a" stroke-width="2.25"/><text x="518.4" y="465.6" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="23" fill="#5cc47a" text-anchor="middle" font-weight="normal">+7</text>
+<rect x="206.0" y="607.9" width="162.8" height="102.0" fill="#1d1a20" stroke="#5d5560" stroke-width="3"/><line x1="287.4" y1="709.9" x2="273.8" y2="709.9" stroke="#e05a4f" stroke-width="3"/><line x1="273.8" y1="709.9" x2="260.3" y2="709.9" stroke="#e15f4f" stroke-width="3"/><line x1="260.3" y1="709.9" x2="246.7" y2="709.9" stroke="#e1634e" stroke-width="3"/><line x1="246.7" y1="709.9" x2="233.1" y2="709.9" stroke="#e1684e" stroke-width="3"/><line x1="233.1" y1="709.9" x2="219.6" y2="709.9" stroke="#e26c4e" stroke-width="3"/><line x1="219.6" y1="709.9" x2="206.0" y2="709.9" stroke="#e2714e" stroke-width="3"/><line x1="206.0" y1="709.9" x2="206.0" y2="697.2" stroke="#e3754d" stroke-width="3"/><line x1="206.0" y1="697.2" x2="206.0" y2="684.4" stroke="#e3794d" stroke-width="3"/><line x1="206.0" y1="684.4" x2="206.0" y2="671.7" stroke="#e37e4d" stroke-width="3"/><line x1="206.0" y1="671.7" x2="206.0" y2="658.9" stroke="#e4824d" stroke-width="3"/><line x1="206.0" y1="658.9" x2="206.0" y2="646.2" stroke="#e4864c" stroke-width="3"/><line x1="206.0" y1="646.2" x2="206.0" y2="633.4" stroke="#e58a4c" stroke-width="3"/><line x1="206.0" y1="633.4" x2="206.0" y2="620.7" stroke="#e58f4c" stroke-width="3"/><line x1="206.0" y1="620.7" x2="206.0" y2="607.9" stroke="#e5934c" stroke-width="3"/><line x1="206.0" y1="607.9" x2="218.5" y2="607.9" stroke="#e6974b" stroke-width="3"/><line x1="218.5" y1="607.9" x2="231.0" y2="607.9" stroke="#e69b4b" stroke-width="3"/><line x1="231.0" y1="607.9" x2="243.6" y2="607.9" stroke="#e69f4b" stroke-width="3"/><line x1="243.6" y1="607.9" x2="256.1" y2="607.9" stroke="#e7a44b" stroke-width="3"/><line x1="256.1" y1="607.9" x2="268.6" y2="607.9" stroke="#e7a84a" stroke-width="3"/><line x1="268.6" y1="607.9" x2="281.1" y2="607.9" stroke="#e8ac4a" stroke-width="3"/><line x1="281.1" y1="607.9" x2="293.7" y2="607.9" stroke="#e8b04a" stroke-width="3"/><line x1="293.7" y1="607.9" x2="306.2" y2="607.9" stroke="#e1b14c" stroke-width="3"/><line x1="306.2" y1="607.9" x2="318.7" y2="607.9" stroke="#dbb24f" stroke-width="3"/><line x1="318.7" y1="607.9" x2="331.2" y2="607.9" stroke="#d4b351" stroke-width="3"/><line x1="331.2" y1="607.9" x2="343.8" y2="607.9" stroke="#ceb453" stroke-width="3"/><line x1="343.8" y1="607.9" x2="356.3" y2="607.9" stroke="#c7b555" stroke-width="3"/><line x1="356.3" y1="607.9" x2="368.8" y2="607.9" stroke="#c0b658" stroke-width="3"/><line x1="368.8" y1="607.9" x2="368.8" y2="620.7" stroke="#bab75a" stroke-width="3"/><line x1="368.8" y1="620.7" x2="368.8" y2="633.4" stroke="#b3b85c" stroke-width="3"/><line x1="368.8" y1="633.4" x2="368.8" y2="646.2" stroke="#acb95f" stroke-width="3"/><line x1="368.8" y1="646.2" x2="368.8" y2="658.9" stroke="#a5ba61" stroke-width="3"/><line x1="368.8" y1="658.9" x2="368.8" y2="671.7" stroke="#9fba63" stroke-width="3"/><line x1="368.8" y1="671.7" x2="368.8" y2="684.4" stroke="#98bb65" stroke-width="3"/><line x1="368.8" y1="684.4" x2="368.8" y2="697.2" stroke="#91bc68" stroke-width="3"/><line x1="368.8" y1="697.2" x2="368.8" y2="709.9" stroke="#8abd6a" stroke-width="3"/><line x1="368.8" y1="709.9" x2="355.2" y2="709.9" stroke="#83be6c" stroke-width="3"/><line x1="355.2" y1="709.9" x2="341.7" y2="709.9" stroke="#7cbf6f" stroke-width="3"/><line x1="341.7" y1="709.9" x2="328.1" y2="709.9" stroke="#75c071" stroke-width="3"/><line x1="328.1" y1="709.9" x2="314.5" y2="709.9" stroke="#6ec174" stroke-width="3"/><line x1="314.5" y1="709.9" x2="301.0" y2="709.9" stroke="#67c276" stroke-width="3"/><line x1="301.0" y1="709.9" x2="287.4" y2="709.9" stroke="#60c379" stroke-width="3"/><text x="287.4" y="666.6" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="22" fill="#f2ecee" text-anchor="middle" font-weight="normal">小臂束具 1</text>
+<rect x="386.8" y="613.9" width="162.8" height="102.0" fill="#77707a" fill-opacity="0.75"/><rect x="380.8" y="607.9" width="162.8" height="102.0" fill="#1d1a20" stroke="#5d5560" stroke-width="3"/><line x1="462.2" y1="709.9" x2="448.6" y2="709.9" stroke="#e05a4f" stroke-width="3"/><line x1="448.6" y1="709.9" x2="435.1" y2="709.9" stroke="#e15f4f" stroke-width="3"/><line x1="435.1" y1="709.9" x2="421.5" y2="709.9" stroke="#e1634e" stroke-width="3"/><line x1="421.5" y1="709.9" x2="407.9" y2="709.9" stroke="#e1684e" stroke-width="3"/><line x1="407.9" y1="709.9" x2="394.4" y2="709.9" stroke="#e26c4e" stroke-width="3"/><line x1="394.4" y1="709.9" x2="380.8" y2="709.9" stroke="#e2714e" stroke-width="3"/><line x1="380.8" y1="709.9" x2="380.8" y2="697.2" stroke="#e3754d" stroke-width="3"/><line x1="380.8" y1="697.2" x2="380.8" y2="684.4" stroke="#e3794d" stroke-width="3"/><line x1="380.8" y1="684.4" x2="380.8" y2="671.7" stroke="#e37e4d" stroke-width="3"/><line x1="380.8" y1="671.7" x2="380.8" y2="658.9" stroke="#e4824d" stroke-width="3"/><line x1="380.8" y1="658.9" x2="380.8" y2="646.2" stroke="#e4864c" stroke-width="3"/><line x1="380.8" y1="646.2" x2="380.8" y2="633.4" stroke="#e58a4c" stroke-width="3"/><line x1="380.8" y1="633.4" x2="380.8" y2="620.7" stroke="#e58f4c" stroke-width="3"/><line x1="380.8" y1="620.7" x2="380.8" y2="607.9" stroke="#e5934c" stroke-width="3"/><line x1="380.8" y1="607.9" x2="393.3" y2="607.9" stroke="#e6974b" stroke-width="3"/><line x1="393.3" y1="607.9" x2="405.9" y2="607.9" stroke="#e69b4b" stroke-width="3"/><line x1="405.9" y1="607.9" x2="418.4" y2="607.9" stroke="#e69f4b" stroke-width="3"/><line x1="418.4" y1="607.9" x2="430.9" y2="607.9" stroke="#e7a44b" stroke-width="3"/><line x1="430.9" y1="607.9" x2="443.4" y2="607.9" stroke="#e7a84a" stroke-width="3"/><line x1="443.4" y1="607.9" x2="455.9" y2="607.9" stroke="#e8ac4a" stroke-width="3"/><line x1="455.9" y1="607.9" x2="468.5" y2="607.9" stroke="#e8b04a" stroke-width="3"/><line x1="468.5" y1="607.9" x2="481.0" y2="607.9" stroke="#e1b14c" stroke-width="3"/><line x1="481.0" y1="607.9" x2="493.5" y2="607.9" stroke="#dbb24f" stroke-width="3"/><line x1="493.5" y1="607.9" x2="506.0" y2="607.9" stroke="#d4b351" stroke-width="3"/><line x1="506.0" y1="607.9" x2="518.6" y2="607.9" stroke="#ceb453" stroke-width="3"/><line x1="518.6" y1="607.9" x2="531.1" y2="607.9" stroke="#c7b555" stroke-width="3"/><line x1="531.1" y1="607.9" x2="543.6" y2="607.9" stroke="#c0b658" stroke-width="3"/><line x1="543.6" y1="607.9" x2="543.6" y2="620.8" stroke="#bab75a" stroke-width="3"/><line x1="543.6" y1="620.8" x2="543.6" y2="633.7" stroke="#b3b85c" stroke-width="3"/><line x1="543.6" y1="633.7" x2="543.6" y2="646.7" stroke="#acb95f" stroke-width="3"/><line x1="543.6" y1="646.7" x2="543.6" y2="659.6" stroke="#a5ba61" stroke-width="3"/><line x1="543.6" y1="659.6" x2="543.6" y2="672.5" stroke="#9ebb63" stroke-width="3"/><line x1="543.6" y1="672.5" x2="543.6" y2="685.4" stroke="#97bc66" stroke-width="3"/><text x="462.2" y="666.6" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="22" fill="#f2ecee" text-anchor="middle" font-weight="normal">小臂束具 2</text><rect x="487.2" y="679.2" width="62.4" height="36.7" rx="9.2" fill="#2f2a35" stroke="#5cc47a" stroke-width="2.25"/><text x="518.4" y="705.6" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="23" fill="#5cc47a" text-anchor="middle" font-weight="normal">+8</text>
+<rect x="1056.4" y="294.0" width="162.8" height="102.0" fill="#1d1a20" stroke="#5d5560" stroke-width="3"/><line x1="1137.8" y1="396.0" x2="1124.2" y2="396.0" stroke="#e05a4f" stroke-width="3"/><line x1="1124.2" y1="396.0" x2="1110.7" y2="396.0" stroke="#e15f4f" stroke-width="3"/><line x1="1110.7" y1="396.0" x2="1097.1" y2="396.0" stroke="#e1634e" stroke-width="3"/><line x1="1097.1" y1="396.0" x2="1083.5" y2="396.0" stroke="#e1684e" stroke-width="3"/><line x1="1083.5" y1="396.0" x2="1070.0" y2="396.0" stroke="#e26c4e" stroke-width="3"/><line x1="1070.0" y1="396.0" x2="1056.4" y2="396.0" stroke="#e2714e" stroke-width="3"/><line x1="1056.4" y1="396.0" x2="1056.4" y2="383.2" stroke="#e3754d" stroke-width="3"/><line x1="1056.4" y1="383.2" x2="1056.4" y2="370.5" stroke="#e3794d" stroke-width="3"/><line x1="1056.4" y1="370.5" x2="1056.4" y2="357.8" stroke="#e37e4d" stroke-width="3"/><line x1="1056.4" y1="357.8" x2="1056.4" y2="345.0" stroke="#e4824d" stroke-width="3"/><line x1="1056.4" y1="345.0" x2="1056.4" y2="332.2" stroke="#e4864c" stroke-width="3"/><line x1="1056.4" y1="332.2" x2="1056.4" y2="319.5" stroke="#e58a4c" stroke-width="3"/><line x1="1056.4" y1="319.5" x2="1056.4" y2="306.8" stroke="#e58f4c" stroke-width="3"/><line x1="1056.4" y1="306.8" x2="1056.4" y2="294.0" stroke="#e5934c" stroke-width="3"/><line x1="1056.4" y1="294.0" x2="1068.9" y2="294.0" stroke="#e6974b" stroke-width="3"/><line x1="1068.9" y1="294.0" x2="1081.4" y2="294.0" stroke="#e69b4b" stroke-width="3"/><line x1="1081.4" y1="294.0" x2="1094.0" y2="294.0" stroke="#e69f4b" stroke-width="3"/><line x1="1094.0" y1="294.0" x2="1106.5" y2="294.0" stroke="#e7a44b" stroke-width="3"/><line x1="1106.5" y1="294.0" x2="1119.0" y2="294.0" stroke="#e7a84a" stroke-width="3"/><line x1="1119.0" y1="294.0" x2="1131.5" y2="294.0" stroke="#e8ac4a" stroke-width="3"/><line x1="1131.5" y1="294.0" x2="1144.1" y2="294.0" stroke="#e8b04a" stroke-width="3"/><line x1="1144.1" y1="294.0" x2="1156.6" y2="294.0" stroke="#e1b14c" stroke-width="3"/><line x1="1156.6" y1="294.0" x2="1169.1" y2="294.0" stroke="#dbb24f" stroke-width="3"/><line x1="1169.1" y1="294.0" x2="1181.6" y2="294.0" stroke="#d4b351" stroke-width="3"/><line x1="1181.6" y1="294.0" x2="1194.1" y2="294.0" stroke="#ceb453" stroke-width="3"/><line x1="1194.1" y1="294.0" x2="1206.7" y2="294.0" stroke="#c7b555" stroke-width="3"/><line x1="1206.7" y1="294.0" x2="1219.2" y2="294.0" stroke="#c0b658" stroke-width="3"/><line x1="1219.2" y1="294.0" x2="1219.2" y2="306.8" stroke="#bab75a" stroke-width="3"/><line x1="1219.2" y1="306.8" x2="1219.2" y2="319.5" stroke="#b3b85c" stroke-width="3"/><line x1="1219.2" y1="319.5" x2="1219.2" y2="332.2" stroke="#acb95f" stroke-width="3"/><line x1="1219.2" y1="332.2" x2="1219.2" y2="345.0" stroke="#a5ba61" stroke-width="3"/><line x1="1219.2" y1="345.0" x2="1219.2" y2="357.8" stroke="#9fba63" stroke-width="3"/><line x1="1219.2" y1="357.8" x2="1219.2" y2="370.5" stroke="#98bb65" stroke-width="3"/><line x1="1219.2" y1="370.5" x2="1219.2" y2="383.2" stroke="#91bc68" stroke-width="3"/><line x1="1219.2" y1="383.2" x2="1219.2" y2="396.0" stroke="#8abd6a" stroke-width="3"/><line x1="1219.2" y1="396.0" x2="1205.6" y2="396.0" stroke="#83be6c" stroke-width="3"/><line x1="1205.6" y1="396.0" x2="1192.1" y2="396.0" stroke="#7cbf6f" stroke-width="3"/><line x1="1192.1" y1="396.0" x2="1178.5" y2="396.0" stroke="#75c071" stroke-width="3"/><line x1="1178.5" y1="396.0" x2="1164.9" y2="396.0" stroke="#6ec174" stroke-width="3"/><line x1="1164.9" y1="396.0" x2="1151.4" y2="396.0" stroke="#67c276" stroke-width="3"/><line x1="1151.4" y1="396.0" x2="1137.8" y2="396.0" stroke="#60c379" stroke-width="3"/><text x="1137.8" y="352.7" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="22" fill="#f2ecee" text-anchor="middle" font-weight="normal">手腕束具 1</text>
+<rect x="1231.2" y="294.0" width="162.8" height="102.0" fill="#1d1a20" stroke="#5d5560" stroke-width="3"/><line x1="1312.6" y1="396.0" x2="1299.0" y2="396.0" stroke="#e05a4f" stroke-width="3"/><line x1="1299.0" y1="396.0" x2="1285.5" y2="396.0" stroke="#e15f4f" stroke-width="3"/><line x1="1285.5" y1="396.0" x2="1271.9" y2="396.0" stroke="#e1634e" stroke-width="3"/><line x1="1271.9" y1="396.0" x2="1258.3" y2="396.0" stroke="#e1684e" stroke-width="3"/><line x1="1258.3" y1="396.0" x2="1244.8" y2="396.0" stroke="#e26c4e" stroke-width="3"/><line x1="1244.8" y1="396.0" x2="1231.2" y2="396.0" stroke="#e2714e" stroke-width="3"/><line x1="1231.2" y1="396.0" x2="1231.2" y2="383.2" stroke="#e3754d" stroke-width="3"/><line x1="1231.2" y1="383.2" x2="1231.2" y2="370.5" stroke="#e3794d" stroke-width="3"/><line x1="1231.2" y1="370.5" x2="1231.2" y2="357.8" stroke="#e37e4d" stroke-width="3"/><line x1="1231.2" y1="357.8" x2="1231.2" y2="345.0" stroke="#e4824d" stroke-width="3"/><line x1="1231.2" y1="345.0" x2="1231.2" y2="332.2" stroke="#e4864c" stroke-width="3"/><line x1="1231.2" y1="332.2" x2="1231.2" y2="319.5" stroke="#e58a4c" stroke-width="3"/><line x1="1231.2" y1="319.5" x2="1231.2" y2="306.8" stroke="#e58f4c" stroke-width="3"/><line x1="1231.2" y1="306.8" x2="1231.2" y2="294.0" stroke="#e5934c" stroke-width="3"/><line x1="1231.2" y1="294.0" x2="1243.7" y2="294.0" stroke="#e6974b" stroke-width="3"/><line x1="1243.7" y1="294.0" x2="1256.2" y2="294.0" stroke="#e69b4b" stroke-width="3"/><line x1="1256.2" y1="294.0" x2="1268.8" y2="294.0" stroke="#e69f4b" stroke-width="3"/><line x1="1268.8" y1="294.0" x2="1281.3" y2="294.0" stroke="#e7a44b" stroke-width="3"/><line x1="1281.3" y1="294.0" x2="1293.8" y2="294.0" stroke="#e7a84a" stroke-width="3"/><line x1="1293.8" y1="294.0" x2="1306.3" y2="294.0" stroke="#e8ac4a" stroke-width="3"/><line x1="1306.3" y1="294.0" x2="1318.9" y2="294.0" stroke="#e8b04a" stroke-width="3"/><line x1="1318.9" y1="294.0" x2="1331.4" y2="294.0" stroke="#e1b14c" stroke-width="3"/><line x1="1331.4" y1="294.0" x2="1343.9" y2="294.0" stroke="#dbb24f" stroke-width="3"/><line x1="1343.9" y1="294.0" x2="1356.4" y2="294.0" stroke="#d4b351" stroke-width="3"/><line x1="1356.4" y1="294.0" x2="1369.0" y2="294.0" stroke="#ceb453" stroke-width="3"/><line x1="1369.0" y1="294.0" x2="1381.5" y2="294.0" stroke="#c7b555" stroke-width="3"/><line x1="1381.5" y1="294.0" x2="1394.0" y2="294.0" stroke="#c0b658" stroke-width="3"/><line x1="1394.0" y1="294.0" x2="1394.0" y2="306.9" stroke="#bab75a" stroke-width="3"/><line x1="1394.0" y1="306.9" x2="1394.0" y2="319.8" stroke="#b3b85c" stroke-width="3"/><line x1="1394.0" y1="319.8" x2="1394.0" y2="332.7" stroke="#acb95f" stroke-width="3"/><line x1="1394.0" y1="332.7" x2="1394.0" y2="345.7" stroke="#a5ba61" stroke-width="3"/><line x1="1394.0" y1="345.7" x2="1394.0" y2="358.6" stroke="#9ebb63" stroke-width="3"/><line x1="1394.0" y1="358.6" x2="1394.0" y2="371.5" stroke="#97bc66" stroke-width="3"/><text x="1312.6" y="352.7" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="22" fill="#f2ecee" text-anchor="middle" font-weight="normal">手腕束具 2</text>
+<rect x="1056.4" y="408.0" width="162.8" height="102.0" fill="#1d1a20" stroke="#5d5560" stroke-width="3"/><rect x="1056.4" y="408.0" width="162.8" height="102.0" fill="#1d1a20" stroke="#77707a" stroke-width="3" stroke-opacity="0.8"/><text x="1137.8" y="466.7" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="22" fill="#b9aeb2" text-anchor="middle" font-weight="normal">手腕束具 3</text>
+<rect x="1056.4" y="648.0" width="162.8" height="102.0" fill="#1d1a20" stroke="#5d5560" stroke-width="3"/><line x1="1137.8" y1="750.0" x2="1124.2" y2="750.0" stroke="#e05a4f" stroke-width="3"/><line x1="1124.2" y1="750.0" x2="1110.7" y2="750.0" stroke="#e15f4f" stroke-width="3"/><line x1="1110.7" y1="750.0" x2="1097.1" y2="750.0" stroke="#e1634e" stroke-width="3"/><line x1="1097.1" y1="750.0" x2="1083.5" y2="750.0" stroke="#e1684e" stroke-width="3"/><line x1="1083.5" y1="750.0" x2="1070.0" y2="750.0" stroke="#e26c4e" stroke-width="3"/><line x1="1070.0" y1="750.0" x2="1056.4" y2="750.0" stroke="#e2714e" stroke-width="3"/><line x1="1056.4" y1="750.0" x2="1056.4" y2="737.2" stroke="#e3754d" stroke-width="3"/><line x1="1056.4" y1="737.2" x2="1056.4" y2="724.5" stroke="#e3794d" stroke-width="3"/><line x1="1056.4" y1="724.5" x2="1056.4" y2="711.8" stroke="#e37e4d" stroke-width="3"/><line x1="1056.4" y1="711.8" x2="1056.4" y2="699.0" stroke="#e4824d" stroke-width="3"/><line x1="1056.4" y1="699.0" x2="1056.4" y2="686.2" stroke="#e4864c" stroke-width="3"/><line x1="1056.4" y1="686.2" x2="1056.4" y2="673.5" stroke="#e58a4c" stroke-width="3"/><line x1="1056.4" y1="673.5" x2="1056.4" y2="660.8" stroke="#e58f4c" stroke-width="3"/><line x1="1056.4" y1="660.8" x2="1056.4" y2="648.0" stroke="#e5934c" stroke-width="3"/><line x1="1056.4" y1="648.0" x2="1068.9" y2="648.0" stroke="#e6974b" stroke-width="3"/><line x1="1068.9" y1="648.0" x2="1081.4" y2="648.0" stroke="#e69b4b" stroke-width="3"/><line x1="1081.4" y1="648.0" x2="1094.0" y2="648.0" stroke="#e69f4b" stroke-width="3"/><line x1="1094.0" y1="648.0" x2="1106.5" y2="648.0" stroke="#e7a44b" stroke-width="3"/><line x1="1106.5" y1="648.0" x2="1119.0" y2="648.0" stroke="#e7a84a" stroke-width="3"/><line x1="1119.0" y1="648.0" x2="1131.5" y2="648.0" stroke="#e8ac4a" stroke-width="3"/><line x1="1131.5" y1="648.0" x2="1144.1" y2="648.0" stroke="#e8b04a" stroke-width="3"/><line x1="1144.1" y1="648.0" x2="1156.6" y2="648.0" stroke="#e1b14c" stroke-width="3"/><line x1="1156.6" y1="648.0" x2="1169.1" y2="648.0" stroke="#dbb24f" stroke-width="3"/><line x1="1169.1" y1="648.0" x2="1181.6" y2="648.0" stroke="#d4b351" stroke-width="3"/><line x1="1181.6" y1="648.0" x2="1194.1" y2="648.0" stroke="#ceb453" stroke-width="3"/><line x1="1194.1" y1="648.0" x2="1206.7" y2="648.0" stroke="#c7b555" stroke-width="3"/><line x1="1206.7" y1="648.0" x2="1219.2" y2="648.0" stroke="#c0b658" stroke-width="3"/><line x1="1219.2" y1="648.0" x2="1219.2" y2="660.8" stroke="#bab75a" stroke-width="3"/><line x1="1219.2" y1="660.8" x2="1219.2" y2="673.5" stroke="#b3b85c" stroke-width="3"/><line x1="1219.2" y1="673.5" x2="1219.2" y2="686.2" stroke="#acb95f" stroke-width="3"/><line x1="1219.2" y1="686.2" x2="1219.2" y2="699.0" stroke="#a5ba61" stroke-width="3"/><line x1="1219.2" y1="699.0" x2="1219.2" y2="711.8" stroke="#9fba63" stroke-width="3"/><line x1="1219.2" y1="711.8" x2="1219.2" y2="724.5" stroke="#98bb65" stroke-width="3"/><line x1="1219.2" y1="724.5" x2="1219.2" y2="737.2" stroke="#91bc68" stroke-width="3"/><line x1="1219.2" y1="737.2" x2="1219.2" y2="750.0" stroke="#8abd6a" stroke-width="3"/><line x1="1219.2" y1="750.0" x2="1205.6" y2="750.0" stroke="#83be6c" stroke-width="3"/><line x1="1205.6" y1="750.0" x2="1192.1" y2="750.0" stroke="#7cbf6f" stroke-width="3"/><line x1="1192.1" y1="750.0" x2="1178.5" y2="750.0" stroke="#75c071" stroke-width="3"/><line x1="1178.5" y1="750.0" x2="1164.9" y2="750.0" stroke="#6ec174" stroke-width="3"/><line x1="1164.9" y1="750.0" x2="1151.4" y2="750.0" stroke="#67c276" stroke-width="3"/><line x1="1151.4" y1="750.0" x2="1137.8" y2="750.0" stroke="#60c379" stroke-width="3"/><text x="1137.8" y="706.7" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="22" fill="#f2ecee" text-anchor="middle" font-weight="normal">手部束具 1</text>
+<rect x="1231.2" y="648.0" width="162.8" height="102.0" fill="#1d1a20" stroke="#5d5560" stroke-width="3"/><line x1="1312.6" y1="750.0" x2="1299.0" y2="750.0" stroke="#e05a4f" stroke-width="3"/><line x1="1299.0" y1="750.0" x2="1285.5" y2="750.0" stroke="#e15f4f" stroke-width="3"/><line x1="1285.5" y1="750.0" x2="1271.9" y2="750.0" stroke="#e1634e" stroke-width="3"/><line x1="1271.9" y1="750.0" x2="1258.3" y2="750.0" stroke="#e1684e" stroke-width="3"/><line x1="1258.3" y1="750.0" x2="1244.8" y2="750.0" stroke="#e26c4e" stroke-width="3"/><line x1="1244.8" y1="750.0" x2="1231.2" y2="750.0" stroke="#e2714e" stroke-width="3"/><line x1="1231.2" y1="750.0" x2="1231.2" y2="737.2" stroke="#e3754d" stroke-width="3"/><line x1="1231.2" y1="737.2" x2="1231.2" y2="724.5" stroke="#e3794d" stroke-width="3"/><line x1="1231.2" y1="724.5" x2="1231.2" y2="711.8" stroke="#e37e4d" stroke-width="3"/><line x1="1231.2" y1="711.8" x2="1231.2" y2="699.0" stroke="#e4824d" stroke-width="3"/><line x1="1231.2" y1="699.0" x2="1231.2" y2="686.2" stroke="#e4864c" stroke-width="3"/><line x1="1231.2" y1="686.2" x2="1231.2" y2="673.5" stroke="#e58a4c" stroke-width="3"/><line x1="1231.2" y1="673.5" x2="1231.2" y2="660.8" stroke="#e58f4c" stroke-width="3"/><line x1="1231.2" y1="660.8" x2="1231.2" y2="648.0" stroke="#e5934c" stroke-width="3"/><line x1="1231.2" y1="648.0" x2="1243.7" y2="648.0" stroke="#e6974b" stroke-width="3"/><line x1="1243.7" y1="648.0" x2="1256.2" y2="648.0" stroke="#e69b4b" stroke-width="3"/><line x1="1256.2" y1="648.0" x2="1268.8" y2="648.0" stroke="#e69f4b" stroke-width="3"/><line x1="1268.8" y1="648.0" x2="1281.3" y2="648.0" stroke="#e7a44b" stroke-width="3"/><line x1="1281.3" y1="648.0" x2="1293.8" y2="648.0" stroke="#e7a84a" stroke-width="3"/><line x1="1293.8" y1="648.0" x2="1306.3" y2="648.0" stroke="#e8ac4a" stroke-width="3"/><line x1="1306.3" y1="648.0" x2="1318.9" y2="648.0" stroke="#e8b04a" stroke-width="3"/><line x1="1318.9" y1="648.0" x2="1331.4" y2="648.0" stroke="#e1b14c" stroke-width="3"/><line x1="1331.4" y1="648.0" x2="1343.9" y2="648.0" stroke="#dbb24f" stroke-width="3"/><line x1="1343.9" y1="648.0" x2="1356.4" y2="648.0" stroke="#d4b351" stroke-width="3"/><line x1="1356.4" y1="648.0" x2="1369.0" y2="648.0" stroke="#ceb453" stroke-width="3"/><line x1="1369.0" y1="648.0" x2="1381.5" y2="648.0" stroke="#c7b555" stroke-width="3"/><line x1="1381.5" y1="648.0" x2="1394.0" y2="648.0" stroke="#c0b658" stroke-width="3"/><line x1="1394.0" y1="648.0" x2="1394.0" y2="660.9" stroke="#bab75a" stroke-width="3"/><line x1="1394.0" y1="660.9" x2="1394.0" y2="673.8" stroke="#b3b85c" stroke-width="3"/><line x1="1394.0" y1="673.8" x2="1394.0" y2="686.7" stroke="#acb95f" stroke-width="3"/><line x1="1394.0" y1="686.7" x2="1394.0" y2="699.7" stroke="#a5ba61" stroke-width="3"/><line x1="1394.0" y1="699.7" x2="1394.0" y2="712.6" stroke="#9ebb63" stroke-width="3"/><line x1="1394.0" y1="712.6" x2="1394.0" y2="725.5" stroke="#97bc66" stroke-width="3"/><text x="1312.6" y="706.7" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="22" fill="#f2ecee" text-anchor="middle" font-weight="normal">手部束具 2</text>
+<rect x="1056.4" y="762.0" width="162.8" height="102.0" fill="#1d1a20" stroke="#5d5560" stroke-width="3"/><line x1="1137.8" y1="864.0" x2="1124.2" y2="864.0" stroke="#e05a4f" stroke-width="3"/><line x1="1124.2" y1="864.0" x2="1110.7" y2="864.0" stroke="#e15f4f" stroke-width="3"/><line x1="1110.7" y1="864.0" x2="1097.1" y2="864.0" stroke="#e1634e" stroke-width="3"/><line x1="1097.1" y1="864.0" x2="1083.5" y2="864.0" stroke="#e1684e" stroke-width="3"/><line x1="1083.5" y1="864.0" x2="1070.0" y2="864.0" stroke="#e26c4e" stroke-width="3"/><line x1="1070.0" y1="864.0" x2="1056.4" y2="864.0" stroke="#e2714e" stroke-width="3"/><line x1="1056.4" y1="864.0" x2="1056.4" y2="851.2" stroke="#e3754d" stroke-width="3"/><line x1="1056.4" y1="851.2" x2="1056.4" y2="838.5" stroke="#e3794d" stroke-width="3"/><line x1="1056.4" y1="838.5" x2="1056.4" y2="825.8" stroke="#e37e4d" stroke-width="3"/><line x1="1056.4" y1="825.8" x2="1056.4" y2="813.0" stroke="#e4824d" stroke-width="3"/><line x1="1056.4" y1="813.0" x2="1056.4" y2="800.2" stroke="#e4864c" stroke-width="3"/><line x1="1056.4" y1="800.2" x2="1056.4" y2="787.5" stroke="#e58a4c" stroke-width="3"/><line x1="1056.4" y1="787.5" x2="1056.4" y2="774.8" stroke="#e58f4c" stroke-width="3"/><line x1="1056.4" y1="774.8" x2="1056.4" y2="762.0" stroke="#e5934c" stroke-width="3"/><line x1="1056.4" y1="762.0" x2="1069.9" y2="762.0" stroke="#e6974b" stroke-width="3"/><line x1="1069.9" y1="762.0" x2="1083.4" y2="762.0" stroke="#e69c4b" stroke-width="3"/><line x1="1083.4" y1="762.0" x2="1096.8" y2="762.0" stroke="#e7a04b" stroke-width="3"/><line x1="1096.8" y1="762.0" x2="1110.3" y2="762.0" stroke="#e7a54b" stroke-width="3"/><line x1="1110.3" y1="762.0" x2="1123.8" y2="762.0" stroke="#e7a94a" stroke-width="3"/><line x1="1123.8" y1="762.0" x2="1137.3" y2="762.0" stroke="#e8ae4a" stroke-width="3"/><line x1="1137.3" y1="762.0" x2="1150.8" y2="762.0" stroke="#e5b04b" stroke-width="3"/><line x1="1150.8" y1="762.0" x2="1164.3" y2="762.0" stroke="#deb14e" stroke-width="3"/><text x="1137.8" y="820.7" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="22" fill="#f2ecee" text-anchor="middle" font-weight="normal">手部束具 3</text>
+<rect x="1231.2" y="762.0" width="162.8" height="102.0" fill="#1d1a20" stroke="#5d5560" stroke-width="3"/><line x1="1312.6" y1="864.0" x2="1299.0" y2="864.0" stroke="#e05a4f" stroke-width="3"/><line x1="1299.0" y1="864.0" x2="1285.5" y2="864.0" stroke="#e15f4f" stroke-width="3"/><line x1="1285.5" y1="864.0" x2="1271.9" y2="864.0" stroke="#e1634e" stroke-width="3"/><line x1="1271.9" y1="864.0" x2="1258.3" y2="864.0" stroke="#e1684e" stroke-width="3"/><line x1="1258.3" y1="864.0" x2="1244.8" y2="864.0" stroke="#e26c4e" stroke-width="3"/><line x1="1244.8" y1="864.0" x2="1231.2" y2="864.0" stroke="#e2714e" stroke-width="3"/><line x1="1231.2" y1="864.0" x2="1231.2" y2="851.1" stroke="#e3754d" stroke-width="3"/><line x1="1231.2" y1="851.1" x2="1231.2" y2="838.2" stroke="#e3794d" stroke-width="3"/><line x1="1231.2" y1="838.2" x2="1231.2" y2="825.3" stroke="#e37e4d" stroke-width="3"/><line x1="1231.2" y1="825.3" x2="1231.2" y2="812.3" stroke="#e4824d" stroke-width="3"/><line x1="1231.2" y1="812.3" x2="1231.2" y2="799.4" stroke="#e4864c" stroke-width="3"/><line x1="1231.2" y1="799.4" x2="1231.2" y2="786.5" stroke="#e58b4c" stroke-width="3"/><text x="1312.6" y="820.7" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="22" fill="#f2ecee" text-anchor="middle" font-weight="normal">手部束具 4</text>
+<text x="800.0" y="896.0" font-family="Microsoft YaHei, SimHei, Noto Sans CJK SC, sans-serif" font-size="13" fill="#b9aeb2" text-anchor="middle" font-weight="normal">粗粒度：折叠后仍放不下，按区分页（页签在打出的牌下方纵排）；本区部位前一半在左、后一半在右；标题行高 hit，可点按展开</text>
 </g></svg>

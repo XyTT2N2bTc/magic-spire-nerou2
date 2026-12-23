@@ -792,6 +792,9 @@
 | `ui/command_routes.gd::_card_intent` 快捷解除分支的直接提交 | 片十五乙：进入界面并预先聚焦该区当前装备的框 |
 | 唯一装备面直接落点（`ui/main.gd::single_restraint_source`、`ui/target_queries.gd::single_equipment_card`） | 片十五乙二删除：改为进入界面并预先聚焦唯一可选框，再点一次才提交 |
 | 战斗相位火球术对束具的落点（`ui/drag_targets.gd::begin` 对火球自解行调用 `ui/main.gd::_open_body_overlay_for_drag`） | 片四补充一跳二随 `drag` 模式删除；到片十五乙三之前火球对束具走点选（人的裁定 2026-12-16「接受空档」，第 5.1.2 节）；片十五乙三由既有己方人像接收器 `HeroDropTarget` 认领火球来源（`ui/main.gd::_hero_owns_drag` 加火球；`ui/drag_targets.gd::acts_on_hero` 加火球一支，同一生效范围高亮），松手 → `ui/main.gd::_open_restraint_pick` |
+| 脱缚选择界面的逐框两列布局：`ui/battle/callout_layout.gd::capacity`、每件一框排两列、每框一条引线、同部位的框相邻排列、超过两列容量（桌面 26、粗粒度 14）才按区分页、区页签在牌下方横排 | 片十五乙二·密排二：部位面板与单框的混合排法（「布局」第 2–8 步），一个部位一条引线；分页只在折叠后仍放不下时出现，区页签在牌下方纵排 |
+| `ui/quick_release_bar.gd::_usable_targets` 返回的可挣扎 id 集合；`_ordered_equipment` 的紧度档与当前 `ratio` 两键及靠 `sort_custom` 的不稳定并列 | 片十五乙二·密排一：`ui/quick_release_bar.gd::release_standing` 的解除态势与五键全序（「排序」），本界面与快捷挣脱栏共用 |
+| 连接件两端在两个区页时各页只显示一端、不画连线（`tests/body_layout_ui_cases.gd::restraint_link_layout` 的边界判据） | 片十五乙二·密排二：两个区页都完整显示这一行（人的裁定 2026-12-23） |
 
 ### 11.2 切片
 
@@ -1551,7 +1554,7 @@ flowchart LR
 #### 片十五：脱缚选择界面（依赖片零、二、三、四；分甲、乙两个子片，乙分三步）
 
 人的设计与裁定（2026-12-16，含同日对本片待裁项的作答）见第 0 节；草图要点：立绘部位上画靶环，引线连到立绘旁的指示框，每个框对应一件束具。
-片四补充一跳已让身体牌进部位层菜单单击选位；本片把以束具为目标的牌的菜单从部位层换成本界面（乙二），并让武装的火球术经己方人像进入同一界面（乙三）。仍未定的有第 12 节第 4 项（底框色值，乙二合入前必须定）与第 5 项（火球在战斗区空白处松手的结果，未裁前照旧取消，不阻塞乙三）。
+片四补充一跳已让身体牌进部位层菜单单击选位；本片把以束具为目标的牌的菜单从部位层换成本界面（乙二），并让武装的火球术经己方人像进入同一界面（乙三）。第 12 节第 4 项（底框色值）已定为先用占位色并入；仍未定的有第 5 项（火球在战斗区空白处松手的结果，未裁前照旧取消，不阻塞乙三）。
 
 **入口与状态**
 
@@ -1584,7 +1587,7 @@ flowchart LR
     松在己方人像上（`ui/main.gd::_hero_owns_drag` 为假）或不打该敌人的敌人身上，经 `ui/drag_targets.gd::stage_receiver`／`release_on_stage` 交给同一接收器——战场任意处松手＝单击＝`_activate_card`，由上面「点选」一条的回落进入本界面，与点选同一路径；
     拖动时人像亮起生效范围高亮（`ui/drag_targets.gd::acts_on_hero` 的身体类行一支，已有）；拖回手牌带、立绘列或顶栏取消；拖牌期间不打开部位层、不画瞄准弧（片四补充一跳二已撤回）。
   - **键盘选牌**：`ui/keyboard_input.gd::select_card` 对这类牌调 `_open_restraint_pick`；界面打开期间 Tab／Shift+Tab 经 `ui/keyboard_input.gd::cycle` 按框的焦点序轮换（含灰框），
-    空格与 Enter 经 `ui/keyboard_input.gd::confirm`，焦点在可选框时提交、在灰框时只显示原因；Esc 经 `ui/keyboard_input.gd::cancel` 退出。焦点序＝左列自上而下、再右列自上而下。
+    空格与 Enter 经 `ui/keyboard_input.gd::confirm`，焦点在可选框时提交、在灰框时只显示原因；Esc 经 `ui/keyboard_input.gd::cancel` 退出。焦点序见「布局」第 12 步（左列自上而下、再右列自上而下，面板内按格的读序，折叠部位展开时插入藏起的件）。
 - **混合目标**：同一来源还能指向牢门、捕缚等非束具目标时，这些目标留在原位，抬到压暗层之上，可直接点（复用片九「合法目标抬到滤镜之上」的 `ui/drag_targets.gd::highlight`，不新增框类型）。
 - 不以束具为目标的牌不进本界面：攻击敌人的牌、自身目标牌照旧；以身体部位为目标（非束具）与只指向捕缚的牌走片四补充一跳的部位层菜单。
 
@@ -1650,7 +1653,7 @@ flowchart LR
     `offset + (anchor − crop) × factor`，与 `ui/equipment_portrait.gd::_align_layers` 放差分图层的公式与 `factor`、`offset` 同源；底图键由该实例当前选中的底图决定。
   - 量取：实现者在三张基底图上量取。**人审检查点（子片甲）**：每张底图一张锚点叠加截图 `ui-restraint-anchors-<底图键>.png` 交人目视一次，人看过才合入子片甲。
   - 判据（子片甲）：每张底图覆盖该角色全部部位 id；每个锚点换算后落在该底图不透明像素上；把一个锚点放在 `ui/equipment_portrait.gd::LAYERS` 的 `mouth` 原点时，换算结果等于 `Overlay_mouth` 图层位置。
-- 一件束具覆盖多个部位时（链接绳、跨部位件）：靶环只画在 `equipment_entries` 的第一个所在部位（按 `PANEL_GROUPS` 序），详情列出全部所在位置。
+- 一件束具覆盖多个部位时：套体等跨部位件只在 `equipment_entries` 的第一个所在部位（按 `PANEL_GROUPS` 序）出一个框，详情列出全部所在位置；连接件每端一个框（`ui/target_queries.gd::link_frame_id`），两端的框都进连接件面板（「布局」第 2 步），各自连到所在部位的靶环。
 
 **规则层：「不能指向」的原因（子片乙第一步，记作乙一）**
 
@@ -1690,31 +1693,103 @@ flowchart LR
 - 影响的依赖表行（第 11.3、11.4 节同列）：`docs/spec/ondemand-copy.md`「只读入口」表加一行；`docs/spec/response-pipeline.md`「三个按需只读入口」改为四个；
   `docs/spec/fact-lookup-dependencies.md`「仍靠人审」补一条：收集参数为空时走查形状不变；`docs/spec/battle-ui-dependencies.md` 新增 `ui/main.gd` → `game.target_refusals` 的调用边。
 
-**布局**（逻辑画布 1600×900，三视口同一套规则，令牌取桌面或粗粒度；只写规则，不写死坐标）
+**排序（唯一入口 `ui/quick_release_bar.gd::_ordered_equipment`，本界面与快捷挣脱栏共用）**
 
-1. `pick_portrait`、`pick_card` 两个矩形由 `ui/battle/callout_layout.gd::layout` 从区划令牌派生，不进 `ui/battle/battle_metrics.gd::regions`。居中立绘 `pick_portrait`：高＝900 − 2·`gap_l`，上边距 `gap_l`，水平中心在画布中线；宽按当前底图比例。立绘从立绘列移到此处（≤ 120 毫秒 ease-out；减弱动效时当帧到位），立绘列在界面打开期间不画立绘；退出当帧回到立绘列。
-   居中立绘是呈现者自有的 `ui/equipment_portrait.gd` 实例，按同一 View 配置，不搬动立绘列的节点（立绘列属 `body_bar` 节，不因本界面重建）。
-2. 压暗：令牌 `filter.dim`，范围是整张画布（立绘已移出立绘列；裁定「滤镜不盖立绘列」要保护的立绘仍在压暗层之上）。混合目标（牢门、捕缚等）留在原位，抬到压暗层之上。
-3. 打出的牌 `pick_card`：卡面按静止缩放 `REST_SCALE` 放在左上角（距画布左、上边各 `gap_l`）；火球来源在此显示火球叶；指示框不得与它相交。
-4. 指示框尺寸：高＝`hit`；宽＝桌面 4·`hit`、粗粒度 3·`hit`；名字用 `font_body`，最多两行，放不下省略，全名在详情里。
-5. 两列：左列右缘＝立绘左缘 − `hit`，右列左缘＝立绘右缘 ＋ `hit`（留出引线折点）。单列容量＝⌊(900 − 2·`gap_l` ＋ `gap_m`) ÷ (`hit` ＋ `gap_m`)⌋，桌面 13、粗粒度 7。
-6. 分边：按部位锚点在立绘中轴的左或右分边；同一部位的框连续排在同一边；一边超出容量时，把锚点离中轴最近的部位整组移到另一边。
-7. 纵向：每个框的理想位置是框中线对齐其锚点 y；同列内按锚点 y 保序，先自上而下推开重叠，再自下而上收回越界，框间距 `gap_m`，全部落在 [`gap_l`, 900 − `gap_l`] 内。
-8. 同一部位多件束具：共用一个靶环；框按 `equipment_entries` 的顺序（外层在前）相邻排列，各自一条引线从同一靶环出发。
-9. 引线：靶环外环上朝折点的一点 → 折点（x＝立绘边缘向外 `hit`÷2，y＝框中线）→ 框内侧中点；细线，线宽与靶环相同（桌面 2、粗粒度 3，见「绘制」）。同列按 y 保序使同侧引线不交叉；引线不得穿过其它框。
-10. 超量：束具数超过两列容量之和（桌面 26、粗粒度 14）时，按四区（`data/equipment.gd::PANEL_REGIONS`）分页，区页签放在 `pick_card` 下方，只在超量时出现；默认页＝第一个含可选框的区。
-11. 判据：框两两不相交、全部在画布内、不与 `pick_portrait` 和 `pick_card` 相交、宽高不小于 `hit`；同侧引线两两不相交；三视口各测一次。
-    这些只由纯函数 `ui/battle/callout_layout.gd::layout` 给出，测试直接调用它。示意图生成脚本按同一组规则排了 9 件束具的局面，三视口均无冲突、引线零交叉（第 13 节）。
+- 依据：人的裁定（2026-12-23）「没被外层盖住 → 这一下能解掉 → 剩余耐久比例低」，末位补固定次序，本界面与快捷挣脱栏同时换。不建第二套：扩展现有 `_ordered_equipment(body, usable)`，第二个参数由「可挣扎的束具 id 集合」扩为「解除态势」`standing`；`ordered_equipment`、`_selection`、`cycle` 照旧经它。
+- 解除态势 `ui/quick_release_bar.gd::release_standing(rows) -> Dictionary`（新，纯函数，不读事实；与 `ui/target_queries.gd::release_offers_from` 同一形态：已读出的行交入）：只取 `valid` 为真的行，按 `payload.target` 合并成 `{after}`，`after` 取各行 `release_preview.after` 的最小值。`release_preview` 是 `core/game_view.gd::build` 投影时已写在每条显示事实上的预览（`core/release_view.gd::preview`），不另算；行上没有 `release_preview` 时按该目标当前耐久计（这一下不改耐久）。合并只用「有无」与最小值，与行序无关。
+- 两处交入的行：
+  - 本界面：当前来源的 `ui/main.gd::_restraint_offers(source)`（已有单槽复用的行，含全部解除方式）。
+  - 快捷挣脱栏（默认没有选牌）：沿用现有 `ui/quick_release_bar.gd::_usable_targets` 的口径——手牌里每张牌当前面上 `mode` 为 `strain` 的 `card` 行，即现行契约「当前可用挣扎候选」（`docs/spec/release-interface.md`「快捷目标循环、详情联动与探索火球术」）；只把返回值由 id 集合改为 `release_standing(这些行)`。多张牌对同一件束具的行按上条合并。依据：现行契约已定快捷栏读挣扎候选，本次只换排序键、不扩读取范围。
+  - 选牌或拖牌时快捷挣脱栏的默认项不随所选牌变（与现状相同：`_selection` 不读拖放数据）；随所选牌变的是本界面。进入本界面时预先聚焦的仍是快捷栏该区当前项（`ui/main.gd::quick_release_source`）。
+- 比较键（全序：结果与排序算法是否稳定无关）：
+  1. 档：0＝可用（`standing` 有该件）且 `covers` 为空；1＝可用但被外层盖住；2＝不可用（有判定不可选、指不到）。人的「没被外层盖住」在先；「可用在不可用之前」沿用现有排序的第一键，并保证折叠露出的两件「都能直接点」。
+  2. 这一下能解掉：0＝`standing.after` 等于 0；否则 1。
+  3. 剩余比例：可用件取 `standing.after ÷ maximum`，不可用件取 `durability ÷ maximum`（`maximum` 不大于 0 时取 1），经 `snappedf(x, 0.000001)` 后升序。与已实测的排序一致（该实测只在可用件上排：未覆盖 → `after` 为 0 → `after ÷ maximum` 升序；前 1、前 2 命中 85%／97%，有最优件时 100%／100%）。紧度档不再是排序键（已由该实测排序取代）。
+  4. `sort_order`（`core/game_view.gd::equipment_entry` 的解剖序）升序。
+  5. 束具 id 字典序升序：末位稳定键。实测有 73 条前四键完全并列；id 唯一，所以五键是全序。
+- 不可用件、灰框都在第 1 键的档 2，内部按第 3–5 键。连接件面板的行用同一比较键（目标＝连接件 id，两端的行合并：任一端可用即可用，`after` 取两端最小）；一行内两端按部位组序左、右，不按排序。
+- 高频路径代价：本界面的排序在 `ui/main.gd::_restraint_frames` 内，行来自 `_restraint_offers` 的单槽复用，事实表读取 +0 次；每条可用行多读一次 `release_preview.after`；每个部位一次 n·log n 比较（n ≤ 12）。`_restraint_frames` 每次 render 已由呈现键与同步各调一次，次数不变。快捷挣脱栏：`_usable_targets` 仍是每次 `_selection` 至多一次 `card` 组读取，+0 次；每条挣扎行多读一次 `release_preview.after`。不调用 `core/release_view.gd::preview`，不触发全量重算；`Game.target_refusals` 不参与排序。
+
+**遮盖关系 id（core 只读投影的最小扩展）**
+
+- 现状：`core/release_view.gd::layers` 投影 `covers`＝外层的名称数组（逐个接触部位经 `core/game.gd::_outer_cover_at` 找到的外层），由 `core/game_view.gd::body_sections` 合并进 `body_groups` 各束具条目。界面拿不到外层的 id，无法把被压的件叠到具体的框后面，又不得按文本识别对象。
+- 扩展：`layers` 在同一循环里多投影 `cover_ids`＝与 `covers` 同序、一一对应的外层 id 数组。`covers` 不变；不改 `_outer_cover_at`、候选、判定、规则、存档与快照；只读。
+- `covers` 的现有读者与影响：
+  - `ui/quick_release_bar.gd::_ordered_equipment`：只看是否为空，不受影响；新比较键第 1 键仍读它。
+  - `ui/release_details.gd::equipment_header`：是否为空决定徽章颜色，名称拼「外层覆盖：」，不受影响。
+  - `tests/body_layout_ui_cases.gd::release_preview`：断言 `covers` 等于外层名称数组，不受影响。
+  - 生产者 `core/game_view.gd::body_sections` 不改；新读者只有 `ui/main.gd::_restraint_frames`（读 `cover_ids` 求 `host`）。
+- `host`（`ui/main.gd::_restraint_frames` 派生，不存状态）：取该件 `cover_ids` 中同是本部位非连接件框的 id；没有则为空（没有外层，或外层在别的部位：照普通框画）；有则取 `layer` 最大者（并列取排序靠前者），再沿它的 `host` 上溯到本部位没有外层的那件（层号严格递增，必止）。即「同一部位有多件外层时，被压的件归最上面一件」。
+- 这是给 core 只读投影加一个键（`body_groups` 条目里的新键）。第 0 节把改 `core/` 与新增 `GameView` 字段列为授权外，实施前须人确认这一例外（第 15 节）。
+
+**布局**（纯函数 `ui/battle/callout_layout.gd::layout`，测试直接调用；逻辑画布 1600×900，三视口同一套规则：1920×1080 与 1280×720 用桌面令牌，2400×1080 用粗粒度令牌）
+
+- 人的规则（2026-12-23，不得改动）：一个部位 1 件照旧单框；2 件以上合成一块部位面板，面板内两列，每个部位一条引线、一个靶环；连接件集中在一块面板，固定在一侧，每根一行、两端并排、中间连线，点哪端打哪端；两端在不同区的连接件，两个区页都完整显示；全部展开放得下就全部展开，放不下时从件数最多的部位开始折，露出排序最前的两件，两件都能直接点；鼠标与触屏都是放不下才出现区域页签，面板内滚动只作兜底。
+- 输入：`items`（`ui/main.gd::_restraint_frames` 交入的框：按部位组 `data/equipment.gd::PANEL_GROUPS` 序、部位内按「排序」的次序；每项 `id`、`part`、`region`、`anchor`（画布坐标）、`selectable`、`link`（连接件 id 或空）、`host`（见「遮盖关系 id」））、`portrait`、`card`、`tokens`（`hit`、`gap_m`、`gap_l`、`coarse`）、`page`（区页，空＝默认）。不读控件、View、查询与 data。
+- 常量 `ui/battle/callout_layout.gd::COLUMNS`：左列＝`region_head`、`region_upper`，右列＝`region_intimate`、`region_lower`（稳定区 id，即 `data/equipment.gd::PANEL_REGIONS` 的四条肢体链）。
+- 派生尺寸：标题行高 `hdr`＝粗粒度 `hit`、桌面 `hit`÷2；面板内边距 `pad`＝`gap_m`；可用高 `H`＝900 − 2·`gap_l`；
+  列宽 `W`＝min(左宽, 右宽)，左宽＝立绘左缘 − `hit` −（`card` 右缘 ＋ `gap_m`），右宽＝（1600 − `gap_l`）−（立绘右缘 ＋ `hit`）；框宽 `f`＝(`W` − 3·`gap_m`)÷2，框高 `hit`；
+  r 行面板高 `P(r)`＝`hdr` ＋ 2·`pad` ＋ r·`hit` ＋ (r − 1)·`gap_m`；叠影错开 `d`＝`gap_m`÷2。
+
+步骤（次序固定）：
+
+1. 立绘与牌：`pick_portrait`、`pick_card` 由 `layout` 从令牌派生，不进 `ui/battle/battle_metrics.gd::regions`。居中立绘高＝900 − 2·`gap_l`，上边距 `gap_l`，水平居中，宽按当前底图比例；立绘从立绘列移到此处（≤ 120 毫秒 ease-out；减弱动效时当帧到位），退出当帧回到立绘列；居中立绘是呈现者自有的 `ui/equipment_portrait.gd` 实例，不搬动立绘列的节点。打出的牌按卡面尺寸放在左上角（距左、上各 `gap_l`）；火球来源（乙三）在此显示火球叶。区页签在牌下方纵排，宽＝牌宽，高＝`hit`。
+2. 单元：非连接件按部位分组。部位件数 n＝该部位全部非连接件数；可见件＝`host` 为空的件，其余叠在各自 `host` 后面。n＝1 → 单框单元；n ≥ 2 → 部位面板单元（行数＝⌈可见件数÷2⌉）。连接件按 `link` 合并成行：每根一行，行序＝输入中首次出现的次序（即「排序」的次序），行内两端按部位组序左、右；两端在同一部位组时这一行只有一个框、没有连线。有连接件时生成一个连接件面板单元。
+   不变量：每个非连接件恰属一个部位单元；每个连接件端恰在一行；单元高只取决于 n、可见件数与是否折叠。
+3. 分边：左列＝`COLUMNS` 左列各区的部位单元，右列＝右列各区的部位单元；列内次序＝区在 `COLUMNS` 中的次序，区内按输入次序（`PANEL_GROUPS` 序）。连接件面板固定在右列末尾。
+   不变量「部位组顺序＝肢体链顺序」：每张底图上，一列单元的锚点 y 按列内次序单调不减；臂链（`region_upper`）锚点都在立绘中线左侧。现有三张底图（原角色 `free`、`bound`，小魔女 `sidebar`）都成立（算术第 5 项）；此前没有写进任何契约，由判据「链序不变量」钉住，改锚点表或 `PANEL_GROUPS` 序破坏它即红。
+4. 放得下：列高＝单元高之和 ＋ (单元数 − 1)·`gap_m`；两列都不大于 `H` 即放得下。左列从牌右缘外起，与 `pick_card`、区页签水平不相交，按满高计。
+5. 折叠：有列超高时，在超高的列里取件数 n 最大、可见件数 ≥ 3、未折叠的部位（并列取部位组序靠前者）折叠，回到第 4 步。折叠部位只露出可见件中排序最前的两件，行数 1。没有可折的部位仍超高 → 第 6 步。至多折 14 次（部位组数）。
+6. 分页（只在第 5 步后仍超高时）：页＝`PANEL_REGIONS` 序中有件（含连接件端）的区；默认页＝首个含可选框的区，没有则首个区。一页只排该区：区内 m 个部位按输入次序，前 ⌈m÷2⌉ 个在左列、其余在右列；任一端在本区的连接件行组成连接件面板放右列末尾（两端在不同区的连接件在两个区页都完整显示这一行）。清除折叠后对本页重做第 4、5 步。仍超高只可能来自连接件面板（算术第 3 项）：连接件面板高截到本列剩余高度，面板内纵向滚动（兜底）；部位面板任何件数下都不滚动。
+7. 纵向：每列单元自上而下排；单元的引线接点 y＝面板标题行中线（单框为框中线），理想位置使接点 y 等于其部位锚点 y（连接件面板的理想位置是画布底）；先自上而下推开（间距 `gap_m`，顶不小于 `gap_l`），再自下而上收回（底不大于 900 − `gap_l`）。第 4–6 步已保证列高不大于 `H`，两遍后全部落在 [`gap_l`, 900 − `gap_l`]。
+8. 横向：左列右缘＝立绘左缘 − `hit`，右列左缘＝立绘右缘 ＋ `hit`，面板宽 `W`；单框宽 `f`，贴内侧（靠立绘一侧）。面板内两列格：第 k 个可见件（输入次序，0 起）在第 ⌊k÷2⌋ 行、第 (k mod 2) 格，格的读序为从左到右。连接件行：两端框宽 `f` − `gap_m`，中间留 3·`gap_m` 画连线。
+9. 叠影与「+n」：未折叠的部位里，有件叠在其后的可见框画一层叠影（框矩形向右下错开 `d` 的灰框，只露右、下两条边），右下角绿色「+n」，n＝叠在它后面的件数。折叠部位只在第二个露出框上画叠影与「+n」，n＝该部位件数 − 2（叠在第一个露出框后的件也计入；第一个露出框不画叠影，不叠两个角标）。外层在别的部位的被压件按普通灰框占格，不叠。外层解掉后，下面的件按正常框出现（`host` 变空，框集合变化，重排）。
+10. 引线与靶环：每个部位一个靶环（按锚点，多个框共用，同一点不重复画环）；每个部位单元一条引线：靶环外环上朝折点的一点 → 折点（x＝立绘边缘向外 `hit`÷2，y＝接点 y）→ 单元内侧接点。连接件面板每行每端一条引线，从该行内侧中点连到该端部位的靶环（该部位没有单元时也画靶环）。
+11. 展开几何（为每个带「+n」的部位预先算好，展开时只读、不重排）：展开层含该部位全部件（叠在后面的与折叠藏起的都在内）；原露出的框原位不动；其余件按排序依次填格：先填露出行所在网格里的空格，再向下逐行，到底后从露出行上方逐行向上；列数 c 取 2，格不够时取 3（第三列在内侧，可盖住立绘）；标题行在展开层顶部。
+12. 焦点序：左列自上而下、再右列自上而下；面板内按格的读序；折叠部位只含露出的两件，展开时其余件按排序插在第二个露出框之后；连接件面板逐行先左端后右端。
+
+输出：`frames`（显示中的框 id → 矩形）、`side`、`order`（焦点序）、`units`（单元矩形、标题行矩形、接点）、`stacks`（带「+n」的框 id → n、叠影矩形、角标矩形）、`folded`、`expand`（部位 → 层矩形、框 id → 矩形、列数）、`leaders`、`rings`、`links`（连线）、`ring_radius`、`pages`、`page`。
+
+**算术**（逐项可复核；三张底图像素：原角色自由 621×2098、束缚 740×2214、小魔女 920×2304；打出的牌 158×252＝`ui/card_face.gd::dimensions` 取 `hand_card_height` 252；粗粒度取实测视口密度 `hit` 102 与令牌上界 `hit` 112）
+
+1. 尺寸：
+
+| 令牌 | `hdr` | `H` | 单框高 | `P(1)` | `P(6)` | 框宽 `f`（自由／束缚／小魔女） |
+| --- | --- | --- | --- | --- | --- | --- |
+| 桌面 `hit` 56，`gap_m` 8，`gap_l` 16 | 28 | 868 | 56 | 100 | 420 | 204.8／196.5／182.4 |
+| 粗粒度 `hit` 102，`gap_m` 12，`gap_l` 24 | 102 | 852 | 102 | 228 | 798 | 171.0／162.8／148.9 |
+| 粗粒度 `hit` 112（上界） | 112 | 852 | 112 | 248 | 868 | 166.0／157.8／143.9 |
+
+   例：桌面小魔女 立绘宽 868×920÷2304＝346.6，左缘 626.7；左宽＝626.7 − 56 − (16 ＋ 158 ＋ 8)＝388.7，右宽＝1584 − (973.3 ＋ 56)＝554.7，`W`＝388.7，`f`＝(388.7 − 24)÷2＝182.4。全部 `f` ≥ `hit`。
+2. 桌面一屏（与件数无关）：一列至多 7 个部位单元（左 3＋4；右 3＋4，小魔女无 special_2 为 6）。全部折叠后每单元不高于 `P(1)`＝100，列高 ≤ 7×100 ＋ 6×8＝748 ≤ 868；右列再加一根连接件的面板：748 ＋ 8 ＋ 100＝856 ≤ 868。所以桌面在连接件不多于 1 根时一定一屏放下、不出页签，单部位 12 件与全身 72 框都在内；2 根时右列 920 > 868，按第 6 步分页（静态全满 82 框加 2 根：每页列高 ≤ 848）。
+3. 粗粒度分页：一页至多 4 个部位，两列各 2 个；全部折叠后一列 ≤ 2×`P(1)` ＋ `gap_m`＝468（`hit` 102）／508（`hit` 112）≤ 852。右列再加连接件面板：`hit` 102 时至多 2 根（822）、`hit` 112 时至多 1 根（768）不滚动，更多根数只在连接件面板内滚动。粗粒度一屏能放下时（部位少）不分页。
+4. 展开层（单部位 12 件，取最坏的行相位）：桌面 c＝2 有 24 格；`hit` 102 时 c＝2 只有 10 格，c＝3 有 15 格；`hit` 112 时 c＝3 恰 12 格。所以 c ≤ 3 总够用；第三列伸入立绘至多 `f` ＋ `gap_m`（桌面小魔女 190）。
+5. 链序不变量：三张底图上，左列锚点 y（眼、口、颈肩、大臂、小臂、手腕、手）与右列（special_1、special_2、special_3、大腿、小腿、脚踝、足）都单调不减（原角色自由 385…1168 与 754…2144；束缚 335…1090 与 768…2210；小魔女 405…1360 与 680…2200）；臂链锚点 x 都在中线左侧（中线＝crop.x ＋ 底图宽÷2：773.5、760、920）。
+6. 实测分布（脱缚选择界面框数侦察，`936da49`，每名角色 15 个种子，1706 个取样点，单部位最多 12、全身最多 72、连接件 0；被压件按可见计，只会高估高度）：
+
+| 取样 | 令牌 | 一屏不折 | 一屏折 1–8 个部位 | 分页 | 放不下 |
+| --- | --- | --- | --- | --- | --- |
+| 战斗 1198 | 桌面 | 69.3% | 30.7% | 0 | 0 |
+| 战斗 1198 | 粗粒度 102 | 49.7% | 2.9% | 47.4% | 0 |
+| 监狱 508 | 桌面 | 40.6% | 59.4% | 0 | 0 |
+| 监狱 508 | 粗粒度 102 | 16.1% | 2.4% | 81.6% | 0 |
+
+**判据**（纯函数直接调用，三视口与两档粗粒度各测）：框与单元两两不相交、在画布内、不与 `pick_portrait`、`pick_card`、区页签相交、宽高不小于 `hit`；同列单元的接点 y 次序等于其靶环 y 次序（同侧引线不交叉）；链序不变量；放得下时不折、不分页；折叠先取件数最多的部位；分页只在折叠后仍超高时出现；展开层在画布内、框两两不相交、原露出框矩形不变、其它单元与引线的矩形不变。
 
 **绘制**
 
 - 两层框线，逐框一个控件 `ui/battle/durability_stroke.gd`（只绘制）：
-  - 底层：底框，整圈，令牌 `restraint_pick.frame`（新登记；取值占位，待人定，第 12 节第 4 项）；
+  - 底层：底框，整圈，令牌 `restraint_pick.frame`（占位值，第 12 节第 4 项）；
   - 上层：耐久描线，与底框同宽、叠在其上。起点在框下边中点，顺时针，长度＝周长 × clamp(`durability` ÷ `maximum`, 0, 1)；
     `maximum` 不大于 0 的束具不画描线，只画底框。
   - 沿线固定渐变：从起点起顺时针红→黄→绿铺满一圈——沿线位置 0 取 `restraint_pick.durability_low`、0.5 取 `restraint_pick.durability_mid`、1 取 `restraint_pick.durability_high`，中间线性插值；
     满耐久时描线走满一圈、末端为绿；耐久下降时描线从末端往回缩，末端颜色随之由绿经黄变红。
   - 路径与取色是纯函数 `ui/battle/durability_stroke.gd::path(rect, ratio)`（返回折点与逐点颜色参数），绘制用 `draw_polyline_colors`，不用着色器。
+- 面板：部位面板与连接件面板的底取 `restraint_pick.panel`；标题行写「部位名 · n 件」（连接件面板「连接件 · k 根」），`font_body`，取 `text.muted`。连接件两端之间画一条水平连线，取 `accent.primary` 乘 `LEADER_ALPHA`。
+- 叠影：露出框下面一层灰框，向右下错开 `d`，只露右、下两条边；颜色＝`restraint_pick.frame` 乘 `drag.blocked_tint`（与灰框同一做法）。
+- 「+n」：角标高 0.36·`hit`，右下角与叠影右下角对齐，底取 `restraint_pick.panel`，文字与描边取 `restraint_pick.more`（绿），字号 `font_min`；框名的绘制区避开角标。
+- 展开层：底取 `restraint_pick.panel`，外描 `accent.focus`；层里的框与普通框完全相同（三种框、描线、灰框给原因）。
+- 名字：`font_body`，放不下折两行，仍放不下省略，全名在悬停详情（协调者定）。
 - 新登记令牌（`ui/visual_theme.gd::TOKENS` 与 `DEFAULT_PALETTE`；命名按该文件的 `<use>.<variant>` 规则，用途段 `restraint_pick`）：
 
 | 令牌 | 取值 |
@@ -1722,27 +1797,45 @@ flowchart LR
 | `restraint_pick.durability_low` | 沿用 `state.danger` 的现值（红） |
 | `restraint_pick.durability_mid` | 沿用 `accent.primary` 的现值（黄） |
 | `restraint_pick.durability_high` | 沿用 `screen.success` 的现值（绿） |
-| `restraint_pick.frame` | 占位，待人定（第 12 节第 4 项） |
+| `restraint_pick.frame` | 占位值（第 12 节第 4 项：先用占位色并入） |
+| `restraint_pick.panel` | 占位值，沿用 `quick_release.tile_bg` 的现值 |
+| `restraint_pick.more` | 沿用 `screen.success` 的现值（绿） |
 
-  三个描线令牌各自登记，不做别名：以后单独改描线色不影响原令牌。逐角色覆盖表 `PALETTES` 不登记这些令牌。
+  各令牌各自登记，不做别名：以后单独改不影响原令牌。逐角色覆盖表 `PALETTES` 本次不登记这些令牌（角色配色另做一批）。叠影、「+n」与面板底是新的可见颜色，截图须人看一次。
 - 靶环与引线（人的裁定，2026-12-16：人原话「主题色吧」「靶环应该高透明度避免遮挡」；形态按人的草图：同心细环加一条细引线连到指示框，不是实心圆）：
   - 取色：主题色，即令牌 `accent.primary`（随角色配色表切换）；不另登记 `restraint_pick.*` 令牌——另登记的令牌复制的是默认值，`PALETTES` 覆盖 `accent.primary` 时不会跟着变。
     与描线中段同色靠形态区分（描线是框上的粗线，靶环与引线是细线、高透明），角色定色后自然拉开。
   - 形态：外环半径 0.28·`hit`、内环半径 0.14·`hit`，两环空心；圆心一点，半径等于线宽。线宽桌面 2、粗粒度 3（逻辑像素）。环内不填充。
   - 透明度：取 `accent.primary` 后只改 alpha（与 `ui/impact_feedback.gd` 的 `FEEDBACK_FILTER_ALPHA_*` 同一做法：命名常量，不写颜色字面量），常量在 `ui/battle/restraint_picker.gd`：
-    `RING_ALPHA` 0.35（靶环与圆心点）、`LEADER_ALPHA` 0.45（引线）、`RING_ALPHA_FOCUS` 0.80（悬停或键盘聚焦的框所连的靶环与引线）；灰框所连的靶环与引线再乘 `drag.blocked_tint`。
+    `RING_ALPHA` 0.35（靶环与圆心点）、`LEADER_ALPHA` 0.45（引线）、`RING_ALPHA_FOCUS` 0.80（悬停或键盘聚焦的框所在单元的靶环与引线）；一个单元的框全是灰框时，它的靶环与引线再乘 `drag.blocked_tint`。
   - 不遮挡立绘的判据：靶环与引线只用 `draw_arc`／`draw_polyline` 画线，唯一的填充是圆心点；三个透明度常量都不大于 0.80、常态不大于 0.45。
-    验收口径：`ui-v2-<视口>-restraint.png` 中，靶环内（外环以内、圆心点以外）的立绘像素与关闭靶环绘制的同一局面截图逐像素比较，非线条像素相同；人目视环内立绘可辨。
+    验收口径：`ui-v2-<视口>-restraint.png` 中，靶环内（外环以内、圆心点以外）的立绘像素与关闭靶环绘制的同一局面截图逐像素比较，非线条像素相同；人目视环内立绘可辨。展开层盖住立绘时不在此口径内。
 - 灰框（有判定不可选、指不到）：整框（含描线）乘既有令牌 `drag.blocked_tint`，不接收单击；悬停、长按、键盘聚焦显示原因（行的 `reason` 或 `target_refusals` 的 `reason`）。
-- 焦点框（键盘或预先聚焦）：外圈描边取既有令牌 `accent.focus`；它所连的靶环与引线取 `RING_ALPHA_FOCUS`。
+- 焦点框（键盘或预先聚焦）：外圈描边取既有令牌 `accent.focus`；它所在单元的靶环与引线取 `RING_ALPHA_FOCUS`。
+
+**展开（悬停、长按、键盘聚焦）**
+
+- 人的规则（2026-12-23）：鼠标悬停带「+n」的位置，展开这个部位的全部束具；展开层浮在最上面，可以盖住旁边的面板、人像与引线；其它部位不推挤、不重排；展开层里被外层压住的件画灰框并给原因。
+- 状态：同一时刻至多一个部位展开，记在呈现者 `ui/battle/restraint_picker.gd::expanded`（部位 id 或空）；唯一写入函数 `ui/battle/restraint_picker.gd::_set_expanded(part)`。不进 `ui/main.gd` 字段，不进 `body_details` 呈现键；界面关闭随呈现者释放。
+- 展开：建一个节点 `RestraintExpand`（层底、标题行、其余件的框，矩形取 `layout` 输出的 `expand`；层序在全部面板、单框、靶环与引线之上），原露出的框抬到层之上，位置不变。收起：释放该节点，恢复层序。两者都不调用 `configure`、`layout`、`Game.target_refusals`，不改其它单元。
+- 触发：
+
+| 输入 | 展开 | 收起 |
+| --- | --- | --- |
+| 鼠标（人定） | 指针进入带「+n」的框（含叠影与角标） | 指针离开展开层矩形。展开层含原露出的框，展开当帧指针仍在层内，不会来回闪；只在离开时收起，没有计时 |
+| 触屏（协调者定） | 长按带「+n」的框 0.4 秒（同时显示该框详情），或点按该部位面板的标题行 | 点按展开层外任意处：这一下只收起，不提交、不退出界面 |
+| 键盘（协调者定：聚焦等同悬停） | 焦点落到带「+n」的框，或落到藏起的件（含预先聚焦） | 焦点移出该部位 |
+
+  点按、单击露出的框与展开层里的可选框都立即提交（类别 `target`，单击即扣费）。展开时原露出的框原位不动（协调者定，理由：本界面单击即扣费，展开把别的件换到指针下会误扣）。
+- 角标点击区（协调者定的替代）：「+n」角标在露出框右下角，把它的点击区做到 `hit`×`hit` 会盖住露出框约四分之一，而触屏点按露出框立即提交，两者重叠会误扣；所以触屏的「点按展开」放在部位面板的标题行：粗粒度下标题行高＝`hit`、宽＝面板宽，满足 `hit`；角标只作显示。桌面标题行高 `hit`÷2，不接收点击（鼠标靠悬停）。
 
 **刷新（遵守 `docs/spec/response-pipeline.md`）**
 
 - 节：沿用 `body_details`。`ui/main.gd::_body_details_presentation_key` 并入 `ui/battle/restraint_picker.gd::presentation_key`；`restraint` 模式走局部路径；`ui/main.gd::PRESENT_ADJACENCY` 同批登记新增例程。
-- 布局键（变化才重排）：来源（牌 uid 与面，或火球形态）、语言、令牌（`hit`、`coarse`）、底图键、锚点表版本、框集合（按焦点序的束具 id、所在部位、名字、框种类、`valid`、`reason`、`cost`、`target_refusals` 的 `code`）。不含耐久。
-- 逐框值键：`[durability, maximum]`。只有值键变化的框调用一次 `queue_redraw`，不重排、不重建节点；框节点按束具 id 复用，离开集合的框释放。
-- 失效条件逐条：布局键任一项变化 ⇒ 重新取 `target_refusals` 并重排全部框与引线；某框值键变化 ⇒ 只重画该框；视口尺寸变化 ⇒ 经区划缓存触发既有全量 `render`；
-  界面关闭 ⇒ 呈现者整块释放，不跨开合保留缓存。锚点换算、`target_refusals` 与布局只在布局键变化时计算，点击与提交路径不重算。
+- 布局键（变化才重排）：来源（牌 uid 与面，或火球形态）、语言、令牌（`hit`、`coarse`）、底图键、锚点表版本、区页、框集合——按 `_restraint_frames` 输出次序（部位组序、部位内排序次序）的框 id、部位、区、名字、`host`、有无行、`valid`、`reason`、`cost`、`label`。部位内次序变化（含耐久变化引起的）也重排：它决定折叠露出哪两件。不含耐久值本身。
+- 逐框值键：`[durability, maximum]`。值键变化而布局键不变的框只调用一次 `queue_redraw`，不重排、不重建节点；框节点按框 id 复用，离开集合的框释放。
+- 展开状态：不在任何键里。布局键变化重建时先 `_set_expanded("")`；若键盘焦点 `restraint_focus` 落在折叠藏起的件上，再展开该部位。值键变化不影响展开。
+- 失效条件逐条：布局键任一项变化 ⇒ 重新取 `target_refusals`、重排全部单元与引线、收起展开；某框值键变化 ⇒ 只重画该框；展开或收起 ⇒ 只建或释放 `RestraintExpand`，不调用 `configure`、`layout`、`target_refusals`；视口尺寸变化 ⇒ 经区划缓存触发既有全量 `render`；界面关闭 ⇒ 呈现者整块释放，不跨开合保留缓存。锚点换算、排序、`target_refusals` 与布局只在布局键变化或 render 时计算，点击与提交路径不重算。
 - 选定后的演出：提交成功后界面保留不超过 0.24 秒，所选框描线从旧值退回新值，随后关闭；减弱动效时直接关闭。不锁输入，期间任何输入先跳到终态并关闭。
 
 **子片与域**
@@ -1762,32 +1855,79 @@ flowchart LR
     火球只在入口上不同（人像认领、键盘与触屏的人像目标、非战斗相位），进入后复用同一界面。文件面在 `ui/main.gd` 内按函数分开（乙三只动人像的三个回调、`_hero_owns_drag`、`_restraint_source` 与 `_open_restraint_pick` 的火球支），在 `ui/keyboard_input.gd` 内乙三只动 `refresh_choices`、`mouse_target`、`draw_targets` 与 `cycle` 的人像目标。
   - 合入顺序：乙一 → 乙二 → 乙三，各自单独合入；乙三在乙二合入后开工。火球空档延续到乙三合入（人的裁定「接受空档」只限定空档止于人像接收器接受火球，即乙三）。片九排在片十五乙（三步）之后，不变。
 - 子片乙二（牌的脱缚选择界面；乙一合入后开工）：
-  - 域与改动面：
-    - 新增 `ui/battle/restraint_picker.gd`（呈现者：居中立绘实例、靶环、引线、指示框、焦点、区页签；行、原因、查询结果与回调由 `ui/main.gd` 交入）、
+  - 进度：入口、三种框、靶环与引线、耐久描线、连接件每端一框与逐框两列的旧布局已在乙二的工作分支落地（`936da49`）。人看过密排效果后改为本节的密排布局（2026-12-23），在同一工作分支上接着做三步「密排一、二、三」（见下）；乙二整体验收（含第 14 节第 19–24、26–29 步）通过后才并入集成分支。
+  - 域与改动面（乙二整体）：
+    - 新增 `ui/battle/restraint_picker.gd`（呈现者：居中立绘实例、靶环、引线、部位面板与单框、连接件面板、叠影与「+n」、展开层、焦点、区页签；行、原因、查询结果与回调由 `ui/main.gd` 交入）、
       `ui/battle/callout_layout.gd`（纯静态布局）、`ui/battle/durability_stroke.gd`（只绘制）、`ui/battle/battle_filter.gd`（压暗层，片九扩展）；
     - `ui/target_queries.gd::release_offers` 与 `release_offers_from`（新，收口 `ui/main.gd::quick_release_source` 的内联判定，条件同时覆盖牌与火球自解行，乙三直接复用）；
-    - `ui/main.gd`：`_restraint_offers`（新，`release_offers` 在 `ui/main.gd` 的唯一调用处）、`_open_restraint_pick`（新）、`_restraint_source`（新；本步只派生牌来源）、`_body_overlay_mode`、`_body_overlay_sync`（调 `game.target_refusals`）、`_activate_card`、`quick_release_source`、`single_restraint_source`（删）、`_battle_filter_sync`（新）、`_body_details_presentation_key`、`PRESENT_ADJACENCY`；
+    - `ui/main.gd`：`_restraint_offers`（新，`release_offers` 在 `ui/main.gd` 的唯一调用处）、`_open_restraint_pick`（新）、`_restraint_source`（新；本步只派生牌来源）、`_restraint_frames`（新，框数据的唯一来源：部位内按「排序」、`host`）、`_body_overlay_mode`、`_body_overlay_sync`（调 `game.target_refusals`）、`_activate_card`、`quick_release_source`、`single_restraint_source`（删）、`_battle_filter_sync`（新）、`_body_details_presentation_key`、`PRESENT_ADJACENCY`；
+    - `ui/quick_release_bar.gd`：`release_standing`（新）、`_usable_targets`、`_ordered_equipment`（新比较键，两处共用）；`core/release_view.gd::layers`（`cover_ids`，须人确认的例外）；
     - `ui/command_routes.gd::_card_intent`（快捷解除与唯一装备面两个分支都改为进入界面并预先聚焦）；
-    - `ui/keyboard_input.gd::select_card`（这类牌调 `_open_restraint_pick`）、`cycle`、`confirm`、`cancel`（框的焦点序轮换、空格提交或只显示原因、Esc 退出）；指示框沿用片四补充一跳登记的类别 `target`（点按即提交、长按看详情、不进 `armed`），不另登；
-    - `ui/visual_theme.gd::TOKENS` 与 `DEFAULT_PALETTE` 登记上表四个令牌；靶环与引线不登记令牌，读 `accent.primary`，透明度常量在 `ui/battle/restraint_picker.gd`。
+    - `ui/keyboard_input.gd::select_card`（这类牌调 `_open_restraint_pick`）、`cycle`、`confirm`、`cancel`（框的焦点序轮换、空格提交或只显示原因、Esc 退出）；指示框与触屏标题行沿用片四补充一跳登记的类别 `target`（点按即提交或展开、长按看详情、不进 `armed`），不另登；
+    - `ui/visual_theme.gd::TOKENS` 与 `DEFAULT_PALETTE` 登记「绘制」表六个令牌；靶环与引线不登记令牌，读 `accent.primary`，透明度常量在 `ui/battle/restraint_picker.gd`。
     - 不改：`ui/drag_targets.gd`、`ui/drop_target.gd`、人像与敌人接收器（拖牌经既有 `BodyCardPlayArea` 与 `release_on_stage` 到 `_activate_card`，上文「拖牌」）。
   - 界面读路径与所属节（第 11.2 节共同流程「登记唯一所属节」；读组须在该节 `SECTION_READ_SETS` 内）：
 
     | 读路径 | 读组 | 登记 |
     | --- | --- | --- |
-    | `ui/main.gd::_restraint_offers`（`_body_overlay_mode`、`_open_restraint_pick`、`_body_overlay_sync` 与乙三的人像回调都经它读） | `card`、`attack` | `SECTION_BODIES["body_details"].extra` 加 `{"file":"ui/main.gd","function":"_restraint_offers"}`；从内向外第一个有唯一所属的帧胜出，调用者不必各自登记 |
+    | `ui/main.gd::_restraint_offers`（`_body_overlay_mode`、`_open_restraint_pick`、`_body_overlay_sync`、`_restraint_frames` 与乙三的人像回调都经它读） | `card`、`attack` | `SECTION_BODIES["body_details"].extra` 加 `{"file":"ui/main.gd","function":"_restraint_offers"}`；从内向外第一个有唯一所属的帧胜出，调用者不必各自登记 |
     | `ui/main.gd::quick_release_source` 改调 `_restraint_offers` | `card` | 已在 `body_details`，不变 |
+    | `ui/quick_release_bar.gd::_usable_targets`（快捷栏排序的挣扎行） | `card` | 已登记，不变；`release_standing` 与 `_ordered_equipment` 不读事实 |
     | `ui/battle/restraint_picker.gd` 的框详情回调（悬停、长按、键盘焦点经 `ui/battle/detail_hint.gd::open` 调 `ui/main.gd` 交入的条目函数） | `card`、`attack` | 交入的 `ui/main.gd` 条目函数若读事实，登记进 `body_details`；若读路径上第一个 `ui/` 帧是 `restraint_picker.gd` 的函数，按 `{"file":"ui/battle/restraint_picker.gd","function":…}` 登记（先例：`ui/battle/body_overlay.gd::card_part_entry`） |
     | `ui/main.gd::_body_overlay_sync` 调 `game.target_refusals` | — | 不经 `ui/target_queries.gd`，记录器不观测，不登记 |
 
-    不登记共享叶 `ui/main.gd::_source_rows`、`_part_rows`（会把手牌等节的读改判给 `body_details`）。
-  - 依赖表：上列文件；`tests/body_layout_ui_cases.gd`、`tests/prison_ui_cases.gd`、`tests/target_sidebar_ui_cases.gd`、`tests/keyboard_ui_cases.gd`、`tests/touch_ui_cases.gd`、`tests/card_interaction_ui_cases.gd`、`tests/display_ui_cases.gd`、`tests/architecture_cases.gd`（`SECTION_BODIES` 登记）、`tests/ui_smoke.gd`；
+    不登记共享叶 `ui/main.gd::_source_rows`、`_part_rows`（会把手牌等节的读改判给 `body_details`）。展开与收起不读事实。
+  - 依赖表：上列文件；`tests/body_layout_ui_cases.gd`、`tests/prison_ui_cases.gd`、`tests/target_sidebar_ui_cases.gd`、`tests/keyboard_ui_cases.gd`、`tests/touch_ui_cases.gd`、`tests/card_interaction_ui_cases.gd`、`tests/basic_attack_ui_cases.gd`、`tests/display_ui_cases.gd`、`tests/architecture_cases.gd`（`SECTION_BODIES` 登记）、`tests/ui_smoke.gd`、`tests/mutations.json`；
     `docs/spec/release-interface.md`、`docs/spec/response-pipeline.md`、`docs/spec/battle-ui-dependencies.md`、`docs/design/input-controls.md`（第 11.3 节）。
-  - 不得：新增或改动候选与判定（可选与否只读 `valid`）；进入或取消时发指令；用本地化文本或图片识别束具、部位与原因；在 `ui/battle/restraint_picker.gd`、`ui/battle/callout_layout.gd`、`ui/battle/durability_stroke.gd` 中读 `ui/target_queries.gd`、`ui/command_router.gd`、core、data；写颜色字面量；为拖牌另建接收器或给人像、敌人加分支。
-  - 门禁：`& tools/check.ps1 -Suite runner,architecture -UI -UISuite all`；`& tools/check.ps1 -Suite recipe -KeepGoing -TimeoutSeconds 1800`（收尾 `stop=cap`，F3 无 `unknown`／`undeclared-group`）；`& tools/check-docs.ps1`。
-    截图另加 `ui-v2-<视口>-restraint.png`（三视口；原角色）、`ui-v2-<视口>-restraint-witch.png`（三视口；小魔女），由 `tests/display_ui_cases.gd::battle_three_viewports` 经真实输入产出。
-  - 验收点：Gherkin「进入与取消」「灰框与原因」「选定与支付」「只有一件可选束具」「靶环与引线」「键盘与触屏」「耐久描线」「布局」「两个角色」全部场景；第 14 节第 19–24、26 步（第 25 步归乙三）。
-  - 合入前置：第 12 节第 4 项已由人定值；第 14 节第 26 步的草图对照已交人看过。
+  - 不得：新增或改动候选与判定（可选与否只读 `valid`）；进入、取消、展开或收起时发指令；用本地化文本或图片识别束具、部位与原因；在 `ui/battle/restraint_picker.gd`、`ui/battle/callout_layout.gd`、`ui/battle/durability_stroke.gd` 中读 `ui/target_queries.gd`、`ui/command_router.gd`、`ui/quick_release_bar.gd`、core、data；写颜色字面量；为拖牌另建接收器或给人像、敌人加分支；建第二个排序比较函数；展开或收起时重排其它单元或调用 `target_refusals`。
+  - 合入前置：第 14 节第 26 步的草图对照已交人看过；新颜色（面板底、叠影、「+n」）的截图人看过一次（第 12 节第 4 项：底框先用占位色）；`cover_ids` 例外已由人确认。
+  - 测试，逐项改、删、留（方法在 `tests/body_layout_ui_cases.gd`，按乙二工作分支 `936da49`；一个功能只由一个测试方法验，正例、最近反例与边界同在该方法内；每项写出使它变红的缺陷）：
+    - 改写 `restraint_callout_layout`（密排二）：旧判据「每件一框、同部位相邻、超过两列容量才分页」被新排法取代；改判「判据」的不相交、在画布内、避开立绘与牌、宽高不小于 `hit`、引线不交叉、放不下才分页。红因：框重叠、越出画布、标题行或框小于 `hit`、放得下仍出页签。
+    - 改写 `restraint_link_layout`（密排二）：旧判据「两端钉同侧相邻、跨区时每页只显示一端」改为「连接件面板在右列末尾，每根一行两端并排；两端在不同区时两个区页都完整显示这一行」；删去 `capacity` 的调用。红因：面板不在右列末尾、跨区时缺一端、有连线却缺端。
+    - 改写 `restraint_link_ring`（密排二）：由「同部位的框共用一个靶环」改为「每个部位一个靶环、一个单元一条引线；连接件每端一条引线到该端部位的靶环」。红因：同部位画两个环、一个面板画多条引线。
+    - 改写 `restraint_pick_pages`（密排二建，密排三补折叠）：真实输入下的分页改为「桌面一屏放下不出页签；粗粒度折叠后仍放不下才按区分页，页签纵排在牌下方」。红因：未先折叠就分页、桌面出页签。
+    - 改写 `restraint_pick_entry` 中「每件束具一个框」这一条（密排二）：改为「显示中的框 ＋ 折叠藏起的件 ＋ 叠在外层后的件 ＝ 身上件数；1 件的部位是单框、2 件以上是面板」。红因：漏件或多出框。
+    - 新增 `restraint_rank_order`（密排一）：五键全序与两处共用；正例覆盖每一键决定次序，最近反例为前四键全并列时按 id，边界为可用 0 件与 12 件、连接件两端合并。红因：两处次序不同、比较函数非全序、紧度档仍参与排序。
+    - 新增 `cover_ids_projection`（密排一，core 层）：`cover_ids` 与 `covers` 逐项同序同长；最近反例为不同根的同层件不互相遮盖。红因：两数组错位、用名称派生 id。
+    - 新增 `restraint_chain_order`（密排二，纯数据）：三张底图上列内锚点 y 单调不减、臂链在中线左侧。红因：改锚点表或 `PANEL_GROUPS` 序打乱链序。
+    - 新增 `restraint_fold_largest`（密排三，纯函数）：超高时先折件数最多的部位、只露出排序最前两件；最近反例为放得下时不折；边界为并列取部位组序靠前者、只有 1–2 件的部位不折。红因：折错部位、露出的不是前两件。
+    - 新增 `restraint_stack_count`（密排三）：每个部位至多一个「+n」，n 与叠影位置正确；外层在别的部位时画灰框不叠。红因：一个部位两个角标、n 错、跨部位叠影。
+    - 新增 `restraint_expand_in_place`（密排三，真实输入）：悬停、触屏长按与标题行点按、Tab 展开；原露出的框矩形不变，其它单元矩形不变，不调用 `target_refusals`，快照不变；点层外只收起。红因：展开时重排、移动原露出的框、点层外提交或退出。
+    - 留 `restraint_link_ends`、`restraint_link_wired`、`restraint_link_tab`、`restraint_link_splash`、`restraint_link_gray_reason`、`restraint_link_end_key`、`restraint_link_gray_submit`、`restraint_durability_stroke`、`restraint_pick_settle`、`restraint_pick_exit`、`restraint_pick_gray`、`restraint_pick_tint`、`restraint_pick_stale`、`restraint_pick_confirm`、`restraint_offer_reuse`：所验功能不随版面变；只改按框位取控件的定位方式（经框 id 找控件，不按坐标）。
+    - 复核 `tests/body_layout_ui_cases.gd` 中 `release_preview` 的 `covers==[名]` 断言：留，`cover_ids` 由新方法验，不并入此方法。
+    - 复核 `tests/basic_attack_ui_cases.gd` 中快捷挣脱栏 `QUICK REFRESH` 各条（密排一）：它们按指定的 `quick_release_targets` 判，不依赖默认次序时留；若某条依赖旧紧度档给出的默认项，改为按新五键求期望值，不另立方法。
+    - 删：无。`ui/battle/callout_layout.gd::capacity` 删除后不再有直接调用它的测试（`restraint_link_layout` 的旧分页边界已改写）。
+- 乙二的密排三步（都在乙二的工作分支上依次提交，前一步的门禁通过后开下一步；拆分理由与门禁时长见本节末「密排拆步」）：
+  - **密排一：排序与遮盖关系 id（版面不变）**
+    - 域：「排序」与「遮盖关系 id」两节；输入域：单部位 0–12 件；来源 {本界面的牌（全部解除方式）, 快捷挣脱栏无选牌（挣扎行）}；可用件 {0, 1, 多}；能解掉 {无, 1 件, 多件}；外层 {无, 同部位一层, 同部位两层, 别的部位}；前四键全并列 {否, 是}；角色 {原角色, 小魔女}。
+    - 改动面：`core/release_view.gd::layers`；`ui/quick_release_bar.gd::release_standing`（新）、`_usable_targets`、`_ordered_equipment`；`ui/main.gd::_restraint_frames`（部位内按 `_ordered_equipment` 排框、求 `host`；本步旧布局照输入次序排，`host` 不画）；`ui/battle/restraint_picker.gd::presentation_key`（加 `host`）；测试与 `tests/mutations.json`；`tests/check_index.json`（`-Write` 重冻）。
+    - 允许依赖：`ui/main.gd` → `ui/quick_release_bar.gd`（既有边，`quick_release_source` 已用；新调用点 `_ordered_equipment`、`release_standing`）；`core/game_view.gd` → `core/release_view.gd`（既有）。不新增边。
+    - 不得：改 `_outer_cover_at`、`covers` 的内容、候选、判定与行的 `valid`／`reason`；新增 View 顶层键；排序读 `target_refusals`、调用 `ReleaseView.preview` 或按名称识别；改 `ui/battle/callout_layout.gd`。
+    - 门禁：先红（新判据在旧代码上红）后，终验 `& tools/check-index.ps1 -Write` 后 `& tools/check-index.ps1`；`& tools/check.ps1 -Suite runner,architecture -UI -UISuite all`；`& tools/check.ps1 -Suite recipe -KeepGoing -TimeoutSeconds 1800`（收尾 `stop=cap`，F3 无 `unknown`／`undeclared-group`）；`& tools/check-docs.ps1`；`& tools/check-mutation.ps1 -Check restraint_rank_order`、`-Check cover_ids_projection`。
+    - 验收点：Gherkin「排序」「遮盖关系 id」；快捷挣脱栏 ← → 循环按新次序（实机，桌面）；无配色变化，截图不送人审。
+  - **密排二：部位面板、单框与连接件面板（不折叠；放不下直接分页）**
+    - 域：「布局」第 1–4、6–8、10、12 步与「绘制」的面板；第 5 步（折叠）、第 9 步（叠影）、第 11 步（展开几何）留到密排三，本步超高时直接走第 6 步分页。输入域：框数 {1, 9, 27, 72}；单部位 {1, 2, 3, 12}；连接件 {0, 1, 2（两端不同区）, 同组两端}；三视口与两档粗粒度（`hit` 102、112）；角色 {原角色, 小魔女}。
+    - 改动面：`ui/battle/callout_layout.gd`（`layout` 重写、`COLUMNS` 新、`capacity` 删）；`ui/battle/restraint_picker.gd`（`_build` 建面板、标题行、单框、连接件行与连线、区页签纵排；`focus_order`；`_draw_rings` 按单元画引线）；`ui/visual_theme.gd`（`restraint_pick.panel`）；测试、`tests/mutations.json` 与 `tests/check_index.json`。
+    - 允许依赖：不变（`ui/battle/restraint_picker.gd` → `ui/battle/callout_layout.gd`、`ui/visual_theme.gd` 等既有边）。
+    - 不得：`ui/battle/callout_layout.gd` 读控件、View、查询与 data；部位面板内滚动；改排序或框数据；新增读路径。
+    - 门禁：同密排一的终验（突变改为 `-Check restraint_callout_layout`、`restraint_link_layout`、`restraint_link_ring`、`restraint_pick_pages`、`restraint_chain_order`）；截图 `ui-v2-<视口>-restraint.png`、`ui-v2-<视口>-restraint-witch.png`（三视口）、`ui-v2-1920x1080-restraint-link.png`，面板底是新颜色，送人看。
+    - 验收点：Gherkin「布局」中标「密排二」的场景、「连接件面板」「两个角色」；第 14 节第 19、24、27 步（第 27 步的折叠部分除外）。
+  - **密排三：折叠、叠影与「+n」、展开（乙二的终验）**
+    - 域：「布局」第 5、9、11 步，「绘制」的叠影、「+n」与展开层，「展开」全节，「刷新」的展开状态。输入域：单部位 {3, 9, 12} 件；被压件 {无, 同部位, 别的部位, 同部位两层}；折叠 {否, 1 个部位, 多个部位}；遮盖与折叠同时 {否, 是}；输入 {鼠标悬停, 鼠标移出, 触屏长按, 触屏点标题行, 触屏点层外, 键盘 Tab／Shift+Tab, 预先聚焦藏起的件}；三视口与两档粗粒度；角色 {原角色, 小魔女}。
+    - 改动面：`ui/battle/callout_layout.gd::layout`（第 5、9、11 步）；`ui/battle/restraint_picker.gd`（叠影与角标绘制、`expanded`、`_set_expanded`、`RestraintExpand`、触屏标题行、层外收起、焦点序插入藏起的件）；`ui/visual_theme.gd`（`restraint_pick.more`）；测试、`tests/mutations.json` 与 `tests/check_index.json`。
+    - 允许依赖：不变。`ui/keyboard_input.gd::cycle` 只经呈现者的 `cycle`，不改。
+    - 不得：展开或收起时调用 `configure`、`layout`、`target_refusals` 或改其它单元的矩形；把「+n」角标做成点击区；计时收起；展开时移动原露出的框；触屏点层外的那一下提交或退出。
+    - 门禁（完整一轮，补 `936da49` 以来没跑完的门禁）：
+      1. `& tools/check-docs.ps1`——不起引擎，可在任何时候与下列各项并行；
+      2. `& tools/check-index.ps1`（先 `-Write` 重冻并与源码同批提交）；
+      3. `& tools/check.ps1 -Suite runner,architecture -UI -UISuite all`（约 1 小时 40 分钟）；
+      4. `& tools/check.ps1 -Suite recipe -KeepGoing -TimeoutSeconds 1800`（约 1 分钟；收尾 `RECIPE seed=7 commits=60 steps=60 stop=cap`，F3 无 `unknown`／`undeclared-group`）；
+      5. `& tools/check-mutation.ps1 -Check <名>` 逐条：`restraint_pick_exit`、`restraint_callout_layout`、`restraint_link_ends`、`restraint_link_layout`、`restraint_link_ring`、`restraint_durability_stroke`、`restraint_pick_settle`、`restraint_pick_pages`、`restraint_rank_order`、`cover_ids_projection`、`restraint_chain_order`、`restraint_fold_largest`、`restraint_stack_count`、`restraint_expand_in_place`。
+      第 2–5 项结果互不依赖（谁也不读谁的产物），但都起 Godot：引擎锁同一时刻只允许一个 Godot 进程，按 2 → 3 → 4 → 5 串行，不得为省时并行起引擎；`tools/check-mutation.ps1` 会临时改跟踪中的源码，必须最后单独跑。第 2 项放最前，是为了在两小时的第 3 项之前查出忘记重冻的索引。
+    - 截图：`ui-v2-<视口>-restraint.png`、`ui-v2-<视口>-restraint-witch.png`、`ui-v2-<视口>-restraint-dense.png`（三视口；密排局面，含折叠、叠影与「+n」）、`ui-v2-1920x1080-restraint-expand.png`、`ui-v2-2400x1080-restraint-expand.png`（展开层）、三视口 × 三状态九张；叠影与「+n」是新颜色，送人看。
+    - 验收点：Gherkin「布局」全部、「折叠与叠影」「展开」「键盘与触屏」全部；第 14 节第 19–24、26–29 步。
+  - **密排拆步**：判据同乙二、乙三的拆分——每步可独立验证，实现、先红、门禁与截图能在一次工作者运行内收尾（一轮门禁约 2 小时，密排三另加 14 条突变）。同意协调者「排序与遮盖 id；面板与连接件面板；折叠、遮盖效果与悬停展开」三步：
+    密排一不碰版面，验证面只在排序与投影；密排二不折叠时每一步都可玩（放不下时分页，与旧布局同为可达）；折叠、叠影与展开不再拆，因为折叠后藏起的件只能经展开选到，叠影的「+n」与折叠共用同一样子与同一展开入口，拆开会留下选不到的件。
 - 子片乙三（火球经己方人像；乙二合入后开工）：
   - 域与改动面（上文「火球术 · 自解」）：
     - `ui/main.gd`：`_hero_owns_drag`（加火球来源，只看数据形状）、`_can_drop_on_player`、`_player_drag_preview`、`_receive_player_drop`（各加火球一支，读经 `_restraint_offers`，松手调 `_open_restraint_pick`）、`_restraint_source`（加火球来源：`ui/keyboard_input.gd::selection` 为火球时取火球）、`_open_restraint_pick`（火球来源只写 `show_body`、保留 `selection`）；
@@ -1959,19 +2099,99 @@ flowchart LR
   场景: 令牌取值
     那么 durability_low、durability_mid、durability_high 的默认值分别等于 state.danger、accent.primary、screen.success 的默认值，且是各自登记的令牌
   场景: 只重画变化的框
-    假如 界面打开中某框的 durability 变化、其余不变
-    那么 该框重画一次，其余框不重画，框与引线不重排、节点不重建，target_refusals 不重新调用
+    假如 界面打开中某框的 durability 变化、其余不变，且部位内次序不变
+    那么 该框重画一次，其余框不重画，框与引线不重排、节点不重建，target_refusals 不重新调用；次序因此改变时（最近反例）按布局键重排一次
 
-功能: 布局（子片乙二）
-  场景: 三视口（正例）
-    假如 1、9、14 件束具三档局面，分别在 1920×1080、1280×720、2400×1080
-    那么 框两两不相交、在画布内、不与 pick_portrait 和 pick_card 相交、宽高不小于 hit，同侧引线两两不相交
-  场景: 同部位两件（边界）
-    假如 大腿有两条麻绳
-    那么 两个框相邻、同侧、外层在前，两条引线出自同一靶环
-  场景: 超量分页（边界）
-    假如 桌面 27 件（粗粒度 15 件）
-    那么 出现四区页签，当前页的框满足上面全部判据；不超过两列容量时不出现页签（最近反例）
+功能: 排序（子片乙二·密排一）
+  场景: 三键次序（正例）
+    假如 原角色大腿有 4 件普通束具 A、B、C、D：A 被同部位外层 D 压住且这张挣扎牌对 A 的行不可用；B 这一下能解掉（该行 release_preview.after 为 0）；C 解后剩 30%；D 解后剩 60%
+    那么 本界面大腿的部位内次序为 B、C、D、A；_ordered_equipment 对同一组 standing 两次调用结果相同
+  场景: 快捷挣脱栏同一入口（最近反例）
+    假如 同一局面，手牌只有这张挣扎牌，没有选牌
+    那么 快捷挣脱栏臀腿区的默认项是 B，← → 按 B、C、D、A 循环；再加一张只对 C 有工具行（mode tool）且能解掉 C 的牌，快捷栏次序不变（只按挣扎行算），而打开这张工具牌时本界面 C 在最前
+  场景: 并列取固定次序（边界）
+    假如 两件同模板、同耐久、同解剖序、预览相同的束具
+    那么 次序按束具 id 升序；重复打开界面与刷新 20 次，次序不变
+  场景: 读取次数
+    那么 打开界面与一次刷新中 card 组的事实表读取次数与改动前相同（读取记录器计数）；排序不调用 target_refusals 与 ReleaseView.preview
+
+功能: 遮盖关系 id（子片乙二·密排一）
+  场景: 投影外层 id（正例）
+    假如 大腿麻绳被同部位外层腿套压住
+    那么 麻绳条目的 cover_ids 等于 [腿套 id]，covers 仍等于 [腿套名称]；调用前后快照、version 与随机状态逐字段相等
+  场景: 没有外层（最近反例）
+    那么 腿套条目的 cover_ids 为空数组，covers 为空数组
+  场景: 两层外层与外层在别处（边界）
+    假如 同部位 C 被 B 压住、B 被 A 压住（层号 A > B > C）；另测外层在别的部位
+    那么 C 与 B 的 host 都是 A；外层在别的部位时 host 为空
+
+功能: 布局（子片乙二·密排二起，折叠场景随密排三）
+  场景: 稀疏时照旧单框（正例，密排二）
+    假如 9 个部位各 1 件，分别在 1920×1080、1280×720、2400×1080
+    那么 每件一个单框，没有面板标题与区页签；框两两不相交、在画布内、不与 pick_portrait 和 pick_card 相交、宽高不小于 hit
+  场景: 2 件以上合成面板（最近反例，密排二）
+    假如 大腿 2 件、小腿 1 件
+    那么 大腿是一块两列面板，标题「大腿 · 2 件」，一个靶环、一条引线；小腿仍是单框
+  场景: 链序分边（不变量，密排二）
+    那么 头颈与手胸的部位在左列、性器与臀腿在右列；原角色 free、bound 与小魔女 sidebar 三张底图上每列锚点 y 按列内次序单调不减，臂链锚点在立绘中线左侧；同列单元的接点 y 次序等于其靶环 y 次序
+  场景: 桌面最坏局面一屏放下（边界，密排三）
+    假如 桌面三张底图：单部位 12 件；全身 72 框（实测最坏分布：颈肩 12、大臂 9、小臂 10、大腿 9、小腿 6、手 4、足 4 及其余）；静态全满 82 框加 1 根连接件
+    那么 不出现区页签；折叠的部位按件数从多到少；全部判据成立
+  场景: 粗粒度分页（边界，密排二）
+    假如 2400×1080 粗粒度（hit 102，另测 112），全身 72 框
+    那么 出现纵排的区页签，默认页是首个含可选框的区；每页左右两列各至多两个部位，全部判据成立；部位面板不滚动；点页签切页不发指令
+
+功能: 折叠与叠影（子片乙二·密排三）
+  场景: 放得下不折（最近反例）
+    假如 桌面 27 件，全部展开放得下
+    那么 没有部位折叠，也没有折叠的「+n」
+  场景: 放不下先折最多的部位（正例）
+    假如 桌面左列放不下：颈肩 12、大臂 9、小臂 10
+    那么 先折颈肩，仍放不下再依次折小臂、大臂；折叠部位露出排序最前的两件，两件都能单击提交；只有第二件带叠影与「+n」，n＝部位件数 − 2
+  场景: 被外层压住（部位未折叠）
+    假如 大腿 3 件，其中 2 件被同部位腿套压住
+    那么 大腿面板只画腿套一个框，叠影与「+2」；单击腿套提交，腿套解掉后另两件按普通框出现
+  场景: 外层在别的部位（边界）
+    假如 被压件的外层在另一个部位
+    那么 被压件照普通灰框占格，不叠，悬停显示原因
+  场景: 遮盖与折叠同时（边界）
+    假如 折叠部位的第一个露出框后面叠着 1 件
+    那么 只在第二个露出框上画一个「+n」，n 计入这 1 件
+
+功能: 展开（子片乙二·密排三）
+  场景: 鼠标悬停展开（正例）
+    假如 大臂折叠，露出两件，「+7」
+    当 指针移到带「+7」的框上
+    那么 展开层浮在最上层，列出大臂全部 9 件；原露出的两件矩形不变；其它单元、引线与框的矩形不变，节点不重建，target_refusals 不重新调用；被外层压住的件是灰框，悬停显示原因
+    当 指针在展开层内移动
+    那么 保持展开
+    当 指针移出展开层
+    那么 收起；来回移过展开层边界 10 次，展开与收起各 10 次，没有多余的切换
+  场景: 展开中单击（边界）
+    当 单击展开层里一个原先藏起的可选框
+    那么 经 command_router 提交一次，能量按该行 cost 减少
+  场景: 触屏（协调者定）
+    当 2400×1080 触屏长按带「+n」的框 0.4 秒；另测点按该部位标题行
+    那么 都展开、不提交；点按展开层外一次只收起，不提交、不退出界面；点按露出的框仍立即提交一次
+  场景: 键盘（协调者定）
+    当 Tab 焦点落到带「+n」的框
+    那么 展开；继续 Tab 依次经过藏起的件，焦点到下一个部位时收起；Shift+Tab 反向相同
+  场景: 12 件放得下（边界）
+    假如 单部位 12 件，三视口与 hit 112 粗粒度，部位在列顶、列中、列底各一次
+    那么 展开层在画布内、框两两不相交、宽高不小于 hit；列数为 2，格不够时为 3
+
+功能: 连接件面板（子片乙二·密排二）
+  场景: 每根一行（正例）
+    假如 手腕与裆部之间一根连接件，另有 9 件束具
+    那么 右列末尾一块连接件面板，一行两端并排、中间连线；单击手腕端只打手腕一端；两端各一条引线到各自部位的靶环
+  场景: 两端在不同区（边界）
+    假如 粗粒度分页
+    那么 手胸页与性器页的连接件面板都完整显示这一行的两端
+  场景: 没有连接件（最近反例）
+    那么 不画连接件面板
+  场景: 两端同组
+    假如 两端都在手部组的连接件
+    那么 这一行只有一个框、没有连线
 
 功能: 两个角色（子片乙二）
   场景: 小魔女
@@ -1986,7 +2206,7 @@ flowchart LR
 
 加固输入域（供协调者选档后展开）：角色 {原角色, 小魔女}；相位 {battle, prepare, rest, prison}；姿势 {站, 坐, 躺, 墙边坐}；距墙 {0, 1, 4, 7, 无墙}；
 叶可用性 {全可用, 能量不足, 部位被缚, 次数用尽}；令牌 {桌面, 粗粒度}；输入 {鼠标, 键盘, 触屏首次点按, 触屏再点, 长按}；动效 {常规, 减弱}；一次展开两圈 {关, 开}；
-记住的类 {空, 有}；钉住的类 {空, attack, cast, release, self}；脱缚选择界面束具数 {1, 9, 14, 27}；框种类 {可选, 有判定不可选, 指不到, 无上限}；同部位件数 {1, 2}；出牌方式 {点选, 拖牌, 键盘, 触屏, 挣脱区域预选}；身体牌菜单 {部位可用行 0, 1, 多；悬停, 单击, 键盘焦点, 触屏点按, 触屏长按；浏览模式}；脱缚来源 {牌, 火球经己方人像, 火球于非战斗相位（有、无己方人像）}；可选束具数 {0, 1, 多}；键位文件 {无, 旧版, 新版, 非法}；敌人数 {1, 2, 3}；能力数 {0, 3, 9}；捕缚 {无, 有}；语言 {简体中文, English, 日本語}。
+记住的类 {空, 有}；钉住的类 {空, attack, cast, release, self}；脱缚选择界面束具数 {0, 1, 9, 27, 72}；框种类 {可选, 有判定不可选, 指不到, 无上限}；同部位件数 {1, 2, 3, 12}；被压件 {无, 同部位, 别的部位, 同部位两层}；连接件 {0, 1, 2, 两端同组}；折叠与展开输入 {悬停, 移出, 触屏长按, 触屏点标题行, 触屏点层外, Tab}；粗粒度 `hit` {102, 112}；出牌方式 {点选, 拖牌, 键盘, 触屏, 挣脱区域预选}；身体牌菜单 {部位可用行 0, 1, 多；悬停, 单击, 键盘焦点, 触屏点按, 触屏长按；浏览模式}；脱缚来源 {牌, 火球经己方人像, 火球于非战斗相位（有、无己方人像）}；可选束具数 {0, 1, 多}；键位文件 {无, 旧版, 新版, 非法}；敌人数 {1, 2, 3}；能力数 {0, 3, 9}；捕缚 {无, 有}；语言 {简体中文, English, 日本語}。
 
 ### 11.3 契约改写清单
 
@@ -2018,6 +2238,23 @@ flowchart LR
 | `docs/spec/response-pipeline.md`「三个按需只读入口」 | 改为四个，加 `game.target_refusals`；调用点只在 `ui/main.gd::_body_overlay_sync` 的布局键变化时 | 片十五乙一 |
 | `docs/spec/fact-lookup-dependencies.md`「仍靠人审」 | 补一条：`core/card_effects.gd::_card_slot_walk` 与 `core/game.gd::attack_point_walk` 的收集参数为空时，走查形状、次数与候选键不变 | 片十五乙一 |
 | `spire-godot/assets/art/ART-NOTES.md` | 追加立绘部位锚点表的来源、坐标系与量取记录 | 片十五甲 |
+| `docs/spec/release-interface.md`「界面状态」脱缚选择模式段 | 指示框排法改为部位面板与单框混合、连接件面板、折叠露两件、叠影与「+n」、悬停展开；部位内次序与快捷挣脱栏共用（措辞草案 A） | 片十五乙二·密排一至三 |
+| `docs/spec/release-interface.md`「快捷目标循环、详情联动与探索火球术」默认项一句 | 改为共用排序入口与五键次序（草案 B） | 片十五乙二·密排一 |
+| `docs/spec/release-interface.md`「卡牌确认及装备操作预览由只读 `ReleaseView`…」一句 | 补 `cover_ids`（草案 C） | 片十五乙二·密排一 |
+| `docs/spec/battle-ui-dependencies.md` 已落地文件表 `ui/battle/restraint_picker.gd`、`ui/battle/callout_layout.gd` 两行与其后的边说明 | 新布局职责、展开状态的唯一写入、`_restraint_frames` 到排序入口的调用点（草案 D） | 片十五乙二·密排一至三 |
+| `docs/spec/response-pipeline.md` 节键表 `body_details` 的脱缚选择模式部分 | 布局键加部位内次序与 `host`；展开状态不进键、不重排（草案 E） | 片十五乙二·密排一、三 |
+| `docs/design/input-controls.md` 第 2、5 节脱缚选择界面一条与「选目标件」一条 | 焦点序、展开与收起的三种输入（草案 F） | 片十五乙二·密排二、三 |
+
+片十五乙二密排的契约措辞草案（实现时同批改写对应段落，被取代的句子删除；本方案不改这些文件）：
+
+- 草案 A（`docs/spec/release-interface.md` 脱缚选择模式段，取代「居中立绘、身上每件束具一个指示框……靶环与引线（`ui/battle/callout_layout.gd::layout` 纯函数布局）」一句）：
+  「居中立绘；身上每件束具一个框（可选、有判定不可选、指不到三种；后两种灰框，原因取该行 `reason` 或 `Game.target_refusals`）。一个部位 1 件为单框，2 件以上合成部位面板（两列，一个部位一条引线、一个靶环）；连接件集中在右列末尾的连接件面板，每根一行、两端并排连线，点哪端打哪端。版面只由纯函数 `ui/battle/callout_layout.gd::layout` 给出：左列头颈与手胸、右列性器与臀腿（`ui/battle/callout_layout.gd::COLUMNS`，列内锚点 y 单调不减）；全部展开放不下时从件数最多的部位起折叠，露出排序最前的两件；仍放不下才按区分页，区页签在打出的牌下方。被同部位外层压住的件叠在最上面那件外层框后面（叠影与绿色「+n」；归属由 `core/release_view.gd::layers` 的 `cover_ids` 派生），折叠部位只在第二个露出框上画一个「+n」。悬停带「+n」的框、触屏长按该框或点按部位面板标题行、键盘焦点落到该框或藏起的件，展开这个部位的全部束具：展开层在最上层，原露出的框不动，不重排其它部位；展开状态只由 `ui/battle/restraint_picker.gd::_set_expanded` 写。部位内次序只经 `ui/quick_release_bar.gd::_ordered_equipment`（与快捷挣脱栏同一入口）。」
+- 草案 B（同文件「快捷目标循环、详情联动与探索火球术」，取代「默认读取已有外层遮挡事实和当前可用挣扎候选，优先选择最外层且可挣扎的最低紧度目标，同档按耐久比例排列；」）：
+  「默认项与 ←／→ 的次序只经 `ui/quick_release_bar.gd::_ordered_equipment`（与脱缚选择界面共用）：读已有外层遮挡事实与手牌当前面的可用挣扎候选，可用且未被外层盖住的在前，其次是可用的，最后是不可用的；同档内这一下能解掉（候选的 `release_preview.after` 为 0）的在前，再按解后剩余耐久比例（不可用的按当前比例）升序，再按解剖序，最后按束具 id；」
+- 草案 C（同文件 `ReleaseView` 一句之后补）：「`ReleaseView.layers` 另投影外层 id `cover_ids`（与 `covers` 同序），只供界面把被压的件归到外层框，不作判定。」
+- 草案 D（`docs/spec/battle-ui-dependencies.md`）：`ui/battle/callout_layout.gd` 行改为「纯静态：`ui/battle/callout_layout.gd::layout`（部位面板与单框混合排法、连接件面板固定在右列末尾、按 `COLUMNS` 分边、放不下先折叠件数最多的部位再按区分页、叠影与「+n」的位置、展开几何、引线）」；`ui/battle/restraint_picker.gd` 行补「部位面板、连接件面板、叠影与「+n」、展开层；展开状态 `expanded` 只由 `_set_expanded` 写；不读 `ui/quick_release_bar.gd`」；边说明补「`ui/main.gd::_restraint_frames` → `ui/quick_release_bar.gd::_ordered_equipment`、`release_standing`（部位内次序，与快捷挣脱栏共用，不读事实）；`_restraint_frames` 读 `body_groups` 条目的 `cover_ids` 求 `host`」。
+- 草案 E（`docs/spec/response-pipeline.md` 节键表 `body_details`）：脱缚选择模式的布局键改为「来源、语言、`hit`、`coarse`、区页、按 `_restraint_frames` 输出次序（部位内排序次序）的框 id、部位、区域、名称、`host`、有无行与行的 `valid`、`reason`、`cost`、`label`」，并补「部位内次序变化即重排（它决定折叠露出的两件）；展开状态 `ui/battle/restraint_picker.gd::expanded` 不进键，展开与收起只建或释放展开层，不重排、不重取 `Game.target_refusals`；布局键变化重建时收起」。
+- 草案 F（`docs/design/input-controls.md`）：脱缚选择界面一条的「Tab／Shift+Tab 按左列自上而下、再右列自上而下轮换全部框（含灰框；连接件两端是相邻的两个框）并回绕」改为「Tab／Shift+Tab 按左列自上而下、再右列自上而下、面板内从左到右逐行轮换显示中的框（含灰框；连接件一行的两端相邻）并回绕；焦点落到带「+n」的框或藏起的件时展开该部位，移出该部位即收起；鼠标悬停带「+n」的框展开、移出展开层收起；触屏长按带「+n」的框或点按部位面板标题行展开，点按展开层外只收起、不提交」；「选目标件」一条补「脱缚选择界面的部位面板标题行（粗粒度下高等于 hit）：轻点一次展开该部位」。
 
 ### 11.4 依赖边（`docs/spec/battle-ui-dependencies.md` 的待改条目；本方案不改该文件）
 
@@ -2036,9 +2273,10 @@ flowchart LR
 | `ui/battle/wall_marker.gd` | 新增：墙与地面格，只绘制 |
 | `ui/battle/battle_metrics.gd` | 区划键换为第 3.2 节；新增 `hero_rect` |
 | `ui/battle/hand_fan.gd` | 第 6 节持握参数（含 `REST_SCALE`、`SINK_MAX`） |
-| `ui/visual_theme.gd` | 新增配色令牌层：`TOKENS`、`PALETTES`、`palette`、`color`、`use_palette`（片零）；登记 `restraint_pick.*` 四个令牌（片十五乙二；三个描线令牌沿用既有色值，`frame` 按第 12 节第 4 项）；靶环与引线读 `accent.primary`，不另登记 |
-| `ui/battle/restraint_picker.gd` | 新增：脱缚选择界面呈现者；行、锚点与回调由 `ui/main.gd` 交入，只调用交来的 `on_pick`、`on_focus`、`dismiss` 回调 |
-| `ui/battle/callout_layout.gd` | 新增：指示框与引线的纯静态布局 |
+| `ui/visual_theme.gd` | 新增配色令牌层：`TOKENS`、`PALETTES`、`palette`、`color`、`use_palette`（片零）；登记 `restraint_pick.*` 六个令牌（片十五乙二；三个描线令牌与 `more` 沿用既有色值，`frame`、`panel` 先用占位值，第 12 节第 4 项）；靶环与引线读 `accent.primary`，不另登记 |
+| `ui/battle/restraint_picker.gd` | 新增：脱缚选择界面呈现者；行、锚点与回调由 `ui/main.gd` 交入，只调用交来的 `on_pick`、`on_focus`、`dismiss` 回调；展开状态 `expanded` 只由本文件的 `_set_expanded` 写，不进 `ui/main.gd` 字段 |
+| `ui/battle/callout_layout.gd` | 新增：纯静态布局——部位面板与单框的混合排法、连接件面板、按链分边（`COLUMNS`）、折叠、分页、叠影与「+n」的位置、展开几何、引线 |
+| `core/release_view.gd` | `layers` 多投影 `cover_ids`（与 `covers` 同序的外层 id；只读，须人确认的例外，片十五乙二·密排一） |
 | `ui/battle/durability_stroke.gd` | 新增：底框与耐久描线，只绘制；`path` 为纯函数 |
 | `ui/equipment_portrait.gd` | 新增 `anchor_points`（读两份锚点表，与 `_align_layers` 同一换算） |
 
@@ -2049,6 +2287,7 @@ flowchart LR
 | `ui/main.gd` | `ui/battle/action_tree.gd`、`ui/battle/battle_filter.gd`、`ui/battle/detail_hint.gd`、`ui/battle/power_orbs.gd`、`ui/battle/wall_marker.gd` | 节构建器调用呈现者（替换到 `ui/battle/action_menu.gd` 的边） |
 | `ui/main.gd` | `ui/battle/restraint_picker.gd` | 经 `ui/main.gd::_body_overlay_sync` 配置脱缚选择界面（片十五） |
 | `ui/main.gd` | `game.target_refusals` | 按需只读入口，只在 `ui/main.gd::_body_overlay_sync` 的脱缚选择界面布局键变化时调用（片十五乙一出口、乙二调用） |
+| `ui/main.gd::_restraint_frames` | `ui/quick_release_bar.gd::_ordered_equipment`、`ui/quick_release_bar.gd::release_standing` | 部位内排序与快捷挣脱栏共用一个入口（既有 `ui/main.gd` → `ui/quick_release_bar.gd` 边内的新调用点；不读事实，片十五乙二·密排一） |
 | `ui/main.gd::_restraint_offers` | `ui/target_queries.gd::release_offers` | `ui/main.gd` 读「来源可指向的束具」的唯一调用处（既有 `ui/main.gd` → `ui/target_queries.gd` 边内的新调用点；读路径登记在 `tests/architecture_cases.gd::SECTION_BODIES` 的 `body_details`，片十五乙二） |
 | `ui/battle/restraint_picker.gd` | `ui/battle/callout_layout.gd`、`ui/battle/durability_stroke.gd`、`ui/battle/detail_hint.gd`、`ui/equipment_portrait.gd`、`ui/visual_theme.gd` | 布局、框线、详情连线、居中立绘与锚点、配色 |
 | `ui/battle/durability_stroke.gd` | `ui/visual_theme.gd` | 配色 |
@@ -2060,7 +2299,7 @@ flowchart LR
 | `ui/home_screen.gd` | `ui/visual_theme.gd` | 角色配色预览（只读令牌；预览经 `ui/main.gd::_apply_character_palette`） |
 | `ui/` 下全部绘制代码 | `ui/visual_theme.gd::color` | 取色只经令牌（第 10.4 节） |
 
-「禁止的边」新增：`ui/battle/radial_layout.gd`、`ui/battle/callout_layout.gd` → 任何控件或 View；`ui/battle/restraint_picker.gd`、`ui/battle/durability_stroke.gd` → `ui/target_queries.gd`、`ui/command_router.gd`、core、data；`ui/battle/action_tree.gd`、`ui/battle/battle_filter.gd`、`ui/battle/detail_hint.gd`、`ui/battle/power_orbs.gd` → `ui/target_queries.gd`、`ui/command_router.gd`、`ui/key_bindings.gd`、core、data；
+「禁止的边」新增：`ui/battle/radial_layout.gd`、`ui/battle/callout_layout.gd` → 任何控件或 View；`ui/battle/restraint_picker.gd`、`ui/battle/durability_stroke.gd` → `ui/target_queries.gd`、`ui/command_router.gd`、`ui/quick_release_bar.gd`、core、data；`ui/battle/action_tree.gd`、`ui/battle/battle_filter.gd`、`ui/battle/detail_hint.gd`、`ui/battle/power_orbs.gd` → `ui/target_queries.gd`、`ui/command_router.gd`、`ui/key_bindings.gd`、core、data；
 任何文件为战斗页常驻控件设 `tooltip_text`（判据：`tests/architecture_cases.gd` 方向判据加源文本检查，片三落地）；
 `ui/main.gd::_apply_character_palette` 以外调用 `ui/visual_theme.gd::use_palette`；`ui/visual_theme.gd::PALETTES` 以外写颜色字面量（判据：`palette_tokens_only`，片零落地）。
 
@@ -2080,13 +2319,14 @@ flowchart LR
 2026-12-17 人一度撤回「空白处松手等同单击」（改为必须拖到己方人像），由此引出的三项细节曾列为第 5、6、7 项；同日托盘作答全部覆盖并从本表删除：无目标牌的范围（选「对，全部恢复拖到战场即用」：抽牌、能力牌等自身目标牌与身体牌、道具一起恢复拖到战场任意处松手等同单击，拖回手牌区取消）、
 姿势是否高亮（选「也高亮」：拖动作用在自己身上的东西都亮起人像，只表示生效范围、与落点无关）、休整页挂钩的拖动落点（选「照现在的形式」：单击或拖到页面主体区松手都打开部位层）。
 2026-12-18 托盘作答覆盖：不打该敌人的拖动松在敌人身上（选「敌人身上也照用」：与空白处结果相同）、人像高亮框（上 24、下 12 像素余量，配色不变）。
+2026-12-23 托盘作答覆盖：脱缚选择界面的密排排布（混合排法：1 件单框、2 件以上部位面板、连接件面板；放不下从件数最多的部位起折叠、露排序最前两件；折叠与被外层压住同用叠影与绿色「+n」；悬停展开、展开层可盖住旁边；排序「没被外层盖住 → 这一下能解掉 → 剩余耐久比例低」、与快捷挣脱栏共用）、压暗 0.80 与手牌 0.35 定稿、第 4 项先用占位色并入（第 11.2 节片十五）。
 
 | # | 问题 | 选项 | 推荐与理由 | 影响 |
 | --- | --- | --- | --- | --- |
 | 1 | 角色主题色与逐角色色值（人原话「先搁置，反正变量化」；另一位作者提出深紫与浅蓝） | A 采用深紫与浅蓝，并定哪个角色用哪个；B 人另指定主题色；C 两名角色共用一套调亮后的配色 | **继续搁置到片十二开工前**：令牌层（片零）不依赖色值；定色后只改 `PALETTES` 覆盖表并按第 10.5 节下限复算 | 片十二 |
 | 2 | 小魔女的默认页（小魔女没有四种攻击，Z／X／V／F 在默认页无叶可指） | A 小魔女的默认页＝施法类前四叶；B 默认页为空，需右键钉住后页键才生效 | **A**：页键开箱即用，与原角色的默认页同为「最常用的四片叶」；只是 `page_leaf` 的默认页按角色取，不加新键 | 片十一 |
 | 3 | 类节点定位文案（第 7.2 节草案） | A 按草案定稿；B 人改写后定稿 | **A** 作起点，但须人审一次：这是新手展开二级菜单时读的第一句话 | 片八 |
-| 4 | 脱缚选择界面底框 `restraint_pick.frame` 的取值（人已定为令牌，取值待人定） | A 人给出色值；B 先按截图试几种底色，人看后再定 | **B** 若人暂无偏好：底框只是描线的衬底，对着实际描线三色看更容易定；令牌已登记，定值只改 `DEFAULT_PALETTE` 一处 | 片十五乙二合入前必须定 |
+| 4 | 脱缚选择界面底框 `restraint_pick.frame` 与面板底 `restraint_pick.panel` 的取值 | 已定（2026-12-23，人选「先用占位色并入」）：新排布验收通过后先用占位色并入集成分支；两名角色的主题色方向已定（人原话「魔法少女天蓝色，小魔女亮紫色」），具体色值随「各角色界面配色」另做一批，出截图人看一次 | 本次不碰色值；令牌已登记，定值只改 `DEFAULT_PALETTE` 或 `PALETTES` 一处 | 不再阻塞片十五乙二合入；色值随角色配色那一批 |
 | 5 | 拖起火球块在战斗区空白处松手的结果。已有裁定只覆盖：牌、道具拖到战场任意处等于单击（2026-12-17「对，全部恢复拖到战场即用」，点名身体牌、自身目标牌、抽牌与能力牌、道具）；火球拖到敌人照旧（2026-12-16「接受空档」）；己方人像也是火球的目标（2026-12-16）。基础攻击在空白处松手没有裁定，现状是取消 | A 照旧取消（与肘击等基础攻击相同）；B 等同单击火球叶：进入火球的选目标态，敌人与己方人像高亮，再点目标；C 等同松在人像上：直接进入脱缚选择界面 | **A**：火球同时能打敌人和自己，空白处表达不出选哪一类；C 会让空白处默认成对自己施放，而只打敌人的牌在空白处是取消，口径相反；B 是「拖了还要再点」的两段流程，其它拖动都没有，且武装态的压暗与停放在片九才有。未裁前按 A 实现（不改现状），裁定为 B 或 C 时只在 `ui/drag_targets.gd::begin` 为火球加一个战斗区接收器（`play_area`），人像认领与高亮不变 | 片十五乙三的 Gherkin「拖火球到人像进入」第三次松手；不阻塞乙三开工与合入 |
 
 ## 13. 示意图
@@ -2101,8 +2341,12 @@ flowchart LR
 | 2400×1080 | [常态](battle-rewrite-v2/2400x1080-idle.svg) | [里圈](battle-rewrite-v2/2400x1080-inner.svg) | [外圈](battle-rewrite-v2/2400x1080-outer.svg) | [选目标](battle-rewrite-v2/2400x1080-target.svg) |
 
 脱缚选择界面（片十五）：[1920×1080](battle-rewrite-v2/restraint-picker-1920x1080.svg)、[1280×720](battle-rewrite-v2/restraint-picker-1280x720.svg)、[2400×1080](battle-rewrite-v2/restraint-picker-2400x1080.svg)。
-局面：原角色束缚底图，9 件束具（同部位两件一组；灰框 3 个，其中 2 个有判定不可选、1 个这张牌指不到；耐久 25%—100%），键盘焦点在一个框上；整张画布压暗。
-描线三色按已登记令牌的取值画（红 `state.danger`、黄 `accent.primary`、绿 `screen.success`），顺时针、沿线固定渐变；靶环与引线取主题色（默认表 `accent.primary` 的值），同心细环与细线、高透明，焦点框的靶环与引线加深；底框颜色只是示意（第 12 节第 4 项），框内文字是示意。
+局面：原角色束缚底图，用一块中性几何块代替立绘（不画人物）；63 件束具，分布在 12 个部位（颈肩 12、小臂 10、大臂 9、大腿 9、小腿 6、手部 4、手腕 3、脚踝 3、足部 3、眼部 2、口部 1、裆部 1），按第 11.2 节「布局」逐步排出，生成时逐条核对「判据」无违反。
+1920×1080：桌面令牌，一屏放下、不分页；颈肩、小臂、大臂、大腿四个部位折叠，各露出两件，第二件后面压一个右下错位的灰框并带绿色「+n」；只有 1 件的部位是单框，2 件以上是部位面板。
+1280×720：同一局面，指针停在大臂的「+n」框上，展开层浮在最上层、原露出的两件不动、其余向外铺开，可覆盖相邻面板，别的部位不动。
+2400×1080：粗粒度 `hit` 102，折叠后仍放不下，按区分页，页签在打出的牌下方纵排，当前为手胸页；本区部位前一半在左列、后一半在右列；标题行高为 `hit`，可点按展开。
+灰框为有判定不可选或这张牌指不到；耐久描线 25%—100%；整张画布压暗。
+描线三色按已登记令牌的取值画（红 `state.danger`、黄 `accent.primary`、绿 `screen.success`），顺时针、沿线固定渐变；靶环与引线取主题色（默认表 `accent.primary` 的值），同心细环与细线、高透明，焦点框的靶环与引线加深；底框与部位面板的颜色是占位色（第 12 节第 4 项），框内文字是示意。
 火球经己方人像进入的选目标态不另画：它与第 13 节「选目标」图同一版面，只多一个高亮的己方人像。
 拖动作用在自己身上的牌、道具、姿势、挂钩（片十五乙三起含带自解行的火球）时的人像生效范围高亮（第 5.1.1 节，片四补充一跳二返工）也不另画：版面与常态图相同，只在人像矩形外扩上 24、下 12 的框上多一层既有落点高亮（`drag.highlight` 底、`accent.focus` 描边），与指针位置无关；
 上列示意图都不含拖动态，也没有落点图注（脱缚选择界面图中的「点空白退出回手牌」是该界面的取消，照旧）。人像高亮的实际配色以三视口 `ui-v2-<视口>-body-drag.png`、`ui-card-self-release.png` 与 `ui-v2-1920x1080-hook-drag.png` 截图交人看。
@@ -2143,21 +2387,29 @@ flowchart LR
 16. 换色：片零后原角色与小魔女各开一局，界面与改前一致；片十二（定色后）再对照人定的配色截图，主页切换角色时配色随之预览。
 17. 台词：敌人说话时气泡在其头顶；主角说话时在人像头顶。
 18. 2400×1080：确认令牌为粗粒度（圆钮、节点、牌堆命中区 ≥ 96 逻辑像素），树不越出画布，两侧留边内无控件被裁切。
-19. ★ 脱缚选择（原角色，身上至少 4 件束具：至少 1 件对所选牌有判定但不可用、至少 1 件这张牌指不到）：单击一张挣扎牌，目视立绘移到中央、整张画布压暗、身上每件束具一个框、靶环在对应部位、引线连到框；记下能量。
+19. ★ 脱缚选择（原角色，身上至少 4 件束具：至少 1 件对所选牌有判定但不可用、至少 1 件这张牌指不到）：单击一张挣扎牌，目视立绘移到中央、整张画布压暗；只有 1 件束具的部位是单框，2 件以上的部位是一块部位面板（标题行写部位名与件数、框两列）；每个部位一个靶环、一条引线连到单框或面板；记下能量。
     悬停两种灰框各看到一条原因（文案来自规则层，不是界面统一文字）；悬停可选框看到详情且其靶环与引线加深。截图与第 13 节脱缚选择示意图对照相对位置。
     靶环：目视靶环与引线是主题色的细线，同心细环加细引线、环内不填充；靶环下的立绘五官与衣物线条仍可辨（不遮挡）。
 20. ★ 退出：依次用 Esc（触屏用返回键）、右键、点空白、点左上角打出的牌退出，每次确认牌回到手里、能量未变、立绘回到立绘列。
 21. ★ 选定：再次进入后单击一个可选框，确认描线在约 0.24 秒内退回后界面关闭、能量按牌面费用减少、该束具耐久减少；再进入一次，该框描线比上次短，末端颜色偏红。
     只有一件可选束具：换一张只对 1 件可用的牌，单击后进入界面且该框已聚焦、能量未变；再单击该框才扣费。
-22. 键盘（桌面）：用键盘选中挣扎牌进入界面，Tab 轮换所有框（含灰色框）并回绕，空格在灰色框上只出原因，在可选框上提交一次。
+22. 键盘（桌面）：用键盘选中挣扎牌进入界面，Tab 按左列自上而下、再右列自上而下、面板内从左到右逐行轮换所有显示中的框（含灰色框）并回绕，空格在灰色框上只出原因，在可选框上提交一次。
 23. ★ 拖牌：把挣扎牌拖到战斗区空白处松手进入界面，拖牌途中人像高亮、没有部位层与瞄准弧；拖到己方人像或敌人身上松手同样进入；把它拖回手牌带松手则不进入。挣脱：停放某区后点挣扎牌，该区当前装备的框已聚焦。
-24. 小魔女开一局重走第 19、21 步：靶环落在小魔女立绘的对应部位，行为与原角色相同。
+24. 小魔女开一局重走第 19、21 步：靶环落在小魔女立绘的对应部位，臂部单元在左列、腿部单元在右列，行为与原角色相同。
 25. ★ 火球术 · 自解（原角色，已获得炫火自解，身上至少 2 件普通束具）：点火球叶，确认敌人与己方人像都高亮；点己方人像进入脱缚选择界面，左上角是火球叶，能量与魔力未变。
     按 Esc（触屏用返回键）回到火球停放态，再按一次回常态，能量与魔力未变；再次经己方人像进入并单击可选框，确认能量与魔力扣除、该束具耐久减少。桌面另用 Tab 轮换到己方人像后按空格进入。
     拖起火球块：确认人像高亮；拖到己方人像松手进入界面；拖到敌人松手对该敌人施放；拖到战斗区空白处松手按第 12 节第 5 项的裁定（未裁前取消）。
     非战斗相位（整备或休息页）：有己方人像时点火球叶后点人像进入界面；在没有己方人像的页点火球叶直接进入界面；两处都不再出现详情层选装备。
 26. 靶环对照草图（片十五乙二出图时，逐片截图之外另做一次）：把 `ui-v2-1920x1080-restraint.png` 与人的草图（立绘上同心细环、细引线连到指示框）并排，
     核对环的形态（同心细环、不实心）、引线粗细与走向、透明度（环下立绘可辨），交人看一次；人看过才合入片十五乙二。片十五甲锚点叠加图里的实心红圈只是量取标记，不按靶环样式核对。
+
+27. ★ 密排（原角色，用测试局面给身上放 60 件以上束具，至少一个部位 9 件以上、一件被同部位外层压住、一根手腕与裆部之间的连接件）：单击挣扎牌进入界面。
+    桌面：一屏放下、无页签；件数最多的部位先折叠，只露出两件，第二件后面有右下错位的灰框与绿色「+n」，n 等于该部位件数减 2；其余部位的件全部显示；连接件面板在右列末尾，一行两端并排、中间连线，单击手腕端只对手腕一端生效。
+    2400×1080 粗粒度：放不下时出纵排区页签；切到性器页，连接件这一行仍完整显示两端；所有框与标题行不小于 `hit`；部位面板内不滚动。
+28. ★ 展开：鼠标停在带「+n」的框上，该部位全部件铺开成浮层，原露出的两件不动、相邻部位不动；浮层里被压件是灰框，悬停出原因；单击浮层里一个原先藏起的可选框，提交一次、能量按牌面费用减少。
+    指针在浮层内移动不收起，移出才收起；来回移过浮层边界几次，没有闪烁。触屏：长按带「+n」的框或点按该部位标题行展开，不提交；点浮层外只收起，不提交、不退出界面。
+    键盘：Tab 落到带「+n」的框即展开，继续 Tab 依次经过藏起的件，到下一个部位时收起。
+29. 快捷挣脱栏次序（桌面）：不选牌时，用 ← → 循环同一部位的束具，次序为：可挣扎且没被压住的在前，其次可挣扎但被压住的，最后不可挣扎的；同档内这一下能解掉的在前，再按剩余耐久比例从低到高（第 11.2 节「排序」）。用一张挣扎牌进入脱缚选择界面，同一部位面板里的框次序与之相同。
 
 片十三的 `battle_info_budget` 判第 2.3 节三条验收线；验收者在报告中引用该运行号，不另行目测计数。
 每片合入前另有三视口 × 三状态九张截图交人看过（第 11.2 节）；本流程是全部切片合入后的整体验收，不替代逐片截图。
@@ -2166,11 +2418,15 @@ flowchart LR
 
 标记 `needs-human-review`：新增 `ui/battle/` 下九个文件与依赖边；配色令牌层改动 `ui/` 下 39 个文件的取色方式（片零、片十四）；
 键位文件读取规则变化与四个键名改名（持久化迁移）；手感（动画、滤镜、第二次点按、手牌没入）无法只靠 Gherkin 覆盖，靠逐片截图人审与验收流程；
-第 12 节待裁项中第 2 项决定片十一的 `page_leaf` 默认页，第 1 项决定片十二能否开工，第 4 项决定片十五乙二能否合入，第 5 项只影响片十五乙三里火球在空白处松手这一处（未裁前照旧取消，不阻塞）；片四补充一跳二的挂钩、火球空档与连续段三项已由人裁定（2026-12-16），不再阻塞开工。
+第 12 节待裁项中第 2 项决定片十一的 `page_leaf` 默认页，第 1 项决定片十二能否开工，第 4 项已定为先用占位色并入（不再阻塞片十五乙二），第 5 项只影响片十五乙三里火球在空白处松手这一处（未裁前照旧取消，不阻塞）；片四补充一跳二的挂钩、火球空档与连续段三项已由人裁定（2026-12-16），不再阻塞开工。
 片四补充一跳二另需标记：道具等非卡牌一并改道（挂钩抽屉删除、`pick` 模式改作非卡牌来源的部位层、`drag` 模式整体删除）；不新增模块与依赖边。
 片四补充一跳二的返工（人 2026-12-17 选「对，全部恢复拖到战场即用」）：在上一版返工的实现上恢复两种战斗区空白接收器、保留人像接收器命名、把高亮改为与落点无关的生效范围高亮（`acts_on_hero`，含姿势与挂钩）；修复批让人像对牌与挂钩、敌人对无本敌人行的拖动都经 `stage_receiver`／`release_on_stage` 转交战斗区接收器（新增 `ui/main.gd` → 这两个函数的调用边）；不新增模块、令牌与文案；原第 12 节第 5、6、7 项已裁定（现第 5 项是 2026-12-19 新增的火球空白处一项）；人像高亮是配色可见变化，截图已交人看过（高亮框余量 2026-12-18 通过）。
 片十五另需标记：新增 `ui/battle/` 下三个文件与压暗层的提前新建（片九的依赖因此改为片八、十五）；新增两份锚点表资源与 `ui/equipment_portrait.gd::anchor_points`；以束具为目标的牌的出牌流程整体改道（点选、拖牌、键盘、挣脱区域预选、唯一装备面）；规则层改动（片十五乙一）：两条走查加收集参数、新增按需只读入口 `Game.target_refusals` 与文案类别，属第 0 节点名例外，交协调者确认这一入口形态。
 子片乙的界面部分拆为乙二（牌）与乙三（火球）两步（片十五「子片与域」拆步评估），交协调者批准切分；乙三让人像接收器认领火球来源（`ui/main.gd::_hero_owns_drag` 扩为姿势与火球），不新增接收器、模块与依赖边。
+片十五乙二的密排另需标记 `needs-human-review`（交协调者，人审提取物）：
+（1）`core/release_view.gd::layers` 多投影 `cover_ids`，是 core 只读投影里 `body_groups` 条目的新键，第 0 节把改 `core/` 与新增 `GameView` 字段列为授权外，须人确认这一例外（不改判定、候选与规则）；
+（2）协调者定的玩家可见细节——触屏长按「+n」框或点按标题行展开、点层外只收起、键盘聚焦等同悬停、展开时原露出框不动、名字两行后省略——人可改；
+（3）新颜色（面板底、叠影、「+n」）截图须人看一次；（4）布局算法整体换掉（`ui/battle/callout_layout.gd::layout` 重写、`capacity` 删除），现布局判据大多改写（第 11.2 节片十五「密排」各步与 Gherkin）。不新增模块与依赖边：`ui/main.gd` → `ui/quick_release_bar.gd` 是既有边。
 
 假设（可能爆雷）：
 
@@ -2200,7 +2456,11 @@ flowchart LR
   若性能探针显示它随束具数增长明显，改为接住只看形状与版本、松手时再判可用（没有可用自解行时松手不进入界面），不另存状态。
 - 片四补充一跳假设部位层 `card` 模式里一个部位对一张非束具牌通常只有一行（每个自由部位一行）；多行时列出各行、单击行提交，仍不经拖动。
 - 片十五假设束缚底图族共用 `BOUND_CROP` 同一坐标系（`spire-godot/assets/art/ART-NOTES.md` 记载这些底图同源对齐），因此原角色只需 `free`、`bound` 两张锚点表；若某张束缚底图与源图有位移，为它另加一个底图键。
-- 粗粒度单列容量只有 7、两列 14；身上束具更多时靠第 11.2 节布局规则第 10 条分页，分页后一次只看到一区，这是触屏命中下限 `hit` 102 的代价。
+- 粗粒度（`hit` 102）下实测战斗取样约 47%、监狱约 82% 要按区分页（第 11.2 节片十五「算术」第 6 项），分页后一次只看到一区，这是触屏命中下限与「标题行高＝`hit`」的代价；桌面在连接件不多于 1 根时总能一屏放下。
+- 片十五乙二密排假设 `release_preview.after` 如实反映「这一下能解掉」（`core/release_view.gd::preview` 的 `after`，连带取下、开锁整件取下都记为 0）；这一排序的命中率只在可用件上实测过（样本偏重度捆绑），不可用件排在后面是由现有排序第一键推出的，没有实测。
+- 片十五乙二密排假设粗粒度下小魔女的框宽 148.9（名字可用宽约 137）比侦察时测名字的 170 更窄，中文名折两行仍放不下而省略的比例会高于侦察的 3%，未实测；全名在悬停详情。
+- 片十五乙二密排假设触屏长按「+n」框同时出详情与展开不冲突（详情连线挂在原露出框上，框位置不变）；若试玩觉得长按只该看详情，改为只靠标题行展开，交人裁定。
+- 片十五乙二密排假设一页内连接件不多于 2 根（`hit` 102）或 1 根（`hit` 112）；实测连接件 0 根，超过时只有连接件面板内滚动。
 
 ## 16. 状态记录（只追加）
 
