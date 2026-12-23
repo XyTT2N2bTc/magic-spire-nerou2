@@ -1691,6 +1691,9 @@ static func arc_fixture(t, pieces: Dictionary, layers: Dictionary={}, energy: in
 
 static func arc_open(t, card: Dictionary):
  await preload("res://tests/curse_ui_cases.gd").click_card(t,card.uid);await t.frames()
+ # Input is taken over while the played card settles: wait for it (bounded) before pointing.
+ var started=Time.get_ticks_msec()
+ while t.ui._takeover_locked() and Time.get_ticks_msec()-started<2000: await t.frames()
  return t.ui.find_child("RestraintPicker",true,false)
 
 static func arc_close(t) -> void:
@@ -1766,8 +1769,8 @@ static func restraint_stack_count(t) -> void:
    var count=node.get_node_or_null("RestraintStackCount")
    var shadow=node.get_node_or_null("RestraintStack")
    var part=String(node.get_meta("body_id",""))
-   var pieces=ui.game.state.equipment.filter(func(e):return String(ui._body_at(e.slot).id)==part).size()
-   if count==null or shadow==null or String(count.text)!="+%d" % (pieces-1) or stacked.size()!=pieces-1: faults.append("count:"+part);continue
+   var pieces=ui._restraint_frames(ui._restraint_source()).filter(func(f):return String(f.part)==part).size()
+   if count==null or shadow==null or String(count.text)!="+%d" % (pieces-1) or stacked.size()!=pieces-1: faults.append("count:%s:%s" % [part,str([count!=null,shadow!=null,String(count.text) if count!=null else "",stacked.size(),pieces])]);continue
    if shadow.get_meta("layers").size()!=(2 if stacked.size()>4 else 1): faults.append("layers:"+part)
    if want_tone.has(part) and count.get_theme_color("font_color")!=Palette.color(Picker.stack_tier_token(want_tone[part])): faults.append("tone:"+part)
    shapes.append([count.position,count.size,shadow.get_index()])
