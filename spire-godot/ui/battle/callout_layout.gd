@@ -15,7 +15,8 @@ extends RefCounted
 # busiest part, then moves a link, else pages by region) -> one fixed template of rows per side
 # (even pitch, staggered, bowed round the portrait) -> units take rows by anchor y -> two-segment
 # leaders (horizontal first run, bend from the STAG table) with deterministic repairs (swap single
-# rows, swap units, lambda 1 / 0.5 / 0, fold a block, try link sides) -> stacks, drawn frames and
+# rows, swap units, lambda 1 / 0.5 / 0, fold a block, try link sides; at most REPAIR_BUDGET
+# placements per call, counted, then the best found so far stays) -> stacks, drawn frames and
 # the overlay geometry of every frame that carries "+n".
 #
 # Invariants: slots (= click areas) are at least one hit tall, never overlap, stay on the canvas,
@@ -39,6 +40,10 @@ const JX={"left":[14,-20,16,-10,22,-14],"right":[-16,18,-12,20,-18,12]}
 const JY={"left":[-6,10,-12,8,-10,6],"right":[8,-10,12,-6,10,-8]}
 const STAG={"left":[0.32,0.62,0.45,0.80,0.55,0.30],"right":[0.55,0.30,0.75,0.42,0.60,0.35]}
 const LAMBDAS=[1.0,0.5,0.0]
+# Placements (one side at one lambda, default or trial) one layout call may compute. The repairs
+# stop once it is spent and keep the best found so far; the fallbacks start no new attempt. A
+# count, never a clock: the same input gives the same output.
+const REPAIR_BUDGET=200 # from 200 up the measured inputs lay out the same as with no cap
 
 # The centred portrait: full height minus 2 gap_l, centred on the canvas midline, width from the
 # base texture aspect (width / height).
@@ -74,13 +79,15 @@ static func layout(items: Array, portrait: Rect2, card: Rect2, tokens: Dictionar
 # (repeat); crossings left with links -> every side choice of the links whose ends straddle the
 # cut (at most 2^4), the fewest crossings wins, ties keep the default.
 static func _with_fallbacks(items: Array, portrait: Rect2, card: Rect2, tokens: Dictionary, page: String) -> Dictionary:
- var o=_once(items,portrait,card,tokens,page,{},[])
+ # Placements left for this call (counted, see REPAIR_BUDGET).
+ var budget={"n":REPAIR_BUDGET}
+ var o=_once(items,portrait,card,tokens,page,{},[],budget)
  var folds=[]
- while int(o.crossings)>0:
+ while int(o.crossings)>0 and int(budget.n)>0:
   var big=_busiest(o.units,o.rank,[])
   if big=="": break
   folds.append(big)
-  o=_once(items,portrait,card,tokens,page,{},folds)
+  o=_once(items,portrait,card,tokens,page,{},folds,budget)
   o.repairs=int(o.repairs)+folds.size()
  if int(o.crossings)>0 and not o.link_side.is_empty():
   var mid=portrait.get_center().x
@@ -94,7 +101,8 @@ static func _with_fallbacks(items: Array, portrait: Rect2, card: Rect2, tokens: 
    var forced=o.link_side.duplicate()
    for i in keys.size(): forced[keys[i]]="right" if (combo>>(keys.size()-1-i))&1 else "left"
    if forced==o.link_side: continue
-   var c=_once(items,portrait,card,tokens,page,forced,folds)
+   if int(budget.n)<=0: break
+   var c=_once(items,portrait,card,tokens,page,forced,folds,budget)
    if int(c.count.left)>k or int(c.count.right)>k: continue
    if int(c.crossings)<int(best.crossings): best=c
    if int(best.crossings)==0: break
@@ -110,7 +118,7 @@ static func _busiest(units: Dictionary, rank: Dictionary, among: Array) -> Strin
   if n>size or (n==size and n>=2 and pick!="" and int(rank[part])<int(rank[pick])): pick=part;size=n
  return pick if size>=2 else ""
 
-static func _once(items: Array, portrait: Rect2, card: Rect2, tokens: Dictionary, page: String, force_sides: Dictionary, force_fold: Array) -> Dictionary:
+static func _once(items: Array, portrait: Rect2, card: Rect2, tokens: Dictionary, page: String, force_sides: Dictionary, force_fold: Array, budget: Dictionary) -> Dictionary:
  var hit=float(tokens.hit);var gs=float(tokens.gap_s);var gm=float(tokens.gap_m);var gl=float(tokens.gap_l)
  var size=sizes(tokens)
  var mid=portrait.get_center().x
@@ -206,13 +214,14 @@ static func _once(items: Array, portrait: Rect2, card: Rect2, tokens: Dictionary
    var ats=[anchor[u.key]] if u.kind=="part" else link_items[u.key].map(func(it):return it.anchor)
    for at in ats:
     if not aid.has(at): aid[at]=aid.size()
-  var ctx={"s":s,"rows":rows,"xb":xb,"hit":hit,"radius":radius,"units":units,"anchor":anchor,"link_items":link_items,"rank":rank,"fixed":fixed,"shown":shown,"aid":aid,"lids":aid.size()*k,"memo":{},"unit_frames":{}}
+  var ctx={"s":s,"rows":rows,"xb":xb,"hit":hit,"radius":radius,"units":units,"anchor":anchor,"link_items":link_items,"rank":rank,"fixed":fixed,"shown":shown,"aid":aid,"lids":aid.size()*k,"memo":{},"unit_frames":{},"budget":budget}
   var blocky=seq.any(func(u):return u.kind=="link" or int(units[u.key])>=2)
   var best={}
   for lam in LAMBDAS:
+   if not best.is_empty() and int(budget.n)<=0: break
    var cur=_build(ctx,seq,lam,0)
    var moves=0
-   while int(cur.bad)>0 and blocky:
+   while int(cur.bad)>0 and blocky and int(budget.n)>0:
     var improved={}
     var sq: Array=cur.seq
     var blk=sq.map(func(u):return _block(u,units))
@@ -221,6 +230,7 @@ static func _once(items: Array, portrait: Rect2, card: Rect2, tokens: Dictionary
      for b in sq.size():
       if a==b: continue
       if not (blk[a] or blk[b]): continue
+      if int(budget.n)<=0: break
       var trial=sq.duplicate();trial[a]=sq[b];trial[b]=sq[a]
       var c=_build(ctx,trial,lam,int(cur.bad))
       if int(c.bad)<int(cur.bad): improved=c;break
@@ -294,7 +304,7 @@ static func _template(tokens: Dictionary, size: Dictionary, s: String, k: int, p
 # (swappable), a link its ends by anchor y (ties by body group order). Returns [frames, unit index
 # of each frame]; the frames of a unit are built once per side (ctx.unit_frames).
 static func _frames_of(ctx: Dictionary, seq: Array) -> Array:
- var frames=[];var fu=[]
+ var frames=[];var fu=PackedInt32Array()
  var cache: Dictionary=ctx.unit_frames
  for ui in seq.size():
   var u: Dictionary=seq[ui]
@@ -333,45 +343,51 @@ static func _leader(ctx: Dictionary, lid: int, a: Vector2, i: int, lam: float) -
  tab[lid]=v
  return v
 
-# Tables of one lambda: L leaders by leader id, P crossings of two leaders, F first-run crossings,
-# O facts of one leader (see _own).
+# Tables of one lambda, indexed by leader id (and a pair of them, first * ids + second): L leaders,
+# P crossings of two leaders (-1 = not yet), F first-run crossings (2 = not yet), O facts of one
+# leader (see _own).
 static func _tables(ctx: Dictionary, lam: float) -> void:
  var memo: Dictionary=ctx.memo
  if not memo.has(lam):
-  var L=[];L.resize(int(ctx.lids))
-  memo[lam]={"L":L,"P":{},"F":{},"O":{}}
+  var n: int=ctx.lids
+  var L=[];L.resize(n)
+  var O=[];O.resize(n)
+  var P=PackedInt32Array();P.resize(n*n);P.fill(-1)
+  var F=PackedByteArray();F.resize(n*n);F.fill(2)
+  memo[lam]={"L":L,"P":P,"F":F,"O":O}
  var t: Dictionary=memo[lam]
  ctx.L=t.L;ctx.P=t.P;ctx.F=t.F;ctx.O=t.O
 
 # Leader ids (anchor index * rows + row) of an anchor sequence; ctx.aid holds every anchor of the side.
-static func _lids(ctx: Dictionary, anchors: Array) -> Array:
- var aid: Dictionary=ctx.aid;var k=ctx.rows.size()
- var out=[]
- for i in anchors.size(): out.append(int(aid[anchors[i]])*k+i)
+static func _lids(ctx: Dictionary, anchors: Array) -> PackedInt32Array:
+ var aid: Dictionary=ctx.aid;var k: int=ctx.rows.size()
+ var out=PackedInt32Array();out.resize(anchors.size())
+ for i in anchors.size(): out[i]=int(aid[anchors[i]])*k+i
  return out
 
 # Crossings and leaders through slots of one side (against itself and the leaders already placed
 # on the other side); inv = unit indices involved. With limit > 0 the count stops once it reaches
 # limit (the caller only asks whether the placement beats limit).
-static func _bad(ctx: Dictionary, lids: Array, anchors: Array, fu: Array, lam: float, limit: int) -> Dictionary:
- var bad=0;var inv={}
- var k=ctx.rows.size();var n_ids=int(ctx.lids)
- var pair: Dictionary=ctx.P;var own: Dictionary=ctx.O
+static func _bad(ctx: Dictionary, lids: PackedInt32Array, anchors: Array, fu: PackedInt32Array, lam: float, limit: int) -> Dictionary:
+ var bad: int=0;var inv={}
+ var k: int=lids.size();var n_ids: int=ctx.lids
+ var pair: PackedInt32Array=ctx.P;var own: Array=ctx.O
  for i in k:
   var li: int=lids[i]
   var Li: Array=_leader(ctx,li,anchors[i],i,lam)
+  var base: int=li*n_ids
   for j in range(i+1,k):
    var lj: int=lids[j]
-   var key=li*n_ids+lj
-   var n=pair.get(key,-1)
+   var n: int=pair[base+lj]
    if n<0:
     var Lj: Array=_leader(ctx,lj,anchors[j],j,lam)
     n=int(seg_cross(Li[0],Li[1],Lj[0],Lj[1]))+int(seg_cross(Li[0],Li[1],Lj[1],Lj[2]))+int(seg_cross(Li[1],Li[2],Lj[0],Lj[1]))+int(seg_cross(Li[1],Li[2],Lj[1],Lj[2]))
-    pair[key]=n
+    pair[base+lj]=n
    if n>0: bad+=n;inv[fu[i]]=true;inv[fu[j]]=true
-  var o=own.get(li)
+  var o=own[li]
   if o==null: o=_own(ctx,Li,i);own[li]=o
-  if int(o[0])>0: bad+=int(o[0]);inv[fu[i]]=true
+  var nf: int=o[0]
+  if nf>0: bad+=nf;inv[fu[i]]=true
   for j in o[1]: bad+=1;inv[fu[i]]=true;inv[fu[j]]=true
   if limit>0 and bad>=limit: break
  return {"bad":bad,"inv":inv}
@@ -391,35 +407,37 @@ static func _own(ctx: Dictionary, L: Array, i: int) -> Array:
 # One placement at lambda: single-frame units swap rows while their first runs cross (each swap
 # shortens the total, guard k^3), then the crossings and through-slot count (limit: see _bad).
 static func _build(ctx: Dictionary, seq: Array, lam: float, limit: int) -> Dictionary:
+ ctx.budget.n=int(ctx.budget.n)-1
  _tables(ctx,lam)
  var ff=_frames_of(ctx,seq)
- var frames: Array=ff[0];var fu: Array=ff[1]
- var assign=frames.map(func(f):return f.part)
- var anchors=frames.map(func(f):return f.anchor)
- var singles=[]
- for i in frames.size():
-  if frames[i].single: singles.append(i)
- var k=frames.size();var swaps=0;var n_ids=int(ctx.lids)
+ var frames: Array=ff[0];var fu: PackedInt32Array=ff[1]
+ var k: int=frames.size()
+ var assign=[];var anchors=[];var singles=PackedInt32Array()
+ assign.resize(k);anchors.resize(k)
+ for i in k:
+  var f: Dictionary=frames[i]
+  assign[i]=f.part;anchors[i]=f.anchor
+  if f.single: singles.append(i)
+ var swaps: int=0;var n_ids: int=ctx.lids;var ns: int=singles.size()
  var lids=_lids(ctx,anchors)
- var first: Dictionary=ctx.F
+ var first: PackedByteArray=ctx.F
+ var aid: Dictionary=ctx.aid
  while true:
-  var pair=[]
-  for ii in singles.size():
-   var i=singles[ii];var li: int=lids[i]
-   for jj in range(ii+1,singles.size()):
-    var j=singles[jj];var lj: int=lids[j]
-    var key=li*n_ids+lj
-    var x=first.get(key)
-    if x==null:
+  var pi: int=-1;var pj: int=-1
+  for ii in ns:
+   var i: int=singles[ii];var li: int=lids[i]
+   for jj in range(ii+1,ns):
+    var j: int=singles[jj];var lj: int=lids[j]
+    var x: int=first[li*n_ids+lj]
+    if x==2:
      var Li: Array=_leader(ctx,li,anchors[i],i,lam);var Lj: Array=_leader(ctx,lj,anchors[j],j,lam)
-     x=seg_cross(Li[0],Li[1],Lj[0],Lj[1]);first[key]=x
-    if x: pair=[i,j];break
-   if not pair.is_empty(): break
-  if pair.is_empty() or swaps>=k*k*k: break
-  var t=assign[pair[0]];assign[pair[0]]=assign[pair[1]];assign[pair[1]]=t
-  var ta=anchors[pair[0]];anchors[pair[0]]=anchors[pair[1]];anchors[pair[1]]=ta
-  var aid: Dictionary=ctx.aid
-  lids[pair[0]]=int(aid[anchors[pair[0]]])*k+pair[0];lids[pair[1]]=int(aid[anchors[pair[1]]])*k+pair[1]
+     x=1 if seg_cross(Li[0],Li[1],Lj[0],Lj[1]) else 0;first[li*n_ids+lj]=x
+    if x==1: pi=i;pj=j;break
+   if pi>=0: break
+  if pi<0 or swaps>=k*k*k: break
+  var t=assign[pi];assign[pi]=assign[pj];assign[pj]=t
+  var ta=anchors[pi];anchors[pi]=anchors[pj];anchors[pj]=ta
+  lids[pi]=int(aid[anchors[pi]])*k+pi;lids[pj]=int(aid[anchors[pj]])*k+pj
   swaps+=1
  var b=_bad(ctx,lids,anchors,fu,lam,limit)
  var leaders=[]
