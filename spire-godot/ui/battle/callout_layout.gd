@@ -2,26 +2,33 @@ extends RefCounted
 # Pure layout of the restraint picker (docs/spec/release-interface.md「脱缚选择界面」): the centred
 # portrait, the played card corner and the arc template of callout frames around the portrait.
 # Static, no nodes, no reads, no randomness and no clock: the caller passes the tokens (hit,
-# gap_s, gap_m, gap_l, coarse, optional region order), the portrait and card rects and the items
+# gap_s, gap_m, gap_l, coarse, optional region order), the portrait and card rects, the items
 # (id, part, region, anchor in canvas coordinates, grade big|normal|small, link: the link id of a
-# link end frame or "", host: the frame id a covered piece stacks behind or ""). Items arrive in
-# body group order, inside a part in the one restraint order. The same input gives the same output
-# field by field. The tests call it directly.
+# link end frame or "", host: the frame id a covered piece stacks behind or "") and the avoid
+# rects (canvas rects of the mixed targets raised in place for this choice, clipped to what shows;
+# empty when there are none). Items arrive in body group order, inside a part in the one
+# restraint order. The same input gives the same output field by field; an empty avoid list gives
+# the output of a layout that never had one. The tests call it directly.
 #
 # Steps (fixed order): units (a part spreads one frame per shown piece while the body holds at most
 # SPREAD_MAX frames counted by pieces, else folds to one frame; a link is one unit of its end
-# frames and never folds) -> sides (links first, then parts split at the portrait midline by
-# anchor x, then balance moves only the part next to the cut; over K frames a side folds its
-# busiest part, then moves a link, else pages by region) -> one fixed template of rows per side
-# (even pitch, staggered, bowed round the portrait) -> units take rows by anchor y -> two-segment
+# frames and never folds) -> room (per side: the free vertical spans of its column once every avoid
+# rect reaching that column, grown by gap_s, is cut out, and the rows K_side they hold; a side no
+# avoid rect reaches keeps the whole span and K) -> sides (links first, then parts split at the
+# portrait midline by anchor x, then balance moves only the part next to the cut toward frame
+# counts in proportion to K_left : K_right; over its K_side a side folds its busiest part, then
+# moves a link, else pages by region) -> one fixed template of rows per side (even pitch,
+# staggered, bowed round the portrait; with free spans the rows are dealt to the spans, each laid
+# out the same way inside its span) -> units take rows by anchor y -> two-segment
 # leaders (horizontal first run, bend from the STAG table) with deterministic repairs (swap single
 # rows, swap units, lambda 1 / 0.5 / 0, fold a block, try link sides; at most REPAIR_BUDGET
 # placements per call, counted, then the best found so far stays) -> stacks, drawn frames and
 # the overlay geometry of every frame that carries "+n".
 #
 # Invariants: slots (= click areas) are at least one hit tall, never overlap, stay on the canvas,
-# clear of the portrait, the card and the region tabs; every item is shown exactly once, in its own
-# frame or in one frame's stack; a side never holds more than K frames; frames of one part are
+# clear of the portrait, the card and the region tabs, and at least gap_s clear of every avoid
+# rect; every item is shown exactly once, in its own frame or in one frame's stack (over the
+# pages when it pages); a side never holds more than its K_side frames; frames of one part are
 # adjacent on one side and share one ring; leaders without a link crossing the cut never cross and
 # never pass through a frame.
 
@@ -70,24 +77,26 @@ static func sizes(tokens: Dictionary) -> Dictionary:
 # stacks:{shown id:[stacked ids]}, expand:{shown id:{dir, cols, cards, ids, stay, view, scroll}},
 # leaders:{id:[ring point, bend, join point]}, rings:{part:Vector2}, links:{link id:[points]},
 # ring_radius, mode:"spread"|"fold", folded:[parts], pages:[regions], page, crossings, lambda, repairs}.
-static func layout(items: Array, portrait: Rect2, card: Rect2, tokens: Dictionary, page: String) -> Dictionary:
- var out=_with_fallbacks(items,portrait,card,tokens,page)
+# avoid: canvas rects the slots keep gap_s clear of (see header); [] changes nothing.
+static func layout(items: Array, portrait: Rect2, card: Rect2, tokens: Dictionary, page: String, avoid: Array=[]) -> Dictionary:
+ var out=_with_fallbacks(items,portrait,card,tokens,page,avoid)
  _finish(out,items,tokens)
  return out
 
 # Fallback chain: default; crossings left while a spread block exists -> fold the busiest block
 # (repeat); crossings left with links -> every side choice of the links whose ends straddle the
 # cut (at most 2^4), the fewest crossings wins, ties keep the default.
-static func _with_fallbacks(items: Array, portrait: Rect2, card: Rect2, tokens: Dictionary, page: String) -> Dictionary:
+static func _with_fallbacks(items: Array, portrait: Rect2, card: Rect2, tokens: Dictionary, page: String, avoid: Array) -> Dictionary:
  # Placements left for this call (counted, see REPAIR_BUDGET).
  var budget={"n":REPAIR_BUDGET}
- var o=_once(items,portrait,card,tokens,page,{},[],budget)
+ var room=_room(tokens,sizes(tokens),portrait,avoid)
+ var o=_once(items,portrait,card,tokens,page,{},[],budget,room)
  var folds=[]
  while int(o.crossings)>0 and int(budget.n)>0:
   var big=_busiest(o.units,o.rank,[])
   if big=="": break
   folds.append(big)
-  o=_once(items,portrait,card,tokens,page,{},folds,budget)
+  o=_once(items,portrait,card,tokens,page,{},folds,budget,room)
   o.repairs=int(o.repairs)+folds.size()
  if int(o.crossings)>0 and not o.link_side.is_empty():
   var mid=portrait.get_center().x
@@ -96,14 +105,13 @@ static func _with_fallbacks(items: Array, portrait: Rect2, card: Rect2, tokens: 
    var ends: Array=o.link_items[link]
    if ends.size()==2 and (ends[0].anchor.x<mid)!=(ends[1].anchor.x<mid): keys.append(link)
   var best=o
-  var k=int(sizes(tokens).k)
   for combo in range(1<<keys.size()):
    var forced=o.link_side.duplicate()
    for i in keys.size(): forced[keys[i]]="right" if (combo>>(keys.size()-1-i))&1 else "left"
    if forced==o.link_side: continue
    if int(budget.n)<=0: break
-   var c=_once(items,portrait,card,tokens,page,forced,folds,budget)
-   if int(c.count.left)>k or int(c.count.right)>k: continue
+   var c=_once(items,portrait,card,tokens,page,forced,folds,budget,room)
+   if int(c.count.left)>int(room.caps.left) or int(c.count.right)>int(room.caps.right): continue
    if int(c.crossings)<int(best.crossings): best=c
    if int(best.crossings)==0: break
   o=best
@@ -118,7 +126,7 @@ static func _busiest(units: Dictionary, rank: Dictionary, among: Array) -> Strin
   if n>size or (n==size and n>=2 and pick!="" and int(rank[part])<int(rank[pick])): pick=part;size=n
  return pick if size>=2 else ""
 
-static func _once(items: Array, portrait: Rect2, card: Rect2, tokens: Dictionary, page: String, force_sides: Dictionary, force_fold: Array, budget: Dictionary) -> Dictionary:
+static func _once(items: Array, portrait: Rect2, card: Rect2, tokens: Dictionary, page: String, force_sides: Dictionary, force_fold: Array, budget: Dictionary, room: Dictionary) -> Dictionary:
  var hit=float(tokens.hit);var gs=float(tokens.gap_s);var gm=float(tokens.gap_m);var gl=float(tokens.gap_l)
  var size=sizes(tokens)
  var mid=portrait.get_center().x
@@ -153,7 +161,7 @@ static func _once(items: Array, portrait: Rect2, card: Rect2, tokens: Dictionary
  for part in pieces: units[part]=1 if (not spread or part in force_fold) else shown[part].size()
  var pages=[];var band=card.end.y
  var links=link_items.keys()
- var res=_sides(units,links,link_items,anchor,rank,mid,int(size.k),spread)
+ var res=_sides(units,links,link_items,anchor,rank,mid,room.caps,spread)
  if res.is_empty():
   var found=[]
   for item in items:
@@ -169,7 +177,7 @@ static func _once(items: Array, portrait: Rect2, card: Rect2, tokens: Dictionary
    if region[part]==page: units[part]=1
   links=links.filter(func(l):return link_items[l].any(func(it):return String(it.region)==page))
   band=card.end.y+gm+float(pages.size())*hit+float(pages.size()-1)*gm
-  res=_sides(units,links,link_items,anchor,rank,mid,int(size.k),false)
+  res=_sides(units,links,link_items,anchor,rank,mid,room.caps,false)
   if res.is_empty(): res=_sides_forced(units,links,link_items,anchor,rank,mid)
  else: page=""
  var side: Dictionary=res.side;var link_side: Dictionary=res.link_side;units=res.units
@@ -205,7 +213,7 @@ static func _once(items: Array, portrait: Rect2, card: Rect2, tokens: Dictionary
    else:
     for it in link_items[u.key]: xs.append(float(it.anchor.x))
   var xb=(xs.min()-radius-gs) if s=="left" else (xs.max()+radius+gs)
-  var rows=_template(tokens,size,s,k,portrait,card,xb,band)
+  var rows=_template(tokens,size,s,k,portrait,card,xb,band,room[s])
   # memo: per-lambda tables of leaders and their crossing / through-slot facts, keyed by leader id
   # (anchor index * rows + row; aid numbers every anchor of this side); unit_frames: the frames of
   # each unit. They live for this side of this call only.
@@ -269,36 +277,97 @@ static func _once(items: Array, portrait: Rect2, card: Rect2, tokens: Dictionary
 static func _block(u: Dictionary, units: Dictionary) -> bool:
  return u.kind=="link" or int(units[u.key])>=2
 
-# Rows of one side: slot rects from the fixed template for k rows (see header).
-static func _template(tokens: Dictionary, size: Dictionary, s: String, k: int, portrait: Rect2, card: Rect2, xb: float, band: float) -> Array:
+# Free room per side: {left: spans, right: spans, caps: {left: K_left, right: K_right}}. A span is
+# [top, bottom] of the column left free by the avoid rects that reach it (grown by gap_s), at least
+# one slot tall; a side no avoid rect reaches has no spans (the whole column) and K rows.
+static func _room(tokens: Dictionary, size: Dictionary, portrait: Rect2, avoid: Array) -> Dictionary:
+ var gs=float(tokens.gap_s);var gl=float(tokens.gap_l);var hs=float(size.hs)
+ var out={"left":[],"right":[],"caps":{"left":int(size.k),"right":int(size.k)}}
+ var columns={"left":Rect2(0.0,0.0,portrait.position.x,CANVAS.y),"right":Rect2(portrait.end.x,0.0,CANVAS.x-portrait.end.x,CANVAS.y)}
+ for s in columns:
+  var cuts=[]
+  for r in avoid:
+   var g: Rect2=r.grow(gs)
+   if g.has_area() and g.intersects(columns[s]): cuts.append(g)
+  if cuts.is_empty(): continue
+  var spans=[[gl,CANVAS.y-gl]]
+  for g in cuts:
+   var next=[]
+   for sp in spans:
+    if g.end.y<=sp[0] or g.position.y>=sp[1]: next.append(sp);continue
+    if g.position.y>sp[0]: next.append([sp[0],g.position.y])
+    if g.end.y<sp[1]: next.append([g.end.y,sp[1]])
+   spans=next
+  spans=spans.filter(func(sp):return sp[1]-sp[0]>=hs)
+  spans.sort_custom(func(a,b):return a[0]<b[0])
+  var cap=0
+  for sp in spans: cap+=int(floor((sp[1]-sp[0]+gs)/float(size.pitch_min)))
+  out[s]=spans if not spans.is_empty() else [[gl,gl]]
+  out.caps[s]=cap
+ return out
+
+# Rows of one side: slot rects from the fixed template for k rows (see header). With free spans
+# the rows go to the spans one at a time, each to the span with the most room per row among those
+# not yet full (ties: the upper), and each span lays its rows out like the whole column, kept
+# inside the span.
+static func _template(tokens: Dictionary, size: Dictionary, s: String, k: int, portrait: Rect2, card: Rect2, xb: float, band: float, spans: Array) -> Array:
+ var hs=float(size.hs)
+ var p=0.0 if k==1 else minf(float(size.pcap),(float(size.span)-hs)/float(k-1))
+ var room=maxf(0.0,(p-float(size.pitch_min))/2.0) if k>1 else 0.0
+ var rows=[]
+ if spans.is_empty():
+  for i in k:
+   var jy=clampf(float(JY[s][i%6]),-room,room)
+   rows.append(_row(tokens,size,s,i,CANVAS.y/2.0+(float(i)-float(k-1)/2.0)*p+jy,portrait,card,xb,band))
+  return rows
+ var n=[]
+ n.resize(spans.size());n.fill(0)
+ for r in k:
+  var pick=-1;var best=-INF
+  for full in [false,true]:
+   for j in spans.size():
+    var length=float(spans[j][1])-float(spans[j][0])
+    if not full and int(floor((length+float(tokens.gap_s))/float(size.pitch_min)))<=int(n[j]): continue
+    var per=length/float(int(n[j])+1)
+    if per>best: best=per;pick=j
+   if pick>=0: break
+  n[pick]=int(n[pick])+1
+ var i=0
+ for j in spans.size():
+  var a=float(spans[j][0]);var b=float(spans[j][1]);var kj=int(n[j])
+  var pj=0.0 if kj<=1 else minf(float(size.pcap),(b-a-hs)/float(kj-1))
+  var rj=maxf(0.0,(pj-float(size.pitch_min))/2.0) if kj>1 else 0.0
+  for m in kj:
+   var jy=clampf(float(JY[s][i%6]),-rj,rj)
+   var yc=clampf((a+b)/2.0+(float(m)-float(kj-1)/2.0)*pj+jy,a+hs/2.0,b-hs/2.0)
+   rows.append(_row(tokens,size,s,i,yc,portrait,card,xb,band))
+   i+=1
+ return rows
+
+# One row of the template: the slot centred at yc, offset from the portrait by the bow at yc plus
+# the stagger of row i, kept off the card band and on the canvas.
+static func _row(tokens: Dictionary, size: Dictionary, s: String, i: int, yc: float, portrait: Rect2, card: Rect2, xb: float, band: float) -> Rect2:
  var coarse=bool(tokens.get("coarse",false))
  var arc: Dictionary=ARC[coarse]
  var hit=float(tokens.hit);var gm=float(tokens.gap_m);var gl=float(tokens.gap_l)
  var hs=float(size.hs);var ws=float(size.ws)
- var p=0.0 if k==1 else minf(float(size.pcap),(float(size.span)-hs)/float(k-1))
- var room=maxf(0.0,(p-float(size.pitch_min))/2.0) if k>1 else 0.0
  var half=(float(size.span)-hs)/2.0
  var bow_min=sqrt(1.0-BOW_K*BOW_K)
- var rows=[]
- for i in k:
-  var jy=clampf(float(JY[s][i%6]),-room,room)
-  var yc=CANVAS.y/2.0+(float(i)-float(k-1)/2.0)*p+jy
-  var u=clampf((yc-CANVAS.y/2.0)/half,-1.0,1.0) if half>0.0 else 0.0
-  var bow=sqrt(maxf(0.0,1.0-pow(BOW_K*u,2.0)))
-  var off=float(arc.omin)+float(arc.oamp)*(bow-bow_min)/(1.0-bow_min)+float(JX[s][i%6])*float(arc.jx)
-  var top=yc-hs/2.0
-  var x=0.0
-  if s=="left":
-   if top<band+gm: off=minf(off,portrait.position.x-(card.end.x+gm)-ws)
-   off=minf(off,portrait.position.x-gl-ws)
-   off=maxf(off,maxf(gm,portrait.position.x-xb+hit/4.0))
-   x=portrait.position.x-off-ws
-  else:
-   off=minf(off,CANVAS.x-gl-ws-portrait.end.x)
-   off=maxf(off,maxf(gm,xb-portrait.end.x+hit/4.0))
-   x=portrait.end.x+off
-  rows.append(Rect2(x,top,ws,hs))
- return rows
+ var u=clampf((yc-CANVAS.y/2.0)/half,-1.0,1.0) if half>0.0 else 0.0
+ var bow=sqrt(maxf(0.0,1.0-pow(BOW_K*u,2.0)))
+ var off=float(arc.omin)+float(arc.oamp)*(bow-bow_min)/(1.0-bow_min)+float(JX[s][i%6])*float(arc.jx)
+ var top=yc-hs/2.0
+ var x=0.0
+ if s=="left":
+  if top<band+gm: off=minf(off,portrait.position.x-(card.end.x+gm)-ws)
+  off=minf(off,portrait.position.x-gl-ws)
+  off=maxf(off,maxf(gm,portrait.position.x-xb+hit/4.0))
+  x=portrait.position.x-off-ws
+ else:
+  off=minf(off,CANVAS.x-gl-ws-portrait.end.x)
+  off=maxf(off,maxf(gm,xb-portrait.end.x+hit/4.0))
+  x=portrait.end.x+off
+ return Rect2(x,top,ws,hs)
 
 # Frames of a unit sequence: a part block lists its shown pieces, a single part one frame
 # (swappable), a link its ends by anchor y (ties by body group order). Returns [frames, unit index
@@ -445,9 +514,11 @@ static func _build(ctx: Dictionary, seq: Array, lam: float, limit: int) -> Dicti
  return {"frames":frames,"assign":assign,"anchors":anchors,"L":leaders,"bad":b.bad,"inv":b.inv,"seq":seq,"lam":lam,"swaps":swaps}
 
 # Sides: links by their ends' mean x, parts split at the cut by anchor x, then balance moves the
-# part next to the cut while the difference shrinks; over K a spread side folds its busiest block,
-# else a link moves to the other side (each at most once per link); {} when nothing fits.
-static func _sides(units_in: Dictionary, links: Array, link_items: Dictionary, anchor: Dictionary, rank: Dictionary, mid: float, kmax: int, spread: bool) -> Dictionary:
+# part next to the cut while the weighted difference left * K_right - right * K_left shrinks
+# (equal capacities: the plain difference); over its K_side a spread side folds its busiest
+# block, else a link moves to the other side (each at most once per link); {} when nothing fits.
+static func _sides(units_in: Dictionary, links: Array, link_items: Dictionary, anchor: Dictionary, rank: Dictionary, mid: float, caps: Dictionary, spread: bool) -> Dictionary:
+ var kl=int(caps.left);var kr=int(caps.right)
  var units=units_in.duplicate()
  var order=units.keys()
  order.sort_custom(func(a,b):return anchor[a].x<anchor[b].x or (anchor[a].x==anchor[b].x and int(rank[a])<int(rank[b])))
@@ -469,21 +540,21 @@ static func _sides(units_in: Dictionary, links: Array, link_items: Dictionary, a
     else: r+=link_items[link].size()
    return [l,r]
   while true:
-   var lr=counts.call(cut);var d=lr[0]-lr[1]
-   if absi(d)<=1: break
+   var lr=counts.call(cut);var d=lr[0]*kr-lr[1]*kl
+   if d==0: break
    var n=-1
    if d>0 and cut>0: n=cut-1
    elif d<0 and cut<order.size(): n=cut+1
    else: break
    var lr2=counts.call(n)
-   if absi(lr2[0]-lr2[1])<absi(d): cut=n
+   if absi(lr2[0]*kr-lr2[1]*kl)<absi(d): cut=n
    else: break
   var lr=counts.call(cut)
-  if maxi(lr[0],lr[1])<=kmax:
+  if lr[0]<=kl and lr[1]<=kr:
    var side={}
    for i in order.size(): side[order[i]]="left" if i<cut else "right"
    return {"side":side,"link_side":link_side,"units":units}
-  var over="left" if lr[0]>lr[1] else "right"
+  var over="left" if lr[0]-kl>lr[1]-kr else "right"
   var overset=order.slice(0,cut) if over=="left" else order.slice(cut)
   if spread:
    var big=_busiest(units,rank,overset)

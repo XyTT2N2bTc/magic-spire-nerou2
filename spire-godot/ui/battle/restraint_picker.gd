@@ -10,7 +10,8 @@ extends Control
 # row; gray frames only show their reason.
 #
 # Frames sit in the slots of ui/battle/callout_layout.gd::layout (slot = click area, never shrunk
-# by the grade or the coarse grain); each draws a rounded frame of its grade inside the slot. A
+# by the grade or the coarse grain), laid out clear of `avoid` (canvas rects of the mixed targets
+# raised in place for this choice, handed in by the same sync; [] when none); each draws a rounded frame of its grade inside the slot. A
 # frame with a stack (a folded part's first piece, or a spread host with covered pieces behind it)
 # draws one or two stacked gray shadows and "+n" coloured by the tightest stacked tier
 # (restraint_pick.tier_*). Its overlay `RestraintExpand` (at most one, `expanded`, written only by
@@ -23,8 +24,8 @@ extends Control
 #
 # Reuse and invalidation (docs/spec/response-pipeline.md, section body_details): the layout key
 # (source, locale, hit, coarse, region page, frame set in order with parts, regions, names, hosts,
-# kinds, reasons, costs and labels) closes the overlay, rebuilds every node and reads the refusals
-# once; a frame whose value key [durability, maximum, grade, stack tier] changed only redraws it;
+# kinds, reasons, costs and labels, avoid rects) closes the overlay, rebuilds every node and reads
+# the refusals once; a frame whose value key [durability, maximum, grade, stack tier] changed only redraws it;
 # the picker is freed whole on close and keeps nothing across openings.
 
 const Palette=preload("res://ui/visual_theme.gd")
@@ -167,7 +168,7 @@ func _build(ui) -> void:
   if anchors.has(f.part): anchor=rect.position+anchors[f.part]
   items.append({"id":f.id,"part":f.part,"region":f.region,"anchor":anchor,"grade":String(f.get("grade","normal")),"link":String(f.get("link","")),"host":String(f.get("host",""))})
  var card_rect=Layout.card_rect(_tokens,_data.card_size)
- _layout=Layout.layout(items,rect,card_rect,_tokens,page)
+ _layout=Layout.layout(items,rect,card_rect,_tokens,page,_data.get("avoid",[]))
  page=String(_layout.page)
  for id in _layout.stacks:
   for piece in _layout.stacks[id]: _host_of[piece]=id

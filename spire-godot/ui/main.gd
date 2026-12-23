@@ -1059,7 +1059,8 @@ const PRESENT_ADJACENCY={
  "_body_details":["_body_details_presentation_key","render","_label","_body_overlay_mode","_retain_bar","_body_card_column"],
  "_body_details_presentation_key":["_body_overlay_mode","_body_overlay_region","_restraint_frames","_restraint_source"],
  "_body_details_key_hit":[],
- "_body_overlay_sync":["_body_overlay_mode","_body_overlay_region","_register_body_buttons","_battle_filter_sync","_restraint_source","_restraint_frames","_set_restraint_focus"],
+ "_body_overlay_sync":["_body_overlay_mode","_body_overlay_region","_register_body_buttons","_battle_filter_sync","_restraint_source","_restraint_frames","_restraint_avoid_rects","_set_restraint_focus"],
+ "_restraint_avoid_rects":[],
  "_set_restraint_focus":[],
  "_body_overlay_mode":["_selecting_hand","_restraint_offers","_restraint_source"],
  "_battle_filter_sync":["_body_overlay_mode","_restraint_source","_restraint_mixed_targets","_stage_control"],
@@ -3014,7 +3015,7 @@ func _body_overlay_sync(usable=null) -> void:
   overlay.hide();layout.remove_child(overlay);overlay.queue_free();overlay=null
  # The portrait column draws no portrait while the picker shows its own centred instance.
  if is_instance_valid(layout.body): layout.body.get_node("Canvas/EquipmentPortrait").visible=mode!="restraint"
- _battle_filter_sync()
+ var raised=_battle_filter_sync()
  if mode=="restraint":
   if picker==null:
    picker=RestraintPicker.new();picker.name="RestraintPicker";picker.z_index=170
@@ -3024,9 +3025,11 @@ func _body_overlay_sync(usable=null) -> void:
   var hand=view.hand.filter(func(c):return c.uid==selected_card)
   var regions={}
   for region in view.body_regions: regions[region.id]=region.name
+  # The frames keep clear of the mixed targets raised in place for this choice.
+  var avoid=_restraint_avoid_rects(raised)
   picker.configure(self,{
-   "key":[source.card_uid,bool(source.free),localization.locale,battle_regions.get("hit",56),battle_regions.get("coarse",false),RestraintPicker.presentation_key(frames)],
-   "frames":frames,"focus":restraint_focus,"region_names":regions,"focus_changed":func(id):_set_restraint_focus(id),
+   "key":[source.card_uid,bool(source.free),localization.locale,battle_regions.get("hit",56),battle_regions.get("coarse",false),RestraintPicker.presentation_key(frames),avoid],
+   "frames":frames,"avoid":avoid,"focus":restraint_focus,"region_names":regions,"focus_changed":func(id):_set_restraint_focus(id),
    "card_size":card_buttons[selected_card].size if card_buttons.has(selected_card) else Vector2(170,230),
    "refusals_fn":func():return game.target_refusals("card",{"uid":String(source.card_uid),"free":bool(source.free),"ends":true}),
    "end_key":game.Cards.link_end_key,
@@ -3066,9 +3069,10 @@ func _body_overlay_sync(usable=null) -> void:
 # the layer and the raised hand card (the action area, the detail columns, the action log entry)
 # is lowered under it and takes no mouse input, so a press there reaches the layer and dismisses;
 # the hand (its own tint), drawers, popups and term explanations keep their order. Leaving
-# restores every z and mouse behaviour recorded on the way in.
-func _battle_filter_sync() -> void:
- if not is_instance_valid(layout): return
+# restores every z and mouse behaviour recorded on the way in. Returns the raised controls
+# (empty while the layer is off).
+func _battle_filter_sync() -> Array:
+ if not is_instance_valid(layout): return []
  var on=_body_overlay_mode()=="restraint"
  var filter=layout.get_node_or_null("BattleFilter")
  if filter!=null and not on:
@@ -3101,7 +3105,7 @@ func _battle_filter_sync() -> void:
   for node in _battle_filter_lowered:
    if is_instance_valid(node) and node.has_meta("pick_idle_z"): _battle_filter_restore(node)
   _battle_filter_lowered.clear()
-  return
+  return raised
  var lower=layout.get_children()
  if is_instance_valid(battle_feed): lower.append(battle_feed)
  for node in lower:
@@ -3111,6 +3115,30 @@ func _battle_filter_sync() -> void:
   if raised.any(func(r):return node.is_ancestor_of(r)): continue
   var idle=int(node.get_meta("pick_idle_z",node.z_index))
   if idle>=filter.z_index and idle<BATTLE_FILTER_TOP_Z: _battle_filter_place(node,idle)
+ return raised
+
+# Layout rects of the raised mixed targets (_battle_filter_sync), each cut to the clipping
+# containers above it (the cell door scrolls inside the location details); hidden or empty ones
+# drop. A container sorts its children after this sync, so each target re-syncs the overlay once
+# its rect changes (deferred, see _restraint_avoid_moved): the picker then lays out round the
+# sorted rect, and an unchanged rect leaves the picker's layout key as it was.
+func _restraint_avoid_rects(raised: Array) -> Array:
+ var out=[]
+ var to_layout=layout.get_global_transform().affine_inverse()
+ for node in raised:
+  if not node is Control or not node.is_visible_in_tree(): continue
+  if not node.item_rect_changed.is_connected(_restraint_avoid_moved): node.item_rect_changed.connect(_restraint_avoid_moved,CONNECT_DEFERRED)
+  var rect: Rect2=node.get_global_rect()
+  var up=node.get_parent()
+  while up is Control and up!=layout:
+   if up.clip_contents: rect=rect.intersection(up.get_global_rect())
+   up=up.get_parent()
+  rect=to_layout*rect
+  if rect.has_area(): out.append(rect)
+ return out
+
+func _restraint_avoid_moved() -> void:
+ if is_instance_valid(layout) and _body_overlay_mode()=="restraint": _body_overlay_sync()
 
 # Controls _battle_filter_sync lowered under the dim layer (restored and cleared when it closes),
 # and the first z it leaves alone: the raised hand card (ui/card_face.gd::_hover) and everything
