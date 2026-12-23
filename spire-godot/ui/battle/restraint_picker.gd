@@ -702,14 +702,3 @@ static func _leader_part(points: PackedVector2Array, share: float) -> PackedVect
    out.append(points[i-1].lerp(points[i],left/step if step>0.0 else 1.0));return out
   out.append(points[i]);left-=step
  return out
-
-# The motion's end state: every frame at full size, every card at its slot, every leader fully
-# drawn and the overlay dim at full strength (floating aside).
-func motion_done() -> bool:
- for id in _frames:
-  if is_instance_valid(_frames[id]) and _frames[id].get_node("RestraintFrameArt").scale!=Vector2.ONE: return false
- for id in _cards:
-  if is_instance_valid(_cards[id]) and _cards[id].get_node("RestraintFrameArt").position!=Vector2.ZERO: return false
- for id in _layout.get("leaders",{}):
-  if _reveal(id)<1.0: return false
- return expanded=="" or _dim()>=1.0

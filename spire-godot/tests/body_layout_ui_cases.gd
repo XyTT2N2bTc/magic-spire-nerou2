@@ -2281,8 +2281,14 @@ static func motion_rest(t, picker) -> void:
 # Every frame and card art at rest (scale 1 at its slot; floating aside) with leaders fully drawn
 # and the overlay dim at full strength: the motion's end state.
 static func motion_settled(picker) -> bool:
- if not is_instance_valid(picker) or not picker.has_method("motion_done"): return false
- return picker.motion_done()
+ if not is_instance_valid(picker) or not picker.has_method("_apply_motion"): return false
+ for id in picker._frames:
+  if is_instance_valid(picker._frames[id]) and picker._frames[id].get_node("RestraintFrameArt").scale!=Vector2.ONE: return false
+ for id in picker._cards:
+  if is_instance_valid(picker._cards[id]) and picker._cards[id].get_node("RestraintFrameArt").position!=Vector2.ZERO: return false
+ for id in picker._layout.get("leaders",{}):
+  if picker._reveal(id)<1.0: return false
+ return picker.expanded=="" or picker._dim()>=1.0
 
 # A real right click (press and release) on `control`.
 static func right_click(t, control: Control) -> void:
