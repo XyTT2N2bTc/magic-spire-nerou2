@@ -1671,7 +1671,9 @@ static func restraint_durability_stroke(t) -> void:
 # Sets the viewport and grain: coarse uses the 2400x1080 grain of the paging checks.
 static func arc_viewport(t, coarse: bool) -> void:
  var ui=t.ui
- ui.density_override=preload("res://ui/battle/battle_metrics.gd").dp_per_logical(1080,405) if coarse else 0.0
+ # Desktop is pinned too (not the automatic density, which the window may leave coarse).
+ var Metrics=preload("res://ui/battle/battle_metrics.gd")
+ ui.density_override=Metrics.dp_per_logical(1080,405) if coarse else Metrics.dp_per_logical(1080,0.0)
  t.root.size=Vector2i(2400,1080) if coarse else Vector2i(1920,1080)
  ui.get_viewport().size_changed.emit();await t.frames(8)
 
@@ -1832,6 +1834,8 @@ static func restraint_expand_overlay(t) -> void:
  var keys=preload("res://tests/keyboard_ui_cases.gd")
  var touch=preload("res://tests/touch_ui_cases.gd")
  var faults=[]
+ var start_size=t.root.size
+ await arc_viewport(t,false)
  for scene in ["fold","host"]:
   var card={}
   if scene=="fold": card=await arc_fixture(t,{"wrist":[2,9,9],"ankle":[2,5,5],"thigh":[1,2,3],"calf":[1,1,1,1,1,1]})
@@ -1884,7 +1888,7 @@ static func restraint_expand_overlay(t) -> void:
     if ui.game.state.version!=version+1: faults.append("fold:card click did not submit once")
   await arc_close(t)
  # Touch: hold opens, a tap outside only closes.
- var old_size=t.root.size
+ var old_size=start_size
  await arc_viewport(t,true)
  var tcard=await arc_fixture(t,{"wrist":[2,9,9],"ankle":[2,5,5],"thigh":[1,2,3],"calf":[1,1,1,1,1,1]})
  var tpicker=await arc_open(t,tcard)
