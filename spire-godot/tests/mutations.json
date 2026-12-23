@@ -1795,6 +1795,13 @@
       "suite": "body_layout",
       "execution": "ui"
     },
+    "restraint_name_wrap": {
+      "file": "ui/battle/restraint_picker.gd",
+      "find": " if need>label.size.y: label.add_theme_constant_override(&\"line_spacing\",spacing-ceili(need-label.size.y))",
+      "replace": " if false: label.add_theme_constant_override(&\"line_spacing\",spacing-ceili(need-label.size.y))",
+      "suite": "body_layout",
+      "execution": "ui"
+    },
     "restraint_pick_pages": {
       "file": "ui/battle/restraint_picker.gd",
       "find": "func():page=String(region);_key=[];",

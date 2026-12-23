@@ -245,6 +245,13 @@ func _place_name(label: Label, drawn: Rect2, badge: float) -> void:
  label.size=Vector2(maxf(1.0,drawn.size.x-inset-right),maxf(1.0,drawn.size.y-_line*2.0))
  if not label.has_meta("full_text"): label.set_meta("full_text",label.text)
  label.text=wrap_name(String(label.get_meta("full_text")),label.get_theme_font(&"font"),FONT_BODY,label.size.x)
+ # Two lines must both show: when the label is too short for two lines at the theme spacing (the
+ # small desktop frame), the spacing shrinks by the shortfall; otherwise the theme spacing stays.
+ label.remove_theme_constant_override(&"line_spacing")
+ if label.get_line_count()<2: return
+ var spacing=label.get_theme_constant(&"line_spacing")
+ var need=label.get_theme_font(&"font").get_height(FONT_BODY)*2.0+spacing+label.get_theme_stylebox(&"normal").get_minimum_size().y
+ if need>label.size.y: label.add_theme_constant_override(&"line_spacing",spacing-ceili(need-label.size.y))
 
 # Typographic break points of a frame name: before an opening bracket, after a separator (dot,
 # enumeration comma, comma, dash, slash), then at a space. Plain typography; no name is matched.
