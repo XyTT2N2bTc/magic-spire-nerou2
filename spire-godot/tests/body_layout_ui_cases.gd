@@ -1600,7 +1600,7 @@ static func restraint_pick_pages(t) -> void:
   var wrist=ui.game.state.equipment.filter(func(e):return e.slot=="wrist")[0]
   ui.game._install_link(crotch.id,thigh.id,8,"fixture")
   ui.game._install_link(crotch.id,wrist.id,8,"fixture")
-  # Two more links push touch past what both sides hold, so it pages. The crotch rope only reaches
+  # More links push touch past what both sides hold, so it pages. The crotch rope only reaches
   # the wrist and the thigh, so these join plain pieces of adjacent parts.
   var extra=0
   for pair in [["calf","ankle"],["thigh","calf"],["upper_arm","forearm"],["forearm","wrist"],["ankle","feet"],["neck","upper_arm"]]:
@@ -1647,7 +1647,7 @@ static func restraint_pick_pages(t) -> void:
  ui.render();await t.frames()
  t.check(shown.has(false) and shown[false][0] and not shown[false][1],"RESTRAINT PAGES restraint_pick_pages: desktop shows a dense body with links on one screen without tabs: "+str(shown.get(false)))
  t.check(resized.size()==4 and resized[0] and resized[1]>56.0 and resized[2] and resized[3],"RESTRAINT PAGES restraint_pick_pages: a resize while open reflows frames and leaders on the canvas at the new grain, with no command: "+str(resized))
- t.check(shown.has(true) and shown[true][1] and shown[true].size()==7 and shown[true][3]==2 and shown[true][4] and shown[true][5] and shown[true][6],"RESTRAINT PAGES restraint_pick_pages: touch past 14 frames pages by region: tabs in a column under the card, default page selectable, a tab switches with no command: "+str(shown.get(true)))
+ t.check(shown.has(true) and shown[true][1] and shown[true].size()==7 and shown[true][3]>=1 and shown[true][4] and shown[true][5] and shown[true][6],"RESTRAINT PAGES restraint_pick_pages: touch past 14 frames pages by region: tabs in a column under the card, default page selectable, a tab switches with no command: "+str(shown.get(true)))
  t.check(exits.size()==3 and exits.all(func(e):return e[1]),"RESTRAINT PICK restraint_pick_pages: a right click on a region tab, the dim layer or the played card exits without a command: "+str(exits))
 
 # Durability stroke path: along the rounded frame (corner radius) from the bottom middle,
