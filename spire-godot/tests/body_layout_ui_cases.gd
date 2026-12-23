@@ -1537,12 +1537,12 @@ static func restraint_spread_fold(t) -> void:
  var touch=arc_scene("coarse102","bound")
  var crowded=arc_layout(touch,arc_items(touch,{"thigh":9,"neck":1,"eyes":1,"wrist":1,"ankle":1,"feet":1}))
  t.check(crowded.mode=="spread" and crowded.folded==["thigh"] and crowded.frames.size()==6 and crowded.stacks.get("thigh#0",[]).size()==8,"RESTRAINT STACK restraint_spread_fold: over K on touch only the busiest part folds: "+str([crowded.mode,crowded.folded,crowded.frames.size()]))
- # Live hosts (ui/main.gd::_restraint_frames, the only reader of cover_ids): three thigh layers.
+ # Live hosts (ui/main.gd::_restraint_frames, the only reader of cover_ids): three wrist layers.
  # With no energy nothing is usable, so the two covered pieces stack behind the outermost; with
  # energy a covered piece this card can use keeps its own frame (host empty).
  var ui=t.ui
- var card=await arc_fixture(t,{"thigh":[6,7,8],"wrist":[5]},{"thigh":[0,1,2]},0)
- var ids=ui.game.state.equipment.filter(func(e):return e.slot=="thigh").map(func(e):return String(e.id))
+ var card=await arc_fixture(t,{"wrist":[6,7,8],"thigh":[5]},{"wrist":[0,1,2]},0)
+ var ids=ui.game.state.equipment.filter(func(e):return e.slot=="wrist").map(func(e):return String(e.id))
  var frames={}
  for f in ui._restraint_frames({"card_uid":card.uid,"free":false,"version":ui.view.version}): frames[String(f.id)]=f
  var outer=ids[2]
@@ -1769,8 +1769,8 @@ static func restraint_stack_count(t) -> void:
  await arc_close(t)
  t.check(faults.is_empty() and shapes.size()==4,"RESTRAINT STACK restraint_stack_count: folded frames carry +n, one shadow up to 4 and two above, coloured by the tightest stacked tier: "+str(faults))
  t.check(Picker.stack_tier_token(0)==&"restraint_pick.tier_0" and Picker.stack_tier_token(3)==&"restraint_pick.tier_3","RESTRAINT STACK restraint_stack_count: tier 0 and 3 map to their tokens")
- # A spread host draws the same structure (three thigh layers, nobody usable: two stacked).
- card=await arc_fixture(t,{"thigh":[6,7,8],"wrist":[5]},{"thigh":[0,1,2]},0)
+ # A spread host draws the same structure (three wrist layers, nobody usable: two stacked).
+ card=await arc_fixture(t,{"wrist":[6,7,8],"thigh":[5]},{"wrist":[0,1,2]},0)
  picker=await arc_open(t,card)
  var host_shape=[]
  if picker!=null:
@@ -1825,7 +1825,9 @@ static func restraint_expand_overlay(t) -> void:
  var touch=preload("res://tests/touch_ui_cases.gd")
  var faults=[]
  for scene in ["fold","host"]:
-  var card=await (arc_fixture(t,{"wrist":[2,9,9],"ankle":[2,5,5],"thigh":[1,2,3],"calf":[1,1,1,1,1,1]}) if scene=="fold" else arc_fixture(t,{"thigh":[6,7,8],"wrist":[5]},{"thigh":[0,1,2]},0))
+  var card={}
+  if scene=="fold": card=await arc_fixture(t,{"wrist":[2,9,9],"ankle":[2,5,5],"thigh":[1,2,3],"calf":[1,1,1,1,1,1]})
+  else: card=await arc_fixture(t,{"wrist":[6,7,8],"thigh":[5]},{"wrist":[0,1,2]},0)
   var picker=await arc_open(t,card)
   if picker==null or picker._layout.stacks.is_empty(): faults.append(scene+":no stack");continue
   var id=String(picker._layout.stacks.keys()[0])

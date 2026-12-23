@@ -347,8 +347,8 @@ static func release_projection(t) -> void:
 # list nothing in either array.
 static func cover_ids_projection(t) -> void:
  var g=Game.new(42);g.state.equipment.clear();g._discard_end();g.state.wall="normal"
- var inner=g.add_fixture("thigh",6,10,false,0)
- var outer=g.add_fixture("thigh",8,10,false,1)
+ var inner=g.add_fixture("wrist",6,10,false,0)
+ var outer=g.add_fixture("wrist",8,10,false,1)
  var entry_of=func(view: Dictionary, id: String) -> Dictionary:
   for body in view.body_groups:
    if body.targets.has(id): return body.targets[id]
@@ -365,7 +365,7 @@ static func cover_ids_projection(t) -> void:
  t.check(entry_of.call(view,a.id).get("cover_ids",null)==[] and entry_of.call(view,b.id).get("cover_ids",null)==[] and entry_of.call(view,a.id).covers==[] and entry_of.call(view,b.id).covers==[],"EQUIPMENT cover_ids_projection: same-layer pieces of different roots do not cover each other")
  # Boundary: a dense body (three layers on several parts, a special restraint and a link).
  g.state.equipment.clear();g._discard_end();g.state.links.clear()
- for slot in ["wrist","thigh","ankle","neck"]:
+ for slot in ["wrist","neck","upper_arm","forearm"]:
   for layer in 3: g.add_fixture(slot,4+layer,10,false,layer)
  var special=g._install_special("crotch_rope_low","special_3_a")
  var thigh=g.add_fixture("thigh",5,10,false,0)
