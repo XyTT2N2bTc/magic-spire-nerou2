@@ -1706,8 +1706,8 @@
     },
     "restraint_callout_layout": {
       "file": "ui/battle/callout_layout.gd",
-      "find": "  var yc=CANVAS.y/2.0+(float(i)-float(k-1)/2.0)*p+jy\n",
-      "replace": "  var yc=CANVAS.y/2.0+(float(i)-float(k-1)/2.0)*p*0.5+jy\n",
+      "find": "   rows.append(_row(tokens,size,s,i,CANVAS.y/2.0+(float(i)-float(k-1)/2.0)*p+jy,portrait,card,xb,band))\n",
+      "replace": "   rows.append(_row(tokens,size,s,i,CANVAS.y/2.0+(float(i)-float(k-1)/2.0)*p*0.5+jy,portrait,card,xb,band))\n",
       "suite": "body_layout",
       "execution": "ui"
     },
@@ -1807,6 +1807,13 @@
       "find": "   command_router.emit(String(row.payload.get(\"kind\",\"\")),row,int(view.version))\n  var door=_button(",
       "replace": "   pass\n  var door=_button(",
       "suite": "prison",
+      "execution": "ui"
+    },
+    "restraint_layout_avoid": {
+      "file": "ui/battle/callout_layout.gd",
+      "find": "   if g.has_area() and g.intersects(columns[s]): cuts.append(g)\n",
+      "replace": "   if false: cuts.append(g)\n",
+      "suite": "body_layout",
       "execution": "ui"
     }
   }

@@ -1582,7 +1582,7 @@ static func arc_seen(out: Dictionary) -> Dictionary:
  return seen
 
 # Layout around raised mixed targets (pure): with avoid rects (a cell door across the right column,
-# a rect in the left column) no slot comes within gap_s of them, on desktop and touch, dense, spread
+# the capture bar row in the left column) no slot comes within gap_s of them, on desktop and touch, dense, spread
 # and with links, every piece still shows exactly once and the other slot faults stay clear.
 # Nearest counterexample: the same input with no avoid rect lays out field by field like the call
 # without the argument, and there a slot does lie on the door (so the positive case is not empty).
@@ -1596,7 +1596,8 @@ static func restraint_layout_avoid(t) -> void:
   var scene=arc_scene(token,"bound" if token!="coarse112" else "sidebar")
   var gs=float(scene.tokens.gap_s)
   var door=Rect2(803,280,735,42)
-  var left=Rect2(scene.tokens.gap_l,560,scene.portrait.position.x-scene.tokens.gap_l,40)
+  # The capture bar row as measured in the live battle (left column, under the action area).
+  var left=Rect2(6,590,348,102) if scene.tokens.coarse else Rect2(8,636,344,56)
   var full={}
   for part in scene.anchors: full[part]=2
   var inputs={"dense":[full,[]],"spread":[{"neck":3,"wrist":3,"thigh":4,"ankle":2,"eyes":2},[]],"links":[{"neck":1,"wrist":2,"thigh":2,"ankle":1,"eyes":1,"feet":1,"calf":1},ARC_CROSS_LINKS.slice(0,2)]}
