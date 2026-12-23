@@ -1047,7 +1047,8 @@ static func restraint_name_wrap(t) -> void:
     var drawn=Rect2(stroke.position,Layout.DRAWN[coarse]*float(Layout.GRADE[coarse][grade]))
     picker.call("_place_name",label,drawn,badge)
     var width=label.size.x
-    var head="".lpad(int(width*0.8/float(size)),"甲")
+    # Head fits one line; with the four-glyph bracket tail the whole name does not.
+    var head="".lpad(int(width/float(size))-2,"甲")
     var names={"long":head+"（乙丙）","short":"甲乙丙","solid":"".lpad(int(ceil(width*2.5/float(size))),"甲")}
     for kind in names:
      label.set_meta("full_text",names[kind])
