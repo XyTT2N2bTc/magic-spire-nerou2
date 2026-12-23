@@ -1807,8 +1807,8 @@ flowchart LR
     与描线中段同色靠形态区分（描线是框上的粗线，靶环与引线是细线、高透明），角色定色后自然拉开。
   - 形态：外环半径 0.28·`hit`、内环半径 0.14·`hit`，两环空心；圆心一点，半径等于线宽。线宽桌面 2、粗粒度 3（逻辑像素）。环内不填充。
   - 透明度：取 `accent.primary` 后只改 alpha（与 `ui/impact_feedback.gd` 的 `FEEDBACK_FILTER_ALPHA_*` 同一做法：命名常量，不写颜色字面量），常量在 `ui/battle/restraint_picker.gd`：
-    `RING_ALPHA` 0.35（靶环与圆心点）、`LEADER_ALPHA` 0.45（引线）、`RING_ALPHA_FOCUS` 0.80（悬停或键盘聚焦的框所在单元的靶环与引线）；一个单元的框全是灰框时，它的靶环与引线再乘 `drag.blocked_tint`。
-  - 不遮挡立绘的判据：靶环与引线只用 `draw_arc`／`draw_polyline` 画线，唯一的填充是圆心点；三个透明度常量都不大于 0.80、常态不大于 0.45。
+    `RING_ALPHA` 0.55（靶环与圆心点）、`LEADER_ALPHA` 0.60（引线）、`RING_ALPHA_FOCUS` 0.95（悬停或键盘聚焦的框所在单元的靶环与引线）；一个单元的框全是灰框时，它的靶环与引线再乘 `drag.blocked_tint`。
+  - 不遮挡立绘的判据：靶环与引线只用 `draw_arc`／`draw_polyline` 画线，唯一的填充是圆心点；三个透明度常量都小于 1、常态不大于 0.60（人的裁定，2026-12-19：加亮靶环）。
     验收口径：`ui-v2-<视口>-restraint.png` 中，靶环内（外环以内、圆心点以外）的立绘像素与关闭靶环绘制的同一局面截图逐像素比较，非线条像素相同；人目视环内立绘可辨。展开层盖住立绘时不在此口径内。
 - 灰框（有判定不可选、指不到）：整框（含描线）乘既有令牌 `drag.blocked_tint`，不接收单击；悬停、长按、键盘聚焦显示原因（行的 `reason` 或 `target_refusals` 的 `reason`）。
 - 焦点框（键盘或预先聚焦）：外圈描边取既有令牌 `accent.focus`；它所在单元的靶环与引线取 `RING_ALPHA_FOCUS`。
@@ -2067,7 +2067,7 @@ flowchart LR
     假如 测试用覆盖表把 accent.primary 改为另一色并经 _apply_character_palette 切换
     那么 重新打开界面后靶环与引线的 RGB 等于新色；三个描线令牌的取值不变
   场景: 高透明、不遮挡（最近反例）
-    那么 常态靶环 alpha 等于 RING_ALPHA、引线等于 LEADER_ALPHA，均不大于 0.45；靶环只有两条空心环与半径等于线宽的圆心点，没有其它填充；线宽桌面 2、粗粒度 3
+    那么 常态靶环 alpha 等于 RING_ALPHA、引线等于 LEADER_ALPHA，均不大于 0.60；靶环只有两条空心环与半径等于线宽的圆心点，没有其它填充；线宽桌面 2、粗粒度 3
     当 悬停一个可选框
     那么 它所连的靶环与引线 alpha 等于 RING_ALPHA_FOCUS，其余不变；移开后恢复
 
