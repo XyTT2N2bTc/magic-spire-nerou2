@@ -112,6 +112,12 @@ static func run(t) -> void:
  await restraint_link_gray_submit(t,gray_fix)
  restraint_link_layout(t)
  restraint_callout_layout(t)
+ restraint_leader_bends(t)
+ await restraint_spread_fold(t)
+ await restraint_frame_grade(t)
+ await restraint_stack_count(t)
+ restraint_expand_geometry(t)
+ await restraint_expand_overlay(t)
  restraint_durability_stroke(t)
  if "ui-compact-glove-art.png" in t.screenshots:
   await t.start_practice("StartShortGlovePractice")
@@ -887,13 +893,15 @@ static func restraint_pick_entry(t) -> void:
  t.check(picker!=null and ui._body_overlay_mode()=="restraint" and ui.find_child("BodyOverlay",true,false)==null and ui.game.export_snapshot()==before and ui.card_buttons.has(card.uid),"RESTRAINT PICK restraint_pick_entry: a release card click opens the picker without a command")
  if picker!=null:
   var frames=picker.find_children("RestraintFrame_*","",true,false)
-  t.check(frames.size()==ids.size(),"RESTRAINT PICK restraint_pick_entry: one frame per restraint on the body: frames=%d restraints=%d" % [frames.size(),ids.size()])
+  var stacked=0
+  for id in picker._layout.stacks: stacked+=picker._layout.stacks[id].size()
+  t.check(arc_shown(picker)==ids.size() and frames.size()==ids.size()-stacked,"RESTRAINT PICK restraint_pick_entry: shown frames plus stacked pieces equal the restraints on the body: frames=%d stacked=%d restraints=%d" % [frames.size(),stacked,ids.size()])
   var offered={}
   for c in offers: offered[String(c.payload.target)]=c
   for id in ids:
    var frame=picker.find_child("RestraintFrame_"+id,true,false)
    var want="open" if offered.has(id) and offered[id].valid else ("blocked" if offered.has(id) else "refused")
-   t.check(frame!=null and String(frame.get_meta("frame_kind",""))==want,"RESTRAINT PICK restraint_pick_entry: frame kind follows release_offers / target_refusals: "+id+" want="+want)
+   t.check(picker.frame_kind(id)==want and (frame==null or String(frame.get_meta("frame_kind",""))==want),"RESTRAINT PICK restraint_pick_entry: frame kind follows release_offers / target_refusals: "+id+" want="+want)
    if want=="refused": t.check(refusals.has(id),"RESTRAINT PICK restraint_pick_entry: a refused frame has a rule-layer reason: "+id)
   t.check(ui.find_child("BattleFilter",true,false)!=null and not ui.find_child("BodyEquipmentPanel",true,false).get_node("Canvas/EquipmentPortrait").visible,"RESTRAINT PICK restraint_pick_entry: the dim layer is on and the portrait column draws no portrait")
   await keys.tap(t,KEY_ESCAPE)
@@ -1274,88 +1282,6 @@ static func restraint_link_ring(t, picker) -> void:
  var shared=per_part.values().any(func(n):return n>=2)
  t.check(ring_ok and shared and lay.rings.size()==distinct.size(),"RESTRAINT LINK restraint_link_ring: frames on one part share one ring: rings=%d parts=%d per_part=%s" % [lay.rings.size(),distinct.size(),str(per_part)])
 
-# Pure link layout: link end frames are pinned to one side first, adjacent and joined by a
-# connector (boundary: ends whose anchors lie on opposite sides; ends in two paged regions).
-static func restraint_link_layout(t) -> void:
- var Layout=preload("res://ui/battle/callout_layout.gd")
- var tokens={"hit":56.0,"gap_l":16.0,"gap_m":8.0,"coarse":false}
- var portrait=Layout.portrait_rect(Vector2(1600,900),tokens,0.5)
- var items=[]
- for i in 6: items.append({"id":"e%d" % i,"part":"p%d" % i,"region":"r","anchor":Vector2(portrait.position.x+portrait.size.x*(0.2 if i%2==0 else 0.8),portrait.position.y+60.0*(i+1)),"selectable":true})
- items.append({"id":"L_a","part":"p1","region":"r","anchor":items[1].anchor,"selectable":true,"link":"L"})
- items.append({"id":"L_b","part":"p4","region":"r","anchor":items[4].anchor,"selectable":true,"link":"L"})
- var out=Layout.layout(items,portrait,Rect2(16,16,120,160),tokens,"")
- var pure_joined=out.get("links",{}).has("L") and out.links.L.size()==4 and Rect2(0,0,1600,900).has_point(out.links.L[1]) and Rect2(0,0,1600,900).has_point(out.links.L[2])
- t.check(out.side.L_a==out.side.L_b and absf(out.frames.L_a.position.y-out.frames.L_b.position.y)<=tokens.hit+tokens.gap_m+0.5 and pure_joined,"RESTRAINT LINK restraint_link_layout: layout pins a link's two frames to one side, adjacent and joined: %s/%s" % [out.side.L_a,out.side.L_b])
- # Boundary: over capacity the frames page by region; a link whose ends lie in two regions shows
- # one end per page and no connector (a connector never leads to a frame off the page).
- var cap=Layout.capacity(tokens)
- var paged=[]
- for i in 2*cap+1: paged.append({"id":"q%d" % i,"part":"q%d" % i,"region":"ra" if i<=cap else "rb","anchor":Vector2(portrait.position.x+portrait.size.x*(0.2 if i%2==0 else 0.8),portrait.position.y+20.0*(i+1)),"selectable":true})
- paged.append({"id":"M_a","part":"q0","region":"ra","anchor":paged[0].anchor,"selectable":true,"link":"M"})
- paged.append({"id":"M_b","part":"q%d" % (2*cap),"region":"rb","anchor":paged[2*cap].anchor,"selectable":true,"link":"M"})
- var split={}
- for page in ["ra","rb"]:
-  var o=Layout.layout(paged,portrait,Rect2(16,16,120,160),tokens,page)
-  split[page]=[String(o.page),o.frames.has("M_a"),o.frames.has("M_b"),o.links.size()]
- t.check(split.ra==["ra",true,false,0] and split.rb==["rb",false,true,0],"RESTRAINT LINK restraint_link_layout: link ends in two paged regions show one end per page with no connector: "+str(split))
-
-# Pure callout layout: frames never overlap, stay on the canvas, avoid the portrait and the card,
-# are at least one hit tall; same-side leaders never cross; two items on one part sit next to each
-# other on one side (their shared ring is restraint_link_ring's); over capacity pages by region
-# (tabs only then).
-static func restraint_callout_layout(t) -> void:
- var Layout=preload("res://ui/battle/callout_layout.gd")
- for tokens in [{"hit":56.0,"gap_l":16.0,"gap_m":8.0,"coarse":false},{"hit":84.0,"gap_l":24.0,"gap_m":12.0,"coarse":true}]:
-  for count in [1,9,14,27 if not tokens.coarse else 15]:
-   var portrait=Layout.portrait_rect(Vector2(1600,900),tokens,0.5)
-   var items=[]
-   for i in count:
-    var part="p%d" % (i/2)
-    var x=portrait.position.x+portrait.size.x*(0.3 if i%4<2 else 0.7)
-    items.append({"id":"e%d" % i,"part":part,"region":"r%d" % ((i/2)%4),"anchor":Vector2(x,portrait.position.y+portrait.size.y*float(i)/maxf(1,count)),"selectable":i==0})
-   var card=Rect2(tokens.gap_l,tokens.gap_l,120,160)
-   var out=Layout.layout(items,portrait,card,tokens,"")
-   var rects=out.frames.values()
-   var ok=rects.all(func(r):return r.size.y>=tokens.hit and Rect2(0,0,1600,900).encloses(r) and not r.intersects(portrait) and not r.intersects(card))
-   for a in rects.size():
-    for b in range(a+1,rects.size()): ok=ok and not rects[a].intersects(rects[b])
-   t.check(ok,"RESTRAINT LAYOUT restraint_callout_layout: frames separate, on canvas, off portrait and card: count=%d coarse=%s" % [count,str(tokens.coarse)])
-   var paged=count>2*Layout.capacity(tokens)
-   t.check(paged==(out.pages.size()>1),"RESTRAINT LAYOUT restraint_callout_layout: pages only over capacity: count=%d pages=%d" % [count,out.pages.size()])
-   if paged:
-    var empty_pages=[]
-    for p in out.pages:
-     var sub=Layout.layout(items,portrait,card,tokens,p)
-     if sub.page!=p or sub.frames.is_empty() or not sub.frames.keys().all(func(id):return items.filter(func(it):return it.id==id)[0].region==p): empty_pages.append(p)
-    t.check(empty_pages.is_empty(),"RESTRAINT LAYOUT restraint_callout_layout: every region tab shows its own frames, none empty: count=%d empty=%s" % [count,str(empty_pages)])
-   for side in ["left","right"]:
-    var ids=out.frames.keys().filter(func(id):return out.side[id]==side)
-    ids.sort_custom(func(a,b):return out.frames[a].position.y<out.frames[b].position.y)
-    var ordered=true
-    for i in range(1,ids.size()): ordered=ordered and out.leaders[ids[i]][1].y>=out.leaders[ids[i-1]][1].y
-    t.check(ordered,"RESTRAINT LAYOUT restraint_callout_layout: same-side leaders keep order (no crossing): "+side)
-   if count>=2:
-    t.check(out.side.e0==out.side.e1 and absf(out.frames.e0.position.y-out.frames.e1.position.y)<=tokens.hit+tokens.gap_m+0.5,"RESTRAINT LAYOUT restraint_callout_layout: two items on one part sit adjacent on one side")
-
-# Durability stroke path: starts at the bottom middle, runs clockwise for ratio of the perimeter,
-# colours low -> mid -> high along the line; a maximum of zero draws only the frame.
-static func restraint_durability_stroke(t) -> void:
- var Stroke=preload("res://ui/battle/durability_stroke.gd")
- var Palette=preload("res://ui/visual_theme.gd")
- var rect=Rect2(0,0,200,50)
- var full=Stroke.path(rect,1.0)
- t.check(full.points[0]==Vector2(100,50) and full.points[1].x<100 and is_equal_approx(full.params[0],0.0) and is_equal_approx(full.params[full.params.size()-1],1.0),"DURABILITY STROKE restraint_durability_stroke: full: starts bottom middle, runs clockwise (left first), ends at 1")
- t.check(Stroke.color_at(0.0)==Palette.color(&"restraint_pick.durability_low") and Stroke.color_at(1.0)==Palette.color(&"restraint_pick.durability_high") and Stroke.color_at(0.5)==Palette.color(&"restraint_pick.durability_mid"),"DURABILITY STROKE restraint_durability_stroke: colours: low at 0, mid at 0.5, high at 1")
- t.check(Stroke.color_at(0.25).is_equal_approx(Palette.color(&"restraint_pick.durability_low").lerp(Palette.color(&"restraint_pick.durability_mid"),0.5)),"DURABILITY STROKE restraint_durability_stroke: quarter: halfway between low and mid")
- for ratio in [0.5,0.25]:
-  var part=Stroke.path(rect,ratio)
-  var length=0.0
-  for i in range(1,part.points.size()): length+=part.points[i].distance_to(part.points[i-1])
-  t.check(is_equal_approx(length,500.0*ratio) and is_equal_approx(part.params[part.params.size()-1],ratio),"DURABILITY STROKE restraint_durability_stroke: partial length equals ratio of the perimeter: %s" % str(ratio))
- t.check(Stroke.path(rect,0.0).points.is_empty() and Stroke.ratio_of(5,0)<0.0,"DURABILITY STROKE restraint_durability_stroke: nearest counterexample: no maximum draws no stroke")
- t.check(Palette.TOKENS.has(&"restraint_pick.frame") and Palette.DEFAULT_PALETTE[&"restraint_pick.durability_low"]==Palette.DEFAULT_PALETTE[&"state.danger"] and Palette.DEFAULT_PALETTE[&"restraint_pick.durability_mid"]==Palette.DEFAULT_PALETTE[&"accent.primary"] and Palette.DEFAULT_PALETTE[&"restraint_pick.durability_high"]==Palette.DEFAULT_PALETTE[&"screen.success"] and not Palette.TOKENS.has(&"restraint_pick.ring") and not Palette.TOKENS.has(&"restraint_pick.leader"),"DURABILITY STROKE restraint_durability_stroke: tokens: three stroke tokens registered with their source values; no ring or leader token")
-
 # Settling a selectable frame: one submit through the router, the chosen frame's stroke runs back
 # to the new value while the picker stays at most 0.24 s (input not locked: a press meanwhile ends
 # it at once), then it closes. Boundary: with reduced motion it closes in the same frame.
@@ -1423,56 +1349,278 @@ static func restraint_pick_settle(t) -> void:
  t.check(results.reduced[0] and not results.reduced[1],"RESTRAINT SETTLE restraint_pick_settle: reduced motion closes the picker in the same frame: "+str(results.reduced))
  t.check(results.pressed[0] and results.pressed[1] and not results.pressed[4] and results.pressed[3]<LEAVE_LIMIT_MS,"RESTRAINT SETTLE restraint_pick_settle: a press while leaving ends it at once: "+str(results.pressed))
 
-# Over two columns' capacity (coarse 2400x1080: 14) the frames page by region with tabs under the
-# played card; the default page is the first region holding a selectable frame and a tab switches
-# the page without a command. Nearest counterexample: the same body at desktop shows no tabs.
+# Arc template inputs for the pure layout checks: the three token sets (desktop hit 56, coarse hit
+# 102 and its upper bound 112) and the three base portraits (anchors from the shipped anchor
+# tables, converted like ui/equipment_portrait.gd::anchor_points for a portrait of the texture's
+# aspect).
+const ARC_TOKENS={
+ "desktop":{"hit":56.0,"gap_s":4.0,"gap_m":8.0,"gap_l":16.0,"coarse":false},
+ "coarse102":{"hit":102.0,"gap_s":6.0,"gap_m":12.0,"gap_l":24.0,"coarse":true},
+ "coarse112":{"hit":112.0,"gap_s":6.0,"gap_m":12.0,"gap_l":24.0,"coarse":true}}
+const ARC_BASES={"free":"original","bound":"original","sidebar":"witch"}
+const ARC_CROSS_LINKS=[["wrist","special_1"],["hands","special_3"],["forearm","thigh"],["upper_arm","ankle"]]
+
+static func arc_scene(token: String, base: String) -> Dictionary:
+ var Layout=preload("res://ui/battle/callout_layout.gd")
+ var tokens: Dictionary=ARC_TOKENS[token].duplicate()
+ var regions=preload("res://data/equipment.gd").PANEL_REGIONS
+ tokens.regions=regions.map(func(r):return String(r.id))
+ var table=JSON.parse_string(FileAccess.get_file_as_string("res://assets/art/portrait-anchors-%s.json" % ARC_BASES[base])).bases[base]
+ var tex: Vector2=load(String(table.texture)).get_size()
+ var portrait=Layout.portrait_rect(Layout.CANVAS,tokens,tex.x/tex.y)
+ var f=portrait.size.y/tex.y
+ var anchors={};var region_of={}
+ for part in table.anchors: anchors[part]=portrait.position+(Vector2(table.anchors[part][0],table.anchors[part][1])-Vector2(table.crop[0],table.crop[1]))*f
+ for r in regions:
+  for part in r.members: region_of[part]=String(r.id)
+ return {"tokens":tokens,"portrait":portrait,"anchors":anchors,"region_of":region_of,"card":Layout.card_rect(tokens,Vector2(158,252))}
+
+# Items in body group order: `counts` part -> pieces ("part#j"), the last hosts[part] pieces of a
+# part stack behind "part#0"; each link [a, b] adds one end frame "L<i>@<part>" after its part's
+# pieces. grade: every piece "normal" unless `grades` names it.
+static func arc_items(scene: Dictionary, counts: Dictionary, links: Array=[], hosts: Dictionary={}, grades: Dictionary={}) -> Array:
+ var items=[]
+ for part in scene.anchors:
+  var n=int(counts.get(part,0))
+  for j in n:
+   var id="%s#%d" % [part,j]
+   items.append({"id":id,"part":part,"region":scene.region_of[part],"anchor":scene.anchors[part],"grade":String(grades.get(id,"normal")),"link":"","host":"%s#0" % part if j>=n-int(hosts.get(part,0)) and j>0 else ""})
+  for i in links.size():
+   for end in links[i]:
+    if end==part: items.append({"id":"L%d@%s" % [i,part],"part":part,"region":scene.region_of[part],"anchor":scene.anchors[part],"grade":"normal","link":"L%d" % i,"host":""})
+ return items
+
+static func arc_layout(scene: Dictionary, items: Array, page: String="") -> Dictionary:
+ return preload("res://ui/battle/callout_layout.gd").layout(items,scene.portrait,scene.card,scene.tokens,page)
+
+# Slot faults of one layout: overlap, off canvas, on the portrait, the card or the region tabs,
+# smaller than hit, a side over K.
+static func arc_faults(scene: Dictionary, out: Dictionary) -> Array:
+ var Layout=preload("res://ui/battle/callout_layout.gd")
+ var faults=[]
+ var hit=float(scene.tokens.hit)
+ var tabs=Rect2()
+ if out.pages.size()>1: tabs=Rect2(scene.card.position.x,scene.card.end.y+scene.tokens.gap_m,scene.card.size.x,out.pages.size()*hit+(out.pages.size()-1)*scene.tokens.gap_m)
+ var ids=out.frames.keys()
+ for i in ids.size():
+  var r: Rect2=out.frames[ids[i]]
+  if not Rect2(Vector2.ZERO,Layout.CANVAS).grow(0.001).encloses(r): faults.append("canvas:"+ids[i])
+  if r.intersects(scene.portrait): faults.append("portrait:"+ids[i])
+  if r.intersects(scene.card): faults.append("card:"+ids[i])
+  if tabs.has_area() and r.intersects(tabs): faults.append("tabs:"+ids[i])
+  if r.size.y<hit-0.001 or r.size.x<hit-0.001: faults.append("hit:"+ids[i])
+  for j in range(i+1,ids.size()):
+   if r.intersects(out.frames[ids[j]]): faults.append("overlap:"+ids[i]+"/"+ids[j])
+ var k=int(Layout.sizes(scene.tokens).k)
+ for s in ["left","right"]:
+  if out.side.values().count(s)>k: faults.append("capacity:"+s)
+ return faults
+
+# Leader faults: a first run that is not horizontal or whose bend leaves the span between the join
+# and the bend line, proper crossings (all, and those touching no link frame) and leaders through
+# another slot or the card.
+static func arc_leader_faults(scene: Dictionary, out: Dictionary) -> Dictionary:
+ var Layout=preload("res://ui/battle/callout_layout.gd")
+ var bends=[];var through=[]
+ var ids=out.leaders.keys()
+ for id in ids:
+  var l: Array=out.leaders[id]
+  var e: Vector2=l[2];var b: Vector2=l[1]
+  var inner=e.x>=b.x if out.side[id]=="left" else e.x<=b.x
+  if not is_equal_approx(b.y,e.y) or not inner: bends.append(id)
+  for other in ids:
+   if other!=id and (Layout.seg_rect(l[0],l[1],out.frames[other]) or Layout.seg_rect(l[1],l[2],out.frames[other])): through.append(id+">"+other)
+  if Layout.seg_rect(l[0],l[1],scene.card) or Layout.seg_rect(l[1],l[2],scene.card): through.append(id+">card")
+ var crossings=0;var plain=0
+ for a in ids.size():
+  for c in range(a+1,ids.size()):
+   var la: Array=out.leaders[ids[a]];var lc: Array=out.leaders[ids[c]]
+   for i in 2:
+    for j in 2:
+     if Layout.seg_cross(la[i],la[i+1],lc[j],lc[j+1]):
+      crossings+=1
+      if not String(ids[a]).begins_with("L") and not String(ids[c]).begins_with("L"): plain+=1
+ return {"bends":bends,"through":through,"crossings":crossings,"plain":plain}
+
+# Callout layout (pure): three token sets x three bases x {1, 9, 14, 15, 72} pieces x {0, 1, 4}
+# links: slots never overlap, stay on the canvas, off the portrait, the card and the tabs, at least
+# one hit; a side holds at most K frames; with single units and no link the sides differ by at
+# most one; the cut holds (every left part anchor x <= every right part anchor x); the same input
+# gives the same output; the two sides' staggers differ.
+static func restraint_callout_layout(t) -> void:
+ var faults=[];var unbalanced=[];var cut=[];var drift=[];var mirrored=[]
+ for token in ARC_TOKENS:
+  for base in ARC_BASES:
+   var scene=arc_scene(token,base)
+   var parts=scene.anchors.keys()
+   for total in [1,9,14,15,72]:
+    for nlinks in [0,1,4]:
+     var counts={}
+     for i in total: counts[parts[i%parts.size()]]=int(counts.get(parts[i%parts.size()],0))+1
+     var items=arc_items(scene,counts,ARC_CROSS_LINKS.slice(0,nlinks))
+     var out=arc_layout(scene,items)
+     var tag="%s/%s/%d/%d" % [token,base,total,nlinks]
+     var bad=arc_faults(scene,out)
+     if not bad.is_empty(): faults.append(tag+":"+str(bad.slice(0,3)))
+     var left=out.side.values().count("left");var right=out.side.values().count("right")
+     if nlinks==0 and out.pages.size()<=1 and (out.mode=="fold" or counts.values().all(func(n):return n==1)) and absi(left-right)>1: unbalanced.append(tag+":%d/%d" % [left,right])
+     var lx=-INF;var rx=INF
+     for id in out.frames:
+      if String(id).begins_with("L"): continue
+      var x=float(scene.anchors[String(id).get_slice("#",0)].x)
+      if out.side[id]=="left": lx=maxf(lx,x)
+      else: rx=minf(rx,x)
+     if lx>rx+0.001: cut.append(tag)
+     if arc_layout(scene,items)!=out: drift.append(tag)
+     if token=="desktop" and base=="free" and total==14 and nlinks==0:
+      var offsets={"left":[],"right":[]}
+      for id in out.order: offsets[out.side[id]].append(roundi(scene.portrait.position.x-out.frames[id].end.x) if out.side[id]=="left" else roundi(out.frames[id].position.x-scene.portrait.end.x))
+      if offsets.left==offsets.right or offsets.left.is_empty(): mirrored.append(str(offsets))
+ t.check(faults.is_empty(),"RESTRAINT LAYOUT restraint_callout_layout: slots separate, on canvas, off portrait, card and tabs, at least one hit, at most K per side: "+str(faults.slice(0,4)))
+ t.check(unbalanced.is_empty(),"RESTRAINT LAYOUT restraint_callout_layout: single units split evenly (sides differ by at most one): "+str(unbalanced.slice(0,4)))
+ t.check(cut.is_empty(),"RESTRAINT LAYOUT restraint_callout_layout: every left part anchor lies left of every right part anchor: "+str(cut.slice(0,4)))
+ t.check(drift.is_empty(),"RESTRAINT LAYOUT restraint_callout_layout: the same input gives the same layout field by field: "+str(drift.slice(0,4)))
+ t.check(mirrored.is_empty(),"RESTRAINT LAYOUT restraint_callout_layout: the two sides stagger differently: "+str(mirrored))
+
+# Leader bends (pure): every leader's first run is horizontal with its bend between the join and
+# the bend line; on the fixed worst inputs (14 parts x 12 pieces, one part with 12 pieces in
+# spread, a spread block of 9 + 5) for three token sets x three bases: no crossing and no leader
+# through a slot or the card; at least one input needed a repair (lambda < 1 or a swap). Nearest
+# counterexample: with links whose ends straddle the cut only crossings touching a link remain.
+static func restraint_leader_bends(t) -> void:
+ var bad=[];var repaired=0;var link_faults=[]
+ for token in ARC_TOKENS:
+  for base in ARC_BASES:
+   var scene=arc_scene(token,base)
+   var full={}
+   for part in scene.anchors: full[part]=12
+   var inputs={"14x12":full,"single12":{"neck":12,"eyes":1,"feet":1},"block9+5":{"thigh":9,"calf":1,"ankle":1,"feet":1,"special_3":1,"mouth":1}}
+   for name in inputs:
+    var out=arc_layout(scene,arc_items(scene,inputs[name]))
+    var f=arc_leader_faults(scene,out)
+    if not f.bends.is_empty() or not f.through.is_empty() or f.crossings>0: bad.append("%s/%s/%s:%s" % [token,base,name,str([f.bends.slice(0,2),f.through.slice(0,2),f.crossings])])
+    if float(out.lambda)<1.0 or int(out.get("repairs",0))>0: repaired+=1
+   var linked=arc_layout(scene,arc_items(scene,full,ARC_CROSS_LINKS))
+   var lf=arc_leader_faults(scene,linked)
+   if lf.plain>0 or not lf.bends.is_empty(): link_faults.append("%s/%s:%d" % [token,base,lf.plain])
+ t.check(bad.is_empty(),"RESTRAINT LEADERS restraint_leader_bends: worst inputs keep horizontal first runs, no crossing and no leader through a slot: "+str(bad.slice(0,4)))
+ t.check(repaired>0,"RESTRAINT LEADERS restraint_leader_bends: at least one worst input reaches zero only after a repair: repaired=%d" % repaired)
+ t.check(link_faults.is_empty(),"RESTRAINT LEADERS restraint_leader_bends: with links straddling the cut only crossings touching a link remain: "+str(link_faults))
+
+# Spread or fold, stacks behind covers (pure, plus the live frames): 14 pieces spread (one frame
+# each), 15 fold (one frame per part, n = pieces - 1), N counts pieces not frames; in spread a piece
+# with a host takes no frame and sits in its host's stack, the rest keep their order. Boundary:
+# touch, one part with 9 pieces and 14 in all folds only that part. Links never fold or stack.
+static func restraint_spread_fold(t) -> void:
+ var scene=arc_scene("desktop","bound")
+ var fourteen=arc_layout(scene,arc_items(scene,{"neck":3,"wrist":3,"thigh":4,"ankle":2,"eyes":2}))
+ t.check(fourteen.mode=="spread" and fourteen.frames.size()==14 and fourteen.stacks.is_empty(),"RESTRAINT STACK restraint_spread_fold: 14 pieces spread one frame each: "+str([fourteen.mode,fourteen.frames.size()]))
+ var fifteen=arc_layout(scene,arc_items(scene,{"neck":3,"wrist":3,"thigh":5,"ankle":2,"eyes":2}))
+ var folded_ok=fifteen.mode=="fold" and fifteen.frames.size()==5 and fifteen.stacks.get("thigh#0",[]).size()==4 and fifteen.stacks.get("neck#0",[]).size()==2
+ t.check(folded_ok,"RESTRAINT STACK restraint_spread_fold: 15 pieces fold one frame per part, the first piece carrying the rest: "+str([fifteen.mode,fifteen.frames.size(),fifteen.stacks]))
+ # Hosts count as pieces for the threshold: 15 pieces with two stacked still fold.
+ var hosted15=arc_layout(scene,arc_items(scene,{"neck":3,"wrist":3,"thigh":5,"ankle":2,"eyes":2},[],{"thigh":2}))
+ t.check(hosted15.mode=="fold" and hosted15.frames.size()==5,"RESTRAINT STACK restraint_spread_fold: the threshold counts pieces, not frames left after stacking")
+ var hosted=arc_layout(scene,arc_items(scene,{"neck":3,"wrist":3,"thigh":4,"ankle":2,"eyes":2},[],{"thigh":2,"neck":1}))
+ var stacked_ok=hosted.mode=="spread" and hosted.frames.size()==11 and hosted.stacks.get("thigh#0",[])==["thigh#2","thigh#3"] and hosted.stacks.get("neck#0",[])==["neck#2"] and not hosted.frames.has("thigh#2") and hosted.frames.has("thigh#1")
+ t.check(stacked_ok,"RESTRAINT STACK restraint_spread_fold: in spread a hosted piece takes no frame and sits in its host's stack: "+str([hosted.frames.size(),hosted.stacks]))
+ var shown_once=true
+ for out in [fourteen,fifteen,hosted]:
+  var seen={}
+  for id in out.frames: seen[id]=int(seen.get(id,0))+1
+  for id in out.stacks:
+   for piece in out.stacks[id]: seen[piece]=int(seen.get(piece,0))+1
+  shown_once=shown_once and seen.size()==14+int(out==fifteen) and seen.values().all(func(n):return n==1)
+ t.check(shown_once,"RESTRAINT STACK restraint_spread_fold: every piece shows exactly once, in a frame or a stack")
+ var linked=arc_layout(scene,arc_items(scene,{"neck":3,"wrist":3,"thigh":5,"ankle":2,"eyes":2},[["wrist","thigh"]]))
+ t.check(linked.frames.has("L0@wrist") and linked.frames.has("L0@thigh") and not linked.stacks.values().any(func(s):return s.any(func(id):return String(id).begins_with("L"))),"RESTRAINT STACK restraint_spread_fold: link ends never fold or stack")
+ var touch=arc_scene("coarse102","bound")
+ var crowded=arc_layout(touch,arc_items(touch,{"thigh":9,"neck":1,"eyes":1,"wrist":1,"ankle":1,"feet":1}))
+ t.check(crowded.mode=="spread" and crowded.folded==["thigh"] and crowded.frames.size()==6 and crowded.stacks.get("thigh#0",[]).size()==8,"RESTRAINT STACK restraint_spread_fold: over K on touch only the busiest part folds: "+str([crowded.mode,crowded.folded,crowded.frames.size()]))
+ # Live hosts (ui/main.gd::_restraint_frames, the only reader of cover_ids): three thigh layers.
+ # With no energy nothing is usable, so the two covered pieces stack behind the outermost; with
+ # energy a covered piece this card can use keeps its own frame (host empty).
+ var ui=t.ui
+ var card=await arc_fixture(t,{"thigh":[6,7,8],"wrist":[5]},{"thigh":[0,1,2]},0)
+ var ids=ui.game.state.equipment.filter(func(e):return e.slot=="thigh").map(func(e):return String(e.id))
+ var frames={}
+ for f in ui._restraint_frames({"card_uid":card.uid,"free":false,"version":ui.view.version}): frames[String(f.id)]=f
+ var outer=ids[2]
+ t.check(frames.size()==4 and String(frames[ids[1]].host)==outer and String(frames[ids[0]].host)==outer and String(frames[outer].host)=="","RESTRAINT STACK restraint_spread_fold: covered pieces nobody can use stack behind the outermost cover of their part: "+str(ids.map(func(id):return frames[id].host)))
+ ui.game.state.energy=5;ui.render();await t.frames()
+ frames={}
+ for f in ui._restraint_frames({"card_uid":card.uid,"free":false,"version":ui.view.version}): frames[String(f.id)]=f
+ var usable_covered=ids.slice(0,2).filter(func(id):return not frames[id].row.is_empty() and bool(frames[id].row.valid))
+ t.check(not usable_covered.is_empty() and usable_covered.all(func(id):return String(frames[id].host)==""),"RESTRAINT STACK restraint_spread_fold: a covered piece this card can use keeps its own frame: "+str(usable_covered))
+
+# Pure link layout: a link's two end frames sit on one side in adjacent rows, joined by a connector
+# along their outer edges; the link is placed first (its side follows its ends' mean x and the
+# balance never moves it). Boundary: on touch a body of 14 folded parts fits one screen, one more
+# link pages by region, and every page holding either end region shows both ends.
+static func restraint_link_layout(t) -> void:
+ var scene=arc_scene("desktop","bound")
+ var mid=scene.portrait.get_center().x
+ var out=arc_layout(scene,arc_items(scene,{"neck":1,"wrist":2,"thigh":1,"ankle":1,"eyes":1,"feet":1},[["wrist","thigh"]]))
+ var a="L0@wrist";var b="L0@thigh"
+ var rows=out.order.filter(func(id):return out.side[id]==out.side.get(a,""))
+ var adjacent=out.frames.has(a) and out.frames.has(b) and absi(rows.find(a)-rows.find(b))==1
+ var mean_side="left" if (scene.anchors.wrist.x+scene.anchors.thigh.x)/2.0<mid else "right"
+ var joined=out.links.has("L0") and out.links.L0.size()==4 and Rect2(Vector2.ZERO,Vector2(1600,900)).has_point(out.links.L0[1])
+ t.check(adjacent and out.side[a]==out.side[b] and out.side[a]==mean_side and joined,"RESTRAINT LINK restraint_link_layout: a link's ends sit on its mean side in adjacent rows, joined by a connector: "+str([out.side.get(a),out.side.get(b),mean_side,rows]))
+ var touch=arc_scene("coarse102","bound")
+ var all={}
+ for part in touch.anchors: all[part]=2
+ var one=arc_layout(touch,arc_items(touch,all))
+ var paged=arc_layout(touch,arc_items(touch,all,[["wrist","thigh"]]))
+ var both={}
+ for page in paged.pages:
+  var sub=arc_layout(touch,arc_items(touch,all,[["wrist","thigh"]]),page)
+  if page in [touch.region_of.wrist,touch.region_of.thigh]: both[page]=sub.frames.has(a) and sub.frames.has(b) and sub.links.has("L0")
+ t.check(one.pages.size()<=1 and one.frames.size()==touch.anchors.size(),"RESTRAINT LINK restraint_link_layout: touch fits 14 folded parts on one screen: "+str([one.pages,one.frames.size()]))
+ t.check(paged.pages.size()>1 and both.size()==2 and both.values().all(func(v):return v),"RESTRAINT LINK restraint_link_layout: one more link pages by region and both end pages show both ends: "+str([paged.pages,both]))
+
+# Region pages (real input): desktop shows a dense body with links on one screen without tabs;
+# touch pages only past 14 frames, with tabs stacked under the played card, the default page holding
+# a selectable frame, a tab switching pages with no command; a right click on a tab, the dim layer
+# or the played card exits with no command. A resize while open reflows on the canvas.
 static func restraint_pick_pages(t) -> void:
  var ui=t.ui
  var curse=preload("res://tests/curse_ui_cases.gd")
- var keys=preload("res://tests/keyboard_ui_cases.gd")
  var old_size=t.root.size
- var shown={};var grain={};var resized=[];var exits=[]
- for entry in [[Vector2i(1920,1080),false],[Vector2i(2400,1080),true]]:
-  # Two pieces per part at desktop (within capacity), three under the coarse grain (over it).
-  var slots=[]
-  for slot in ["eyes","mouth","neck","upper_arm","forearm","wrist","hands","thigh","calf","ankle","feet"]:
-   for n in (3 if entry[1] else 2): slots.append(slot)
-  ui.density_override=preload("res://ui/battle/battle_metrics.gd").dp_per_logical(1080,405) if entry[1] else 0.0
-  t.root.size=entry[0];ui.get_viewport().size_changed.emit();await t.frames(8)
-  var card=await menu_fixture(t,slots)
-  grain[entry[1]]=[ui.battle_regions.get("hit",0),ui.battle_regions.get("coarse",false)]
+ var shown={};var resized=[];var exits=[]
+ for coarse in [false,true]:
+  await arc_viewport(t,coarse)
+  var slots={}
+  for slot in ["eyes","mouth","neck","upper_arm","forearm","wrist","hands","thigh","calf","ankle","feet"]: slots[slot]=[4,4,4]
+  var card=await arc_fixture(t,slots)
+  var crotch=ui.game._install_special("crotch_rope_low","special_3_a")
+  var thigh=ui.game.state.equipment.filter(func(e):return e.slot=="thigh")[0]
+  var wrist=ui.game.state.equipment.filter(func(e):return e.slot=="wrist")[0]
+  ui.game._install_link(crotch.id,thigh.id,8,"fixture")
+  ui.game._install_link(crotch.id,wrist.id,8,"fixture")
+  ui.render();await t.frames()
   var before=ui.game.export_snapshot()
-  await curse.click_card(t,card.uid);await t.frames()
-  var picker=ui.find_child("RestraintPicker",true,false)
+  var picker=await arc_open(t,card)
   var tabs=picker.find_child("RestraintRegions",true,false) if picker!=null else null
-  var regions_of=func():return picker.find_children("RestraintFrame_*","",true,false).map(func(f):return preload("res://ui/battle/body_overlay.gd").region_for(ui.view,String(f.get_meta("body_id",""))))
-  var first=regions_of.call() if picker!=null else []
-  var total=ui._restraint_frames({"card_uid":card.uid,"free":false,"version":ui.view.version}).size()
-  var record=[tabs!=null,picker.page if picker!=null else "",first.size()==total,total]
+  var record=[picker!=null,tabs!=null,picker._layout.frames.size() if picker!=null else 0]
   if tabs!=null:
-   var offers=Queries.release_offers(ui.view,{"card_uid":card.uid,"free":false,"version":ui.view.version},ui.view.version)
-   var selectable_region=""
-   for f in ui._restraint_frames({"card_uid":card.uid,"free":false,"version":ui.view.version}):
-    if not f.row.is_empty() and bool(f.row.valid) and selectable_region=="": selectable_region=f.region
+   var column=tabs is VBoxContainer and tabs.position.y>=ui.find_child("RestraintPickCard",true,false).position.y+ui.find_child("RestraintPickCard",true,false).size.y
+   var default_ok=picker._layout.frames.keys().any(func(id):return picker.frame_kind(id)=="open")
    var other=tabs.get_children().filter(func(b):return b.name!="RestraintRegion_"+picker.page)
-   record.append(picker.page==selectable_region and first.all(func(r):return r==picker.page) and not offers.is_empty())
+   var switched=false
    if not other.is_empty():
     var want=String(other[0].name).trim_prefix("RestraintRegion_")
     await t.click_control(other[0]);await t.frames()
-    var now=regions_of.call()
-    record.append(picker.page==want and not now.is_empty() and now.all(func(r):return r==want) and ui.game.export_snapshot()==before)
-    # The right-click exit: on a region tab, the dim layer and the played card alike, each with
-    # no command. Each node is found before the click: a freed node compares equal to null after.
-    for name in ["RestraintRegion_"+picker.page,"BattleFilter","RestraintPickCard"]:
-     if ui.find_child("RestraintPicker",true,false)==null: await curse.click_card(t,card.uid);await t.frames()
-     var target=ui.find_child(name,true,false)
-     var found=target!=null
-     if found: await right_click(t,target)
-     exits.append([name.get_slice("_",0),found and ui.find_child("RestraintPicker",true,false)==null and ui.game.export_snapshot()==before])
-  shown[entry[1]]=record
-  if not entry[1] and picker!=null:
-   # Resize while open (desktop -> coarse grain): the frames reflow at the new hit size, and
-   # frames and leaders stay on the canvas.
+    switched=picker.page==want and ui.game.export_snapshot()==before
+   record.append_array([column,default_ok,switched])
+   for name in ["RestraintRegion_"+picker.page,"BattleFilter","RestraintPickCard"]:
+    if ui.find_child("RestraintPicker",true,false)==null: await curse.click_card(t,card.uid);await t.frames()
+    var target=ui.find_child(name,true,false)
+    var found=target!=null
+    if found: await right_click(t,target)
+    exits.append([name.get_slice("_",0),found and ui.find_child("RestraintPicker",true,false)==null and ui.game.export_snapshot()==before])
+  shown[coarse]=record
+  if not coarse and picker!=null:
    ui.density_override=preload("res://ui/battle/battle_metrics.gd").dp_per_logical(1080,405)
    t.root.size=Vector2i(2400,1080);ui.get_viewport().size_changed.emit();await t.frames(8)
    var live=ui.find_child("RestraintPicker",true,false)
@@ -1482,13 +1630,265 @@ static func restraint_pick_pages(t) -> void:
    var inside=not live_frames.is_empty() and live_frames.all(func(f):return f.size.y>=hit and canvas.encloses(Rect2(f.position,f.size)))
    if live!=null: inside=inside and live._layout.leaders.values().all(func(l):return l.all(func(p):return canvas.has_point(p)))
    resized=[live!=null,hit,inside,ui.game.export_snapshot()==before]
+  await arc_close(t)
  ui.density_override=0.0
  t.root.size=old_size;await t.frames(8)
  ui.render();await t.frames()
- t.check(shown.has(false) and not shown[false][0] and shown[false][2] and shown[false][3]>14,"RESTRAINT PAGES restraint_pick_pages: desktop within capacity shows every frame and no region tabs: "+str(shown.get(false)))
+ t.check(shown.has(false) and shown[false][0] and not shown[false][1],"RESTRAINT PAGES restraint_pick_pages: desktop shows a dense body with links on one screen without tabs: "+str(shown.get(false)))
  t.check(resized.size()==4 and resized[0] and resized[1]>56.0 and resized[2] and resized[3],"RESTRAINT PAGES restraint_pick_pages: a resize while open reflows frames and leaders on the canvas at the new grain, with no command: "+str(resized))
- t.check(shown.has(true) and shown[true][0] and shown[true].size()==6 and shown[true][4] and shown[true][5],"RESTRAINT PAGES restraint_pick_pages: coarse over capacity pages by region: default page holds a selectable frame, a tab switches pages with no command: "+str(shown.get(true))+" grain="+str(grain))
+ t.check(shown.has(true) and shown[true][1] and shown[true].size()==6 and shown[true][3] and shown[true][4] and shown[true][5],"RESTRAINT PAGES restraint_pick_pages: touch past 14 frames pages by region: tabs in a column under the card, default page selectable, a tab switches with no command: "+str(shown.get(true)))
  t.check(exits.size()==3 and exits.all(func(e):return e[1]),"RESTRAINT PICK restraint_pick_pages: a right click on a region tab, the dim layer or the played card exits without a command: "+str(exits))
+
+# Durability stroke path: along the rounded frame (corner radius) from the bottom middle,
+# clockwise (left first), for ratio of the rounded perimeter, coloured low -> mid -> high along the
+# line; a maximum of zero draws nothing. The six new picker tokens are registered with their source
+# values.
+static func restraint_durability_stroke(t) -> void:
+ var Stroke=preload("res://ui/battle/durability_stroke.gd")
+ var Palette=preload("res://ui/visual_theme.gd")
+ var rect=Rect2(0,0,200,50)
+ var full=Stroke.path(rect,1.0,12.0)
+ var perimeter=Stroke.perimeter(rect,12.0)
+ t.check(full.points[0]==Vector2(100,50) and full.points[1].x<100 and is_equal_approx(full.params[0],0.0) and is_equal_approx(full.params[full.params.size()-1],1.0) and perimeter<500.0 and perimeter>500.0-8.0*12.0,"DURABILITY STROKE restraint_durability_stroke: full: starts bottom middle, runs clockwise (left first) round the rounded corners, ends at 1: perimeter=%s" % str(perimeter))
+ t.check(Stroke.color_at(0.0)==Palette.color(&"restraint_pick.durability_low") and Stroke.color_at(1.0)==Palette.color(&"restraint_pick.durability_high") and Stroke.color_at(0.5)==Palette.color(&"restraint_pick.durability_mid"),"DURABILITY STROKE restraint_durability_stroke: colours: low at 0, mid at 0.5, high at 1")
+ t.check(Stroke.color_at(0.25).is_equal_approx(Palette.color(&"restraint_pick.durability_low").lerp(Palette.color(&"restraint_pick.durability_mid"),0.5)),"DURABILITY STROKE restraint_durability_stroke: quarter: halfway between low and mid")
+ for ratio in [0.5,0.25]:
+  var part=Stroke.path(rect,ratio,12.0)
+  var length=0.0
+  for i in range(1,part.points.size()): length+=part.points[i].distance_to(part.points[i-1])
+  t.check(is_equal_approx(length,perimeter*ratio) and is_equal_approx(part.params[part.params.size()-1],ratio),"DURABILITY STROKE restraint_durability_stroke: partial length equals ratio of the rounded perimeter: %s" % str(ratio))
+ t.check(Stroke.path(rect,0.0,12.0).points.is_empty() and Stroke.ratio_of(5,0)<0.0,"DURABILITY STROKE restraint_durability_stroke: nearest counterexample: no maximum draws no stroke")
+ var d=Palette.DEFAULT_PALETTE
+ var tokens_ok=Palette.TOKENS.has(&"restraint_pick.frame") and d[&"restraint_pick.durability_low"]==d[&"state.danger"] and d[&"restraint_pick.durability_mid"]==d[&"accent.primary"] and d[&"restraint_pick.durability_high"]==d[&"screen.success"] and not Palette.TOKENS.has(&"restraint_pick.ring") and not Palette.TOKENS.has(&"restraint_pick.leader")
+ var fresh=[&"restraint_pick.edge",&"restraint_pick.stack",&"restraint_pick.tier_3",&"restraint_pick.tier_2",&"restraint_pick.tier_1",&"restraint_pick.tier_0"]
+ tokens_ok=tokens_ok and fresh.all(func(k):return Palette.TOKENS.has(k) and d.has(k)) and d.get(&"restraint_pick.tier_3")==d[&"state.danger"] and d.get(&"restraint_pick.tier_2")==d[&"accent.primary"] and d.get(&"restraint_pick.tier_1")==d[&"screen.success"] and d.get(&"restraint_pick.tier_0")==d[&"text.muted"]
+ t.check(tokens_ok,"DURABILITY STROKE restraint_durability_stroke: tokens: three stroke tokens and six picker tokens registered with their source values; no ring or leader token")
+
+# Sets the viewport and grain: coarse uses the 2400x1080 grain of the paging checks.
+static func arc_viewport(t, coarse: bool) -> void:
+ var ui=t.ui
+ ui.density_override=preload("res://ui/battle/battle_metrics.gd").dp_per_logical(1080,405) if coarse else 0.0
+ t.root.size=Vector2i(2400,1080) if coarse else Vector2i(1920,1080)
+ ui.get_viewport().size_changed.emit();await t.frames(8)
+
+# Pieces per slot with the given durabilities (out of 10, layer 0 unless layers names one), a
+# strain card in hand; returns the card.
+static func arc_fixture(t, pieces: Dictionary, layers: Dictionary={}, energy: int=5) -> Dictionary:
+ var ui=t.ui
+ ui.restart(42);ui.game.state.equipment.clear();ui.game.state.links.clear();ui.game.state.composites.clear();ui.game._discard_end()
+ ui.game.state.wall="normal";ui.game.state.wall_distance=0;ui.game.state.energy=energy
+ for slot in pieces:
+  var list: Array=pieces[slot]
+  for i in list.size(): ui.game.add_fixture(slot,float(list[i]),10,false,int(layers[slot][i]) if layers.has(slot) else 0)
+ var card=preload("res://tests/curse_cases.gd").give(ui.game,"strain")
+ ui.card_faces[card.uid]=false;ui.selected_slot="eyes"
+ ui.render();await t.frames()
+ return card
+
+static func arc_open(t, card: Dictionary):
+ await preload("res://tests/curse_ui_cases.gd").click_card(t,card.uid);await t.frames()
+ return t.ui.find_child("RestraintPicker",true,false)
+
+static func arc_close(t) -> void:
+ for i in 3:
+  if t.ui.find_child("RestraintPicker",true,false)!=null: await preload("res://tests/keyboard_ui_cases.gd").tap(t,KEY_ESCAPE)
+
+# Pieces each in its own frame, or stacked: entry counts frames plus stacked pieces.
+static func arc_shown(picker) -> int:
+ var n=picker.find_children("RestraintFrame_*","",true,false).size()
+ for id in picker._layout.stacks: n+=picker._layout.stacks[id].size()
+ return n
+
+# Frame grade: big (valid, release_preview.after 0), normal (other valid), small (blocked or
+# refused) follow the row; every grade keeps the same slot (click area, at least one hit) and draws
+# its frame scaled by the grade factor; a small frame is gray and a click on it submits nothing;
+# under the coarse grain a normal frame draws 264x84 with the same name font size as desktop.
+static func restraint_frame_grade(t) -> void:
+ var ui=t.ui
+ var Layout=preload("res://ui/battle/callout_layout.gd")
+ var old_size=t.root.size
+ var seen={};var faults=[];var fonts={}
+ for coarse in [false,true]:
+  await arc_viewport(t,coarse)
+  var card=await arc_fixture(t,{"wrist":[0.2],"ankle":[9],"neck":[6]},{},5)
+  ui.game.state.energy=5
+  var crotch=ui.game._install_special("crotch_rope_low","special_3_a")
+  ui.render();await t.frames()
+  var picker=await arc_open(t,card)
+  if picker==null: faults.append("no picker");continue
+  var hit=float(ui.battle_regions.get("hit",56))
+  var slot_size=Vector2.ZERO
+  for f in ui._restraint_frames(ui._restraint_source()):
+   var node=picker.find_child("RestraintFrame_"+String(f.id),true,false)
+   if node==null: continue
+   var row: Dictionary=f.row
+   var want="small" if row.is_empty() or not bool(row.valid) else ("big" if float(row.get("release_preview",{}).get("after",-1))==0.0 else "normal")
+   seen[want]=true
+   if String(f.grade)!=want: faults.append("grade:"+String(f.id)+":"+String(f.grade)+"!="+want)
+   if slot_size==Vector2.ZERO: slot_size=node.size
+   if not node.size.is_equal_approx(slot_size) or node.size.y<hit: faults.append("slot:"+String(f.id))
+   var drawn: Vector2=node.get_node("DurabilityStroke").size
+   var factor=float(Layout.GRADE[coarse][want])
+   if not drawn.is_equal_approx(Layout.DRAWN[coarse]*factor): faults.append("drawn:%s:%s" % [String(f.id),str(drawn)])
+   fonts[coarse]=node.get_node("DurabilityStroke/RestraintFrameName").get_theme_font_size("font_size")
+   if want=="small":
+    var before=ui.game.export_snapshot()
+    await t.click_control(node);await t.frames()
+    if ui.game.export_snapshot()!=before or not node.get_node("DurabilityStroke").blocked: faults.append("small submits or not gray:"+String(f.id))
+  await arc_close(t)
+ ui.density_override=0.0;t.root.size=old_size;await t.frames(8)
+ t.check(faults.is_empty() and seen.size()==3,"RESTRAINT GRADE restraint_frame_grade: grades follow the row, slots stay equal and at least one hit, drawn frames scale, small frames are gray and submit nothing: "+str([faults.slice(0,4),seen.keys()]))
+ t.check(fonts.size()==2 and fonts[false]==fonts[true],"RESTRAINT GRADE restraint_frame_grade: the coarse grain draws smaller frames with the desktop name font size: "+str(fonts))
+
+# "+n" on every frame with a stack: n = stacked pieces (a folded part: pieces - 1; a spread host:
+# pieces behind it); one shadow for n <= 4, two above; the colour is the tightest stacked tier's
+# restraint_pick.tier_* (3, 2 and 1 live, 0 by the token map); a folded frame and a spread host draw
+# the same node structure with "+n" at the same place. Nearest counterexample: spread without a
+# stack draws no "+n".
+static func restraint_stack_count(t) -> void:
+ var ui=t.ui
+ var Palette=preload("res://ui/visual_theme.gd")
+ var Picker=preload("res://ui/battle/restraint_picker.gd")
+ var card=await arc_fixture(t,{"wrist":[2,9,9],"ankle":[2,5,5],"thigh":[1,2,3],"calf":[1,1,1,1,1,1]})
+ var picker=await arc_open(t,card)
+ var faults=[];var shapes=[]
+ var want_tone={"wrist":3,"ankle":2,"thigh":1}
+ if picker==null: faults.append("no picker")
+ else:
+  for node in picker.find_children("RestraintFrame_*","",true,false):
+   var id=String(node.name).trim_prefix("RestraintFrame_")
+   var stacked: Array=picker._layout.stacks.get(id,[])
+   var count=node.get_node_or_null("DurabilityStroke/RestraintStackCount")
+   var shadow=node.get_node_or_null("RestraintStack")
+   var part=String(node.get_meta("body_id",""))
+   var pieces=ui.game.state.equipment.filter(func(e):return String(ui._body_at(e.slot).id)==part).size()
+   if count==null or shadow==null or String(count.text)!="+%d" % (pieces-1) or stacked.size()!=pieces-1: faults.append("count:"+part);continue
+   if shadow.get_meta("layers").size()!=(2 if stacked.size()>4 else 1): faults.append("layers:"+part)
+   if want_tone.has(part) and count.get_theme_color("font_color")!=Palette.color(Picker.stack_tier_token(want_tone[part])): faults.append("tone:"+part)
+   shapes.append([count.position,count.size,shadow.get_index()])
+ await arc_close(t)
+ t.check(faults.is_empty() and shapes.size()==4,"RESTRAINT STACK restraint_stack_count: folded frames carry +n, one shadow up to 4 and two above, coloured by the tightest stacked tier: "+str(faults))
+ t.check(Picker.stack_tier_token(0)==&"restraint_pick.tier_0" and Picker.stack_tier_token(3)==&"restraint_pick.tier_3","RESTRAINT STACK restraint_stack_count: tier 0 and 3 map to their tokens")
+ # A spread host draws the same structure (three thigh layers, nobody usable: two stacked).
+ card=await arc_fixture(t,{"thigh":[6,7,8],"wrist":[5]},{"thigh":[0,1,2]},0)
+ picker=await arc_open(t,card)
+ var host_shape=[]
+ if picker!=null:
+  for id in picker._layout.stacks:
+   var node=picker.find_child("RestraintFrame_"+id,true,false)
+   var count=node.get_node_or_null("DurabilityStroke/RestraintStackCount") if node!=null else null
+   if count!=null: host_shape=[count.position,count.size,node.get_node("RestraintStack").get_index(),String(count.text)]
+ await arc_close(t)
+ t.check(not shapes.is_empty() and host_shape.size()==4 and host_shape[3]=="+2" and host_shape[2]==shapes[0][2] and host_shape[1]==shapes[0][1],"RESTRAINT STACK restraint_stack_count: a spread host draws the same stack and +n as a folded frame: "+str([host_shape,shapes.slice(0,1)]))
+ card=await arc_fixture(t,{"thigh":[6],"wrist":[5],"ankle":[4]})
+ picker=await arc_open(t,card)
+ var plain=picker!=null and picker.find_children("RestraintStackCount","",true,false).is_empty() and picker._layout.stacks.is_empty()
+ await arc_close(t)
+ t.check(plain,"RESTRAINT STACK restraint_stack_count: spread without a stack draws no +n")
+
+# Overlay geometry (pure): down when the cards fit below, else up, else two columns with the mouse
+# and one scrolling column on touch; cards on the canvas and at least one hit tall; the first card
+# gap_s from the slot inside the stay area.
+static func restraint_expand_geometry(t) -> void:
+ var Layout=preload("res://ui/battle/callout_layout.gd")
+ var faults=[]
+ for token in ["desktop","coarse102"]:
+  var tokens: Dictionary=ARC_TOKENS[token]
+  var size=Layout.sizes(tokens)
+  var hit=float(tokens.hit);var gs=float(tokens.gap_s)
+  var cases={"top":[Rect2(100,40,size.ws,size.hs),3,"down"],"bottom":[Rect2(100,900-40-size.hs,size.ws,size.hs),3,"up"],"middle":[Rect2(100,450-size.hs/2.0,size.ws,size.hs),11,"two" if not tokens.coarse else "scroll"]}
+  for name in cases:
+   var slot: Rect2=cases[name][0]
+   var drawn=Layout.drawn_rect(slot,"left","normal",tokens)
+   var g=Layout.expand(slot,drawn,"left",int(cases[name][1]),tokens)
+   var kind=String(g.dir)
+   if g.cols==2: kind="two"
+   if g.scroll: kind="scroll"
+   if kind!=cases[name][2]: faults.append("%s/%s:%s" % [token,name,kind])
+   var first: Rect2=g.cards[0]
+   var gap=first.position.y-slot.end.y if g.dir=="down" else slot.position.y-first.end.y
+   if not is_equal_approx(gap,gs): faults.append("%s/%s gap %s" % [token,name,str(gap)])
+   for c in g.cards:
+    if c.size.y<hit-0.001: faults.append("%s/%s hit" % [token,name])
+    if not g.scroll and (not Rect2(Vector2.ZERO,Layout.CANVAS).encloses(c) or not Rect2(g.stay).encloses(c)): faults.append("%s/%s card off" % [token,name])
+   if not Rect2(g.stay).encloses(slot): faults.append("%s/%s stay" % [token,name])
+ t.check(faults.is_empty(),"RESTRAINT EXPAND restraint_expand_geometry: down first, then up, then two mouse columns or one scrolling touch column; cards on canvas, one hit tall, gap_s from the slot inside the stay area: "+str(faults))
+
+# Overlay (real input) on a folded frame and on a spread host: the mouse entering the frame opens
+# it, moving between the frame and its cards keeps it, leaving the stay area closes it (ten round
+# trips, no extra toggles); Tab onto the frame opens it and walks its cards, leaving them closes
+# it; opening and closing re-read no refusals, move no frame and change no snapshot; a click on a
+# card submits once. Touch: a hold opens, a tap outside only closes (no submit, no exit).
+static func restraint_expand_overlay(t) -> void:
+ var ui=t.ui
+ var keys=preload("res://tests/keyboard_ui_cases.gd")
+ var touch=preload("res://tests/touch_ui_cases.gd")
+ var faults=[]
+ for scene in ["fold","host"]:
+  var card=await (arc_fixture(t,{"wrist":[2,9,9],"ankle":[2,5,5],"thigh":[1,2,3],"calf":[1,1,1,1,1,1]}) if scene=="fold" else arc_fixture(t,{"thigh":[6,7,8],"wrist":[5]},{"thigh":[0,1,2]},0))
+  var picker=await arc_open(t,card)
+  if picker==null or picker._layout.stacks.is_empty(): faults.append(scene+":no stack");continue
+  var id=String(picker._layout.stacks.keys()[0])
+  var frame=picker.find_child("RestraintFrame_"+id,true,false)
+  var rects={}
+  for f in picker.find_children("RestraintFrame_*","",true,false): rects[f.name]=f.get_global_rect()
+  var refusals=picker._refusals
+  var before=ui.game.export_snapshot()
+  var toggles=0;var was=false
+   for i in 10:
+   await t.move_mouse(frame.get_global_rect().get_center());await t.frames()
+   var opened=picker.expanded==id
+   var cards=picker.find_children("RestraintCard_*","",true,false)
+   if not cards.is_empty(): await t.move_mouse(cards[cards.size()-1].get_global_rect().get_center());await t.frames()
+   var kept=picker.expanded==id
+   await t.move_mouse(Vector2(t.root.size)-Vector2(12,12));await t.frames()
+   var closed=picker.expanded==""
+   if not (opened and kept and closed and cards.size()==picker._layout.stacks[id].size()): faults.append("%s:mouse %d %s" % [scene,i,str([opened,kept,closed,cards.size()])]);break
+  var moved=[]
+  for f in picker.find_children("RestraintFrame_*","",true,false):
+   if not f.get_global_rect().is_equal_approx(rects.get(f.name,Rect2())): moved.append(f.name)
+  if not moved.is_empty() or not is_same(refusals,picker._refusals) or ui.game.export_snapshot()!=before: faults.append(scene+":moved or re-read "+str(moved))
+  # Keyboard: Tab until the frame takes focus, then its cards follow; leaving closes.
+  var walked=[]
+  for i in picker.focus_order().size()+picker._layout.stacks[id].size()+1:
+   await keys.tap(t,KEY_TAB)
+   walked.append([String(picker.focus_id),String(picker.expanded)])
+  var at=walked.map(func(w):return w[0]).find(id)
+  var follow=at>=0 and at+picker._layout.stacks[id].size()<walked.size()
+  if follow:
+   for k in picker._layout.stacks[id].size(): follow=follow and walked[at+1+k][0]==String(picker._layout.stacks[id][k]) and walked[at+1+k][1]==id
+   follow=follow and walked[at][1]==id and walked[at+1+picker._layout.stacks[id].size()][1]!=id
+  if not follow: faults.append(scene+":tab "+str(walked))
+  # A click on a card submits once (the first selectable card, else none is asked).
+  await t.move_mouse(frame.get_global_rect().get_center());await t.frames()
+  var open_cards=picker.find_children("RestraintCard_*","",true,false).filter(func(c):return String(c.get_meta("frame_kind",""))=="open")
+  if scene=="fold":
+   var version=ui.game.state.version
+   if open_cards.is_empty(): faults.append("fold:no open card")
+   else:
+    await t.click_control(open_cards[0]);await t.frames()
+    if ui.game.state.version!=version+1: faults.append("fold:card click did not submit once")
+  await arc_close(t)
+ # Touch: hold opens, a tap outside only closes.
+ var old_size=t.root.size
+ await arc_viewport(t,true)
+ var tcard=await arc_fixture(t,{"wrist":[2,9,9],"ankle":[2,5,5],"thigh":[1,2,3],"calf":[1,1,1,1,1,1]})
+ var tpicker=await arc_open(t,tcard)
+ if tpicker!=null and not tpicker._layout.stacks.is_empty():
+  var tid=String(tpicker._layout.stacks.keys()[0])
+  var tframe=tpicker.find_child("RestraintFrame_"+tid,true,false)
+  var point=tframe.get_global_rect().get_center()
+  var tbefore=ui.game.export_snapshot()
+  await touch.hold(t,point);await touch.finger(t,point,false)
+  var held=tpicker.expanded==tid
+  var outside=Vector2(t.root.size.x-20,t.root.size.y-20)
+  await touch.tap_at(t,outside);await t.frames()
+  var stayed=is_instance_valid(tpicker) and ui.find_child("RestraintPicker",true,false)==tpicker
+  if not held or not stayed or tpicker.expanded!="" or ui.game.export_snapshot()!=tbefore: faults.append("touch "+str([held,stayed,tpicker.expanded if stayed else "?"]))
+ else: faults.append("touch:no stack")
+ await arc_close(t)
+ ui.density_override=0.0;t.root.size=old_size;await t.frames(8)
+ t.check(faults.is_empty(),"RESTRAINT EXPAND restraint_expand_overlay: hover, keyboard and touch open and close the overlay in place without re-reading refusals or moving frames; a card click submits once: "+str(faults.slice(0,4)))
 
 # A real right click (press and release) on `control`.
 static func right_click(t, control: Control) -> void:
