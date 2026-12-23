@@ -3110,9 +3110,6 @@ func _battle_filter_sync() -> Array:
  if is_instance_valid(battle_feed): lower.append(battle_feed)
  for node in lower:
   if not node is CanvasItem or node==filter or node in raised or node.name=="RestraintPicker": continue
-  # A container holding a raised mixed target (the cell door inside the location details) keeps
-  # its own order, so the target stays in place above the layer and takes the mouse.
-  if raised.any(func(r):return node.is_ancestor_of(r)): continue
   var idle=int(node.get_meta("pick_idle_z",node.z_index))
   if idle>=filter.z_index and idle<BATTLE_FILTER_TOP_Z: _battle_filter_place(node,idle)
  return raised
