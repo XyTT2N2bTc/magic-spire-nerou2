@@ -88,7 +88,7 @@
     },
     "spire-godot/tests/body_layout_ui_cases.gd": {
       "owner": "ui:body_layout",
-      "signals": 14
+      "signals": 16
     },
     "spire-godot/tests/boss_relic_cases.gd": {
       "owner": "rule:relics",
@@ -991,7 +991,7 @@
       "signals": 2
     }
   },
-  "digest": "0a297d39f293b6fe61c963d1669082ae88bf688e56c1790b9bf8046db470c028",
+  "digest": "d11c0399957d739059db0333be78ad13e29cc108f31eb48b78cf48685d2b1d75",
   "domain_words": {
     "ANTI": [
       "rule:anti_mage_drone",
@@ -2104,7 +2104,7 @@
       ]
     }
   },
-  "generated_from": "6df18d55d8c43b6d854640620e8af999824866485d9ed0f502ebfb734ba34335",
+  "generated_from": "47968260f91061f8ad465ad88bce88aae0d461c438d61547a6c327b7b6badea1",
   "registries": {
     "rule": [
       "drone_operator",
@@ -2234,7 +2234,7 @@
     "rule_suites": 60,
     "source_files": 165,
     "sources_with_edges": 162,
-    "suite_edges": 638,
+    "suite_edges": 639,
     "suites_with_edges": 108,
     "ui_suites": 51,
     "widen": 1
@@ -3197,6 +3197,9 @@
       "spire-godot/core/torso_binding.gd": [
         "domain"
       ],
+      "spire-godot/data/equipment.gd": [
+        "preload"
+      ],
       "spire-godot/data/equipment_catalog.gd": [
         "domain"
       ],
@@ -3219,7 +3222,8 @@
         "preload"
       ],
       "spire-godot/ui/battle/restraint_picker.gd": [
-        "domain"
+        "domain",
+        "preload"
       ],
       "spire-godot/ui/drag_targets.gd": [
         "domain"
