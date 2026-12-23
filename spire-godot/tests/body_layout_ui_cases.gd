@@ -121,7 +121,7 @@ static func run(t) -> void:
  restraint_expand_geometry(t)
  await restraint_expand_overlay(t)
  restraint_durability_stroke(t)
- restraint_name_wrap(t)
+ await restraint_name_wrap(t)
  if "ui-compact-glove-art.png" in t.screenshots:
   await t.start_practice("StartShortGlovePractice")
   await t.inspect_body("upper_arm")
@@ -1021,6 +1021,54 @@ static func restraint_name_wrap(t) -> void:
   got.solid=Picker.call("wrap_name",solid,font,size,w.call(solid)*0.6)
  var want={"fits":"甲乙丙","bracket":"甲乙丙丁戊己\n（庚辛）","dot":"甲乙丙丁・\n戊己庚辛","words":"Alpha beta\ngamma delta","mixed":"Alpha beta ·\ngamma delta epsilon","solid":"甲乙丙丁戊己庚辛壬癸"}
  t.check(ok and got==want,"RESTRAINT NAME restraint_name_wrap: a frame name breaks once at an even typographic point where both lines fit, else stays as is: "+str(got))
+ # Drawn lines on a presented frame name, every grade x grain, with and without a "+n" badge: a
+ # name split in two lines draws both lines with no ellipsis and line pitch of at least one em
+ # (glyphs do not overlap); a one-line name stays one line at the theme spacing; a name with no
+ # break point that does not fit two lines still ends in an ellipsis. Desktop runs on the real
+ # gray (small) frame of the picker.
+ var ui=t.ui
+ var Layout=preload("res://ui/battle/callout_layout.gd")
+ var old_size=t.root.size
+ var faults=[];var table=[];var cases=0
+ for coarse in [false,true]:
+  await arc_viewport(t,coarse)
+  var card=await arc_fixture(t,{"wrist":[9],"ankle":[9]},{},0)
+  var picker=await arc_open(t,card)
+  var frames=picker.find_children("RestraintFrame_*","",true,false) if picker!=null else []
+  if frames.is_empty(): faults.append("no picker frame coarse=%s" % coarse);continue
+  var node: Control=frames[0]
+  var stroke: Control=node.get_node("DurabilityStroke")
+  var label: Label=node.get_node("RestraintFrameName")
+  if not coarse and not stroke.size.is_equal_approx(Layout.DRAWN[false]*float(Layout.GRADE[false]["small"])): faults.append("desktop frame not small: "+str(stroke.size))
+  var lfont: Font=label.get_theme_font(&"font")
+  var badge_w=float(picker.call("_text_width",lfont,"+3",size))+2.0
+  for grade in ["small","normal","big"]:
+   for badge in [0.0,badge_w]:
+    var drawn=Rect2(stroke.position,Layout.DRAWN[coarse]*float(Layout.GRADE[coarse][grade]))
+    picker.call("_place_name",label,drawn,badge)
+    var width=label.size.x
+    var head="".lpad(int(width*0.8/float(size)),"甲")
+    var names={"long":head+"（乙丙）","short":"甲乙丙","solid":"".lpad(int(ceil(width*2.5/float(size))),"甲")}
+    for kind in names:
+     label.set_meta("full_text",names[kind])
+     picker.call("_place_name",label,drawn,badge)
+     await t.frames()
+     cases+=1
+     var lines=label.get_line_count();var shown=label.get_visible_line_count()
+     var spacing=label.get_theme_constant(&"line_spacing")
+     var pitch=lfont.get_height(size)+spacing
+     var row=[coarse,grade,badge>0.0,kind,snappedf(label.size.y,0.01),snappedf(lfont.get_height(size),0.01),spacing,lines,shown]
+     table.append(row)
+     var bad=false
+     match kind:
+      "long": bad=lines!=2 or shown!=2 or pitch<float(size)
+      "short": bad=lines!=1 or shown!=1 or label.has_theme_constant_override(&"line_spacing")
+      "solid": bad=not (shown<lines) or pitch<float(size)
+     if label.position.y<drawn.position.y+1.0 or label.position.y+label.size.y>drawn.end.y-1.0: bad=true
+     if bad: faults.append(row)
+  await arc_close(t)
+ ui.density_override=0.0;t.root.size=old_size;await t.frames(8)
+ t.check(cases==36 and faults.is_empty(),"RESTRAINT NAME restraint_name_wrap: on presented frames a two-line name draws two lines without ellipsis or overlapping glyphs, a one-line name keeps the theme spacing, an unbreakable overlong name ends in an ellipsis [coarse,grade,badge,kind,label_h,font_h,spacing,lines,shown]: "+str([cases,faults.slice(0,6),table]))
 
 # Draw order of a canvas item: its z plus every relative ancestor's.
 static func drawn_z(node: CanvasItem) -> int:
