@@ -1525,7 +1525,7 @@ static func restraint_pick_settle(t) -> void:
  ui.display_settings.reduced_card_motion=false
  var start_size=t.root.size
  await arc_viewport(t,false)
- var lcard=await arc_fixture(t,{"wrist":[2,9,9],"ankle":[2,5,5],"thigh":[1,2,3],"calf":[1,1,1,1,1,1]})
+ var lcard=await arc_fixture(t,ARC_FOLDED)
  var lpicker=await arc_open(t,lcard)
  var overlay=["no picker"]
  if lpicker!=null and lpicker._layout.stacks.size()>=2:
@@ -1992,6 +1992,10 @@ static func arc_viewport(t, coarse: bool) -> void:
  t.root.size=Vector2i(2400,1080) if coarse else Vector2i(1920,1080)
  ui.get_viewport().size_changed.emit();await t.frames(8)
 
+# Fifteen pieces, over the 14 frames shown one per piece: every part folds, showing its first piece
+# with the rest stacked behind it (wrist, ankle and thigh two each, calf five).
+const ARC_FOLDED={"wrist":[2,9,9],"ankle":[2,5,5],"thigh":[1,2,3],"calf":[1,1,1,1,1,1]}
+
 # Pieces per slot with the given durabilities (out of 10, layer 0 unless layers names one), a
 # strain card in hand; returns the card.
 static func arc_fixture(t, pieces: Dictionary, layers: Dictionary={}, energy: int=5) -> Dictionary:
@@ -2168,17 +2172,19 @@ static func restraint_expand_overlay(t) -> void:
   if not alive.call(picker): return [false,"picker gone"]
   var corner=Vector2(t.root.size)-Vector2(12,12)
   if way!="touch": await t.move_mouse(corner);await t.frames()
-  var guard=arc_shown(picker)+2
+  # One lap of the frames reaches a frame with a stack (its overlay opens), one more Tab its first
+  # card.
+  var guard=picker.focus_order().size()+1
   while not picker._host_of.has(picker.focus_id) and guard>0:
    await keys.tap(t,KEY_TAB);guard-=1
   var host=String(picker._host_of.get(picker.focus_id,""))
   if host=="": return [false,"no card focus"]
   var before=ui.game.export_snapshot()
   var reached=true
+  # Where the left press of `press` and `gap` lands.
+  var at=corner
   match way:
    "leave": await t.move_mouse(corner-Vector2(2,2))
-   "press":
-    await t.mouse_button(corner,MOUSE_BUTTON_LEFT,true);await t.mouse_button(corner,MOUSE_BUTTON_LEFT,false)
    "gap":
     # The gap_s strip between the shown frame and the first card: in the stay area, on no button,
     # and the layer is what the pointer hovers there.
@@ -2186,13 +2192,13 @@ static func restraint_expand_overlay(t) -> void:
     var shown: Rect2=picker._frames[host].get_global_rect()
     var first: Rect2=picker._cards[String(picker._layout.stacks[host][0])].get_global_rect()
     var y=(shown.end.y+first.position.y)/2.0 if first.position.y>=shown.end.y else (first.end.y+shown.position.y)/2.0
-    var gap=Vector2(first.get_center().x,y)
+    at=Vector2(first.get_center().x,y)
     var stay: Rect2=picker.get_global_transform()*Rect2(picker._layout.expand[host].stay)
-    reached=stay.has_point(gap) and not ([picker._frames[host]]+picker._cards.values()).any(func(b):return b.get_global_rect().has_point(gap))
-    await t.move_mouse(gap)
+    reached=stay.has_point(at) and not ([picker._frames[host]]+picker._cards.values()).any(func(b):return b.get_global_rect().has_point(at))
+    await t.move_mouse(at)
     reached=reached and picker.expanded==host and t.root.gui_get_hovered_control()==layer
-    await t.mouse_button(gap,MOUSE_BUTTON_LEFT,true);await t.mouse_button(gap,MOUSE_BUTTON_LEFT,false)
    "touch": await touch.tap_at(t,Vector2(t.root.size)-Vector2(20,20))
+  if way in ["press","gap"]: await t.mouse_button(at,MOUSE_BUTTON_LEFT,true);await t.mouse_button(at,MOUSE_BUTTON_LEFT,false)
   await t.frames()
   if not alive.call(picker): return [false,"picker gone"]
   var landed=[reached,picker.expanded=="",picker.focus_id==host,picker._frames.has(host) and picker._frames[host].get_node("RestraintFrameArt/DurabilityStroke").focused,ui.game.export_snapshot()==before]
@@ -2208,7 +2214,7 @@ static func restraint_expand_overlay(t) -> void:
  await arc_viewport(t,false)
  for scene in ["fold","host"]:
   var card={}
-  if scene=="fold": card=await arc_fixture(t,{"wrist":[2,9,9],"ankle":[2,5,5],"thigh":[1,2,3],"calf":[1,1,1,1,1,1]})
+  if scene=="fold": card=await arc_fixture(t,ARC_FOLDED)
   else: card=await arc_fixture(t,{"wrist":[6,7,8],"thigh":[5]},{"wrist":[0,1,2]},0)
   var picker=await arc_open(t,card)
   if picker==null or picker._layout.stacks.is_empty(): faults.append(scene+":no stack");continue
@@ -2249,7 +2255,7 @@ static func restraint_expand_overlay(t) -> void:
      var outcome=await fold_back.call(picker,way,step)
      if outcome.has(false): faults.append("fold:keyboard then %s %s %s" % [way,step,str(outcome)])
     # The Enter submitted: the next way and the card click below need the picker again.
-    card=await arc_fixture(t,{"wrist":[2,9,9],"ankle":[2,5,5],"thigh":[1,2,3],"calf":[1,1,1,1,1,1]})
+    card=await arc_fixture(t,ARC_FOLDED)
     picker=await arc_open(t,card)
     if picker==null or picker._layout.stacks.is_empty(): break
    if picker==null or picker._layout.stacks.is_empty(): faults.append("fold:no picker after enter");continue
@@ -2266,7 +2272,7 @@ static func restraint_expand_overlay(t) -> void:
     var opened=layer!=null
     var press=InputEventMouseButton.new();press.button_index=MOUSE_BUTTON_LEFT;press.pressed=true
     if opened: layer.gui_input.emit(press)
-    t.move_mouse(picker._frames[target].get_global_rect().get_center() if picker._frames.has(target) else Vector2(t.root.size)-Vector2(12,12))
+    motion_point(t,picker._frames[target].get_global_rect().get_center() if picker._frames.has(target) else Vector2(t.root.size)-Vector2(12,12))
     var focus=picker.focus_id
     var now=picker.expanded
     await t.frames()
@@ -2290,7 +2296,7 @@ static func restraint_expand_overlay(t) -> void:
  # Touch: hold opens, a tap outside only closes.
  var old_size=start_size
  await arc_viewport(t,true)
- var tcard=await arc_fixture(t,{"wrist":[2,9,9],"ankle":[2,5,5],"thigh":[1,2,3],"calf":[1,1,1,1,1,1]})
+ var tcard=await arc_fixture(t,ARC_FOLDED)
  var tpicker=await arc_open(t,tcard)
  if tpicker!=null and not tpicker._layout.stacks.is_empty():
   var tid=String(tpicker._layout.stacks.keys()[0])
@@ -2301,7 +2307,7 @@ static func restraint_expand_overlay(t) -> void:
   var held=tpicker.expanded==tid
   var outside=Vector2(t.root.size.x-20,t.root.size.y-20)
   await touch.tap_at(t,outside);await t.frames()
-  var stayed=is_instance_valid(tpicker) and ui.find_child("RestraintPicker",true,false)==tpicker
+  var stayed=alive.call(tpicker)
   if not held or not stayed or tpicker.expanded!="" or ui.game.export_snapshot()!=tbefore: faults.append("touch "+str([held,stayed,tpicker.expanded if stayed else "?"]))
   # A tap on the shown frame of an open overlay submits once at once.
   if stayed:
@@ -2314,7 +2320,7 @@ static func restraint_expand_overlay(t) -> void:
  else: faults.append("touch:no stack")
  await arc_close(t)
  # Touch: keyboard focus on a card, then a tap outside (see fold_back).
- tcard=await arc_fixture(t,{"wrist":[2,9,9],"ankle":[2,5,5],"thigh":[1,2,3],"calf":[1,1,1,1,1,1]})
+ tcard=await arc_fixture(t,ARC_FOLDED)
  tpicker=await arc_open(t,tcard)
  if tpicker!=null and not tpicker._layout.stacks.is_empty():
   for step in ["tab","enter"]:
