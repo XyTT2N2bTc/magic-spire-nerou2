@@ -95,7 +95,7 @@ var hover_id=""
 var page=""
 # The shown frame whose overlay is open, or "".
 var expanded=""
-# Process frame of the press that closed the overlay (its emulated twin is swallowed), -1.
+# Process frame of the last press that closed the overlay, -1 none (see the end of _input).
 var _swallow_frame=-1
 var _key: Array=[]
 var _frames: Dictionary={}
@@ -602,7 +602,11 @@ func _input(event: InputEvent) -> void:
   if move and expanded=="":
    for id in _layout.get("stacks",{}):
     if _frames.has(id) and Rect2(_layout.frames[id]).has_point(point): _set_expanded(String(id));break
- # The emulated twin of that press (touch <-> mouse) arrives in the same frame: swallow it too.
+ # The pointer presses and releases after that press in the same frame are swallowed too: a second
+ # finger landing with the first, or a second click queued with it in a long frame, would otherwise
+ # act on what lies under it at once (one frame later it does). A lone release acts on nothing (the
+ # GUI saw no press), and there is no engine mouse twin: emulate_mouse_from_touch is off and
+ # ui/touch_input.gd pushes its own click on the lift.
  if _swallow_frame==Engine.get_process_frames() and (event is InputEventScreenTouch or event is InputEventMouseButton):
   get_viewport().set_input_as_handled()
 
