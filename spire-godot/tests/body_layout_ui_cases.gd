@@ -3067,7 +3067,13 @@ static func restraint_detail_clear(t) -> void:
      if port[1] and body=="acceptance" and role==saved and String(picker._frame(id).part)=="wrist":
       var anchor=ui.layout.get_global_transform().affine_inverse()*frame.get_global_rect()
       var panel=Rect2(ui.term_popup.position,ui.term_popup.size) if is_instance_valid(ui.term_popup) else Rect2()
-      outer.append([String(picker._layout.side[id])=="left" and panel.has_area() and panel.end.x<=anchor.position.x,panel,anchor])
+      # The first clear place in the order that misses the played card (crossed only when no other
+      # place is clear).
+      var pick=ui.find_child("RestraintPickCard",true,false)
+      var played=ui.layout.get_global_transform().affine_inverse()*pick.get_global_rect() if pick!=null else Rect2()
+      var clear=detail_tries(anchor,panel.size,String(picker._layout.side[id])).filter(func(r):return detail_hits(t,picker,frame,r).is_empty())
+      var want=clear.filter(func(r):return not r.intersects(played))
+      outer.append([String(picker._layout.side[id])=="left" and panel.has_area() and pick!=null and not want.is_empty() and panel.is_equal_approx(want[0]),panel,anchor,played])
      # The mouse opened this frame's overlay (desktop grain): every card, moved onto from the frame.
      for piece in (picker._layout.stacks.get(id,[]) if picker.expanded==id else []):
       var node=picker._cards.get(piece)
@@ -3105,7 +3111,7 @@ static func restraint_detail_clear(t) -> void:
  # Hovers where none of the three tried places is clear (the panel then takes the least cover).
  print("RESTRAINT DETAIL crowded hovers (no clear place among the three tried): %d %s" % [crowded.size(),str(crowded)])
  t.check(faults.is_empty() and seen.frames>0 and seen.cards>0 and seen.hold>=2 and seen.focus==1,"RESTRAINT DETAIL restraint_detail_clear: hovering, holding or focusing a frame or overlay card puts the detail panel clear of the anchor, its ring at the widest pulse, its whole leader and the open overlay's cards (three viewports, both characters, spread and folded): "+str([faults.size(),faults.slice(0,6),seen]))
- t.check(outer.size()==1 and outer[0][0],"RESTRAINT DETAIL restraint_detail_clear: the acceptance body's left wrist frame at the 2400x1080 grain gets its panel on the side away from the portrait: "+str(outer))
+ t.check(outer.size()==1 and outer[0][0],"RESTRAINT DETAIL restraint_detail_clear: the acceptance body's left wrist frame at the 2400x1080 grain gets its panel at the first clear place in the order (away from the portrait, below, above) that misses the played card: "+str(outer))
  t.check(plain.size()==3 and plain.all(func(p):return p.size()==4 and p[1]),"RESTRAINT DETAIL restraint_detail_clear: nearest counterexample: an enemy intent icon's panel keeps the place every other caller has: "+str(plain))
 
 # What the open detail panel of `node` (a picker frame or overlay card) covers (detail_hits). A
