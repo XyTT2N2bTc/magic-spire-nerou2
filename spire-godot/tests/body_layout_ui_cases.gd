@@ -2071,7 +2071,7 @@ static func restraint_pick_pages(t) -> void:
  var ui=t.ui
  var curse=preload("res://tests/curse_ui_cases.gd")
  var old_size=t.root.size
- var shown={};var resized=[];var exits=[];var resync=[];var relanded={};var landed_at={}
+ var shown={};var resized=[];var exits=[];var resync=[];var relanded={};var landed_at={};var looks=[]
  # One content change while the picker shows: the pieces of every frame `keep` rejects (special
  # equipment too) leave straight from the state with the links on them (as in
  # restraint_rebuild_lookup), then two syncs of the same content. Returns [rebuilt (new frame nodes,
@@ -2134,6 +2134,7 @@ static func restraint_pick_pages(t) -> void:
    var default_ok=picker._layout.frames.keys().any(func(id):return picker.frame_kind(id)=="open")
    var other=tabs.get_children().filter(func(b):return b.name!="RestraintRegion_"+picker.page)
    var switched=false
+   looks.append(region_tab_look(tabs,picker.page))
    if not other.is_empty():
     var want=String(other[0].name).trim_prefix("RestraintRegion_")
     # Pressed without waiting, so the sync below is the first one after the switch (a later frame
@@ -2145,6 +2146,7 @@ static func restraint_pick_pages(t) -> void:
     relanded["switch"]=[picker.page==want,arc_alive(t,picker),picker._frames.values()==nodes,is_same(refusals,picker._refusals)]
     await t.frames()
     switched=picker.page==want and ui.game.export_snapshot()==before
+    looks.append(region_tab_look(picker.find_child("RestraintRegions",true,false),want))
    record.append_array([column,default_ok,switched])
    for name in ["RestraintRegion_"+picker.page,"BattleFilter","RestraintPickCard"]:
     if ui.find_child("RestraintPicker",true,false)==null: await curse.click_card(t,card.uid);await t.frames()
@@ -2190,6 +2192,19 @@ static func restraint_pick_pages(t) -> void:
  t.check(resync.size()==4 and not resync.has(false),"RESTRAINT PAGES restraint_pick_pages: the first sync after a paged opening, with the same content, keeps the page it landed on, every frame node and the refusals read at opening: "+str(resync))
  t.check(relanded.size()==3 and relanded.values().all(func(r):return r.size()>=4 and not r.has(false)),"RESTRAINT PAGES restraint_pick_pages: after a tab switch, or a content change that takes away the page shown (rebuilt once onto another tab) or the need to page (onto no tab), the build lands on a page with frames and the next sync of the same content keeps that page, every frame node and the refusals: "+str([relanded,landed_at]))
  t.check(exits.size()==3 and exits.all(func(e):return e[1]),"RESTRAINT PICK restraint_pick_pages: a right click on a region tab, the dim layer or the played card exits without a command: "+str(exits))
+ t.check(looks.size()==2 and looks.all(func(l):return l[0]),"RESTRAINT PAGES restraint_pick_pages: the tab of the page on show has a fill of its own while the other tabs share one look, and the look moves with a tab switch: "+str(looks))
+
+# The page on show told apart at a glance: its tab's normal style has a fill of its own and the
+# other tabs share one look. Returns [told apart, fill by page].
+static func region_tab_look(tabs: Control, page: String) -> Array:
+ if tabs==null: return [false,"no tabs"]
+ var fills={}
+ for tab in tabs.get_children():
+  var style=tab.get_theme_stylebox("normal")
+  fills[String(tab.name).trim_prefix("RestraintRegion_")]=style.bg_color if style is StyleBoxFlat else null
+ var mine=fills.get(page)
+ var others=fills.keys().filter(func(k):return k!=page).map(func(k):return fills[k])
+ return [mine!=null and not others.is_empty() and others.all(func(c):return c!=null and c!=mine and c==others[0]),fills]
 
 # Durability stroke path: along the rounded frame (corner radius) from the bottom middle,
 # clockwise (left first), for ratio of the rounded perimeter, coloured low -> mid -> high along the
