@@ -2250,6 +2250,25 @@ static func restraint_expand_overlay(t) -> void:
     picker=await arc_open(t,card)
     if picker==null or picker._layout.stacks.is_empty(): break
    if picker==null or picker._layout.stacks.is_empty(): faults.append("fold:no picker after enter");continue
+   # A press on the layer closes it deferred: when a pointer move pushed in the same frame (not
+   # waited for) has already closed the overlay, or replaced it by another frame's (one outside its
+   # stay area), that close changes neither the overlay nor the focus.
+   var a=String(picker._layout.stacks.keys()[0])
+   var others=picker._layout.stacks.keys().filter(func(h):return h!=a and picker._frames.has(h) and not Rect2(picker._layout.expand[a].stay).grow(0.5).has_point(Rect2(picker._layout.frames[h]).get_center()))
+   var deferred=[]
+   for target in ["",String(others[0]) if not others.is_empty() else "?"]:
+    await t.move_mouse(picker._frames[a].get_global_rect().get_center())
+    # Read before waiting: the closed layer is freed by then (a freed object equals null).
+    var layer=picker.get_node_or_null("RestraintExpand")
+    var opened=layer!=null
+    var press=InputEventMouseButton.new();press.button_index=MOUSE_BUTTON_LEFT;press.pressed=true
+    if opened: layer.gui_input.emit(press)
+    t.move_mouse(picker._frames[target].get_global_rect().get_center() if picker._frames.has(target) else Vector2(t.root.size)-Vector2(12,12))
+    var focus=picker.focus_id
+    var now=picker.expanded
+    await t.frames()
+    deferred.append([opened,now==target,picker.expanded==target,picker.focus_id==focus])
+   if deferred.any(func(d):return d.has(false)): faults.append("fold:deferred close "+str(deferred))
   # A click on a card submits once (the first selectable card, else none is asked).
   var open_cards=[]
   for sid in picker._layout.stacks:
