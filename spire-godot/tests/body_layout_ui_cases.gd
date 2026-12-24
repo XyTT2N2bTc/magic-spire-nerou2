@@ -98,6 +98,7 @@ static func run(t) -> void:
  await restraint_pick_stale(t)
  await restraint_pick_confirm(t)
  await restraint_offer_reuse(t)
+ await restraint_rebuild_lookup(t)
  await restraint_rank_order(t)
  await restraint_pick_settle(t)
  await restraint_pick_pages(t)
@@ -1222,6 +1223,117 @@ static func restraint_offer_reuse(t) -> void:
  var reread=not is_same(after,back) and not after.is_empty() and after.all(func(c):return not c.valid) and after==Queries.release_offers(ui.view,renewed,ui.view.version)
  t.check(shared and swapped and reread and ui._body_overlay_mode()=="restraint","RESTRAINT REUSE restraint_offer_reuse: one view and one source read the offers once for every reader; another source or a new view reads again: "+str([shared,swapped,reread]))
  await preload("res://tests/keyboard_ui_cases.gd").tap(t,KEY_ESCAPE)
+
+# One open picker synced again (ui/main.gd::_body_overlay_sync on a new view, no render): after a
+# rebuild (a piece fewer, pieces in another order, every row unusable and usable again) and after
+# a value-only sync (a durability that keeps the layout key) each frame button shows the name,
+# durability share and kind of its own frame, and a click on the selectable piece of the reordered
+# part releases that very piece. Every row turning unusable tints the ring of each part that had a
+# selectable frame; nearest counterexample: usable again, each ring draws as before (the drawn
+# pixel is the only observable of the tint, rings being drawn, not nodes; their centres come from
+# the layout output for the same reason).
+static func restraint_rebuild_lookup(t) -> void:
+ var ui=t.ui
+ var Stroke=preload("res://ui/battle/durability_stroke.gd")
+ var reduced=ui.display_settings.reduced_card_motion
+ var start_size=t.root.size
+ var faults=[]
+ await arc_viewport(t,false)
+ # Reduced motion: frames and rings hold still, so drawn ring pixels compare exactly.
+ ui.display_settings.reduced_card_motion=true
+ var card=await arc_fixture(t,{"wrist":[3,8],"ankle":[2,6],"thigh":[5],"calf":[7]})
+ var picker=await arc_open(t,card)
+ var sync=func() -> void:
+  ui.view=ui.game.get_view();ui._body_overlay_sync()
+ # What every shown frame must draw: the frames ui/main.gd hands in, read fresh.
+ var own=func(step: String) -> void:
+  if ui.find_child("RestraintPicker",true,false)!=picker: faults.append(step+":picker replaced");return
+  for f in ui._restraint_frames(ui._restraint_source()):
+   var button=picker.find_child("RestraintFrame_"+String(f.id),true,false)
+   if button==null: continue
+   var row: Dictionary=f.row
+   var kind="refused" if row.is_empty() else ("open" if bool(row.valid) else "blocked")
+   var name=String(button.get_node("RestraintFrameArt/RestraintFrameName").get_meta("full_text",""))
+   var ratio=float(button.get_node("RestraintFrameArt/DurabilityStroke").ratio)
+   if name!=String(f.name) or not is_equal_approx(ratio,Stroke.ratio_of(float(f.durability),float(f.maximum))) or String(button.get_meta("frame_kind",""))!=kind: faults.append("%s:%s %s" % [step,String(f.id),str([name,ratio,f.durability,button.get_meta("frame_kind",""),kind])])
+ var order=func():return ui._restraint_frames(ui._restraint_source()).map(func(f):return String(f.id))
+ if picker==null: faults.append("no picker")
+ else:
+  await t.move_mouse(Vector2(t.root.size)-Vector2(12,12))
+  own.call("open")
+  var first=order.call()
+  # Value-only: the single thigh piece loses one point; the key stands, so the buttons stay.
+  var thigh=ui.game.state.equipment.filter(func(e):return e.slot=="thigh")[0]
+  var kept=picker.find_child("RestraintFrame_"+String(thigh.id),true,false)
+  thigh.durability=float(thigh.durability)-1.0
+  sync.call();await t.frames()
+  if picker.find_child("RestraintFrame_"+String(thigh.id),true,false)!=kept or order.call()!=first: faults.append("value:rebuilt")
+  own.call("value")
+  # A piece fewer: the last frame's piece leaves (a shown frame: every part is on this page).
+  var last=String(first.back())
+  if picker.find_child("RestraintFrame_"+last,true,false)==null: faults.append("fewer:last frame not shown")
+  ui.game.state.equipment=ui.game.state.equipment.filter(func(e):return String(e.id)!=last)
+  sync.call();await t.frames()
+  own.call("fewer")
+  # Another order: two pieces of one part swap durabilities (frames keep body-group order, so a
+  # part's own pieces are what can trade places).
+  var pair=[]
+  for slot in ["wrist","ankle"]:
+   var pieces=ui.game.state.equipment.filter(func(e):return e.slot==slot)
+   if pair.is_empty() and pieces.size()>=2: pair=pieces.slice(0,2)
+  var was=order.call()
+  if pair.size()==2:
+   var d=pair[0].durability;pair[0].durability=pair[1].durability;pair[1].durability=d
+  sync.call();await t.frames()
+  if pair.size()!=2 or order.call()==was: faults.append("order:unchanged "+str(was))
+  own.call("order")
+  # Every row unusable: the ring of each part with a selectable frame tints.
+  var ring_pixels=func() -> Dictionary:
+   var image=t.root.get_texture().get_image()
+   # Ring layer canvas -> window pixels: the canvas_items stretch is the viewport's final transform.
+   var to_pixels=picker.get_viewport().get_final_transform()*picker.get_node("RestraintRings").get_global_transform_with_canvas()
+   var out={}
+   for part in picker._layout.rings: out[part]=image.get_pixelv(Vector2i((to_pixels*Vector2(picker._layout.rings[part])).round()))
+   return out
+  var open_parts={}
+  for f in ui._restraint_frames(ui._restraint_source()):
+   if not f.row.is_empty() and bool(f.row.valid) and picker.find_child("RestraintFrame_"+String(f.id),true,false)!=null: open_parts[String(f.part)]=true
+  var lit=ring_pixels.call()
+  ui.game.state.energy=0
+  sync.call();await t.frames()
+  own.call("unusable")
+  var tinted=[]
+  var dim=ring_pixels.call()
+  for part in open_parts:
+   if not lit.has(part) or dim.get(part,Color())==lit[part]: tinted.append("kept its ring:"+String(part))
+  if open_parts.is_empty(): tinted.append("no selectable part")
+  ui.game.state.energy=5
+  sync.call();await t.frames()
+  own.call("usable")
+  var back=ring_pixels.call()
+  for part in lit:
+   if back.get(part,Color())!=lit[part]: tinted.append("usable again, drawn otherwise:"+String(part))
+  t.check(tinted.is_empty(),"RESTRAINT REBUILD restraint_rebuild_lookup: every row turning unusable tints the ring of each part that had a selectable frame; usable again, each ring draws as before: "+str([tinted,open_parts.keys()]))
+  # A click on the selectable piece of the swapped pair (a part offers only its tightest piece,
+  # read from the fresh frames, not the picker) submits once, and that piece ends where its own
+  # row's preview puts it (a piece on the same point may take splash, so others are not compared).
+  var swapped=pair.map(func(e):return String(e.id))
+  var aim={}
+  for f in ui._restraint_frames(ui._restraint_source()):
+   if swapped.has(String(f.id)) and not f.row.is_empty() and bool(f.row.valid): aim=f
+  var pick=picker.find_child("RestraintFrame_"+String(aim.id),true,false) if not aim.is_empty() else null
+  if pick==null: faults.append("click:no selectable piece in the swapped pair")
+  else:
+   var after=float(aim.row.get("release_preview",{}).get("after",-1.0))
+   var version=ui.game.state.version
+   await t.click_control(pick);await t.frames()
+   var left=ui.game.state.equipment.filter(func(e):return String(e.id)==String(aim.id))
+   var landed=after>=0.0 and ((after==0.0 and left.is_empty()) or (not left.is_empty() and is_equal_approx(float(left[0].durability),after)))
+   if not landed or ui.game.state.version!=version+1: faults.append("click:%s %s" % [String(aim.id),str([after,left.map(func(e):return e.durability),ui.game.state.version-version])])
+ await arc_close(t)
+ ui.display_settings.reduced_card_motion=reduced
+ ui.density_override=0.0;t.root.size=start_size;await t.frames(8)
+ t.check(faults.is_empty(),"RESTRAINT REBUILD restraint_rebuild_lookup: after a rebuild or a value-only sync each frame shows its own name, durability share and kind, and a click releases its own piece: "+str(faults.slice(0,6)))
 
 # The one restraint order (ui/quick_release_bar.gd::_ordered_equipment over release_standing):
 # uncovered-usable / covered-usable / unusable, then "this release clears it", then the remaining
