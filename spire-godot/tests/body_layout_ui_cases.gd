@@ -2342,8 +2342,11 @@ static func restraint_expand_geometry(t) -> void:
 # card submits once. Keyboard focus on a card and the pointer leaving the stay area: the overlay
 # closes and the focus falls back to the host without reopening it (Tab goes on after the host,
 # Enter acts on it). A deferred layer close after input of its own frame that started the leave or
-# freed the picker changes neither the leaving overlay nor the restraint focus. Touch: a hold opens, a tap outside only closes (no submit, no exit), a tap on
-# the shown frame submits once, a drag inside the overlay scrolls it without a submit.
+# freed the picker changes neither the leaving overlay nor the restraint focus. A press outside the
+# stay area only closes, and the pointer events after it in the same frame (its release, a lift, a
+# second click or finger) act on nothing; one frame later a click acts. Touch: a hold opens, a tap
+# outside only closes (no submit, no exit), a tap on the shown frame submits once, a drag inside the
+# overlay scrolls it without a submit.
 static func restraint_expand_overlay(t) -> void:
  var ui=t.ui
  var keys=preload("res://tests/keyboard_ui_cases.gd")
@@ -2522,6 +2525,54 @@ static func restraint_expand_overlay(t) -> void:
     await t.click_control(open_cards[0]);await t.frames()
     if ui.game.state.version!=version+1: faults.append("fold:card click did not submit once")
   await arc_close(t)
+ # A press outside the stay area only closes the overlay, and the pointer events that reach the
+ # picker after it in that same frame (pushed without waiting) act on nothing either: its release,
+ # a tap's lift, a second click queued in a long frame, a second finger landing with the first.
+ # Nearest counterexample: the same second click one frame later reaches the frame under it and
+ # submits once. The pointer rests on a selectable shown frame outside the stay area while Tab
+ # opens another frame's overlay, so no move closes it first.
+ var crowd=[]
+ for way in ["release","lift","click","finger","later"]:
+  var ccard=await arc_fixture(t,ARC_FOLDED)
+  var cpicker=await arc_open(t,ccard)
+  if cpicker==null: crowd.append([way,"no picker"]);continue
+  var order=cpicker.focus_order().filter(func(id):return cpicker._layout.stacks.has(id))
+  var host=String(order[0]) if not order.is_empty() else ""
+  var stay=Rect2(cpicker._layout.expand[host].stay).grow(0.5) if host!="" else Rect2()
+  var spots=cpicker._frames.keys().filter(func(id):return String(id)!=host and cpicker.frame_kind(id)=="open" and not stay.intersects(Rect2(cpicker._layout.frames[id])))
+  if spots.is_empty(): crowd.append([way,"no spot",host]);continue
+  var spot: Vector2=cpicker._frames[spots[0]].get_global_rect().get_center()
+  await t.move_mouse(spot)
+  var bound=cpicker.focus_order().size()+1
+  while String(cpicker.focus_id)!=host and bound>0:
+   await keys.tap(t,KEY_TAB);bound-=1
+  if cpicker.expanded!=host: crowd.append([way,"no overlay",host,cpicker.expanded]);continue
+  var version=ui.game.state.version
+  var touches=func(points: Array, down: bool):
+   for i in points.size():
+    var e=InputEventScreenTouch.new();e.index=i;e.position=points[i];e.pressed=down
+    ui.get_viewport().push_input(e,true)
+  ui.touch_input.set_process(false)
+  match way:
+   "release": motion_click(t,spot)
+   "lift": touches.call([spot],true);touches.call([spot],false)
+   "click": motion_click(t,spot);motion_click(t,spot)
+   "finger":
+    var empty=Vector2(t.root.size)-Vector2(12,12)
+    touches.call([empty,spot],true)
+    await t.frames()
+    touches.call([empty,spot],false)
+   "later":
+    motion_click(t,spot)
+    await t.root.get_tree().process_frame
+    motion_click(t,spot)
+  await t.frames()
+  ui.touch_input.set_process(true)
+  var still=alive.call(cpicker)
+  var landed=[still and cpicker.expanded=="",ui.game.state.version-version]
+  if landed!=([false,1] if way=="later" else [true,0]): crowd.append([way]+landed)
+  await arc_close(t)
+ if not crowd.is_empty(): faults.append("same-frame pointer "+str(crowd))
  # Touch: hold opens, a tap outside only closes.
  var old_size=start_size
  await arc_viewport(t,true)
@@ -2589,7 +2640,7 @@ static func restraint_expand_overlay(t) -> void:
  else: faults.append("touch drag:no stack")
  await arc_close(t)
  ui.density_override=0.0;t.root.size=old_size;await t.frames(8)
- t.check(faults.is_empty(),"RESTRAINT EXPAND restraint_expand_overlay: hover, keyboard and touch open and close the overlay in place without re-reading refusals or moving frames; a card click submits once; a pointer close puts keyboard focus on a card back on its host frame: "+str(faults.slice(0,8)))
+ t.check(faults.is_empty(),"RESTRAINT EXPAND restraint_expand_overlay: hover, keyboard and touch open and close the overlay in place without re-reading refusals or moving frames; a card click submits once; a press outside only closes, and so does the rest of its frame's pointer input; a pointer close puts keyboard focus on a card back on its host frame: "+str(faults.slice(0,8)))
 
 # Motion: the entrance reaches its end state within 0.2 s and the overlay cards slide in within
 # 0.12 s (literal bounds, not the picker's constants), counted in process time (the sum of frame
