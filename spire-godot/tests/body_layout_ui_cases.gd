@@ -2071,11 +2071,12 @@ static func restraint_pick_pages(t) -> void:
  var curse=preload("res://tests/curse_ui_cases.gd")
  var old_size=t.root.size
  var shown={};var resized=[];var exits=[];var resync=[];var relanded={};var landed_at={}
- # One content change while the picker shows: the plain pieces of every frame `keep` rejects leave
- # straight from the state with the links on them (as in restraint_rebuild_lookup), then two syncs
- # of the same content. Returns [rebuilt (new frame nodes, refusals read again), still the live
- # picker, off the page shown before, on a page as `paged` says (one of the tabs, or none and no
- # tabs), frames shown, the second sync kept that page, every frame node and the refusals].
+ # One content change while the picker shows: the pieces of every frame `keep` rejects (special
+ # equipment too) leave straight from the state with the links on them (as in
+ # restraint_rebuild_lookup), then two syncs of the same content. Returns [rebuilt (new frame nodes,
+ # refusals read again), still the live picker, off the page shown before, on a page as `paged`
+ # says (one of the tabs, or none and no tabs), frames shown, the second sync kept that page, every
+ # frame node and the refusals].
  var land=func(step: String, keep: Callable, paged: bool) -> Array:
   var live=ui.find_child("RestraintPicker",true,false)
   if live==null: landed_at[step]="no picker";return [false]
@@ -2084,6 +2085,7 @@ static func restraint_pick_pages(t) -> void:
   for f in live._data.frames:
    if String(f.link)=="" and not keep.call(f): gone.append(String(f.target))
   ui.game.state.equipment=ui.game.state.equipment.filter(func(e):return not String(e.id) in gone)
+  ui.game.state.special_equipment=ui.game.state.special_equipment.filter(func(e):return not String(e.id) in gone and not String(e.get("owner_id","")) in gone)
   ui.game.state.links=ui.game.state.links.filter(func(l):return not l.ends.any(func(id):return String(id) in gone))
   ui.view=ui.game.get_view();ui._body_overlay_sync()
   var rebuilt=live._frames.values()!=nodes and not is_same(refusals,live._refusals)
@@ -2149,9 +2151,11 @@ static func restraint_pick_pages(t) -> void:
     var found=target!=null
     if found: await right_click(t,target)
     exits.append([name.get_slice("_",0),found and ui.find_child("RestraintPicker",true,false)==null and ui.game.export_snapshot()==before])
-   # Three more links away from the head (any pieces of adjacent parts the link rules accept) keep
-   # the rest of the body paging without it. Reopened on the head page: the head's pieces leave,
-   # then every plain piece but one part's (special equipment stays), so it stops paging.
+   # Three more links on the legs (any pieces of adjacent parts the link rules accept) keep the body
+   # paging without the intimate page. Reopened on that page: the crotch rope leaves with its links,
+   # then every piece but the head's, so it stops paging. Each change keeps the frames built after
+   # it at their first-build positions (the head leads the frame order and the crotch rope's frames
+   # sit after every page landed on), so a stale frame index misreads instead of overrunning.
    var more=0
    for link_pair in [["calf","ankle"],["thigh","calf"],["ankle","feet"],["upper_arm","forearm"],["forearm","wrist"]]:
     for end_a in ui.game.state.equipment.filter(func(e):return e.slot==link_pair[0]):
@@ -2160,12 +2164,10 @@ static func restraint_pick_pages(t) -> void:
    landed_at["links added"]=more
    ui.render();await t.frames()
    var again=await arc_open(t,card)
-   var head=again.find_child("RestraintRegion_region_head",true,false) if again!=null else null
-   if head!=null and again.page!="region_head": await t.click_control(head);await t.frames()
-   relanded["vanish"]=land.call("vanish",func(f):return String(f.region)!="region_head",true)
-   var live=ui.find_child("RestraintPicker",true,false)
-   var one=String(live._data.frames.filter(func(f):return String(f.link)=="")[0].part) if live!=null else ""
-   relanded["unpaged"]=land.call("unpaged",func(f):return String(f.part)==one,false)
+   var intimate=again.find_child("RestraintRegion_region_intimate",true,false) if again!=null else null
+   if intimate!=null and again.page!="region_intimate": await t.click_control(intimate);await t.frames()
+   relanded["vanish"]=land.call("vanish",func(f):return String(f.region)!="region_intimate",true)
+   relanded["unpaged"]=land.call("unpaged",func(f):return String(f.region)=="region_head",false)
   shown[coarse]=record
   if not coarse and picker!=null:
    ui.density_override=preload("res://ui/battle/battle_metrics.gd").dp_per_logical(1080,405)
