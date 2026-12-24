@@ -2057,12 +2057,15 @@ static func restraint_link_layout(t) -> void:
 # Region pages (real input): desktop shows a dense body with links on one screen without tabs;
 # touch pages only past 14 frames, with tabs stacked under the played card, the default page holding
 # a selectable frame, a tab switching pages with no command; a right click on a tab, the dim layer
-# or the played card exits with no command. A resize while open reflows on the canvas.
+# or the played card exits with no command. A resize while open reflows on the canvas. The page a
+# paged opening lands on is kept: the first sync after it, with the same content, keeps the page,
+# every frame node and the refusals read at opening (nearest counterexample: the tab switch, which
+# rebuilds).
 static func restraint_pick_pages(t) -> void:
  var ui=t.ui
  var curse=preload("res://tests/curse_ui_cases.gd")
  var old_size=t.root.size
- var shown={};var resized=[];var exits=[]
+ var shown={};var resized=[];var exits=[];var resync=[]
  for coarse in [false,true]:
   await arc_viewport(t,coarse)
   var slots={}
@@ -2084,7 +2087,18 @@ static func restraint_pick_pages(t) -> void:
    if not ui.game._install_link(a.back().id,b.back().id,8,"fixture").is_empty(): extra+=1
   ui.render();await t.frames()
   var before=ui.game.export_snapshot()
-  var picker=await arc_open(t,card)
+  var picker=null
+  if coarse:
+   # Opened by a click pushed without waiting, so the picker is read in the frame of its first
+   # build and the sync below is the first one after opening (a later frame may sync by itself).
+   var first=await motion_open(t,card)
+   if first!=null:
+    var nodes=first._frames.values();var refusals=first._refusals;var page=String(first.page)
+    ui._body_overlay_sync()
+    resync=[page!="",ui.find_child("RestraintPicker",true,false)==first and String(first.page)==page,first._frames.values()==nodes,is_same(refusals,first._refusals)]
+   await t.frames()
+   picker=await arc_settle(t)
+  else: picker=await arc_open(t,card)
   var tabs=picker.find_child("RestraintRegions",true,false) if picker!=null else null
   var record=[picker!=null,tabs!=null,picker._layout.frames.size() if picker!=null else 0,extra]
   if tabs!=null:
@@ -2121,6 +2135,7 @@ static func restraint_pick_pages(t) -> void:
  t.check(shown.has(false) and shown[false][0] and not shown[false][1],"RESTRAINT PAGES restraint_pick_pages: desktop shows a dense body with links on one screen without tabs: "+str(shown.get(false)))
  t.check(resized.size()==4 and resized[0] and resized[1]>56.0 and resized[2] and resized[3],"RESTRAINT PAGES restraint_pick_pages: a resize while open reflows frames and leaders on the canvas at the new grain, with no command: "+str(resized))
  t.check(shown.has(true) and shown[true][1] and shown[true].size()==7 and shown[true][3]>=1 and shown[true][4] and shown[true][5] and shown[true][6],"RESTRAINT PAGES restraint_pick_pages: touch past 14 frames pages by region: tabs in a column under the card, default page selectable, a tab switches with no command: "+str(shown.get(true)))
+ t.check(resync.size()==4 and not resync.has(false),"RESTRAINT PAGES restraint_pick_pages: the first sync after a paged opening, with the same content, keeps the page it landed on, every frame node and the refusals read at opening: "+str(resync))
  t.check(exits.size()==3 and exits.all(func(e):return e[1]),"RESTRAINT PICK restraint_pick_pages: a right click on a region tab, the dim layer or the played card exits without a command: "+str(exits))
 
 # Durability stroke path: along the rounded frame (corner radius) from the bottom middle,
@@ -2177,7 +2192,11 @@ static func arc_fixture(t, pieces: Dictionary, layers: Dictionary={}, energy: in
 
 static func arc_open(t, card: Dictionary):
  await preload("res://tests/curse_ui_cases.gd").click_card(t,card.uid);await t.frames()
- # Input is taken over while the played card settles: wait for it (bounded) before pointing.
+ return await arc_settle(t)
+
+# The open picker once ready for pointing: input is taken over while the played card settles, so
+# this waits for that (bounded) and for the picker's motion to rest.
+static func arc_settle(t):
  var started=Time.get_ticks_msec()
  while t.ui._takeover_locked() and Time.get_ticks_msec()-started<2000: await t.frames()
  var picker=t.ui.find_child("RestraintPicker",true,false)
