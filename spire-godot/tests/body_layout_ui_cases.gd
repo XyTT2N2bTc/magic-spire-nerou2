@@ -214,10 +214,8 @@ static func portrait_zoom(t) -> void:
  var selected_enemy=ui.selected_enemy
  await t.mouse_button(enemy,MOUSE_BUTTON_LEFT,true);await t.mouse_button(enemy,MOUSE_BUTTON_LEFT,false)
  t.check(ui.find_child("BodyOverlay",true,false)!=null and ui.selected_enemy==selected_enemy and ui.game.export_snapshot()==before,"PORTRAIT click on the covered stage keeps inspection without click-through")
- var touch=InputEventScreenTouch.new();touch.position=enemy;touch.pressed=true
- t.root.push_input(touch,true);await t.frames()
- touch=InputEventScreenTouch.new();touch.position=enemy;touch.pressed=false
- t.root.push_input(touch,true);await t.frames()
+ motion_touch(t,enemy,true);await t.frames()
+ motion_touch(t,enemy,false);await t.frames()
  t.check(ui.find_child("BodyOverlay",true,false)!=null and ui.game.export_snapshot()==before,"PORTRAIT touch on the covered stage keeps inspection without actions")
  await keys.tap(t,KEY_ESCAPE)
  t.check(ui.find_child("BodyOverlay",true,false)==null and not ui.show_body and not ui.show_menu and ui.game.export_snapshot()==before,"PORTRAIT Escape closes the overlay before any menu")
@@ -1114,7 +1112,7 @@ static func restraint_pick_gray(t) -> void:
  var gray_frames=all_gray.find_children("RestraintFrame_*","",true,false) if all_gray!=null else []
  var pressed_gray=gray_frames[0] if not gray_frames.is_empty() else null
  if pressed_gray!=null: await t.click_control(pressed_gray);await t.frames()
- t.check(all_gray!=null and not gray_frames.is_empty() and gray_frames.all(func(f):return String(f.get_meta("frame_kind",""))!="open") and ui.game.export_snapshot()==broke and ui.find_child("RestraintPicker",true,false)==all_gray and ui.term_anchor==pressed_gray,"RESTRAINT PICK restraint_pick_gray: with every frame gray a frame click submits nothing, keeps the picker and shows its reason")
+ t.check(all_gray!=null and not gray_frames.is_empty() and gray_frames.all(func(f):return String(f.get_meta("frame_kind",""))!="open") and ui.game.export_snapshot()==broke and arc_alive(t,all_gray) and ui.term_anchor==pressed_gray,"RESTRAINT PICK restraint_pick_gray: with every frame gray a frame click submits nothing, keeps the picker and shows its reason")
  for i in 3:
   if ui.find_child("RestraintPicker",true,false)!=null: await keys.tap(t,KEY_ESCAPE)
 
