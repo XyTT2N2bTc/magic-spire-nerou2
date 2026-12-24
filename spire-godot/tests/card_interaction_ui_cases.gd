@@ -83,10 +83,11 @@ static func run(t) -> void:
  t.check(ui.card_buttons[uid].modulate.a==0 and ui.find_child("CardInspectionPreview",true,false)==null and ui.find_child("CardFlipOld",true,false)==null,"CARD DRAG hides the source and every inspection or flip duplicate")
  await t.move_mouse(ui.body_buttons.ankle.get_global_rect().get_center(),true)
  t.check(ui.card_interaction.endpoint.distance_to(ui.body_buttons.ankle.get_global_rect().get_center())<100,"CARD AIM tracks synthesized pointer position rather than the OS cursor")
- if not ui.drop_targets.is_empty():
-  var target=ui.drop_targets.values()[0]
-  await t.move_mouse(target.get_global_rect().get_center(),true)
-  t.check(ui.card_interaction.accepted,"CARD AIM uses the native receiver's acceptance result")
+ # A body card drag lists no target cells: its receiver is the blank battlefield (BodyCardPlayArea),
+ # and over it the aim takes that native receiver's acceptance.
+ var stage=t.blank_stage_point()
+ await t.move_mouse(stage,true)
+ t.check(ui.card_interaction.accepted,"CARD AIM uses the native receiver's acceptance result")
  await t.capture("ui-card-targeting.png")
  # The hand is cancel space (blank battlefield would equal a click on this body card).
  var cancel_point=t.card_point(uid)+Vector2(160,0)

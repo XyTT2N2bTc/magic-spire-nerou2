@@ -68,11 +68,17 @@ static func press(t, control: Control) -> void:
 # the hint ids, so a missing projection can be compared against the complete one.
 static func copy_drag_text(t, uid: String, slot: String) -> Dictionary:
  var ui=t.ui
- # A drag shows no part targets: start_drag releases on blank battlefield (a click) and lists
- # the part's click-to-use cells; a free face stays dragged over its play surface.
+ # A drag shows no part targets: start_drag releases on blank battlefield (a click), which lists the
+ # part's click-to-use cells or, for a source aiming at restraints, opens the restraint picker (its
+ # frames' details stand in for the cells); a free face stays dragged over its play surface.
  await t.start_drag(uid,slot)
  var strip=""
  for target in ui.drop_targets.values(): strip+=str(target.get_meta("preview_detail",""))+"\n"
+ var picker=ui.find_child("RestraintPicker",true,false)
+ if picker!=null:
+  for frame in picker.find_children("RestraintFrame_*","",true,false):
+   var entry=preload("res://ui/battle/detail_hint.gd").entry(frame)
+   strip+=String(frame.name)+"|"+String(entry.label)+"|"+String(entry.detail)+"\n"
  var hints=""
  for hint in ui.drag_hints: hints+=t.visible_text(hint)
  var ids=ui.drag_hints.map(func(hint):return hint.get_meta("target_id",""))
@@ -97,6 +103,8 @@ static func copy_missing_key_never_crashes(t) -> void:
   ui.render();await t.frames()
   baseline[free_face]=await copy_drag_text(t,card.uid,"thigh")
  t.check(baseline[true].ids.has("cast") and not baseline[true].ids.has("hero") and baseline[true].hints.strip_edges()=="","COPY free-face drag uses an invisible play surface without repeating the card detail")
+ # The bound face's comparisons below read the restraint picker's frames, never an empty strip.
+ t.check(baseline[false].strip.contains("RestraintFrame_"),"COPY bound-face release shows the restraint picker's frames for the comparisons to read: "+str(baseline[false].strip.length()))
  t.check(ui.game.export_snapshot()==before and ui.projection_misses.is_empty(),"COPY complete projection renders no miss record and pays nothing")
  var copy=ui.game.get_view().duplicate(true)
  copy.card_texts.erase(card.type)

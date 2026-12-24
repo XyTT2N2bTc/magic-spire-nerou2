@@ -374,8 +374,10 @@ func release_target(index: int=-1) -> void:
   await move_mouse(destination,true)
   await mouse_button(destination,MOUSE_BUTTON_LEFT,false)
   return
- # A release that opened the restraint picker: the frame on the drag's part submits.
+ # A release that opened the restraint picker: the frame on the drag's part (or the one
+ # reveal_drop_target named) submits. A cell index names a drop cell, which the picker has none of.
  if ui._body_overlay_mode()=="restraint":
+  check(index<0,"RESTRAINT PICK release_target takes no cell index while the picker is open: index="+str(index))
   var id=drag_test_reveal;drag_test_reveal=""
   await settle_picker(id,drag_test_slot if id=="" else "")
   return
@@ -697,19 +699,16 @@ func _actor_drag_tests() -> void:
  check(not ui.player_pick and ui.view.energy==2 and ui.game.state.next_energy==1 and not ui.card_buttons.has(uid),"hero free card resolves directly without target selection")
  await click("end")
  uid=ui.view.hand.filter(func(c):return c.type=="strain")[0].uid
- # Target selection checks use explicit equal targets, not a random enemy's chosen slot.
+ # The picker screenshot uses explicit equal targets, not a random enemy's chosen slot.
  ui.game.state.equipment=ui.game.state.equipment.filter(func(e):return e.slot!="wrist")
  ui.game.add_fixture("wrist",1);ui.game.add_fixture("wrist",1)
  ui.game._cleanup();ui.render();await frames()
- # A click opens the body menu (a hero release equals it: body_layout::drag_overlay).
+ # A click opens the restraint picker (a hero release equals it: body_layout::drag_overlay), the
+ # same one a blank-battlefield release opens: both wrist pieces listed and the chosen second acted
+ # on alone is baseline's "bound drag removes exact second equipment"; the splash onto the other
+ # piece is card_splash's "SPLASH UI native drop damages primary and collateral for one payment".
  await open_body_menu(uid)
  await capture("ui-10-player-picker.png")
- if ui._body_overlay_mode()=="card":
-  await pick_body_part("wrist")
-  check(ui.drop_targets.size()==2,"hero wrist part separates two equipment instances")
-  var chosen=ui.game.equipment_at("wrist")[1].id
-  if ui.drop_targets.size()==2: await click_control(ui.drop_targets.values()[1])
-  check(ui.game.equipment_at("wrist").is_empty() and ui.game.state.logs.any(func(row):return row.data.get("card_splash",{}).get("source","")==chosen) and ui.view.energy==3,"hero route processes exact chosen second item and splashes the other low-durability target")
 
 func _instant_free_tests() -> void:
  ui.restart(20260906); await frames()
@@ -1008,17 +1007,20 @@ func _baseline_tests() -> void:
  await mouse_button(ui.body_buttons.wrist.get_global_rect().get_center(),MOUSE_BUTTON_LEFT,false)
  check(JSON.stringify(ui.game.state)==before,"wrong card face drop on occupied body remains rejected unchanged")
  await flip(uid)
- before=JSON.stringify(ui.game.state)
+ # The bound strain released on blank battlefield opens the restraint picker: both same-spec wrist
+ # pieces are selectable frames, found by stable id (RestraintFrame_<id>), and a click on the second
+ # acts on the second alone for one energy. A release outside every receiver costing nothing is
+ # card_interaction's CARD CANCEL; the picker's exits are body_layout's restraint_pick_exit.
+ var pair=ui.game.equipment_at("wrist").map(func(e):return e.duplicate())
+ var energy=ui.view.energy
  await start_drag(uid,"wrist")
- check(ui.drop_targets.size()==2,"two equipment frames for two items")
+ var picker=ui.find_child("RestraintPicker",true,false)
+ var listed=pair.map(func(e):return picker.find_child("RestraintFrame_"+String(e.id),true,false) if picker!=null else null)
+ check(pair.size()==2 and listed.all(func(f):return f!=null and String(f.get_meta("frame_kind",""))=="open"),"two equipment frames for two items")
  await capture("ui-03-two-targets.png")
- await move_mouse(Vector2(1090,88),true)
- await mouse_button(Vector2(1090,88),MOUSE_BUTTON_LEFT,false)
- check(JSON.stringify(ui.game.state)==before,"cancel outside target costs nothing")
- await start_drag(uid,"wrist")
- var first_id=ui.game.equipment_at("wrist")[0].id
- await release_target(1)
- check(ui.view.energy==3 and ui.game.equipment_at("wrist").size()==1 and ui.game.equipment_at("wrist")[0].id==first_id and not ui.card_buttons.has(uid),"bound drag removes exact second equipment")
+ if listed.size()==2 and listed[1]!=null: await click_control(listed[1]);await frames()
+ var kept=ui.game.equipment_at("wrist")
+ check(ui.view.energy==energy-1 and kept.size()==1 and kept[0].id==pair[0].id and is_equal_approx(float(kept[0].durability),float(pair[0].durability)) and not ui.card_buttons.has(uid),"bound drag removes exact second equipment")
  for i in range(3): check(await click("end"),"advance to reward")
  check(ui.view.phase=="reward","reward appears after all enemies")
  await capture("ui-04-reward.png")
