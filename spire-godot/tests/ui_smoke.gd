@@ -914,20 +914,21 @@ func _new_encounter_map_tests() -> void:
 
 # Test-only isolation of the window from the OS, the one copy for every host that drives this window
 # (tests/recipe_driver.gd calls it too). OS input events are dropped, so OS cursor traffic never
-# replaces the scripted pointer. The window takes no part in OS focus: a click on it cannot activate
-# it, so it never gets the application focus-out that ends such an activation (_notification
-# records the ones that still arrive). On Windows the main window answers WM_MOUSEACTIVATE with
-# MA_NOACTIVATE from then on, also after a window mode or size change; setting the flag also hides
-# the window until such a change shows it again, and the viewport still renders. Notifications the
-# tests send themselves still reach the product, and every test event still enters the real
-# Viewport/Control input path.
+# replaces the scripted pointer. A click on the window cannot activate it, so no click brings the
+# application focus-out that ends such an activation. On Windows the main window answers
+# WM_MOUSEACTIVATE with MA_NOACTIVATE from then on, also after a window mode or size change;
+# setting the flag also hides the window until such a change shows it again, and the viewport still
+# renders. Notifications the tests send themselves still reach the product, and every test event
+# still enters the real Viewport/Control input path.
 func isolate_os_input() -> void:
  DisplayServer.window_set_input_event_callback(func(event):
   if event is InputEventMouse: external_mouse_events+=1)
  DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS,true)
 
-# Application focus-outs still reach this main loop despite the isolation above (where they come
-# from is not established). The engine also propagates each to every node, where
+# Application focus-outs reach this main loop during startup, before isolate_os_input sets its flag
+# (where those come from is not established). None has been seen after the flag is set, but one can
+# still arrive when the window started in the foreground and another window is activated later.
+# The engine also propagates each to every node, where
 # ui/touch_input.gd::_notification cancels a scripted touch; recording here changes none of that.
 # Both hosts (this script and tests/recipe_driver.gd, which extends it) record each for the
 # `UI INPUT:` line: its ms since started_at, then in brackets the UI suite running and "before

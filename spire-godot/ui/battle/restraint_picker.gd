@@ -606,11 +606,15 @@ func _input(event: InputEvent) -> void:
   if move and expanded=="":
    for id in _layout.get("stacks",{}):
     if _frames.has(id) and Rect2(_layout.frames[id]).has_point(point): _set_expanded(String(id));break
- # The pointer presses and releases after that press in the same frame are swallowed too: a second
- # finger landing with the first, or a second click queued with it in a long frame, would otherwise
- # act on what lies under it at once (one frame later it does). A lone release acts on nothing (the
- # GUI saw no press), and there is no engine mouse twin: emulate_mouse_from_touch is off and
- # ui/touch_input.gd pushes its own click on the lift.
+ # Pointer presses after that press in the same frame are swallowed too: a second finger landing
+ # with the first, or a second click queued with it in a long frame, would otherwise act on what
+ # lies under it at once (one frame later it does); the click ui/touch_input.gd pushes for a lift in
+ # that frame is such a press. Releases and lifts pass: one whose press was swallowed acts on
+ # nothing (neither the GUI nor ui/touch_input.gd saw that press), and one whose press came before
+ # the close must reach them to end it. A finger still down from the hold that opened the overlay
+ # would otherwise stay down in ui/touch_input.gd (the next tap does nothing; before the hold time
+ # a hold fires with no finger down), and a held right button would lose its click. There is no
+ # engine mouse twin: emulate_mouse_from_touch is off.
  if press and _swallow_frame==Engine.get_process_frames():
   get_viewport().set_input_as_handled()
 
