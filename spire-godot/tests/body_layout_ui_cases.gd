@@ -2287,8 +2287,10 @@ static func restraint_expand_overlay(t) -> void:
    await touch.finger(t,grab,true)
    for k in range(1,7): await touch.move(t,grab+Vector2(0,sign*reach*float(k)/6.0))
    await touch.finger(t,grab+Vector2(0,sign*reach),false);await t.frames()
-   var dragged=[scroller.scroll_vertical!=from,ui.game.export_snapshot()==dbefore,dpicker.expanded==dhost]
-   if dragged.has(false): faults.append("touch drag "+str(dragged+[from,scroller.scroll_vertical]))
+   # The overlay may have closed (its view freed) when the drag did not scroll.
+   var live=is_instance_valid(scroller)
+   var dragged=[live and scroller.scroll_vertical!=from,ui.game.export_snapshot()==dbefore,is_instance_valid(dpicker) and dpicker.expanded==dhost]
+   if dragged.has(false): faults.append("touch drag "+str(dragged+[from,scroller.scroll_vertical if live else -1]))
  else: faults.append("touch drag:no stack")
  await arc_close(t)
  ui.density_override=0.0;t.root.size=old_size;await t.frames(8)
