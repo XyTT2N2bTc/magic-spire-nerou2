@@ -318,7 +318,12 @@ static func run(t) -> void:
   row.pressed.connect(func():clicks[0]+=1);rows.add_child(row)
  await t.frames()
  point=scroller.get_global_rect().position+Vector2(100,125)
+ # The finger is down over awaited frames (their number follows whatever is still settling): the
+ # hold clock is paused (see full_hand_flip), so the gesture stays a scroll whatever the frame
+ # length.
+ ui.touch_input.set_process(false)
  await finger(t,point,true);await move(t,point-Vector2(0,90));await finger(t,point-Vector2(0,90),false)
+ ui.touch_input.set_process(true)
  t.check(scroller.scroll_vertical>0 and clicks[0]==0 and ui.game.state==before,"TOUCH scrolling changes only the viewport and never clicks a row")
  scroller.queue_free();await t.frames()
  ui._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST);await t.frames()
