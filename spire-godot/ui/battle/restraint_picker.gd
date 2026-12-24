@@ -95,7 +95,8 @@ var hover_id=""
 var page=""
 # The shown frame whose overlay is open, or "".
 var expanded=""
-# Process frame of the last press that closed the overlay, -1 none (see the end of _input).
+# Process frame of the last press outside the stay area that closed the overlay, -1 none (see the
+# end of _input).
 var _swallow_frame=-1
 var _key: Array=[]
 var _frames: Dictionary={}
@@ -134,8 +135,7 @@ func configure(ui, data: Dictionary) -> void:
  set_process(_motion and _leaving==null)
  position=Vector2.ZERO;size=Layout.CANVAS
  mouse_filter=Control.MOUSE_FILTER_IGNORE
- var key=data.key+[page]
- if key!=_key:
+ if _layout_key()!=_key:
   # Re-indexed first: no later step (closing the overlay fires its cards' exit callbacks) can then
   # read the new frames through the old index.
   _index_frames()
@@ -145,9 +145,9 @@ func configure(ui, data: Dictionary) -> void:
    _built=true
    if _motion: _enter_from=_clock
   _build(ui)
-  # Keyed by the page the build landed on, not the one handed in (a first opening hands in "" and
-  # paging lands on the default region), so the next sync of the same content keeps every node.
-  _key=data.key+[page]
+  # Stored after the build: paging can land on another page than the one asked for (a first opening
+  # asks for ""), and the next sync of the same content must match the page shown.
+  _key=_layout_key()
   # A rebuild re-applies the focus as a move, so a focused stack reopens its overlay.
   if _host_of.has(focus_id) or _layout.get("stacks",{}).has(focus_id):
    var kept=focus_id;focus_id="";_set_focus(kept,false)
@@ -155,6 +155,10 @@ func configure(ui, data: Dictionary) -> void:
   _update_values()
  if focus_id=="" or not _has(focus_id): _set_focus(String(data.get("focus","")),false)
  _apply_motion()
+
+# The layout key as it stands (see the header): the sync's key and the region page.
+func _layout_key() -> Array:
+ return _data.key+[page]
 
 # Layout key part owned by the picker: what each frame shows apart from its value key.
 static func presentation_key(frames: Array) -> Array:
