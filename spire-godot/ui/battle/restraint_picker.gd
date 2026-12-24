@@ -132,8 +132,10 @@ func configure(ui, data: Dictionary) -> void:
  var key=data.key+[page]
  if key!=_key:
   _key=key
-  _set_expanded("")
+  # Re-indexed first: no later step (closing the overlay fires its cards' exit callbacks) can then
+  # read the new frames through the old index.
   _index_frames()
+  _set_expanded("")
   _refusals=data.refusals_fn.call()
   if not _built:
    _built=true
