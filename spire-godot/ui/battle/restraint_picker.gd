@@ -104,6 +104,11 @@ var _data: Dictionary={}
 var _refusals: Dictionary={}
 var _values: Dictionary={}
 var _host_of: Dictionary={}
+# Frame id -> its position in `_data.frames`, written only by _index_frames on a layout key change.
+# Valid while the key stands: the key holds every frame id in order, so a value-only sync hands in
+# the same ids at the same positions. Parts with a selectable shown frame, written by _build.
+var _index: Dictionary={}
+var _open_parts: Dictionary={}
 var _line=2.0
 var _ui=null
 # Motion state: on unless reduced motion; the clock (sum of process deltas); the clock at the
@@ -128,6 +133,7 @@ func configure(ui, data: Dictionary) -> void:
  if key!=_key:
   _key=key
   _set_expanded("")
+  _index_frames()
   _refusals=data.refusals_fn.call()
   if not _built:
    _built=true
@@ -182,9 +188,14 @@ func confirm() -> void:
  _press(focus_id)
 
 func _frame(id: String) -> Dictionary:
- for f in _data.get("frames",[]):
-  if f.id==id: return f
- return {}
+ var at: int=_index.get(id,-1)
+ return _data.frames[at] if at>=0 else {}
+
+# The one writer of `_index` (see its invariant).
+func _index_frames() -> void:
+ _index.clear()
+ var frames: Array=_data.get("frames",[])
+ for i in frames.size(): _index[String(frames[i].id)]=i
 
 # A frame id known to the picker: shown in its own slot or stacked behind one.
 func _has(id: String) -> bool:
@@ -199,7 +210,7 @@ func _node(id: String) -> Control:
 func _build(ui) -> void:
  for child in get_children():
   remove_child(child);child.queue_free()
- _frames.clear();_values.clear();_cards.clear();_host_of.clear()
+ _frames.clear();_values.clear();_cards.clear();_host_of.clear();_open_parts.clear()
  # Gaps follow ui/battle/battle_metrics.gd::tokens (x1.5 under the coarse grain).
  var coarse=bool(ui.battle_regions.get("coarse",false))
  var grain=1.5 if coarse else 1.0
@@ -263,6 +274,7 @@ func _build(ui) -> void:
   _frames[id]=button
   _values[id]=_value(frame_id)
   _dress_stack(frame_id)
+  if frame_kind(frame_id)=="open": _open_parts[String(_frame(frame_id).part)]=true
  _apply_focus()
 
 # One frame button: the slot is the click area; the drawn frame (grade size, rounded) sits inside
@@ -418,17 +430,18 @@ func _exit_on_right(button: Control) -> void:
    return
   if not event.pressed: _data.dismiss.call())
 
+# Shown frames only: the cost follows the frames on screen, not every restraint on the body.
 func _update_values() -> void:
- for f in _data.frames:
-  if not _frames.has(f.id): continue
-  var value=_value(f.id)
-  if _values.get(f.id)==value: continue
-  _values[f.id]=value
-  var button: Control=_frames[f.id]
+ for id in _frames:
+  var f=_frame(id)
+  var value=_value(id)
+  if _values.get(id)==value: continue
+  _values[id]=value
+  var button: Control=_frames[id]
   var stroke=_stroke(button)
-  _place_stroke(stroke,f,_layout.frames[f.id],Layout.drawn_rect(_layout.frames[f.id],String(_layout.side[f.id]),String(f.get("grade","normal")),_tokens))
+  _place_stroke(stroke,f,_layout.frames[id],Layout.drawn_rect(_layout.frames[id],String(_layout.side[id]),String(f.get("grade","normal")),_tokens))
   stroke.queue_redraw()
-  _dress_stack(f.id)
+  _dress_stack(id)
 
 func _entry(id: String) -> Dictionary:
  var f=_frame(id)
@@ -619,8 +632,7 @@ func _draw_rings(layer: Control, ids: Array, deep: bool) -> void:
   var center: Vector2=_layout.rings[part]
   var color=Color(base.r,base.g,base.b,RING_ALPHA_FOCUS if lit.has(part) else RING_ALPHA)
   var pulse=1.0+PULSE_DEPTH*sin(_clock/PULSE_TIME) if _motion and lit.has(part) else 1.0
-  var selectable=_layout.frames.keys().any(func(id):return String(_frame(id).part)==part and frame_kind(id)=="open")
-  if not selectable: color*=tint
+  if not _open_parts.has(part): color*=tint
   layer.draw_arc(center,Layout.RING_OUTER*hit*pulse,0.0,TAU,48,color,_line)
   layer.draw_arc(center,Layout.RING_INNER*hit*pulse,0.0,TAU,32,color,_line)
   layer.draw_circle(center,_line,color)
