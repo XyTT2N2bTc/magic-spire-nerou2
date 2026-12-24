@@ -101,6 +101,7 @@ static func run(t) -> void:
  await restraint_rebuild_lookup(t)
  await restraint_rank_order(t)
  await restraint_pick_settle(t)
+ await restraint_two_characters(t)
  await restraint_pick_pages(t)
  var link_fix=await restraint_link_ends(t)
  if link_fix.picker!=null:
@@ -1565,8 +1566,7 @@ static func restraint_link_ring(t, picker) -> void:
 # control under it, a right press, Enter and Escape, each still arriving once), then it closes.
 # Boundary: with reduced motion it closes in the same frame. After a submit from an overlay card
 # the leaving picker keeps its overlay as it was and takes no pointer: a press outside reaches the
-# control under it and ends the leave. The witch: rings on the sidebar portrait's anchors, a frame
-# click submits once.
+# control under it and ends the leave.
 static func restraint_pick_settle(t) -> void:
  var ui=t.ui
  var curse=preload("res://tests/curse_ui_cases.gd")
@@ -1732,8 +1732,12 @@ static func restraint_pick_settle(t) -> void:
  ui.density_override=0.0;t.root.size=start_size;await t.frames(8)
  ui.display_settings.reduced_card_motion=reduced
  t.check(overlay.size()==6 and overlay[0] and overlay[1] and overlay[2] and overlay[3] and overlay[4]==1 and overlay[5],"RESTRAINT SETTLE restraint_pick_settle: after an overlay card submit the leaving picker keeps its overlay as it was on a move, and a press outside the stay area reaches the control under it and ends the leave at once: "+str(overlay))
- # The other character: with wrist and ankle restraints the rings sit on the sidebar portrait's
- # anchors for those parts, and a click on a selectable frame submits once.
+
+# Both characters (real input): the picker of the other character, the witch, draws the witch's
+# sidebar portrait, and with wrist and ankle restraints the rings sit on that portrait's anchors
+# for those parts; a click on a selectable frame submits once, as for the first character.
+static func restraint_two_characters(t) -> void:
+ var ui=t.ui
  var saved_character=ui.selected_character
  ui.selected_character="witch"
  var wcard=await menu_fixture(t,["wrist","ankle"])
@@ -1753,7 +1757,7 @@ static func restraint_pick_settle(t) -> void:
    wsubmitted=ui.game.state.version==wbefore.version+1 and ui.game.state.energy<wbefore.energy
   witch=[sidebar,on_anchor,wsubmitted]
  ui.selected_character=saved_character
- t.check(witch.size()==3 and not witch.has(false),"RESTRAINT SETTLE restraint_pick_settle: the witch's wrist and ankle rings sit on the sidebar portrait's anchors and a selectable frame click submits once: "+str(witch))
+ t.check(witch.size()==3 and not witch.has(false),"RESTRAINT CHARACTERS restraint_two_characters: the witch's wrist and ankle rings sit on the sidebar portrait's anchors and a selectable frame click submits once: "+str(witch))
 
 # Arc template inputs for the pure layout checks: the three token sets (desktop hit 56, coarse hit
 # 102 and its upper bound 112) and the three base portraits (anchors from the shipped anchor
