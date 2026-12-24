@@ -1846,7 +1846,7 @@
     },
     "restraint_detail_clear": {
       "file": "ui/main.gd",
-      "find": " if not place.is_empty():\n  term_popup.position=CalloutLayout.detail_place(",
+      "find": " if not spot.is_empty():\n  term_popup.position=CalloutLayout.detail_place(",
       "replace": " if false:\n  term_popup.position=CalloutLayout.detail_place(",
       "suite": "body_layout",
       "execution": "ui"

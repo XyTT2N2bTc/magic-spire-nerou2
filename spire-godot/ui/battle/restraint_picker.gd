@@ -485,15 +485,17 @@ func _entry(id: String) -> Dictionary:
   if headline!="": detail+="
 "+headline
  else: detail=String(row.reason)
- return {"label":String(f.get("name","")),"detail":detail,"place":_detail_place(id)}
+ return {"label":String(f.get("name","")),"detail":detail,"place":_detail_place.bind(id)}
 
-# What the detail panel of frame or card `id` keeps clear of (the entry's `place`, placed by
-# ui/main.gd::_position_term through ui/battle/callout_layout.gd::detail_place), in canvas rects of
+# What the detail panel of frame or card `id` keeps clear of (the entry's `place`, bound to `id` and
+# read by ui/main.gd::_position_term, which places through ui/battle/callout_layout.gd::detail_place
+# after the input that opened the panel, so a mouse hover's overlay, opened by _input after the
+# frame's mouse_entered, is in), in canvas rects of
 # the layout, never the floating art: the ring of its frame's part at the widest pulse (with its
 # stroke), the frame's whole leader (a stacked card takes its host frame's) grown by the flow dots,
 # the open overlay's cards (its window when it scrolls) and, crossed only when nothing else is
-# free, the played card; first side: the frame's own, away from the portrait. Read when the panel
-# opens: no facts, no layout call.
+# free, the played card; first side: the frame's own, away from the portrait. No facts, no layout
+# call.
 func _detail_place(id: String) -> Dictionary:
  var host=String(_host_of.get(id,id))
  if not _layout.get("frames",{}).has(host): return {}
@@ -512,7 +514,8 @@ func _detail_place(id: String) -> Dictionary:
 func _press(id: String) -> void:
  if frame_kind(id)=="open":
   chosen=id
-  _data.choose.call(_frame(id).row)
+  var swap=_data.frames.filter(func(f):return String(f.part)==String(_frame(id).part) and String(f.id)!=id and _kind_of(f)=="open")
+  _data.choose.call(swap[0].row if not swap.is_empty() else _frame(id).row)
   return
  _set_focus(id,true)
  DetailHint.open(_node(id))
