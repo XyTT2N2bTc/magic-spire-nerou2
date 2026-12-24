@@ -8,6 +8,8 @@ var failures: Array[String]=[]
 var assertions=0
 var started_at=Time.get_ticks_msec()
 var external_mouse_events=0
+# Application focus-outs the engine delivered to this main loop (see _notification); counted only.
+var application_focus_outs=0
 var mouse_position=Vector2.ZERO
 var drag_test_slot=""
 # Set by start_drag when its blank-stage release or real part click already acted (one usable row was
@@ -89,7 +91,7 @@ func finish_checks() -> void:
   print("UI MASTER BUS: start muted=%s db=%s, end muted=%s db=%s" % [master_bus[0],master_bus[1],now[0],now[1]])
   check(now==master_bus,"AUDIO the Master bus keeps the run's starting mute and volume through every selected suite")
  print("UI TIME: %d ms" % (Time.get_ticks_msec()-started_at))
- print("UI INPUT: ",external_mouse_events," OS mouse events isolated from scripted pointer")
+ print("UI INPUT: ",external_mouse_events," OS mouse events isolated from scripted pointer; ",application_focus_outs," application focus-outs reached the main loop")
  var passed=failures.is_empty() and engine_errors.count()==0
  print("UI %s: %d assertions" % ["PASS" if passed else "FAIL",assertions])
  if not passed: print("UI ENGINE ERRORS: ",engine_errors.count())
@@ -915,6 +917,15 @@ func isolate_os_input() -> void:
  DisplayServer.window_set_input_event_callback(func(event):
   if event is InputEventMouse: external_mouse_events+=1)
  DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS,true)
+
+# What the isolation above cannot stop: a window that was already the foreground window at launch
+# still gets one application focus-out when the user activates another window, and the engine
+# propagates it to every node before this script runs (cancelling a scripted touch in
+# ui/touch_input.gd::_notification). Both hosts (this script and tests/recipe_driver.gd, which
+# extends it) count it here for the `UI INPUT:` line; nothing is judged or retried on it. A test
+# calling a node's _notification directly never reaches the main loop, so it is not counted.
+func _notification(what: int) -> void:
+ if what==NOTIFICATION_APPLICATION_FOCUS_OUT: application_focus_outs+=1
 
 func _run() -> void:
  var selected: Array=["home"]
