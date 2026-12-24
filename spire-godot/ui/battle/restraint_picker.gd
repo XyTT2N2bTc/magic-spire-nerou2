@@ -173,7 +173,11 @@ func focus_order() -> Array:
  return order
 
 func frame_kind(id: String) -> String:
- var row: Dictionary=_frame(id).get("row",{})
+ return _kind_of(_frame(id))
+
+# The one kind judgment of a frame: no row refused, a valid row open, otherwise blocked.
+static func _kind_of(f: Dictionary) -> String:
+ var row: Dictionary=f.get("row",{})
  if row.is_empty(): return "refused"
  return "open" if bool(row.valid) else "blocked"
 
@@ -611,9 +615,10 @@ func _draw_rings(layer: Control, ids: Array, deep: bool) -> void:
   if _layout.get("frames",{}).has(id): lit[String(_frame(id).part)]=true
  var parts={}
  for id in ids:
+  var f=_frame(id)
   var focus=deep or id==focus_id or id==hover_id
   var color=Color(base.r,base.g,base.b,RING_ALPHA_FOCUS if focus else LEADER_ALPHA)
-  if frame_kind(id)!="open": color*=tint
+  if _kind_of(f)!="open": color*=tint
   var points=PackedVector2Array(_layout.leaders[id])
   var stroke: Control=_stroke(_frames[id])
   var drawn=Rect2(_frames[id].position+stroke.position,stroke.size)
@@ -625,7 +630,7 @@ func _draw_rings(layer: Control, ids: Array, deep: bool) -> void:
   if points.size()>=2: layer.draw_polyline(points,color,_line)
   if focus and _motion and reveal>=1.0:
    for k in FLOW_DOTS: layer.draw_circle(_leader_part(points,fposmod(_clock/FLOW_PERIOD+float(k)/float(FLOW_DOTS),1.0))[-1],_line*1.5,color)
-  parts[String(_frame(id).part)]=true
+  parts[String(f.part)]=true
  if not deep:
   for link in _layout.get("links",{}):
    layer.draw_polyline(PackedVector2Array(_layout.links[link]),Color(base.r,base.g,base.b,LEADER_ALPHA),_line)
