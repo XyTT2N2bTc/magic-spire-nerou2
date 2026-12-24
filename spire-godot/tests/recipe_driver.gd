@@ -50,10 +50,9 @@ func _run_recipe() -> void:
   elif arg.begins_with("--cap="): recipe_cap=int(arg.trim_prefix("--cap="))
   elif arg.begins_with("--style="): recipe_style=arg.trim_prefix("--style=")
  print("RECIPE DRIVER engine=%s seed=%d cap=%d style=%s window=1600x900" % [Engine.get_version_info().string,recipe_seed,recipe_cap,recipe_style])
- # Test-only isolation shared with tests/ui_smoke.gd: OS cursor traffic must not replace the
- # scripted pointer. All recipe events still enter the real Viewport/Control input path.
- DisplayServer.window_set_input_event_callback(func(event):
-  if event is InputEventMouse: external_mouse_events+=1)
+ # The one window isolation of tests/ui_smoke.gd::isolate_os_input; recipe events still enter the
+ # real Viewport/Control input path.
+ isolate_os_input()
  root.size=Vector2i(1600,900)
  ui=load("res://main.tscn").instantiate()
  ui.persistence_enabled=false

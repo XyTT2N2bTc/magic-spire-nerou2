@@ -903,6 +903,19 @@ func _new_encounter_map_tests() -> void:
  graph.buttons.rest.pressed.emit(); await frames()
  check(JSON.stringify(ui.game.state)==before and Queries.select(ui.view,"route").is_empty(),"MAP battle inspection cannot move between rooms")
 
+# Test-only isolation of the window from the OS, the one copy for every host that drives this window
+# (tests/recipe_driver.gd calls it too). OS input events are dropped, so OS cursor traffic never
+# replaces the scripted pointer. The window takes no part in OS focus: a click on it cannot activate
+# it, so no later application focus-out reaches the product (ui/touch_input.gd::_notification cancels
+# the scripted touch on it). On Windows the engine applies this flag to the main window by hiding it
+# from the desktop and answering WM_MOUSEACTIVATE with MA_NOACTIVATE; the viewport still renders at
+# the same size and frame rate. Notifications the tests send themselves still reach the product, and
+# every test event still enters the real Viewport/Control input path.
+func isolate_os_input() -> void:
+ DisplayServer.window_set_input_event_callback(func(event):
+  if event is InputEventMouse: external_mouse_events+=1)
+ DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS,true)
+
 func _run() -> void:
  var selected: Array=["home"]
  for arg in OS.get_cmdline_user_args():
@@ -917,10 +930,7 @@ func _run() -> void:
    if "all" in selected or name in selected: print("  %s [%s]" % [name,preload("res://tests/suite_selection.gd").stage(name)])
   print("PLAN ONLY: no UI tests executed")
   quit(0);return
- # Test-only isolation: OS cursor traffic must not replace the scripted drag
- # position. All test events still enter the real Viewport/Control input path.
- DisplayServer.window_set_input_event_callback(func(event):
-  if event is InputEventMouse: external_mouse_events+=1)
+ isolate_os_input()
  root.size=Vector2i(1600,900)
  ui=load("res://main.tscn").instantiate()
  ui.persistence_enabled=false
