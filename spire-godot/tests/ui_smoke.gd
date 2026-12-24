@@ -908,22 +908,23 @@ func _new_encounter_map_tests() -> void:
 # Test-only isolation of the window from the OS, the one copy for every host that drives this window
 # (tests/recipe_driver.gd calls it too). OS input events are dropped, so OS cursor traffic never
 # replaces the scripted pointer. The window takes no part in OS focus: a click on it cannot activate
-# it, so no later application focus-out reaches the product (ui/touch_input.gd::_notification cancels
-# the scripted touch on it). On Windows the engine applies this flag to the main window by hiding it
-# from the desktop and answering WM_MOUSEACTIVATE with MA_NOACTIVATE; the viewport still renders at
-# the same size and frame rate. Notifications the tests send themselves still reach the product, and
-# every test event still enters the real Viewport/Control input path.
+# it, so it never gets the application focus-out that ends such an activation (_notification
+# counts the ones that still arrive). On Windows the main window answers WM_MOUSEACTIVATE with
+# MA_NOACTIVATE from then on, also after a window mode or size change; setting the flag also hides
+# the window until such a change shows it again, and the viewport still renders. Notifications the
+# tests send themselves still reach the product, and every test event still enters the real
+# Viewport/Control input path.
 func isolate_os_input() -> void:
  DisplayServer.window_set_input_event_callback(func(event):
   if event is InputEventMouse: external_mouse_events+=1)
  DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS,true)
 
-# What the isolation above cannot stop: a window that was already the foreground window at launch
-# still gets one application focus-out when the user activates another window, and the engine
-# propagates it to every node before this script runs (cancelling a scripted touch in
-# ui/touch_input.gd::_notification). Both hosts (this script and tests/recipe_driver.gd, which
-# extends it) count it here for the `UI INPUT:` line; nothing is judged or retried on it. A test
-# calling a node's _notification directly never reaches the main loop, so it is not counted.
+# Application focus-outs still reach this main loop despite the isolation above (where they come
+# from is not established). The engine also propagates each to every node, where
+# ui/touch_input.gd::_notification cancels a scripted touch; counting here changes none of that.
+# Both hosts (this script and tests/recipe_driver.gd, which extends it) count them for the
+# `UI INPUT:` line; nothing is judged or retried on them. A test calling a node's _notification
+# directly never reaches the main loop, so it is not counted.
 func _notification(what: int) -> void:
  if what==NOTIFICATION_APPLICATION_FOCUS_OUT: application_focus_outs+=1
 
