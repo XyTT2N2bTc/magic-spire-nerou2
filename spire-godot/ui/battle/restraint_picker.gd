@@ -552,6 +552,12 @@ func _set_expanded(id: String) -> void:
 # Mouse: the overlay closes once the pointer leaves the stay area (the shown slot and the cards,
 # gap_s apart, so moving between them never closes it). Touch keeps it until a tap outside.
 func _input(event: InputEvent) -> void:
+ # Leaving: this node changes no overlay and takes no pointer; a key, button or touch press ends
+ # the leave at once and goes on unhandled to whatever lies under it.
+ if _leaving!=null:
+  if event.is_pressed() and not event.is_echo() and (event is InputEventKey or event is InputEventMouseButton or event is InputEventScreenTouch):
+   _leaving.kill();queue_free()
+  return
  # Mouse: entering a frame with a stack opens its overlay, leaving the stay area closes it (one
  # hit test for both; touch opens by a hold instead).
  if event is InputEventMouseMotion and not bool(_tokens.get("coarse",false)):
@@ -567,10 +573,7 @@ func _input(event: InputEvent) -> void:
    _set_expanded("");_swallow_frame=Engine.get_process_frames();get_viewport().set_input_as_handled();return
  # The emulated twin of that press (touch <-> mouse) arrives in the same frame: swallow it too.
  if _swallow_frame==Engine.get_process_frames() and (event is InputEventScreenTouch or event is InputEventMouseButton):
-  get_viewport().set_input_as_handled();return
- if _leaving==null or not event.is_pressed() or event.is_echo(): return
- if event is InputEventKey or event is InputEventMouseButton or event is InputEventScreenTouch:
-  _leaving.kill();queue_free()
+  get_viewport().set_input_as_handled()
 
 # Rings and leaders for the frames `ids`: hollow concentric rings plus a centre dot (the only fill)
 # in accent.primary at RING_ALPHA / LEADER_ALPHA, one ring per part however many frames lead to
@@ -617,15 +620,15 @@ func _draw_rings(layer: Control, ids: Array, deep: bool) -> void:
   layer.draw_circle(center,_line,color)
 
 # Leaving after a submit (ui/main.gd::_restraint_choose renamed this node and moved it out of the
-# battle layout): no frame takes input, the chosen stroke tweens from its old ratio to `value`
+# battle layout): no control of this node takes input (an open overlay stays drawn, so the chosen
+# card's stroke still runs back, but its layer no longer stops the pointer), the chosen stroke tweens from its old ratio to `value`
 # ([durability, maximum]) within LEAVE_SECONDS, then the node frees itself. Any key or button press
 # meanwhile jumps to the end (input is never locked; the press is not consumed).
 func leave(value: Array) -> void:
  # Motion stops at its end state (floating stays where it is).
  _enter_from=-1.0;_slide_from=-1.0;_apply_motion();set_process(false)
- for map in [_frames,_cards]:
-  for id in map:
-   map[id].mouse_filter=Control.MOUSE_FILTER_IGNORE;map[id].focus_mode=Control.FOCUS_NONE
+ for node in find_children("*","Control",true,false):
+  node.mouse_filter=Control.MOUSE_FILTER_IGNORE;node.focus_mode=Control.FOCUS_NONE
  var target=Stroke.ratio_of(float(value[0]),float(value[1]))
  var node=_node(chosen)
  var stroke=_stroke(node) if node!=null else null
