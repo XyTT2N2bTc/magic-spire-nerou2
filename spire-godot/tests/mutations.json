@@ -1788,6 +1788,13 @@
       "suite": "body_layout",
       "execution": "ui"
     },
+    "restraint_close_swallow": {
+      "file": "ui/battle/restraint_picker.gd",
+      "find": " if _swallow_frame==Engine.get_process_frames() and (event is InputEventScreenTouch or event is InputEventMouseButton):",
+      "replace": " if false and _swallow_frame==Engine.get_process_frames() and (event is InputEventScreenTouch or event is InputEventMouseButton):",
+      "suite": "body_layout",
+      "execution": "ui"
+    },
     "restraint_pick_settle": {
       "file": "ui/battle/restraint_picker.gd",
       "find": "const LEAVE_SECONDS=0.12\n",
