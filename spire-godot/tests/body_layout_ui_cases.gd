@@ -1450,8 +1450,8 @@ static func restraint_link_ring(t, picker) -> void:
 # Settling a selectable frame: one submit through the router, the chosen frame's stroke runs back
 # to the new value while the picker stays at most 0.12 s (input not locked: a press meanwhile ends
 # it at once), then it closes. Boundary: with reduced motion it closes in the same frame. After a
-# submit from an overlay card the leaving picker opens no overlay and takes no pointer: a press
-# outside reaches the control under it and ends the leave. The witch: rings on the sidebar
+# submit from an overlay card the leaving picker keeps its overlay as it was and takes no pointer:
+# a press outside reaches the control under it and ends the leave. The witch: rings on the sidebar
 # portrait's anchors, a frame click submits once.
 static func restraint_pick_settle(t) -> void:
  var ui=t.ui
@@ -1459,6 +1459,16 @@ static func restraint_pick_settle(t) -> void:
  # Literal bound on purpose: the leave lasts at most 0.12 s by design; reading the picker's own
  # constant here would let a lengthened leave pass unnoticed.
  const LEAVE_LIMIT_MS=120
+ # The release is pushed without the helper's settle wait (which outlasts the leave), so the
+ # leaving picker is observed in the same frame as the submit: the one returned, or null.
+ var submit_now=func(point: Vector2):
+  motion_click(t,point)
+  var found=ui.get_node_or_null("RestraintPickerLeaving")
+  return found if found!=null and not found.is_queued_for_deletion() else null
+ # A press alone, pushed the same way: within the helper's wait the leave could end by itself.
+ var press_now=func(point: Vector2):
+  var press=InputEventMouseButton.new();press.position=point;press.global_position=point;press.button_index=MOUSE_BUTTON_LEFT;press.pressed=true;press.button_mask=MOUSE_BUTTON_MASK_LEFT
+  t.root.push_input(press,true)
  var reduced=ui.display_settings.reduced_card_motion
  var results={}
  for motion in ["full","reduced","pressed"]:
@@ -1470,20 +1480,13 @@ static func restraint_pick_settle(t) -> void:
   await curse.click_card(t,card.uid);await t.frames()
   var frame=t.restraint_frame("ankle",ankle.id)
   var old_ratio=frame.get_node("RestraintFrameArt/DurabilityStroke").ratio if frame!=null else -1.0
-  # The release is pushed without the helper's settle wait (which outlasts the leave), so the
-  # leaving picker is observed in the same frame as the submit.
   var leaving=null
   var started=Time.get_ticks_msec()
   if frame!=null:
    var point=frame.get_global_rect().get_center()
    await t.move_mouse(point)
    started=Time.get_ticks_msec()
-   for down in [true,false]:
-    var event=InputEventMouseButton.new();event.position=point;event.global_position=point;event.button_index=MOUSE_BUTTON_LEFT;event.pressed=down
-    event.button_mask=MOUSE_BUTTON_MASK_LEFT if down else 0
-    t.root.push_input(event,true)
-    var found=ui.get_node_or_null("RestraintPickerLeaving")
-    if leaving==null and found!=null and not found.is_queued_for_deletion(): leaving=found
+   leaving=submit_now.call(point)
   var submitted=ui.game.state.version==before.version+1 and ui.game.state.energy==before.energy-row.cost and ui.find_child("RestraintPicker",true,false)==null
   var stroke_ratio=-1.0
   if leaving!=null and leaving.has_node("RestraintFrame_"+ankle.id):
@@ -1493,9 +1496,8 @@ static func restraint_pick_settle(t) -> void:
   var elapsed=-1
   var step_ms=0
   if motion=="pressed" and leaving!=null:
-   var press=InputEventMouseButton.new();press.position=Vector2(1500,70);press.global_position=press.position;press.button_index=MOUSE_BUTTON_LEFT;press.pressed=true;press.button_mask=MOUSE_BUTTON_MASK_LEFT
    await t.root.get_tree().process_frame
-   t.root.push_input(press,true);await t.root.get_tree().process_frame
+   press_now.call(Vector2(1500,70));await t.root.get_tree().process_frame
    elapsed=Time.get_ticks_msec()-started
    await t.mouse_button(Vector2(1500,70),MOUSE_BUTTON_LEFT,false)
   else:
@@ -1517,8 +1519,9 @@ static func restraint_pick_settle(t) -> void:
  t.check(results.reduced[0] and not results.reduced[1],"RESTRAINT SETTLE restraint_pick_settle: reduced motion closes the picker in the same frame: "+str(results.reduced))
  t.check(results.pressed[0] and results.pressed[1] and not results.pressed[4] and results.pressed[3]<LEAVE_LIMIT_MS,"RESTRAINT SETTLE restraint_pick_settle: a press while leaving ends it at once: "+str(results.pressed))
  # Leaving after a submit from an overlay card: the leaving node changes no overlay and takes no
- # pointer. A move onto another stacked frame opens nothing; a press outside the stay area reaches
- # the control under it (a real control of the battle layout) and ends the leave at once.
+ # pointer. A move onto another stacked frame keeps the overlay as it was; a press outside the
+ # stay area reaches the control under it (a real control of the battle layout) and ends the leave
+ # at once.
  ui.display_settings.reduced_card_motion=false
  var start_size=t.root.size
  await arc_viewport(t,false)
@@ -1539,33 +1542,29 @@ static func restraint_pick_settle(t) -> void:
   if pick!=null:
    var point=pick.get_global_rect().get_center()
    await t.move_mouse(point)
-   for down in [true,false]:
-    var event=InputEventMouseButton.new();event.position=point;event.global_position=point;event.button_index=MOUSE_BUTTON_LEFT;event.pressed=down
-    event.button_mask=MOUSE_BUTTON_MASK_LEFT if down else 0
-    t.root.push_input(event,true)
-    var found=ui.get_node_or_null("RestraintPickerLeaving")
-    if lleaving==null and found!=null and not found.is_queued_for_deletion(): lleaving=found
+   lleaving=submit_now.call(point)
   var lsubmitted=ui.game.state.version==lbefore.version+1
   var seen=lleaving!=null
-  var reopened=true;var got=[0];var ended=false;var target_ok=false
+  var kept=false;var got=[0];var ended=false;var target_ok=false
   if seen:
    var target: Control=ui.find_child("DrawPileButton",true,false)
    var tpoint=target.get_global_rect().get_center() if target!=null else Vector2.ZERO
    target_ok=target!=null and not other_stay.has_point(tpoint)
    if target!=null: target.gui_input.connect(func(e):if e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT: got[0]+=1)
-   var motion=InputEventMouseMotion.new();motion.position=other_point;motion.global_position=other_point;motion.relative=other_point-t.mouse_position
-   t.root.push_input(motion,true)
-   reopened=is_instance_valid(lleaving) and (String(lleaving.expanded) not in ["",host] or lleaving.find_children("RestraintCard_*","",true,false).any(func(c):return c.mouse_filter!=Control.MOUSE_FILTER_IGNORE))
-   var press=InputEventMouseButton.new();press.position=tpoint;press.global_position=tpoint;press.button_index=MOUSE_BUTTON_LEFT;press.pressed=true;press.button_mask=MOUSE_BUTTON_MASK_LEFT
-   t.root.push_input(press,true)
+   # The move is pushed without waiting too: the leave must still be running.
+   motion_point(t,other_point)
+   # Kept as it was: still the host's overlay with every card ignoring the pointer (closing it,
+   # opening another or a card that takes the pointer all fail).
+   kept=is_instance_valid(lleaving) and String(lleaving.expanded)==host and lleaving.find_children("RestraintCard_*","",true,false).all(func(c):return c.mouse_filter==Control.MOUSE_FILTER_IGNORE)
+   press_now.call(tpoint)
    ended=not is_instance_valid(lleaving) or lleaving.is_queued_for_deletion()
    await t.root.get_tree().process_frame
    # Release off the control so the press never becomes a click.
    await t.mouse_button(Vector2(t.root.size)-Vector2(4,4),MOUSE_BUTTON_LEFT,false)
-  overlay=[lsubmitted,seen,target_ok,not reopened,got[0],ended]
+  overlay=[lsubmitted,seen,target_ok,kept,got[0],ended]
  ui.density_override=0.0;t.root.size=start_size;await t.frames(8)
  ui.display_settings.reduced_card_motion=reduced
- t.check(overlay.size()==6 and overlay[0] and overlay[1] and overlay[2] and overlay[3] and overlay[4]==1 and overlay[5],"RESTRAINT SETTLE restraint_pick_settle: after an overlay card submit the leaving picker opens no overlay on a move, and a press outside the stay area reaches the control under it and ends the leave at once: "+str(overlay))
+ t.check(overlay.size()==6 and overlay[0] and overlay[1] and overlay[2] and overlay[3] and overlay[4]==1 and overlay[5],"RESTRAINT SETTLE restraint_pick_settle: after an overlay card submit the leaving picker keeps its overlay as it was on a move, and a press outside the stay area reaches the control under it and ends the leave at once: "+str(overlay))
  # The other character: with wrist and ankle restraints the rings sit on the sidebar portrait's
  # anchors for those parts, and a click on a selectable frame submits once.
  var saved_character=ui.selected_character
@@ -2263,9 +2262,10 @@ static func restraint_expand_overlay(t) -> void:
    if not (reheld and host_open and ui.game.state.version==tversion+1): faults.append("touch:host tap "+str([reheld,host_open,ui.game.state.version-tversion]))
  else: faults.append("touch:no stack")
  await arc_close(t)
- # Touch, one part with 12 pieces (one outer layer over the other eleven): a drag inside the
- # overlay past the tap threshold scrolls it, submits nothing and keeps it open.
- var dcard=await arc_fixture(t,{"thigh":[1,2,3,4,5,6,7,8,9,10,11,12]},{"thigh":[1,0,0,0,0,0,0,0,0,0,0,0]})
+ # Touch, one part full (the thigh's three points hold three pieces each: one outer layer over the
+ # other eight): a drag inside the overlay past the tap threshold scrolls it, submits nothing and
+ # keeps it open.
+ var dcard=await arc_fixture(t,{"thigh":[1,2,3,4,5,6,7,8,9]},{"thigh":[1,0,0,0,0,0,0,0,0]})
  var dpicker=await arc_open(t,dcard)
  var dhost=""
  if dpicker!=null:
