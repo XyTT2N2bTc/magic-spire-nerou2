@@ -1009,8 +1009,9 @@ func _baseline_tests() -> void:
  await flip(uid)
  # The bound strain released on blank battlefield opens the restraint picker: both same-spec wrist
  # pieces are selectable frames, found by stable id (RestraintFrame_<id>), and a click on the second
- # acts on the second alone for one energy. A release outside every receiver costing nothing is
- # card_interaction's CARD CANCEL; the picker's exits are body_layout's restraint_pick_exit.
+ # removes the second alone (the first stays; its splash share is card_splash's) for one energy. A
+ # release outside every receiver costing nothing is card_interaction's CARD CANCEL; the picker's
+ # exits are body_layout's restraint_pick_exit.
  var pair=ui.game.equipment_at("wrist").map(func(e):return e.duplicate())
  var energy=ui.view.energy
  await start_drag(uid,"wrist")
@@ -1020,7 +1021,7 @@ func _baseline_tests() -> void:
  await capture("ui-03-two-targets.png")
  if listed.size()==2 and listed[1]!=null: await click_control(listed[1]);await frames()
  var kept=ui.game.equipment_at("wrist")
- check(ui.view.energy==energy-1 and kept.size()==1 and kept[0].id==pair[0].id and is_equal_approx(float(kept[0].durability),float(pair[0].durability)) and not ui.card_buttons.has(uid),"bound drag removes exact second equipment")
+ check(ui.view.energy==energy-1 and kept.size()==1 and kept[0].id==pair[0].id and not ui.card_buttons.has(uid),"bound drag removes exact second equipment: "+str([energy,ui.view.energy,pair.map(func(e):return [e.id,e.durability]),kept.map(func(e):return [e.id,e.durability])]))
  for i in range(3): check(await click("end"),"advance to reward")
  check(ui.view.phase=="reward","reward appears after all enemies")
  await capture("ui-04-reward.png")
