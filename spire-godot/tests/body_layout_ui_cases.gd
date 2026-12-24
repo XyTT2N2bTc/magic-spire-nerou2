@@ -124,6 +124,7 @@ static func run(t) -> void:
  await restraint_expand_overlay(t)
  await restraint_close_swallow(t)
  await restraint_motion(t)
+ await restraint_detail_clear(t)
  restraint_durability_stroke(t)
  await restraint_name_wrap(t)
  if "ui-compact-glove-art.png" in t.screenshots:
@@ -3004,3 +3005,140 @@ static func right_click(t, control: Control) -> void:
  var point=control.get_global_rect().get_center()
  await t.move_mouse(point)
  await t.mouse_button(point,MOUSE_BUTTON_RIGHT,true);await t.mouse_button(point,MOUSE_BUTTON_RIGHT,false);await t.frames()
+
+# Bodies of the detail checks: the spread body of the picker acceptance (one piece each on the
+# wrist, ankle, thigh and neck) and a wide spread one (ten parts: top and bottom rows on both sides,
+# right frames near the canvas edge); the folded body is ARC_FOLDED.
+const DETAIL_BODIES={"acceptance":{"wrist":[8],"ankle":[6],"thigh":[9],"neck":[5]},"wide":{"eyes":[7],"mouth":[6],"neck":[5],"upper_arm":[8],"forearm":[5],"wrist":[8],"thigh":[9],"calf":[6],"ankle":[6],"feet":[7]}}
+
+# Detail panel clear of the frame's own drawing (docs/spec/release-interface.md「脱缚选择界面」):
+# hovering a frame or an overlay card with the mouse, holding it on touch or focusing it from the
+# keyboard puts the detail panel clear of the anchor, the ring of its frame's part at the widest
+# pulse, its frame's whole leader and the open overlay's cards (a card takes its host frame's ring
+# and leader), read on the layout, never the floating art. Every frame of the acceptance, wide and
+# folded bodies, both characters, at 1920x1080, 1280x720 and the 2400x1080 grain; every card of the
+# overlays the mouse opens on the desktop grain (the stacked pieces' reasons are the longest
+# details); a touch hold on the acceptance wrist frame and on folded frames; one keyboard focus.
+# Positive example: the acceptance body's left wrist frame at the 2400x1080 grain gets its panel
+# on the side away from the portrait. Nearest counterexample: an enemy intent icon's panel keeps
+# the place every other caller has (right of the anchor + 12, else left; clamped).
+static func restraint_detail_clear(t) -> void:
+ var ui=t.ui
+ var Metrics=preload("res://ui/battle/battle_metrics.gd")
+ var touch=preload("res://tests/touch_ui_cases.gd")
+ var keys=preload("res://tests/keyboard_ui_cases.gd")
+ var old_size=t.root.size;var saved=ui.selected_character
+ var faults=[];var plain=[];var outer=[]
+ var seen={"frames":0,"cards":0,"hold":0,"focus":0,"longest":""}
+ for port in [[Vector2i(1920,1080),false],[Vector2i(1280,720),false],[Vector2i(2400,1080),true]]:
+  ui.density_override=Metrics.dp_per_logical(1080,405) if port[1] else Metrics.dp_per_logical(1080,0.0)
+  t.root.size=port[0];ui.get_viewport().size_changed.emit();await t.frames(8)
+  # Off every canvas (input points are canvas points): over no control, outside every stay area.
+  var away=t.root.get_visible_rect().end+Vector2(60,60)
+  for role in [saved,"witch"]:
+   ui.selected_character=role
+   for body in ["acceptance","wide","fold"]:
+    var cell="%dx%d/%s/%s" % [port[0].x,port[0].y,String(role),body]
+    var card=await arc_fixture(t,ARC_FOLDED if body=="fold" else DETAIL_BODIES[body])
+    if body=="acceptance" and role==saved: plain.append(await detail_plain_place(t,cell))
+    var picker=await arc_open(t,card)
+    if picker==null: faults.append(cell+": no picker");continue
+    for frame in picker.find_children("RestraintFrame_*","",true,false):
+     await t.move_mouse(away);await t.frames()
+     await t.move_mouse(frame.get_global_rect().get_center());await t.frames()
+     faults.append_array(detail_faults(t,picker,frame,cell))
+     seen.frames+=1
+     var id=String(frame.name).trim_prefix("RestraintFrame_")
+     if port[1] and body=="acceptance" and role==saved and String(picker._frame(id).part)=="wrist":
+      var anchor=ui.layout.get_global_transform().affine_inverse()*frame.get_global_rect()
+      var panel=Rect2(ui.term_popup.position,ui.term_popup.size) if is_instance_valid(ui.term_popup) else Rect2()
+      outer.append([String(picker._layout.side[id])=="left" and panel.has_area() and panel.end.x<=anchor.position.x,panel,anchor])
+     # The mouse opened this frame's overlay (desktop grain): every card, moved onto from the frame.
+     for piece in (picker._layout.stacks.get(id,[]) if picker.expanded==id else []):
+      var node=picker._cards.get(piece)
+      if node==null: faults.append(cell+" card "+String(piece)+": not shown");continue
+      await t.move_mouse(node.get_global_rect().get_center());await t.frames()
+      faults.append_array(detail_faults(t,picker,node,cell))
+      seen.cards+=1
+      var text=String(preload("res://ui/battle/detail_hint.gd").entry(node).detail)
+      if text.length()>seen.longest.length(): seen.longest=text
+    await t.move_mouse(away);await t.frames()
+    # Touch, coarse grain: a hold on the acceptance wrist frame and on each folded frame (its
+    # overlay opens with the details).
+    if port[1] and role==saved and body!="wide":
+     for frame in picker.find_children("RestraintFrame_*","",true,false):
+      var id=String(frame.name).trim_prefix("RestraintFrame_")
+      if body=="acceptance" and String(picker._frame(id).part)!="wrist": continue
+      var at=frame.get_global_rect().get_center()
+      await touch.hold(t,at)
+      faults.append_array(detail_faults(t,picker,frame,cell+" hold"))
+      seen.hold+=1
+      await touch.finger(t,at,false)
+      # A tap off the canvas only closes the overlay the hold opened (the next hold then reaches its
+      # frame instead of closing it).
+      if picker.expanded!="": await touch.tap_at(t,away)
+    # Keyboard: Tab onto a frame shows its details as a hover does.
+    if not port[1] and port[0].x==1920 and role==saved and body=="acceptance":
+     await keys.tap(t,KEY_TAB);await t.frames()
+     var focused=picker._node(picker.focus_id)
+     if focused==null: faults.append(cell+" focus: no frame focused")
+     else: faults.append_array(detail_faults(t,picker,focused,cell+" focus"));seen.focus+=1
+    await arc_close(t)
+ ui.selected_character=saved
+ ui.density_override=0.0;t.root.size=old_size;await t.frames(8)
+ ui.render();await t.frames()
+ t.check(faults.is_empty() and seen.frames>0 and seen.cards>0 and seen.hold>=2 and seen.focus==1,"RESTRAINT DETAIL restraint_detail_clear: hovering, holding or focusing a frame or overlay card puts the detail panel clear of the anchor, its ring at the widest pulse, its whole leader and the open overlay's cards (three viewports, both characters, spread and folded): "+str([faults.size(),faults.slice(0,6),seen]))
+ t.check(outer.size()==1 and outer[0][0],"RESTRAINT DETAIL restraint_detail_clear: the acceptance body's left wrist frame at the 2400x1080 grain gets its panel on the side away from the portrait: "+str(outer))
+ t.check(plain.size()==3 and plain.all(func(p):return p.size()==4 and p[1]),"RESTRAINT DETAIL restraint_detail_clear: nearest counterexample: an enemy intent icon's panel keeps the place every other caller has: "+str(plain))
+
+# What the open detail panel of `node` (a picker frame or overlay card) covers, read on the layout:
+# the anchor, the ring of its frame's part at the widest pulse, a segment of its frame's leader, a
+# card of the open overlay other than `node` (the window when it scrolls). Empty when clear.
+static func detail_faults(t, picker, node: Control, cell: String) -> Array:
+ var ui=t.ui
+ var Layout=preload("res://ui/battle/callout_layout.gd")
+ var Picker=preload("res://ui/battle/restraint_picker.gd")
+ var popup=ui.term_popup
+ var label=String(node.name)
+ if not is_instance_valid(popup) or ui.term_anchor!=node or not popup.is_visible_in_tree(): return ["%s %s: no panel" % [cell,label]]
+ var panel=Rect2(popup.position,popup.size)
+ var card=label.begins_with("RestraintCard_")
+ var id=label.trim_prefix("RestraintCard_") if card else label.trim_prefix("RestraintFrame_")
+ var host=String(picker._host_of.get(id,id)) if card else id
+ var lay: Dictionary=picker._layout
+ var radius=Layout.RING_OUTER*float(ui.battle_regions.get("hit",56))*(1.0+Picker.PULSE_DEPTH)
+ var center: Vector2=lay.rings.get(String(picker._frame(host).part),Vector2.ZERO)
+ var hits=[]
+ if panel.intersects(ui.layout.get_global_transform().affine_inverse()*node.get_global_rect()): hits.append("anchor")
+ if panel.intersects(Rect2(center-Vector2(radius,radius),Vector2(radius,radius)*2.0)): hits.append("ring")
+ var leader: Array=lay.leaders.get(host,[])
+ for k in range(1,leader.size()):
+  if Layout.seg_rect(leader[k-1],leader[k],panel): hits.append("leader");break
+ if picker.expanded!="":
+  var g: Dictionary=lay.expand[picker.expanded]
+  var own=lay.stacks[picker.expanded].find(id) if card else -1
+  var rects: Array=[g.view] if bool(g.scroll) else g.cards
+  for i in rects.size():
+   if i!=own and panel.intersects(rects[i]): hits.append("card");break
+ if hits.is_empty(): return []
+ return ["%s %s: %s panel=%s" % [cell,label,str(hits),str(panel)]]
+
+# An enemy intent icon's panel (another caller of ui/main.gd::_show_term, handing in no place):
+# [cell, at the place it always had, its position, that place].
+static func detail_plain_place(t, cell: String) -> Array:
+ var ui=t.ui
+ var icon: Control=null
+ for node in ui.find_children("IntentIcon_*","",true,false):
+  if node is Control and node.is_visible_in_tree(): icon=node;break
+ if icon==null: return [cell,"no intent icon"]
+ await t.move_mouse(icon.get_global_rect().get_center());await t.frames()
+ var popup=ui.term_popup
+ if not is_instance_valid(popup) or ui.term_anchor!=icon: return [cell,"no panel"]
+ var a=ui.layout.get_global_transform().affine_inverse()*icon.get_global_rect()
+ var w=popup.size.x;var h=popup.size.y
+ var x=a.end.x+12
+ if x+w>1580: x=a.position.x-w-12
+ var want=Vector2(clampf(x,20,maxf(20,1580-w)),clampf(a.position.y,74,maxf(74,886-h)))
+ var at=popup.position
+ await t.move_mouse(t.root.get_visible_rect().end+Vector2(60,60));await t.frames()
+ return [cell,at.is_equal_approx(want),at,want]
