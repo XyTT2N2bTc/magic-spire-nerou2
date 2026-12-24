@@ -2161,8 +2161,11 @@ static func restraint_expand_overlay(t) -> void:
  # shown frame and its first card); touch = a tap outside. The overlay closes, the picker stays,
  # nothing is submitted and the focus falls back to the host frame without reopening it (its
  # stroke focused); then Tab goes on from the host's next frame, or Enter acts on the host (a
- # selectable host submits once). Returns the outcome; any false entry is a fault.
+ # selectable host submits once). Returns the outcome; any false entry is a fault. A picker gone
+ # (an earlier step or the close submitted) is a fault, never read.
+ var alive=func(picker) -> bool: return is_instance_valid(picker) and ui.find_child("RestraintPicker",true,false)==picker
  var fold_back=func(picker, way: String, step: String) -> Array:
+  if not alive.call(picker): return [false,"picker gone"]
   var corner=Vector2(t.root.size)-Vector2(12,12)
   if way!="touch": await t.move_mouse(corner);await t.frames()
   var guard=arc_shown(picker)+2
@@ -2191,7 +2194,7 @@ static func restraint_expand_overlay(t) -> void:
     await t.mouse_button(gap,MOUSE_BUTTON_LEFT,true);await t.mouse_button(gap,MOUSE_BUTTON_LEFT,false)
    "touch": await touch.tap_at(t,Vector2(t.root.size)-Vector2(20,20))
   await t.frames()
-  if not (is_instance_valid(picker) and ui.find_child("RestraintPicker",true,false)==picker): return [false,"picker gone"]
+  if not alive.call(picker): return [false,"picker gone"]
   var landed=[reached,picker.expanded=="",picker.focus_id==host,picker._frames.has(host) and picker._frames[host].get_node("RestraintFrameArt/DurabilityStroke").focused,ui.game.export_snapshot()==before]
   if step=="tab":
    var order=picker.focus_order()
