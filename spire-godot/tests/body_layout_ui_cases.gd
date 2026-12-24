@@ -1449,7 +1449,10 @@ static func restraint_link_ring(t, picker) -> void:
 
 # Settling a selectable frame: one submit through the router, the chosen frame's stroke runs back
 # to the new value while the picker stays at most 0.12 s (input not locked: a press meanwhile ends
-# it at once), then it closes. Boundary: with reduced motion it closes in the same frame.
+# it at once), then it closes. Boundary: with reduced motion it closes in the same frame. After a
+# submit from an overlay card the leaving picker opens no overlay and takes no pointer: a press
+# outside reaches the control under it and ends the leave. The witch: rings on the sidebar
+# portrait's anchors, a frame click submits once.
 static func restraint_pick_settle(t) -> void:
  var ui=t.ui
  var curse=preload("res://tests/curse_ui_cases.gd")
@@ -1513,6 +1516,78 @@ static func restraint_pick_settle(t) -> void:
  t.check(results.full[0] and results.full[1] and results.full[2] and not results.full[4] and results.full[3]<=LEAVE_LIMIT_MS+2*results.full[5],"RESTRAINT SETTLE restraint_pick_settle: a frame click submits once; the picker stays at most 0.12 s with the stroke running back, then closes: "+str(results.full))
  t.check(results.reduced[0] and not results.reduced[1],"RESTRAINT SETTLE restraint_pick_settle: reduced motion closes the picker in the same frame: "+str(results.reduced))
  t.check(results.pressed[0] and results.pressed[1] and not results.pressed[4] and results.pressed[3]<LEAVE_LIMIT_MS,"RESTRAINT SETTLE restraint_pick_settle: a press while leaving ends it at once: "+str(results.pressed))
+ # Leaving after a submit from an overlay card: the leaving node changes no overlay and takes no
+ # pointer. A move onto another stacked frame opens nothing; a press outside the stay area reaches
+ # the control under it (a real control of the battle layout) and ends the leave at once.
+ ui.display_settings.reduced_card_motion=false
+ var start_size=t.root.size
+ await arc_viewport(t,false)
+ var lcard=await arc_fixture(t,{"wrist":[2,9,9],"ankle":[2,5,5],"thigh":[1,2,3],"calf":[1,1,1,1,1,1]})
+ var lpicker=await arc_open(t,lcard)
+ var overlay=["no picker"]
+ if lpicker!=null and lpicker._layout.stacks.size()>=2:
+  var pick=null;var host=""
+  for h in lpicker._layout.stacks:
+   await t.move_mouse(lpicker._frames[h].get_global_rect().get_center());await t.frames()
+   var open=lpicker.find_children("RestraintCard_*","",true,false).filter(func(c):return String(c.get_meta("frame_kind",""))=="open")
+   if not open.is_empty(): pick=open[0];host=String(h);break
+  var other=lpicker._layout.stacks.keys().filter(func(h):return String(h)!=host)
+  var other_point: Vector2=lpicker._frames[other[0]].get_global_rect().get_center() if pick!=null else Vector2.ZERO
+  var other_stay: Rect2=Rect2(lpicker._layout.expand[host].stay) if pick!=null else Rect2()
+  var lbefore=ui.game.export_snapshot()
+  var lleaving=null
+  if pick!=null:
+   var point=pick.get_global_rect().get_center()
+   await t.move_mouse(point)
+   for down in [true,false]:
+    var event=InputEventMouseButton.new();event.position=point;event.global_position=point;event.button_index=MOUSE_BUTTON_LEFT;event.pressed=down
+    event.button_mask=MOUSE_BUTTON_MASK_LEFT if down else 0
+    t.root.push_input(event,true)
+    var found=ui.get_node_or_null("RestraintPickerLeaving")
+    if lleaving==null and found!=null and not found.is_queued_for_deletion(): lleaving=found
+  var lsubmitted=ui.game.state.version==lbefore.version+1
+  var seen=lleaving!=null
+  var reopened=true;var got=[0];var ended=false;var target_ok=false
+  if seen:
+   var target: Control=ui.find_child("DrawPileButton",true,false)
+   var tpoint=target.get_global_rect().get_center() if target!=null else Vector2.ZERO
+   target_ok=target!=null and not other_stay.has_point(tpoint)
+   if target!=null: target.gui_input.connect(func(e):if e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT: got[0]+=1)
+   var motion=InputEventMouseMotion.new();motion.position=other_point;motion.global_position=other_point;motion.relative=other_point-t.mouse_position
+   t.root.push_input(motion,true)
+   reopened=is_instance_valid(lleaving) and (String(lleaving.expanded) not in ["",host] or lleaving.find_children("RestraintCard_*","",true,false).any(func(c):return c.mouse_filter!=Control.MOUSE_FILTER_IGNORE))
+   var press=InputEventMouseButton.new();press.position=tpoint;press.global_position=tpoint;press.button_index=MOUSE_BUTTON_LEFT;press.pressed=true;press.button_mask=MOUSE_BUTTON_MASK_LEFT
+   t.root.push_input(press,true)
+   ended=not is_instance_valid(lleaving) or lleaving.is_queued_for_deletion()
+   await t.root.get_tree().process_frame
+   # Release off the control so the press never becomes a click.
+   await t.mouse_button(Vector2(t.root.size)-Vector2(4,4),MOUSE_BUTTON_LEFT,false)
+  overlay=[lsubmitted,seen,target_ok,not reopened,got[0],ended]
+ ui.density_override=0.0;t.root.size=start_size;await t.frames(8)
+ ui.display_settings.reduced_card_motion=reduced
+ t.check(overlay.size()==6 and overlay[0] and overlay[1] and overlay[2] and overlay[3] and overlay[4]==1 and overlay[5],"RESTRAINT SETTLE restraint_pick_settle: after an overlay card submit the leaving picker opens no overlay on a move, and a press outside the stay area reaches the control under it and ends the leave at once: "+str(overlay))
+ # The other character: with wrist and ankle restraints the rings sit on the sidebar portrait's
+ # anchors for those parts, and a click on a selectable frame submits once.
+ var saved_character=ui.selected_character
+ ui.selected_character="witch"
+ var wcard=await menu_fixture(t,["wrist","ankle"])
+ var wbefore=ui.game.export_snapshot()
+ var wpicker=await arc_open(t,wcard)
+ var witch=["no picker"]
+ if wpicker!=null:
+  var portrait=wpicker.get_node("RestraintPortrait")
+  var anchors: Dictionary=portrait.anchor_points()
+  var rings: Dictionary=wpicker._layout.rings
+  var on_anchor=["wrist","ankle"].all(func(part):return anchors.has(part) and rings.has(part) and Vector2(rings[part]).distance_to(portrait.position+anchors[part])<=0.5)
+  var sidebar=bool(portrait.witch_portrait) and portrait._anchor_base_key()=="sidebar"
+  var open=wpicker.find_children("RestraintFrame_*","",true,false).filter(func(f):return String(f.get_meta("frame_kind",""))=="open")
+  var wsubmitted=false
+  if not open.is_empty():
+   await t.click_control(open[0]);await t.frames()
+   wsubmitted=ui.game.state.version==wbefore.version+1 and ui.game.state.energy<wbefore.energy
+  witch=[sidebar,on_anchor,wsubmitted]
+ ui.selected_character=saved_character
+ t.check(witch.size()==3 and not witch.has(false),"RESTRAINT SETTLE restraint_pick_settle: the witch's wrist and ankle rings sit on the sidebar portrait's anchors and a selectable frame click submits once: "+str(witch))
 
 # Arc template inputs for the pure layout checks: the three token sets (desktop hit 56, coarse hit
 # 102 and its upper bound 112) and the three base portraits (anchors from the shipped anchor
@@ -2071,7 +2146,10 @@ static func restraint_expand_geometry(t) -> void:
 # it, moving between the frame and its cards keeps it, leaving the stay area closes it (ten round
 # trips, no extra toggles); Tab onto the frame opens it and walks its cards, leaving them closes
 # it; opening and closing re-read no refusals, move no frame and change no snapshot; a click on a
-# card submits once. Touch: a hold opens, a tap outside only closes (no submit, no exit).
+# card submits once. Keyboard focus on a card and the pointer leaving the stay area: the overlay
+# closes and the focus falls back to the host without reopening it (Tab goes on after the host,
+# Enter acts on it). Touch: a hold opens, a tap outside only closes (no submit, no exit), a tap on
+# the shown frame submits once, a drag inside the overlay scrolls it without a submit.
 static func restraint_expand_overlay(t) -> void:
  var ui=t.ui
  var keys=preload("res://tests/keyboard_ui_cases.gd")
@@ -2115,6 +2193,35 @@ static func restraint_expand_overlay(t) -> void:
    for k in picker._layout.stacks[id].size(): follow=follow and walked[at+1+k][0]==String(picker._layout.stacks[id][k]) and walked[at+1+k][1]==id
    follow=follow and walked[at][1]==id and walked[at+1+picker._layout.stacks[id].size()][1]!=id
   if not follow: faults.append(scene+":tab "+str(walked))
+  if scene=="fold":
+   # Keyboard focus on a card, then the pointer leaves the stay area: the overlay closes and the
+   # focus falls back to the host frame without reopening it (its stroke focused); Tab goes on
+   # from the host's next frame, Enter acts on the host (a selectable host submits once).
+   var corner=Vector2(t.root.size)-Vector2(12,12)
+   for step in ["tab","enter"]:
+    await t.move_mouse(corner);await t.frames()
+    var guard=picker.focus_order().size()+picker._layout.stacks[id].size()+2
+    while not picker._host_of.has(picker.focus_id) and guard>0:
+     await keys.tap(t,KEY_TAB);guard-=1
+    var host=String(picker._host_of.get(picker.focus_id,""))
+    await t.move_mouse(corner-Vector2(2,2));await t.frames()
+    var landed=host!="" and picker.expanded=="" and picker.focus_id==host and picker._frames.has(host) and picker._frames[host].get_node("RestraintFrameArt/DurabilityStroke").focused
+    var outcome=[]
+    if step=="tab":
+     var order=picker.focus_order()
+     var want=String(order[(order.find(host)+1)%order.size()]) if order.has(host) else "?"
+     await keys.tap(t,KEY_TAB)
+     outcome=[landed,String(picker.focus_id)==want]
+    else:
+     var version=ui.game.state.version
+     var kind=picker.frame_kind(host) if host!="" else ""
+     await keys.tap(t,KEY_ENTER);await t.frames()
+     outcome=[landed,kind=="open",ui.game.state.version==version+1]
+    if outcome.has(false): faults.append("fold:keyboard then mouse %s %s" % [step,str(outcome)])
+   # The Enter submitted: the card click below needs the picker again.
+   card=await arc_fixture(t,{"wrist":[2,9,9],"ankle":[2,5,5],"thigh":[1,2,3],"calf":[1,1,1,1,1,1]})
+   picker=await arc_open(t,card)
+   if picker==null or picker._layout.stacks.is_empty(): faults.append("fold:no picker after enter");continue
   # A click on a card submits once (the first selectable card, else none is asked).
   var open_cards=[]
   for sid in picker._layout.stacks:
@@ -2146,7 +2253,43 @@ static func restraint_expand_overlay(t) -> void:
   await touch.tap_at(t,outside);await t.frames()
   var stayed=is_instance_valid(tpicker) and ui.find_child("RestraintPicker",true,false)==tpicker
   if not held or not stayed or tpicker.expanded!="" or ui.game.export_snapshot()!=tbefore: faults.append("touch "+str([held,stayed,tpicker.expanded if stayed else "?"]))
+  # A tap on the shown frame of an open overlay submits once at once.
+  if stayed:
+   await touch.hold(t,point);await touch.finger(t,point,false)
+   var reheld=tpicker.expanded==tid
+   var host_open=tpicker.frame_kind(tid)=="open"
+   var tversion=ui.game.state.version
+   await touch.tap_at(t,point);await t.frames()
+   if not (reheld and host_open and ui.game.state.version==tversion+1): faults.append("touch:host tap "+str([reheld,host_open,ui.game.state.version-tversion]))
  else: faults.append("touch:no stack")
+ await arc_close(t)
+ # Touch, one part with 12 pieces (one outer layer over the other eleven): a drag inside the
+ # overlay past the tap threshold scrolls it, submits nothing and keeps it open.
+ var dcard=await arc_fixture(t,{"thigh":[1,2,3,4,5,6,7,8,9,10,11,12]},{"thigh":[1,0,0,0,0,0,0,0,0,0,0,0]})
+ var dpicker=await arc_open(t,dcard)
+ var dhost=""
+ if dpicker!=null:
+  for h in dpicker._layout.stacks:
+   if dhost=="" or dpicker._layout.stacks[h].size()>dpicker._layout.stacks[dhost].size(): dhost=String(h)
+ if dhost!="":
+  var dpoint=dpicker._frames[dhost].get_global_rect().get_center()
+  await touch.hold(t,dpoint);await touch.finger(t,dpoint,false)
+  var scroller: ScrollContainer=dpicker.find_child("RestraintExpandView",true,false)
+  var dbefore=ui.game.export_snapshot()
+  if dpicker.expanded!=dhost or scroller==null: faults.append("touch drag:no scrolling overlay "+str([dpicker.expanded,scroller!=null,dpicker._layout.stacks[dhost].size(),ui.game.state.equipment.size()]))
+  else:
+   var view=scroller.get_global_rect()
+   var from=scroller.scroll_vertical
+   # Drag away from the end the view starts at.
+   var sign=1.0 if from>0 else -1.0
+   var grab=view.get_center()
+   var reach=maxf(ui.touch_input.tap_threshold*3.0,view.size.y*0.4)
+   await touch.finger(t,grab,true)
+   for k in range(1,7): await touch.move(t,grab+Vector2(0,sign*reach*float(k)/6.0))
+   await touch.finger(t,grab+Vector2(0,sign*reach),false);await t.frames()
+   var dragged=[scroller.scroll_vertical!=from,ui.game.export_snapshot()==dbefore,dpicker.expanded==dhost]
+   if dragged.has(false): faults.append("touch drag "+str(dragged+[from,scroller.scroll_vertical]))
+ else: faults.append("touch drag:no stack")
  await arc_close(t)
  ui.density_override=0.0;t.root.size=old_size;await t.frames(8)
  t.check(faults.is_empty(),"RESTRAINT EXPAND restraint_expand_overlay: hover, keyboard and touch open and close the overlay in place without re-reading refusals or moving frames; a card click submits once: "+str(faults.slice(0,4)))
