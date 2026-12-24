@@ -2155,7 +2155,8 @@ static func restraint_expand_geometry(t) -> void:
 # it; opening and closing re-read no refusals, move no frame and change no snapshot; a click on a
 # card submits once. Keyboard focus on a card and the pointer leaving the stay area: the overlay
 # closes and the focus falls back to the host without reopening it (Tab goes on after the host,
-# Enter acts on it). Touch: a hold opens, a tap outside only closes (no submit, no exit), a tap on
+# Enter acts on it). A deferred layer close after input of its own frame that started the leave or
+# freed the picker changes neither the leaving overlay nor the restraint focus. Touch: a hold opens, a tap outside only closes (no submit, no exit), a tap on
 # the shown frame submits once, a drag inside the overlay scrolls it without a submit.
 static func restraint_expand_overlay(t) -> void:
  var ui=t.ui
@@ -2282,6 +2283,44 @@ static func restraint_expand_overlay(t) -> void:
     await t.frames()
     deferred.append([opened,now==target,picker.expanded==target,picker.focus_id==focus])
    if deferred.any(func(d):return d.has(false)): faults.append("fold:deferred close "+str(deferred))
+   # The same deferred close after input of its own frame that started the leave (Enter on the
+   # focused selectable host submits) or freed the picker (Escape closes it, keyboard focus on a
+   # card): the leaving node keeps its overlay, and ui/main.gd::restraint_focus keeps the "" of the
+   # close. Read by a call queued behind that close, so before the leave can end by itself.
+   var same=[]
+   for way in ["leave","close"]:
+    if way=="close":
+     card=await arc_fixture(t,ARC_FOLDED)
+     picker=await arc_open(t,card)
+    if not alive.call(picker): same.append([way,false,"picker gone"]);continue
+    await t.move_mouse(Vector2(t.root.size)-Vector2(12,12))
+    # One lap of the frames reaches a frame with a stack (its overlay opens); close: one more Tab
+    # its first card.
+    var reached=func() -> bool: return picker._layout.stacks.has(picker.focus_id) if way=="leave" else picker._host_of.has(picker.focus_id)
+    var bound=picker.focus_order().size()+1
+    while not reached.call() and bound>0:
+     await keys.tap(t,KEY_TAB);bound-=1
+    var host=String(picker.focus_id) if way=="leave" else String(picker._host_of.get(picker.focus_id,""))
+    var layer=picker.get_node_or_null("RestraintExpand")
+    var ready=reached.call() and layer!=null and picker.expanded==host and (way=="close" or picker.frame_kind(host)=="open")
+    var version=ui.game.state.version
+    # [overlay kept, focus kept, the focus right after the input, queued for deletion by it]
+    var seen=[]
+    if ready:
+     var press=InputEventMouseButton.new();press.button_index=MOUSE_BUTTON_LEFT;press.pressed=true
+     layer.gui_input.emit(press)
+     motion_key(t,KEY_ENTER if way=="leave" else KEY_ESCAPE)
+     var focus=String(ui.restraint_focus)
+     var freed=picker.is_queued_for_deletion()
+     (func():seen.append_array([is_instance_valid(picker) and picker.expanded==host and picker.get_node_or_null("RestraintExpand")==layer,String(ui.restraint_focus)==focus,focus,freed])).call_deferred()
+    await t.frames()
+    var landed=seen.size()==4
+    if way=="leave": same.append([way,ready,ui.game.state.version==version+1,landed and seen[0] and not seen[3]])
+    else: same.append([way,ready,ui.game.state.version==version,landed and seen[3] and seen[2]=="" and seen[1] and String(ui.restraint_focus)==""])
+   if same.any(func(s):return s.has(false)): faults.append("fold:same-frame close "+str(same))
+   card=await arc_fixture(t,ARC_FOLDED)
+   picker=await arc_open(t,card)
+   if picker==null or picker._layout.stacks.is_empty(): faults.append("fold:no picker after same-frame close");continue
   # A click on a card submits once (the first selectable card, else none is asked).
   var open_cards=[]
   for sid in picker._layout.stacks:
