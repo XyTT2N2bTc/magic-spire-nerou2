@@ -925,10 +925,12 @@ func isolate_os_input() -> void:
   if event is InputEventMouse: external_mouse_events+=1)
  DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS,true)
 
-# Application focus-outs still reach this main loop: during startup, before isolate_os_input sets
-# its flag, and in some runs after it too, inside a UI suite (where either kind comes from is not
-# established). The engine also propagates each to every node (ui/touch_input.gd::_notification
-# cancels a scripted touch on it); recording here changes none of that.
+# Application focus-outs reach this main loop during startup, before isolate_os_input sets its flag
+# (where those come from is not established). None has been seen after the flag is set, but the
+# flag does not make a window that already has the foreground give it up, so one can still arrive
+# when the window started in the foreground and another window is activated later.
+# The engine also propagates each to every node (ui/touch_input.gd::_notification cancels a
+# scripted touch on it); recording here changes none of that.
 # Both hosts (this script and tests/recipe_driver.gd, which extends it) record each for the
 # `UI INPUT:` line: its ms since started_at, then in brackets the UI suite running and "before
 # isolation" while isolate_os_input has not yet set the flag (no brackets when neither holds).
