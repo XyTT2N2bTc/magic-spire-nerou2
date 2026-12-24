@@ -33,11 +33,11 @@ extends Control
 # replays or cuts short), a later one lands at once.
 #
 # Reuse and invalidation (docs/spec/response-pipeline.md, section body_details): the layout key
-# (source, locale, hit, coarse, region page, frame set in order with parts, regions, names, hosts,
-# kinds, reasons, costs and labels, avoid rects) re-indexes the frames, closes the overlay, rebuilds
-# every node (and the parts with a selectable frame) and reads the refusals once; a frame whose
-# value key [durability, maximum, grade, stack tier] changed only redraws it; the picker is freed
-# whole on close and keeps nothing across openings.
+# (source, locale, hit, coarse, the region page the last build landed on, frame set in order with
+# parts, regions, names, hosts, kinds, reasons, costs and labels, avoid rects) re-indexes the frames,
+# closes the overlay, rebuilds every node (and the parts with a selectable frame) and reads the
+# refusals once; a frame whose value key [durability, maximum, grade, stack tier] changed only
+# redraws it; the picker is freed whole on close and keeps nothing across openings.
 
 const Palette=preload("res://ui/visual_theme.gd")
 const Layout=preload("res://ui/battle/callout_layout.gd")
@@ -136,7 +136,6 @@ func configure(ui, data: Dictionary) -> void:
  mouse_filter=Control.MOUSE_FILTER_IGNORE
  var key=data.key+[page]
  if key!=_key:
-  _key=key
   # Re-indexed first: no later step (closing the overlay fires its cards' exit callbacks) can then
   # read the new frames through the old index.
   _index_frames()
@@ -146,6 +145,9 @@ func configure(ui, data: Dictionary) -> void:
    _built=true
    if _motion: _enter_from=_clock
   _build(ui)
+  # Keyed by the page the build landed on, not the one handed in (a first opening hands in "" and
+  # paging lands on the default region), so the next sync of the same content keeps every node.
+  _key=data.key+[page]
   # A rebuild re-applies the focus as a move, so a focused stack reopens its overlay.
   if _host_of.has(focus_id) or _layout.get("stacks",{}).has(focus_id):
    var kept=focus_id;focus_id="";_set_focus(kept,false)
