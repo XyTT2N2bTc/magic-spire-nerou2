@@ -2649,14 +2649,14 @@ static func restraint_expand_overlay(t) -> void:
 # once. Releases and lifts in that frame pass, so a press made before the close still ends: a right
 # press held on the host frame and released in that frame ends that right click (the picker
 # exits); finger A, still down from the hold that opened the overlay, lifts in the frame finger B's
-# press closes it, and the touch bridge sees that lift (else it keeps A down and eats the next
-# tap), so the overlay stays closed past the hold time and the next plain tap on a selectable
-# frame submits it once. The right release must reach the GUI and the lift the touch bridge: a rule
-# passing only lifts fails the first, one passing only mouse releases the second. The release or
-# lift of the closing pointer itself is not checked: with its press swallowed it acts on nothing,
-# passed or not. The pointer rests on a selectable shown frame outside the stay area while Tab
-# opens another frame's overlay, so no move closes it first; the hold runs under the touch grain,
-# where no move opens an overlay.
+# press on empty canvas closes it (B lifts one frame later), and the touch bridge sees that lift
+# (else it keeps A down and eats the next tap), so the overlay stays closed past the hold time and
+# the next plain tap on a selectable frame submits it once. The right release must reach the GUI
+# and the lift the touch bridge: a rule passing only lifts fails the first, one passing only mouse
+# releases the second. The release or lift of the closing pointer itself is not checked: with its
+# press swallowed it acts on nothing, passed or not. The pointer rests on a selectable shown frame
+# outside the stay area while Tab opens another frame's overlay, so no move closes it first; the
+# hold runs under the touch grain, where no move opens an overlay.
 static func restraint_close_swallow(t) -> void:
  var ui=t.ui
  var keys=preload("res://tests/keyboard_ui_cases.gd")
@@ -2664,7 +2664,10 @@ static func restraint_close_swallow(t) -> void:
  var start_size=t.root.size
  await arc_viewport(t,false)
  var faults=[]
- for way in ["click","finger","later","right","hold"]:
+ # The readings each way must give; the ways run in this order (the hold, last, switches to the
+ # touch grain).
+ var want={"click":[true,0],"finger":[true,0],"later":[false,1],"right":[false,0,true],"hold":[true,true,true,1,true]}
+ for way in want:
   if way=="hold": await arc_viewport(t,true)
   var card=await arc_fixture(t,ARC_FOLDED)
   var picker=await arc_open(t,card)
@@ -2675,14 +2678,10 @@ static func restraint_close_swallow(t) -> void:
   var spots=picker._frames.keys().filter(func(id):return String(id)!=host and picker.frame_kind(id)=="open" and not stay.intersects(Rect2(picker._layout.frames[id])))
   if spots.is_empty(): faults.append([way,"no spot",host]);continue
   var spot: Vector2=picker._frames[spots[0]].get_global_rect().get_center()
+  var at: Vector2=picker._frames[host].get_global_rect().get_center()
+  var empty=Vector2(t.root.size)-Vector2(12,12)
+  var got: Array
   if way=="hold":
-   # Finger A holds the host frame until the hold opens its overlay and stays down; finger B
-   # presses on empty canvas (outside the stay area) and A lifts, both in one frame; B lifts in the
-   # next frame. [A's hold opened the overlay, B closed it and nothing was submitted, still closed
-   # past the hold time, submits of the next tap on a selectable frame, that tap chose the frame
-   # tapped (read as its lift lands: the submit starts the leave, which frees the picker)]
-   var empty=Vector2(t.root.size)-Vector2(12,12)
-   var at: Vector2=picker._frames[host].get_global_rect().get_center()
    await touch.hold(t,at)
    var opened=picker.expanded==host and ui.touch_input.finger==0 and ui.touch_input.held and not (picker.get_global_transform()*stay).has_point(empty)
    var was=ui.game.state.version
@@ -2694,47 +2693,43 @@ static func restraint_close_swallow(t) -> void:
    await t.create_timer(0.56).timeout;await t.frames()
    var shut=arc_alive(t,picker) and picker.expanded==""
    await touch.finger(t,spot,true);motion_touch(t,spot,false,0)
+   # Read as the lift lands: the submit starts the leave, which frees the picker.
    var picked=is_instance_valid(picker) and String(picker.chosen)==String(spots[0])
    await t.frames()
-   var held=[opened,closed,shut,ui.game.state.version-was,picked]
-   if held!=[true,true,true,1,true]: faults.append([way]+held)
-   await arc_close(t)
-   continue
-  await t.move_mouse(spot)
-  var bound=picker.focus_order().size()+1
-  while String(picker.focus_id)!=host and bound>0:
-   await keys.tap(t,KEY_TAB);bound-=1
-  if picker.expanded!=host: faults.append([way,"no overlay",host,picker.expanded]);continue
-  var version=ui.game.state.version
-  ui.touch_input.set_process(false)
-  match way:
-   "click": motion_click(t,spot);motion_click(t,spot)
-   "finger":
-    # The first finger, on empty canvas, closes the overlay; the second lands on the frame.
-    var empty=Vector2(t.root.size)-Vector2(12,12)
-    motion_touch(t,empty,true,0);motion_touch(t,spot,true,1)
-    await t.frames()
-    motion_touch(t,empty,false,0);motion_touch(t,spot,false,1)
-   "later":
-    motion_click(t,spot)
-    await t.root.get_tree().process_frame
-    motion_click(t,spot)
-   "right":
-    # A right press held on the host frame (in the stay area); the left press on the frame
-    # outside it and the right release land in one frame.
-    var hat: Vector2=picker._frames[host].get_global_rect().get_center()
-    await t.move_mouse(hat);await t.mouse_button(hat,MOUSE_BUTTON_RIGHT,true)
-    motion_button(t,spot,MOUSE_BUTTON_LEFT,true);motion_button(t,hat,MOUSE_BUTTON_RIGHT,false);motion_button(t,spot,MOUSE_BUTTON_LEFT,false)
-  await t.frames()
-  ui.touch_input.set_process(true)
-  var landed=[arc_alive(t,picker) and picker.expanded=="",ui.game.state.version-version]
-  # right: the release ends that right click on the host frame, and a right click on a frame exits
-  # the picker (no picker left: not a submit's leave or a rebuild).
-  if way=="right": landed.append(ui.find_child("RestraintPicker",true,false)==null)
-  if landed!={"later":[false,1],"right":[false,0,true]}.get(way,[true,0]): faults.append([way]+landed)
+   got=[opened,closed,shut,ui.game.state.version-was,picked]
+  else:
+   await t.move_mouse(spot)
+   var bound=picker.focus_order().size()+1
+   while String(picker.focus_id)!=host and bound>0:
+    await keys.tap(t,KEY_TAB);bound-=1
+   if picker.expanded!=host: faults.append([way,"no overlay",host,picker.expanded]);continue
+   var version=ui.game.state.version
+   ui.touch_input.set_process(false)
+   match way:
+    "click": motion_click(t,spot);motion_click(t,spot)
+    "finger":
+     # The first finger, on empty canvas, closes the overlay; the second lands on the frame.
+     motion_touch(t,empty,true,0);motion_touch(t,spot,true,1)
+     await t.frames()
+     motion_touch(t,empty,false,0);motion_touch(t,spot,false,1)
+    "later":
+     motion_click(t,spot)
+     await t.root.get_tree().process_frame
+     motion_click(t,spot)
+    "right":
+     # A right press held on the host frame (in the stay area); the left press on the frame
+     # outside it and the right release land in one frame.
+     await t.move_mouse(at);await t.mouse_button(at,MOUSE_BUTTON_RIGHT,true)
+     motion_button(t,spot,MOUSE_BUTTON_LEFT,true);motion_button(t,at,MOUSE_BUTTON_RIGHT,false);motion_button(t,spot,MOUSE_BUTTON_LEFT,false)
+   await t.frames()
+   ui.touch_input.set_process(true)
+   got=[arc_alive(t,picker) and picker.expanded=="",ui.game.state.version-version]
+   # right: no picker left, so the exit is not a submit's leave or a rebuild.
+   if way=="right": got.append(ui.find_child("RestraintPicker",true,false)==null)
+  if got!=want[way]: faults.append([way]+got)
   await arc_close(t)
  ui.density_override=0.0;t.root.size=start_size;await t.frames(8)
- t.check(faults.is_empty(),"RESTRAINT EXPAND restraint_close_swallow: a press outside the stay area only closes the overlay, and a second click or finger in the same frame acts on nothing; one frame later a click submits once; a right release in that frame still ends its right click (the picker exits) and a finger lifting in it still ends its touch (nothing reopens, the next tap submits once): "+str(faults))
+ t.check(faults.is_empty(),"RESTRAINT EXPAND restraint_close_swallow: a press outside the stay area only closes the overlay, and a second click or finger in the same frame acts on nothing; one frame later a click submits once; a right release or a finger lift in that frame still ends its press: "+str(faults))
 
 # Motion: the entrance reaches its end state within 0.2 s and the overlay cards slide in within
 # 0.12 s (literal bounds, not the picker's constants), counted in process time (the sum of frame
@@ -2964,7 +2959,8 @@ static func motion_open(t, card: Dictionary):
 static func motion_click(t, point: Vector2) -> void:
  for down in [true,false]: motion_button(t,point,MOUSE_BUTTON_LEFT,down)
 
-# One left or right mouse button event pushed without waiting, so several land in the same frame.
+# One left or right mouse button event pushed without waiting, so several land in the same frame;
+# its mask holds only that button while it is down, as ui/touch_input.gd::button builds them.
 static func motion_button(t, point: Vector2, button: int, down: bool) -> void:
  var event=InputEventMouseButton.new();event.position=point;event.global_position=point;event.button_index=button;event.pressed=down
  event.button_mask=(MOUSE_BUTTON_MASK_LEFT if button==MOUSE_BUTTON_LEFT else MOUSE_BUTTON_MASK_RIGHT) if down else 0
