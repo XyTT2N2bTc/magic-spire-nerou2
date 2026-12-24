@@ -1843,6 +1843,13 @@
       "replace": "   if false: cuts.append(g)\n",
       "suite": "body_layout",
       "execution": "ui"
+    },
+    "restraint_detail_clear": {
+      "file": "ui/main.gd",
+      "find": " if not place.is_empty():\n  term_popup.position=CalloutLayout.detail_place(",
+      "replace": " if false:\n  term_popup.position=CalloutLayout.detail_place(",
+      "suite": "body_layout",
+      "execution": "ui"
     }
   }
 }

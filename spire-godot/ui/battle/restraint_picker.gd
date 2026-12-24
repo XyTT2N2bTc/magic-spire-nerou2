@@ -482,7 +482,29 @@ func _entry(id: String) -> Dictionary:
   if headline!="": detail+="
 "+headline
  else: detail=String(row.reason)
- return {"label":String(f.get("name","")),"detail":detail}
+ return {"label":String(f.get("name","")),"detail":detail,"place":_detail_place(id)}
+
+# What the detail panel of frame or card `id` keeps clear of (the entry's `place`, placed by
+# ui/main.gd::_position_term through ui/battle/callout_layout.gd::detail_place), in canvas rects of
+# the layout, never the floating art: the ring of its frame's part at the widest pulse (with its
+# stroke), the frame's whole leader (a stacked card takes its host frame's) grown by the flow dots,
+# the open overlay's cards (its window when it scrolls) and, crossed only when nothing else is
+# free, the played card; first side: the frame's own, away from the portrait. Read when the panel
+# opens: no facts, no layout call.
+func _detail_place(id: String) -> Dictionary:
+ var host=String(_host_of.get(id,id))
+ if not _layout.get("frames",{}).has(host): return {}
+ var part=String(_frame(host).part)
+ var avoid=[]
+ if _layout.rings.has(part):
+  var radius=Layout.RING_OUTER*float(_tokens.hit)*(1.0+PULSE_DEPTH)+_line*0.5
+  avoid.append(Rect2(Vector2(_layout.rings[part])-Vector2(radius,radius),Vector2(radius,radius)*2.0))
+ if expanded!="":
+  var geometry: Dictionary=_layout.expand[expanded]
+  if bool(geometry.scroll): avoid.append(Rect2(geometry.view))
+  else:
+   for card in geometry.cards: avoid.append(Rect2(card))
+ return {"side":String(_layout.side[host]),"avoid":avoid,"paths":[PackedVector2Array(_layout.leaders[host])],"pad":_line*1.5,"last":[Layout.card_rect(_tokens,_data.card_size)]}
 
 func _press(id: String) -> void:
  if frame_kind(id)=="open":

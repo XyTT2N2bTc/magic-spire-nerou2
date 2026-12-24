@@ -684,3 +684,46 @@ static func expand(slot: Rect2, drawn: Rect2, side: String, m: int, tokens: Dict
  else:
   for c in cards: stay=stay.merge(c)
  return {"dir":dir,"cols":cols,"cards":cards,"stay":stay,"view":view,"scroll":scroll}
+
+# Detail panel place beside a picker frame or overlay card (ui/main.gd::_position_term with the
+# entry's `place`, ui/battle/restraint_picker.gd::_detail_place): the panel of `size` next to
+# `anchor`, `gap` away, clamped to `bounds` (all canvas rects of this layout, never the floating
+# art), tried in a fixed order: on the side `place.side` (away from the portrait, top aligned),
+# below, above (both aligned with the anchor's edge on that side). A place's cover is the area it
+# shares with the anchor and each `place.avoid` rect, plus the length of each `place.paths`
+# polyline inside the place grown by `place.pad`, times twice the pad; `place.last` rects (the
+# played card) are crossed only when no place of the same cover misses them. The least
+# [cover, crosses a last rect, order] wins, so a clear place is taken whenever one exists and ties
+# keep the order. Pure: no nodes, no reads; the same input gives the same output.
+static func detail_place(anchor: Rect2, size: Vector2, place: Dictionary, bounds: Rect2, gap: float) -> Vector2:
+ var side=String(place.get("side","right"))
+ var low=bounds.position
+ var high=Vector2(maxf(bounds.position.x,bounds.end.x-size.x),maxf(bounds.position.y,bounds.end.y-size.y))
+ var edge=anchor.position.x if side=="left" else anchor.end.x-size.x
+ var tries=[Vector2(anchor.position.x-gap-size.x if side=="left" else anchor.end.x+gap,anchor.position.y),Vector2(edge,anchor.end.y+gap),Vector2(edge,anchor.position.y-gap-size.y)]
+ var pad=float(place.get("pad",0.0))
+ var best=Vector2.ZERO;var best_cover=INF;var best_last=true
+ for t in tries:
+  var at: Vector2=t.clamp(low,high)
+  var r=Rect2(at,size)
+  var cover=r.intersection(anchor).get_area()
+  for a in place.get("avoid",[]): cover+=r.intersection(a).get_area()
+  var grown=r.grow(pad)
+  for path in place.get("paths",[]):
+   for k in range(1,path.size()): cover+=_inside_length(path[k-1],path[k],grown)*maxf(2.0*pad,1.0)
+  var last=place.get("last",[]).any(func(c):return r.intersects(c))
+  if cover<best_cover or (cover==best_cover and best_last and not last):
+   best=at;best_cover=cover;best_last=last
+ return best
+
+# Length of the segment a-b inside `r` (Liang-Barsky clip); 0 when it stays outside.
+static func _inside_length(a: Vector2, b: Vector2, r: Rect2) -> float:
+ var d=b-a
+ var t0=0.0;var t1=1.0
+ for e in [[-d.x,a.x-r.position.x],[d.x,r.end.x-a.x],[-d.y,a.y-r.position.y],[d.y,r.end.y-a.y]]:
+  var p=float(e[0]);var q=float(e[1])
+  if p==0.0:
+   if q<0.0: return 0.0
+  elif p<0.0: t0=maxf(t0,q/p)
+  else: t1=minf(t1,q/p)
+ return maxf(0.0,t1-t0)*d.length()

@@ -53,6 +53,7 @@ const ActionIcons=preload("res://ui/battle/action_icons.gd")
 const BodyOverlay=preload("res://ui/battle/body_overlay.gd")
 const HandFan=preload("res://ui/battle/hand_fan.gd")
 const DetailHint=preload("res://ui/battle/detail_hint.gd")
+const CalloutLayout=preload("res://ui/battle/callout_layout.gd")
 # Region table cache (docs/spec/battle-ui-dependencies.md): written only by
 # _refresh_battle_metrics on _ready and viewport size_changed; clicks and submits only read it.
 var battle_regions: Dictionary={}
@@ -4391,15 +4392,25 @@ func _show_term(anchor: Control, entry: Dictionary) -> void:
  # a term box already carries its own margin, while the plain panel keeps today's sizing verbatim.
  column.custom_minimum_size.x=clampf(ceilf(_text_line_width(column))+2,40,326)
  _ignore_mouse(term_popup)
+ # Optional key `place` (a presenter's: what the panel keeps clear of, see _position_term); a
+ # missing one keeps the plain placement verbatim for every other caller.
+ var place: Dictionary=entry.get("place",{})
  term_popup.minimum_size_changed.connect(func():
-  if is_instance_valid(anchor): _position_term.call_deferred(anchor.get_global_rect())
+  if is_instance_valid(anchor): _position_term.call_deferred(anchor.get_global_rect(),place)
   else: _hide_term())
- _position_term.call_deferred(anchor.get_global_rect())
+ _position_term.call_deferred(anchor.get_global_rect(),place)
 
-func _position_term(anchor: Rect2) -> void:
+# The one placement of the detail panel. With `place` (handed in by ui/battle/restraint_picker.gd
+# in canvas rects of its layout, which sits at the battle layout's origin) the spot comes from the
+# pure ui/battle/callout_layout.gd::detail_place within the same clamp range; without it the panel
+# goes right of the anchor (left when it overflows), as it always has.
+func _position_term(anchor: Rect2, place: Dictionary={}) -> void:
  if not is_instance_valid(term_popup): return
  anchor=layout.get_global_transform().affine_inverse()*anchor
  term_popup.size=term_popup.get_combined_minimum_size()
+ if not place.is_empty():
+  term_popup.position=CalloutLayout.detail_place(anchor,term_popup.size,place,Rect2(20,74,1560,812),12.0)
+  return
  var x=anchor.end.x+12
  if is_instance_valid(drop_panel) and is_instance_valid(term_anchor) and drop_panel.is_ancestor_of(term_anchor): x=drop_panel.position.x+drop_panel.size.x+10
  if x+term_popup.size.x>1580: x=anchor.position.x-term_popup.size.x-12
