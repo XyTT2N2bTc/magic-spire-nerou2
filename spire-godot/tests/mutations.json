@@ -1816,6 +1816,13 @@
       "suite": "body_layout",
       "execution": "ui"
     },
+    "restraint_rebuild_lookup": {
+      "file": "ui/battle/restraint_picker.gd",
+      "find": "  _index_frames()\n",
+      "replace": "  if _index.is_empty(): _index_frames()\n",
+      "suite": "body_layout",
+      "execution": "ui"
+    },
     "door_mixed_target": {
       "file": "ui/main.gd",
       "find": "   command_router.emit(String(row.payload.get(\"kind\",\"\")),row,int(view.version))\n  var door=_button(",
