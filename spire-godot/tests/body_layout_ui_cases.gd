@@ -1471,6 +1471,8 @@ static func restraint_pick_settle(t) -> void:
   t.root.push_input(press,true)
  var reduced=ui.display_settings.reduced_card_motion
  var results={}
+ # The pressed leave: [running before the press, ended right after it].
+ var cut=[]
  for motion in ["full","reduced","pressed"]:
   ui.display_settings.reduced_card_motion=motion=="reduced"
   var card=await menu_fixture(t,["wrist","ankle"])
@@ -1496,9 +1498,11 @@ static func restraint_pick_settle(t) -> void:
   var elapsed=-1
   var step_ms=0
   if motion=="pressed" and leaving!=null:
-   await t.root.get_tree().process_frame
-   press_now.call(Vector2(1500,70));await t.root.get_tree().process_frame
-   elapsed=Time.get_ticks_msec()-started
+   # Pressed in the submit's frame, not waited for, so the leave cannot have ended by itself:
+   # running before the press, gone or queued for deletion right after it (no wall clock).
+   var running=is_instance_valid(leaving) and not leaving.is_queued_for_deletion()
+   press_now.call(Vector2(1500,70))
+   cut=[running,not is_instance_valid(leaving) or leaving.is_queued_for_deletion()]
    await t.mouse_button(Vector2(1500,70),MOUSE_BUTTON_LEFT,false)
   else:
    # The stay is measured in process time (the clock the leave tween runs on), not wall time:
@@ -1517,7 +1521,7 @@ static func restraint_pick_settle(t) -> void:
  ui.display_settings.reduced_card_motion=reduced
  t.check(results.full[0] and results.full[1] and results.full[2] and not results.full[4] and results.full[3]<=LEAVE_LIMIT_MS+2*results.full[5],"RESTRAINT SETTLE restraint_pick_settle: a frame click submits once; the picker stays at most 0.12 s with the stroke running back, then closes: "+str(results.full))
  t.check(results.reduced[0] and not results.reduced[1],"RESTRAINT SETTLE restraint_pick_settle: reduced motion closes the picker in the same frame: "+str(results.reduced))
- t.check(results.pressed[0] and results.pressed[1] and not results.pressed[4] and results.pressed[3]<LEAVE_LIMIT_MS,"RESTRAINT SETTLE restraint_pick_settle: a press while leaving ends it at once: "+str(results.pressed))
+ t.check(results.pressed[0] and results.pressed[1] and cut==[true,true] and not results.pressed[4],"RESTRAINT SETTLE restraint_pick_settle: a press while leaving ends it at once: "+str(results.pressed+[cut]))
  # Leaving after a submit from an overlay card: the leaving node changes no overlay and takes no
  # pointer. A move onto another stacked frame keeps the overlay as it was; a press outside the
  # stay area reaches the control under it (a real control of the battle layout) and ends the leave
