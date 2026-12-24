@@ -2245,7 +2245,7 @@ static func restraint_stack_count(t) -> void:
  var ui=t.ui
  var Palette=preload("res://ui/visual_theme.gd")
  var Picker=preload("res://ui/battle/restraint_picker.gd")
- var card=await arc_fixture(t,{"wrist":[2,9,9],"ankle":[2,5,5],"thigh":[1,2,3],"calf":[1,1,1,1,1,1]})
+ var card=await arc_fixture(t,ARC_FOLDED)
  var picker=await arc_open(t,card)
  var faults=[];var shapes=[]
  var want_tone={"wrist":3,"ankle":2,"thigh":1}
@@ -2581,7 +2581,7 @@ static func restraint_motion(t) -> void:
  const ENTER_LIMIT=0.2
  const SLIDE_LIMIT=0.12
  const FLOAT_LIMIT=3.0
- var pieces={"wrist":[2,9,9],"ankle":[2,5,5],"thigh":[1,2,3],"calf":[1,1,1,1,1,1],"neck":[2]}
+ var pieces=ARC_FOLDED.merged({"neck":[2]})
  var reduced=ui.display_settings.reduced_card_motion
  var start_size=t.root.size
  var faults=[]
