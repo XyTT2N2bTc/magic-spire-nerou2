@@ -461,14 +461,15 @@ func _press(id: String) -> void:
  _set_focus(id,true)
  DetailHint.open(_node(id))
 
-func _set_focus(id: String, grab: bool) -> void:
+# `reopen` false: a focus move that must not open an overlay (the pointer has just closed it).
+func _set_focus(id: String, grab: bool, reopen: bool=true) -> void:
  var moved=(id if _has(id) else "")!=focus_id
  focus_id=id if _has(id) else ""
  var changed: Callable=_data.get("focus_changed",Callable())
  if changed.is_valid(): changed.call(focus_id)
  # Keyboard focus equals hover: on a frame with a stack or on a stacked piece its overlay opens;
  # leaving both closes it. Re-applying the same focus (a render) leaves a hover-opened overlay.
- if not moved: pass
+ if not moved or not reopen: pass
  elif _layout.get("stacks",{}).has(focus_id): _set_expanded(focus_id)
  elif _host_of.has(focus_id): _set_expanded(String(_host_of[focus_id]))
  elif expanded!="" and focus_id!="": _set_expanded("")
@@ -562,7 +563,12 @@ func _input(event: InputEvent) -> void:
  # hit test for both; touch opens by a hold instead).
  if event is InputEventMouseMotion and not bool(_tokens.get("coarse",false)):
   var point=make_input_local(event).position
-  if expanded!="" and not Rect2(_layout.expand[expanded].stay).grow(0.5).has_point(point): _set_expanded("")
+  if expanded!="" and not Rect2(_layout.expand[expanded].stay).grow(0.5).has_point(point):
+   var closed=expanded
+   _set_expanded("")
+   # Keyboard focus on one of the closed cards falls back to their host frame, which keeps the
+   # overlay shut (the pointer just left it); Tab and Enter go on from the host.
+   if String(_host_of.get(focus_id,""))==closed: _set_focus(closed,false,false)
   if expanded=="":
    for id in _layout.get("stacks",{}):
     if _frames.has(id) and Rect2(_layout.frames[id]).has_point(point): _set_expanded(String(id));break
