@@ -44,6 +44,7 @@ const Layout=preload("res://ui/battle/callout_layout.gd")
 const Stroke=preload("res://ui/battle/durability_stroke.gd")
 const DetailHint=preload("res://ui/battle/detail_hint.gd")
 const EquipmentPortrait=preload("res://ui/equipment_portrait.gd")
+const BodyOverlay=preload("res://ui/battle/body_overlay.gd")
 
 # Longest stay after a submit (the chosen stroke runs back to its new value, then the picker goes).
 const LEAVE_SECONDS=0.12
@@ -277,7 +278,9 @@ func _build(ui) -> void:
   tabs.add_theme_constant_override("separation",int(_tokens.gap_m))
   add_child(tabs)
   for region in _layout.pages:
-   var tab=ui._button(String(_data.region_names.get(region,region)),func():page=String(region);_key=[];configure(ui,_data),Palette.color(&"accent.focus" if region==page else &"text.muted"))
+   var tab=ui._button(String(_data.region_names.get(region,region)),func():page=String(region);_key=[];configure(ui,_data))
+   # The page on show wears the pressed look, the body overlay's look for its region tab on show.
+   BodyOverlay.style_region_tab(tab,region==page)
    tab.name="RestraintRegion_"+String(region);tab.custom_minimum_size=Vector2(card_rect.size.x,_tokens.hit)
    _exit_on_right(tab);tabs.add_child(tab)
  for id in _layout.frames:
