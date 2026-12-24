@@ -573,9 +573,11 @@ static func _sides(units_in: Dictionary, links: Array, link_items: Dictionary, a
   return {}
  return {}
 
-# Last resort inside one page: the plain cut, unbalanced. Reached on touch when one region's page
-# holds more frames than both sides take (from four links into the upper region with the cell door
-# and the capture bar raised); a side then gets more rows than its K_side and its slots overlap.
+# Last resort inside one page: the plain cut, unbalanced. Reached when one region's page holds more
+# frames than both sides take: stacked pieces on the limb parts plus about five links into that
+# region on touch, about nine on desktop, with no avoid rect, the cell door or the capture bar (the
+# two are never raised together: the bar exists only in battle, the door row only in prison). A side
+# then gets more rows than its K_side and its slots overlap, so some frames can be fully covered.
 static func _sides_forced(units: Dictionary, links: Array, link_items: Dictionary, anchor: Dictionary, rank: Dictionary, mid: float) -> Dictionary:
  var side={};var link_side={}
  for part in units: side[part]="left" if anchor[part].x<mid else "right"
