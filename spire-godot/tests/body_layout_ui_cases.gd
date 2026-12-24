@@ -1561,11 +1561,12 @@ static func restraint_link_ring(t, picker) -> void:
 
 # Settling a selectable frame: one submit through the router, the chosen frame's stroke runs back
 # to the new value while the picker stays at most 0.12 s (input not locked: a press meanwhile ends
-# it at once; so do a touch press with its mouse twin, a right press, Enter and Escape, each still
-# arriving once), then it closes. Boundary: with reduced motion it closes in the same frame. After a
-# submit from an overlay card the leaving picker keeps its overlay as it was and takes no pointer:
-# a press outside reaches the control under it and ends the leave. The witch: rings on the sidebar
-# portrait's anchors, a frame click submits once.
+# it at once; so do a touch press, taken by the touch bridge whose click on the lift reaches the
+# control under it, a right press, Enter and Escape, each still arriving once), then it closes.
+# Boundary: with reduced motion it closes in the same frame. After a submit from an overlay card
+# the leaving picker keeps its overlay as it was and takes no pointer: a press outside reaches the
+# control under it and ends the leave. The witch: rings on the sidebar portrait's anchors, a frame
+# click submits once.
 static func restraint_pick_settle(t) -> void:
  var ui=t.ui
  var curse=preload("res://tests/curse_ui_cases.gd")
@@ -1621,10 +1622,11 @@ static func restraint_pick_settle(t) -> void:
    cut=[running,not is_instance_valid(leaving) or leaving.is_queued_for_deletion()]
    await t.mouse_button(Vector2(1500,70),MOUSE_BUTTON_LEFT,false)
   elif leaving!=null and motion in ["touch","right","enter","escape"]:
-   # Pushed in the submit's frame too. Touch: a press with its emulated mouse twin in the same frame,
-   # then both releases (the hold clock paused, so no frame length turns the tap into a hold): the
-   # draw pile button under it runs once (its drawer opens; twice would close it again). Right: the
-   # button under it gets the one right press. Enter and Escape reach the keyboard layer.
+   # Pushed in the submit's frame too. Touch: the press alone (no mouse twin: emulate_mouse_from_touch
+   # is off in project.godot and ui/touch_input.gd::_ready), which the touch bridge must take; its lift
+   # then makes the bridge's own click (the hold clock paused, so no frame length turns the tap into a
+   # hold): the draw pile button under it runs once (its drawer opens; twice would close it again).
+   # Right: the button under it gets the one right press. Enter and Escape reach the keyboard layer.
    var running=is_instance_valid(leaving) and not leaving.is_queued_for_deletion()
    var target: Control=ui.find_child("DrawPileButton",true,false)
    var spot: Vector2=target.get_global_rect().get_center() if target!=null else Vector2(1500,70)
@@ -1639,13 +1641,13 @@ static func restraint_pick_settle(t) -> void:
      var down=InputEventScreenTouch.new();down.position=spot;down.pressed=true
      ui.get_viewport().push_input(down,true)
      ended=not is_instance_valid(leaving) or leaving.is_queued_for_deletion()
-     press_now.call(spot)
+     var taken=ui.touch_input.finger==0
      await t.frames()
      var up=InputEventScreenTouch.new();up.position=spot;up.pressed=false
      ui.get_viewport().push_input(up,true)
-     await t.mouse_button(spot,MOUSE_BUTTON_LEFT,false)
+     await t.frames()
      ui.touch_input.set_process(true)
-     arrived=target!=null and runs[0]==1 and ui.show_deck and ui.deck_zone=="draw"
+     arrived=taken and target!=null and runs[0]==1 and ui.show_deck and ui.deck_zone=="draw"
     "right":
      var down=InputEventMouseButton.new();down.position=spot;down.global_position=spot;down.button_index=MOUSE_BUTTON_RIGHT;down.pressed=true;down.button_mask=MOUSE_BUTTON_MASK_RIGHT
      t.root.push_input(down,true)
@@ -1682,7 +1684,7 @@ static func restraint_pick_settle(t) -> void:
  t.check(results.full[0] and results.full[1] and results.full[2] and not results.full[4] and results.full[3]<=LEAVE_LIMIT_MS+2*results.full[5],"RESTRAINT SETTLE restraint_pick_settle: a frame click submits once; the picker stays at most 0.12 s with the stroke running back, then closes: "+str(results.full))
  t.check(results.reduced[0] and not results.reduced[1],"RESTRAINT SETTLE restraint_pick_settle: reduced motion closes the picker in the same frame: "+str(results.reduced))
  t.check(results.pressed[0] and results.pressed[1] and cut==[true,true] and not results.pressed[4],"RESTRAINT SETTLE restraint_pick_settle: a press while leaving ends it at once: "+str(results.pressed+[cut]))
- t.check(inputs.size()==4 and inputs.values().all(func(r):return r==[true,true,true]),"RESTRAINT SETTLE restraint_pick_settle: while leaving, a touch press with its mouse twin, a right press, Enter or Escape ends the leave at once and arrives once, submitting nothing more: "+str(inputs))
+ t.check(inputs.size()==4 and inputs.values().all(func(r):return r==[true,true,true]),"RESTRAINT SETTLE restraint_pick_settle: while leaving, a touch press (the touch bridge takes it and its tap runs the control under it), a right press, Enter or Escape ends the leave at once and arrives once, submitting nothing more: "+str(inputs))
  # Leaving after a submit from an overlay card: the leaving node changes no overlay and takes no
  # pointer. A move onto another stacked frame keeps the overlay as it was; a press outside the
  # stay area reaches the control under it (a real control of the battle layout) and ends the leave
