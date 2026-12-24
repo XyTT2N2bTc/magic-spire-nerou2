@@ -2065,12 +2065,35 @@ static func restraint_link_layout(t) -> void:
 # or the played card exits with no command. A resize while open reflows on the canvas. The page a
 # paged opening lands on is kept: the first sync after it, with the same content, keeps the page,
 # every frame node and the refusals read at opening (nearest counterexample: the tab switch, which
-# rebuilds).
+# rebuilds). So is the page every other rebuild lands on: after a tab switch, after a content change
+# that takes away the page shown (another tab) and after one that ends the paging (no tab), the next
+# sync of the same content rebuilds nothing.
 static func restraint_pick_pages(t) -> void:
  var ui=t.ui
  var curse=preload("res://tests/curse_ui_cases.gd")
  var old_size=t.root.size
- var shown={};var resized=[];var exits=[];var resync=[]
+ var shown={};var resized=[];var exits=[];var resync=[];var relanded={};var landed_at={}
+ # One content change while the picker shows: the plain pieces of every frame `keep` rejects leave
+ # straight from the state with the links on them (as in restraint_rebuild_lookup), then two syncs
+ # of the same content. Returns [rebuilt (new frame nodes, refusals read again), still the live
+ # picker, off the page shown before, on a page as `paged` says (one of the tabs, or none and no
+ # tabs), frames shown, the second sync kept that page, every frame node and the refusals].
+ var land=func(step: String, keep: Callable, paged: bool) -> Array:
+  var live=ui.find_child("RestraintPicker",true,false)
+  if live==null: landed_at[step]="no picker";return [false]
+  var asked=String(live.page);var nodes=live._frames.values();var refusals=live._refusals
+  var gone=[]
+  for f in live._data.frames:
+   if String(f.link)=="" and not keep.call(f): gone.append(String(f.target))
+  ui.game.state.equipment=ui.game.state.equipment.filter(func(e):return not String(e.id) in gone)
+  ui.game.state.links=ui.game.state.links.filter(func(l):return not l.ends.any(func(id):return String(id) in gone))
+  ui.view=ui.game.get_view();ui._body_overlay_sync()
+  var rebuilt=live._frames.values()!=nodes and not is_same(refusals,live._refusals)
+  var page=String(live.page);var built=live._frames.values();var read=live._refusals
+  var tabs=live.find_child("RestraintRegions",true,false)
+  landed_at[step]="%s -> %s of %s" % [asked,page,str(live._layout.pages)]
+  ui._body_overlay_sync()
+  return [rebuilt,arc_alive(t,live),page!=asked,(tabs!=null and page in live._layout.pages) if paged else (tabs==null and page==""),not built.is_empty(),String(live.page)==page and live._frames.values()==built and is_same(read,live._refusals)]
  for coarse in [false,true]:
   await arc_viewport(t,coarse)
   var slots={}
@@ -2112,7 +2135,14 @@ static func restraint_pick_pages(t) -> void:
    var switched=false
    if not other.is_empty():
     var want=String(other[0].name).trim_prefix("RestraintRegion_")
-    await t.click_control(other[0]);await t.frames()
+    # Pressed without waiting, so the sync below is the first one after the switch (a later frame
+    # may sync by itself).
+    var at=other[0].get_global_rect().get_center()
+    await t.move_mouse(at);motion_click(t,at)
+    var nodes=picker._frames.values();var refusals=picker._refusals
+    ui._body_overlay_sync()
+    relanded["switch"]=[picker.page==want,arc_alive(t,picker),picker._frames.values()==nodes,is_same(refusals,picker._refusals)]
+    await t.frames()
     switched=picker.page==want and ui.game.export_snapshot()==before
    record.append_array([column,default_ok,switched])
    for name in ["RestraintRegion_"+picker.page,"BattleFilter","RestraintPickCard"]:
@@ -2121,6 +2151,23 @@ static func restraint_pick_pages(t) -> void:
     var found=target!=null
     if found: await right_click(t,target)
     exits.append([name.get_slice("_",0),found and ui.find_child("RestraintPicker",true,false)==null and ui.game.export_snapshot()==before])
+   # Three more links away from the head (any pieces of adjacent parts the link rules accept) keep
+   # the rest of the body paging without it. Reopened on the head page: the head's pieces leave,
+   # then every plain piece but one part's (special equipment stays), so it stops paging.
+   var more=0
+   for link_pair in [["calf","ankle"],["thigh","calf"],["ankle","feet"],["upper_arm","forearm"],["forearm","wrist"]]:
+    for end_a in ui.game.state.equipment.filter(func(e):return e.slot==link_pair[0]):
+     for end_b in ui.game.state.equipment.filter(func(e):return e.slot==link_pair[1]):
+      if more<3 and not ui.game._install_link(end_a.id,end_b.id,8,"fixture").is_empty(): more+=1
+   landed_at["links added"]=more
+   ui.render();await t.frames()
+   var again=await arc_open(t,card)
+   var head=again.find_child("RestraintRegion_region_head",true,false) if again!=null else null
+   if head!=null and again.page!="region_head": await t.click_control(head);await t.frames()
+   relanded["vanish"]=land.call("vanish",func(f):return String(f.region)!="region_head",true)
+   var live=ui.find_child("RestraintPicker",true,false)
+   var one=String(live._data.frames.filter(func(f):return String(f.link)=="")[0].part) if live!=null else ""
+   relanded["unpaged"]=land.call("unpaged",func(f):return String(f.part)==one,false)
   shown[coarse]=record
   if not coarse and picker!=null:
    ui.density_override=preload("res://ui/battle/battle_metrics.gd").dp_per_logical(1080,405)
@@ -2140,6 +2187,7 @@ static func restraint_pick_pages(t) -> void:
  t.check(resized.size()==4 and resized[0] and resized[1]>56.0 and resized[2] and resized[3],"RESTRAINT PAGES restraint_pick_pages: a resize while open reflows frames and leaders on the canvas at the new grain, with no command: "+str(resized))
  t.check(shown.has(true) and shown[true][1] and shown[true].size()==7 and shown[true][3]>=1 and shown[true][4] and shown[true][5] and shown[true][6],"RESTRAINT PAGES restraint_pick_pages: touch past 14 frames pages by region: tabs in a column under the card, default page selectable, a tab switches with no command: "+str(shown.get(true)))
  t.check(resync.size()==4 and not resync.has(false),"RESTRAINT PAGES restraint_pick_pages: the first sync after a paged opening, with the same content, keeps the page it landed on, every frame node and the refusals read at opening: "+str(resync))
+ t.check(relanded.size()==3 and relanded.values().all(func(r):return r.size()>=4 and not r.has(false)),"RESTRAINT PAGES restraint_pick_pages: after a tab switch, or a content change that takes away the page shown (rebuilt once onto another tab) or the need to page (onto no tab), the build lands on a page with frames and the next sync of the same content keeps that page, every frame node and the refusals: "+str([relanded,landed_at]))
  t.check(exits.size()==3 and exits.all(func(e):return e[1]),"RESTRAINT PICK restraint_pick_pages: a right click on a region tab, the dim layer or the played card exits without a command: "+str(exits))
 
 # Durability stroke path: along the rounded frame (corner radius) from the bottom middle,
