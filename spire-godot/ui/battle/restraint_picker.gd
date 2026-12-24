@@ -611,7 +611,7 @@ func _input(event: InputEvent) -> void:
  # act on what lies under it at once (one frame later it does). A lone release acts on nothing (the
  # GUI saw no press), and there is no engine mouse twin: emulate_mouse_from_touch is off and
  # ui/touch_input.gd pushes its own click on the lift.
- if _swallow_frame==Engine.get_process_frames() and (event is InputEventScreenTouch or event is InputEventMouseButton):
+ if press and _swallow_frame==Engine.get_process_frames():
   get_viewport().set_input_as_handled()
 
 # The one pointer close of the overlay `layer` (callers: _input, and the layer's gui_input deferred;
