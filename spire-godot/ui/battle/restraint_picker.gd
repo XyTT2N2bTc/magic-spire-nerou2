@@ -21,7 +21,7 @@ extends Control
 # rects; the shown frame stays where it is. Mouse: entering the frame opens, leaving the stay area
 # closes (no timer). Touch (the coarse grain): a hold opens, a tap outside only closes; dragging
 # inside scrolls. Keyboard: focus on the frame or a stacked piece opens, focus leaving both closes.
-# Every pointer close goes through _pointer_close (focus on a closed card falls back to its frame).
+# Every pointer close goes through _pointer_close.
 # Opening and closing never call configure, layout or the refusal reader and never move a frame.
 #
 # Motion (constants below; off with reduced motion, handed in by the same sync): every frame and
@@ -577,8 +577,8 @@ func _set_expanded(id: String) -> void:
  _apply_focus()
  _apply_motion()
 
-# Mouse: the overlay closes once the pointer leaves the stay area (the shown slot and the cards,
-# gap_s apart, so moving between them never closes it). Touch keeps it until a tap outside.
+# The stay area of an open overlay is its shown slot and its cards, gap_s apart, so a pointer moving
+# between them never closes it.
 func _input(event: InputEvent) -> void:
  # Leaving (see leave): the node opens or closes no overlay and handles no event; a key, mouse
  # button or touch press (not an echo) ends the leave at once and still reaches whatever lies
@@ -587,33 +587,33 @@ func _input(event: InputEvent) -> void:
   if event.is_pressed() and not event.is_echo() and (event is InputEventKey or event is InputEventMouseButton or event is InputEventScreenTouch):
    _leaving.kill();queue_free()
   return
- # Mouse: entering a frame with a stack opens its overlay, leaving the stay area closes it (one
- # hit test for both; touch opens by a hold instead).
- if event is InputEventMouseMotion and not bool(_tokens.get("coarse",false)):
+ # One stay-area hit test for a mouse move (touch opens by a hold, not a move) and a press: outside
+ # it the open overlay closes, and a press that closed it does nothing else (also off the canvas).
+ # A mouse move that leaves no overlay open then opens the overlay of the stacked frame under it.
+ var move=event is InputEventMouseMotion and not bool(_tokens.get("coarse",false))
+ var press=(event is InputEventScreenTouch or event is InputEventMouseButton) and event.is_pressed()
+ if move or press:
   var point=make_input_local(event).position
-  if expanded!="" and not Rect2(_layout.expand[expanded].stay).grow(0.5).has_point(point): _pointer_close(get_node("RestraintExpand"))
-  if expanded=="":
+  if expanded!="" and not Rect2(_layout.expand[expanded].stay).grow(0.5).has_point(point):
+   _pointer_close(get_node("RestraintExpand"))
+   if press: _swallow_frame=Engine.get_process_frames();get_viewport().set_input_as_handled();return
+  if move and expanded=="":
    for id in _layout.get("stacks",{}):
     if _frames.has(id) and Rect2(_layout.frames[id]).has_point(point): _set_expanded(String(id));break
- # Open overlay: a press outside its stay area (also off the canvas) only closes it.
- if expanded!="" and (event is InputEventScreenTouch or event is InputEventMouseButton) and event.is_pressed():
-  var at=make_input_local(event).position
-  if not Rect2(_layout.expand[expanded].stay).grow(0.5).has_point(at):
-   _pointer_close(get_node("RestraintExpand"));_swallow_frame=Engine.get_process_frames();get_viewport().set_input_as_handled();return
  # The emulated twin of that press (touch <-> mouse) arrives in the same frame: swallow it too.
  if _swallow_frame==Engine.get_process_frames() and (event is InputEventScreenTouch or event is InputEventMouseButton):
   get_viewport().set_input_as_handled()
 
-# The one pointer close of the overlay `layer` (the pointer leaves the stay area, or a press lands
-# outside it or on the layer between the shown frame and the cards; keyboard moves and rebuilds
-# close through _set_focus and configure instead): keyboard focus on one of the closed cards would
-# name a freed node (Enter does nothing, Tab restarts at the first frame), so it falls back to
-# their host frame and opens nothing. A deferred call that finds `layer` no longer the open
-# overlay (closed, or reopened on this frame or another) or the node leaving, out of the tree or
-# about to be freed changes nothing. Untyped: `layer` is checked live before use.
-func _pointer_close(layer) -> void:
- if _leaving!=null or not is_inside_tree() or is_queued_for_deletion(): return
- if not is_instance_valid(layer) or layer!=get_node_or_null("RestraintExpand"): return
+# The one pointer close of the overlay `layer` (callers: _input, and the layer's gui_input deferred;
+# keyboard moves and rebuilds close through _set_focus and configure): keyboard focus on a closed
+# card would name a freed node (Enter does nothing, Tab restarts at the first frame), so it falls
+# back to their host frame and opens nothing. The deferred call follows the rest of its frame's
+# input and does nothing once that input started the leave (a leaving node opens or closes no
+# overlay), queued this node for deletion (a close, a render or a submit freeing it: its focus would
+# still reach ui/main.gd through focus_changed) or closed `layer`, maybe opening another; a closed
+# layer is still valid, as deferred calls run before the frame's queued deletions.
+func _pointer_close(layer: Control) -> void:
+ if _leaving!=null or is_queued_for_deletion() or layer!=get_node_or_null("RestraintExpand"): return
  var closed=expanded
  _set_expanded("")
  if String(_host_of.get(focus_id,""))==closed: _set_focus(closed,false,false)

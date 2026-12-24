@@ -1783,8 +1783,8 @@
     },
     "restraint_expand_overlay": {
       "file": "ui/battle/restraint_picker.gd",
-      "find": "if expanded!=\"\" and not Rect2(_layout.expand[expanded].stay).grow(0.5).has_point(point): _pointer_close(",
-      "replace": "if expanded!=\"\": _pointer_close(",
+      "find": "if expanded!=\"\" and not Rect2(_layout.expand[expanded].stay).grow(0.5).has_point(point):",
+      "replace": "if expanded!=\"\" and (move or not Rect2(_layout.expand[expanded].stay).grow(0.5).has_point(point)):",
       "suite": "body_layout",
       "execution": "ui"
     },
