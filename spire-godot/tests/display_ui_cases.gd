@@ -2872,13 +2872,69 @@ static func palette_override_repaints_surviving_backdrop(t) -> void:
  t.check(restored_draws>=1 and backdrop.painted==default_colours,"DISPLAY palette repaint: restoring the table repaints the backdrop with the default colours")
  backdrop.draw.disconnect(count)
 
+# WCAG 2 relative luminance of an opaque colour.
+static func relative_luminance(c: Color) -> float:
+ var ch=[c.r,c.g,c.b].map(func(v):return v/12.92 if v<=0.04045 else pow((v+0.055)/1.055,2.4))
+ return 0.2126*ch[0]+0.7152*ch[1]+0.0722*ch[2]
+
 # WCAG 2 contrast of two opaque colours.
 static func contrast_ratio(a: Color, b: Color) -> float:
- var luminance=func(c: Color) -> float:
-  var ch=[c.r,c.g,c.b].map(func(v):return v/12.92 if v<=0.04045 else pow((v+0.055)/1.055,2.4))
-  return 0.2126*ch[0]+0.7152*ch[1]+0.0722*ch[2]
- var la: float=luminance.call(a);var lb: float=luminance.call(b)
+ var la: float=relative_luminance(a);var lb: float=relative_luminance(b)
  return (maxf(la,lb)+0.05)/(minf(la,lb)+0.05)
+
+# Rendered-pixel reading of one bar number over its bar's fill (the fill stylebox colour, drawn from the
+# left over value/max of the width; 3 px kept clear of each rounded end). Every digit whose advance box
+# lies wholly over the fill is read from the frame inside the fill rect: share = the brightest stroke
+# pixel (a pixel lighter than the fill) as a share of text.body's relative luminance, and ringed = along
+# every row and column, each stroke run reaches a dark pixel (darker than the fill, contrast >= 3.0
+# against it) before any fill pixel. Returns [[character, share, ringed], ...].
+static func bar_number_digits(image: Image, label: Label, bar: ProgressBar, body: Color) -> Array:
+ var fill: Color=bar.get_theme_stylebox("fill").bg_color
+ var fill_l=relative_luminance(fill);var body_l=relative_luminance(body)
+ var to_px: Transform2D=label.get_viewport().get_final_transform()*label.get_global_transform_with_canvas()
+ var bar_px: Transform2D=bar.get_viewport().get_final_transform()*bar.get_global_transform_with_canvas()
+ var ratio=clampf((bar.value-bar.min_value)/maxf(0.001,bar.max_value-bar.min_value),0.0,1.0)
+ var fill_a: Vector2=bar_px*Vector2(3.0,0.0);var fill_b: Vector2=bar_px*Vector2(bar.size.x*ratio-3.0,bar.size.y)
+ var top=int(ceilf(maxf(fill_a.y,(to_px*Vector2.ZERO).y)));var bottom=int(floorf(minf(fill_b.y,(to_px*Vector2(0.0,label.size.y)).y)))-1
+ var left=int(ceilf(fill_a.x));var right=int(floorf(fill_b.x))-1
+ top=maxi(top,0);bottom=mini(bottom,image.get_height()-1);left=maxi(left,0);right=mini(right,image.get_width()-1)
+ var kind=func(x: int, y: int) -> int:
+  var c=image.get_pixel(x,y)
+  if absf(c.r-fill.r)<=0.06 and absf(c.g-fill.g)<=0.06 and absf(c.b-fill.b)<=0.06: return 0
+  var l=relative_luminance(c)
+  if l>fill_l+0.03: return 1
+  if l<fill_l and contrast_ratio(c,fill)>=3.0: return 2
+  return 3
+ # From a stroke pixel, walk one way: a dark pixel or another stroke ends the path cleanly, a fill
+ # pixel first means the stroke touches the fill without a dark edge; leaving the fill rect is clean.
+ var walk=func(x: int, y: int, dx: int, dy: int) -> bool:
+  x+=dx;y+=dy
+  while x>=left and x<=right and y>=top and y<=bottom:
+   var k: int=kind.call(x,y)
+   if k==2 or k==1: return true
+   if k==0: return false
+   x+=dx;y+=dy
+  return true
+ var font: Font=label.get_theme_font("font");var size=label.get_theme_font_size("font_size")
+ var text: String=label.text
+ var start=floorf((label.size.x-font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x)/2.0)
+ var out=[]
+ for i in range(text.length()):
+  if not text[i] in "0123456789": continue
+  var x0=int(ceilf((to_px*Vector2(start+font.get_string_size(text.left(i),HORIZONTAL_ALIGNMENT_LEFT,-1,size).x,0.0)).x))
+  var x1=int(floorf((to_px*Vector2(start+font.get_string_size(text.left(i+1),HORIZONTAL_ALIGNMENT_LEFT,-1,size).x,0.0)).x))-1
+  if x0<left or x1>right or top>bottom: continue
+  var brightest=0.0;var ringed=true
+  for y in range(top,bottom+1):
+   for x in range(x0,x1+1):
+    if kind.call(x,y)!=1: continue
+    brightest=maxf(brightest,relative_luminance(image.get_pixel(x,y)))
+    if x==x0 or kind.call(x-1,y)!=1: ringed=ringed and walk.call(x,y,-1,0)
+    if x==x1 or kind.call(x+1,y)!=1: ringed=ringed and walk.call(x,y,1,0)
+    if y==top or kind.call(x,y-1)!=1: ringed=ringed and walk.call(x,y,0,-1)
+    if y==bottom or kind.call(x,y+1)!=1: ringed=ringed and walk.call(x,y,0,1)
+  out.append([text[i],snappedf(brightest/body_l,0.001),ringed])
+ return out
 
 # [pair, floor, foreground, background] of one merged table, derived the way the drawing code
 # derives them: primary button backgrounds are accent.primary.darkened (ui/visual_theme.gd::
@@ -2958,6 +3014,34 @@ static func palette_contrast_floors(t) -> void:
   collect.call(["MainManaValue","MainOverloadValue","MainGuardBindValue"])
   ui.show_route=false
   t.check(rows.size()==7 and rows.all(func(row):return row[1]),"PALETTE CONTRAST palette_contrast_floors "+id+": the mana, pleasure, capture and enemy-health bar numbers keep text.body and carry a full resource_bar.number_shadow outline, no shadow: "+str(rows))
+ # Rendered pixels (bar_number_digits) at 1280x720 and 1920x1080 for both characters: mana at half,
+ # the first enemy at half health and the others full, pleasure 40 and a capture bind of 50, so every
+ # kind has digits over its fill. Each such digit reaches 0.9 of text.body's luminance at its
+ # brightest stroke pixel (a thin stroke blended into its outline reads grey) and keeps a full dark
+ # edge against the fill.
+ var old_size=t.root.size
+ for size in [Vector2i(1280,720),Vector2i(1920,1080)]:
+  t.root.size=size;ui.get_viewport().size_changed.emit();await t.frames(8)
+  for id in ["original","witch"]:
+   ui.selected_character=id;ui.restart(42);await t.frames(4)
+   var g=ui.game;var enemy=g.state.enemies[0]
+   g.state.mana=floorf(float(g.state.mana_max)/2.0)
+   enemy.hp=ceilf(float(enemy.max_hp)/2.0)
+   g.state.pressure=40
+   g.state.guard_bind={"progress":50.0,"sources":{"guard":{"enemy":enemy.id,"energy":0}}}
+   ui.show_route=false;ui.render();await t.frames(8)
+   await t.move_mouse(Vector2(4,4));await t.frames(8)
+   var image=t.root.get_texture().get_image()
+   var body: Color=Palette.color(&"text.body")
+   var pairs=[["HeroMana","HeroManaValue"],["HeroOverload","HeroOverloadValue"],["HeroGuardBind","HeroGuardBindValue"]]
+   for shown in ui.view.enemies: pairs.append(["EnemyHp_"+String(shown.id),"EnemyHpValue_"+String(shown.id)])
+   var faults=[]
+   for pair in pairs:
+    var bar=ui.find_child(pair[0],true,false);var label=ui.find_child(pair[1],true,false)
+    var digits: Array=bar_number_digits(image,label,bar,body) if bar is ProgressBar and label is Label else []
+    if digits.is_empty() or not digits.all(func(d):return d[1]>=0.9 and d[2]): faults.append([pair[1],digits])
+   t.check(ui.applied_palette==id and faults.is_empty(),"PALETTE CONTRAST palette_contrast_floors "+id+" "+str(size)+": every digit over a bar fill reaches 0.9 of text.body at its brightest stroke and keeps a full dark edge (>= 3.0 against the fill): "+str(faults))
+ t.root.size=old_size;ui.get_viewport().size_changed.emit();await t.frames(8)
  ui.selected_character="original";ui.restart(42);await t.frames()
 
 # Mana displays read resource.mana under both character tables, never the focus colour: the
@@ -2967,7 +3051,8 @@ static func palette_contrast_floors(t) -> void:
 # a full render, while a distinct injected accent.focus reaches none of them. Shop prices that quote a
 # mana amount (ui/shop_screen.gd) read resource.mana too when payable: the card, tool and relic prices,
 # the remove-service note and its per-card price; nearest counterexamples on the same offers: a
-# sold-out tool keeps text.muted and, with no mana left, an unpayable relic keeps state.danger.
+# sold-out tool and a sold-out card keep text.muted and, with no mana left, an unpayable relic and an
+# unpayable card keep state.danger (cards and other offers share one price colour rule).
 static func mana_reads_resource_colour(t) -> void:
  var ui=t.ui;var Palette=preload("res://ui/visual_theme.gd");var Queries=preload("res://ui/target_queries.gd")
  # The price colour of one stock offer: the card's ShopPrice<index>; a tool or relic price is the
@@ -2988,8 +3073,9 @@ static func mana_reads_resource_colour(t) -> void:
   g.state.mana=500.0;g.state.flask_mana=500.0;ui.render();await t.frames(4)
   var stock: Array=ui.view.shop.stock
   var tool=stock.filter(func(o):return o.kind=="tool")[0]
+  var cards=stock.filter(func(o):return o.kind=="card")
   var relic=stock.filter(func(o):return o.kind=="relic" and o.get("required_payment","")=="")[0]
-  var payable={"card":price_of.call(stock.filter(func(o):return o.kind=="card")[0]),"tool":price_of.call(tool),"relic":price_of.call(relic)}
+  var payable={"card":price_of.call(cards[0]),"tool":price_of.call(tool),"relic":price_of.call(relic)}
   ui.shop_service_mode="remove";ui._open_drawer("show_shop_service");await t.frames(4)
   var drawer=ui.find_child("InformationDrawer",true,false)
   var notes=drawer.get_child(0).get_children().filter(func(n):return n is Label and n.name!="ShopServicePaymentNotice") if drawer!=null else []
@@ -3000,8 +3086,10 @@ static func mana_reads_resource_colour(t) -> void:
   payable["remove price"]=labels[0].get_theme_color("font_color") if not labels.is_empty() else Color(0,0,0,0)
   ui._close_drawers();ui._refresh_drawers();await t.frames()
   g.room_data(g.state.room).stock[tool.index].taken=true
+  g.room_data(g.state.room).stock[cards[0].index].taken=true
   g.state.mana=0.0;g.state.flask_mana=0.0;ui.render();await t.frames(4)
-  return [payable,price_of.call(ui.view.shop.stock.filter(func(o):return o.index==tool.index)[0]),price_of.call(ui.view.shop.stock.filter(func(o):return o.index==relic.index)[0])]
+  var after=func(offer: Dictionary) -> Color: return price_of.call(ui.view.shop.stock.filter(func(o):return o.index==offer.index)[0])
+  return [payable,after.call(tool),after.call(relic),after.call(cards[0]),after.call(cards[1]) if cards.size()>1 else Color(0,0,0,0)]
  var shown=func() -> Dictionary:
   var out={}
   for id in ["HeroMana","MainMana"]:
@@ -3024,7 +3112,7 @@ static func mana_reads_resource_colour(t) -> void:
   var mana=Palette.color(&"resource.mana");var focus=Palette.color(&"accent.focus")
   t.check(ui.applied_palette==id and colours.size()==4 and colours.values().all(func(c):return c==mana) and mana!=focus,"MANA COLOUR "+id+": the mana meters, caption and flask value read resource.mana, not accent.focus: "+str(colours))
   var shop: Array=await shop_prices.call()
-  t.check(shop[0].size()==5 and shop[0].values().all(func(c):return c==mana) and shop[1]==Palette.color(&"text.muted") and shop[2]==Palette.color(&"state.danger"),"MANA COLOUR mana_reads_resource_colour "+id+": payable card, tool and relic prices and the remove-service note and price read resource.mana; a sold-out tool reads text.muted and an unpayable relic state.danger: "+str(shop))
+  t.check(shop[0].size()==5 and shop[0].values().all(func(c):return c==mana) and shop[1]==Palette.color(&"text.muted") and shop[2]==Palette.color(&"state.danger") and shop[3]==Palette.color(&"text.muted") and shop[4]==Palette.color(&"state.danger"),"MANA COLOUR mana_reads_resource_colour "+id+": payable card, tool and relic prices and the remove-service note and price read resource.mana; a sold-out tool and card read text.muted and an unpayable relic and card state.danger: "+str(shop))
   ui.selected_character=id;ui.restart(42);await t.frames(4)
  var saved: Dictionary=Palette._active
  var probe=Color(0.11,0.22,0.33,1.0)
