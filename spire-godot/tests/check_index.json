@@ -220,7 +220,7 @@
     },
     "spire-godot/tests/display_ui_cases.gd": {
       "owner": "ui:display",
-      "signals": 18
+      "signals": 19
     },
     "spire-godot/tests/ditto_cases.gd": {
       "owner": "rule:relics",
@@ -991,7 +991,7 @@
       "signals": 2
     }
   },
-  "digest": "fad6d3e1980f79a6533e310b332a4df77fee0a83b68ac21b9d09250277850cb2",
+  "digest": "82cd6600843fd141f1119865ad37d9164f57887e66ad5d91fd12c0fead748910",
   "domain_words": {
     "ANTI": [
       "rule:anti_mage_drone",
@@ -1190,7 +1190,8 @@
     "MANA": [
       "rule:card_power",
       "rule:pressure",
-      "ui:casting"
+      "ui:casting",
+      "ui:display"
     ],
     "MECH": [
       "rule:enemies",
@@ -1484,7 +1485,8 @@
         "rule:consumables",
         "rule:pressure",
         "ui:casting",
-        "ui:consumables"
+        "ui:consumables",
+        "ui:display"
       ]
     },
     "spire-godot/core/mana_smuggler.gd": {
@@ -1999,7 +2001,8 @@
       ],
       "suites": [
         "ui:casting",
-        "ui:consumables"
+        "ui:consumables",
+        "ui:display"
       ]
     },
     "spire-godot/ui/release_details.gd": {
@@ -2104,7 +2107,7 @@
       ]
     }
   },
-  "generated_from": "86ae3485bc12cd32a0cdb394d01272851d1c7ca43ec3cd35ecb30d7f5eee3df7",
+  "generated_from": "b7795a0af31c65d40b973dd895b7bd2722cb3a2ea5ede79fdf83a2e775bd44df",
   "registries": {
     "rule": [
       "drone_operator",
@@ -2234,7 +2237,7 @@
     "rule_suites": 60,
     "source_files": 165,
     "sources_with_edges": 162,
-    "suite_edges": 641,
+    "suite_edges": 644,
     "suites_with_edges": 108,
     "ui_suites": 51,
     "widen": 1
@@ -3414,6 +3417,9 @@
         "preload",
         "symbol"
       ],
+      "spire-godot/core/mana_flask.gd": [
+        "domain"
+      ],
       "spire-godot/core/witch_character.gd": [
         "preload"
       ],
@@ -3430,6 +3436,9 @@
         "preload"
       ],
       "spire-godot/ui/battle/hand_fan.gd": [
+        "preload"
+      ],
+      "spire-godot/ui/battle/restraint_picker.gd": [
         "preload"
       ],
       "spire-godot/ui/battle_feed.gd": [
@@ -3467,6 +3476,9 @@
       ],
       "spire-godot/ui/main.gd": [
         "symbol_ui"
+      ],
+      "spire-godot/ui/mana_flask.gd": [
+        "domain"
       ],
       "spire-godot/ui/pixel_art.gd": [
         "preload"
