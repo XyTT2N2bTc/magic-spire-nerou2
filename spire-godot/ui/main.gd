@@ -1530,7 +1530,7 @@ func _sync_hero_stage_meters() -> void:
  var pleasure_shown=view.pressure.value>0
  for node in [pleasure_caption,_stage_control("HeroOverload"),_stage_control("HeroOverloadValue")]:
   if is_instance_valid(node): node.visible=pleasure_shown;node.z_index=row_z
- _sync_stage_meter("HeroMana",Rect2(meter_x,520,160,13),view.mana,view.mana_max,Palette.color(&"accent.focus"))
+ _sync_stage_meter("HeroMana",Rect2(meter_x,520,160,13),view.mana,view.mana_max,Palette.color(&"resource.mana"))
  var mana_bar=_stage_control("HeroMana")
  if is_instance_valid(mana_bar):
   mana_bar.mouse_filter=Control.MOUSE_FILTER_STOP;mana_bar.tooltip_text="嘴部施法成功率 · "+view.casting.percent+"\n临时魔力优先抵扣法术和卡牌耗魔，上限无限；存瓶使用自身魔力；购物使用自身或魔瓶魔力。本场结束清空。"
@@ -2844,7 +2844,7 @@ func _build_resource_bar(include_tools: bool=true) -> void:
    _place(divider,Rect2(160,781,199,1))
   var meters=[
    {"id":"MainOverload","label":"快感","value":view.pressure.value,"maximum":view.pressure.maximum,"color":Palette.color(&"resource.pleasure")},
-   {"id":"MainMana","label":"魔力","value":view.mana,"maximum":view.mana_max,"color":Palette.color(&"accent.focus")}]
+   {"id":"MainMana","label":"魔力","value":view.mana,"maximum":view.mana_max,"color":Palette.color(&"resource.mana")}]
   if not view.guard_bind.is_empty():
    meters.append({"id":"MainGuardBind","label":"捕缚","value":view.guard_bind.value,"maximum":view.guard_bind.maximum,"color":Palette.color(&"state.danger")})
   var row_height=resource_back.size.y/meters.size()
