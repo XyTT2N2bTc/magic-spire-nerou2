@@ -1817,15 +1817,22 @@
     },
     "restraint_frame_grade": {
       "file": "ui/main.gd",
-      "find": "grade=\"big\" if float(row.get(\"release_preview\",{}).get(\"after\",-1.0))==0.0 else \"normal\"",
-      "replace": "grade=\"normal\"",
+      "find": "grade=\"clears\" if float(row.get(\"release_preview\",{}).get(\"after\",-1.0))==0.0 else \"open\"",
+      "replace": "grade=\"open\"",
       "suite": "body_layout",
       "execution": "ui"
     },
     "restraint_stack_count": {
       "file": "ui/battle/callout_layout.gd",
-      "find": "  elif spread:\n",
-      "replace": "  elif false:\n",
+      "find": " var shift: Vector2=STACK_SHIFT[coarse] if stacked and not card else Vector2.ZERO\n",
+      "replace": " var shift: Vector2=Vector2.ZERO\n",
+      "suite": "body_layout",
+      "execution": "ui"
+    },
+    "restraint_ring_gradient": {
+      "file": "ui/battle/restraint_picker.gd",
+      "find": "  colors.append_array([clear,color,clear])\n",
+      "replace": "  colors.append_array([clear,color,color])\n",
       "suite": "body_layout",
       "execution": "ui"
     },

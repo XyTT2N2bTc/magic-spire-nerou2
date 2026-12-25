@@ -2470,6 +2470,10 @@ static func battle_metrics_geometry(t) -> void:
  ui.get_viewport().size_changed.emit();await t.frames()
  t.check(int(ui.battle_metrics_recomputes)==int(counter)+1,"METRICS a viewport size change recomputes the region table exactly once")
 
+# Stack shot body: eyes and palm fold to "+1", thigh to the most a slot holds; the 0.2 pieces clear
+# in one press (glow).
+const STACK_SHOT_PIECES={"eyes":[3,9],"mouth":[0.2],"upper_arm":[1,7,9,9],"forearm":[0.2,5,5],"wrist":[1,9,9],"palm":[4,8],"thigh":[1,2,3,6,8,9],"calf":[0.2,3,5],"ankle":[2,5,5],"foot":[6,9]}
+
 # Arc template picker shots, each reached through real input (card click, pointer hover, touch
 # hold); taken only when named (or "*"). Dense: ten parts with one to six pieces (folded, "+n" in
 # three tier colours). Spread (1920x1080 only): a slip card cannot reach the two wrist
@@ -2515,6 +2519,49 @@ static func restraint_arc_shots(t, tag: String, coarse: bool) -> void:
    await t.move_mouse(picker.find_child("RestraintFrame_"+id,true,false).get_global_rect().get_center());await t.frames(10)
    await t.capture(spread_expand)
   await Layout.arc_close(t)
+ # Stack shots (named only; 1920x1080 and 2400x1080, each character): folded parts from "+1" up to
+ # the largest "+n" a slot holds, glowing, selectable and gray frames, a crotch-wrist rope with its
+ # gray crotch end. "-focus" (first character) then tabs the keyboard focus onto the frame right
+ # under a stacked frame on the same side, so its ring sits next to that "+n".
+ var focus="ui-v2-"+tag+"-restraint-stack-focus.png"
+ for who in [ui.selected_character,"witch"]:
+  var stack="ui-v2-"+tag+"-restraint-stack-"+String(who)+".png"
+  var take_focus=who!="witch" and wanted.call(focus)
+  if tag=="1280x720" or not (wanted.call(stack) or take_focus): continue
+  var character=ui.selected_character
+  ui.selected_character=who
+  var card=await Layout.arc_fixture(t,STACK_SHOT_PIECES)
+  var crotch=ui.game._install_special("crotch_rope_low","special_3_a")
+  var wrist=ui.game.state.equipment.filter(func(e):return String(e.slot)=="wrist")
+  if not crotch.is_empty() and not wrist.is_empty(): ui.game._install_link(crotch.id,wrist[0].id,8,"fixture")
+  ui.render();await t.frames()
+  var picker=await Layout.arc_open(t,card)
+  await t.move_mouse(Vector2(t.root.size)-Vector2(12,12));await t.frames(10)
+  var seen={"kinds":{},"counts":[],"link":false}
+  if picker!=null:
+   for f in picker.find_children("RestraintFrame_*","",true,false): seen.kinds[String(f.get_meta("frame_kind",""))]=true
+   for id in picker._layout.stacks: seen.counts.append(picker._layout.stacks[id].size())
+   seen.link=not picker._layout.links.is_empty()
+  seen.counts.sort()
+  t.check(picker!=null and seen.counts.has(1) and seen.counts.size()>1 and seen.kinds.has("open") and seen.kinds.size()>1 and seen.link,"VIEWPORTS "+tag+" the "+String(who)+" stack shot has +1 and a larger +n, selectable and gray frames and a link: "+str(seen))
+  if wanted.call(stack): await t.capture(stack)
+  if picker!=null and take_focus:
+   # The unstacked frame nearest below any stacked frame on its side.
+   var below="";var nearest=INF
+   for id in picker._layout.stacks:
+    var top: Rect2=picker._layout.outer[id]
+    for other in picker._layout.drawn:
+     if picker._layout.stacks.has(other) or picker._layout.side[other]!=picker._layout.side[id]: continue
+     var gap=Rect2(picker._layout.drawn[other]).position.y-top.end.y
+     if gap>=0.0 and gap<nearest: below=other;nearest=gap
+   var bound=picker.focus_order().size()+1
+   while below!="" and picker.focus_id!=below and bound>0:
+    await keys.tap(t,KEY_TAB);bound-=1
+   await t.frames(10)
+   t.check(below!="" and picker.focus_id==below,"VIEWPORTS "+tag+" keyboard focus reaches the frame right under a stacked frame: "+below)
+   await t.capture(focus)
+  await Layout.arc_close(t)
+  ui.selected_character=character
  await Layout.menu_fixture(t,["wrist","ankle"])
 
 # docs/record/proposals/battle-rewrite-v2.md §11.2: the nine reference screenshots (three viewports x
