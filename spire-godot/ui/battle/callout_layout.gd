@@ -686,35 +686,53 @@ static func expand(slot: Rect2, drawn: Rect2, side: String, m: int, tokens: Dict
  return {"dir":dir,"cols":cols,"cards":cards,"stay":stay,"view":view,"scroll":scroll}
 
 # Detail panel place beside a picker frame or overlay card (ui/main.gd::_position_term with the
-# entry's `place`, ui/battle/restraint_picker.gd::_detail_place): the panel of `size` next to
-# `anchor`, `gap` away, clamped to `bounds` (all canvas rects of this layout, never the floating
-# art), tried in a fixed order: on the side `place.side` (away from the portrait, top aligned),
-# below, above (both aligned with the anchor's edge on that side). A place's cover is the area it
-# shares with the anchor and each `place.avoid` rect, plus the length of each `place.paths`
-# polyline inside the place grown by `place.pad`, times twice the pad; `place.last` rects (the
-# played card) are crossed only when no place of the same cover misses them. The least
-# [cover, crosses a last rect, order] wins, so a clear place is taken whenever one exists and ties
-# keep the order. Pure: no nodes, no reads; the same input gives the same output.
+# entry's `place`, ui/battle/restraint_picker.gd::_detail_place): the panel of `size`, `gap` off
+# what it sits beside, clamped to `bounds` (all canvas rects of this layout, never the floating
+# art). Places tried, in this fixed order: beside `anchor` on the side `place.side` (away from the
+# portrait, top aligned); below, above (both aligned with the anchor's edge on that side); beside
+# the anchor toward the portrait (top aligned); with an open overlay (`place.region`: its shown
+# frame and every card, or the visible window), past that whole spread toward the portrait, then
+# past it away from the portrait (both top aligned with the anchor). Places are ranked level by
+# level, never summed, the least winning at each level: the area shared with the anchor, the area
+# shared with the `place.cards` rects (the overlay's other cards, or its window), the area shared
+# with the `place.rings` rects, the length of each `place.paths` polyline inside the place grown by
+# `place.pad`, whether it meets a `place.last` rect (the played card), then the order. So a clear
+# place is taken whenever one exists (one missing the played card first), the anchor is covered
+# only when every place covers it and a card only when every place clear of the anchor covers
+# one. Pure: no nodes, no reads; the same input gives the same output.
 static func detail_place(anchor: Rect2, size: Vector2, place: Dictionary, bounds: Rect2, gap: float) -> Vector2:
- var side=String(place.get("side","right"))
+ var left=String(place.get("side","right"))=="left"
  var low=bounds.position
  var high=Vector2(maxf(bounds.position.x,bounds.end.x-size.x),maxf(bounds.position.y,bounds.end.y-size.y))
- var edge=anchor.position.x if side=="left" else anchor.end.x-size.x
- var tries=[Vector2(anchor.position.x-gap-size.x if side=="left" else anchor.end.x+gap,anchor.position.y),Vector2(edge,anchor.end.y+gap),Vector2(edge,anchor.position.y-gap-size.y)]
+ var top=anchor.position.y
+ var edge=anchor.position.x if left else anchor.end.x-size.x
+ var tries=[Vector2(_beside(anchor,size.x,gap,left),top),Vector2(edge,anchor.end.y+gap),Vector2(edge,top-gap-size.y),Vector2(_beside(anchor,size.x,gap,not left),top)]
+ var region: Rect2=place.get("region",Rect2())
+ if region.has_area(): tries.append_array([Vector2(_beside(region,size.x,gap,not left),top),Vector2(_beside(region,size.x,gap,left),top)])
  var pad=float(place.get("pad",0.0))
- var best=Vector2.ZERO;var best_cover=INF;var best_last=true
+ var best=Vector2.ZERO;var best_rank=[]
  for t in tries:
   var at: Vector2=t.clamp(low,high)
   var r=Rect2(at,size)
-  var cover=r.intersection(anchor).get_area()
-  for a in place.get("avoid",[]): cover+=r.intersection(a).get_area()
   var grown=r.grow(pad)
+  var leader=0.0
   for path in place.get("paths",[]):
-   for k in range(1,path.size()): cover+=_inside_length(path[k-1],path[k],grown)*maxf(2.0*pad,1.0)
-  var last=place.get("last",[]).any(func(c):return r.intersects(c))
-  if cover<best_cover or (cover==best_cover and best_last and not last):
-   best=at;best_cover=cover;best_last=last
+   for k in range(1,path.size()): leader+=_inside_length(path[k-1],path[k],grown)
+  var last=1.0 if place.get("last",[]).any(func(c):return r.intersects(c)) else 0.0
+  # Array < compares element by element: the first level that differs decides.
+  var rank=[r.intersection(anchor).get_area(),_shared(r,place.get("cards",[])),_shared(r,place.get("rings",[])),leader,last]
+  if best_rank.is_empty() or rank<best_rank: best=at;best_rank=rank
  return best
+
+# The x of a panel `width` wide, `gap` off `r`: left of it when `left`, else right of it.
+static func _beside(r: Rect2, width: float, gap: float, left: bool) -> float:
+ return r.position.x-gap-width if left else r.end.x+gap
+
+# The area `r` shares with each rect of `rects`, summed.
+static func _shared(r: Rect2, rects: Array) -> float:
+ var area=0.0
+ for a in rects: area+=r.intersection(a).get_area()
+ return area
 
 # Length of the segment a-b inside `r` (Liang-Barsky clip); 0 when it stays outside.
 static func _inside_length(a: Vector2, b: Vector2, r: Rect2) -> float:

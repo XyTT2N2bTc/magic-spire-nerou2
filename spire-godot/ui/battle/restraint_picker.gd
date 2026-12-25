@@ -490,26 +490,30 @@ func _entry(id: String) -> Dictionary:
 # What the detail panel of frame or card `id` keeps clear of (the entry's `place`, bound to `id` and
 # read by ui/main.gd::_position_term, which places through ui/battle/callout_layout.gd::detail_place
 # after the input that opened the panel, so a mouse hover's overlay, opened by _input after the
-# frame's mouse_entered, is in), in canvas rects of
-# the layout, never the floating art: the ring of its frame's part at the widest pulse (with its
-# stroke), the frame's whole leader (a stacked card takes its host frame's) grown by the flow dots,
-# the open overlay's cards (its window when it scrolls) and, crossed only when nothing else is
-# free, the played card; first side: the frame's own, away from the portrait. No facts, no layout
-# call.
+# frame's mouse_entered, is in), in canvas rects of the layout, never the floating art, one key per
+# kind: `rings` the ring of its frame's part at the widest pulse (with its stroke); `paths` the
+# frame's whole leader (a stacked card takes its host frame's), grown by the flow dots (`pad`);
+# `cards` the open overlay's cards other than `id` (its window when it scrolls); `region` the open
+# overlay's whole spread, its stay area (absent when none is open); `last` the played card;
+# `side` the frame's own, away from the portrait. No facts, no layout call.
 func _detail_place(id: String) -> Dictionary:
  var host=String(_host_of.get(id,id))
  if not _layout.get("frames",{}).has(host): return {}
  var part=String(_frame(host).part)
- var avoid=[]
+ var rings=[]
  if _layout.rings.has(part):
   var radius=Layout.RING_OUTER*float(_tokens.hit)*(1.0+PULSE_DEPTH)+_line*0.5
-  avoid.append(Rect2(Vector2(_layout.rings[part])-Vector2(radius,radius),Vector2(radius,radius)*2.0))
+  rings.append(Rect2(Vector2(_layout.rings[part])-Vector2(radius,radius),Vector2(radius,radius)*2.0))
+ var out={"side":String(_layout.side[host]),"rings":rings,"cards":[],"paths":[PackedVector2Array(_layout.leaders[host])],"pad":_line*1.5,"last":[Layout.card_rect(_tokens,_data.card_size)]}
  if expanded!="":
   var geometry: Dictionary=_layout.expand[expanded]
-  if bool(geometry.scroll): avoid.append(Rect2(geometry.view))
+  out.region=Rect2(geometry.stay)
+  if bool(geometry.scroll): out.cards.append(Rect2(geometry.view))
   else:
-   for card in geometry.cards: avoid.append(Rect2(card))
- return {"side":String(_layout.side[host]),"avoid":avoid,"paths":[PackedVector2Array(_layout.leaders[host])],"pad":_line*1.5,"last":[Layout.card_rect(_tokens,_data.card_size)]}
+   var own=_layout.stacks[expanded].find(id)
+   for i in geometry.cards.size():
+    if i!=own: out.cards.append(Rect2(geometry.cards[i]))
+ return out
 
 func _press(id: String) -> void:
  if frame_kind(id)=="open":
