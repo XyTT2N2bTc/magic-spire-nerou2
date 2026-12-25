@@ -1002,17 +1002,19 @@ static func fireball_pick_choose(t) -> void:
  var row=Queries.find(ui.view,"attack",{"type":"fireball","target":String(target.id)})
  var before=ui.game.export_snapshot()
  var frame=t.restraint_frame("",String(target.id))
- if frame!=null: await t.click_control(frame);await t.frames()
- var landed=frame!=null and bool(row.get("valid",false)) and ui.game.state.version==before.version+1 and ui.game.state.energy==before.energy-int(row.cost) and is_equal_approx(float(ui.game.state.mana),float(before.mana)-float(row.mana)) and float(ui.game._equipment(String(target.id)).get("durability",60))<60.0 and ui.keyboard_input.selection.is_empty() and ui.layout.get_node_or_null("RestraintPicker")==null and not t.hero_lit()
- t.check(landed,"FIRE HERO fireball_pick_choose: a selectable frame click submits the self-release once, pays its row, wears the restraint and returns to normal: "+str([frame!=null,ui.game.state.version-before.version,ui.game.state.energy,before.energy,row.get("cost",-1),ui.game.state.mana,before.mana,row.get("mana",-1),ui.keyboard_input.selection]))
+ var found=frame!=null
+ if found: await t.click_control(frame);await t.frames()
+ var landed=found and bool(row.get("valid",false)) and ui.game.state.version==before.version+1 and ui.game.state.energy==before.energy-int(row.cost) and is_equal_approx(float(ui.game.state.mana),float(before.mana)-float(row.mana)) and float(ui.game._equipment(String(target.id)).get("durability",60))<60.0 and ui.keyboard_input.selection.is_empty() and ui.layout.get_node_or_null("RestraintPicker")==null and not t.hero_lit()
+ t.check(landed,"FIRE HERO fireball_pick_choose: a selectable frame click submits the self-release once, pays its row, wears the restraint and returns to normal: "+str([found,ui.game.state.version-before.version,ui.game.state.energy,before.energy,row.get("cost",-1),ui.game.state.mana,before.mana,row.get("mana",-1),ui.keyboard_input.selection]))
  ui.game.state.combat.attack_uses.erase("fireball");ui.render();await t.frames()
  await keys.tap(t,KEY_F);await t.click_control(t.hero_target());await t.frames()
  var energy=ui.game.state.energy
  ui.game.state.energy=0
  var same=ui.game.export_snapshot()
  frame=t.restraint_frame("",String(target.id))
- if frame!=null: await t.click_control(frame);await t.frames()
- var rebuilt=frame!=null and ui.game.export_snapshot()==same and ui._body_overlay_mode()=="restraint" and ui.layout.get_node_or_null("RestraintPicker")!=null and ui.keyboard_input.selection.get("type","")=="fireball"
+ var found_same=frame!=null
+ if found_same: await t.click_control(frame);await t.frames()
+ var rebuilt=found_same and ui.game.export_snapshot()==same and ui._body_overlay_mode()=="restraint" and ui.layout.get_node_or_null("RestraintPicker")!=null and ui.keyboard_input.selection.get("type","")=="fireball"
  ui.game.state.energy=energy
  await keys.tap(t,KEY_ESCAPE);await keys.tap(t,KEY_ESCAPE)
  ui.render();await t.frames()
@@ -1020,8 +1022,9 @@ static func fireball_pick_choose(t) -> void:
  ui.game.state.version+=1
  var moved=ui.game.export_snapshot()
  frame=t.restraint_frame("",String(target.id))
- if frame!=null: await t.click_control(frame);await t.frames()
- var closed=frame!=null and ui.game.export_snapshot()==moved and ui._body_overlay_mode()=="" and not ui.show_body and ui.layout.get_node_or_null("RestraintPicker")==null and ui.layout.get_node_or_null("BodyOverlay")==null and ui.layout.get_node_or_null("BattleFilter")==null and ui.keyboard_input.selection.is_empty()
+ var found_moved=frame!=null
+ if found_moved: await t.click_control(frame);await t.frames()
+ var closed=found_moved and ui.game.export_snapshot()==moved and ui._body_overlay_mode()=="" and not ui.show_body and ui.layout.get_node_or_null("RestraintPicker")==null and ui.layout.get_node_or_null("BodyOverlay")==null and ui.layout.get_node_or_null("BattleFilter")==null and ui.keyboard_input.selection.is_empty()
  t.check(rebuilt and closed,"FIRE HERO fireball_pick_choose: a rejected submit on the same view rebuilds the picker with the fireball armed; one whose view was replaced closes the picker and the fireball, leaving no browse or dim layer: "+str([rebuilt,closed]))
  ui.restart(42);await t.frames()
 
