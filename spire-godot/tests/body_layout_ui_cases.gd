@@ -3051,7 +3051,10 @@ const DETAIL_BODIES={"acceptance":{"wrist":[8],"ankle":[6],"thigh":[9]},"wide":{
 # at the first clear tried place that misses the played card; a mouse hover whose first clear tried
 # place is the side toward the portrait gets its panel there, and one whose first clear tried place
 # is past the whole spread away from the portrait (a second-column card's narrow panel: the column
-# body with lockpicks) gets its panel there (detail_toward). Nearest
+# body with lockpicks) gets its panel there (detail_toward). Independent of the tried places
+# (detail_beside_spread): under the desktop mouse a first-column card of a two-column overlay with
+# cards of its own column above and below it and no room on its side away from the portrait gets its
+# panel top aligned with it, one gap past the inner edge of the second column. Nearest
 # counterexample: an enemy intent icon's panel keeps the place every other caller has (right of the
 # anchor + 12, else left; clamped).
 static func restraint_detail_clear(t) -> void:
@@ -3060,7 +3063,7 @@ static func restraint_detail_clear(t) -> void:
  var touch=preload("res://tests/touch_ui_cases.gd")
  var keys=preload("res://tests/keyboard_ui_cases.gd")
  var old_size=t.root.size;var saved=ui.selected_character
- var faults=[];var plain=[];var outer=[];var crowded=[];var toward=[];var past_away=[]
+ var faults=[];var plain=[];var outer=[];var crowded=[];var toward=[];var past_away=[];var beside=[]
  var seen={"frames":0,"cards":0,"columns":0,"hold":0,"window":0,"focus":0,"longest":""}
  for port in [[Vector2i(1920,1080),false],[Vector2i(1280,720),false],[Vector2i(2400,1080),true]]:
   ui.density_override=Metrics.dp_per_logical(1080,405) if port[1] else Metrics.dp_per_logical(1080,0.0)
@@ -3107,7 +3110,9 @@ static func restraint_detail_clear(t) -> void:
       faults.append_array(detail_faults(t,picker,on_card,cell,crowded))
       detail_toward(t,picker,on_card,cell,toward,past_away)
       seen.cards+=1
-      if int(picker._layout.expand[s.id].cols)==2: seen.columns+=1
+      if int(picker._layout.expand[s.id].cols)==2:
+       seen.columns+=1
+       beside.append_array(detail_beside_spread(picker,s.id,String(piece),on_card,cell))
       var text=String(preload("res://ui/battle/detail_hint.gd").entry(node).detail)
       if text.length()>seen.longest.length(): seen.longest=text
     await t.move_mouse(away);await t.frames()
@@ -3155,6 +3160,7 @@ static func restraint_detail_clear(t) -> void:
  t.check(outer.size()==1 and outer[0][0],"RESTRAINT DETAIL restraint_detail_clear: the acceptance body's left wrist frame at the 2400x1080 grain gets its panel at the first clear tried place (detail_tries order) that misses the played card: "+str(outer))
  t.check(not toward.is_empty() and toward.all(func(p):return p[0]),"RESTRAINT DETAIL restraint_detail_clear: a mouse hover whose first clear tried place is the side toward the portrait gets its panel there (not past the overlay): "+str([toward.size(),toward.filter(func(p):return not p[0]).slice(0,6)]))
  t.check(not past_away.is_empty() and past_away.all(func(p):return p[0]),"RESTRAINT DETAIL restraint_detail_clear: a mouse hover whose first clear tried place is past the whole spread away from the portrait (a second-column card, the column body with lockpicks) gets its panel there: "+str([past_away.size(),past_away.filter(func(p):return not p[0]).slice(0,6)]))
+ t.check(not beside.is_empty() and beside.all(func(p):return p[0]),"RESTRAINT DETAIL restraint_detail_clear: a first-column card of a desktop two-column overlay with cards of its own column above and below it and no room on its side away from the portrait gets its panel top aligned with it, one gap past the second column's inner edge (layout rects, not the tried places): "+str([beside.size(),beside.filter(func(p):return not p[0]).slice(0,6)]))
  t.check(plain.size()==3 and plain.all(func(p):return p.size()==4 and p[1]),"RESTRAINT DETAIL restraint_detail_clear: nearest counterexample: an enemy intent icon's panel keeps the place every other caller has: "+str(plain))
 
 # One hover of a picker frame or overlay card `node`, read once (layout rects): its name, id, host
@@ -3293,6 +3299,30 @@ static func detail_toward(t, picker, s: Dictionary, cell: String, toward: Array,
  if first.is_empty(): return
  if first[0]==s.tries[3]: toward.append([s.panel.is_equal_approx(first[0]),cell,s.label,s.panel,first[0]])
  elif s.tries.find(first[0])==5: past_away.append([s.panel.is_equal_approx(first[0]),cell,s.label,s.panel,first[0]])
+
+# The expectation of a hover `s` (detail_scene) on card `piece` of the two-column overlay of frame
+# `host` that does not go through detail_tries, read on the layout rects: when the card sits in the
+# first column (the one aligned with the frame) with a card of that column right above and right
+# below it, and its panel cannot fit 12 px off its side away from the portrait inside the clamp
+# range (x 20..1580), every place beside it but the one past the whole spread toward the portrait
+# covers it or another card, so its panel is top aligned with it and 12 px past the second column's
+# inner edge. Returns [[met, cell, name, panel, that edge]] for such a card, else [].
+static func detail_beside_spread(picker, host: String, piece: String, s: Dictionary, cell: String) -> Array:
+ var g: Dictionary=picker._layout.expand[host]
+ var cards: Array=g.cards
+ var i=picker._layout.stacks[host].find(piece)
+ if i<0 or not s.shown: return []
+ var own: Rect2=cards[i]
+ var x0=Rect2(cards[0]).position.x
+ var column=cards.filter(func(r):return absf(Rect2(r).position.x-x0)<1.0)
+ var row=column.find(own)
+ if absf(own.position.x-x0)>=1.0 or row<=0 or row>=column.size()-1: return []
+ var left=s.side=="left"
+ if (own.position.x-12-s.panel.size.x>=20) if left else (own.end.x+12+s.panel.size.x<=1580): return []
+ var inner=-INF if left else INF
+ for r in cards: inner=maxf(inner,Rect2(r).end.x) if left else minf(inner,Rect2(r).position.x)
+ var x=inner+12 if left else inner-12-s.panel.size.x
+ return [[is_equal_approx(s.panel.position.x,x) and is_equal_approx(s.panel.position.y,own.position.y),cell,s.label,s.panel,inner]]
 
 # The first and the last card showing in the open overlay's scrolling window, each as [node, the
 # middle of its part inside the window] (a point to hold); none when no overlay scrolls.
