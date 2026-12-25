@@ -2500,13 +2500,15 @@ static func restraint_durability_stroke(t) -> void:
  tokens_ok=tokens_ok and fresh.all(func(k):return Palette.TOKENS.has(k) and d.has(k)) and d.get(&"restraint_pick.tier_3")==d[&"state.danger"] and d.get(&"restraint_pick.tier_2")==d[&"accent.primary"] and d.get(&"restraint_pick.tier_1")==d[&"screen.success"] and d.get(&"restraint_pick.tier_0")==d[&"text.muted"]
  t.check(tokens_ok,"DURABILITY STROKE restraint_durability_stroke: tokens: three stroke tokens and six picker tokens registered with their source values; no ring or leader token")
 
-# Sets the viewport and grain: coarse uses the 2400x1080 grain of the paging checks.
-static func arc_viewport(t, coarse: bool) -> void:
+# Sets the viewport and grain: coarse uses the 2400x1080 grain of the paging checks; `size` (when
+# given) replaces the viewport size, for pixel checks that need a window the screen can hold (a
+# viewport wider than the screen is shown cropped, so window pixels no longer match canvas points).
+static func arc_viewport(t, coarse: bool, size: Vector2i=Vector2i()) -> void:
  var ui=t.ui
  # Desktop is pinned too (not the automatic density, which the window may leave coarse).
  var Metrics=preload("res://ui/battle/battle_metrics.gd")
  ui.density_override=Metrics.dp_per_logical(1080,405) if coarse else Metrics.dp_per_logical(1080,0.0)
- t.root.size=Vector2i(2400,1080) if coarse else Vector2i(1920,1080)
+ t.root.size=size if size!=Vector2i() else (Vector2i(2400,1080) if coarse else Vector2i(1920,1080))
  ui.get_viewport().size_changed.emit();await t.frames(8)
 
 # Fifteen pieces, over the 14 frames shown one per piece: every part folds, showing its first piece
@@ -2574,12 +2576,13 @@ static func restraint_frame_grade(t) -> void:
  for coarse in [false,true]:
   await arc_viewport(t,coarse)
   for energy in [5,0]:
-   # Wrist 0.2 clears and ankle 9 opens (energy 5); the two inner thigh layers stack behind the
-   # outer one; a crotch-ankle rope gives two link ends. Energy 0 makes every frame blocked.
-   var card=await arc_fixture(t,{"wrist":[0.2],"ankle":[9],"thigh":[6,7,8]},{"thigh":[0,1,2]},energy)
+   # Ankle 0.2 clears and calf 9 opens (energy 5); the two inner wrist layers stack behind the
+   # outer one (energy 0, when nothing reaches them); a crotch-thigh rope gives two link ends.
+   # Energy 0 makes every frame blocked.
+   var card=await arc_fixture(t,{"ankle":[0.2],"calf":[9],"wrist":[6,7,8],"thigh":[5]},{"wrist":[0,1,2]},energy)
    var crotch=ui.game._install_special("crotch_rope_low","special_3_a")
-   var ankle=ui.game.state.equipment.filter(func(e):return String(e.slot)=="ankle")
-   if not crotch.is_empty() and not ankle.is_empty(): ui.game._install_link(crotch.id,ankle[0].id,8,"fixture")
+   var thigh=ui.game.state.equipment.filter(func(e):return String(e.slot)=="thigh")
+   if not crotch.is_empty() and not thigh.is_empty(): ui.game._install_link(crotch.id,thigh[0].id,8,"fixture")
    ui.render();await t.frames()
    var picker=await arc_open(t,card)
    if picker==null: faults.append("no picker:%s/%d" % [str(coarse),energy]);continue
@@ -2701,7 +2704,8 @@ static func restraint_stack_count(t) -> void:
  var faults=[];var counted={}
  var want_tone={"wrist":3,"ankle":2,"thigh":1}
  for coarse in [false,true]:
-  await arc_viewport(t,coarse)
+  # Pixels are read off the window: the coarse grain at 1920x1080, which the screen holds.
+  await arc_viewport(t,coarse,Vector2i(1920,1080))
   var card=await arc_fixture(t,ARC_FOLDED)
   var picker=await arc_open(t,card)
   await t.move_mouse(Vector2(t.root.size)-Vector2(12,12));await t.frames(2)

@@ -2521,12 +2521,12 @@ static func restraint_arc_shots(t, tag: String, coarse: bool) -> void:
   await Layout.arc_close(t)
  # Stack shots (named only; 1920x1080 and 2400x1080, each character): folded parts from "+1" up to
  # the largest "+n" a slot holds, glowing, selectable and gray frames, a crotch-wrist rope with its
- # gray crotch end. "-focus" (first character) then tabs the keyboard focus onto the frame right
- # under a stacked frame on the same side, so its ring sits next to that "+n".
+ # gray crotch end. "-focus" (first character, 1920x1080) then tabs the keyboard focus onto the
+ # frame right under a stacked frame on the same side, so its ring sits next to that "+n".
  var focus="ui-v2-"+tag+"-restraint-stack-focus.png"
  for who in [ui.selected_character,"witch"]:
   var stack="ui-v2-"+tag+"-restraint-stack-"+String(who)+".png"
-  var take_focus=who!="witch" and wanted.call(focus)
+  var take_focus=who!="witch" and tag=="1920x1080" and wanted.call(focus)
   if tag=="1280x720" or not (wanted.call(stack) or take_focus): continue
   var character=ui.selected_character
   ui.selected_character=who

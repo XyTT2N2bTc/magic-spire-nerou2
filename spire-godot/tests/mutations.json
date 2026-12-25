@@ -1831,8 +1831,8 @@
     },
     "restraint_ring_gradient": {
       "file": "ui/battle/restraint_picker.gd",
-      "find": "  colors.append_array([clear,color,clear])\n",
-      "replace": "  colors.append_array([clear,color,color])\n",
+      "find": "  colors.append_array([clear,color,color,clear])\n",
+      "replace": "  colors.append_array([clear,color,color,color])\n",
       "suite": "body_layout",
       "execution": "ui"
     },
