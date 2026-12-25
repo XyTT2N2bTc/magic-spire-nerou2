@@ -37,9 +37,14 @@ static func full_hand_flip(t) -> void:
  var point=first.get_global_transform_with_canvas()*Vector2(28,80)
  var before=ui.game.export_snapshot()
  var expected=ui.card_faces.duplicate();expected[uid]=true
+ # The hold clock sums process deltas (one frame adds at most the engine's process step cap), so
+ # over this pause and the move a few long frames would make the finger a hold before it swipes:
+ # paused for the gesture, which is no hold.
+ ui.touch_input.set_process(false)
  await finger(t,point,true)
  await t.create_timer(0.15).timeout
  await move(t,point+Vector2(0,65));await finger(t,point+Vector2(0,65),false)
+ ui.touch_input.set_process(true)
  t.check(ui.card_faces==expected and ui.game.state==before,"TOUCH full hand downward swipe from exposed left edge flips only the first card and never plays it")
 
 static func description_reading(t) -> void:
@@ -292,8 +297,12 @@ static func run(t) -> void:
   t.check(ui.game.state.charge_all and ui.game.state.charge==3 and ui.view.energy==before.energy,"TOUCH charge hold reuses zero-cost toggle without spending stacks")
  ui.game.state.pressure=40;ui.render();await t.frames();before=ui.game.export_snapshot()
  var breath=t.action_button("DeepBreath","node");point=breath.get_global_rect().get_center()
+ # Eight awaited frames with the first finger down: the hold clock is paused (see full_hand_flip),
+ # so only the second finger is under test, not the frame length.
+ ui.touch_input.set_process(false)
  await finger(t,point,true);await finger(t,point+Vector2(10,0),true,1)
  await finger(t,point+Vector2(10,0),false,1);await finger(t,point,false)
+ ui.touch_input.set_process(true)
  t.check(ui.view.energy==before.energy-1,"TOUCH second finger never generates a duplicate click")
  before=ui.game.export_snapshot();point=t.action_button("DeepBreath","node").get_global_rect().get_center()
  await finger(t,point,true);await finger(t,point,false,0,true)
@@ -309,7 +318,12 @@ static func run(t) -> void:
   row.pressed.connect(func():clicks[0]+=1);rows.add_child(row)
  await t.frames()
  point=scroller.get_global_rect().position+Vector2(100,125)
+ # The finger is down over awaited frames (their number follows whatever is still settling): the
+ # hold clock is paused (see full_hand_flip), so the gesture stays a scroll whatever the frame
+ # length.
+ ui.touch_input.set_process(false)
  await finger(t,point,true);await move(t,point-Vector2(0,90));await finger(t,point-Vector2(0,90),false)
+ ui.touch_input.set_process(true)
  t.check(scroller.scroll_vertical>0 and clicks[0]==0 and ui.game.state==before,"TOUCH scrolling changes only the viewport and never clicks a row")
  scroller.queue_free();await t.frames()
  ui._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST);await t.frames()

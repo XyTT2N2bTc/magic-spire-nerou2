@@ -8,6 +8,12 @@ var failures: Array[String]=[]
 var assertions=0
 var started_at=Time.get_ticks_msec()
 var external_mouse_events=0
+# Application focus-outs the engine delivered to this main loop (see _notification), recorded only:
+# one entry each, its ms since started_at (the zero of `UI TIME:`) and what ran at that moment.
+var application_focus_outs: Array=[]
+# The UI suite module_checks is running, "" outside one (start-up, finish, the recipe host); read
+# only by the focus-out record.
+var running_suite=""
 var mouse_position=Vector2.ZERO
 var drag_test_slot=""
 # Set by start_drag when its blank-stage release or real part click already acted (one usable row was
@@ -58,6 +64,7 @@ func module_checks(selected: Array) -> void:
  for name in UI_MODULES:
   if not "all" in selected and not name in selected: continue
   print("SUITE START: "+name)
+  running_suite=name
   var previous_failures=failures.size();var previous_errors=engine_errors.count()
   # A suite stopped mid-override must not hand its palette to the next one.
   var Palette=preload("res://ui/visual_theme.gd")
@@ -79,17 +86,19 @@ func module_checks(selected: Array) -> void:
   print("UI SUITE %s: %d assertions, %d ms" % [name,assertions-before,Time.get_ticks_msec()-started])
   var failed=failures.size()>previous_failures or engine_errors.count()>previous_errors
   print("SUITE RESULT: %s %s" % [name,"FAIL" if failed else "PASS"])
+  running_suite=""
   var runtime_error=engine_errors.count()-previous_errors>failures.size()-previous_failures
   if failed and (runtime_error or "--keep-going" not in OS.get_cmdline_user_args()): return
 
 func finish_checks() -> void:
+ running_suite=""
  load(UI_MODULES["display"]).present_demand_recorder_cleanup(self)
  if not master_bus.is_empty():
   var now=[AudioServer.is_bus_mute(0),AudioServer.get_bus_volume_db(0)]
   print("UI MASTER BUS: start muted=%s db=%s, end muted=%s db=%s" % [master_bus[0],master_bus[1],now[0],now[1]])
   check(now==master_bus,"AUDIO the Master bus keeps the run's starting mute and volume through every selected suite")
  print("UI TIME: %d ms" % (Time.get_ticks_msec()-started_at))
- print("UI INPUT: ",external_mouse_events," OS mouse events isolated from scripted pointer")
+ print("UI INPUT: ",external_mouse_events," OS mouse events isolated from scripted pointer; ",application_focus_outs.size()," application focus-outs reached the main loop",(" at "+", ".join(application_focus_outs)) if not application_focus_outs.is_empty() else "")
  var passed=failures.is_empty() and engine_errors.count()==0
  print("UI %s: %d assertions" % ["PASS" if passed else "FAIL",assertions])
  if not passed: print("UI ENGINE ERRORS: ",engine_errors.count())
@@ -903,6 +912,36 @@ func _new_encounter_map_tests() -> void:
  graph.buttons.rest.pressed.emit(); await frames()
  check(JSON.stringify(ui.game.state)==before and Queries.select(ui.view,"route").is_empty(),"MAP battle inspection cannot move between rooms")
 
+# Test-only isolation of the window from the OS, the one copy for every host that drives this window
+# (tests/recipe_driver.gd calls it too). OS input events are dropped, so OS cursor traffic never
+# replaces the scripted pointer. A click on the window cannot activate it, so no click brings the
+# application focus-out that ends such an activation. On Windows the main window answers
+# WM_MOUSEACTIVATE with MA_NOACTIVATE from then on, also after a window mode or size change;
+# setting the flag also hides the window until such a change shows it again, and the viewport still
+# renders. Notifications the tests send themselves still reach the product, and every test event
+# still enters the real Viewport/Control input path.
+func isolate_os_input() -> void:
+ DisplayServer.window_set_input_event_callback(func(event):
+  if event is InputEventMouse: external_mouse_events+=1)
+ DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS,true)
+
+# Application focus-outs reach this main loop during startup, before isolate_os_input sets its flag
+# (where those come from is not established). None has been seen after the flag is set, but the
+# flag does not make a window that already has the foreground give it up, so one can still arrive
+# when the window started in the foreground and another window is activated later.
+# The engine also propagates each to every node (ui/touch_input.gd::_notification cancels a
+# scripted touch on it); recording here changes none of that.
+# Both hosts (this script and tests/recipe_driver.gd, which extends it) record each for the
+# `UI INPUT:` line: its ms since started_at, then in brackets the UI suite running and "before
+# isolation" while isolate_os_input has not yet set the flag (no brackets when neither holds).
+# Nothing is judged or retried on them. A test calling a node's _notification directly never
+# reaches the main loop, so it is not recorded.
+func _notification(what: int) -> void:
+ if what!=NOTIFICATION_APPLICATION_FOCUS_OUT: return
+ var notes=[running_suite] if running_suite!="" else []
+ if not DisplayServer.window_get_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS): notes.append("before isolation")
+ application_focus_outs.append("%d ms" % (Time.get_ticks_msec()-started_at)+(" (%s)" % ", ".join(notes) if not notes.is_empty() else ""))
+
 func _run() -> void:
  var selected: Array=["home"]
  for arg in OS.get_cmdline_user_args():
@@ -917,10 +956,7 @@ func _run() -> void:
    if "all" in selected or name in selected: print("  %s [%s]" % [name,preload("res://tests/suite_selection.gd").stage(name)])
   print("PLAN ONLY: no UI tests executed")
   quit(0);return
- # Test-only isolation: OS cursor traffic must not replace the scripted drag
- # position. All test events still enter the real Viewport/Control input path.
- DisplayServer.window_set_input_event_callback(func(event):
-  if event is InputEventMouse: external_mouse_events+=1)
+ isolate_os_input()
  root.size=Vector2i(1600,900)
  ui=load("res://main.tscn").instantiate()
  ui.persistence_enabled=false

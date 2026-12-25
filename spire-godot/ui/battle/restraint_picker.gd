@@ -21,6 +21,7 @@ extends Control
 # rects; the shown frame stays where it is. Mouse: entering the frame opens, leaving the stay area
 # closes (no timer). Touch (the coarse grain): a hold opens, a tap outside only closes; dragging
 # inside scrolls. Keyboard: focus on the frame or a stacked piece opens, focus leaving both closes.
+# Every pointer close goes through _pointer_close.
 # Opening and closing never call configure, layout or the refusal reader and never move a frame.
 #
 # Motion (constants below; off with reduced motion, handed in by the same sync): every frame and
@@ -32,10 +33,11 @@ extends Control
 # replays or cuts short), a later one lands at once.
 #
 # Reuse and invalidation (docs/spec/response-pipeline.md, section body_details): the layout key
-# (source, locale, hit, coarse, region page, frame set in order with parts, regions, names, hosts,
-# kinds, reasons, costs and labels, avoid rects) closes the overlay, rebuilds every node and reads
-# the refusals once; a frame whose value key [durability, maximum, grade, stack tier] changed only redraws it;
-# the picker is freed whole on close and keeps nothing across openings.
+# (source, locale, hit, coarse, the region page the last build landed on, frame set in order with
+# parts, regions, names, hosts, kinds, reasons, costs and labels, avoid rects) re-indexes the frames,
+# closes the overlay, rebuilds every node (and the parts with a selectable frame) and reads the
+# refusals once; a frame whose value key [durability, maximum, grade, stack tier] changed only
+# redraws it; the picker is freed whole on close and keeps nothing across openings.
 
 const Palette=preload("res://ui/visual_theme.gd")
 const Layout=preload("res://ui/battle/callout_layout.gd")
@@ -93,7 +95,8 @@ var hover_id=""
 var page=""
 # The shown frame whose overlay is open, or "".
 var expanded=""
-# Process frame of the press that closed the overlay (its emulated twin is swallowed), -1.
+# Process frame of the last press outside the stay area that closed the overlay, -1 none (see the
+# end of _input).
 var _swallow_frame=-1
 var _key: Array=[]
 var _frames: Dictionary={}
@@ -104,6 +107,14 @@ var _data: Dictionary={}
 var _refusals: Dictionary={}
 var _values: Dictionary={}
 var _host_of: Dictionary={}
+# Frame id -> its position in `_data.frames`, written only by _index_frames on a layout key change.
+# Valid while the key stands: the key holds every frame id in order, so a value-only sync hands in
+# the same ids at the same positions.
+var _index: Dictionary={}
+# Parts with a selectable shown frame (their rings are not tinted), written only by _build. Valid
+# while the key stands: the key holds each frame's row presence and `valid`, so no sync changes a
+# frame's kind.
+var _open_parts: Dictionary={}
 var _line=2.0
 var _ui=null
 # Motion state: on unless reduced motion; the clock (sum of process deltas); the clock at the
@@ -124,15 +135,19 @@ func configure(ui, data: Dictionary) -> void:
  set_process(_motion and _leaving==null)
  position=Vector2.ZERO;size=Layout.CANVAS
  mouse_filter=Control.MOUSE_FILTER_IGNORE
- var key=data.key+[page]
- if key!=_key:
-  _key=key
+ if _layout_key()!=_key:
+  # Re-indexed first: no later step (closing the overlay fires its cards' exit callbacks) can then
+  # read the new frames through the old index.
+  _index_frames()
   _set_expanded("")
   _refusals=data.refusals_fn.call()
   if not _built:
    _built=true
    if _motion: _enter_from=_clock
   _build(ui)
+  # Stored after the build: paging can land on another page than the one asked for (a first opening
+  # asks for ""), and the next sync of the same content must match the page shown.
+  _key=_layout_key()
   # A rebuild re-applies the focus as a move, so a focused stack reopens its overlay.
   if _host_of.has(focus_id) or _layout.get("stacks",{}).has(focus_id):
    var kept=focus_id;focus_id="";_set_focus(kept,false)
@@ -140,6 +155,10 @@ func configure(ui, data: Dictionary) -> void:
   _update_values()
  if focus_id=="" or not _has(focus_id): _set_focus(String(data.get("focus","")),false)
  _apply_motion()
+
+# The layout key as it stands (see the header): the sync's key and the region page.
+func _layout_key() -> Array:
+ return _data.key+[page]
 
 # Layout key part owned by the picker: what each frame shows apart from its value key.
 static func presentation_key(frames: Array) -> Array:
@@ -165,7 +184,11 @@ func focus_order() -> Array:
  return order
 
 func frame_kind(id: String) -> String:
- var row: Dictionary=_frame(id).get("row",{})
+ return _kind_of(_frame(id))
+
+# The one kind judgment of a frame: no row refused, a valid row open, otherwise blocked.
+static func _kind_of(f: Dictionary) -> String:
+ var row: Dictionary=f.get("row",{})
  if row.is_empty(): return "refused"
  return "open" if bool(row.valid) else "blocked"
 
@@ -182,9 +205,14 @@ func confirm() -> void:
  _press(focus_id)
 
 func _frame(id: String) -> Dictionary:
- for f in _data.get("frames",[]):
-  if f.id==id: return f
- return {}
+ var at: int=_index.get(id,-1)
+ return _data.frames[at] if at>=0 else {}
+
+# The one writer of `_index` (see its invariant).
+func _index_frames() -> void:
+ _index.clear()
+ var frames: Array=_data.get("frames",[])
+ for i in frames.size(): _index[String(frames[i].id)]=i
 
 # A frame id known to the picker: shown in its own slot or stacked behind one.
 func _has(id: String) -> bool:
@@ -199,7 +227,7 @@ func _node(id: String) -> Control:
 func _build(ui) -> void:
  for child in get_children():
   remove_child(child);child.queue_free()
- _frames.clear();_values.clear();_cards.clear();_host_of.clear()
+ _frames.clear();_values.clear();_cards.clear();_host_of.clear();_open_parts.clear()
  # Gaps follow ui/battle/battle_metrics.gd::tokens (x1.5 under the coarse grain).
  var coarse=bool(ui.battle_regions.get("coarse",false))
  var grain=1.5 if coarse else 1.0
@@ -263,6 +291,7 @@ func _build(ui) -> void:
   _frames[id]=button
   _values[id]=_value(frame_id)
   _dress_stack(frame_id)
+  if frame_kind(frame_id)=="open": _open_parts[String(_frame(frame_id).part)]=true
  _apply_focus()
 
 # One frame button: the slot is the click area; the drawn frame (grade size, rounded) sits inside
@@ -418,17 +447,19 @@ func _exit_on_right(button: Control) -> void:
    return
   if not event.pressed: _data.dismiss.call())
 
+# Walks the shown frames, not every frame handed in (frames of other region pages have no node);
+# each value key still reads the tiers of the pieces stacked behind its frame.
 func _update_values() -> void:
- for f in _data.frames:
-  if not _frames.has(f.id): continue
-  var value=_value(f.id)
-  if _values.get(f.id)==value: continue
-  _values[f.id]=value
-  var button: Control=_frames[f.id]
+ for id in _frames:
+  var f=_frame(id)
+  var value=_value(id)
+  if _values.get(id)==value: continue
+  _values[id]=value
+  var button: Control=_frames[id]
   var stroke=_stroke(button)
-  _place_stroke(stroke,f,_layout.frames[f.id],Layout.drawn_rect(_layout.frames[f.id],String(_layout.side[f.id]),String(f.get("grade","normal")),_tokens))
+  _place_stroke(stroke,f,_layout.frames[id],Layout.drawn_rect(_layout.frames[id],String(_layout.side[id]),String(f.get("grade","normal")),_tokens))
   stroke.queue_redraw()
-  _dress_stack(f.id)
+  _dress_stack(id)
 
 func _entry(id: String) -> Dictionary:
  var f=_frame(id)
@@ -461,14 +492,16 @@ func _press(id: String) -> void:
  _set_focus(id,true)
  DetailHint.open(_node(id))
 
-func _set_focus(id: String, grab: bool) -> void:
+# `reopen` false: the move leaves the overlay as it is (the pointer has just closed it, and the
+# keyboard rule below would open it again).
+func _set_focus(id: String, grab: bool, reopen: bool=true) -> void:
  var moved=(id if _has(id) else "")!=focus_id
  focus_id=id if _has(id) else ""
  var changed: Callable=_data.get("focus_changed",Callable())
  if changed.is_valid(): changed.call(focus_id)
  # Keyboard focus equals hover: on a frame with a stack or on a stacked piece its overlay opens;
  # leaving both closes it. Re-applying the same focus (a render) leaves a hover-opened overlay.
- if not moved: pass
+ if not moved or not reopen: pass
  elif _layout.get("stacks",{}).has(focus_id): _set_expanded(focus_id)
  elif _host_of.has(focus_id): _set_expanded(String(_host_of[focus_id]))
  elif expanded!="" and focus_id!="": _set_expanded("")
@@ -509,10 +542,11 @@ func _set_expanded(id: String) -> void:
  layer.draw.connect(func():
   layer.draw_rect(Rect2(Vector2.ZERO,Layout.CANVAS),Color(dim.r,dim.g,dim.b,EXPAND_DIM_ALPHA*_dim()))
   _draw_rings(layer,lit,true))
- # Touch: a tap anywhere outside the cards and the shown frame only closes (no submit, no exit).
+ # A press on the layer itself (in the stay area, off the cards and the shown frame; _input takes
+ # one outside it) only closes (no submit, no exit), deferred: the close frees this layer.
  layer.gui_input.connect(func(event):
   if event is InputEventMouseButton and event.pressed:
-   layer.accept_event();_set_expanded.call_deferred(""))
+   layer.accept_event();_pointer_close.call_deferred(layer))
  add_child(layer)
  var host: Control=_frames[expanded]
  host.set_meta("index",host.get_index())
@@ -549,28 +583,53 @@ func _set_expanded(id: String) -> void:
  _apply_focus()
  _apply_motion()
 
-# Mouse: the overlay closes once the pointer leaves the stay area (the shown slot and the cards,
-# gap_s apart, so moving between them never closes it). Touch keeps it until a tap outside.
+# The stay area of an open overlay is its shown slot and its cards, gap_s apart, so a pointer moving
+# between them never closes it.
 func _input(event: InputEvent) -> void:
- # Mouse: entering a frame with a stack opens its overlay, leaving the stay area closes it (one
- # hit test for both; touch opens by a hold instead).
- if event is InputEventMouseMotion and not bool(_tokens.get("coarse",false)):
+ # Leaving (see leave): the node opens or closes no overlay and handles no event; a key, mouse
+ # button or touch press (not an echo) ends the leave at once and still reaches whatever lies
+ # under it, so input is never locked.
+ if _leaving!=null:
+  if event.is_pressed() and not event.is_echo() and (event is InputEventKey or event is InputEventMouseButton or event is InputEventScreenTouch):
+   _leaving.kill();queue_free()
+  return
+ # One stay-area hit test for a mouse move (touch opens by a hold, not a move) and a press: outside
+ # it the open overlay closes, and a press that closed it does nothing else (also off the canvas).
+ # A mouse move that leaves no overlay open then opens the overlay of the stacked frame under it.
+ var move=event is InputEventMouseMotion and not bool(_tokens.get("coarse",false))
+ var press=(event is InputEventScreenTouch or event is InputEventMouseButton) and event.is_pressed()
+ if move or press:
   var point=make_input_local(event).position
-  if expanded!="" and not Rect2(_layout.expand[expanded].stay).grow(0.5).has_point(point): _set_expanded("")
-  if expanded=="":
+  if expanded!="" and not Rect2(_layout.expand[expanded].stay).grow(0.5).has_point(point):
+   _pointer_close(get_node("RestraintExpand"))
+   if press: _swallow_frame=Engine.get_process_frames();get_viewport().set_input_as_handled();return
+  if move and expanded=="":
    for id in _layout.get("stacks",{}):
     if _frames.has(id) and Rect2(_layout.frames[id]).has_point(point): _set_expanded(String(id));break
- # Open overlay: a press outside its stay area (also off the canvas) only closes it.
- if expanded!="" and (event is InputEventScreenTouch or event is InputEventMouseButton) and event.is_pressed():
-  var at=make_input_local(event).position
-  if not Rect2(_layout.expand[expanded].stay).grow(0.5).has_point(at):
-   _set_expanded("");_swallow_frame=Engine.get_process_frames();get_viewport().set_input_as_handled();return
- # The emulated twin of that press (touch <-> mouse) arrives in the same frame: swallow it too.
- if _swallow_frame==Engine.get_process_frames() and (event is InputEventScreenTouch or event is InputEventMouseButton):
-  get_viewport().set_input_as_handled();return
- if _leaving==null or not event.is_pressed() or event.is_echo(): return
- if event is InputEventKey or event is InputEventMouseButton or event is InputEventScreenTouch:
-  _leaving.kill();queue_free()
+ # Pointer presses after that press in the same frame are swallowed too: a second finger landing
+ # with the first, a second click queued with it in a long frame, or the click ui/touch_input.gd
+ # pushes for a lift in that frame would otherwise act on what lies under it at once (one frame
+ # later it does). Releases and lifts pass: one whose press was swallowed acts on nothing (neither
+ # the GUI nor ui/touch_input.gd saw that press); one whose press came before the close must reach
+ # them, or a held right button loses its click and ui/touch_input.gd keeps that finger down (the
+ # next tap does nothing; one lifted before the hold time fires a hold later). There is no engine
+ # mouse twin: emulate_mouse_from_touch is off.
+ if press and _swallow_frame==Engine.get_process_frames():
+  get_viewport().set_input_as_handled()
+
+# The one pointer close of the overlay `layer` (callers: _input, and the layer's gui_input deferred;
+# keyboard moves and rebuilds close through _set_focus and configure): keyboard focus on a closed
+# card would name a freed node (Enter does nothing, Tab restarts at the first frame), so it falls
+# back to their host frame and opens nothing. The deferred call follows the rest of its frame's
+# input and does nothing once that input started the leave (a leaving node opens or closes no
+# overlay), queued this node for deletion (a close, a render or a submit freeing it: its focus would
+# still reach ui/main.gd through focus_changed) or closed `layer`, maybe opening another; a closed
+# layer is still valid, as deferred calls run before the frame's queued deletions.
+func _pointer_close(layer: Control) -> void:
+ if _leaving!=null or is_queued_for_deletion() or layer!=get_node_or_null("RestraintExpand"): return
+ var closed=expanded
+ _set_expanded("")
+ if String(_host_of.get(focus_id,""))==closed: _set_focus(closed,false,false)
 
 # Rings and leaders for the frames `ids`: hollow concentric rings plus a centre dot (the only fill)
 # in accent.primary at RING_ALPHA / LEADER_ALPHA, one ring per part however many frames lead to
@@ -587,9 +646,10 @@ func _draw_rings(layer: Control, ids: Array, deep: bool) -> void:
   if _layout.get("frames",{}).has(id): lit[String(_frame(id).part)]=true
  var parts={}
  for id in ids:
+  var f=_frame(id)
   var focus=deep or id==focus_id or id==hover_id
   var color=Color(base.r,base.g,base.b,RING_ALPHA_FOCUS if focus else LEADER_ALPHA)
-  if frame_kind(id)!="open": color*=tint
+  if _kind_of(f)!="open": color*=tint
   var points=PackedVector2Array(_layout.leaders[id])
   var stroke: Control=_stroke(_frames[id])
   var drawn=Rect2(_frames[id].position+stroke.position,stroke.size)
@@ -601,7 +661,7 @@ func _draw_rings(layer: Control, ids: Array, deep: bool) -> void:
   if points.size()>=2: layer.draw_polyline(points,color,_line)
   if focus and _motion and reveal>=1.0:
    for k in FLOW_DOTS: layer.draw_circle(_leader_part(points,fposmod(_clock/FLOW_PERIOD+float(k)/float(FLOW_DOTS),1.0))[-1],_line*1.5,color)
-  parts[String(_frame(id).part)]=true
+  parts[String(f.part)]=true
  if not deep:
   for link in _layout.get("links",{}):
    layer.draw_polyline(PackedVector2Array(_layout.links[link]),Color(base.r,base.g,base.b,LEADER_ALPHA),_line)
@@ -610,22 +670,21 @@ func _draw_rings(layer: Control, ids: Array, deep: bool) -> void:
   var center: Vector2=_layout.rings[part]
   var color=Color(base.r,base.g,base.b,RING_ALPHA_FOCUS if lit.has(part) else RING_ALPHA)
   var pulse=1.0+PULSE_DEPTH*sin(_clock/PULSE_TIME) if _motion and lit.has(part) else 1.0
-  var selectable=_layout.frames.keys().any(func(id):return String(_frame(id).part)==part and frame_kind(id)=="open")
-  if not selectable: color*=tint
+  if not _open_parts.has(part): color*=tint
   layer.draw_arc(center,Layout.RING_OUTER*hit*pulse,0.0,TAU,48,color,_line)
   layer.draw_arc(center,Layout.RING_INNER*hit*pulse,0.0,TAU,32,color,_line)
   layer.draw_circle(center,_line,color)
 
 # Leaving after a submit (ui/main.gd::_restraint_choose renamed this node and moved it out of the
-# battle layout): no frame takes input, the chosen stroke tweens from its old ratio to `value`
-# ([durability, maximum]) within LEAVE_SECONDS, then the node frees itself. Any key or button press
-# meanwhile jumps to the end (input is never locked; the press is not consumed).
+# battle layout): every control of this node stops taking the pointer and focus, an open overlay
+# included, which stays drawn so the chosen card's stroke can still run back. The chosen stroke
+# tweens from its old ratio to `value` ([durability, maximum]) within LEAVE_SECONDS, then the node
+# frees itself; a press meanwhile ends it early (see _input).
 func leave(value: Array) -> void:
  # Motion stops at its end state (floating stays where it is).
  _enter_from=-1.0;_slide_from=-1.0;_apply_motion();set_process(false)
- for map in [_frames,_cards]:
-  for id in map:
-   map[id].mouse_filter=Control.MOUSE_FILTER_IGNORE;map[id].focus_mode=Control.FOCUS_NONE
+ for node in find_children("*","Control",true,false):
+  node.mouse_filter=Control.MOUSE_FILTER_IGNORE;node.focus_mode=Control.FOCUS_NONE
  var target=Stroke.ratio_of(float(value[0]),float(value[1]))
  var node=_node(chosen)
  var stroke=_stroke(node) if node!=null else null
