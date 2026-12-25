@@ -3237,8 +3237,8 @@ static func detail_inside(points: Array, r: Rect2) -> float:
 # The places the detail order tries beside `anchor` (layout rects), in order: the side away from
 # the portrait (`side`, top aligned), below, above (aligned with the anchor's edge on that side),
 # the side toward the portrait (top aligned); with an overlay open, past its whole spread (the
-# shown frame and every card, the window when it scrolls) toward the portrait, then away from it
-# (both top aligned with the anchor). Each 12 px off and clamped (detail_clamp).
+# shown frame and every card, the window when it scrolls) toward the portrait (top aligned with the
+# anchor). Each 12 px off and clamped (detail_clamp).
 static func detail_tries(picker, anchor: Rect2, size: Vector2, side: String) -> Array:
  var left=side=="left"
  var top=anchor.position.y
@@ -3250,7 +3250,6 @@ static func detail_tries(picker, anchor: Rect2, size: Vector2, side: String) -> 
   var spread=Rect2(lay.frames[picker.expanded])
   for r in ([g.view] if bool(g.scroll) else g.cards): spread=spread.merge(r)
   spots.append(Vector2(spread.end.x+12 if left else spread.position.x-12-size.x,top))
-  spots.append(Vector2(spread.position.x-12-size.x if left else spread.end.x+12,top))
  var out=[]
  for at in spots: out.append(Rect2(detail_clamp(at.x,at.y,size),size))
  return out

@@ -699,7 +699,7 @@ static func detail_place(anchor: Rect2, size: Vector2, place: Dictionary, bounds
  var edge=anchor.position.x if left else anchor.end.x-size.x
  var tries=[Vector2(_beside(anchor,size.x,gap,left),top),Vector2(edge,anchor.end.y+gap),Vector2(edge,top-gap-size.y),Vector2(_beside(anchor,size.x,gap,not left),top)]
  var region: Rect2=place.get("region",Rect2())
- if region.has_area(): tries.append_array([Vector2(_beside(region,size.x,gap,not left),top),Vector2(_beside(region,size.x,gap,left),top)])
+ if region.has_area(): tries.append(Vector2(_beside(region,size.x,gap,not left),top))
  var pad=float(place.get("pad",0.0))
  var best=Vector2.ZERO;var best_rank=[]
  for t in tries:
