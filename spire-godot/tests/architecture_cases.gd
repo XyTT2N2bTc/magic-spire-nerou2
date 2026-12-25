@@ -2687,7 +2687,18 @@ static func r1_view_without_mask(view: Dictionary) -> Dictionary:
   if key in R3_VIEW_MASK: continue
   if key in R5_VIEW_MASK: continue
   masked[key]=view[key]
+ # The baseline predates cover_ids in core/release_view.gd::layers; equipment_cases.gd::cover_ids_projection checks it.
+ masked=masked.duplicate(true)
+ r1_erase_layer_cover_ids(masked)
  return masked
+
+# Erases cover_ids only from dictionaries that carry the layers projection (covers, layer_label, is_special).
+static func r1_erase_layer_cover_ids(value) -> void:
+ if value is Dictionary:
+  if value.has("covers") and value.has("layer_label") and value.has("is_special"): value.erase("cover_ids")
+  for key in value: r1_erase_layer_cover_ids(value[key])
+ elif value is Array:
+  for item in value: r1_erase_layer_cover_ids(item)
 
 static func r1_record_digest(record: Dictionary) -> String:
  var paths=record.keys()

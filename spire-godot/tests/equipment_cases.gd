@@ -88,6 +88,7 @@ static func run(t) -> void:
  preload("res://tests/shackle_cases.gd").run(t)
  mouth_stacking(t)
  release_projection(t)
+ cover_ids_projection(t)
  precise_positions(t)
  eye_capacity(t)
  index_slot_edge_parity(t)
@@ -336,6 +337,55 @@ static func release_projection(t) -> void:
  c=g.get_view().display_facts.filter(func(action):return action.payload.kind=="manual" and action.payload.target==collar.id)[0]
  t.check(c.valid and c.release_preview.headline=="整件取下","RELEASE unlocked collar uses categorical removal preview")
  t.check(g.dispatch(g.command(c.payload,g.state.version),g.state.version).ok and g._equipment(collar.id).is_empty(),"RELEASE categorical removal matches the actual lifecycle")
+
+# core/release_view.gd::layers projects cover_ids beside covers from the same dictionary: the ids
+# of the outer pieces, same order and length as the names, each pair the same piece. Positive: a
+# thigh piece under a higher same-part piece lists that piece's id and name, and the projection
+# leaves the snapshot, version and random state alone. Nearest counterexample: the outer piece
+# itself and same-layer pieces of different roots list nothing. Boundary: every entry of a dense
+# body keeps the pairing (id -> name equals covers item by item); special restraints and links
+# list nothing in either array.
+static func cover_ids_projection(t) -> void:
+ var g=Game.new(42);g.state.equipment.clear();g._discard_end();g.state.wall="normal"
+ var inner=g.add_fixture("wrist",6,10,false,0)
+ var outer=g.add_fixture("wrist",8,10,false,1)
+ var entry_of=func(view: Dictionary, id: String) -> Dictionary:
+  for body in view.body_groups:
+   if body.targets.has(id): return body.targets[id]
+  return {}
+ var before=g.export_snapshot();var rng_before=g.state.rng.duplicate(true)
+ var view=g.get_view()
+ var under: Dictionary=entry_of.call(view,inner.id);var over: Dictionary=entry_of.call(view,outer.id)
+ t.check(under.get("cover_ids",null)==[outer.id] and under.get("covers",[])==[g._equipment_name(outer)],"EQUIPMENT cover_ids_projection: a covered piece lists the outer piece's id beside its name: "+str([under.get("cover_ids"),under.get("covers")]))
+ t.check(g.export_snapshot()==before and g.state.version==before.version and g.state.rng==rng_before,"EQUIPMENT cover_ids_projection: the projection changes no snapshot, version or random state")
+ t.check(over.get("cover_ids",null)==[] and over.get("covers",null)==[],"EQUIPMENT cover_ids_projection: the outer piece itself lists no cover: "+str([over.get("cover_ids"),over.get("covers")]))
+ g.state.equipment.clear();g._discard_end()
+ var a=g.add_fixture("calf",6,10,false,0);var b=g.add_fixture("calf",7,10,false,0)
+ view=g.get_view()
+ t.check(entry_of.call(view,a.id).get("cover_ids",null)==[] and entry_of.call(view,b.id).get("cover_ids",null)==[] and entry_of.call(view,a.id).covers==[] and entry_of.call(view,b.id).covers==[],"EQUIPMENT cover_ids_projection: same-layer pieces of different roots do not cover each other")
+ # Boundary: a dense body (three layers on several parts, a special restraint and a link).
+ g.state.equipment.clear();g._discard_end();g.state.links.clear()
+ for slot in ["wrist","neck","upper_arm","forearm"]:
+  for layer in 3: g.add_fixture(slot,4+layer,10,false,layer)
+ var special=g._install_special("crotch_rope_low","special_3_a")
+ var thigh=g.add_fixture("thigh",5,10,false,0)
+ var link=g._install_link(special.id,thigh.id,8,"fixture")
+ view=g.get_view()
+ var names={}
+ for e in g.state.equipment: names[String(e.id)]=g._equipment_name(e)
+ var paired=true;var covered=0
+ for body in view.body_groups:
+  for id in body.targets:
+   var e: Dictionary=body.targets[id]
+   var ids: Array=e.get("cover_ids",[])
+   paired=paired and e.has("cover_ids") and ids.size()==e.covers.size()
+   for i in ids.size(): paired=paired and names.get(String(ids[i]),"?")==String(e.covers[i])
+   if not ids.is_empty(): covered+=1
+ var bare=[special.id,link.id].all(func(id):
+  var e: Dictionary=entry_of.call(view,id)
+  return e.is_empty() or (e.get("cover_ids",null)==[] and e.get("covers",null)==[]))
+ t.check(paired and covered>=4,"EQUIPMENT cover_ids_projection: every entry pairs cover_ids with covers item by item: covered=%d" % covered)
+ t.check(bare,"EQUIPMENT cover_ids_projection: special restraints and links list no cover in either array")
 
 static func precise_positions(t) -> void:
  var g=Game.new(42)

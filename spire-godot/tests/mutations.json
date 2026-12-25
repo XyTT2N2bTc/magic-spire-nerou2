@@ -1690,6 +1690,13 @@
       "suite": "card_power",
       "execution": "ui"
     },
+    "cover_ids_projection": {
+      "file": "core/release_view.gd",
+      "find": "\"cover_ids\":covers.keys()",
+      "replace": "\"cover_ids\":covers.values()",
+      "suite": "equipment",
+      "execution": "rules"
+    },
     "restraint_pick_exit": {
       "file": "ui/main.gd",
       "find": "  filter.configure(func():_dismiss_top_layer())\n",
@@ -1699,8 +1706,8 @@
     },
     "restraint_callout_layout": {
       "file": "ui/battle/callout_layout.gd",
-      "find": "   tops.append(maxf(ideal[i],top if i==0 else tops[i-1]+hit+gap))\n",
-      "replace": "   tops.append(maxf(ideal[i],top if i==0 else tops[i-1]+hit*0.5))\n",
+      "find": "   rows.append(_row(tokens,size,s,i,CANVAS.y/2.0+(float(i)-float(k-1)/2.0)*p+jy,portrait,card,xb,band))\n",
+      "replace": "   rows.append(_row(tokens,size,s,i,CANVAS.y/2.0+(float(i)-float(k-1)/2.0)*p*0.5+jy,portrait,card,xb,band))\n",
       "suite": "body_layout",
       "execution": "ui"
     },
@@ -1720,22 +1727,64 @@
     },
     "restraint_link_layout": {
       "file": "ui/battle/callout_layout.gd",
-      "find": "  parts[part].side=parts[lead].side\n",
-      "replace": "  pass\n",
+      "find": "  link_side[link]=\"left\" if x<mid else \"right\"\n",
+      "replace": "  link_side[link]=\"right\" if x<mid else \"left\"\n",
       "suite": "body_layout",
       "execution": "ui"
     },
     "restraint_link_ring": {
       "file": "ui/battle/callout_layout.gd",
-      "find": "   out.rings[String(item.part)]=ring\n",
-      "replace": "   out.rings[id]=ring\n",
+      "find": "   out.rings[String(item.part)]=anchor[String(item.part)]\n",
+      "replace": "   out.rings[id]=anchor[String(item.part)]\n",
       "suite": "body_layout",
       "execution": "ui"
     },
     "restraint_durability_stroke": {
       "file": "ui/battle/durability_stroke.gd",
-      "find": " if u<=0.5: return low.lerp(mid,clampf(u/0.5,0.0,1.0))\n",
-      "replace": " if u<=0.5: return low\n",
+      "find": " var r=clampf(corner,0.0,minf(rect.size.x,rect.size.y)/2.0)\n",
+      "replace": " var r=0.0\n",
+      "suite": "body_layout",
+      "execution": "ui"
+    },
+    "restraint_spread_fold": {
+      "file": "ui/main.gd",
+      "find": "if covers.is_empty() or (not frame.row.is_empty() and bool(frame.row.valid)): return \"\"",
+      "replace": "if covers.is_empty() or true: return \"\"",
+      "suite": "body_layout",
+      "execution": "ui"
+    },
+    "restraint_leader_bends": {
+      "file": "ui/battle/callout_layout.gd",
+      "find": " var run=absf(xb-e.x)-hit/4.0\n",
+      "replace": " var run=absf(xb-e.x)*3.0\n",
+      "suite": "body_layout",
+      "execution": "ui"
+    },
+    "restraint_frame_grade": {
+      "file": "ui/main.gd",
+      "find": "grade=\"big\" if float(row.get(\"release_preview\",{}).get(\"after\",-1.0))==0.0 else \"normal\"",
+      "replace": "grade=\"normal\"",
+      "suite": "body_layout",
+      "execution": "ui"
+    },
+    "restraint_stack_count": {
+      "file": "ui/battle/callout_layout.gd",
+      "find": "  elif spread:\n",
+      "replace": "  elif false:\n",
+      "suite": "body_layout",
+      "execution": "ui"
+    },
+    "restraint_expand_geometry": {
+      "file": "ui/battle/callout_layout.gd",
+      "find": "if need<=below: dir=\"down\"",
+      "replace": "if need<=above: dir=\"down\"",
+      "suite": "body_layout",
+      "execution": "ui"
+    },
+    "restraint_expand_overlay": {
+      "file": "ui/battle/restraint_picker.gd",
+      "find": "if expanded!=\"\" and not Rect2(_layout.expand[expanded].stay).grow(0.5).has_point(point): _set_expanded(\"\")",
+      "replace": "if expanded!=\"\": _set_expanded(\"\")",
       "suite": "body_layout",
       "execution": "ui"
     },
@@ -1743,6 +1792,13 @@
       "file": "ui/battle/restraint_picker.gd",
       "find": "const LEAVE_SECONDS=0.24\n",
       "replace": "const LEAVE_SECONDS=0.9\n",
+      "suite": "body_layout",
+      "execution": "ui"
+    },
+    "restraint_name_wrap": {
+      "file": "ui/battle/restraint_picker.gd",
+      "find": " if need>label.size.y: label.add_theme_constant_override(&\"line_spacing\",spacing-ceili(need-label.size.y))",
+      "replace": " if false: label.add_theme_constant_override(&\"line_spacing\",spacing-ceili(need-label.size.y))",
       "suite": "body_layout",
       "execution": "ui"
     },
@@ -1758,6 +1814,13 @@
       "find": "   command_router.emit(String(row.payload.get(\"kind\",\"\")),row,int(view.version))\n  var door=_button(",
       "replace": "   pass\n  var door=_button(",
       "suite": "prison",
+      "execution": "ui"
+    },
+    "restraint_layout_avoid": {
+      "file": "ui/battle/callout_layout.gd",
+      "find": "   if g.has_area() and g.intersects(columns[s]): cuts.append(g)\n",
+      "replace": "   if false: cuts.append(g)\n",
+      "suite": "body_layout",
       "execution": "ui"
     }
   }

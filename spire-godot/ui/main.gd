@@ -976,12 +976,13 @@ const PHASE_OPEN_DEMAND={
 # present does not call _bottom_controls, _wall_controls, _posture_controls,
 # mana_flask.build, _refresh_drawers, _open_drawer, _close_drawers,
 # _drawer_shell, _body_drawer, _refresh_body_details, _equipment_tile,
-# _action_row, _card_target, release_details, quick_release_bar,
+# _action_row, _card_target, release_details,
 # _player_picker, _clear_player_picker, open_hand_selection,
 # _npc_speech_bubble, _skip_hero_speech, _battle_scene, layout.enemy_group,
 # _shop_chatter,
 # _dismiss_speech, _speech_visible, _show_term, _drag_rejection,
-# _card_tooltip, or _takeover_banner.
+# _card_tooltip, or _takeover_banner. Through `_restraint_frames` it reaches only the pure
+# ordering helpers of quick_release_bar (`_ordered_equipment`, `release_standing`; no fact reads).
 const PRESENT_ADJACENCY={
  "present":["_present_needs_full_render","render","header.configure","_relic_row","_hand","_build_action_rail","_refresh_posture_section","_refresh_resource_section","_refresh_log_section","_refresh_body_details_section","_refresh_picker_section","_refresh_speech_section","_refresh_notice_section","_refresh_drawer_section","_refresh_scene_instances_section","_sync_drag_versions","layout.body_sidebar","_hide_term"],
  "_present_needs_full_render":["_scene_instances_need_full","_selecting_hand"],
@@ -1058,7 +1059,8 @@ const PRESENT_ADJACENCY={
  "_body_details":["_body_details_presentation_key","render","_label","_body_overlay_mode","_retain_bar","_body_card_column"],
  "_body_details_presentation_key":["_body_overlay_mode","_body_overlay_region","_restraint_frames","_restraint_source"],
  "_body_details_key_hit":[],
- "_body_overlay_sync":["_body_overlay_mode","_body_overlay_region","_register_body_buttons","_battle_filter_sync","_restraint_source","_restraint_frames","_set_restraint_focus"],
+ "_body_overlay_sync":["_body_overlay_mode","_body_overlay_region","_register_body_buttons","_battle_filter_sync","_restraint_source","_restraint_frames","_restraint_avoid_rects","_set_restraint_focus"],
+ "_restraint_avoid_rects":[],
  "_set_restraint_focus":[],
  "_body_overlay_mode":["_selecting_hand","_restraint_offers","_restraint_source"],
  "_battle_filter_sync":["_body_overlay_mode","_restraint_source","_restraint_mixed_targets","_stage_control"],
@@ -1798,7 +1800,7 @@ func _build_action_rail() -> void:
   return
  _remove_local_panel("AttackActions")
  if _action_rail_phase():
-  var container=Control.new();container.name="AttackActions";container.mouse_filter=Control.MOUSE_FILTER_IGNORE;container.z_index=ACTION_PANEL_Z
+  var container=Control.new();container.name="AttackActions";container.mouse_filter=Control.MOUSE_FILTER_IGNORE;_battle_filter_place(container,ACTION_PANEL_Z)
   _place(container,Rect2(0,0,1600,900))
   var entry=_button("行动",func():_set_action_menu(not action_menu_open),Palette.color(&"accent.primary"))
   entry.name="ActionMenuButton";entry.toggle_mode=false
@@ -2076,7 +2078,7 @@ func _posture_controls() -> void:
  var placement=_posture_layout()
  var first=ActionMenu.posture_rect(placement.panel,placement.first)
  var last=ActionMenu.posture_rect(placement.panel,placement.first+choices.size()-1)
- var container=Panel.new();container.name="PostureChoices";container.mouse_filter=Control.MOUSE_FILTER_IGNORE;container.z_index=ACTION_PANEL_Z
+ var container=Panel.new();container.name="PostureChoices";container.mouse_filter=Control.MOUSE_FILTER_IGNORE;_battle_filter_place(container,ACTION_PANEL_Z)
  container.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
  _place(container,Rect2(first.position,last.end-first.position))
  for i in range(choices.size()):
@@ -2943,7 +2945,7 @@ func _wall_controls() -> void:
   text+="
 "+c.reason
  var btn=_button(text,func():command_router.emit(String(c.payload.get("kind","")),c),Palette.color(&"accent.primary"))
- btn.name="WallMove_toward";btn.disabled=not c.valid;btn.z_index=ACTION_PANEL_Z
+ btn.name="WallMove_toward";btn.disabled=not c.valid;_battle_filter_place(btn,ACTION_PANEL_Z)
  btn.add_theme_font_size_override("font_size",12)
  btn.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
  btn.clip_contents=true
@@ -3013,7 +3015,7 @@ func _body_overlay_sync(usable=null) -> void:
   overlay.hide();layout.remove_child(overlay);overlay.queue_free();overlay=null
  # The portrait column draws no portrait while the picker shows its own centred instance.
  if is_instance_valid(layout.body): layout.body.get_node("Canvas/EquipmentPortrait").visible=mode!="restraint"
- _battle_filter_sync()
+ var raised=_battle_filter_sync()
  if mode=="restraint":
   if picker==null:
    picker=RestraintPicker.new();picker.name="RestraintPicker";picker.z_index=170
@@ -3023,9 +3025,11 @@ func _body_overlay_sync(usable=null) -> void:
   var hand=view.hand.filter(func(c):return c.uid==selected_card)
   var regions={}
   for region in view.body_regions: regions[region.id]=region.name
+  # The frames keep clear of the mixed targets raised in place for this choice.
+  var avoid=_restraint_avoid_rects(raised)
   picker.configure(self,{
-   "key":[source.card_uid,bool(source.free),localization.locale,battle_regions.get("hit",56),battle_regions.get("coarse",false),RestraintPicker.presentation_key(frames)],
-   "frames":frames,"focus":restraint_focus,"region_names":regions,"focus_changed":func(id):_set_restraint_focus(id),
+   "key":[source.card_uid,bool(source.free),localization.locale,battle_regions.get("hit",56),battle_regions.get("coarse",false),RestraintPicker.presentation_key(frames),avoid],
+   "frames":frames,"avoid":avoid,"focus":restraint_focus,"region_names":regions,"focus_changed":func(id):_set_restraint_focus(id),
    "card_size":card_buttons[selected_card].size if card_buttons.has(selected_card) else Vector2(170,230),
    "refusals_fn":func():return game.target_refusals("card",{"uid":String(source.card_uid),"free":bool(source.free),"ends":true}),
    "end_key":game.Cards.link_end_key,
@@ -3061,9 +3065,14 @@ func _body_overlay_sync(usable=null) -> void:
 # The only open/close entry of the battle dim layer (ui/battle/battle_filter.gd): on while the
 # restraint picker shows, below it; a press on it dismisses through _dismiss_top_layer.
 # Mixed targets the source can also aim at (the capture bar, the cell door) stay in place, raised
-# above the layer, and the layer lets presses through to them; leaving restores their z.
-func _battle_filter_sync() -> void:
- if not is_instance_valid(layout): return
+# above the layer, and the layer lets presses through to them. Every other control drawn between
+# the layer and the raised hand card (the action area, the detail columns, the action log entry)
+# is lowered under it and takes no mouse input, so a press there reaches the layer and dismisses;
+# the hand (its own tint), drawers, popups and term explanations keep their order. Leaving
+# restores every z and mouse behaviour recorded on the way in. Returns the raised controls
+# (empty while the layer is off).
+func _battle_filter_sync() -> Array:
+ if not is_instance_valid(layout): return []
  var on=_body_overlay_mode()=="restraint"
  var filter=layout.get_node_or_null("BattleFilter")
  if filter!=null and not on:
@@ -3074,6 +3083,7 @@ func _battle_filter_sync() -> void:
   filter.configure(func():_dismiss_top_layer())
  var mixed=_restraint_mixed_targets(_restraint_source()) if on else []
  var holes=[]
+ var raised=[]
  for target in RESTRAINT_MIXED_NODES:
   var nodes=RESTRAINT_MIXED_NODES[target].map(func(n):return _stage_control(n))
   nodes.append(actor_targets.get(target))
@@ -3082,10 +3092,78 @@ func _battle_filter_sync() -> void:
    if target in mixed:
     if not node.has_meta("pick_idle_z"): node.set_meta("pick_idle_z",node.z_index)
     node.z_index=filter.z_index+1
+    # A control lowered earlier in this opening and now a mixed target takes the mouse again.
+    if node.has_meta("pick_idle_mouse"):
+     node.mouse_behavior_recursive=int(node.get_meta("pick_idle_mouse"));node.remove_meta("pick_idle_mouse")
+    _battle_filter_lowered.erase(node)
+    raised.append(node)
     if node==actor_targets.get(target): holes.append(node)
    elif node.has_meta("pick_idle_z"):
-    node.z_index=int(node.get_meta("pick_idle_z"));node.remove_meta("pick_idle_z")
+    _battle_filter_restore(node)
  if filter!=null: filter.holes=holes
+ if not on:
+  for node in _battle_filter_lowered:
+   if is_instance_valid(node) and node.has_meta("pick_idle_z"): _battle_filter_restore(node)
+  _battle_filter_lowered.clear()
+  return raised
+ var lower=layout.get_children()
+ if is_instance_valid(battle_feed): lower.append(battle_feed)
+ for node in lower:
+  if not node is CanvasItem or node==filter or node in raised or node.name=="RestraintPicker": continue
+  var idle=int(node.get_meta("pick_idle_z",node.z_index))
+  if idle>=filter.z_index and idle<BATTLE_FILTER_TOP_Z: _battle_filter_place(node,idle)
+ return raised
+
+# Layout rects of the raised mixed targets (_battle_filter_sync), each cut to the clipping
+# containers above it (the cell door scrolls inside the location details); hidden or empty ones
+# drop. A container sorts its children after this sync, so each target re-syncs the overlay once
+# its rect changes (deferred, see _restraint_avoid_moved): the picker then lays out round the
+# sorted rect, and an unchanged rect leaves the picker's layout key as it was.
+func _restraint_avoid_rects(raised: Array) -> Array:
+ var out=[]
+ var to_layout=layout.get_global_transform().affine_inverse()
+ for node in raised:
+  if not node is Control or not node.is_visible_in_tree(): continue
+  if not node.item_rect_changed.is_connected(_restraint_avoid_moved): node.item_rect_changed.connect(_restraint_avoid_moved,CONNECT_DEFERRED)
+  var rect: Rect2=node.get_global_rect()
+  var up=node.get_parent()
+  while up is Control and up!=layout:
+   if up.clip_contents: rect=rect.intersection(up.get_global_rect())
+   up=up.get_parent()
+  rect=to_layout*rect
+  if rect.has_area(): out.append(rect)
+ return out
+
+func _restraint_avoid_moved() -> void:
+ if is_instance_valid(layout) and _body_overlay_mode()=="restraint": _body_overlay_sync()
+
+# Controls _battle_filter_sync lowered under the dim layer (restored and cleared when it closes),
+# and the first z it leaves alone: the raised hand card (ui/card_face.gd::_hover) and everything
+# above it (drawers, popups, term explanations).
+var _battle_filter_lowered: Array=[]
+const BATTLE_FILTER_TOP_Z=200
+
+# The one z writer for a control that may sit under the dim layer: with the layer off it takes its
+# own idle z; with the layer on it is recorded and drawn just below the layer with mouse input
+# disabled for its whole subtree. Builders of such controls (the action area, the posture choices,
+# the wall move) call this instead of setting z, so a section rebuilt while the picker is open
+# stays under the layer.
+func _battle_filter_place(node: CanvasItem, idle_z: int) -> void:
+ var filter=layout.get_node_or_null("BattleFilter") if is_instance_valid(layout) else null
+ if filter==null:
+  node.z_index=idle_z
+  return
+ node.set_meta("pick_idle_z",idle_z);node.z_index=filter.z_index-1
+ if node is Control:
+  if not node.has_meta("pick_idle_mouse"): node.set_meta("pick_idle_mouse",node.mouse_behavior_recursive)
+  node.mouse_behavior_recursive=Control.MOUSE_BEHAVIOR_DISABLED
+ if not node in _battle_filter_lowered: _battle_filter_lowered.append(node)
+
+# Puts back the z (and mouse behaviour) recorded when a control was raised or lowered.
+func _battle_filter_restore(node: CanvasItem) -> void:
+ node.z_index=int(node.get_meta("pick_idle_z"));node.remove_meta("pick_idle_z")
+ if node.has_meta("pick_idle_mouse"):
+  node.mouse_behavior_recursive=int(node.get_meta("pick_idle_mouse"));node.remove_meta("pick_idle_mouse")
 
 # Stage nodes drawn with each mixed target (its actor_targets receiver is raised as well).
 const RESTRAINT_MIXED_NODES={"guard_bind":["HeroGuardBindCaption","HeroGuardBind","HeroGuardBindValue"],"prison_door":[]}
@@ -3138,6 +3216,15 @@ func _restraint_offers(source: Dictionary) -> Array:
 # Order: body groups in view order; inside a group its restraint frames follow the one restraint
 # order (ui/quick_release_bar.gd::_ordered_equipment over release_standing of the source's rows),
 # then that group's link end frames in equipment_entries order (links stay outside the ranking).
+# Each frame also carries `grade` (big: its row is valid and release_preview.after is 0; normal:
+# other valid rows; small: blocked or refused), `tier` (the entry's tightness tier) and `host`.
+# `host` is the only reader of the entries' cover_ids: a piece that is covered (cover_ids not
+# empty), that this source cannot use now (no row or an invalid one) and whose cover has a frame
+# on the same part stacks behind the outermost such cover: take the highest-layer cover among the
+# part's own (non-link) frames (ties: earlier in the part's order) and climb while that cover meets
+# the same three conditions itself. Every step raises the layer (_outer_cover_at only takes
+# strictly higher layers), so the climb ends within the part's frame count; the end has its own
+# frame. Links never stack and never host.
 func _restraint_frames(source: Dictionary) -> Array:
  var quick=preload("res://ui/quick_release_bar.gd")
  var links=TargetQueries.link_ids(view)
@@ -3159,11 +3246,38 @@ func _restraint_frames(source: Dictionary) -> Array:
    seen[key]=true
    var e=entries[id].equipment
    var name=String(e.name)+"·"+String(body.name) if link else String(e.name)
-   var frame={"id":key,"target":target,"link":target if link else "","part":String(body.id),"slots":body.get("slots",[String(body.id)]),"region":BodyOverlay.region_for(view,String(body.id)),"name":name,"durability":e.get("durability",0),"maximum":e.get("maximum",0),"row":offers.get(key,{})}
+   var row: Dictionary=offers.get(key,{})
+   var grade="small"
+   if not row.is_empty() and bool(row.valid): grade="big" if float(row.get("release_preview",{}).get("after",-1.0))==0.0 else "normal"
+   var frame={"id":key,"target":target,"link":target if link else "","part":String(body.id),"slots":body.get("slots",[String(body.id)]),"region":BodyOverlay.region_for(view,String(body.id)),"name":name,"durability":e.get("durability",0),"maximum":e.get("maximum",0),"row":row,"grade":grade,"tier":int(e.get("tier",0)),"host":""}
    if link: ends.append(frame)
    else:
     own[target]=frame;ranked[target]=e
-  for e in quick._ordered_equipment({"targets":ranked},standing): frames.append(own[String(e.id)])
+  var ordered=quick._ordered_equipment({"targets":ranked},standing)
+  var place={}
+  for i in ordered.size(): place[String(ordered[i].id)]=i
+  # The pick among a piece's same-part covers, or "" when the piece keeps its own frame.
+  var cover_of=func(target: String) -> String:
+   var frame: Dictionary=own[target]
+   var covers: Array=ranked[target].get("cover_ids",[])
+   if covers.is_empty() or (not frame.row.is_empty() and bool(frame.row.valid)): return ""
+   var pick=""
+   for c in covers:
+    var cover=String(c)
+    if not own.has(cover): continue
+    if pick=="" or int(ranked[cover].get("layer",0))>int(ranked[pick].get("layer",0)) or (int(ranked[cover].get("layer",0))==int(ranked[pick].get("layer",0)) and int(place[cover])<int(place[pick])): pick=cover
+   return pick
+  for e in ordered:
+   var target=String(e.id)
+   var host=cover_of.call(target)
+   var steps=0
+   while host!="" and steps<own.size():
+    var next=cover_of.call(host)
+    if next=="": break
+    host=next;steps+=1
+   assert(host=="" or cover_of.call(host)=="","_restraint_frames: the cover climb ends on a frame of its own")
+   own[target].host=host
+   frames.append(own[target])
   frames.append_array(ends)
  return frames
 
@@ -3418,9 +3532,9 @@ func _body_details_presentation_key(usable=null) -> Array:
  elif not usable is Dictionary: usable=_pick_usable_parts()
  var overlay=[]
  if mode=="restraint":
-  # The picker's layout key plus every frame's value key (durability); refusals stay inside it.
+  # The picker's layout key plus every frame's value key (durability, grade, tier); refusals stay inside it.
   var frames=_restraint_frames(_restraint_source())
-  overlay=[RestraintPicker.presentation_key(frames),frames.map(func(f):return [f.durability,f.maximum]),restraint_focus,localization.locale]
+  overlay=[RestraintPicker.presentation_key(frames),frames.map(func(f):return RestraintPicker.value_key(f)),restraint_focus,localization.locale]
  elif mode!="": overlay=BodyOverlay.presentation_key(self,mode=="pick",_body_overlay_region(),_body_overlay_area(),usable)
  return [String(selected_slot),String(selected_card),String(selected_candidate),bool(show_body),bool(view.pending_retain),bool(quick_release_open),bool(view.guard_bind.is_empty()),faces,candidates,mode,overlay,battle_regions.get("overlay",Rect2())]
 

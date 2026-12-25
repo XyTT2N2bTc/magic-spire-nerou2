@@ -31,7 +31,9 @@ static func layers(g, e: Dictionary) -> Dictionary:
    if not cover.is_empty(): covers[cover.id]=g._equipment_name(cover)
  var label="连接" if e.template=="link_rope" or e.has("parent_id") else ("附属" if e.get("part","") not in ["","body"] or e.has("shoulder_host") else ("内层" if not covers.is_empty() else "外层"))
  if g.SpecialEquipment.is_special(e): label="附属" if g.SpecialEquipment.is_reinforcement(e) else "主体"
- return {"is_special":g.SpecialEquipment.is_special(e),"layer":e.get("layer",0),"covers":covers.values(),"layer_label":label}
+ # cover_ids: the outer pieces' ids from the same dictionary as covers (same order and length,
+ # pair by pair the same piece); read-only, read only by the restraint picker's frame hosts.
+ return {"is_special":g.SpecialEquipment.is_special(e),"layer":e.get("layer",0),"covers":covers.values(),"cover_ids":covers.keys(),"layer_label":label}
 
 static func preview(g, c: Dictionary) -> Dictionary:
  var p=c.payload

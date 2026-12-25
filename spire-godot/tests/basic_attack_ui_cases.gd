@@ -599,7 +599,7 @@ static func quick_equipment_navigation(t) -> void:
  var frozen=ui.game.export_snapshot()
  await click.press(t,t.action_button("ActionRailToggle","node"))
  var button=t.action_button("QuickRelease_region_upper","node")
- t.check(button.get_meta("body_id")=="hands" and button.get_meta("target_id")==fingers.id,"QUICK default picks lowest-tier available outer strain target")
+ t.check(button.get_meta("body_id")=="hands" and button.get_meta("target_id")==fingers.id,"QUICK default picks the available uncovered strain target with the lowest remaining share")
  for id in quick.ORDER:
   var region_button=t.action_button("QuickRelease_"+id,"node")
   var previous=region_button.get_node("QuickEquipmentPrevious_"+id)
