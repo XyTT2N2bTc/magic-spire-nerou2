@@ -3026,16 +3026,15 @@ static func right_click(t, control: Control) -> void:
 # right frames near the canvas edge); the folded body is ARC_FOLDED.
 const DETAIL_BODIES={"acceptance":{"wrist":[8],"ankle":[6],"thigh":[9],"neck":[5]},"wide":{"eyes":[7],"mouth":[6],"neck":[5],"upper_arm":[8],"forearm":[5],"wrist":[8],"thigh":[9],"calf":[6],"ankle":[6],"feet":[7]}}
 
-# Detail panel clear of the frame's own drawing (docs/spec/release-interface.md「脱缚选择界面」):
-# hovering a frame or an overlay card with the mouse, holding it on touch or focusing it from the
-# keyboard puts the detail panel clear of the anchor, the ring of its frame's part at the widest
-# pulse, its frame's whole leader and the open overlay's cards (a card takes its host frame's ring
-# and leader), read on the layout, never the floating art. Every frame of the acceptance, wide and
-# folded bodies, both characters, at 1920x1080, 1280x720 and the 2400x1080 grain; every card of the
-# overlays the mouse opens on the desktop grain (the stacked pieces' reasons are the longest
-# details); a touch hold on the acceptance wrist frame and on folded frames; one keyboard focus.
-# A panel over its anchor is always a fault; over another card of the open overlay it is a fault
-# whenever one of the tried places (detail_tries) misses the anchor and every card.
+# Detail panel of a picker frame or overlay card (docs/spec/release-interface.md「脱缚选择界面」),
+# read on the layout, never the floating art: every frame of the acceptance, wide and folded
+# bodies hovered with the mouse, both characters, at 1920x1080, 1280x720 and the 2400x1080 grain;
+# every card of the overlays the mouse opens on the desktop grain (the stacked pieces' reasons are
+# the longest details); a touch hold on the acceptance wrist frame and on folded frames; one
+# keyboard focus. Faults (detail_faults): no panel; a panel over its anchor; over another card of
+# the open overlay while a tried place (detail_tries) misses the anchor and every card; over the
+# ring of its frame's part or its frame's leader (a card takes its host frame's) while a tried
+# place is clear.
 # Positive examples: the acceptance body's left wrist frame at the 2400x1080 grain gets its panel
 # at the first clear tried place that misses the played card; a mouse hover whose first clear tried
 # place is the side toward the portrait gets its panel there (detail_toward). Nearest
@@ -3061,35 +3060,30 @@ static func restraint_detail_clear(t) -> void:
     var card=await arc_fixture(t,ARC_FOLDED if body=="fold" else DETAIL_BODIES[body])
     if body=="acceptance" and role==saved: plain.append(await detail_plain_place(t,cell))
     var picker=await arc_open(t,card)
-    if picker==null: faults.append(cell+": no picker");continue
+    if picker==null: faults.append({"kind":"no picker","at":cell});continue
     for frame in picker.find_children("RestraintFrame_*","",true,false):
-     # A frame or card freed by a rebuild is a fault of its own, not a crash of the sweep.
-     if not is_instance_valid(frame): faults.append(cell+": a frame was freed before its hover");continue
+     if detail_gone(faults,frame,cell+" frame before its hover"): continue
      await t.move_mouse(away);await t.frames()
      await t.move_mouse(frame.get_global_rect().get_center());await t.frames()
-     if not is_instance_valid(frame): faults.append(cell+": a frame was freed by its hover");continue
-     faults.append_array(detail_faults(t,picker,frame,cell,crowded))
-     detail_toward(t,picker,frame,cell,toward)
+     if detail_gone(faults,frame,cell+" frame by its hover"): continue
+     var s=detail_scene(t,picker,frame)
+     faults.append_array(detail_faults(t,picker,s,cell,crowded))
+     detail_toward(t,picker,s,cell,toward)
      seen.frames+=1
-     var id=String(frame.name).trim_prefix("RestraintFrame_")
-     if port[1] and body=="acceptance" and role==saved and String(picker._frame(id).part)=="wrist":
-      var anchor=ui.layout.get_global_transform().affine_inverse()*frame.get_global_rect()
-      var panel=Rect2(ui.term_popup.position,ui.term_popup.size) if is_instance_valid(ui.term_popup) else Rect2()
+     if port[1] and body=="acceptance" and role==saved and String(picker._frame(s.id).part)=="wrist":
       # The first clear place in the order that misses the played card (crossed only when no other
       # place is clear).
-      var pick=ui.find_child("RestraintPickCard",true,false)
-      var played=ui.layout.get_global_transform().affine_inverse()*pick.get_global_rect() if pick!=null else Rect2()
-      var clear=detail_tries(picker,anchor,panel.size,String(picker._layout.side[id])).filter(func(r):return detail_hits(t,picker,frame,r).is_empty())
-      var want=clear.filter(func(r):return not r.intersects(played))
-      outer.append([String(picker._layout.side[id])=="left" and panel.has_area() and pick!=null and not want.is_empty() and panel.is_equal_approx(want[0]),panel,anchor,played])
+      var first=detail_first_clear(t,picker,s)
+      outer.append([s.side=="left" and s.panel.has_area() and s.played.has_area() and not first.is_empty() and first[1] and s.panel.is_equal_approx(first[0]),s.panel,s.anchor,s.played])
      # The mouse opened this frame's overlay (desktop grain): every card, moved onto from the frame.
-     for piece in (picker._layout.stacks.get(id,[]) if picker.expanded==id else []):
+     for piece in (picker._layout.stacks.get(s.id,[]) if picker.expanded==s.id else []):
       var node=picker._cards.get(piece)
-      if node==null: faults.append(cell+" card "+String(piece)+": not shown");continue
+      if node==null: faults.append({"kind":"not shown","at":cell+" card "+String(piece)});continue
       await t.move_mouse(node.get_global_rect().get_center());await t.frames()
-      if not is_instance_valid(node): faults.append(cell+" card "+String(piece)+": freed by its hover");continue
-      faults.append_array(detail_faults(t,picker,node,cell,crowded))
-      detail_toward(t,picker,node,cell,toward)
+      if detail_gone(faults,node,cell+" card "+String(piece)+" by its hover"): continue
+      var on_card=detail_scene(t,picker,node)
+      faults.append_array(detail_faults(t,picker,on_card,cell,crowded))
+      detail_toward(t,picker,on_card,cell,toward)
       seen.cards+=1
       var text=String(preload("res://ui/battle/detail_hint.gd").entry(node).detail)
       if text.length()>seen.longest.length(): seen.longest=text
@@ -3098,13 +3092,13 @@ static func restraint_detail_clear(t) -> void:
     # overlay opens with the details).
     if port[1] and role==saved and body!="wide":
      for frame in picker.find_children("RestraintFrame_*","",true,false):
-      if not is_instance_valid(frame): faults.append(cell+" hold: a frame was freed before its hold");continue
+      if detail_gone(faults,frame,cell+" hold: frame before its hold"): continue
       var id=String(frame.name).trim_prefix("RestraintFrame_")
       if body=="acceptance" and String(picker._frame(id).part)!="wrist": continue
       var at=frame.get_global_rect().get_center()
       await touch.hold(t,at)
-      if not is_instance_valid(frame): faults.append(cell+" hold: a frame was freed by its hold");continue
-      faults.append_array(detail_faults(t,picker,frame,cell+" hold",crowded))
+      if detail_gone(faults,frame,cell+" hold: frame by its hold"): continue
+      faults.append_array(detail_faults(t,picker,detail_scene(t,picker,frame),cell+" hold",crowded))
       seen.hold+=1
       await touch.finger(t,at,false)
       # A tap off the canvas only closes the overlay the hold opened (the next hold then reaches its
@@ -3114,92 +3108,108 @@ static func restraint_detail_clear(t) -> void:
     if not port[1] and port[0].x==1920 and role==saved and body=="acceptance":
      await keys.tap(t,KEY_TAB);await t.frames()
      var focused=picker._node(picker.focus_id)
-     if focused==null: faults.append(cell+" focus: no frame focused")
-     else: faults.append_array(detail_faults(t,picker,focused,cell+" focus",crowded));seen.focus+=1
+     if focused==null: faults.append({"kind":"no frame focused","at":cell+" focus"})
+     else: faults.append_array(detail_faults(t,picker,detail_scene(t,picker,focused),cell+" focus",crowded));seen.focus+=1
     await arc_close(t)
  ui.selected_character=saved
  ui.density_override=0.0;t.root.size=old_size;await t.frames(8)
  ui.render();await t.frames()
  # Hovers where no tried place is clear (the panel then touches only the ring or the leader, or a
  # card when no tried place misses the cards).
- print("RESTRAINT DETAIL crowded hovers (no clear place among the tried ones): %d %s" % [crowded.size(),str(crowded)])
- var over_anchor=faults.filter(func(f):return String(f).contains("; over its anchor")).size()
- var over_card=faults.filter(func(f):return String(f).contains("; over another card")).size()
- t.check(faults.is_empty() and seen.frames>0 and seen.cards>0 and seen.hold>=2 and seen.focus==1,"RESTRAINT DETAIL restraint_detail_clear: hovering, holding or focusing a frame or overlay card never puts the detail panel over the anchor, over another card while a tried place misses the cards, or over its ring or leader while a tried place is clear (three viewports, both characters, spread and folded): "+str([faults.size(),"over anchor",over_anchor,"over card",over_card,faults.slice(0,40),seen]))
+ print("RESTRAINT DETAIL crowded hovers (no clear place among the tried ones): %d %s" % [crowded.size(),str(crowded.map(func(f):return detail_note(f)))])
+ var over_anchor=faults.filter(func(f):return f.kind=="over its anchor").size()
+ var over_card=faults.filter(func(f):return f.kind=="over another card").size()
+ t.check(faults.is_empty() and seen.frames>0 and seen.cards>0 and seen.hold>=2 and seen.focus==1,"RESTRAINT DETAIL restraint_detail_clear: hovering, holding or focusing a frame or overlay card never puts the detail panel over the anchor, over another card while a tried place misses the cards, or over its ring or leader while a tried place is clear (three viewports, both characters, spread and folded): "+str([faults.size(),"over anchor",over_anchor,"over card",over_card,faults.slice(0,40).map(func(f):return detail_note(f)),seen]))
  t.check(outer.size()==1 and outer[0][0],"RESTRAINT DETAIL restraint_detail_clear: the acceptance body's left wrist frame at the 2400x1080 grain gets its panel at the first clear tried place (detail_tries order) that misses the played card: "+str(outer))
  t.check(not toward.is_empty() and toward.all(func(p):return p[0]),"RESTRAINT DETAIL restraint_detail_clear: a mouse hover whose first clear tried place is the side toward the portrait gets its panel there (not past the overlay): "+str([toward.size(),toward.filter(func(p):return not p[0]).slice(0,6)]))
  t.check(plain.size()==3 and plain.all(func(p):return p.size()==4 and p[1]),"RESTRAINT DETAIL restraint_detail_clear: nearest counterexample: an enemy intent icon's panel keeps the place every other caller has: "+str(plain))
 
-# What the open detail panel of `node` (a picker frame or overlay card) covers (detail_hits). A
-# panel over its anchor is always a fault; over another card it is a fault when one of the places
-# the order tries (detail_tries) misses the anchor and every card; any other cover is a fault when
-# a tried place is clear, and when none is the hover goes to `crowded` with what the panel covers.
-# Empty when clear.
-static func detail_faults(t, picker, node: Control, cell: String, crowded: Array) -> Array:
+# One hover of a picker frame or overlay card `node`, read once (layout rects): its name, id, host
+# frame (a card's is the frame it stacks behind) and that frame's side; its anchor; whether its
+# detail panel shows, and that panel (empty when not); the played card (empty when none); the
+# places the order tries for the panel (detail_tries; none when no panel shows).
+static func detail_scene(t, picker, node: Control) -> Dictionary:
  var ui=t.ui
- var popup=ui.term_popup
- var label=String(node.name)
- if not is_instance_valid(popup) or ui.term_anchor!=node or not popup.is_visible_in_tree(): return ["%s %s: no panel" % [cell,label]]
- var panel=Rect2(popup.position,popup.size)
- var hits=detail_hits(t,picker,node,panel)
- if hits.is_empty(): return []
- var id=label.trim_prefix("RestraintCard_").trim_prefix("RestraintFrame_")
- var host=String(picker._host_of.get(id,id)) if label.begins_with("RestraintCard_") else id
- var anchor=ui.layout.get_global_transform().affine_inverse()*node.get_global_rect()
- var line="%s %s: %s panel=%s" % [cell,label,str(hits),str(panel)]
- var kinds=hits.map(func(h):return String(h).get_slice(" ",0))
- if kinds.has("anchor"): return [line+"; over its anchor"]
- var tries=detail_tries(picker,anchor,panel.size,String(picker._layout.side[host]))
- if kinds.has("card"):
-  for r in tries:
-   var near=detail_hits(t,picker,node,r).map(func(h):return String(h).get_slice(" ",0))
-   if not near.has("anchor") and not near.has("card"): return [line+"; over another card while this place misses the anchor and the cards: "+str(r)]
- var free=tries.filter(func(r):return detail_hits(t,picker,node,r).is_empty())
- if free.is_empty():
-  crowded.append(line)
-  return []
- return [line+"; clear place "+str(free[0])]
-
-# What `panel` (a layout rect) covers for the detail of `node`: the anchor, the ring of its frame's
-# part at the widest pulse, a segment of its frame's leader (a card takes its host frame's), a card
-# of the open overlay other than `node` (the window when it scrolls); rect overlaps carry the
-# shared area, the leader the length of it inside the panel.
-static func detail_hits(t, picker, node: Control, panel: Rect2) -> Array:
- var ui=t.ui
- var Layout=preload("res://ui/battle/callout_layout.gd")
- var Picker=preload("res://ui/battle/restraint_picker.gd")
+ var into=ui.layout.get_global_transform().affine_inverse()
  var label=String(node.name)
  var card=label.begins_with("RestraintCard_")
  var id=label.trim_prefix("RestraintCard_") if card else label.trim_prefix("RestraintFrame_")
  var host=String(picker._host_of.get(id,id)) if card else id
+ var popup=ui.term_popup
+ var shown=is_instance_valid(popup) and ui.term_anchor==node and popup.is_visible_in_tree()
+ var pick=ui.find_child("RestraintPickCard",true,false)
+ var s={"label":label,"card":card,"id":id,"host":host,"side":String(picker._layout.side.get(host,"")),"anchor":into*node.get_global_rect(),"shown":shown,"panel":Rect2(popup.position,popup.size) if shown else Rect2(),"played":into*pick.get_global_rect() if pick!=null else Rect2()}
+ s["tries"]=detail_tries(picker,s.anchor,s.panel.size,s.side) if shown else []
+ return s
+
+# The faults of the hover `s` (detail_scene; `cell` names the viewport, character and body): no
+# panel; a panel over its anchor; over another card while a tried place misses the anchor and every
+# card; any other cover while a tried place is clear. A covered panel with no clear try goes to
+# `crowded` instead. Each entry is {kind, at}, a cover's also with its hits (detail_hits), the
+# panel and the place that was on offer.
+static func detail_faults(t, picker, s: Dictionary, cell: String, crowded: Array) -> Array:
+ var at=cell+" "+s.label
+ if not s.shown: return [{"kind":"no panel","at":at}]
+ var hits=detail_hits(t,picker,s,s.panel)
+ if hits.is_empty(): return []
+ var f={"at":at,"hits":hits,"panel":s.panel}
+ var kinds=hits.map(func(h):return h[0])
+ if kinds.has("anchor"):
+  f["kind"]="over its anchor"
+  return [f]
+ if kinds.has("card"):
+  for r in s.tries:
+   var near=detail_hits(t,picker,s,r).map(func(h):return h[0])
+   if not near.has("anchor") and not near.has("card"):
+    f["kind"]="over another card";f["place"]=r
+    return [f]
+ var first=detail_first_clear(t,picker,s)
+ if first.is_empty():
+  f["kind"]="crowded";crowded.append(f)
+  return []
+ f["kind"]="covered while a place is clear";f["place"]=first[0]
+ return [f]
+
+# What `panel` (a layout rect) covers for the hover `s` (detail_scene), as [kind, amount] pairs in
+# this order: "anchor"; "ring" (its frame's part at the widest pulse); "leader" (its frame's, a card
+# taking its host frame's; amount: its length inside the panel, detail_inside); "card" (each open
+# overlay card other than the node, the window when it scrolls). Rect kinds carry the shared area.
+# Empty when clear.
+static func detail_hits(t, picker, s: Dictionary, panel: Rect2) -> Array:
+ var Layout=preload("res://ui/battle/callout_layout.gd")
+ var Picker=preload("res://ui/battle/restraint_picker.gd")
  var lay: Dictionary=picker._layout
- var radius=Layout.RING_OUTER*float(ui.battle_regions.get("hit",56))*(1.0+Picker.PULSE_DEPTH)
- var center: Vector2=lay.rings.get(String(picker._frame(host).part),Vector2.ZERO)
+ var radius=Layout.RING_OUTER*float(t.ui.battle_regions.get("hit",56))*(1.0+Picker.PULSE_DEPTH)
+ var center: Vector2=lay.rings.get(String(picker._frame(s.host).part),Vector2.ZERO)
  var hits=[]
- var anchor=ui.layout.get_global_transform().affine_inverse()*node.get_global_rect()
- if panel.intersects(anchor): hits.append("anchor %.0f" % panel.intersection(anchor).get_area())
- var ring=Rect2(center-Vector2(radius,radius),Vector2(radius,radius)*2.0)
- if panel.intersects(ring): hits.append("ring %.0f" % panel.intersection(ring).get_area())
- var leader: Array=lay.leaders.get(host,[])
- var crossed=false;var inside=0.0
- for k in range(1,leader.size()):
-  if Layout.seg_rect(leader[k-1],leader[k],panel): crossed=true
-  inside+=Layout._inside_length(leader[k-1],leader[k],panel)
- if crossed: hits.append("leader %.1f" % inside)
+ for named in [["anchor",s.anchor],["ring",Rect2(center-Vector2(radius,radius),Vector2(radius,radius)*2.0)]]:
+  if panel.intersects(named[1]): hits.append([named[0],panel.intersection(named[1]).get_area()])
+ var leader: Array=lay.leaders.get(s.host,[])
+ var crossed=false
+ for k in range(1,leader.size()): crossed=crossed or Layout.seg_rect(leader[k-1],leader[k],panel)
+ if crossed: hits.append(["leader",detail_inside(leader,panel)])
  if picker.expanded!="":
   var g: Dictionary=lay.expand[picker.expanded]
-  var own=lay.stacks[picker.expanded].find(id) if card else -1
+  var own=lay.stacks[picker.expanded].find(s.id) if s.card else -1
   var rects: Array=[g.view] if bool(g.scroll) else g.cards
   for i in rects.size():
-   if i!=own and panel.intersects(rects[i]): hits.append("card %.0f" % panel.intersection(rects[i]).get_area())
+   if i!=own and panel.intersects(rects[i]): hits.append(["card",panel.intersection(rects[i]).get_area()])
  return hits
+
+# Length of the polyline `points` inside `r`, by the engine's polyline-polygon intersection (the
+# test's own measure; only the messages read it).
+static func detail_inside(points: Array, r: Rect2) -> float:
+ var box=PackedVector2Array([r.position,Vector2(r.end.x,r.position.y),r.end,Vector2(r.position.x,r.end.y)])
+ var length=0.0
+ for part in Geometry2D.intersect_polyline_with_polygon(PackedVector2Array(points),box):
+  for k in range(1,part.size()): length+=part[k-1].distance_to(part[k])
+ return length
 
 # The places the detail order tries beside `anchor` (layout rects), in order: the side away from
 # the portrait (`side`, top aligned), below, above (aligned with the anchor's edge on that side),
 # the side toward the portrait (top aligned); with an overlay open, past its whole spread (the
 # shown frame and every card, the window when it scrolls) toward the portrait, then away from it
-# (both top aligned with the anchor). Each 12 px off and clamped to the panel range (x 20..1580,
-# y 74..886).
+# (both top aligned with the anchor). Each 12 px off and clamped (detail_clamp).
 static func detail_tries(picker, anchor: Rect2, size: Vector2, side: String) -> Array:
  var left=side=="left"
  var top=anchor.position.y
@@ -3213,27 +3223,45 @@ static func detail_tries(picker, anchor: Rect2, size: Vector2, side: String) -> 
   spots.append(Vector2(spread.end.x+12 if left else spread.position.x-12-size.x,top))
   spots.append(Vector2(spread.position.x-12-size.x if left else spread.end.x+12,top))
  var out=[]
- for at in spots: out.append(Rect2(Vector2(clampf(at.x,20,maxf(20,1580-size.x)),clampf(at.y,74,maxf(74,886-size.y))),size))
+ for at in spots: out.append(Rect2(detail_clamp(at.x,at.y,size),size))
  return out
 
-# Positive example of the side toward the portrait: when the first clear tried place of `node`'s
-# open panel (one missing the played card first) is the one toward the portrait (the fourth of
-# detail_tries), `toward` gets [panel there, cell, name, panel, that place].
-static func detail_toward(t, picker, node: Control, cell: String, toward: Array) -> void:
- var ui=t.ui
- if not is_instance_valid(ui.term_popup) or ui.term_anchor!=node: return
- var panel=Rect2(ui.term_popup.position,ui.term_popup.size)
- var label=String(node.name)
- var id=label.trim_prefix("RestraintCard_").trim_prefix("RestraintFrame_")
- var host=String(picker._host_of.get(id,id)) if label.begins_with("RestraintCard_") else id
- var anchor=ui.layout.get_global_transform().affine_inverse()*node.get_global_rect()
- var pick=ui.find_child("RestraintPickCard",true,false)
- var played=ui.layout.get_global_transform().affine_inverse()*pick.get_global_rect() if pick!=null else Rect2()
- var tries=detail_tries(picker,anchor,panel.size,String(picker._layout.side[host]))
- var clear=tries.filter(func(r):return detail_hits(t,picker,node,r).is_empty())
- var want=clear.filter(func(r):return not r.intersects(played))
- if want.is_empty(): want=clear
- if not want.is_empty() and want[0]==tries[3]: toward.append([panel.is_equal_approx(want[0]),cell,label,panel,want[0]])
+# The range every detail panel's top-left is clamped to (x 20..1580, y 74..886 less the panel),
+# the test's own copy for detail_tries and detail_plain_place.
+static func detail_clamp(x: float, y: float, size: Vector2) -> Vector2:
+ return Vector2(clampf(x,20,maxf(20,1580-size.x)),clampf(y,74,maxf(74,886-size.y)))
+
+# The place the order owes the hover `s` (detail_scene) among its clear tries (detail_hits empty):
+# the first that misses the played card, else the first. Returns [that place, whether it misses
+# the played card]; empty when no try is clear.
+static func detail_first_clear(t, picker, s: Dictionary) -> Array:
+ var clear=s.tries.filter(func(r):return detail_hits(t,picker,s,r).is_empty())
+ var off=clear.filter(func(r):return not r.intersects(s.played))
+ if not off.is_empty(): return [off[0],true]
+ return [] if clear.is_empty() else [clear[0],false]
+
+# Positive example of the side toward the portrait: when the place the order owes the hover `s`
+# (detail_first_clear) is the one toward the portrait (the fourth of detail_tries), `toward` gets
+# [panel there, cell, name, panel, that place].
+static func detail_toward(t, picker, s: Dictionary, cell: String, toward: Array) -> void:
+ if not s.shown: return
+ var first=detail_first_clear(t,picker,s)
+ if not first.is_empty() and first[0]==s.tries[3]: toward.append([s.panel.is_equal_approx(first[0]),cell,s.label,s.panel,first[0]])
+
+# A frame or card freed by a rebuild is a fault of its own, so a mutation reads red instead of
+# ending the sweep in a script error: true, with the fault, when `node` is gone. `node` stays
+# untyped (a freed object passed to a typed parameter is that script error).
+static func detail_gone(faults: Array, node, at: String) -> bool:
+ if is_instance_valid(node): return false
+ faults.append({"kind":"freed","at":at})
+ return true
+
+# A fault or crowded hover (detail_faults) as text, for the messages only.
+static func detail_note(f: Dictionary) -> String:
+ var text="%s: %s" % [f.at,f.kind]
+ if f.has("hits"): text+=" %s panel=%s" % [str(f.hits.map(func(h):return ("%s %.1f" if h[0]=="leader" else "%s %.0f") % h)),str(f.panel)]
+ if f.has("place"): text+=" place=%s" % str(f.place)
+ return text
 
 # An enemy intent icon's panel (another caller of ui/main.gd::_show_term, handing in no place):
 # [cell, at the place it always had, its position, that place].
@@ -3250,7 +3278,7 @@ static func detail_plain_place(t, cell: String) -> Array:
  var w=popup.size.x;var h=popup.size.y
  var x=a.end.x+12
  if x+w>1580: x=a.position.x-w-12
- var want=Vector2(clampf(x,20,maxf(20,1580-w)),clampf(a.position.y,74,maxf(74,886-h)))
+ var want=detail_clamp(x,a.position.y,Vector2(w,h))
  var at=popup.position
  await t.move_mouse(t.root.get_visible_rect().end+Vector2(60,60));await t.frames()
  return [cell,at.is_equal_approx(want),at,want]

@@ -704,9 +704,8 @@ func _actor_drag_tests() -> void:
  ui.game.add_fixture("wrist",1);ui.game.add_fixture("wrist",1)
  ui.game._cleanup();ui.render();await frames()
  # A click opens the restraint picker (a hero release equals it: body_layout::drag_overlay), the
- # same one a blank-battlefield release opens: both wrist pieces listed and the chosen second acted
- # on alone is baseline's "bound drag removes exact second equipment"; the splash onto the other
- # piece is card_splash's "SPLASH UI native drop damages primary and collateral for one payment".
+ # same one a blank-battlefield release opens; both wrist pieces listed and the second picked alone
+ # are baseline's "bound drag removes exact second equipment", whose comment names the splash check.
  await open_body_menu(uid)
  await capture("ui-10-player-picker.png")
 
@@ -1009,9 +1008,10 @@ func _baseline_tests() -> void:
  await flip(uid)
  # The bound strain released on blank battlefield opens the restraint picker: both same-spec wrist
  # pieces are selectable frames, found by stable id (RestraintFrame_<id>), and a click on the second
- # removes the second alone (the first stays; its splash share is card_splash's) for one energy. A
- # release outside every receiver costing nothing is card_interaction's CARD CANCEL; the picker's
- # exits are body_layout's restraint_pick_exit.
+ # removes the second alone (the first stays) for one energy; the splash onto the first is
+ # card_splash's "SPLASH UI native drop damages primary and collateral for one payment". A release
+ # outside every receiver costing nothing is card_interaction's CARD CANCEL; the picker's exits are
+ # body_layout's restraint_pick_exit.
  var pair=ui.game.equipment_at("wrist").map(func(e):return e.duplicate())
  var energy=ui.view.energy
  await start_drag(uid,"wrist")
