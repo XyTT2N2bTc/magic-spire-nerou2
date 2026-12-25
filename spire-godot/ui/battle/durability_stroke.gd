@@ -1,6 +1,6 @@
 extends Control
 # One restraint picker frame drawn inside its slot (draw only; no input, no reads): the rounded
-# frame filled with restraint_pick.frame and edged with restraint_pick.edge, a big frame's glow
+# frame filled with restraint_pick.frame and edged with restraint_pick.edge, a clears frame's glow
 # (accent.primary at GLOW_ALPHA) and, over the frame, the durability stroke from the bottom middle
 # running clockwise for clamp(durability / maximum, 0, 1) of the rounded perimeter, coloured along
 # the line low -> mid -> high (restraint_pick.durability_*). A maximum of zero or less draws no
@@ -10,7 +10,8 @@ extends Control
 
 const Palette=preload("res://ui/visual_theme.gd")
 
-# Glow opacity over accent.primary for a big frame (a named constant, no colour literal).
+# Glow opacity over accent.primary for a frame that clears in one press (a named constant, no
+# colour literal).
 const GLOW_ALPHA=0.55
 # Segments per rounded corner of the stroke path.
 const CORNER_STEPS=6
@@ -76,7 +77,7 @@ static func path(rect: Rect2, share: float, corner: float) -> Dictionary:
   points.append(loop[i]);params.append(walked/total)
  return {"points":points,"params":params}
 
-# A rounded box in the token colours (fill, edge) used by the frame and its stacked shadows.
+# A rounded box in the token colours (fill, edge) used by the frame and a stack's back frame.
 static func box(fill: Color, edge: Color, corner: float, width: float) -> StyleBoxFlat:
  var style=StyleBoxFlat.new()
  style.bg_color=fill;style.border_color=edge

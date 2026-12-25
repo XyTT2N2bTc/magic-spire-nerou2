@@ -3232,8 +3232,8 @@ func _restraint_offers(source: Dictionary) -> Array:
 # Order: body groups in view order; inside a group its restraint frames follow the one restraint
 # order (ui/quick_release_bar.gd::_ordered_equipment over release_standing of the source's rows),
 # then that group's link end frames in equipment_entries order (links stay outside the ranking).
-# Each frame also carries `grade` (big: its row is valid and release_preview.after is 0; normal:
-# other valid rows; small: blocked or refused), `tier` (the entry's tightness tier) and `host`.
+# Each frame also carries `grade` (clears: its row is valid and release_preview.after is 0; open:
+# other valid rows; blocked: an invalid row or none), `tier` (the entry's tightness tier) and `host`.
 # `host` is the only reader of the entries' cover_ids: a piece that is covered (cover_ids not
 # empty), that this source cannot use now (no row or an invalid one) and whose cover has a frame
 # on the same part stacks behind the outermost such cover: take the highest-layer cover among the
@@ -3269,8 +3269,8 @@ func _restraint_frames(source: Dictionary) -> Array:
    var row: Dictionary=offers.get(key,{})
    for c in link_rows.get(target,[]):
     if TargetQueries.release_frame_id(view,c.payload,links,String(body.id))==key and (row.is_empty() or (bool(c.valid) and not bool(row.valid))): row=c
-   var grade="small"
-   if not row.is_empty() and bool(row.valid): grade="big" if float(row.get("release_preview",{}).get("after",-1.0))==0.0 else "normal"
+   var grade="blocked"
+   if not row.is_empty() and bool(row.valid): grade="clears" if float(row.get("release_preview",{}).get("after",-1.0))==0.0 else "open"
    var frame={"id":key,"target":target,"link":target if link else "","part":String(body.id),"slots":body.get("slots",[String(body.id)]),"region":BodyOverlay.region_for(view,String(body.id)),"name":name,"durability":e.get("durability",0),"maximum":e.get("maximum",0),"row":row,"grade":grade,"tier":int(e.get("tier",0)),"host":""}
    if link: ends.append(frame)
    else:

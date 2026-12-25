@@ -2054,17 +2054,17 @@ static func arc_scene(token: String, base: String) -> Dictionary:
 
 # Items in body group order: `counts` part -> pieces ("part#j"), the last hosts[part] pieces of a
 # part stack behind "part#0"; each link [a, b] adds one end frame "L<i>@<part>" after its part's
-# pieces. grade: every piece "normal" unless `grades` names it.
+# pieces. grade: every piece "open" unless `grades` names it.
 static func arc_items(scene: Dictionary, counts: Dictionary, links: Array=[], hosts: Dictionary={}, grades: Dictionary={}) -> Array:
  var items=[]
  for part in scene.anchors:
   var n=int(counts.get(part,0))
   for j in n:
    var id="%s#%d" % [part,j]
-   items.append({"id":id,"part":part,"region":scene.region_of[part],"anchor":scene.anchors[part],"grade":String(grades.get(id,"normal")),"link":"","host":"%s#0" % part if j>=n-int(hosts.get(part,0)) and j>0 else ""})
+   items.append({"id":id,"part":part,"region":scene.region_of[part],"anchor":scene.anchors[part],"grade":String(grades.get(id,"open")),"link":"","host":"%s#0" % part if j>=n-int(hosts.get(part,0)) and j>0 else ""})
   for i in links.size():
    for end in links[i]:
-    if end==part: items.append({"id":"L%d@%s" % [i,part],"part":part,"region":scene.region_of[part],"anchor":scene.anchors[part],"grade":"normal","link":"L%d" % i,"host":""})
+    if end==part: items.append({"id":"L%d@%s" % [i,part],"part":part,"region":scene.region_of[part],"anchor":scene.anchors[part],"grade":"open","link":"L%d" % i,"host":""})
  return items
 
 static func arc_layout(scene: Dictionary, items: Array, page: String="") -> Dictionary:
@@ -2876,8 +2876,8 @@ static func restraint_expand_geometry(t) -> void:
   var cases={"top":[Rect2(100,40,size.ws,size.hs),3,"down"],"bottom":[Rect2(100,900-40-size.hs,size.ws,size.hs),3,"up"],"middle":[Rect2(100,450-size.hs/2.0,size.ws,size.hs),11,"two" if not tokens.coarse else "scroll"]}
   for name in cases:
    var slot: Rect2=cases[name][0]
-   var drawn=Layout.drawn_rect(slot,"left","normal",tokens)
-   var g=Layout.expand(slot,drawn,"left",int(cases[name][1]),tokens)
+   var outer: Rect2=Layout.frame_rects(slot,"left",true,tokens).outer
+   var g=Layout.expand(slot,outer,"left",int(cases[name][1]),tokens)
    var kind=String(g.dir)
    if g.cols==2: kind="two"
    if g.scroll: kind="scroll"

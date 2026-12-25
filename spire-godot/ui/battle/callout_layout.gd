@@ -3,8 +3,9 @@ extends RefCounted
 # portrait, the played card corner and the arc template of callout frames around the portrait.
 # Static, no nodes, no reads, no randomness and no clock: the caller passes the tokens (hit,
 # gap_s, gap_m, gap_l, coarse, optional region order), the portrait and card rects, the items
-# (id, part, region, anchor in canvas coordinates, grade big|normal|small, link: the link id of a
-# link end frame or "", host: the frame id a covered piece stacks behind or "") and the avoid
+# (id, part, region, anchor in canvas coordinates, grade clears|open|blocked, read only to pick the
+# default page, link: the link id of a link end frame or "", host: the frame id a covered piece
+# stacks behind or "") and the avoid
 # rects (canvas rects of the mixed targets raised in place for this choice, clipped to what shows;
 # empty when there are none). Items arrive in body group order, inside a part in the one
 # restraint order. The same input gives the same output field by field; an empty avoid list gives
@@ -22,8 +23,9 @@ extends RefCounted
 # out the same way inside its span) -> units take rows by anchor y -> two-segment
 # leaders (horizontal first run, bend from the STAG table) with deterministic repairs (swap single
 # rows, swap units, lambda 1 / 0.5 / 0, fold a block, try link sides; at most REPAIR_BUDGET
-# placements per call, counted, then the best found so far stays) -> stacks, drawn frames and
-# the overlay geometry of every frame that carries "+n".
+# placements per call, counted, then the best found so far stays) -> stacks, drawn frames (the
+# front frame, a stack's back frame and the stack's outer rect) and the overlay geometry of every
+# frame that carries "+n".
 #
 # Invariants: slots (= click areas) are at least one hit tall, never overlap, stay on the canvas,
 # clear of the portrait, the card and the region tabs, and at least gap_s clear of every avoid
@@ -36,9 +38,19 @@ const CANVAS=Vector2(1600,900)
 const RING_OUTER=0.28
 const RING_INNER=0.14
 const SPREAD_MAX=14
-# Drawn normal frame (desktop / coarse) and grade factors (big, normal, small).
-const DRAWN={false:Vector2(224,56),true:Vector2(264,84)}
-const GRADE={false:{"big":1.10,"normal":1.0,"small":0.88},true:{"big":1.06,"normal":1.0,"small":0.93}}
+# Drawn frame (desktop / coarse): every frame, link end and overlay card draws this size whatever
+# its state; nothing scales it.
+const DRAWN={false:Vector2(224,51),true:Vector2(264,80)}
+# A stack's back frame is the drawn size shifted this far right and down from its front frame
+# (desktop / coarse): x is the edge that shows right of the front frame, y the bottom strip that
+# holds "+n" below the front frame's focus ring (desktop 18.6 = the slot floor height 69.6 minus the
+# drawn 51, so the stack fills the slot; coarse 21, the stack centred in a slot at least 101.04).
+const STACK_SHIFT={false:Vector2(12,18.6),true:Vector2(14,21)}
+# Slot floor (desktop / coarse), the click area, as the rows were laid out with (rows, pitch and
+# leaders depend on it). Width = gap_s + drawn + back frame shift + spare: desktop 4 + 224 + 12 +
+# 14.4, coarse 6 + 264 + 14 + 7.84. Height (raised to hit when hit is taller) = drawn + bottom
+# strip: desktop 51 + 18.6, coarse 80 + 21 + 0.04.
+const SLOT={false:Vector2(254.4,69.6),true:Vector2(291.84,101.04)}
 # Arc: minimum offset from the portrait edge, bow amplitude, stagger scale.
 const ARC={false:{"omin":40.0,"oamp":190.0,"jx":1.0},true:{"omin":28.0,"oamp":80.0,"jx":0.6}}
 const BOW_K=0.9
@@ -63,24 +75,27 @@ static func portrait_rect(canvas: Vector2, tokens: Dictionary, aspect: float) ->
 static func card_rect(tokens: Dictionary, card_size: Vector2) -> Rect2:
  return Rect2(Vector2(float(tokens.gap_l),float(tokens.gap_l)),card_size)
 
-# Slot size (click area), row pitch floor and rows per side for the tokens.
+# Slot size (click area: SLOT, its height raised to hit), row pitch floor and rows per side for
+# the tokens.
 static func sizes(tokens: Dictionary) -> Dictionary:
  var coarse=bool(tokens.get("coarse",false))
- var drawn: Vector2=DRAWN[coarse];var big=float(GRADE[coarse].big)
+ var slot: Vector2=SLOT[coarse]
  var gs=float(tokens.gap_s);var hit=float(tokens.hit)
- var ws=drawn.x*big+2.0*gs
- var hs=maxf(hit,drawn.y*big+2.0*gs)
+ var ws=slot.x
+ var hs=maxf(hit,slot.y)
  var span=CANVAS.y-2.0*float(tokens.gap_l)
  return {"ws":ws,"hs":hs,"span":span,"k":int(floor((span+gs)/(hs+gs))),"pitch_min":hs+gs,"pcap":2.4*hs}
 
-# Returns {frames:{id:Rect2 slot}, drawn:{id:Rect2}, side:{id:"left"|"right"}, order:[focus order],
+# Returns {frames:{id:Rect2 slot}, drawn:{id:Rect2 front frame}, back:{stacked id:Rect2 back frame},
+# outer:{id:Rect2 the stack's bounding rect, = drawn without a stack}, side:{id:"left"|"right"},
+# order:[focus order],
 # stacks:{shown id:[stacked ids]}, expand:{shown id:{dir, cols, cards, stay, view, scroll}},
 # leaders:{id:[ring point, bend, join point]}, rings:{part:Vector2}, links:{link id:[points]},
 # ring_radius, mode:"spread"|"fold", folded:[parts], pages:[regions], page, crossings, lambda, repairs}.
 # avoid: canvas rects the slots keep gap_s clear of (see header); [] changes nothing.
 static func layout(items: Array, portrait: Rect2, card: Rect2, tokens: Dictionary, page: String, avoid: Array=[]) -> Dictionary:
  var out=_with_fallbacks(items,portrait,card,tokens,page,avoid)
- _finish(out,items,tokens)
+ _finish(out,tokens)
  return out
 
 # Fallback chain: default; crossings left while a spread block exists -> fold the busiest block
@@ -171,7 +186,7 @@ static func _once(items: Array, portrait: Rect2, card: Rect2, tokens: Dictionary
   if not page in pages:
    page=String(pages[0])
    for r in pages:
-    if items.any(func(it):return String(it.region)==r and String(it.get("grade","normal"))!="small"): page=r;break
+    if items.any(func(it):return String(it.region)==r and String(it.get("grade","open"))!="blocked"): page=r;break
   units={}
   for part in pieces:
    if region[part]==page: units[part]=1
@@ -186,7 +201,7 @@ static func _once(items: Array, portrait: Rect2, card: Rect2, tokens: Dictionary
  var folded=[]
  for part in units:
   if pieces[part].size()>=2 and int(units[part])==1 and (not spread or shown[part].size()>=2 or part in force_fold): folded.append(part)
- var out={"frames":{},"drawn":{},"side":{},"order":[],"stacks":{},"expand":{},"leaders":{},"rings":{},"links":{},
+ var out={"frames":{},"drawn":{},"back":{},"outer":{},"side":{},"order":[],"stacks":{},"expand":{},"leaders":{},"rings":{},"links":{},
   "ring_radius":radius,"mode":"spread" if spread else "fold","folded":folded,"pages":pages,"page":page,
   "crossings":0,"lambda":1.0,"repairs":0,"units":units,"rank":rank,"link_side":link_side,"link_items":link_items,
   "count":{"left":0,"right":0},"part_of":{},"anchor_of":{}}
@@ -612,13 +627,14 @@ static func seg_rect(a: Vector2, b: Vector2, r: Rect2) -> bool:
  var c0=r.position;var c1=Vector2(x1,y0);var c2=r.end;var c3=Vector2(x0,y1)
  return seg_cross(a,b,c0,c1) or seg_cross(a,b,c1,c2) or seg_cross(a,b,c2,c3) or seg_cross(a,b,c3,c0)
 
-# Drawn frames (grade inside the slot, hugging its inner edge, centred vertically), focus order,
-# link connectors and the overlay geometry of every frame with a stack.
-static func _finish(out: Dictionary, items: Array, tokens: Dictionary) -> void:
+# Drawn frames (frame_rects), focus order, link connectors and the overlay geometry of every frame
+# with a stack.
+static func _finish(out: Dictionary, tokens: Dictionary) -> void:
  var gm=float(tokens.gap_m)
- var grade_of={}
- for item in items: grade_of[String(item.id)]=String(item.get("grade","normal"))
- for id in out.frames: out.drawn[id]=drawn_rect(out.frames[id],String(out.side[id]),String(grade_of.get(id,"normal")),tokens)
+ for id in out.frames:
+  var rects=frame_rects(out.frames[id],String(out.side[id]),out.stacks.has(id),tokens)
+  out.drawn[id]=rects.front;out.outer[id]=rects.outer
+  if out.stacks.has(id): out.back[id]=rects.back
  for s in ["left","right"]:
   var ids=out.frames.keys().filter(func(id):return out.side[id]==s)
   ids.sort_custom(func(a,b):return out.frames[a].position.y<out.frames[b].position.y)
@@ -633,26 +649,32 @@ static func _finish(out: Dictionary, items: Array, tokens: Dictionary) -> void:
   var pb=Vector2(b.position.x if left else b.end.x,b.get_center().y)
   var xo=minf(pa.x,pb.x)-gm if left else maxf(pa.x,pb.x)+gm
   out.links[link]=[pa,Vector2(xo,pa.y),Vector2(xo,pb.y),pb]
- for id in out.stacks: out.expand[id]=expand(out.frames[id],out.drawn[id],out.side[id],out.stacks[id].size(),tokens)
+ for id in out.stacks: out.expand[id]=expand(out.frames[id],out.outer[id],out.side[id],out.stacks[id].size(),tokens)
  for key in ["units","rank","link_side","link_items","count","part_of","anchor_of"]: out.erase(key)
 
-# The drawn frame of a grade inside a slot: the normal drawn size times the grade factor, hugging
-# the slot's inner edge (gap_s in), centred vertically. An overlay card (card=true) is drawn at the
-# normal size from the card rect's inner edge.
-static func drawn_rect(slot: Rect2, side: String, grade: String, tokens: Dictionary, card: bool=false) -> Rect2:
+# The one geometry of what a frame draws inside its slot: {front, back, outer}. The front frame is
+# DRAWN; with a stack the back frame is DRAWN shifted STACK_SHIFT right and down, so the front
+# frame covers its top left. outer bounds both (= front without a stack). Its inner edge (toward
+# the portrait) sits gap_s in from the slot's inner edge whether stacked or not: on the left side
+# that edge is the back frame's right edge, on the right side the front frame's left edge, so the
+# leader joins the stack where it joins a plain frame. outer is centred vertically in the slot. An
+# overlay card (card=true, never stacked) is the front frame from the card rect's inner edge.
+static func frame_rects(slot: Rect2, side: String, stacked: bool, tokens: Dictionary, card: bool=false) -> Dictionary:
  var coarse=bool(tokens.get("coarse",false))
+ var size: Vector2=DRAWN[coarse]
+ var shift: Vector2=STACK_SHIFT[coarse] if stacked and not card else Vector2.ZERO
  var gs=0.0 if card else float(tokens.gap_s)
- var g=1.0 if card else float(GRADE[coarse].get(grade,1.0))
- var w=float(DRAWN[coarse].x)*g;var h=float(DRAWN[coarse].y)*g
- var x=slot.end.x-gs-w if side=="left" else slot.position.x+gs
- return Rect2(x,slot.get_center().y-h/2.0,w,h)
+ var x=slot.end.x-gs-size.x-shift.x if side=="left" else slot.position.x+gs
+ var outer=Rect2(x,slot.get_center().y-(size.y+shift.y)/2.0,size.x+shift.x,size.y+shift.y)
+ return {"front":Rect2(outer.position,size),"back":Rect2(outer.position+shift,size),"outer":outer}
 
-# Overlay geometry for a shown frame with m stacked pieces: cards of the normal drawn size, click
-# height hit, pitch hit + gap_s, first column aligned with the shown frame's drawn frame; down when
+# Overlay geometry for a shown frame with m stacked pieces: cards of the drawn size, click height
+# hit, pitch hit + gap_s, first column aligned with the inner edge of the shown frame's stack
+# (`outer`, see frame_rects); down when
 # it fits below, else up; else the mouse uses two columns (the second toward the portrait, gap_m
 # apart); touch keeps one column in the larger room and scrolls. stay = slot plus every card (or
 # the visible window), so the pointer never leaves it between the frame and the cards.
-static func expand(slot: Rect2, drawn: Rect2, side: String, m: int, tokens: Dictionary) -> Dictionary:
+static func expand(slot: Rect2, outer: Rect2, side: String, m: int, tokens: Dictionary) -> Dictionary:
  var coarse=bool(tokens.get("coarse",false))
  var hit=float(tokens.hit);var gs=float(tokens.gap_s);var gm=float(tokens.gap_m);var gl=float(tokens.gap_l)
  var w=float(DRAWN[coarse].x)
@@ -668,7 +690,7 @@ static func expand(slot: Rect2, drawn: Rect2, side: String, m: int, tokens: Dict
  else:
   scroll=true;dir="down" if below>=above else "up"
  var per=ceili(m/2.0) if cols==2 else m
- var x0=drawn.end.x-w if side=="left" else drawn.position.x
+ var x0=outer.end.x-w if side=="left" else outer.position.x
  var step=(w+gm)*(1.0 if side=="left" else -1.0)
  var cards=[]
  for i in m:

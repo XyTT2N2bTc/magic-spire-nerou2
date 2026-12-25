@@ -2,21 +2,25 @@ extends Control
 # Restraint picker (docs/spec/release-interface.md「脱缚选择界面」): the body overlay's derived
 # mode `restraint` for a source that aims at restraints. Presenter only: the frames (one per
 # restraint on the body, one per end for a link, each with its row from release_offers or none;
-# `target` is the physical id, `link` the link id or "", `grade` big|normal|small, `tier` the
-# tightness tier, `host` the frame a covered piece stacks behind or ""), the refusal reader, the
+# `target` is the physical id, `link` the link id or "", `grade` clears|open|blocked (a clears
+# frame glows), `tier` the tightness tier, `host` the frame a covered piece stacks behind or ""),
+# the refusal reader, the
 # card builder, the choose / dismiss callbacks and the touch-hold probe come from
 # ui/main.gd::_body_overlay_sync, the only writer of this node. It never reads target queries, the
 # router, core or data, and never submits by itself: a selectable frame calls `choose` with its
 # row; gray frames only show their reason.
 #
 # Frames sit in the slots of ui/battle/callout_layout.gd::layout (slot = click area, never shrunk
-# by the grade or the coarse grain), laid out clear of `avoid` (canvas rects of the mixed targets
-# raised in place for this choice, handed in by the same sync; [] when none). Each frame draws
-# a rounded frame of its grade inside the slot.
+# by the coarse grain), laid out clear of `avoid` (canvas rects of the mixed targets raised in
+# place for this choice, handed in by the same sync; [] when none). Each frame draws a rounded
+# frame of the one drawn size at the layout's rect inside the slot; only its look follows the
+# state (a clears frame glows, a blocked one is gray).
 #
 # A frame with a stack (a folded part's first piece, or a spread host with covered pieces behind it)
-# draws one or two stacked gray shadows and "+n" coloured by the tightest stacked tier
-# (restraint_pick.tier_*). Its overlay `RestraintExpand` (at most one, `expanded`, written only by
+# draws a back frame of its own size under it at the layout's `back` rect (right and down of the
+# front frame) and "+n" in the back frame's bottom strip, coloured by the tightest stacked tier
+# (restraint_pick.tier_*); the picker draws them where the layout puts them and adds no offset of
+# its own. Its overlay `RestraintExpand` (at most one, `expanded`, written only by
 # `_set_expanded`) dims the canvas and shows one card per stacked piece at the layout's `expand`
 # rects; the shown frame stays where it is. Mouse: entering the frame opens, leaving the stay area
 # closes (no timer). Touch (the coarse grain): a hold opens, a tap outside only closes; dragging
@@ -25,7 +29,7 @@ extends Control
 # Opening and closing never call configure, layout or the refusal reader and never move a frame.
 #
 # Motion (constants below; off with reduced motion, handed in by the same sync): every frame and
-# card draws inside its art child `RestraintFrameArt` (stroke, name, stack, "+n"); motion only moves
+# card draws inside its art child `RestraintFrameArt` (back frame, stroke, name, "+n"); motion only moves
 # or scales that child and draws the leader layer partly, so click rects are final from the first
 # frame and input is never held. _process alone advances it, its clock summing `delta` only; it
 # never reads facts, calls layout or the refusal reader, or builds or frees nodes. The entrance
@@ -73,11 +77,18 @@ const DIM_FADE=0.08
 const FLOAT_X=1.5
 const FLOAT_Y=2.5
 const FLOAT_HZ=[0.9,1.3]
-# Ring and leader opacity over accent.primary (named constants, no colour literals); raised over
-# the deeper filter.dim so the rings read clearly while the hue still follows the palette.
-const RING_ALPHA=0.55
+# Leader opacity over accent.primary (named constants, no colour literals): at rest, and for the
+# hovered or focused frame's leader (and every leader drawn deep).
 const LEADER_ALPHA=0.60
-const RING_ALPHA_FOCUS=0.95
+const LEADER_ALPHA_FOCUS=0.95
+# Target rings, each in accent.primary opaque at its own outer edge and fading linearly inward to
+# 0 at RING_FADE_GAP line widths outside what lies next inward (the inner ring's edge, the centre
+# dot's edge); the edge softens outward over half a line width; RING_SEGMENTS per circle.
+const RING_FADE_GAP=1.5
+const RING_SEGMENTS=64
+# Digit rise over the body font size (the bundled CJK font's 0 to 9 reach 0.746 em above the
+# baseline): "+n" is centred on it inside the back frame's bottom strip.
+const DIGIT_RISE=0.75
 # The overlay's dim: filter.dim with this alpha.
 const EXPAND_DIM_ALPHA=0.55
 # Frame names use the body font (battle_metrics.gd::tokens font_body at the minimum font size).
@@ -172,7 +183,7 @@ static func presentation_key(frames: Array) -> Array:
 # Value key of one frame: [durability, maximum, grade, tier] (the shown frame's stack tier is
 # derived from its stacked frames' tiers by the picker).
 static func value_key(frame: Dictionary) -> Array:
- return [frame.durability,frame.maximum,String(frame.get("grade","normal")),int(frame.get("tier",0))]
+ return [frame.durability,frame.maximum,String(frame.get("grade","open")),int(frame.get("tier",0))]
 
 # Focus order: left side top-down, then right side top-down; with an overlay open its stacked
 # pieces follow the shown frame in their order.
@@ -246,7 +257,7 @@ func _build(ui) -> void:
  for f in _data.frames:
   var anchor: Vector2=rect.get_center()
   if anchors.has(f.part): anchor=rect.position+anchors[f.part]
-  items.append({"id":f.id,"part":f.part,"region":f.region,"anchor":anchor,"grade":String(f.get("grade","normal")),"link":String(f.get("link","")),"host":String(f.get("host",""))})
+  items.append({"id":f.id,"part":f.part,"region":f.region,"anchor":anchor,"grade":String(f.get("grade","open")),"link":String(f.get("link","")),"host":String(f.get("host",""))})
  var card_rect=Layout.card_rect(_tokens,_data.card_size)
  _layout=Layout.layout(items,rect,card_rect,_tokens,page,_data.get("avoid",[]))
  page=String(_layout.page)
@@ -284,7 +295,7 @@ func _build(ui) -> void:
    tab.name="RestraintRegion_"+String(region);tab.custom_minimum_size=Vector2(card_rect.size.x,_tokens.hit)
    _exit_on_right(tab);tabs.add_child(tab)
  for id in _layout.frames:
-  var button=_frame_button(String(id),_layout.frames[id],_layout.drawn[id],String(_layout.side[id]),"RestraintFrame_")
+  var button=_frame_button(String(id),_layout.frames[id],_layout.drawn[id],_layout.outer[id],String(_layout.side[id]),"RestraintFrame_")
   var frame_id=String(id)
   button.mouse_entered.connect(func():
    hover_id=frame_id;rings.queue_redraw())
@@ -297,9 +308,10 @@ func _build(ui) -> void:
   if frame_kind(frame_id)=="open": _open_parts[String(_frame(frame_id).part)]=true
  _apply_focus()
 
-# One frame button: the slot is the click area; the drawn frame (grade size, rounded) sits inside
-# it; the name wraps to two lines, then ellipsis (the full name is in the detail).
-func _frame_button(id: String, slot: Rect2, drawn: Rect2, side: String, prefix: String) -> Button:
+# One frame button: the slot is the click area; the drawn frame (rounded) sits inside it at
+# `drawn`, `outer` bounding it with its back frame (the same rect without a stack); the name wraps
+# to two lines, then ellipsis (the full name is in the detail).
+func _frame_button(id: String, slot: Rect2, drawn: Rect2, outer: Rect2, side: String, prefix: String) -> Button:
  var f=_frame(id)
  var kind=frame_kind(id)
  var button=Button.new();button.name=prefix+id;button.flat=true
@@ -308,11 +320,11 @@ func _frame_button(id: String, slot: Rect2, drawn: Rect2, side: String, prefix: 
  button.set_meta("frame_kind",kind);button.set_meta("body_id",String(f.part));button.set_meta("target",String(f.get("target",id)))
  button.set_meta("side",side)
  button.position=slot.position;button.size=slot.size
- # The art child holds everything drawn; motion scales it about the leader join (the drawn
- # frame's inner edge midpoint) and moves it, never the button.
+ # The art child holds everything drawn; motion scales it about the leader join (the midpoint of
+ # the stack's inner edge, on the slot's centre line) and moves it, never the button.
  var art=Control.new();art.name="RestraintFrameArt";art.mouse_filter=Control.MOUSE_FILTER_IGNORE
  art.size=slot.size
- art.pivot_offset=Vector2((drawn.position.x if side=="right" else drawn.end.x)-slot.position.x,drawn.get_center().y-slot.position.y)
+ art.pivot_offset=Vector2((outer.position.x if side=="right" else outer.end.x)-slot.position.x,outer.get_center().y-slot.position.y)
  button.add_child(art)
  var stroke=Stroke.new();stroke.name="DurabilityStroke";stroke.mouse_filter=Control.MOUSE_FILTER_IGNORE
  stroke.line_width=_line;stroke.radius=float(RADIUS[bool(_tokens.coarse)]);stroke.blocked=kind!="open"
@@ -325,7 +337,7 @@ func _frame_button(id: String, slot: Rect2, drawn: Rect2, side: String, prefix: 
  label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
  label.mouse_filter=Control.MOUSE_FILTER_IGNORE
  art.add_child(label)
- _place_name(label,Rect2(drawn.position-slot.position,drawn.size),0.0)
+ _place_name(label,Rect2(drawn.position-slot.position,drawn.size))
  DetailHint.attach(button,func():return _entry(id),&"target")
  button.pressed.connect(func():_press(id))
  _exit_on_right(button)
@@ -335,25 +347,24 @@ func _frame_button(id: String, slot: Rect2, drawn: Rect2, side: String, prefix: 
 static func _stroke(button: Control) -> Control:
  return button.get_node("RestraintFrameArt/DurabilityStroke")
 
-# The one placement of a stroke: the drawn rect relative to its slot, the big grade's glow and
-# the durability share. Build and value redraw both come here.
+# The one placement of a stroke: the drawn rect relative to its slot, the glow of a clears frame
+# and the durability share. Build and value redraw both come here.
 static func _place_stroke(stroke: Control, f: Dictionary, slot: Rect2, drawn: Rect2) -> void:
  stroke.position=drawn.position-slot.position;stroke.size=drawn.size
- stroke.glow=String(f.get("grade",""))=="big"
+ stroke.glow=String(f.get("grade",""))=="clears"
  stroke.ratio=Stroke.ratio_of(float(f.durability),float(f.maximum))
 
-# The name area inside the drawn frame: the same side inset as the "+n" badge (two stroke widths
-# plus a third of the corner radius); with a badge of text width `badge` it also keeps clear of
-# the badge and a small gap. The text is the full name, laid out by wrap_name.
-func _place_name(label: Label, drawn: Rect2, badge: float) -> void:
+# The name area inside the drawn frame, the same on every frame (a stack's "+n" draws below it):
+# both sides inset by two stroke widths plus a third of the corner radius ("+n" uses the same
+# inset). The text is the full name, laid out by wrap_name.
+func _place_name(label: Label, drawn: Rect2) -> void:
  var inset=_line*2.0+float(RADIUS[bool(_tokens.coarse)])/3.0
- var right=inset+badge+float(_tokens.gap_s) if badge>0.0 else inset
  label.position=drawn.position+Vector2(inset,_line)
- label.size=Vector2(maxf(1.0,drawn.size.x-inset-right),maxf(1.0,drawn.size.y-_line*2.0))
+ label.size=Vector2(maxf(1.0,drawn.size.x-inset*2.0),maxf(1.0,drawn.size.y-_line*2.0))
  if not label.has_meta("full_text"): label.set_meta("full_text",label.text)
  label.text=wrap_name(String(label.get_meta("full_text")),label.get_theme_font(&"font"),FONT_BODY,label.size.x)
  # Two lines must both show: when the label is too short for two lines at the theme spacing (the
- # small desktop frame), the spacing shrinks by the shortfall; otherwise the theme spacing stays.
+ # desktop frame), the spacing shrinks by the shortfall; otherwise the theme spacing stays.
  label.remove_theme_constant_override(&"line_spacing")
  if label.get_line_count()<2: return
  var spacing=label.get_theme_constant(&"line_spacing")
@@ -384,46 +395,39 @@ static func wrap_name(text: String, font: Font, size: int, width: float) -> Stri
 static func _text_width(font: Font, text: String, size: int) -> float:
  return font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x
 
-# The stacked look of a frame with a stack: one gray shadow (n <= 4) or two (n > 4), each offset
-# gap_s further right and down and kept inside the slot, and "+n" in the bottom-right corner in the
-# colour of the tightest stacked tier. One path for folded parts and spread hosts.
+# The stack of a frame with one, rebuilt whole: the back frame RestraintStack (surface.raised,
+# edged restraint_pick.edge, the front frame's corner and border) at the layout's back rect, first
+# in the art so the front frame covers its top left; and "+n" RestraintStackCount, last in the art,
+# in the colour of the tightest stacked tier, right-aligned at the name inset inside the back
+# frame, its digits centred between the front frame's focus ring (1.5 line widths below the front
+# frame) and the back frame's bottom border, so no front frame, stroke or leader draws on it. The
+# rects are the layout's; the picker adds no offset. One path for folded parts and spread hosts.
 func _dress_stack(id: String) -> void:
- var button: Control=_frames[id]
- var art: Control=button.get_node("RestraintFrameArt")
+ var art: Control=_frames[id].get_node("RestraintFrameArt")
  for old in ["RestraintStack","RestraintStackCount"]:
   var node=art.get_node_or_null(old)
   if node!=null: art.remove_child(node);node.queue_free()
- var stroke=_stroke(button)
- var name_label: Label=art.get_node("RestraintFrameName")
- var n: int=_layout.stacks.get(id,[]).size()
- # Badge text width: "+n" at the body size plus its one-pixel outline on both sides.
- var badge_w=_text_width(name_label.get_theme_font(&"font"),"+%d" % n,FONT_BODY)+2.0 if n>0 else 0.0
- _place_name(name_label,Rect2(stroke.position,stroke.size),badge_w)
  if not _layout.stacks.has(id): return
- var gs=float(_tokens.gap_s)
- var shadow=Control.new();shadow.name="RestraintStack";shadow.mouse_filter=Control.MOUSE_FILTER_IGNORE
- shadow.size=button.size
- var drawn=Rect2(stroke.position,stroke.size)
- var layers=[]
- for k in ([2,1] if n>4 else [1]):
-  var off=Vector2(minf(gs*k,button.size.x-drawn.end.x),minf(gs*k,button.size.y-drawn.end.y))
-  layers.append(Rect2(drawn.position+off,drawn.size))
- shadow.set_meta("layers",layers)
+ var origin: Vector2=Rect2(_layout.frames[id]).position
+ var front: Rect2=_layout.drawn[id];front.position-=origin
+ var back: Rect2=_layout.back[id];back.position-=origin
  var corner=float(RADIUS[bool(_tokens.coarse)])
- shadow.draw.connect(func():
-  for r in layers: shadow.draw_style_box(Stroke.box(Palette.color(&"restraint_pick.stack"),Palette.color(&"restraint_pick.edge"),corner,_line),r))
+ var shadow=Control.new();shadow.name="RestraintStack";shadow.mouse_filter=Control.MOUSE_FILTER_IGNORE
+ shadow.position=back.position;shadow.size=back.size
+ shadow.draw.connect(func():shadow.draw_style_box(Stroke.box(Palette.color(&"surface.raised"),Palette.color(&"restraint_pick.edge"),corner,_line),Rect2(Vector2.ZERO,shadow.size)))
  art.add_child(shadow);art.move_child(shadow,0)
- var tone=Palette.color(stack_tier_token(_stack_tier(id)))
- var count=_ui._label("+%d" % n,FONT_BODY,tone);count.name="RestraintStackCount"
- # Bold by a one-pixel outline in the same tier colour.
- count.add_theme_color_override("font_outline_color",tone);count.add_theme_constant_override("outline_size",1)
- count.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;count.vertical_alignment=VERTICAL_ALIGNMENT_BOTTOM
+ var count=_ui._label("+%d" % _layout.stacks[id].size(),FONT_BODY,Palette.color(stack_tier_token(_stack_tier(id))))
+ count.name="RestraintStackCount";count.autowrap_mode=TextServer.AUTOWRAP_OFF
+ count.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;count.vertical_alignment=VERTICAL_ALIGNMENT_TOP
  count.mouse_filter=Control.MOUSE_FILTER_IGNORE
- var badge=Vector2(float(FONT_BODY)*2.4,float(FONT_BODY)*1.5)
- count.size=badge;count.position=stroke.position+stroke.size-badge-Vector2(_line*2.0+corner/3.0,_line)
  art.add_child(count)
+ var font: Font=count.get_theme_font(&"font")
+ var baseline=(front.end.y+_line*1.5+back.end.y-maxf(1.0,roundf(_line/2.0)))/2.0+DIGIT_RISE*float(FONT_BODY)/2.0
+ var width=float(FONT_BODY)*2.4
+ count.size=Vector2(width,font.get_height(FONT_BODY))
+ count.position=Vector2(back.end.x-(_line*2.0+corner/3.0)-width,baseline-font.get_ascent(FONT_BODY)-count.get_theme_stylebox(&"normal").get_margin(SIDE_TOP))
 
-# Badge colour token for the tightest stacked tier: 3 red, 2 yellow, 1 green, 0 gray.
+# Colour token of "+n" for the tightest stacked tier: 3 red, 2 yellow, 1 green, 0 gray.
 static func stack_tier_token(tier: int) -> StringName:
  return [&"restraint_pick.tier_0",&"restraint_pick.tier_1",&"restraint_pick.tier_2",&"restraint_pick.tier_3"][clampi(tier,0,3)]
 
@@ -460,7 +464,7 @@ func _update_values() -> void:
   _values[id]=value
   var button: Control=_frames[id]
   var stroke=_stroke(button)
-  _place_stroke(stroke,f,_layout.frames[id],Layout.drawn_rect(_layout.frames[id],String(_layout.side[id]),String(f.get("grade","normal")),_tokens))
+  _place_stroke(stroke,f,_layout.frames[id],_layout.drawn[id])
   stroke.queue_redraw()
   _dress_stack(id)
 
@@ -489,7 +493,7 @@ func _entry(id: String) -> Dictionary:
 # The entry's `place` for frame or card `id` (bound to `id` in _entry, called when the panel is
 # placed: ui/main.gd::_position_term, ranked by ui/battle/callout_layout.gd::detail_place): canvas
 # rects of the layout, never the floating art, one key per kind: `side` the frame's own, away from
-# the portrait; `rings` the ring of its frame's part at the widest pulse (with its stroke); `paths`
+# the portrait; `rings` the ring of its frame's part at the widest pulse (with its soft edge); `paths`
 # the frame's whole leader (a stacked card takes its host frame's), measured inside the place grown
 # by the flow dots (`pad`); `cards` the open overlay's cards other than `id` (its window when it
 # scrolls); `region` the open overlay's stay area (absent when none is open); `last` the played
@@ -603,8 +607,9 @@ func _set_expanded(id: String) -> void:
  for i in stacked.size():
   var piece=String(stacked[i])
   var slot: Rect2=geometry.cards[i]
-  var drawn=Layout.drawn_rect(slot,String(_layout.side[expanded]),"normal",_tokens,true)
-  var card=_frame_button(piece,Rect2(slot.position-origin,slot.size),Rect2(drawn.position-origin,drawn.size),String(_layout.side[expanded]),"RestraintCard_")
+  var drawn: Rect2=Layout.frame_rects(slot,String(_layout.side[expanded]),false,_tokens,true).front
+  drawn.position-=origin
+  var card=_frame_button(piece,Rect2(slot.position-origin,slot.size),drawn,drawn,String(_layout.side[expanded]),"RestraintCard_")
   parent.add_child(card)
   # Slides from behind the shown frame: the art starts at the frame's centre.
   card.set_meta("slide_from",Rect2(_layout.frames[expanded]).get_center()-slot.get_center())
@@ -665,12 +670,15 @@ func _pointer_close(layer: Control) -> void:
 func _ring_radius(pulse: float) -> float:
  return Layout.RING_OUTER*float(_tokens.hit)*pulse
 
-# Rings and leaders for the frames `ids`: hollow concentric rings plus a centre dot (the only fill)
-# in accent.primary at RING_ALPHA / LEADER_ALPHA, one ring per part however many frames lead to
-# it; the hovered or focused frame's ring and leader (and every one drawn `deep`) at
-# RING_ALPHA_FOCUS; gray frames' lines also multiplied by drag.blocked_tint. Each leader is the
-# layout's two-segment polyline whose last point runs LEADER_TUCK under the drawn frame. A link's
-# two end frames are joined by its connector at LEADER_ALPHA.
+# Rings and leaders for the frames `ids`: per part (one however many frames lead to it) two fading
+# rings (_fade_ring: the outer one from RING_OUTER x hit, the inner one from RING_INNER x hit) and
+# an opaque centre dot, in accent.primary, multiplied by drag.blocked_tint when no frame of the
+# part is selectable; a lit part (hovered or focused frame, or drawn `deep`) differs only by the
+# pulse. Leaders in accent.primary at LEADER_ALPHA, the hovered or focused frame's (and every one
+# drawn `deep`) at LEADER_ALPHA_FOCUS, gray frames' multiplied by drag.blocked_tint. Each leader is
+# the layout's two-segment polyline whose last point runs LEADER_TUCK under the stack's inner edge
+# (the layout's `outer` rect: the back frame on the left side, the front frame on the right). A
+# link's two end frames are joined by its connector at LEADER_ALPHA.
 func _draw_rings(layer: Control, ids: Array, deep: bool) -> void:
  var base=Palette.color(&"accent.primary")
  var tint=Palette.color(&"drag.blocked_tint")
@@ -682,12 +690,11 @@ func _draw_rings(layer: Control, ids: Array, deep: bool) -> void:
  for id in ids:
   var f=_frame(id)
   var focus=deep or id==focus_id or id==hover_id
-  var color=Color(base.r,base.g,base.b,RING_ALPHA_FOCUS if focus else LEADER_ALPHA)
+  var color=Color(base.r,base.g,base.b,LEADER_ALPHA_FOCUS if focus else LEADER_ALPHA)
   if _kind_of(f)!="open": color*=tint
   var points=PackedVector2Array(_layout.leaders[id])
-  var stroke: Control=_stroke(_frames[id])
-  var drawn=Rect2(_frames[id].position+stroke.position,stroke.size)
-  var join=drawn.position.x+LEADER_TUCK if String(_layout.side[id])=="right" else drawn.end.x-LEADER_TUCK
+  var outer: Rect2=_layout.outer[id]
+  var join=outer.position.x+LEADER_TUCK if String(_layout.side[id])=="right" else outer.end.x-LEADER_TUCK
   points[2]=Vector2(join,points[2].y)
   # Entrance: the leader draws out from the ring (its first point).
   var reveal=_reveal(id)
@@ -699,15 +706,32 @@ func _draw_rings(layer: Control, ids: Array, deep: bool) -> void:
  if not deep:
   for link in _layout.get("links",{}):
    layer.draw_polyline(PackedVector2Array(_layout.links[link]),Color(base.r,base.g,base.b,LEADER_ALPHA),_line)
+ var indices=PackedInt32Array()
+ for i in RING_SEGMENTS:
+  var a=i*3;var b=((i+1)%RING_SEGMENTS)*3
+  for k in 2: indices.append_array([a+k,a+k+1,b+k+1,a+k,b+k+1,b+k])
  for part in _layout.get("rings",{}):
   if not parts.has(part): continue
   var center: Vector2=_layout.rings[part]
-  var color=Color(base.r,base.g,base.b,RING_ALPHA_FOCUS if lit.has(part) else RING_ALPHA)
+  var color=Color(base.r,base.g,base.b,1.0)
   var pulse=1.0+PULSE_DEPTH*sin(_clock/PULSE_TIME) if _motion and lit.has(part) else 1.0
   if not _open_parts.has(part): color*=tint
-  layer.draw_arc(center,_ring_radius(pulse),0.0,TAU,48,color,_line)
-  layer.draw_arc(center,Layout.RING_INNER*hit*pulse,0.0,TAU,32,color,_line)
+  var inner=Layout.RING_INNER*hit*pulse
+  _fade_ring(layer,indices,center,_ring_radius(pulse),inner+_line*RING_FADE_GAP,color)
+  _fade_ring(layer,indices,center,inner,_line*(1.0+RING_FADE_GAP),color)
   layer.draw_circle(center,_line,color)
+
+# One fading ring on `layer`: `color` opaque at radius `edge`, linear to transparent at `end`
+# inward and at edge + half a line width outward (the soft edge), RING_SEGMENTS quads per band in one
+# triangle array (`indices` from _draw_rings: per segment two quads over three radii).
+func _fade_ring(layer: CanvasItem, indices: PackedInt32Array, center: Vector2, edge: float, end: float, color: Color) -> void:
+ var clear=Color(color.r,color.g,color.b,0.0)
+ var points=PackedVector2Array();var colors=PackedColorArray()
+ for i in RING_SEGMENTS:
+  var d=Vector2.from_angle(TAU*float(i)/float(RING_SEGMENTS))
+  points.append_array([center+d*(edge+_line*0.5),center+d*edge,center+d*end])
+  colors.append_array([clear,color,clear])
+ RenderingServer.canvas_item_add_triangle_array(layer.get_canvas_item(),indices,points,colors)
 
 # Leaving after a submit (ui/main.gd::_restraint_choose renamed this node and moved it out of the
 # battle layout): every control of this node stops taking the pointer and focus, an open overlay
