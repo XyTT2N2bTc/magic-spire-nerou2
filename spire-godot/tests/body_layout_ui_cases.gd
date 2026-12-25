@@ -3037,8 +3037,7 @@ const DETAIL_BODIES={"acceptance":{"wrist":[8],"ankle":[6],"thigh":[9]},"wide":{
 # Detail panel of a picker frame or overlay card (docs/spec/release-interface.md「脱缚选择界面」),
 # read on the layout, never the floating art: every frame of the acceptance, wide and folded
 # bodies hovered with the mouse, both characters, at 1920x1080, 1280x720 and the 2400x1080 grain,
-# and of the column body at 1920x1080 (saved character; also with lockpicks in hand) and at the
-# 2400x1080 grain (both); every
+# and of the column body at 1920x1080 (saved character; also with lockpicks in hand) and at the 2400x1080 grain (both); every
 # card of the overlays the mouse opens on the desktop grain (the stacked pieces' reasons are the
 # longest details), two columns among them; a touch hold on the acceptance wrist frame, on folded
 # frames and on the column body's frames, and in an overlay that scrolls on its first and last card
@@ -3053,10 +3052,10 @@ const DETAIL_BODIES={"acceptance":{"wrist":[8],"ankle":[6],"thigh":[9]},"wide":{
 # is past the whole spread away from the portrait (a second-column card's narrow panel: the column
 # body with lockpicks) gets its panel there (detail_toward). Independent of the tried places
 # (detail_beside_spread): under the desktop mouse a first-column card of a two-column overlay with
-# cards of its own column above and below it and no room on its side away from the portrait gets its
-# panel top aligned with it, one gap past the inner edge of the second column. Nearest
-# counterexample: an enemy intent icon's panel keeps the place every other caller has (right of the
-# anchor + 12, else left; clamped).
+# cards of its own column above and below it and no room on its side away from the portrait even
+# flush with it gets its panel top aligned with it, one gap past the inner edge of the second
+# column. Nearest counterexample: an enemy intent icon's panel keeps the place every other caller
+# has (right of the anchor + 12, else left; clamped).
 static func restraint_detail_clear(t) -> void:
  var ui=t.ui
  var Metrics=preload("res://ui/battle/battle_metrics.gd")
@@ -3303,10 +3302,12 @@ static func detail_toward(t, picker, s: Dictionary, cell: String, toward: Array,
 # The expectation of a hover `s` (detail_scene) on card `piece` of the two-column overlay of frame
 # `host` that does not go through detail_tries, read on the layout rects: when the card sits in the
 # first column (the one aligned with the frame) with a card of that column right above and right
-# below it, and its panel cannot fit 12 px off its side away from the portrait inside the clamp
-# range (x 20..1580), every place beside it but the one past the whole spread toward the portrait
-# covers it or another card, so its panel is top aligned with it and 12 px past the second column's
-# inner edge. Returns [[met, cell, name, panel, that edge]] for such a card, else [].
+# below it, and its panel cannot fit on its side away from the portrait inside the clamp range
+# (x 20..1580) even flush with it (so the clamped place there covers it), every place beside it but
+# the one past the whole spread toward the portrait covers it or another card, so its panel is top
+# aligned with it and 12 px past the second column's inner edge. A panel that fits flush there but
+# not 12 px off clamps to 0..12 px clear of the card, the first place tried, so that case is left
+# out. Returns [[met, cell, name, panel, that edge]] for such a card, else [].
 static func detail_beside_spread(picker, host: String, piece: String, s: Dictionary, cell: String) -> Array:
  var g: Dictionary=picker._layout.expand[host]
  var cards: Array=g.cards
@@ -3318,7 +3319,7 @@ static func detail_beside_spread(picker, host: String, piece: String, s: Diction
  var row=column.find(own)
  if absf(own.position.x-x0)>=1.0 or row<=0 or row>=column.size()-1: return []
  var left=s.side=="left"
- if (own.position.x-12-s.panel.size.x>=20) if left else (own.end.x+12+s.panel.size.x<=1580): return []
+ if (own.position.x-s.panel.size.x>=20) if left else (own.end.x+s.panel.size.x<=1580): return []
  var inner=-INF if left else INF
  for r in cards: inner=maxf(inner,Rect2(r).end.x) if left else minf(inner,Rect2(r).position.x)
  var x=inner+12 if left else inner-12-s.panel.size.x
