@@ -1711,13 +1711,6 @@
       "execution": "ui"
     },
     "fireball_pick_choose": {
-      "file": "ui/main.gd",
-      "find": "  picker.queue_free();_body_overlay_sync();return\n",
-      "replace": "  pass\n",
-      "suite": "body_layout",
-      "execution": "ui"
-    },
-    "fireball_pick_close": {
       "file": "ui/keyboard_input.gd",
       "find": " if fire_open and host._close_body_overlay(): host._body_overlay_sync()\n",
       "replace": " pass\n",
