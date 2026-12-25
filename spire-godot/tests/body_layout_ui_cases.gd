@@ -120,6 +120,7 @@ static func run(t) -> void:
  await restraint_stack_count(t)
  restraint_expand_geometry(t)
  await restraint_expand_overlay(t)
+ await restraint_motion(t)
  restraint_durability_stroke(t)
  await restraint_name_wrap(t)
  if "ui-compact-glove-art.png" in t.screenshots:
@@ -469,7 +470,7 @@ static func selection_focus(t) -> void:
  var ankle_frame=picker.find_child("RestraintFrame_"+ankle.id,true,false) if picker!=null else null
  var wrist_frame=picker.find_child("RestraintFrame_"+wrist.id,true,false) if picker!=null else null
  t.check(ankle_frame!=null and wrist_frame!=null and String(ankle_frame.get_meta("frame_kind",""))=="open" and String(wrist_frame.get_meta("frame_kind",""))!="open","FOCUS leg-only card offers a usable leg frame and grays the occupied but ineligible wrist")
- t.check(ankle_frame!=null and wrist_frame!=null and not ankle_frame.get_node("DurabilityStroke").blocked and wrist_frame.get_node("DurabilityStroke").blocked,"FOCUS valid and invalid restraint frames differ visibly")
+ t.check(ankle_frame!=null and wrist_frame!=null and not ankle_frame.get_node("RestraintFrameArt/DurabilityStroke").blocked and wrist_frame.get_node("RestraintFrameArt/DurabilityStroke").blocked,"FOCUS valid and invalid restraint frames differ visibly")
  var candidate=Queries.find(ui.view,"card",{"uid":card.uid,"target":ankle.id,"free":false})
  await t.capture("ui-card-target-focus.png")
  await keys.tap(t,KEY_ESCAPE)
@@ -999,6 +1000,7 @@ static func restraint_pick_under_dim(t) -> void:
 # not breaks once at the most even typographic point where both lines fit (before an opening
 # bracket, after a separator dot; a space only when no separator works). Boundary: with no such
 # point the text is left to the label (wrap, then ellipsis); a word is never split by a break.
+# On presented frames the name stays within two lines, inside the drawn frame and clear of "+n".
 static func restraint_name_wrap(t) -> void:
  # Looked up at run time: the static is called through the script resource.
  var Picker: Variant=load("res://ui/battle/restraint_picker.gd")
@@ -1037,8 +1039,8 @@ static func restraint_name_wrap(t) -> void:
   var frames=picker.find_children("RestraintFrame_*","",true,false) if picker!=null else []
   if frames.is_empty(): faults.append("no picker frame coarse=%s" % coarse);continue
   var node: Control=frames[0]
-  var stroke: Control=node.get_node("DurabilityStroke")
-  var label: Label=node.get_node("RestraintFrameName")
+  var stroke: Control=node.get_node("RestraintFrameArt/DurabilityStroke")
+  var label: Label=node.get_node("RestraintFrameArt/RestraintFrameName")
   if not coarse and not stroke.size.is_equal_approx(Layout.DRAWN[false]*float(Layout.GRADE[false]["small"])): faults.append("desktop frame not small: "+str(stroke.size))
   var lfont: Font=label.get_theme_font(&"font")
   var badge_w=float(picker.call("_text_width",lfont,"+3",size))+2.0
@@ -1066,7 +1068,12 @@ static func restraint_name_wrap(t) -> void:
       "short": bad=lines!=1 or shown!=1 or label.has_theme_constant_override(&"line_spacing")
       "solid": bad=not (shown<lines) or pitch<float(size)
      if label.position.y<drawn.position.y+1.0 or label.position.y+label.size.y>drawn.end.y-1.0: bad=true
-     if bad: faults.append(row)
+     # At most two lines, inside the drawn frame and clear of the "+n" text (right aligned at the
+     # badge inset) when there is one.
+     var inset=float(picker._line)*2.0+float(preload("res://ui/battle/restraint_picker.gd").RADIUS[coarse])/3.0
+     var over=label.position.x+label.size.x-(drawn.end.x-inset-badge)
+     if shown>2 or label.position.x<drawn.position.x or over>0.01: bad=true
+     if bad: faults.append(row+[snappedf(over,0.01)])
   await arc_close(t)
  ui.density_override=0.0;t.root.size=old_size;await t.frames(8)
  t.check(cases==36 and faults.is_empty(),"RESTRAINT NAME restraint_name_wrap: on presented frames a two-line name draws two lines without ellipsis or overlapping glyphs, a one-line name keeps the theme spacing, an unbreakable overlong name ends in an ellipsis [coarse,grade,badge,kind,label_h,font_h,spacing,lines,shown]: "+str([cases,faults.slice(0,6),table]))
@@ -1279,6 +1286,24 @@ static func restraint_rank_order(t) -> void:
   var ranked=quick._ordered_equipment(body,quick.release_standing(ui._restraint_offers(source))).map(func(e):return String(e.id))
   var durability=bar.map(func(id):return float(body.targets[id].durability))
   t.check(frames.size()==3 and frames==bar and bar==ranked and durability==[2.0,6.0,9.0],"RESTRAINT RANK restraint_rank_order: picker frames and the quick release bar share one order ("+character+"): frames="+str(frames)+" bar="+str(bar)+" durability="+str(durability))
+  # Link ends: a weak rope from a crotch rope to a thigh piece (the first that takes it; a
+  # fourth thigh piece as in restraint_link_ends otherwise). The thigh's own pieces keep the same
+  # order in both places, the rope's end frame follows them, and reading twice gives the same order.
+  var crotch=ui.game._install_special("crotch_rope_low","special_3_a")
+  var rope={}
+  for piece in ui.game.state.equipment.filter(func(e):return e.slot=="thigh"):
+   rope=ui.game._install_link(crotch.id,piece.id,1,"fixture")
+   if not rope.is_empty(): break
+  if rope.is_empty(): rope=ui.game._install_link(crotch.id,ui.game.add_fixture("thigh",8).id,1,"fixture")
+  ui.render();await t.frames()
+  body=ui._body_at("thigh")
+  source={"card_uid":card.uid,"free":false,"version":ui.view.version}
+  var part_frames=ui._restraint_frames(source).filter(func(f):return String(f.part)==String(body.id))
+  var own=part_frames.filter(func(f):return f.link=="").map(func(f):return String(f.target))
+  var tail=part_frames.map(func(f):return String(f.link)).slice(own.size())
+  var bar_own=quick.ordered_equipment(ui,body).map(func(e):return String(e.id)).filter(func(id):return id in own)
+  var again=ui._restraint_frames(source).filter(func(f):return String(f.part)==String(body.id)).map(func(f):return String(f.id))
+  t.check(not rope.is_empty() and own==bar_own and own.size()==3 and tail==[String(rope.id)] and again==part_frames.map(func(f):return String(f.id)),"RESTRAINT RANK restraint_rank_order: with a link end on the part both places keep one order of its own pieces and the end frame follows them ("+character+"): own="+str(own)+" bar="+str(bar_own)+" tail="+str(tail)+" rope="+str(not rope.is_empty()))
  ui.selected_character=saved
 
 # Link restraints (a link rope whose two ends sit on different parts): one frame per end, named
@@ -1315,7 +1340,7 @@ static func restraint_link_ends(t) -> Dictionary:
  for body in ui.view.body_groups: names[String(body.id)]=String(body.name)
  var parts=ends.map(func(f):return String(f.get_meta("body_id","")))
  var named=ends.all(func(f):
-  var text=String(f.get_node("RestraintFrameName").text)
+  var text=String(f.get_node("RestraintFrameArt/RestraintFrameName").text)
   return text.contains(String(link.name)) and text.contains(names.get(String(f.get_meta("body_id","")),"?")))
  t.check(ends.size()==2 and "thigh" in parts and parts[0]!=parts[1] and named and thigh_row.valid,"RESTRAINT LINK restraint_link_ends: one frame per link end on its own part, named restraint and part: ends=%d parts=%s" % [ends.size(),str(parts)])
  var shells=frames.filter(func(f):return String(f.get_meta("target",""))==shell.id)
@@ -1423,14 +1448,14 @@ static func restraint_link_ring(t, picker) -> void:
  t.check(ring_ok and shared and lay.rings.size()==distinct.size(),"RESTRAINT LINK restraint_link_ring: frames on one part share one ring: rings=%d parts=%d per_part=%s" % [lay.rings.size(),distinct.size(),str(per_part)])
 
 # Settling a selectable frame: one submit through the router, the chosen frame's stroke runs back
-# to the new value while the picker stays at most 0.24 s (input not locked: a press meanwhile ends
+# to the new value while the picker stays at most 0.12 s (input not locked: a press meanwhile ends
 # it at once), then it closes. Boundary: with reduced motion it closes in the same frame.
 static func restraint_pick_settle(t) -> void:
  var ui=t.ui
  var curse=preload("res://tests/curse_ui_cases.gd")
- # Literal bound on purpose: the leave lasts at most 0.24 s by design; reading the picker's own
+ # Literal bound on purpose: the leave lasts at most 0.12 s by design; reading the picker's own
  # constant here would let a lengthened leave pass unnoticed.
- const LEAVE_LIMIT_MS=240
+ const LEAVE_LIMIT_MS=120
  var reduced=ui.display_settings.reduced_card_motion
  var results={}
  for motion in ["full","reduced","pressed"]:
@@ -1441,7 +1466,7 @@ static func restraint_pick_settle(t) -> void:
   var before=ui.game.export_snapshot()
   await curse.click_card(t,card.uid);await t.frames()
   var frame=t.restraint_frame("ankle",ankle.id)
-  var old_ratio=frame.get_node("DurabilityStroke").ratio if frame!=null else -1.0
+  var old_ratio=frame.get_node("RestraintFrameArt/DurabilityStroke").ratio if frame!=null else -1.0
   # The release is pushed without the helper's settle wait (which outlasts the leave), so the
   # leaving picker is observed in the same frame as the submit.
   var leaving=null
@@ -1459,7 +1484,7 @@ static func restraint_pick_settle(t) -> void:
   var submitted=ui.game.state.version==before.version+1 and ui.game.state.energy==before.energy-row.cost and ui.find_child("RestraintPicker",true,false)==null
   var stroke_ratio=-1.0
   if leaving!=null and leaving.has_node("RestraintFrame_"+ankle.id):
-   stroke_ratio=leaving.get_node("RestraintFrame_"+ankle.id+"/DurabilityStroke").ratio
+   stroke_ratio=leaving.get_node("RestraintFrame_"+ankle.id+"/RestraintFrameArt/DurabilityStroke").ratio
   # Read now: a freed leaving node compares equal to null afterwards.
   var seen_leaving=leaving!=null
   var elapsed=-1
@@ -1485,7 +1510,7 @@ static func restraint_pick_settle(t) -> void:
   results[motion]=[submitted,seen_leaving,stroke_ratio<=old_ratio,elapsed,is_instance_valid(leaving),step_ms]
   await t.frames()
  ui.display_settings.reduced_card_motion=reduced
- t.check(results.full[0] and results.full[1] and results.full[2] and not results.full[4] and results.full[3]<=LEAVE_LIMIT_MS+2*results.full[5],"RESTRAINT SETTLE restraint_pick_settle: a frame click submits once; the picker stays at most 0.24 s with the stroke running back, then closes: "+str(results.full))
+ t.check(results.full[0] and results.full[1] and results.full[2] and not results.full[4] and results.full[3]<=LEAVE_LIMIT_MS+2*results.full[5],"RESTRAINT SETTLE restraint_pick_settle: a frame click submits once; the picker stays at most 0.12 s with the stroke running back, then closes: "+str(results.full))
  t.check(results.reduced[0] and not results.reduced[1],"RESTRAINT SETTLE restraint_pick_settle: reduced motion closes the picker in the same frame: "+str(results.reduced))
  t.check(results.pressed[0] and results.pressed[1] and not results.pressed[4] and results.pressed[3]<LEAVE_LIMIT_MS,"RESTRAINT SETTLE restraint_pick_settle: a press while leaving ends it at once: "+str(results.pressed))
 
@@ -1912,7 +1937,9 @@ static func arc_open(t, card: Dictionary):
  # Input is taken over while the played card settles: wait for it (bounded) before pointing.
  var started=Time.get_ticks_msec()
  while t.ui._takeover_locked() and Time.get_ticks_msec()-started<2000: await t.frames()
- return t.ui.find_child("RestraintPicker",true,false)
+ var picker=t.ui.find_child("RestraintPicker",true,false)
+ await motion_rest(t,picker)
+ return picker
 
 static func arc_close(t) -> void:
  for i in 3:
@@ -1953,14 +1980,14 @@ static func restraint_frame_grade(t) -> void:
    if String(f.grade)!=want: faults.append("grade:"+String(f.id)+":"+String(f.grade)+"!="+want)
    if slot_size==Vector2.ZERO: slot_size=node.size
    if not node.size.is_equal_approx(slot_size) or node.size.y<hit: faults.append("slot:"+String(f.id))
-   var drawn: Vector2=node.get_node("DurabilityStroke").size
+   var drawn: Vector2=node.get_node("RestraintFrameArt/DurabilityStroke").size
    var factor=float(Layout.GRADE[coarse][want])
    if not drawn.is_equal_approx(Layout.DRAWN[coarse]*factor): faults.append("drawn:%s:%s" % [String(f.id),str(drawn)])
-   fonts[coarse]=node.get_node("RestraintFrameName").get_theme_font_size("font_size")
+   fonts[coarse]=node.get_node("RestraintFrameArt/RestraintFrameName").get_theme_font_size("font_size")
    if want=="small":
     var before=ui.game.export_snapshot()
     await t.click_control(node);await t.frames()
-    if ui.game.export_snapshot()!=before or not node.get_node("DurabilityStroke").blocked: faults.append("small submits or not gray:"+String(f.id))
+    if ui.game.export_snapshot()!=before or not node.get_node("RestraintFrameArt/DurabilityStroke").blocked: faults.append("small submits or not gray:"+String(f.id))
   await arc_close(t)
  ui.density_override=0.0;t.root.size=old_size;await t.frames(8)
  t.check(faults.is_empty() and seen.size()==3,"RESTRAINT GRADE restraint_frame_grade: grades follow the row, slots stay equal and at least one hit, drawn frames scale, small frames are gray and submit nothing: "+str([faults.slice(0,4),seen.keys()]))
@@ -1984,8 +2011,8 @@ static func restraint_stack_count(t) -> void:
   for node in picker.find_children("RestraintFrame_*","",true,false):
    var id=String(node.name).trim_prefix("RestraintFrame_")
    var stacked: Array=picker._layout.stacks.get(id,[])
-   var count=node.get_node_or_null("RestraintStackCount")
-   var shadow=node.get_node_or_null("RestraintStack")
+   var count=node.get_node_or_null("RestraintFrameArt/RestraintStackCount")
+   var shadow=node.get_node_or_null("RestraintFrameArt/RestraintStack")
    var part=String(node.get_meta("body_id",""))
    var pieces=ui._restraint_frames(ui._restraint_source()).filter(func(f):return String(f.part)==part).size()
    if count==null or shadow==null or String(count.text)!="+%d" % (pieces-1) or stacked.size()!=pieces-1: faults.append("count:%s:%s" % [part,str([count!=null,shadow!=null,String(count.text) if count!=null else "",stacked.size(),pieces])]);continue
@@ -2002,8 +2029,8 @@ static func restraint_stack_count(t) -> void:
  if picker!=null:
   for id in picker._layout.stacks:
    var node=picker.find_child("RestraintFrame_"+id,true,false)
-   var count=node.get_node_or_null("RestraintStackCount") if node!=null else null
-   if count!=null: host_shape=[count.position,count.size,node.get_node("RestraintStack").get_index(),String(count.text)]
+   var count=node.get_node_or_null("RestraintFrameArt/RestraintStackCount") if node!=null else null
+   if count!=null: host_shape=[count.position,count.size,node.get_node("RestraintFrameArt/RestraintStack").get_index(),String(count.text)]
  await arc_close(t)
  t.check(not shapes.is_empty() and host_shape.size()==4 and host_shape[3]=="+2" and host_shape[2]==shapes[0][2] and host_shape[1]==shapes[0][1],"RESTRAINT STACK restraint_stack_count: a spread host draws the same stack and +n as a folded frame: "+str([host_shape,shapes.slice(0,1)]))
  card=await arc_fixture(t,{"thigh":[6],"wrist":[5],"ankle":[4]})
@@ -2123,6 +2150,265 @@ static func restraint_expand_overlay(t) -> void:
  await arc_close(t)
  ui.density_override=0.0;t.root.size=old_size;await t.frames(8)
  t.check(faults.is_empty(),"RESTRAINT EXPAND restraint_expand_overlay: hover, keyboard and touch open and close the overlay in place without re-reading refusals or moving frames; a card click submits once: "+str(faults.slice(0,4)))
+
+# Motion: the entrance reaches its end state within 0.2 s and the overlay cards slide in within
+# 0.12 s (literal bounds, not the picker's constants), counted in process time (the sum of frame
+# deltas, the clock the motion runs on) give or take two of the longest frames (the frame it starts
+# in, and the frame the check resumes in before the picker steps), so a busy machine only widens
+# the bound by its own frames; a rebuild during the entrance neither replays nor cuts it,
+# one after it lands at once. A click during the entrance or the slide submits once at the final
+# rects. Floating keeps every click rect and the layout leaders, moves each frame's art at most
+# 3 px, reads no facts (the refusal reader, the view and the layout key stay untouched) and adds no
+# node; the open overlay's frame and cards stay still. Reduced motion: the first frame is the end
+# state, the overlay opens in the same frame, nothing moves for 60 frames and _process is off.
+static func restraint_motion(t) -> void:
+ var ui=t.ui
+ const ENTER_LIMIT=0.2
+ const SLIDE_LIMIT=0.12
+ const FLOAT_LIMIT=3.0
+ var pieces={"wrist":[2,9,9],"ankle":[2,5,5],"thigh":[1,2,3],"calf":[1,1,1,1,1,1],"neck":[2]}
+ var reduced=ui.display_settings.reduced_card_motion
+ var start_size=t.root.size
+ var faults=[]
+ for coarse in [false,true]:
+  await arc_viewport(t,coarse)
+  ui.display_settings.reduced_card_motion=false
+  # Entrance, measured from the release that opens the picker; one rebuild on its second frame.
+  var card=await arc_fixture(t,pieces)
+  var picker=await motion_open(t,card)
+  if picker==null: faults.append("no picker coarse=%s" % coarse);continue
+  var started=not motion_settled(picker)
+  var alive=0.0;var longest=0.0;var frame=0
+  var enter_from=float(picker._enter_from)
+  # Rebuilds during the entrance: a forced one, then a raised door rect handed in twice (the
+  # second sync finds the same key); the entrance keeps its clock through all of them.
+  var door=[Rect2(803,280,735,42)]
+  while not motion_settled(picker) and alive<1.0:
+   await t.root.get_tree().process_frame
+   var delta=ui.get_process_delta_time();alive+=delta;longest=maxf(longest,delta);frame+=1
+   if frame==2: picker._key=[];ui._body_overlay_sync()
+   if frame==3 or frame==4:
+    var shifted: Dictionary=picker._data.duplicate();shifted.avoid=door;shifted.key=shifted.key+door
+    picker.configure(ui,shifted)
+  if not started or alive>ENTER_LIMIT+2.0*longest: faults.append("enter coarse=%s %s" % [coarse,str([started,alive,longest])])
+  var landed=picker._frames.keys().all(func(id):return picker._frames[id].position==Rect2(picker._layout.frames[id]).position and picker._frames[id].get_node("RestraintFrameArt").scale==Vector2.ONE)
+  if float(picker._enter_from)!=enter_from or not landed or frame<4: faults.append("enter rebuilds coarse=%s %s" % [coarse,str([enter_from,picker._enter_from,landed,frame])])
+  # A rebuild after the entrance lands at once.
+  picker._key=[];ui._body_overlay_sync()
+  if not motion_settled(picker): faults.append("rebuild replays coarse=%s" % coarse)
+  # Floating: 60 frames.
+  var rects={}
+  for f in picker.find_children("RestraintFrame_*","",true,false): rects[f.name]=f.get_global_rect()
+  var leaders=picker._layout.leaders.duplicate(true)
+  var nodes=picker.find_children("*","",true,false).size()
+  var reads=[0]
+  var reader: Callable=picker._data.refusals_fn
+  picker._data.refusals_fn=func():reads[0]+=1;return reader.call()
+  var view=ui.view;var key=picker._key
+  var moved=false;var far=0.0
+  for i in 60:
+   await t.root.get_tree().process_frame
+   for f in picker.find_children("RestraintFrame_*","",true,false):
+    var art: Control=f.get_node_or_null("RestraintFrameArt")
+    if art==null: far=INF;break
+    far=maxf(far,art.position.length());moved=moved or art.position!=Vector2.ZERO
+    if not f.get_global_rect().is_equal_approx(rects.get(f.name,Rect2())): faults.append("rect moved "+f.name);break
+  if not moved or far>FLOAT_LIMIT or picker._layout.leaders!=leaders or picker.find_children("*","",true,false).size()!=nodes or reads[0]!=0 or not is_same(view,ui.view) or picker._key!=key: faults.append("float coarse=%s %s" % [coarse,str([moved,far,reads[0],picker.find_children("*","",true,false).size(),nodes])])
+  picker._data.refusals_fn=reader
+  await arc_close(t)
+  # A click during the entrance submits once at the final rect.
+  card=await arc_fixture(t,pieces)
+  picker=await motion_open(t,card)
+  await t.root.get_tree().process_frame
+  var open=picker.find_children("RestraintFrame_*","",true,false).filter(func(f):return String(f.get_meta("frame_kind",""))=="open") if picker!=null else []
+  if open.is_empty(): faults.append("no open frame coarse=%s" % coarse)
+  else:
+   var version=ui.game.state.version
+   var entering=not motion_settled(picker)
+   motion_click(t,open[0].get_global_rect().get_center())
+   await t.frames()
+   if not entering or ui.game.state.version!=version+1: faults.append("enter click coarse=%s %s" % [coarse,str([entering,ui.game.state.version-version])])
+  await arc_close(t)
+  if coarse: continue
+  # Mid-entrance exits: Escape, a right click on a frame, Tab then Enter. Each acts once, and no
+  # picker node is left in the tree once the leave is over.
+  for exit in ["escape","right","confirm"]:
+   card=await arc_fixture(t,pieces)
+   # The keyboard waits out the opening takeover lock; the entrance is opened after it.
+   var waited=Time.get_ticks_msec()
+   while ui._takeover_locked() and Time.get_ticks_msec()-waited<2000: await t.frames()
+   picker=await motion_open(t,card)
+   await t.root.get_tree().process_frame
+   var before=ui.game.export_snapshot()
+   var entering=picker!=null and not motion_settled(picker)
+   if picker!=null:
+    match exit:
+     "escape": motion_key(t,KEY_ESCAPE)
+     "right":
+      var spot=picker.find_children("RestraintFrame_*","",true,false)[0].get_global_rect().get_center()
+      for down in [true,false]:
+       var event=InputEventMouseButton.new();event.position=spot;event.global_position=spot;event.button_index=MOUSE_BUTTON_RIGHT;event.pressed=down
+       t.root.push_input(event,true)
+     "confirm":
+      # Tab lands on the first selectable frame of the focus order.
+      var order: Array=picker.focus_order()
+      var at=0
+      while at<order.size() and picker.frame_kind(order[at])!="open": at+=1
+      picker.focus_id=order[at-1] if at>0 else ""
+      motion_key(t,KEY_TAB);motion_key(t,KEY_ENTER)
+   var spent=0.0
+   while spent<0.5:
+    await t.root.get_tree().process_frame;spent+=ui.get_process_delta_time()
+   var left=ui.find_children("RestraintPicker*","",true,false).size()
+   var steps=ui.game.state.version-int(before.version)
+   if not entering or left!=0 or is_instance_valid(picker) or steps!=(1 if exit=="confirm" else 0): faults.append("enter exit %s %s" % [exit,str([entering,left,is_instance_valid(picker),steps])])
+   await arc_close(t)
+  # Mid-entrance: reduced motion turned on lands at once with _process off and the art at rest;
+  # turned off again _process resumes without replaying the entrance. A single 1 s frame (mid
+  # entrance, then mid slide) reaches the end state with no value past it.
+  card=await arc_fixture(t,pieces)
+  picker=await motion_open(t,card)
+  await t.root.get_tree().process_frame
+  if picker==null: faults.append("toggle: no picker")
+  else:
+   var entering=not motion_settled(picker)
+   ui.display_settings.reduced_card_motion=true;ui._body_overlay_sync()
+   var arts=picker.find_children("RestraintFrameArt","",true,false)
+   var off=motion_settled(picker) and not picker.is_processing() and arts.all(func(a):return a.position==Vector2.ZERO and a.scale==Vector2.ONE)
+   ui.display_settings.reduced_card_motion=false;ui._body_overlay_sync()
+   var on=motion_settled(picker) and picker.is_processing()
+   if not (entering and off and on): faults.append("reduced toggle "+str([entering,off,on]))
+  await arc_close(t)
+  card=await arc_fixture(t,pieces)
+  picker=await motion_open(t,card)
+  await t.root.get_tree().process_frame
+  if picker==null or picker._layout.stacks.is_empty(): faults.append("long frame: no picker")
+  else:
+   var entering=not motion_settled(picker)
+   picker._process(1.0)
+   var arts=picker.find_children("RestraintFrameArt","",true,false)
+   var entered=motion_settled(picker) and arts.all(func(a):return a.scale==Vector2.ONE)
+   motion_point(t,picker.find_child("RestraintFrame_"+String(picker._layout.stacks.keys()[0]),true,false).get_global_rect().get_center())
+   var sliding=picker.expanded!="" and not motion_settled(picker)
+   picker._process(1.0)
+   var slid=motion_settled(picker) and picker._cards.values().all(func(c):return c.get_node("RestraintFrameArt").position==Vector2.ZERO)
+   if not (entering and entered and sliding and slid): faults.append("long frame "+str([entering,entered,sliding,slid]))
+  await arc_close(t)
+ # Slide (mouse): opened by a pointer move, measured to the end state; a card click mid-slide
+ # submits once; the open overlay's frame and cards do not float.
+ await arc_viewport(t,false)
+ for click in [false,true]:
+  var card=await arc_fixture(t,pieces)
+  var picker=await arc_open(t,card)
+  if picker==null or picker._layout.stacks.is_empty(): faults.append("slide: no stack");continue
+  var id=String(picker._layout.stacks.keys()[0])
+  var host: Control=picker.find_child("RestraintFrame_"+id,true,false)
+  motion_point(t,host.get_global_rect().get_center())
+  var cards=picker.find_children("RestraintCard_*","",true,false)
+  var sliding=picker.expanded==id and not motion_settled(picker)
+  if click:
+   var open=cards.filter(func(c):return String(c.get_meta("frame_kind",""))=="open")
+   if open.is_empty(): faults.append("slide: no open card")
+   else:
+    var version=ui.game.state.version
+    motion_click(t,open[0].get_global_rect().get_center())
+    await t.frames()
+    if not sliding or ui.game.state.version!=version+1: faults.append("slide click "+str([sliding,ui.game.state.version-version]))
+   await arc_close(t);continue
+  # Mid-slide the pointer leaves and comes back, then moves to another frame with a stack: at
+  # every step at most one overlay layer (a child holding the cards) is in the tree.
+  var layers=func():return picker.get_children().filter(func(c):return not String(c.name).begins_with("RestraintFrame_") and not c.find_children("RestraintCard_*","",true,false).is_empty()).size()
+  var counts=[layers.call()]
+  motion_point(t,Vector2(t.root.size)-Vector2(12,12));counts.append(layers.call())
+  motion_point(t,host.get_global_rect().get_center());counts.append(layers.call())
+  var other=picker._layout.stacks.keys().filter(func(s):return String(s)!=id)
+  if not other.is_empty():
+   motion_point(t,Vector2(t.root.size)-Vector2(12,12))
+   motion_point(t,picker.find_child("RestraintFrame_"+String(other[0]),true,false).get_global_rect().get_center());counts.append(layers.call())
+  if counts!=([1,0,1,1] if not other.is_empty() else [1,0,1]) or (not other.is_empty() and picker.expanded!=String(other[0])): faults.append("slide layers "+str([counts,picker.expanded]))
+  await arc_close(t)
+  picker=await arc_open(t,card)
+  host=picker.find_child("RestraintFrame_"+id,true,false)
+  motion_point(t,host.get_global_rect().get_center())
+  cards=picker.find_children("RestraintCard_*","",true,false)
+  sliding=picker.expanded==id and not motion_settled(picker)
+  var alive=0.0;var longest=0.0
+  while not motion_settled(picker) and alive<1.0:
+   await t.root.get_tree().process_frame
+   var delta=ui.get_process_delta_time();alive+=delta;longest=maxf(longest,delta)
+  if not sliding or cards.is_empty() or alive>SLIDE_LIMIT+2.0*longest: faults.append("slide "+str([sliding,cards.size(),alive,longest]))
+  var still=true
+  for i in 30:
+   await t.root.get_tree().process_frame
+   for node in [host]+cards: still=still and node.get_node_or_null("RestraintFrameArt")!=null and node.get_node("RestraintFrameArt").position==Vector2.ZERO
+  if not still or picker.expanded!=id: faults.append("overlay floats")
+  await arc_close(t)
+ # Reduced motion, desktop and coarse: end state on the first frame, still for 60 frames.
+ for coarse in [false,true]:
+  await arc_viewport(t,coarse)
+  ui.display_settings.reduced_card_motion=true
+  var card=await arc_fixture(t,pieces)
+  var picker=await motion_open(t,card)
+  if picker==null: faults.append("reduced: no picker");continue
+  var first=motion_settled(picker) and not picker.is_processing()
+  var arts={}
+  for f in picker.find_children("RestraintFrameArt","",true,false): arts[f]=[f.position,f.scale]
+  if not coarse:
+   var id=String(picker._layout.stacks.keys()[0]) if not picker._layout.stacks.is_empty() else ""
+   if id!="":
+    motion_point(t,picker.find_child("RestraintFrame_"+id,true,false).get_global_rect().get_center())
+    first=first and picker.expanded==id and motion_settled(picker)
+    for f in picker.find_children("RestraintFrameArt","",true,false): arts[f]=[f.position,f.scale]
+  var still=true
+  for i in 60:
+   await t.root.get_tree().process_frame
+   for f in arts: still=still and is_instance_valid(f) and [f.position,f.scale]==arts[f]
+  if not first or not still or picker.is_processing(): faults.append("reduced coarse=%s %s" % [coarse,str([first,still,picker.is_processing()])])
+  await arc_close(t)
+ ui.display_settings.reduced_card_motion=reduced
+ ui.density_override=0.0;t.root.size=start_size;await t.frames(8)
+ t.check(faults.is_empty(),"RESTRAINT MOTION restraint_motion: entrance within 0.2 s and slide within 0.12 s, clicks during them submit once, floating moves only the art, reduced motion is still: "+str(faults.slice(0,4)))
+
+# Opens the picker by a card click pushed without waiting, so the entrance is observed from its start.
+static func motion_open(t, card: Dictionary):
+ await t.close_information()
+ await t.move_mouse(t.card_point(card.uid))
+ motion_click(t,t.card_point(card.uid))
+ return t.ui.find_child("RestraintPicker",true,false)
+
+static func motion_click(t, point: Vector2) -> void:
+ for down in [true,false]:
+  var event=InputEventMouseButton.new();event.position=point;event.global_position=point;event.button_index=MOUSE_BUTTON_LEFT;event.pressed=down
+  event.button_mask=MOUSE_BUTTON_MASK_LEFT if down else 0
+  t.root.push_input(event,true)
+
+static func motion_key(t, code: int) -> void:
+ for down in [true,false]:
+  var event=InputEventKey.new();event.keycode=code;event.pressed=down
+  t.root.push_input(event,true)
+
+static func motion_point(t, point: Vector2) -> void:
+ var event=InputEventMouseMotion.new();event.position=point;event.global_position=point
+ t.root.push_input(event,true)
+
+# Waits (bounded, process time) until the picker's motion reaches its end state, so checks that
+# read drawn geometry see the final frames.
+static func motion_rest(t, picker) -> void:
+ var alive=0.0
+ while is_instance_valid(picker) and not motion_settled(picker) and alive<1.0:
+  await t.root.get_tree().process_frame;alive+=t.ui.get_process_delta_time()
+
+# Every frame and card art at rest (scale 1 at its slot; floating aside) with leaders fully drawn
+# and the overlay dim at full strength: the motion's end state.
+static func motion_settled(picker) -> bool:
+ if not is_instance_valid(picker) or not picker.has_method("_apply_motion"): return false
+ for id in picker._frames:
+  if is_instance_valid(picker._frames[id]) and picker._frames[id].get_node("RestraintFrameArt").scale!=Vector2.ONE: return false
+ for id in picker._cards:
+  if is_instance_valid(picker._cards[id]) and picker._cards[id].get_node("RestraintFrameArt").position!=Vector2.ZERO: return false
+ for id in picker._layout.get("leaders",{}):
+  if picker._reveal(id)<1.0: return false
+ return picker.expanded=="" or picker._dim()>=1.0
 
 # A real right click (press and release) on `control`.
 static func right_click(t, control: Control) -> void:

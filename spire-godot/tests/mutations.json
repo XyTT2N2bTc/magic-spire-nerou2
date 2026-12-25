@@ -1790,8 +1790,15 @@
     },
     "restraint_pick_settle": {
       "file": "ui/battle/restraint_picker.gd",
-      "find": "const LEAVE_SECONDS=0.24\n",
+      "find": "const LEAVE_SECONDS=0.12\n",
       "replace": "const LEAVE_SECONDS=0.9\n",
+      "suite": "body_layout",
+      "execution": "ui"
+    },
+    "restraint_motion": {
+      "file": "ui/battle/restraint_picker.gd",
+      "find": "  if not _motion or id==expanded or wave.is_empty(): art.position=Vector2.ZERO",
+      "replace": "  if not _motion or wave.is_empty(): art.position=Vector2.ZERO",
       "suite": "body_layout",
       "execution": "ui"
     },
