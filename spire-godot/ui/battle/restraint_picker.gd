@@ -81,9 +81,11 @@ const FLOAT_HZ=[0.9,1.3]
 # hovered or focused frame's leader (and every leader drawn deep).
 const LEADER_ALPHA=0.60
 const LEADER_ALPHA_FOCUS=0.95
-# Target rings, each in accent.primary opaque at its own outer edge and fading linearly inward to
-# 0 at RING_FADE_GAP line widths outside what lies next inward (the inner ring's edge, the centre
-# dot's edge); the edge softens outward over half a line width; RING_SEGMENTS per circle.
+# Target rings, each in accent.primary opaque from its own outer edge inward over RING_CORE line
+# widths (so the edge reads opaque on whole pixels), then fading linearly inward to 0 at
+# RING_FADE_GAP line widths outside what lies next inward (the inner ring's edge, the centre dot's
+# edge); the edge softens outward over half a line width; RING_SEGMENTS per circle.
+const RING_CORE=0.5
 const RING_FADE_GAP=1.5
 const RING_SEGMENTS=64
 # Digit rise over the body font size (the bundled CJK font's 0 to 9 reach 0.746 em above the
@@ -708,8 +710,8 @@ func _draw_rings(layer: Control, ids: Array, deep: bool) -> void:
    layer.draw_polyline(PackedVector2Array(_layout.links[link]),Color(base.r,base.g,base.b,LEADER_ALPHA),_line)
  var indices=PackedInt32Array()
  for i in RING_SEGMENTS:
-  var a=i*3;var b=((i+1)%RING_SEGMENTS)*3
-  for k in 2: indices.append_array([a+k,a+k+1,b+k+1,a+k,b+k+1,b+k])
+  var a=i*4;var b=((i+1)%RING_SEGMENTS)*4
+  for k in 3: indices.append_array([a+k,a+k+1,b+k+1,a+k,b+k+1,b+k])
  for part in _layout.get("rings",{}):
   if not parts.has(part): continue
   var center: Vector2=_layout.rings[part]
@@ -721,16 +723,17 @@ func _draw_rings(layer: Control, ids: Array, deep: bool) -> void:
   _fade_ring(layer,indices,center,inner,_line*(1.0+RING_FADE_GAP),color)
   layer.draw_circle(center,_line,color)
 
-# One fading ring on `layer`: `color` opaque at radius `edge`, linear to transparent at `end`
-# inward and at edge + half a line width outward (the soft edge), RING_SEGMENTS quads per band in one
-# triangle array (`indices` from _draw_rings: per segment two quads over three radii).
+# One fading ring on `layer`: `color` opaque from radius `edge` inward over RING_CORE line widths,
+# linear to transparent at `end` inward and at edge + half a line width outward (the soft edge),
+# RING_SEGMENTS segments of three quads over four radii in one triangle array (`indices` from
+# _draw_rings).
 func _fade_ring(layer: CanvasItem, indices: PackedInt32Array, center: Vector2, edge: float, end: float, color: Color) -> void:
  var clear=Color(color.r,color.g,color.b,0.0)
  var points=PackedVector2Array();var colors=PackedColorArray()
  for i in RING_SEGMENTS:
   var d=Vector2.from_angle(TAU*float(i)/float(RING_SEGMENTS))
-  points.append_array([center+d*(edge+_line*0.5),center+d*edge,center+d*end])
-  colors.append_array([clear,color,clear])
+  points.append_array([center+d*(edge+_line*0.5),center+d*edge,center+d*(edge-_line*RING_CORE),center+d*end])
+  colors.append_array([clear,color,color,clear])
  RenderingServer.canvas_item_add_triangle_array(layer.get_canvas_item(),indices,points,colors)
 
 # Leaving after a submit (ui/main.gd::_restraint_choose renamed this node and moved it out of the
