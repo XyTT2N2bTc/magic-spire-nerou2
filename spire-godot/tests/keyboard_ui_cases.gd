@@ -467,9 +467,10 @@ static func fireball_hero_keys(t) -> void:
  var panel=ui.find_child("KeyboardConfirm",true,false)
  var text=String(panel.text) if panel!=null else ""
  var count=Queries.release_offers(ui.view,{"action_type":"fireball","form":0,"version":ui.view.version},ui.view.version).filter(func(c):return c.valid).size()
+ var total=input.choices.size()
  await tap(t,KEY_SPACE)
  var shown=walked.slice(0,enemies.size());shown.sort();enemies.sort()
- t.check(not enemies.is_empty() and walked.back()=="hero" and shown==enemies and input.choices.size()==enemies.size()+1 and text.contains("自身") and text.contains("%d件" % count) and count==2 and ui._body_overlay_mode()=="restraint" and ui.game.export_snapshot()==before,"KEYS fireball_hero_keys: Tab walks the enemies then the hero, the panel names the self target with its usable count, Space enters the picker with no command: "+str([walked,enemies,text,count,ui._body_overlay_mode()]))
+ t.check(not enemies.is_empty() and walked.back()=="hero" and shown==enemies and total==enemies.size()+1 and text.contains("自身") and text.contains("%d件" % count) and count==2 and ui._body_overlay_mode()=="restraint" and ui.game.export_snapshot()==before,"KEYS fireball_hero_keys: Tab walks the enemies then the hero, the panel names the self target with its usable count, Space enters the picker with no command: "+str([walked,enemies,text,count,ui._body_overlay_mode()]))
  await tap(t,KEY_ESCAPE);await tap(t,KEY_ESCAPE)
  input.settings.defaults();input.held_keys.clear();input.clear()
  ui.restart(42);await t.frames()

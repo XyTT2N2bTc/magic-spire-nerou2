@@ -1689,6 +1689,55 @@
       "suite": "body_layout",
       "execution": "ui"
     },
+    "fireball_hero_pick": {
+      "file": "ui/keyboard_input.gd",
+      "find": "  host._open_restraint_pick(fireball_source());return\n",
+      "replace": "  return\n",
+      "suite": "body_layout",
+      "execution": "ui"
+    },
+    "fireball_hero_drop": {
+      "file": "ui/main.gd",
+      "find": " if data.has(\"action_type\"):\n  _open_restraint_pick(data);return\n",
+      "replace": " if data.has(\"action_type\"):\n  return\n",
+      "suite": "body_layout",
+      "execution": "ui"
+    },
+    "fireball_pick_exit": {
+      "file": "ui/main.gd",
+      "find": "  if is_instance_valid(keyboard_input) and not _restraint_source().is_empty(): keyboard_input.refresh_choices()\n",
+      "replace": "  pass\n",
+      "suite": "body_layout",
+      "execution": "ui"
+    },
+    "fireball_pick_choose": {
+      "file": "ui/main.gd",
+      "find": "  picker.queue_free();keyboard_input.clear();return\n",
+      "replace": "  pass\n",
+      "suite": "body_layout",
+      "execution": "ui"
+    },
+    "fireball_link_ends": {
+      "file": "ui/target_queries.gd",
+      "find": " if body_id!=\"\": return link_frame_id(target,body_id)\n",
+      "replace": " pass\n",
+      "suite": "body_layout",
+      "execution": "ui"
+    },
+    "fireball_hero_keys": {
+      "file": "ui/keyboard_input.gd",
+      "find": "\"name\":loc.display(\"自身\")+\" · \"+count,",
+      "replace": "\"name\":String(first.label),",
+      "suite": "keyboard",
+      "execution": "ui"
+    },
+    "fireball_hero_touch": {
+      "file": "ui/keyboard_input.gd",
+      "find": "   host._show_term(hero,{\"label\":own[0].label,\"detail\":own[0].detail})\n",
+      "replace": "   pass\n",
+      "suite": "touch",
+      "execution": "ui"
+    },
     "magic_hand": {
       "file": "ui/main.gd",
       "find": "  command_router.emit(String(rows[0].payload.get(\"kind\",\"\")),rows[0],int(data.get(\"version\",view.version)))\n  return\n",

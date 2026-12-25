@@ -1005,6 +1005,7 @@ static func fireball_pick_choose(t) -> void:
  if frame!=null: await t.click_control(frame);await t.frames()
  var landed=frame!=null and bool(row.get("valid",false)) and ui.game.state.version==before.version+1 and ui.game.state.energy==before.energy-int(row.cost) and is_equal_approx(float(ui.game.state.mana),float(before.mana)-float(row.mana)) and float(ui.game._equipment(String(target.id)).get("durability",60))<60.0 and ui.keyboard_input.selection.is_empty() and ui.layout.get_node_or_null("RestraintPicker")==null and not t.hero_lit()
  t.check(landed,"FIRE HERO fireball_pick_choose: a selectable frame click submits the self-release once, pays its row, wears the restraint and returns to normal: "+str([frame!=null,ui.game.state.version-before.version,ui.game.state.energy,before.energy,row.get("cost",-1),ui.game.state.mana,before.mana,row.get("mana",-1),ui.keyboard_input.selection]))
+ ui.game.state.combat.attack_uses.erase("fireball");ui.render();await t.frames()
  await keys.tap(t,KEY_F);await t.click_control(t.hero_target());await t.frames()
  var energy=ui.game.state.energy
  ui.game.state.energy=0
@@ -1038,7 +1039,7 @@ static func fireball_link_ends(t) -> void:
  ui.game.state.wall="normal";ui.game.state.wall_distance=0;ui.game.state.energy=8
  var anchor=ui.game._install_special("crotch_rope_low","special_3_a")
  var thigh=ui.game.add_fixture("thigh",8)
- var link=ui.game._install_link(anchor.id,thigh.id,400,"fixture")
+ var link=ui.game._install_link(anchor.id,thigh.id,30.0,"fixture",3)
  ui.game.add_fixture("wrist",60,100)
  await play_flame_flourish(t)
  var id=String(link.get("id",""))
@@ -1052,7 +1053,7 @@ static func fireball_link_ends(t) -> void:
  var used=int(ui.game.BasicAttacks.usage(ui.game,"fireball").used)
  if both: await t.click_control(ends[1]);await t.frames()
  var worn=ui.game.state.links.filter(func(l):return String(l.id)==id)
- var hit=both and bool(row.get("valid",false)) and ui.game.state.version==before.version+1 and not worn.is_empty() and float(worn[0].durability)<400.0 and int(ui.game.BasicAttacks.usage(ui.game,"fireball").used)==used+1 and float(ui.game.state.mana)<float(before.mana)
+ var hit=both and bool(row.get("valid",false)) and ui.game.state.version==before.version+1 and not worn.is_empty() and float(worn[0].durability)<30.0 and int(ui.game.BasicAttacks.usage(ui.game,"fireball").used)==used+1 and float(ui.game.state.mana)<float(before.mana)
  t.check(hit,"FIRE LINK fireball_link_ends: both link end frames carry the slotless fireball row and are selectable; a click on one end submits once: "+str([ends.size(),parts,both,row.get("valid",false),ui.game.state.version-before.version]))
  ui.game.state.combat.attack_uses["fireball"]=99;ui.render();await t.frames()
  await keys.tap(t,KEY_F)
