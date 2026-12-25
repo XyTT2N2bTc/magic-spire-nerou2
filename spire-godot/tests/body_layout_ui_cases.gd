@@ -3059,8 +3059,11 @@ static func restraint_detail_clear(t) -> void:
     var picker=await arc_open(t,card)
     if picker==null: faults.append(cell+": no picker");continue
     for frame in picker.find_children("RestraintFrame_*","",true,false):
+     # A frame or card freed by a rebuild is a fault of its own, not a crash of the sweep.
+     if not is_instance_valid(frame): faults.append(cell+": a frame was freed before its hover");continue
      await t.move_mouse(away);await t.frames()
      await t.move_mouse(frame.get_global_rect().get_center());await t.frames()
+     if not is_instance_valid(frame): faults.append(cell+": a frame was freed by its hover");continue
      faults.append_array(detail_faults(t,picker,frame,cell,crowded))
      seen.frames+=1
      var id=String(frame.name).trim_prefix("RestraintFrame_")
@@ -3079,6 +3082,7 @@ static func restraint_detail_clear(t) -> void:
       var node=picker._cards.get(piece)
       if node==null: faults.append(cell+" card "+String(piece)+": not shown");continue
       await t.move_mouse(node.get_global_rect().get_center());await t.frames()
+      if not is_instance_valid(node): faults.append(cell+" card "+String(piece)+": freed by its hover");continue
       faults.append_array(detail_faults(t,picker,node,cell,crowded))
       seen.cards+=1
       var text=String(preload("res://ui/battle/detail_hint.gd").entry(node).detail)
@@ -3088,10 +3092,12 @@ static func restraint_detail_clear(t) -> void:
     # overlay opens with the details).
     if port[1] and role==saved and body!="wide":
      for frame in picker.find_children("RestraintFrame_*","",true,false):
+      if not is_instance_valid(frame): faults.append(cell+" hold: a frame was freed before its hold");continue
       var id=String(frame.name).trim_prefix("RestraintFrame_")
       if body=="acceptance" and String(picker._frame(id).part)!="wrist": continue
       var at=frame.get_global_rect().get_center()
       await touch.hold(t,at)
+      if not is_instance_valid(frame): faults.append(cell+" hold: a frame was freed by its hold");continue
       faults.append_array(detail_faults(t,picker,frame,cell+" hold",crowded))
       seen.hold+=1
       await touch.finger(t,at,false)
