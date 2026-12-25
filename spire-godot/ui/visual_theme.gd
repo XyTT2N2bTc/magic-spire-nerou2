@@ -263,6 +263,10 @@ const TOKENS=[
  &"status_icon.slash",
  &"status_icon.weakness_slash",
  &"tool_target.card_bg",
+ &"restraint_pick.frame",
+ &"restraint_pick.durability_low",
+ &"restraint_pick.durability_mid",
+ &"restraint_pick.durability_high",
 ]
 const DEFAULT_PALETTE={
  &"surface.bg":Color("17191f"),
@@ -523,6 +527,12 @@ const DEFAULT_PALETTE={
  &"status_icon.slash":Color("da8c98"),
  &"status_icon.weakness_slash":Color("df939b"),
  &"tool_target.card_bg":Color("192a38"),
+ # Restraint picker: the base frame is a placeholder taken from surface.panel; the three stroke
+ # tokens start at state.danger, accent.primary and screen.success and are registered separately.
+ &"restraint_pick.frame":Color("22252d"),
+ &"restraint_pick.durability_low":Color("ed9393"),
+ &"restraint_pick.durability_mid":Color("c9ad79"),
+ &"restraint_pick.durability_high":Color("8fdfba"),
 }
 # Per-character override tables: only tokens that differ from DEFAULT_PALETTE. Both are empty
 # until a character colour scheme is decided, so every character renders the default table.

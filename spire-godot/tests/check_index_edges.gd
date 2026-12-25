@@ -25,6 +25,9 @@ extends RefCounted
 
 const DOMAINS=[
  {"path":"spire-godot/data/card_enchantments.gd","domains":["ENCHANT"],"reason":"附魔数据经核心注册表间接使用，由附魔行为用例验证"},
+ {"path":"spire-godot/ui/battle/battle_filter.gd","domains":["RESTRAINT","PRISON"],"reason":"压暗层只由 ui/main.gd 的同步函数开合，由脱缚选择界面与牢门混合目标的真实输入用例验证"},
+ {"path":"spire-godot/ui/battle/restraint_picker.gd","domains":["RESTRAINT"],"reason":"脱缚选择界面只由 ui/main.gd 构建，由脱缚选择界面的真实输入用例验证"},
+ {"path":"spire-godot/ui/drag_targets.gd","domains":["DRAG"],"reason":"拖放接收器由 ui/main.gd 接线，由真实拖放用例按 DRAG 断言验证"},
  {"path":"spire-godot/ui/enchantment_screen.gd","domains":["ENCHANT"],"reason":"附魔界面经奖励页构建，由真实指针流程验证"},
  {"path":"spire-godot/core/action_replay.gd","domains":["REPEATED","ECHO"],"reason":"X 卡内部复读经门面触发，用例只断言复读结果"},
  {"path":"spire-godot/core/card_effects.gd","domains":["CARD","POWER","CAST"],"reason":"卡牌与施法效果的总实现，无直接 preload"},

@@ -271,8 +271,12 @@ static func run(t) -> void:
  await move(t,point+Vector2(0,-30))
  var hero=ui.actor_targets.hero.get_global_rect().get_center()
  await move(t,hero);await finger(t,hero,false)
- # Dropping on the hero equals a tap: the card's single restraint takes it at once.
- t.check(not ui.card_buttons.has(card.uid) and ui.view.energy==before.energy-1 and ui.game._equipment(target.id).durability<400,"TOUCH target taps submit the original action exactly once")
+ # Dropping on the hero equals a tap: the restraint picker opens with the single restraint focused;
+ # one tap on that frame submits it.
+ var focused=ui.find_child("RestraintPicker",true,false)
+ var entered=focused!=null and focused.focus_id==String(target.id) and ui.game.state==before
+ if focused!=null: await tap(t,focused.find_child("RestraintFrame_"+String(target.id),true,false));await t.frames()
+ t.check(entered and not ui.card_buttons.has(card.uid) and ui.view.energy==before.energy-1 and ui.game._equipment(target.id).durability<400,"TOUCH target taps submit the original action exactly once")
  ui.restart(42);await t.frames()
  var attack=t.action_button("BasicAttack_strike","node")
  point=attack.get_global_rect().get_center();before=ui.game.export_snapshot()
@@ -375,28 +379,46 @@ static func run(t) -> void:
 # Touch in the body menu (2400x1080 coarse): the first tap on a body card only shows its details;
 # the second tap opens the menu; holding a part 0.4 s only shows its details and never arms it;
 # a tap on a usable part submits once.
+# Touch in the restraint picker (2400x1080 coarse): the second tap on the card enters; a hold on a
+# frame only shows its details (a gray frame's reason too); the Android back key and a tap on the
+# blank dim layer exit with no command; one tap on a selectable frame submits at once.
 static func touch_body_card_menu(t) -> void:
  var ui=t.ui
  var old_size=t.root.size
  t.root.size=Vector2i(2400,1080);ui.density_override=preload("res://ui/battle/battle_metrics.gd").dp_per_logical(1080,405)
  await t.frames(8)
- var card=await preload("res://tests/body_layout_ui_cases.gd").menu_fixture(t,["wrist","ankle"])
+ var card=await preload("res://tests/body_layout_ui_cases.gd").menu_fixture(t,["wrist","ankle","eyes"])
  var before=ui.game.export_snapshot()
  await tap_at(t,t.card_point(card.uid))
  t.check(ui._body_overlay_mode()=="" and armed_control(ui)==ui.card_buttons[card.uid] and ui.game.export_snapshot()==before,"TOUCH MENU touch_body_card_menu: first tap on a body card only shows and selects it")
  await tap_at(t,t.card_point(card.uid))
- t.check(ui._body_overlay_mode()=="card" and ui.selected_card==card.uid and ui.game.export_snapshot()==before,"TOUCH MENU touch_body_card_menu: second tap opens the body menu without a command: mode="+ui._body_overlay_mode())
- if ui._body_overlay_mode()=="card":
-  await t.reveal_body("ankle")
-  var part=ui.body_buttons.ankle
-  var point=part.get_global_rect().get_center()
-  await hold(t,point)
-  t.check(ui.term_anchor==part and armed_control(ui)!=part and ui.game.export_snapshot()==before,"TOUCH MENU touch_body_card_menu: holding a part shows its details without arming or submitting")
-  await finger(t,point,false)
-  t.check(ui.game.export_snapshot()==before and ui._body_overlay_mode()=="card","TOUCH MENU touch_body_card_menu: lifting a part hold submits nothing")
-  var c=preload("res://ui/target_queries.gd").find(ui.view,"card",{"uid":card.uid,"target":ui.game.state.equipment.filter(func(e):return e.slot=="ankle")[0].id,"free":false})
-  await tap(t,ui.body_buttons.ankle)
-  t.check(c.valid and ui.game.state.version==before.version+1 and ui.game.state.energy==before.energy-c.cost and not ui.card_buttons.has(card.uid),"TOUCH MENU touch_body_card_menu: one tap on a usable part submits once")
+ var picker=ui.find_child("RestraintPicker",true,false)
+ t.check(picker!=null and ui.selected_card==card.uid and ui.game.export_snapshot()==before,"TOUCH MENU touch_body_card_menu: second tap opens the restraint picker without a command: mode="+ui._body_overlay_mode())
+ if picker!=null:
+  var ankle=String(ui.game.state.equipment.filter(func(e):return e.slot=="ankle")[0].id)
+  var gray=picker.focus_order().filter(func(id):return picker.frame_kind(id)!="open")
+  var held={}
+  for id in [ankle]+gray.slice(0,1):
+   picker=ui.find_child("RestraintPicker",true,false)
+   var frame=picker.find_child("RestraintFrame_"+id,true,false) if picker!=null else null
+   if frame==null: continue
+   var point=frame.get_global_rect().get_center()
+   await hold(t,point)
+   var shown=ui.term_anchor==frame and armed_control(ui)!=frame
+   await finger(t,point,false)
+   held[id]=shown and ui.game.export_snapshot()==before and ui._body_overlay_mode()=="restraint"
+  t.check(held.size()==2 and held.values().all(func(v):return v),"TOUCH MENU touch_body_card_menu: holding a frame (selectable or gray) shows its details without arming or submitting: "+str(held))
+  ui._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST);await t.frames()
+  var back_closed=ui.find_child("RestraintPicker",true,false)==null and ui.game.export_snapshot()==before
+  await tap_at(t,t.card_point(card.uid));await tap_at(t,t.card_point(card.uid))
+  var filter=ui.find_child("BattleFilter",true,false)
+  if filter!=null: await tap_at(t,Vector2(filter.get_global_rect().end.x-40,filter.get_global_rect().position.y+40))
+  t.check(back_closed and ui.find_child("RestraintPicker",true,false)==null and ui.card_buttons.has(card.uid) and ui.game.export_snapshot()==before,"TOUCH MENU touch_body_card_menu: the Android back key and a tap on the blank dim layer exit with no command")
+  await tap_at(t,t.card_point(card.uid));await tap_at(t,t.card_point(card.uid))
+  picker=ui.find_child("RestraintPicker",true,false)
+  var c=preload("res://ui/target_queries.gd").find(ui.view,"card",{"uid":card.uid,"target":ankle,"free":false})
+  if picker!=null: await tap(t,picker.find_child("RestraintFrame_"+ankle,true,false))
+  t.check(c.valid and ui.game.state.version==before.version+1 and ui.game.state.energy==before.energy-c.cost and not ui.card_buttons.has(card.uid),"TOUCH MENU touch_body_card_menu: one tap on a selectable frame submits once")
  ui.density_override=0.0
  t.root.size=old_size;await t.frames(8)
  ui.render();await t.frames()

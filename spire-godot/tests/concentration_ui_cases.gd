@@ -18,7 +18,9 @@ static func run(t) -> void:
  var candidate=Queries.find(ui.view,"card",{"uid":card.uid,"target":target.id,"free":true})
  t.check(candidate.valid and candidate.release_preview.headline!="","CONCENTRATION UI second face has a formal outcome on the single equipment")
  await t.drop_card_on_actor(card.uid,"hero")
- t.check(ui._body_overlay_mode()=="" and not ui.player_pick,"CONCENTRATION UI second face dropped on the hero resolves like a click on its single restraint, with no pick layer")
+ var opened=ui._body_overlay_mode()=="restraint" and ui.game.state==before
+ await t.settle_picker(target.id)
+ t.check(opened and ui._body_overlay_mode()=="" and not ui.player_pick,"CONCENTRATION UI second face dropped on the hero opens the restraint picker like a click; its single restraint's frame submits, with no pick layer")
  t.check(ui.game.Cards.base_damage(ui.game,card.type,card.uid)==9 and ui.game.state.energy==before.energy-1,"CONCENTRATION UI selected slip executes once and grows once")
  preload("res://tests/concentration_cases.gd").redraw(ui.game,card)
  ui.render();await t.frames()

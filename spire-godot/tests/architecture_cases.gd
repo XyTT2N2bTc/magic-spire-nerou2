@@ -4150,7 +4150,7 @@ const SECTION_READ_SETS={
  "resources":["flow","surrender","flask"],
  "show_log":[],
  "body_bar":["card"],
- "body_details":["attack","card","manual","retain"],
+ "body_details":["attack","card","hook","manual","prison","retain"],
  "pickers":[],
  "speech":[],
  "notice":[],
@@ -4168,7 +4168,7 @@ const F_DEMAND_EXCLUSIONS={
  "posture":{"posture":"VIEW"},
  "resources":{"flow":"VIEW"},
  "body_bar":{"card":"VIEW"},
- "body_details":{"card":"VIEW","manual":"VIEW"},
+ "body_details":{"card":"VIEW","manual":"VIEW","prison":"VIEW"},
  "drawers":{"card":"VIEW","item":"VIEW"},
  "scene_instances":{"card":"VIEW"},
  "page":{"chain":"page","demo_exit":"page","flow":"page","item":"page","prison":"page","route":"page"},
@@ -4188,17 +4188,17 @@ const SECTION_BODIES={
  "resources":{"adj":["_refresh_resource_section","_resource_presentation_key","_build_resource_bar"],"extra":["_resource_key_hit"]},
  "show_log":{"adj":[],"extra":[]},
  "body_bar":{"adj":[],"extra":["_free_player_candidate","_can_drop_on_player"]},
- "body_details":{"adj":["_refresh_body_details_section","_body_details_presentation_key","_body_details"],"extra":["_refresh_body_details","_body_card_actions","_single_body_card_action","_single_restraint_card_action","_player_picker","_equipment_tile","_equipment_actions","quick_release_source","_card_target",{"file":"ui/battle/body_overlay.gd","function":"card_part_entry"},{"file":"ui/main.gd","function":"_pick_player_part"}]},
+ "body_details":{"adj":["_refresh_body_details_section","_body_details_presentation_key","_body_details"],"extra":["_refresh_body_details","_body_card_actions","_single_body_card_action","_player_picker","_equipment_tile","_equipment_actions","quick_release_source","_card_target",{"file":"ui/battle/body_overlay.gd","function":"card_part_entry"},{"file":"ui/main.gd","function":"_pick_player_part"},{"file":"ui/main.gd","function":"_pick_usable_parts"},{"file":"ui/main.gd","function":"_restraint_offers"},{"file":"ui/main.gd","function":"_restraint_mixed_targets"},{"file":"ui/main.gd","function":"_restraint_door"}]},
  "pickers":{"adj":[],"extra":["_hand_target_picker"]},
  "speech":{"adj":[],"extra":[]},
  "notice":{"adj":[],"extra":[]},
  "drawers":{"adj":["_refresh_drawer_section","_drawer_presentation_key","_menu_drawer","_items_drawer","_inventory_potion_actions"],"extra":["_item_details","_pressure_drawer","_status_control"]},
- "page":{"adj":[],"extra":["_capture_screen","_inspection_screen","_route_screen","_practice_screen","_rest_controls","_chain_screen","_demo_exit_screen","_prison_controls","_prison_location_details","_door_candidate","_queue_map_step","_select_route_room"]},
+ "page":{"adj":[],"extra":["_capture_screen","_inspection_screen","_route_screen","_practice_screen","_rest_controls","_chain_screen","_demo_exit_screen","_prison_controls","_prison_location_details","_queue_map_step","_select_route_room"]},
  "scene_instances":{"adj":["_refresh_scene_instances_section","_status_strip","_sync_enemy_stage","_sync_enemy_select","_configure_enemy_drop","_attack_drop_candidate"],"extra":["_status_control"]},
  "target_drag":{"adj":[],"extra":["_begin_target_drag",{"file":"ui/drag_targets.gd","function":"focus_bodies"}]},
 }
 # 组字面在外部 ui 文件里的包装调用（判据侧声明；包装体本身在 ui/main.gd 内无组字面）。
-const QUERY_WRAPPER_GROUPS={"_build_resource_bar":["flask"]}
+const QUERY_WRAPPER_GROUPS={"_build_resource_bar":["flask"],"_pick_usable_parts":["hook"],"_restraint_door":["prison"]}
 # 各节构建器（PRESENT_ADJACENCY 的归属根；header／body_bar 的构建器在 ui/shell/ 外部文件，本表只扫 main.gd）。
 const SECTION_BUILDERS={
  "relics":"_relic_row","hand":"_hand","actions":"_build_action_rail","posture":"_refresh_posture_section",
@@ -4444,7 +4444,7 @@ static func section_read_sets_are_pinned(t) -> void:
    if entry is String:
     legacy+=1
     if anchor!={"file":"ui/main.gd","function":String(entry)}: extra_problems.append("legacy changed "+label)
- t.check(extra_problems.is_empty() and legacy==35,"F2 section_read_sets_are_pinned: extra anchors normalize once, preserve all 35 legacy main entries, and name real file/function bodies without duplicate registrations: "+str(extra_problems))
+ t.check(extra_problems.is_empty() and legacy==33,"F2 section_read_sets_are_pinned: extra anchors normalize once, preserve all 33 legacy main entries, and name real file/function bodies without duplicate registrations: "+str(extra_problems))
  for section in SECTION_READ_SETS:
   var declared=SECTION_BODIES[section]
   for name in declared.adj:
@@ -6932,7 +6932,7 @@ static func action_menu_open_single_writer(t) -> void:
 # dismiss only through ui/keyboard_input.gd::cancel and ui/main.gd::_notification.
 static func dismiss_top_layer_callers(t) -> void:
  var sites=write_site_names(declaration_text(source_write_sites(["res://ui"],"(?<![A-Za-z0-9_])_dismiss_top_layer\\s*\\("),"func "))
- t.check(sites==["ui/keyboard_input.gd::cancel","ui/main.gd::_notification"],"DEP dismiss_top_layer_callers: _dismiss_top_layer is called only by keyboard_input.gd::cancel and main.gd::_notification: "+str(sites))
+ t.check(sites==["ui/keyboard_input.gd::cancel","ui/main.gd::_battle_filter_sync","ui/main.gd::_body_overlay_sync","ui/main.gd::_notification"],"DEP dismiss_top_layer_callers: _dismiss_top_layer is called only by keyboard_input.gd::cancel, main.gd::_notification and the restraint picker dismiss callbacks handed in by _body_overlay_sync and _battle_filter_sync: "+str(sites))
 
 # docs/spec/battle-ui-dependencies.md「写入面」: the battle presenters never assign a host field
 # (`ui.<field> =` or `host.<field> =`, compound assignments included); state stays in ui/main.gd.

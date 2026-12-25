@@ -139,6 +139,8 @@ static func unlock_preparation(t) -> void:
  t.check(ui.card_buttons[card.uid].get_node("CardCost").text=="1" and ui.card_buttons[card.uid].modulate.r<0.7,"UNLOCK UI free face still needs one energy after flipping")
  await t.flip(card.uid)
  await preload("res://tests/curse_ui_cases.gd").click_card(t,card.uid)
+ # The click opens the restraint picker focused on the sole usable lock; its frame submits.
+ await t.settle_picker(target.id)
  t.check(not ui.game._equipment(target.id).locked and ui.game.state.energy==0 and ui.game.state.mana==0 and ui.game.state.discard.any(func(row):return row.uid==card.uid),"UNLOCK UI actual zero-energy click opens the sole lock and pays ten mana")
 
 static func mana_badges(t) -> void:

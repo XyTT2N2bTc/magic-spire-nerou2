@@ -465,6 +465,7 @@ static func quick_release(t) -> void:
  var old=ui.game._equipment(wrist.id).durability;var energy=ui.view.energy
  var click=t.card_point(uid)
  await t.move_mouse(click);await t.mouse_button(click,MOUSE_BUTTON_LEFT,true);await t.mouse_button(click,MOUSE_BUTTON_LEFT,false)
+ await t.settle_picker(wrist.id)
  t.check(not ui.view.hand.any(func(card):return card.uid==uid) and ui.view.energy==energy-c.cost and is_equal_approx(ui.game._equipment(wrist.id).durability,old-c.payload.preview.damage),"QUICK part then card native clicks submit exactly once with formal damage and fee")
  t.check(ui.game._equipment(ankle.id).durability==60,"QUICK card click leaves other region unchanged")
  uid=ui.view.hand.filter(func(card):return card.type=="slip")[0].uid
@@ -493,6 +494,7 @@ static func quick_release(t) -> void:
  t.check(t.root.gui_is_dragging(),"QUICK native slip drag starts")
  point=lower.get_global_rect().get_center()
  await t.move_mouse(point,true);await t.mouse_button(point,MOUSE_BUTTON_LEFT,false)
+ await t.settle_picker(ankle.id)
  t.check(not ui.view.hand.any(func(card):return card.uid==uid) and ui.view.energy==energy-c.cost and is_equal_approx(ui.game._equipment(ankle.id).durability,old-c.payload.preview.damage),"QUICK native drag onto region submits slip once")
  for phase in ["prepare","rest"]:
   ui.restart(42);ui.game.state.phase=phase;ui.game.state.pressure=40;ui.render();await t.frames()
@@ -540,6 +542,8 @@ static func quick_release_magic(t) -> void:
  var frozen=ui.game.export_snapshot()
  var point=t.card_point(ease.uid)
  await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.mouse_button(point,MOUSE_BUTTON_LEFT,false)
+ # The card opens the restraint picker focused on the selected region's restraint; its frame submits.
+ await t.settle_picker(wrist.id)
  # Lowering to zero removes the piece (the candidate's after from core/game.gd::lower_durability).
  var lowered=ui.game._equipment(wrist.id)
  t.check((lowered.is_empty() if c.payload.after<=0.0 else is_equal_approx(lowered.get("durability",-1.0),c.payload.after)) and ui.view.energy==frozen.energy-c.cost and ui.view.mana==frozen.mana-c.mana and not ui.view.hand.any(func(card):return card.uid==ease.uid),"QUICK MAGIC select then click lowers exact restraint once with formal spell costs")
@@ -552,9 +556,15 @@ static func quick_release_magic(t) -> void:
  t.check(not c.is_empty() and not c.valid,"QUICK MAGIC original unlock rule rejects already-unlocked selected target")
  point=t.card_point(unlock.uid)
  await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.mouse_button(point,MOUSE_BUTTON_LEFT,false)
- t.check(ui.game.export_snapshot()==frozen and ui.notice==c.reason,"QUICK MAGIC invalid direct unlock keeps exact target and original reason without spending")
- # The rejected click leaves the card chosen, which folds the action menu; Esc drops the choice
- # so the release page can be expanded again through its entry.
+ # The picker opens focused on the selected (unlocked) restraint: a gray frame showing the original
+ # reason; pressing it submits nothing.
+ var gray=t.restraint_frame("",c.payload.target)
+ if gray!=null: await t.click_control(gray)
+ var gray_reason=""
+ if gray!=null: gray_reason=await t.hover_detail(gray)
+ t.check(ui.game.export_snapshot()==frozen and gray!=null and String(gray.get_meta("frame_kind",""))!="open" and gray_reason.contains(c.reason),"QUICK MAGIC invalid direct unlock keeps exact target and original reason without spending: "+str([ui.game.export_snapshot()==frozen,gray!=null,String(gray.get_meta("frame_kind","")) if gray!=null else "",gray_reason,c.reason,ui._body_overlay_mode()]))
+ # The rejected click leaves the picker open, which folds the action menu; Esc closes it so the
+ # release page can be expanded again through its entry.
  await preload("res://tests/keyboard_ui_cases.gd").tap(t,KEY_ESCAPE)
  await click.press(t,t.action_button("QuickRelease_region_lower","node"))
  ui.game.state.mana=0;ui.render();await t.frames()
@@ -631,6 +641,7 @@ static func quick_equipment_navigation(t) -> void:
  t.check(c.payload.target==palm.id,"QUICK explicitly cycled target is used instead of changing to an easier restraint")
  var energy=ui.view.energy
  var point=t.card_point(card.uid);await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.mouse_button(point,MOUSE_BUTTON_LEFT,false)
+ await t.settle_picker(palm.id)
  t.check(ui.view.energy==energy-c.cost and is_equal_approx(ui.game._equipment(palm.id).durability,60-c.payload.preview.damage) and ui.game._equipment(fingers.id).durability==30,"QUICK card click damages only the explicitly selected equipment")
  t.check(is_equal_approx(t.action_button("QuickRelease_region_upper","node").get_node("DurabilityBar").value,ui.game._equipment(palm.id).durability/100.0),"QUICK durability bar follows actual card damage")
  var wrist=ui.game.add_fixture("wrist",25,100)

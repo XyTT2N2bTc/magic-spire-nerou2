@@ -88,7 +88,7 @@
     },
     "spire-godot/tests/body_layout_ui_cases.gd": {
       "owner": "ui:body_layout",
-      "signals": 12
+      "signals": 13
     },
     "spire-godot/tests/boss_relic_cases.gd": {
       "owner": "rule:relics",
@@ -360,7 +360,7 @@
     },
     "spire-godot/tests/equipment_ui_cases.gd": {
       "owner": "ui:equipment_complete",
-      "signals": 5
+      "signals": 4
     },
     "spire-godot/tests/event_cases.gd": {
       "owner": "rule:events",
@@ -528,7 +528,7 @@
     },
     "spire-godot/tests/keyboard_ui_cases.gd": {
       "owner": "ui:keyboard",
-      "signals": 10
+      "signals": 9
     },
     "spire-godot/tests/kip_up_cases.gd": {
       "owner": "rule:card_expansion",
@@ -991,7 +991,7 @@
       "signals": 2
     }
   },
-  "digest": "4cc1145930b069c9be3c117c64b75162bf31b7bbc3cd35fb04d3348f49dee6be",
+  "digest": "d2f4e1ad980e1d10c8e07157bb818631104154357c97e0607b2441ee5f697e13",
   "domain_words": {
     "ANTI": [
       "rule:anti_mage_drone",
@@ -1036,7 +1036,6 @@
       "rule:card_power",
       "rule:casting",
       "rule:rewards",
-      "ui:body_layout",
       "ui:card_interaction",
       "ui:casting",
       "ui:interface",
@@ -1082,6 +1081,9 @@
     ],
     "DISPLAY": [
       "ui:display"
+    ],
+    "DRAG": [
+      "ui:body_layout"
     ],
     "DROP": [
       "rule:consumables",
@@ -1264,6 +1266,9 @@
       "rule:card_expansion",
       "ui:card_power"
     ],
+    "RESTRAINT": [
+      "ui:body_layout"
+    ],
     "REWARD": [
       "rule:rewards",
       "ui:rewards"
@@ -1361,7 +1366,6 @@
         "rule:casting",
         "rule:rewards",
         "rule:status",
-        "ui:body_layout",
         "ui:card_interaction",
         "ui:card_power",
         "ui:casting",
@@ -1771,6 +1775,24 @@
         "ui:hero_art"
       ]
     },
+    "spire-godot/ui/battle/battle_filter.gd": {
+      "domains": [
+        "PRISON",
+        "RESTRAINT"
+      ],
+      "suites": [
+        "ui:body_layout",
+        "ui:prison"
+      ]
+    },
+    "spire-godot/ui/battle/restraint_picker.gd": {
+      "domains": [
+        "RESTRAINT"
+      ],
+      "suites": [
+        "ui:body_layout"
+      ]
+    },
     "spire-godot/ui/battle_feed.gd": {
       "domains": [
         "FEED"
@@ -1784,7 +1806,6 @@
         "CARD"
       ],
       "suites": [
-        "ui:body_layout",
         "ui:card_interaction",
         "ui:casting",
         "ui:interface",
@@ -1847,6 +1868,14 @@
       "suites": [
         "ui:casting",
         "ui:route"
+      ]
+    },
+    "spire-godot/ui/drag_targets.gd": {
+      "domains": [
+        "DRAG"
+      ],
+      "suites": [
+        "ui:body_layout"
       ]
     },
     "spire-godot/ui/drop_target.gd": {
@@ -2075,7 +2104,7 @@
       ]
     }
   },
-  "generated_from": "909fd684885442167b95ff432eb85ee5194ea6581f7ae1a4014c509691d29413",
+  "generated_from": "ab397d7ca5139cde4ba7813ce06b077e00428274e992ce474bfdb4407eee3df5",
   "registries": {
     "rule": [
       "drone_operator",
@@ -2198,14 +2227,14 @@
     "blind": 4,
     "blind_by_design": 4,
     "case_files": 246,
-    "domains": 71,
-    "domains_declared": 71,
+    "domains": 74,
+    "domains_declared": 74,
     "excluded": 15,
-    "inputs": 412,
+    "inputs": 416,
     "rule_suites": 60,
-    "source_files": 161,
-    "sources_with_edges": 158,
-    "suite_edges": 636,
+    "source_files": 165,
+    "sources_with_edges": 162,
+    "suite_edges": 637,
     "suites_with_edges": 108,
     "ui_suites": 51,
     "widen": 1
@@ -3156,9 +3185,6 @@
       ]
     },
     "ui:body_layout": {
-      "spire-godot/core/card_effects.gd": [
-        "domain"
-      ],
       "spire-godot/core/consumables.gd": [
         "domain"
       ],
@@ -3177,20 +3203,26 @@
       "spire-godot/ui/battle/action_menu.gd": [
         "symbol_ui"
       ],
+      "spire-godot/ui/battle/battle_filter.gd": [
+        "domain"
+      ],
       "spire-godot/ui/battle/battle_metrics.gd": [
         "preload"
       ],
       "spire-godot/ui/battle/body_overlay.gd": [
         "preload"
       ],
-      "spire-godot/ui/battle/detail_hint.gd": [
+      "spire-godot/ui/battle/callout_layout.gd": [
         "preload"
       ],
-      "spire-godot/ui/card_interaction.gd": [
+      "spire-godot/ui/battle/durability_stroke.gd": [
+        "preload"
+      ],
+      "spire-godot/ui/battle/restraint_picker.gd": [
         "domain"
       ],
       "spire-godot/ui/drag_targets.gd": [
-        "preload"
+        "domain"
       ],
       "spire-godot/ui/equipment_target_face.gd": [
         "domain"
@@ -3215,6 +3247,9 @@
       ],
       "spire-godot/ui/touch_input.gd": [
         "symbol_ui"
+      ],
+      "spire-godot/ui/visual_theme.gd": [
+        "preload"
       ]
     },
     "ui:card_growth": {
@@ -3646,9 +3681,6 @@
       "spire-godot/data/equipment_images.gd": [
         "preload"
       ],
-      "spire-godot/ui/battle/body_overlay.gd": [
-        "preload"
-      ],
       "spire-godot/ui/encyclopedia.gd": [
         "domain"
       ],
@@ -3973,9 +4005,6 @@
       ],
       "spire-godot/ui/touch_input.gd": [
         "symbol_ui"
-      ],
-      "spire-godot/ui/visual_theme.gd": [
-        "preload"
       ]
     },
     "ui:localization": {
@@ -4046,6 +4075,9 @@
         "preload"
       ],
       "spire-godot/core/prison.gd": [
+        "domain"
+      ],
+      "spire-godot/ui/battle/battle_filter.gd": [
         "domain"
       ],
       "spire-godot/ui/main.gd": [

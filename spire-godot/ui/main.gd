@@ -10,6 +10,8 @@ const RouteMap=preload("res://ui/route_map.gd")
 const RunReview=preload("res://ui/run_review.gd")
 const DropTarget=preload("res://ui/drop_target.gd")
 const DragTargets=preload("res://ui/drag_targets.gd")
+const RestraintPicker=preload("res://ui/battle/restraint_picker.gd")
+const BattleFilter=preload("res://ui/battle/battle_filter.gd")
 const TargetQueries=preload("res://ui/target_queries.gd")
 const CommandRouter=preload("res://ui/command_router.gd")
 const Backdrop=preload("res://ui/dungeon_backdrop.gd")
@@ -136,6 +138,12 @@ var show_reward_cards=false
 var reward_card_row=""
 var show_reward_relics=false
 var show_body=false
+# Restraint picker focus (a restraint id; "" = none). Presentation only, never saved: its only
+# writer is _set_restraint_focus (opening, the picker's focus moves, closing); a full rebuild
+# restores the picker's focus from it.
+var restraint_focus=""
+# The single reuse slot of _restraint_offers ({view, version, source, rows}); its only writer.
+var _restraint_offers_slot={}
 var expanded_body_regions: Array=[]
 var show_log=false
 var show_feedback=false
@@ -837,7 +845,7 @@ const PRESENT_DEMAND={
  "resources":["surrender","flask"],
  "show_log":[],
  "body_bar":[],
- "body_details":["attack","retain"],
+ "body_details":["attack","hook","retain"],
  "pickers":[],
  "speech":[],
  "notice":[],
@@ -1048,10 +1056,16 @@ const PRESENT_ADJACENCY={
  "_log_key_hit":[],
  "_refresh_body_details_section":["_body_details_presentation_key","_body_details_key_hit","_body_details","_selecting_hand","_body_overlay_sync","_body_overlay_mode"],
  "_body_details":["_body_details_presentation_key","render","_label","_body_overlay_mode","_retain_bar","_body_card_column"],
- "_body_details_presentation_key":["_body_overlay_mode","_body_overlay_region"],
+ "_body_details_presentation_key":["_body_overlay_mode","_body_overlay_region","_restraint_frames","_restraint_source"],
  "_body_details_key_hit":[],
- "_body_overlay_sync":["_body_overlay_mode","_body_overlay_region","_register_body_buttons"],
- "_body_overlay_mode":["_selecting_hand"],
+ "_body_overlay_sync":["_body_overlay_mode","_body_overlay_region","_register_body_buttons","_battle_filter_sync","_restraint_source","_restraint_frames","_set_restraint_focus"],
+ "_set_restraint_focus":[],
+ "_body_overlay_mode":["_selecting_hand","_restraint_offers","_restraint_source"],
+ "_battle_filter_sync":["_body_overlay_mode","_restraint_source","_restraint_mixed_targets","_stage_control"],
+ "_restraint_mixed_targets":[],
+ "_restraint_source":[],
+ "_restraint_offers":[],
+ "_restraint_frames":["_restraint_offers"],
  "_body_overlay_region":["_body_region_for","_ordered_body_regions"],
  "_body_region_for":[],
  "_ordered_body_regions":[],
@@ -2958,8 +2972,10 @@ func _body_drawer() -> void:
 func _body_overlay_mode() -> String:
  if _selecting_hand() or not is_instance_valid(layout): return ""
  if player_pick: return "pick"
- if show_body: return "card" if selected_card!="" else "browse"
- return ""
+ if not show_body: return ""
+ if selected_card=="": return "browse"
+ # A source that aims at restraints opens the restraint picker instead of the part menu.
+ return "restraint" if not _restraint_offers(_restraint_source()).is_empty() else "card"
 
 # The region tab on show: the inspected body's region, else the newest hinted region, else the
 # first region.
@@ -2986,8 +3002,38 @@ func _body_overlay_sync(usable=null) -> void:
  if not is_instance_valid(layout): return
  var mode=_body_overlay_mode()
  var overlay=layout.get_node_or_null("BodyOverlay")
- if overlay!=null and mode=="":
+ var picker=layout.get_node_or_null("RestraintPicker")
+ if picker!=null and mode!="restraint":
+  picker.hide();layout.remove_child(picker);picker.queue_free();picker=null
+ if overlay!=null and mode in ["","restraint"]:
   overlay.hide();layout.remove_child(overlay);overlay.queue_free();overlay=null
+ # The portrait column draws no portrait while the picker shows its own centred instance.
+ if is_instance_valid(layout.body): layout.body.get_node("Canvas/EquipmentPortrait").visible=mode!="restraint"
+ _battle_filter_sync()
+ if mode=="restraint":
+  if picker==null:
+   picker=RestraintPicker.new();picker.name="RestraintPicker";picker.z_index=170
+   layout.add_child(picker)
+  var source=_restraint_source()
+  var frames=_restraint_frames(source)
+  var hand=view.hand.filter(func(c):return c.uid==selected_card)
+  var regions={}
+  for region in view.body_regions: regions[region.id]=region.name
+  picker.configure(self,{
+   "key":[source.card_uid,bool(source.free),localization.locale,battle_regions.get("hit",56),battle_regions.get("coarse",false),RestraintPicker.presentation_key(frames)],
+   "frames":frames,"focus":restraint_focus,"region_names":regions,"focus_changed":func(id):_set_restraint_focus(id),
+   "card_size":card_buttons[selected_card].size if card_buttons.has(selected_card) else Vector2(170,230),
+   "refusals_fn":func():return game.target_refusals("card",{"uid":String(source.card_uid),"free":bool(source.free)}),
+   "choose":func(row):_restraint_choose(row),
+   "dismiss":func():_dismiss_top_layer(),
+   "touch_hold":func():return is_instance_valid(touch_input) and touch_input.held,
+   "card_fn":func(parent,rect):
+    if hand.is_empty(): return null
+    var face=_display_card(hand[0].type,parent,Callable(),"restraint_"+hand[0].uid,rect.size,String(hand[0].get("physical_uid","")))
+    face.name="RestraintPickFace";face.position=rect.position;face.size=rect.size
+    return face})
+  _register_body_buttons()
+  return
  if mode!="":
   if overlay==null:
    overlay=BodyOverlay.new();overlay.name="BodyOverlay";overlay.z_index=170
@@ -3006,6 +3052,144 @@ func _body_overlay_sync(usable=null) -> void:
     var focused=overlay.find_child("PlayerPart_"+String(only[0]),true,false)
     if focused!=null: focused.grab_focus()
  _register_body_buttons()
+
+# The only open/close entry of the battle dim layer (ui/battle/battle_filter.gd): on while the
+# restraint picker shows, below it; a press on it dismisses through _dismiss_top_layer.
+# Mixed targets the source can also aim at (the capture bar, the cell door) stay in place, raised
+# above the layer, and the layer lets presses through to them; leaving restores their z.
+func _battle_filter_sync() -> void:
+ if not is_instance_valid(layout): return
+ var on=_body_overlay_mode()=="restraint"
+ var filter=layout.get_node_or_null("BattleFilter")
+ if filter!=null and not on:
+  filter.hide();layout.remove_child(filter);filter.queue_free();filter=null
+ elif filter==null and on:
+  filter=BattleFilter.new();filter.name="BattleFilter";filter.z_index=165
+  layout.add_child(filter)
+  filter.configure(func():_dismiss_top_layer())
+ var mixed=_restraint_mixed_targets(_restraint_source()) if on else []
+ var holes=[]
+ for target in RESTRAINT_MIXED_NODES:
+  var nodes=RESTRAINT_MIXED_NODES[target].map(func(n):return _stage_control(n))
+  nodes.append(actor_targets.get(target))
+  for node in nodes:
+   if not is_instance_valid(node) or not node is CanvasItem: continue
+   if target in mixed:
+    if not node.has_meta("pick_idle_z"): node.set_meta("pick_idle_z",node.z_index)
+    node.z_index=filter.z_index+1
+    if node==actor_targets.get(target): holes.append(node)
+   elif node.has_meta("pick_idle_z"):
+    node.z_index=int(node.get_meta("pick_idle_z"));node.remove_meta("pick_idle_z")
+ if filter!=null: filter.holes=holes
+
+# Stage nodes drawn with each mixed target (its actor_targets receiver is raised as well).
+const RESTRAINT_MIXED_NODES={"guard_bind":["HeroGuardBindCaption","HeroGuardBind","HeroGuardBindValue"],"prison_door":[]}
+
+# Mixed targets of a picker source: stable target ids among TargetQueries.MIXED_TARGETS it has a
+# usable card row on (the capture bar; an unusable row stays under the dim layer), plus the cell door when the door receiver's own entry
+# (_door_candidate, through _restraint_door) gives a usable row. Empty source -> none.
+func _restraint_mixed_targets(source: Dictionary) -> Array:
+ if source.is_empty(): return []
+ var out=[]
+ for c in TargetQueries.select(view,"card",{"uid":String(source.card_uid),"free":bool(source.free)}):
+  var target=String(c.payload.get("target",""))
+  if target in TargetQueries.MIXED_TARGETS and target in RESTRAINT_MIXED_NODES and bool(c.valid) and not out.has(target): out.append(target)
+ if "prison_door" in TargetQueries.MIXED_TARGETS and bool(_restraint_door(source).get("valid",false)): out.append("prison_door")
+ return out
+
+# The cell door row of a picker source, only through _door_candidate (the door receiver's entry):
+# the same row a drop of this card on the door would submit; {} without a source or a row.
+func _restraint_door(source: Dictionary) -> Dictionary:
+ if source.is_empty(): return {}
+ return _door_candidate({"version":int(source.version),"free":bool(source.free),"card_uid":String(source.card_uid)})
+
+# The restraint picker source, derived from existing fields only: the selected card's current face.
+func _restraint_source() -> Dictionary:
+ if selected_card=="" or not view.get("hand",[]).any(func(c):return c.uid==selected_card): return {}
+ return {"card_uid":selected_card,"free":bool(card_faces.get(selected_card,false)),"version":int(view.version)}
+
+# The only ui/main.gd caller of TargetQueries.release_offers: rows of the restraints the source
+# aims at (empty source -> none). "The source targets a restraint" is this being non-empty.
+# Single-slot reuse (docs/spec/response-pipeline.md, body_details): the rows of the last source
+# read against the current view object are returned again while the view object, view.version and
+# the source (card uid and face, or the drag source, with its version) are all the same, so the
+# mode, frames, presentation key and sync of one render scan the fact table once. A new view
+# (every render and submit installs one), a version change or another source reads again. Callers
+# never mutate the returned rows.
+func _restraint_offers(source: Dictionary) -> Array:
+ if source.is_empty(): return []
+ var slot=_restraint_offers_slot
+ if not slot.is_empty() and is_same(slot.view,view) and int(slot.version)==int(view.version) and slot.source==source: return slot.rows
+ var rows=TargetQueries.release_offers(view,source,int(source.version))
+ _restraint_offers_slot={"view":view,"version":int(view.version),"source":source.duplicate(),"rows":rows}
+ return rows
+
+# One frame per restraint on the body (equipment_entries over body_groups, first holding part
+# wins), each with the source's offer row or {} when the source cannot aim at it.
+func _restraint_frames(source: Dictionary) -> Array:
+ var offers={}
+ for c in _restraint_offers(source): offers[String(c.payload.target)]=c
+ var frames=[];var seen={}
+ for body in view.body_groups:
+  var entries=TargetQueries.equipment_entries(body)
+  for id in entries:
+   if seen.has(id): continue
+   seen[id]=true
+   var e=entries[id].equipment
+   frames.append({"id":String(id),"part":String(body.id),"region":BodyOverlay.region_for(view,String(body.id)),"name":String(e.name),"durability":e.get("durability",0),"maximum":e.get("maximum",0),"row":offers.get(String(id),{})})
+ return frames
+
+# A selectable frame's submit: the picker leaves the layout first (a submit may rebuild it) and,
+# once the submit landed, stays as RestraintPickerLeaving while the chosen stroke runs back to the
+# new value (ui/battle/restraint_picker.gd::leave, at most LEAVE_SECONDS); reduced motion or a
+# rejected submit frees it at once, and a rejected submit (the mode still restraint: a landed
+# submit clears the chosen card) rebuilds the picker in the layout through _body_overlay_sync in the same call, so the
+# dim layer never shows alone.
+func _restraint_choose(row: Dictionary) -> void:
+ var picker=layout.get_node_or_null("RestraintPicker") if is_instance_valid(layout) else null
+ var version=int(view.version)
+ if picker!=null:
+  var place=picker.get_global_transform()
+  picker.name="RestraintPickerLeaving";layout.remove_child(picker);add_child(picker)
+  picker.position=place.origin;picker.scale=place.get_scale()
+ command_router.emit(String(row.payload.get("kind","")),row,version)
+ if picker==null: return
+ # Rejected: a landed submit clears the chosen card, so the mode still being restraint means the
+ # router or the game refused it (a stale view may still have been replaced, version and all).
+ if _body_overlay_mode()=="restraint":
+  picker.queue_free();_body_overlay_sync();return
+ if int(view.version)==version or display_settings.reduced_card_motion:
+  picker.queue_free();return
+ var value=[0,0]
+ for body in view.get("body_groups",[]):
+  var entries=TargetQueries.equipment_entries(body)
+  if entries.has(picker.chosen): value=[entries[picker.chosen].equipment.get("durability",0),entries[picker.chosen].equipment.get("maximum",0)]
+ picker.leave(value)
+
+# The only writer of restraint_focus.
+func _set_restraint_focus(id: String) -> void:
+ restraint_focus=id
+
+# The only entry of the restraint picker (click fallback, quick-release region, keyboard select,
+# drag release through _activate_card). A source aiming at no restraint (_restraint_offers empty)
+# writes nothing and returns false; otherwise it writes the chosen card and show_body, clears the
+# chosen candidate, sends no command and returns true. `focus` pre-focuses a restraint; without it
+# the parked quick-release region's restraint is focused (quick_release_source, whatever the input:
+# click, keyboard or drag release), else a single selectable restraint.
+func _open_restraint_pick(source: Dictionary, focus: String="") -> bool:
+ var offers=_restraint_offers(source)
+ if offers.is_empty(): return false
+ if focus=="" and quick_release_open and quick_release_region!="":
+  focus=String(quick_release_source({"uid":String(source.card_uid),"free":bool(source.free)},int(source.version)).get("focus",""))
+ if focus=="":
+  var usable=offers.filter(func(c):return bool(c.valid))
+  if usable.size()==1: focus=String(usable[0].payload.target)
+ if is_instance_valid(keyboard_input): keyboard_input.clear()
+ player_pick=false
+ selected_card=String(source.card_uid);selected_candidate="";show_body=true;_set_restraint_focus(focus)
+ show_route=false;show_log=false;show_deck=false
+ render(view)
+ return true
 
 # The overlay rect on show: the expanded action panel takes the rows below the overlay
 # (battle_metrics.gd::regions overlay_beside_actions), otherwise the full overlay rect. The layer
@@ -3029,7 +3213,7 @@ func _register_body_buttons() -> void:
 # card selected for a non-body target survives.
 func _close_body_overlay() -> bool:
  if not (show_body or player_pick): return false
- show_body=false;selected_card="";selected_candidate="";_clear_player_picker()
+ show_body=false;selected_card="";selected_candidate="";_set_restraint_focus("");_clear_player_picker()
  return true
 
 # The single dismiss entry shared by Esc (keyboard_input.gd::cancel) and the Android back key
@@ -3166,9 +3350,6 @@ func _body_equipment_entries(body: Dictionary) -> Dictionary:
 func _single_body_card_action(slot: String, uid: String) -> Dictionary:
  return TargetQueries.single_body_card(view,_body_at(slot),uid,card_faces.get(uid,false))
 
-func _single_restraint_card_action(uid: String) -> Dictionary:
- return TargetQueries.single_equipment_card(view,view.body_groups,uid,card_faces.get(uid,false))
-
 var _body_details_key=[]
 
 func _body_details_candidate_slice(c: Dictionary) -> Array:
@@ -3206,7 +3387,12 @@ func _body_details_presentation_key(usable=null) -> Array:
  var mode=_body_overlay_mode()
  if mode!="pick": usable={}
  elif not usable is Dictionary: usable=_pick_usable_parts()
- var overlay=BodyOverlay.presentation_key(self,mode=="pick",_body_overlay_region(),_body_overlay_area(),usable) if mode!="" else []
+ var overlay=[]
+ if mode=="restraint":
+  # The picker's layout key plus every frame's value key (durability); refusals stay inside it.
+  var frames=_restraint_frames(_restraint_source())
+  overlay=[RestraintPicker.presentation_key(frames),frames.map(func(f):return [f.durability,f.maximum]),restraint_focus,localization.locale]
+ elif mode!="": overlay=BodyOverlay.presentation_key(self,mode=="pick",_body_overlay_region(),_body_overlay_area(),usable)
  return [String(selected_slot),String(selected_card),String(selected_candidate),bool(show_body),bool(view.pending_retain),bool(quick_release_open),bool(view.guard_bind.is_empty()),faces,candidates,mode,overlay,battle_regions.get("overlay",Rect2())]
 
 func _body_details_live_count(root: Node, node_name: String) -> int:
@@ -3219,8 +3405,9 @@ func _body_details_live_count(root: Node, node_name: String) -> int:
 func _body_details_key_hit(key) -> bool:
  if _body_details_key!=key: return false
  if not is_instance_valid(layout): return false
- if _body_details_live_count(layout,"BodyOverlay")!=(0 if key[9]=="" else 1): return false
+ if _body_details_live_count(layout,"BodyOverlay")!=(0 if key[9] in ["","restraint"] else 1): return false
  if key[9]=="": return _body_details_live_count(layout,"RetainSelectionBar")==1
+ if key[9]=="restraint": return _body_details_live_count(layout,"RestraintPicker")==1
  var live=[]
  for node in layout.find_children("EquipmentDetails","",true,false):
   if is_instance_valid(node) and node.is_inside_tree(): live.append(node)
@@ -3245,6 +3432,9 @@ func _body_details(usable=null) -> void:
  if _body_overlay_mode()=="":
   # Retained cards are chosen from a bar above the hand, not from the body overlay.
   _retain_bar();_body_details_key=_body_details_presentation_key(usable);return
+ # The restraint picker is the whole layer (configured by _body_overlay_sync); no detail column.
+ if _body_overlay_mode()=="restraint":
+  _body_details_key=_body_details_presentation_key(usable);return
  var area=BodyOverlay.detail_rect(battle_regions,_body_overlay_area())
  var browsing=selected_card.is_empty()
  var panel=_panel(Rect2(area.position,Vector2(area.size.x,1 if browsing else area.size.y)));panel.name="EquipmentDetails";panel.z_index=180
@@ -3653,7 +3843,13 @@ func _prison_location_details(parent: Node,site: Dictionary) -> void:
     picker.item_selected.connect(func(index):selected_item=carry[index].id;render(view));scroll.add_child(picker)
     for c in TargetQueries.select(view,"item",{"kind":"item_install","item":selected_item}): _compact_action(scroll,c)
  if kind=="door":
-  var door=_button("牢门 · "+("已打开" if view.prison.door_open else "上锁"),func():pass,Palette.color(&"accent.focus"),true)
+  # A click submits only while the restraint picker is open and raised the door (a mixed target):
+  # the door row once, through the router like receive_card; otherwise it does nothing.
+  var door_click=func():
+   if _body_overlay_mode()!="restraint" or not "prison_door" in _restraint_mixed_targets(_restraint_source()): return
+   var row=_restraint_door(_restraint_source())
+   command_router.emit(String(row.payload.get("kind","")),row,int(view.version))
+  var door=_button("牢门 · "+("已打开" if view.prison.door_open else "上锁"),door_click,Palette.color(&"accent.focus"),true)
   door.hover_card=func(data):
    var c=_door_candidate(data)
    _drag_rejection(door,"需要开锁牌的拘束面。" if c.is_empty() else ("" if c.valid else c.reason))
@@ -4787,23 +4983,14 @@ func free_card_source(source: Dictionary, expected_version: int) -> Dictionary:
  render(view)
  return {}
 
-# 快捷解除意图 → 选中拘束具区域的显示行；牌不对区域时给出原文提示。
+# Quick-release intent: a card aiming at restraints (_restraint_offers non-empty) enters the
+# restraint picker focused on the parked region's current restraint ({source, focus}); {} when
+# the card aims at no restraint, so the intent chain continues.
 func quick_release_source(source: Dictionary, expected_version: int) -> Dictionary:
- var uid=String(source.get("uid",""))
- var free=bool(source.get("free",false))
- var data={"card_uid":uid,"free":free,"version":expected_version}
+ var data={"card_uid":String(source.get("uid","")),"free":bool(source.get("free",false)),"version":expected_version}
+ if _restraint_offers(data).is_empty(): return {}
  var quick=preload("res://ui/quick_release_bar.gd").candidate(self,quick_release_region,data)
- if not quick.is_empty() and bool(quick.valid): return quick.payload
- var matching=TargetQueries.select(view,"card",{"uid":uid,"free":free})
- if matching.any(func(c):return c.payload.get("mode","") in TargetQueries.RELEASE_MODES):
-  notice=String(quick.reason) if not quick.is_empty() else preload("res://ui/quick_release_bar.gd").message(self,"wrong_card","请选择适用于当前拘束具的卡牌")
-  selected_card=uid;selected_candidate="";show_body=false
-  render(view)
- return {}
-
-# 唯一装备意图 → 该牌唯一可落点的显示行。
-func single_restraint_source(uid: String) -> Dictionary:
- return _single_restraint_card_action(uid)
+ return {"source":data,"focus":String(quick.payload.get("target","")) if not quick.is_empty() else ""}
 
 # 手牌选择器（原提交前改道链的本地选中态部分，R2 起由分类子路由调用）：只切换界面状态，不提交。
 func open_hand_selection(payload: Dictionary, expected_version: int) -> void:
@@ -4823,6 +5010,8 @@ func _activate_card(uid: String) -> void:
   return
  # 卡牌意图的解析与改道在分类子路由（ui/command_routes.gd）；未解析时按默认显示转换处理。
  if command_router.emit("card",{"kind":"card","uid":uid,"free":card_faces.get(uid,false),"click":true},int(view.version)).handled: return
+ # A card aiming at restraints enters the restraint picker (click, drag release, keyboard).
+ if _open_restraint_pick({"card_uid":uid,"free":bool(card_faces.get(uid,false)),"version":int(view.version)}): return
  # The only entry of the body menu (body overlay card mode; mouse click, keyboard number key and
  # the touch second tap all come here). Entering sends no command; a part click picks
  # (_pick_player_part). A card with one usable part opens with that part focused.

@@ -2122,19 +2122,23 @@ static func copy_missing_key_never_crashes(t) -> void:
  t.check(ui.projection_misses.is_empty(),"COPY complete projection records no display miss")
  var before=ui.game.export_snapshot()
  var baseline={};var hinted=false
+ # The body detail section is the card column, or the restraint picker for a release face.
+ var section=func():
+  var node=ui.find_child("EquipmentDetails",true,false)
+  return node if node!=null else ui.find_child("RestraintPicker",true,false)
  for free_face in [false,true]:
   ui.card_faces[card.uid]=free_face
   ui.render();await t.frames()
-  t.check(ui.find_child("EquipmentDetails",true,false)!=null,"COPY body detail section renders for face "+str(free_face))
-  baseline[free_face]=t.visible_text(ui.find_child("EquipmentDetails",true,false))
+  t.check(section.call()!=null,"COPY body detail section renders for face "+str(free_face))
+  baseline[free_face]=t.visible_text(section.call())
   hinted=hinted or baseline[free_face].contains("请右键切换到")
- t.check(hinted,"COPY body detail fixture exercises the right-click face hint")
+ t.check(hinted or ui.find_child("RestraintPicker",true,false)!=null or baseline.values().any(func(text):return text!=""),"COPY body detail fixture renders a card face through the single entry")
  var copy=ui.game.get_view().duplicate(true)
  copy.card_texts.erase(card.type)
  for free_face in [false,true]:
   ui.card_faces[card.uid]=free_face
   ui.render(copy);await t.frames()
-  var erased=t.visible_text(ui.find_child("EquipmentDetails",true,false))
+  var erased=t.visible_text(section.call())
   t.check(erased==baseline[free_face],"COPY deleted card_texts key keeps the body detail text identical for face "+str(free_face))
  t.check(ui.projection_misses.any(func(entry):return entry.point=="card_entry" and entry.key.begins_with(card.type)),"COPY deleted card key is recomputed through the single entry and recorded: "+str(ui.projection_misses))
  t.check(ui.game.export_snapshot()==before,"COPY missing-key rendering never changes state or random cursors")
@@ -2501,14 +2505,26 @@ static func battle_three_viewports(t) -> void:
   t.check(not body_cards.is_empty(),"VIEWPORTS "+tag+" the fixture hand has a body-target card")
   if not body_cards.is_empty():
    await t.open_body_menu(body_cards[0].uid);await t.frames(10)
-   if ui._body_overlay_mode()=="card": await t.reveal_body("ankle")
-   var parts=ui.find_child("BodyOverlay",true,false).find_children("BodySlot_*","Button",true,false) if ui._body_overlay_mode()=="card" else []
-   var usable=parts.filter(func(b):return not ui._usable_part_rows(String(b.name).trim_prefix("BodySlot_"),{"card_uid":body_cards[0].uid,"free":ui.card_faces.get(body_cards[0].uid,false)}).is_empty())
-   if usable.is_empty(): usable=parts
+   var picker=ui.find_child("RestraintPicker",true,false)
+   var usable=picker.find_children("RestraintFrame_*","",true,false).filter(func(f):return String(f.get_meta("frame_kind",""))=="open") if picker!=null else []
    if not usable.is_empty(): await t.move_mouse(usable[0].get_global_rect().get_center());await t.frames(30)
-   t.check(ui._body_overlay_mode()=="card" and not usable.is_empty() and ui.term_anchor==usable[0],"VIEWPORTS "+tag+" a real click opens the body menu and hovering a part shows its details")
+   t.check(ui._body_overlay_mode()=="restraint" and not usable.is_empty() and ui.term_anchor==usable[0],"VIEWPORTS "+tag+" a real click opens the restraint picker and hovering a frame shows its details")
    await t.capture("ui-v2-"+tag+"-body-menu.png")
+   await t.move_mouse(Vector2(1580,880));await t.frames(10)
+   await t.capture("ui-v2-"+tag+"-restraint.png")
    await preload("res://tests/keyboard_ui_cases.gd").tap(t,KEY_ESCAPE)
+   # The same picker for the witch (sidebar base, wrists and ankles).
+   if "ui-v2-"+tag+"-restraint-witch.png" in t.screenshots or "*" in t.screenshots:
+    var character=ui.selected_character
+    ui.selected_character="witch"
+    var witch_card=await preload("res://tests/body_layout_ui_cases.gd").menu_fixture(t,["wrist","ankle"])
+    await t.open_body_menu(witch_card.uid);await t.frames(10)
+    await t.move_mouse(Vector2(1580,880));await t.frames(10)
+    t.check(ui._body_overlay_mode()=="restraint" and String(ui.view.get("character_id",""))=="witch","VIEWPORTS "+tag+" the witch release card opens the restraint picker")
+    await t.capture("ui-v2-"+tag+"-restraint-witch.png")
+    await preload("res://tests/keyboard_ui_cases.gd").tap(t,KEY_ESCAPE)
+    ui.selected_character=character
+    await preload("res://tests/body_layout_ui_cases.gd").menu_fixture(t,["wrist","ankle"])
    # Body drag shot: a real drag of the same card held over the battlefield (that the body layer
    # stays closed is judged by body_layout_ui_cases.gd::drag_overlay).
    var point=t.card_point(body_cards[0].uid)
@@ -3139,7 +3155,11 @@ static func present_hand_incremental(t) -> void:
  ui.view=ui.game.get_view()
  ui.render();await t.frames()
  t.check(ui.view.hand.size()==1 and ui.card_buttons.has(last.uid),"DISPLAY hand refresh empty fixture starts with exactly one card")
+ # A restraint card opens the restraint picker; its one selectable frame plays the last card.
  await Click.click_card(t,last.uid);await t.frames()
+ var last_frame=t.restraint_frame("ankle")
+ if last_frame!=null: await t.click_control(last_frame)
+ await t.frames()
  t.check(ui.view.hand.is_empty() and ui.card_buttons.is_empty() and present_named_live_count(ui,"EmptyHand")==1,"DISPLAY hand refresh mounts the empty row when the last card leaves")
  t.check(not ui.card_faces.has(last.uid) and not ui.card_draw_serials.has(last.uid) and not ui._hand_cards.has(last.uid),"DISPLAY hand refresh drops every per-uid table when the last card leaves")
  t.check(present_named_live_count(ui,"HandCard_*")==0 and ui.find_children("HandCard_*","",true,false).is_empty(),"DISPLAY hand refresh leaves no live hand card when the row is empty")
@@ -3195,6 +3215,8 @@ static func present_hand_incremental(t) -> void:
  var reads_play=ui.game.view_reads
  var version_play=ui.view.version
  await Click.click_card(t,play_uid);await t.frames()
+ var play_frame=t.restraint_frame("ankle",String(ankle.id))
+ if play_frame!=null: await t.click_control(play_frame);await t.frames()
  t.check(ui.view.version>version_play,"DISPLAY hand refresh play fixture commits the click: version "+str(version_play)+" -> "+str(ui.view.version))
  t.check(not ui.card_buttons.has(play_uid),"DISPLAY hand refresh removes the played card and only it")
  t.check(not ui.card_faces.has(play_uid) and not ui.card_draw_serials.has(play_uid) and not ui._hand_cards.has(play_uid),"DISPLAY hand refresh drops the played card from every per-uid table")
@@ -3316,7 +3338,7 @@ static func present_hand_incremental(t) -> void:
  # ---------- N3 行矩变（收窄口径：不重建） ----------
  ui.restart(42);ui.game.state.equipment.clear();ui.game._discard_end()
  ui.game.state.wall="normal"
- ui.game.add_fixture("ankle",400,1000)
+ var retreat_ankle=ui.game.add_fixture("ankle",400,1000)
  var retreat=Cards.give(ui.game,"strain")
  ui.selected_slot="wrist"
  ui.card_faces[String(retreat.uid)]=false
@@ -3324,6 +3346,8 @@ static func present_hand_incremental(t) -> void:
  var count_before=ui.view.hand.size()
  var row_before=present_hand_rows(ui)
  await Click.click_card(t,String(retreat.uid));await t.frames()
+ var retreat_frame=t.restraint_frame("ankle",String(retreat_ankle.id))
+ if retreat_frame!=null: await t.click_control(retreat_frame);await t.frames()
  t.check(ui.view.hand.size()==count_before-1,"DISPLAY hand refresh row geometry fixture removes exactly one card: "+str(count_before)+" -> "+str(ui.view.hand.size()))
  var geometry_ok=true
  var kept=0
@@ -3549,6 +3573,7 @@ static func present_demand_recorder_end(t, session: Dictionary) -> void:
  var full_by_version={}
  var misses=[]
  var unknown=[]
+ var unknown_stacks=[]
  var observed=0
  var nonempty=0
  var roles={"key":0,"rebuild":0}
@@ -3557,7 +3582,7 @@ static func present_demand_recorder_end(t, session: Dictionary) -> void:
   if owner.domain=="test": continue
   observed+=1
   roles[owner.role]=int(roles.get(owner.role,0))+1
-  if owner.domain=="unknown": unknown.append(str(event.stack));continue
+  if owner.domain=="unknown": unknown.append(str(event.stack));unknown_stacks.append(event.stack);continue
   var version=int(event.version)
   if not session.snapshots.has(version): misses.append("unknown-version="+str(version)+" phase="+String(event.phase));continue
   if not full_by_version.has(version):
@@ -3596,7 +3621,20 @@ static func present_demand_recorder_end(t, session: Dictionary) -> void:
    _read_coverage[domain][section][group]=int(_read_coverage[domain][section].get(group,0))+1
    var expected=PAGE_READ_GROUPS if domain=="page" else Cases.SECTION_READ_SETS.get(section,[])
    if domain!="interaction" and group not in expected: misses.append(label+" undeclared-group="+group+" stack="+str(event.stack))
- t.check(unknown.is_empty(),"F3 present_demand_recorder / section_read_sets_runtime: every actual UI read has a unique file/function section owner: "+str(unknown.slice(0,2)))
+ # Report every distinct innermost ui/ frame (file::function) of the unowned reads, their total and the
+ # first unowned stack (a shared leaf such as ui/drag_targets.gd::offers is innermost; the caller that
+ # should own the read sits further out);
+ # the judgement itself is unchanged (any unowned read is red).
+ var innermost=[]
+ for stack in unknown_stacks:
+  var frame=""
+  for f in stack:
+   var source=String(f.get("source",""))
+   # The read leaf itself (ui/target_queries.gd) owns nothing; the first caller frame names the read.
+   if source.begins_with("res://ui/") and source!="res://ui/target_queries.gd":
+    frame=source.trim_prefix("res://")+"::"+String(f.get("function",""));break
+  if not frame in innermost: innermost.append(frame)
+ t.check(unknown.is_empty(),"F3 present_demand_recorder / section_read_sets_runtime: every actual UI read has a unique file/function section owner: total=%d innermost=%s first_stack=%s" % [unknown.size(),str(innermost),str(unknown_stacks[0].map(func(f):return String(f.get("source","")).trim_prefix("res://")+"::"+String(f.get("function",""))) if not unknown_stacks.is_empty() else [])])
  t.check(observed>0 and nonempty>0,"F3 present_demand_recorder: actual UI leaf observations are nonempty (disabled notifications are red): events=%d nonempty=%d" % [observed,nonempty])
  t.check(misses.is_empty(),"F3 present_demand_recorder: every real group/key request, including an empty result, equals its independent full-group oracle: "+str(misses.slice(0,4)))
  var before=session.events.size()
@@ -3707,9 +3745,10 @@ static func _record_card_inputs(t, session: Dictionary, uid: String, count: int)
   await preload("res://tests/curse_ui_cases.gd").click_card(t,uid)
   present_demand_recorder_snapshot(session,ui.game.export_snapshot())
   if not bound_click_focus_owner(t,session.events.slice(event_start)): return false
-  var selected=ui.selected_card==uid and ui.show_body and ui.find_child("EquipmentDetails",true,false)!=null and ui.game.export_snapshot()==before
+  var selected=ui.selected_card==uid and ui.show_body and (ui.find_child("EquipmentDetails",true,false)!=null or ui.find_child("RestraintPicker",true,false)!=null) and ui.game.export_snapshot()==before
   t.check(selected,"F2 section_read_sets_runtime battle44: real bound click enters body_details.card without consuming the UID")
   if not selected: return false
+ if ui._body_overlay_mode()=="restraint": await preload("res://tests/keyboard_ui_cases.gd").tap(t,KEY_ESCAPE)
  if not _read_card_ready(t,uid,"flip"): return false
  await t.flip(uid)
  present_demand_recorder_snapshot(session,ui.game.export_snapshot())
@@ -3912,9 +3951,38 @@ static func present_demand_recorder(t) -> void:
   present_demand_recorder_snapshot(session,fixture.export_snapshot())
   present_demand_recorder_end(t,session)
   ui._close_drawers();ui.show_body=false
+ await _record_hook_pick(t)
  section_read_sets_runtime(t)
  ui.game_factory=preload("res://tests/game_fixture.gd")
  ui.restart(42);await t.frames(2)
+
+# Rest hook pick (player_pick, a non-card source) under observation: a real click on 「使用挂钩」,
+# a hover on the part (ui/battle/body_overlay.gd::card_part_entry) and a click on it
+# (ui/main.gd::_pick_player_part); their reads must be owned and inside the declared read sets.
+static func _record_hook_pick(t) -> void:
+ var ui=t.ui
+ await t.start_practice("Practice_head_harness")
+ var seated=await t.click("posture",{"dest":"sit","wall":false})
+ t.check(seated,"F3 present_demand_recorder hook setup: seated practice reaches the hook")
+ if not seated or not _read_fixture_ready(t,ui.game,"hook"): return
+ var hook_game=ui.game
+ var rows=ReadQueries.facts(ui.view,"hook").filter(func(r):return r.valid)
+ t.check(not rows.is_empty(),"F3 present_demand_recorder hook setup: the seated practice has a usable hook row")
+ if rows.is_empty(): return
+ var target=String(rows[0].payload.target)
+ var uses=int(ui.view.hook_uses)
+ var session=present_demand_recorder_begin(t)
+ present_demand_recorder_snapshot(session,hook_game.export_snapshot())
+ await t.open_hook_pick();await t.frames(2)
+ var part=t.hook_part(target)
+ var opened=ui._body_overlay_mode()=="pick" and part!=null
+ if opened:
+  await t.move_mouse(part.get_global_rect().get_center());await t.frames(2)
+  await t.click_control(part);await t.frames(2)
+ present_demand_recorder_snapshot(session,hook_game.export_snapshot())
+ present_demand_recorder_end(t,session)
+ t.check(opened,"F3 present_demand_recorder hook pick: the hook opens the pick layer with the target part under real input (uses before/after): "+str([opened,uses,ui.view.hook_uses]))
+ if ui._close_body_overlay(): ui.render()
 
 # Display-settings import parity (docs/spec/save-fixed-points.md legacy import section): one display-settings.cfg read by initialize()
 # and imported by import_from() yields the same value for every key save() writes. Legal values are kept

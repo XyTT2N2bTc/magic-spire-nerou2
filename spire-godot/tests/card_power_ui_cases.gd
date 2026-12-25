@@ -237,7 +237,7 @@ static func revised_multihit(t) -> void:
   var choice=Queries.find(ui.view,"card",{"uid":card.uid,"target":target.id,"free":false})
   t.check(choice.payload.mode==("slip" if type=="peel" else "strain") and choice.payload.preview.base==4,type+" UI target preview uses real damage formula")
   # One landing: the blank-stage release equals a click and resolves it.
-  await t.start_drag(card.uid,"thigh");await t.frames()
+  await t.start_drag(card.uid,"thigh");await t.release_target();await t.frames()
   t.check(preload("res://tests/follow_through_cases.gd").hits(ui.game).size()==3 and ui.game.state.card_chain.is_empty() and ui.game.state.energy==1 and not ui.card_buttons.has(card.uid),type+" UI native drop completes three hits and single payment without secondary selection")
 
 static func repeated_strain(t) -> void:
@@ -253,8 +253,9 @@ static func repeated_strain(t) -> void:
   var body=face.get_node("CardText")
   t.check(body.position.y+body.get_combined_minimum_size().y<=face.size.y-4,"REPEATED UI text fits shared card face")
   # One landing per face: the blank-stage release equals a click and resolves it.
+  # The bound face's release opens the restraint picker; release_target presses the thigh frame.
   await t.start_drag(card.uid,"wrist" if free else "thigh")
-  if free: await t.release_target()
+  await t.release_target()
   await t.frames()
   t.check(ui.game.state.energy==2 and ui.game.state.exhaust.any(func(c):return c.uid==card.uid) and not ui.card_buttons.has(card.uid),"REPEATED UI real drop pays one and exhausts selected face")
   t.check(ui.game.state.charge==2 if free else preload("res://tests/follow_through_cases.gd").hits(ui.game).size()==5,"REPEATED UI applies charge or five actual hits")
@@ -507,8 +508,9 @@ static func crossed_legs(t) -> void:
   var face=ui.card_buttons[card.uid]
   t.check(face.get_node("CardCost").text==("0" if free else "1") and t.visible_text(face).contains("抽牌1") and t.visible_text(face).contains("腿部束缚等级≤1" if free else "滑脱8"),"CROSS UI selected face displays actual fee and exact effect")
   # One landing per face: the blank-stage release equals a click and resolves it.
+  # The bound face's release opens the restraint picker; release_target presses the thigh frame.
   await t.start_drag(card.uid,"wrist" if free else "thigh")
-  if free: await t.release_target()
+  await t.release_target()
   await t.frames()
   t.check(ui.game.state.hand.size()==1 and ui.game.state.energy==(0 if free else 2) and ui.game.state.discard.any(func(c):return c.uid==card.uid),"CROSS UI both real drops draw one and charge their displayed fee")
  ui.restart(42);await t.frames();ui.game._discard_end();ui.game.add_fixture("ankle",1)
@@ -538,12 +540,15 @@ static func breath_control(t) -> void:
   t.check(text.contains("口部自由" if free else "滑脱8×2") and text.contains("选择并消耗1张手牌") and ui.card_buttons[source.uid].get_node("CardCost").text=="2","BREATH UI both faces show two energy and exact effect, free mouth requirement visible")
   var before=ui.game.export_snapshot()
   await preload("res://tests/curse_ui_cases.gd").click_card(t,source.uid)
+  # The bound face aims at the wrist: the restraint picker opens first; its frame starts the hand choice.
+  if not free: await t.settle_picker(target.id)
   t.check(ui._selecting_hand() and ui.game.export_snapshot()==before and ui.card_buttons[source.uid].disabled,"BREATH UI target choice opens native hand selection without payment")
   if not ui._selecting_hand(): continue
   t.check(ui._hand_choice(chosen.uid).payload.target==("" if free else target.id),"BREATH UI hand choices preserve chosen equipment or free target")
   await Click.press(t,ui.find_child("HandTargetCancel",true,false));await t.frames()
   t.check(not ui._selecting_hand() and ui.game.export_snapshot()==before,"BREATH UI cancel preserves both cards and resources")
   await preload("res://tests/curse_ui_cases.gd").click_card(t,source.uid)
+  if not free: await t.settle_picker(target.id)
   await preload("res://tests/curse_ui_cases.gd").click_card(t,chosen.uid)
   t.check(ui.game.state.energy==1 and ui.game.state.mana==100 and ui.game.state.exhaust.any(func(x):return x.uid==chosen.uid) and ui.game.state.hand.any(func(x):return x.uid==peer.uid) and not ui._selecting_hand(),"BREATH UI selects exact duplicate, exhausts once and pays once")
   t.check(ui.game.state.charge==(1 if free else 0) and (ui.game._equipment(target.id).durability==70)==free,"BREATH UI selected face applies to the originally chosen target")
@@ -579,6 +584,7 @@ static func breath_control(t) -> void:
  t.check(ui.quick_release_open and ui.quick_release_region=="region_upper" and not ui.show_body and quick.equipment_at(ui,"region_upper").id==quick_target.id,"BREATH UI quick-release fixture holds the wrist target with details closed")
  var quick_before=ui.game.export_snapshot()
  await preload("res://tests/curse_ui_cases.gd").click_card(t,quick_source.uid)
+ await t.settle_picker(quick_target.id)
  t.check(ui._selecting_hand() and ui.game.export_snapshot()==quick_before and ui.player_pick_data.target==quick_target.id,"BREATH UI quick-release card click opens native hand selection without payment")
  if not ui._selecting_hand(): return
  await preload("res://tests/curse_ui_cases.gd").click_card(t,quick_chosen.uid)
@@ -677,6 +683,8 @@ static func magic_hand(t) -> void:
   t.check(t.visible_text(face.get_node("CardMana")).contains("20") and text.contains("嘴部"),"HAND UI both faces expose mouth casting and twenty mana")
   var before=ui.game.export_snapshot()
   await preload("res://tests/curse_ui_cases.gd").click_card(t,card.uid)
+  # A face aiming at restraints opens the restraint picker; its focused frame submits.
+  await t.settle_picker()
   t.check(ui.game.state.energy==2 and ui.game.state.mana==80 and ui.game.state.exhaust.any(func(x):return x.uid==card.uid) and ui.game.state.card_chain.is_empty(),"HAND UI native click pays and exhausts once, no continuation picker")
   t.check((ui.game._equipment(target.id).is_empty() if not free else ui.game.state.card_buff_uses.get("magic_hand_free")==2 and ui.game._equipment(target.id).durability==10) and ui.game.state.deck==before.deck,"HAND UI chosen face resolves its real effect and preserves permanent card")
   if free:

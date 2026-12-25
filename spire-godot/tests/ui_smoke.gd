@@ -13,6 +13,8 @@ var drag_test_slot=""
 # Set by start_drag when its blank-stage release or real part click already acted (one usable row was
 # submitted or moved on to its next step) and listed no click-to-use cells.
 var drag_test_committed=false
+# The restraint a drag helper revealed in the picker (pressed by release_target), "" when none.
+var drag_test_reveal=""
 # Master bus state after the sandbox preset was applied; every suite must leave it unchanged.
 var master_bus: Array=[]
 const UI_MODULES={"enchantments":"res://tests/enchantment_ui_cases.gd","localization":"res://tests/localization_ui_cases.gd","card_power":"res://tests/card_power_ui_cases.gd","encyclopedia":"res://tests/encyclopedia_ui_cases.gd","home_persistence":"res://tests/home_persistence_ui_cases.gd","siphon":"res://tests/siphon_ui_cases.gd","card_splash":"res://tests/card_splash_ui_cases.gd","display":"res://tests/display_ui_cases.gd","basic_attacks":"res://tests/basic_attack_ui_cases.gd","trader":"res://tests/trader_ui_cases.gd","installed_tools":"res://tests/installed_tools_ui_cases.gd","exploration":"res://tests/exploration_ui_cases.gd","hand_assist":"res://tests/hand_assist_ui_cases.gd","shoulder":"res://tests/shoulder_ui_cases.gd","slip_motion":"res://tests/slip_motion_ui_cases.gd","torso_binding":"res://tests/torso_binding_ui_cases.gd",
@@ -272,6 +274,7 @@ func flip(uid: String) -> void:
 func start_drag(uid: String, slot: String) -> void:
  drag_test_slot=slot
  drag_test_committed=false
+ drag_test_reveal=""
  await close_information()
  if ui._close_body_overlay(): ui.render();await frames()
  await lift(card_point(uid))
@@ -362,6 +365,11 @@ func release_target(index: int=-1) -> void:
   await move_mouse(destination,true)
   await mouse_button(destination,MOUSE_BUTTON_LEFT,false)
   return
+ # A release that opened the restraint picker: the frame on the drag's part submits.
+ if ui._body_overlay_mode()=="restraint":
+  var id=drag_test_reveal;drag_test_reveal=""
+  await settle_picker(id,drag_test_slot if id=="" else "")
+  return
  if ui.drop_targets.is_empty(): return
  if index<0:
   var body=ui._body_at(drag_test_slot)
@@ -405,19 +413,26 @@ func open_body_menu(uid: String) -> void:
 # shows no detail.
 func card_part_hover_text(uid: String, slot: String) -> String:
  await open_body_menu(uid);await frames()
- if ui._body_overlay_mode()!="card": return ""
- await reveal_body(slot)
- var part=ui.body_buttons[slot]
- await move_mouse(part.get_global_rect().get_center());await frames()
- var term=ui.find_child("TermExplanation",true,false)
- var shown=visible_text(term) if term!=null and ui.term_anchor==part else ""
+ if ui._body_overlay_mode() not in ["card","restraint"]: return ""
+ var part=restraint_frame(slot) if ui._body_overlay_mode()=="restraint" else null
+ if part==null:
+  if ui._body_overlay_mode()=="restraint": return ""
+  await reveal_body(slot)
+  part=ui.body_buttons[slot]
+ var shown=await hover_detail(part)
  await move_mouse(Vector2(1500,70))
  await preload("res://tests/keyboard_ui_cases.gd").tap(self,KEY_ESCAPE)
  return shown
 
 # A real click on the part holding `slot` in the open overlay (its region tab first when that
-# region is not on show); the free-face pick grid clicks its PlayerPart_* button instead.
-func pick_body_part(slot: String) -> void:
+# region is not on show); the free-face pick grid clicks its PlayerPart_* button instead; the
+# restraint picker clicks the frame of `id` (restraint_frame), else its frame on that part.
+func pick_body_part(slot: String, id: String="") -> void:
+ if ui._body_overlay_mode()=="restraint":
+  var frame=restraint_frame(slot,id)
+  check(frame!=null,"RESTRAINT PICK picker shows the requested frame: slot="+slot+" id="+id)
+  if frame!=null: await click_control(frame)
+  return
  if ui._body_overlay_mode()=="pick":
   var part=ui.find_child("PlayerPart_"+ui._body_at(slot).id,true,false)
   check(part!=null,"MENU PICK pick grid shows the part "+slot)
@@ -426,12 +441,54 @@ func pick_body_part(slot: String) -> void:
  await reveal_body(slot)
  await click_control(ui.body_buttons[slot])
 
+# A card click or blank-stage release that opened the restraint picker: click the frame of `id`
+# (a physical target id or fact key; "" = the focused or only selectable frame on `slot`, or the
+# focused frame). No-op when the picker is not open.
+func settle_picker(id: String="", slot: String="") -> void:
+ if ui._body_overlay_mode()!="restraint": return
+ var frame=restraint_frame(slot,id) if id!="" or slot!="" else null
+ if frame==null:
+  var picker=ui.find_child("RestraintPicker",true,false)
+  if picker!=null and picker.focus_id!="": frame=picker.find_child("RestraintFrame_"+picker.focus_id,true,false)
+ check(frame!=null,"RESTRAINT PICK picker shows the frame to settle: id="+id+" slot="+slot)
+ if frame!=null: await click_control(frame)
+ await frames()
+
+# After a drag release: the row `key` is offered as a selectable frame of the open restraint picker.
+func picker_offers(key: String) -> bool:
+ var frame=restraint_frame("",key)
+ return frame!=null and String(frame.get_meta("frame_kind",""))=="open"
+
+# The restraint picker frame on the part holding `slot` (a selectable one first), or the frame of
+# the restraint `id` (a physical target id or fact key); null when none is shown.
+func restraint_frame(slot: String, id: String="") -> Control:
+ var picker=ui.find_child("RestraintPicker",true,false)
+ if picker==null: return null
+ if id!="":
+  var physical=String(Queries.fact_by_key(ui.view,id).get("payload",{}).get("target",id))
+  return picker.find_child("RestraintFrame_"+physical,true,false)
+ var body=ui._body_at(slot).id
+ var frames=picker.find_children("RestraintFrame_*","",true,false).filter(func(f):return String(f.get_meta("body_id",""))==body)
+ var usable=frames.filter(func(f):return String(f.get_meta("frame_kind",""))=="open")
+ if not usable.is_empty(): return usable[0]
+ return null if frames.is_empty() else frames[0]
+
+# What the pointer resting on `control` (a restraint picker frame or a body part) shows: its
+# detail panel, "" when none or when the control is null.
+func hover_detail(control: Control) -> String:
+ if control==null: return ""
+ await move_mouse(control.get_global_rect().get_center());await frames()
+ var term=ui.find_child("TermExplanation",true,false)
+ return visible_text(term) if term!=null and ui.term_anchor==control else ""
+
 # Plays a body-target card by real clicks only: click the card, click the part, and when the
 # part lists several rows click the row `id` (a fact key or physical target id; empty picks the
 # first row on that part). Stops as soon as a click submitted (the view version moved).
 func play_body_card(uid: String, slot: String, id: String="") -> void:
  var version=ui.view.version
  await open_body_menu(uid)
+ if ui.view.version==version and ui._body_overlay_mode()=="restraint":
+  await pick_body_part(slot,id);return
  if ui.view.version!=version or ui._body_overlay_mode() not in ["card","pick"]: return
  await pick_body_part(slot)
  if ui.view.version!=version or ui.drop_targets.is_empty(): return
@@ -444,6 +501,11 @@ func play_body_card(uid: String, slot: String, id: String="") -> void:
  await click_control(ui.drop_targets.values()[index])
 
 func reveal_drop_target(id: String) -> int:
+ # The release opened the restraint picker: remember the requested restraint; release_target
+ # presses its frame (revealing previews only, like a drop cell).
+ if ui._body_overlay_mode()=="restraint":
+  drag_test_reveal=id
+  return -1
  # start_drag already acted on the only usable row: no cell is left to reveal.
  if drag_test_committed and ui.drop_targets.is_empty(): return -1
  var key=id

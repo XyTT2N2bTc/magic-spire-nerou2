@@ -14,12 +14,12 @@ static func query_contract(t) -> void:
  var second=make.call("second-face","left",true,true)
  var gear={"id":"gear"}
  var body={"id":"hands","slots":["left","right"],"targets":{"gear":gear},"sections":[{"name":"左手","equipment":[gear]},{"name":"右手","equipment":[gear]}]}
- var facts=[left,right,second];var view=fact_view(facts)
+ var facts=[left,right,second];var view=fact_view(facts);view.body_groups=[body]
  var before=facts.duplicate(true);var body_before=body.duplicate(true)
  var data={"card_uid":"card","free":false,"version":7}
  var grouped=queries.body_cards(view,body,"card")
  t.check(grouped==[right,second] and grouped[0]==right,"TARGET QUERY body merge keeps both faces and the original usable candidate for one physical target")
- t.check(queries.single_body_card(view,body,"card",false)==right and queries.single_equipment_card(view,[body],"card",false)==right,"TARGET QUERY single-equipment click uses the same physical target as body selection")
+ t.check(queries.single_body_card(view,body,"card",false)==right and queries.release_offers(view,data,7)==[right],"TARGET QUERY release offers keep one row per restraint, the usable one, the same physical target as body selection")
  t.check(queries.release_candidate(view,body,"gear",data,7)==right,"TARGET QUERY quick release selects the same original bound candidate")
  var free=data.duplicate();free.free=true
  t.check(queries.release_candidate(view,body,"gear",free,7)==second and queries.drag_facts(view,free,7)==[second],"TARGET QUERY face switch is reflected without a new version")
@@ -34,7 +34,16 @@ static func query_contract(t) -> void:
  var blocked=right.duplicate(true);blocked.valid=false
  t.check(queries.first_usable([left,blocked])==left and queries.first_usable([left,blocked],"last")==blocked,"TARGET QUERY first and last rejection policies remain distinct")
  var capture=right.duplicate(true);capture.id="capture";capture.payload.target="guard_bind"
- t.check(queries.single_equipment_card(fact_view([right,capture]),[body],"card",false).is_empty(),"TARGET QUERY capture alongside one equipment still requires explicit choice")
+ # The capture bar is a mixed target beside the restraints, never a restraint row (positive: the
+ # equipment row stays; nearest counterexample: the capture row alone gives no restraint offer).
+ t.check(queries.release_offers_from([right,capture],queries.restraint_ids(view))==[right] and queries.release_offers_from([capture],queries.restraint_ids(view)).is_empty(),"TARGET QUERY the capture row is not a restraint offer")
+ # Only a row whose target is a restraint id is a restraint offer (positive: a tool row aimed at
+ # a restraint enters; nearest counterexample: a tool row aimed at a body part stays on the part layer).
+ var tool_gear=right.duplicate(true);tool_gear.id="tool-gear";tool_gear.payload.mode="tool";tool_gear.payload.target="gear"
+ var tool_part=tool_gear.duplicate(true);tool_part.id="tool-part";tool_part.payload.target="hands"
+ var tool_view=fact_view([tool_part,tool_gear]);tool_view.body_groups=[body]
+ var part_view=fact_view([tool_part]);part_view.body_groups=[body]
+ t.check(queries.release_offers(tool_view,data,7)==[tool_gear] and queries.release_offers(part_view,data,7).is_empty(),"TARGET QUERY a tool row aimed at a body part is not a restraint offer, one aimed at a restraint is")
  var hand_a=left.duplicate(true);hand_a.payload.hand_uid="hand-a";hand_a.key="hand-a"
  var hand_b=hand_a.duplicate(true);hand_b.id="hand-b";hand_b.key="hand-b";hand_b.payload.hand_uid="hand-b";hand_b.valid=true
  var self_card=hand_b.duplicate(true);self_card.id="self";self_card.key="self";self_card.payload.self_target=true
@@ -136,7 +145,8 @@ static func r4_pointer_paths(t) -> void:
  var body_valid=queries.body_cards(ui.view,ui._body_at("ankle"),uid).any(func(c):return c.valid and c.payload.free==false)
  t.check(not fact.is_empty() and not fact.valid and String(fact.reason)!="","R4 body drag fixture has an invalid determination with a reason")
  t.check(bool(ui.body_buttons.ankle.get_meta("target_selectable",false))==body_valid,"R4 body-bar highlight matches determination availability")
- t.check(t.visible_text(ui.find_child("EquipmentDetails",true,false)).contains(String(fact.reason)),"R4 body drag shows the determination reason verbatim")
+ var drag_shown=await t.hover_detail(t.restraint_frame("ankle",ankle.id))
+ t.check(drag_shown.contains(String(fact.reason)),"R4 body drag shows the determination reason verbatim: "+drag_shown)
  await preload("res://tests/keyboard_ui_cases.gd").tap(t,KEY_ESCAPE)
  t.check(ui._body_overlay_mode()=="" and ui.active_drag.is_empty() and ui.game.export_snapshot()==before,"R4 closing the body menu commits nothing")
  await t.lift(t.card_point(uid))
@@ -175,6 +185,19 @@ static func r4_pointer_paths(t) -> void:
   await t.move_mouse(play)
   await t.mouse_button(play,MOUSE_BUTTON_LEFT,true)
   await t.mouse_button(play,MOUSE_BUTTON_LEFT,false)
+  # The parked region pre-focuses its restraint in the picker; the frame click plays the card.
+  var qp=ui.find_child("RestraintPicker",true,false)
+  t.check(qp!=null and qp.focus_id==target_id and ui.view.energy==energy,"R4 quick release enters the restraint picker focused on the region's equipment, with no command")
+  # Keyboard selection enters through the same entry with the same region focus.
+  var key_tap=preload("res://tests/keyboard_ui_cases.gd")
+  await key_tap.tap(t,KEY_ESCAPE)
+  # A second usable restraint elsewhere, so only the region focus (not the single-usable one)
+  # can pick the focused frame.
+  ui.game.add_fixture("wrist",400,1000);ui.render();await t.frames()
+  await key_tap.tap(t,KEY_1+ui.view.hand.find(ui.view.hand.filter(func(c):return c.uid==uid)[0]))
+  qp=ui.find_child("RestraintPicker",true,false)
+  t.check(qp!=null and qp.focus_id==target_id and ui.view.energy==energy and ui.quick_release_region=="region_lower" and qp.focus_order().size()>=2,"R4 quick release: keyboard card selection enters the restraint picker focused on the region's equipment, with no command: focus="+(qp.focus_id if qp!=null else "<none>"))
+  if qp!=null and qp.focus_id!="": await t.click_control(qp.find_child("RestraintFrame_"+qp.focus_id,true,false));await t.frames()
   t.check(not ui.view.hand.any(func(c):return c.uid==uid) and ui.view.energy==energy-int(offer.cost),"R4 quick release selects a region then plays the card once")
   t.check(ui.game._equipment(target_id).durability<spent,"R4 quick release applies the selected region's equipment")
  ui.restart(42,true,"guard")
