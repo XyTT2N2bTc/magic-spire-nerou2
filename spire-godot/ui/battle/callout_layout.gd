@@ -50,7 +50,10 @@ const STACK_SHIFT={false:Vector2(12,18.6),true:Vector2(14,21)}
 # leaders depend on it). Width = gap_s + drawn + back frame shift + spare: desktop 4 + 224 + 12 +
 # 14.4, coarse 6 + 264 + 14 + 7.84. Height (raised to hit when hit is taller) = drawn + bottom
 # strip: desktop 51 + 18.6, coarse 80 + 21 + 0.04.
-const SLOT={false:Vector2(254.4,69.6),true:Vector2(291.84,101.04)}
+# Kept as plain floats (not Vector2, which stores float32) so the rows see the same slot values as
+# before the drawn size changed.
+const SLOT_W={false:254.4,true:291.84}
+const SLOT_H={false:69.6,true:101.04}
 # Arc: minimum offset from the portrait edge, bow amplitude, stagger scale.
 const ARC={false:{"omin":40.0,"oamp":190.0,"jx":1.0},true:{"omin":28.0,"oamp":80.0,"jx":0.6}}
 const BOW_K=0.9
@@ -75,14 +78,13 @@ static func portrait_rect(canvas: Vector2, tokens: Dictionary, aspect: float) ->
 static func card_rect(tokens: Dictionary, card_size: Vector2) -> Rect2:
  return Rect2(Vector2(float(tokens.gap_l),float(tokens.gap_l)),card_size)
 
-# Slot size (click area: SLOT, its height raised to hit), row pitch floor and rows per side for
+# Slot size (click area: SLOT_W x SLOT_H, the height raised to hit), row pitch floor and rows per side for
 # the tokens.
 static func sizes(tokens: Dictionary) -> Dictionary:
  var coarse=bool(tokens.get("coarse",false))
- var slot: Vector2=SLOT[coarse]
  var gs=float(tokens.gap_s);var hit=float(tokens.hit)
- var ws=slot.x
- var hs=maxf(hit,slot.y)
+ var ws=float(SLOT_W[coarse])
+ var hs=maxf(hit,float(SLOT_H[coarse]))
  var span=CANVAS.y-2.0*float(tokens.gap_l)
  return {"ws":ws,"hs":hs,"span":span,"k":int(floor((span+gs)/(hs+gs))),"pitch_min":hs+gs,"pcap":2.4*hs}
 
