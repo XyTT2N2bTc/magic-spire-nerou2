@@ -707,6 +707,7 @@ func _actor_drag_tests() -> void:
  # same one a blank-battlefield release opens; both wrist pieces listed and the second picked alone
  # are baseline's "bound drag removes exact second equipment", whose comment names the splash check.
  await open_body_menu(uid)
+ check(ui._body_overlay_mode()=="restraint","RESTRAINT PICK _actor_drag_tests: a click on the bound strain card opens the restraint picker before ui-10-player-picker.png")
  await capture("ui-10-player-picker.png")
 
 func _instant_free_tests() -> void:
