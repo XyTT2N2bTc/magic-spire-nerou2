@@ -2687,6 +2687,9 @@ static func palette_single_switch(t) -> void:
  ui._apply_character_palette("stranger");await t.frames()
  t.check(ui.applied_palette=="stranger" and switches.call()==8 and rail!=null and ui.theme==theme and is_instance_valid(rail) and ui.find_child("BasicActionRail",true,false)==rail,"PALETTE a switch whose merged table is unchanged rebuilds neither the theme nor the page")
  ui._set_action_menu(false);await t.frames()
+ # The fallback ids above left the active table out of step with the view (witch); the first density
+ # pass keeps the region table and does not render, so render once to put the view's table back.
+ ui.render(ui.view);await t.frames()
  # Colours do not depend on density: desktop and coarse density read the same value for every token.
  var by_density=[]
  for dp in [0.0,BattleMetrics.dp_per_logical(1080,405)]:
@@ -2880,7 +2883,8 @@ static func contrast_ratio(a: Color, b: Color) -> float:
 # [pair, floor, foreground, background] of one merged table, derived the way the drawing code
 # derives them: primary button backgrounds are accent.primary.darkened (ui/visual_theme.gd::
 # button_style), the dimmed backdrop is surface.bg under filter.dim, and the picker ring, leader and
-# focused ring are accent.primary at their alphas over that backdrop. Text floors 4.5, shape 3.0.
+# focused ring are accent.primary at their alphas over that backdrop, and a bar number (text.body) is
+# read against its outline (resource_bar.number_shadow). Text floors 4.5, shape 3.0.
 # Rings and leaders over the portrait are left out: at RING_ALPHA and LEADER_ALPHA no single colour
 # reaches 3.0 over both the dimmed backdrop and the light skin and clothing, so their floor waits for
 # the ruling on an outline under the ring.
@@ -2889,7 +2893,7 @@ static func contrast_pairs(table: Dictionary) -> Array:
  var primary: Color=table[&"accent.primary"]
  var dimmed: Color=table[&"surface.bg"].blend(table[&"filter.dim"])
  var pairs=[]
- for row in [["text.body","surface.bg"],["text.body","surface.panel"],["text.muted","surface.panel"],["text.muted","surface.bg"],["accent.primary","surface.panel"],["accent.primary","surface.bg"],["accent.focus","surface.panel"],["text.body","surface.raised"],["text.body","surface.pressed"],["text.body","surface.hud"],["text.muted","surface.hud"],["text.on_accent","accent.primary"],["button.disabled_text","surface.disabled"],["button.disabled_text","surface.panel"],["state.danger","surface.panel"],["state.danger","surface.bg"],["text.body","surface.input"],["restraint_pick.tier_3","restraint_pick.stack"],["restraint_pick.tier_2","restraint_pick.stack"],["restraint_pick.tier_1","restraint_pick.stack"],["restraint_pick.tier_0","restraint_pick.stack"]]:
+ for row in [["text.body","surface.bg"],["text.body","surface.panel"],["text.muted","surface.panel"],["text.muted","surface.bg"],["accent.primary","surface.panel"],["accent.primary","surface.bg"],["accent.focus","surface.panel"],["text.body","surface.raised"],["text.body","surface.pressed"],["text.body","surface.hud"],["text.muted","surface.hud"],["text.on_accent","accent.primary"],["button.disabled_text","surface.disabled"],["button.disabled_text","surface.panel"],["state.danger","surface.panel"],["state.danger","surface.bg"],["text.body","surface.input"],["restraint_pick.tier_3","restraint_pick.stack"],["restraint_pick.tier_2","restraint_pick.stack"],["restraint_pick.tier_1","restraint_pick.stack"],["restraint_pick.tier_0","restraint_pick.stack"],["text.body","resource_bar.number_shadow"]]:
   pairs.append([row[0]+"/"+row[1],4.5,table[StringName(row[0])],table[StringName(row[1])]])
  for amount in [0.15,0.02,0.3]: pairs.append(["text.on_accent/accent.primary.darkened(%s)" % amount,4.5,table[&"text.on_accent"],primary.darkened(amount)])
  for row in [["line.border","surface.bg"],["line.border","surface.panel"],["accent.focus","surface.bg"],["restraint_pick.edge","restraint_pick.frame"],["restraint_pick.durability_low","restraint_pick.frame"],["restraint_pick.durability_mid","restraint_pick.frame"],["restraint_pick.durability_high","restraint_pick.frame"],["accent.focus","restraint_pick.frame"]]:
@@ -2911,7 +2915,10 @@ static func contrast_failures(table: Dictionary) -> Array:
 # floors, recomputed from ui/visual_theme.gd::PALETTES. Nearest counterexample: the muted text darkened
 # step by step on the panel is reported on the first step under 4.5 and not on the step before it.
 # Boundary: a token missing from a character's override table reads the default table, and an
-# unregistered character reads the default table whole.
+# unregistered character reads the default table whole. On the live pages, the numbers of the mana,
+# pleasure, capture and enemy-health bars sit over both the fill and the empty track, so each one keeps
+# its text.body colour and carries a full outline in resource_bar.number_shadow (the floor above)
+# instead of a one-sided shadow.
 static func palette_contrast_floors(t) -> void:
  var Palette=preload("res://ui/visual_theme.gd")
  for id in [&"original",&"witch"]:
@@ -2931,14 +2938,70 @@ static func palette_contrast_floors(t) -> void:
   var merged=Palette.palette(id);var override: Dictionary=Palette.PALETTES.get(id,{})
   t.check(override.size()<Palette.TOKENS.size() and Palette.TOKENS.all(func(k):return merged[k]==(override[k] if override.has(k) else Palette.DEFAULT_PALETTE[k])),"PALETTE CONTRAST "+String(id)+" reads its override where written and the default table for every missing token")
  t.check(Palette.palette(&"nobody")==Palette.DEFAULT_PALETTE,"PALETTE CONTRAST an unregistered character reads the default table")
+ # Both pages that build bar numbers: the battle page (portrait column and enemy stage) and the map
+ # page (resource frame), with pleasure above 0 and a capture bind so every bar is built.
+ var ui=t.ui
+ for id in ["original","witch"]:
+  ui.selected_character=id;ui.restart(42);await t.frames(4)
+  var enemy=ui.game.state.enemies[0]
+  ui.game.state.pressure=40
+  ui.game.state.guard_bind={"progress":50.0,"sources":{"guard":{"enemy":enemy.id,"energy":0}}}
+  var outline: Color=Palette.color(&"resource_bar.number_shadow");var body: Color=Palette.color(&"text.body")
+  var rows=[]
+  var collect=func(names: Array) -> void:
+   for name in names:
+    var label=ui.find_child(name,true,false)
+    rows.append([name,label!=null and label.get_theme_constant("outline_size")>0 and label.get_theme_color("font_outline_color")==outline and label.get_theme_color("font_color")==body and not label.has_theme_color_override("font_shadow_color")])
+  ui.show_route=false;ui.render();await t.frames(4)
+  collect.call(["HeroManaValue","HeroOverloadValue","HeroGuardBindValue","EnemyHpValue_"+String(enemy.id)])
+  ui.show_route=true;ui.render();await t.frames(4)
+  collect.call(["MainManaValue","MainOverloadValue","MainGuardBindValue"])
+  ui.show_route=false
+  t.check(rows.size()==7 and rows.all(func(row):return row[1]),"PALETTE CONTRAST palette_contrast_floors "+id+": the mana, pleasure, capture and enemy-health bar numbers keep text.body and carry a full resource_bar.number_shadow outline, no shadow: "+str(rows))
+ ui.selected_character="original";ui.restart(42);await t.frames()
 
 # Mana displays read resource.mana under both character tables, never the focus colour: the
 # portrait-column meter (HeroMana) and the flask value (FlaskManaValue) on the battle page, and the
 # resource-frame meter and its caption (MainMana, MainManaCaption) on a page without the battle
 # scene. Nearest counterexample: under a distinct injected resource.mana all four repaint to it after
-# a full render, while a distinct injected accent.focus reaches none of them.
+# a full render, while a distinct injected accent.focus reaches none of them. Shop prices that quote a
+# mana amount (ui/shop_screen.gd) read resource.mana too when payable: the card, tool and relic prices,
+# the remove-service note and its per-card price; nearest counterexamples on the same offers: a
+# sold-out tool keeps text.muted and, with no mana left, an unpayable relic keeps state.danger.
 static func mana_reads_resource_colour(t) -> void:
- var ui=t.ui;var Palette=preload("res://ui/visual_theme.gd")
+ var ui=t.ui;var Palette=preload("res://ui/visual_theme.gd");var Queries=preload("res://ui/target_queries.gd")
+ # The price colour of one stock offer: the card's ShopPrice<index>; a tool or relic price is the
+ # only label in its button's price slot (ui/shop_screen.gd::_offer places it at y 68).
+ var price_of=func(offer: Dictionary) -> Color:
+  var label=null
+  if offer.kind=="card": label=ui.find_child("ShopPrice%d" % offer.index,true,false)
+  else:
+   var button=ui.find_child("ShopOffer%d" % offer.index,true,false)
+   if button!=null:
+    for node in button.get_children():
+     if node is Label and node.position.y==68.0: label=node
+  return label.get_theme_color("font_color") if label!=null else Color(0,0,0,0)
+ var shop_prices=func() -> Array:
+  var g=ui.game
+  g.state.room=g.state.rooms.filter(func(room):return room.kind=="shop")[0].id
+  g.Services.start(g);ui.shop_payment="self"
+  g.state.mana=500.0;g.state.flask_mana=500.0;ui.render();await t.frames(4)
+  var stock: Array=ui.view.shop.stock
+  var tool=stock.filter(func(o):return o.kind=="tool")[0]
+  var relic=stock.filter(func(o):return o.kind=="relic" and o.get("required_payment","")=="")[0]
+  var payable={"card":price_of.call(stock.filter(func(o):return o.kind=="card")[0]),"tool":price_of.call(tool),"relic":price_of.call(relic)}
+  ui.shop_service_mode="remove";ui._open_drawer("show_shop_service");await t.frames(4)
+  var drawer=ui.find_child("InformationDrawer",true,false)
+  var notes=drawer.get_child(0).get_children().filter(func(n):return n is Label and n.name!="ShopServicePaymentNotice") if drawer!=null else []
+  payable["remove note"]=notes[0].get_theme_color("font_color") if notes.size()==1 else Color(0,0,0,0)
+  var removal=Queries.select(ui.view,"service_remove")
+  var face=ui.candidate_buttons.get(removal[0].key) if not removal.is_empty() else null
+  var labels=face.get_parent().get_children().filter(func(n):return n is Label) if is_instance_valid(face) else []
+  payable["remove price"]=labels[0].get_theme_color("font_color") if not labels.is_empty() else Color(0,0,0,0)
+  ui._close_drawers();ui._refresh_drawers();await t.frames()
+  g.room_data(g.state.room).stock[tool.index].taken=true
+  g.state.mana=0.0;g.state.flask_mana=0.0;ui.render();await t.frames(4)
+  return [payable,price_of.call(ui.view.shop.stock.filter(func(o):return o.index==tool.index)[0]),price_of.call(ui.view.shop.stock.filter(func(o):return o.index==relic.index)[0])]
  var shown=func() -> Dictionary:
   var out={}
   for id in ["HeroMana","MainMana"]:
@@ -2960,6 +3023,9 @@ static func mana_reads_resource_colour(t) -> void:
   var colours: Dictionary=await both_pages.call()
   var mana=Palette.color(&"resource.mana");var focus=Palette.color(&"accent.focus")
   t.check(ui.applied_palette==id and colours.size()==4 and colours.values().all(func(c):return c==mana) and mana!=focus,"MANA COLOUR "+id+": the mana meters, caption and flask value read resource.mana, not accent.focus: "+str(colours))
+  var shop: Array=await shop_prices.call()
+  t.check(shop[0].size()==5 and shop[0].values().all(func(c):return c==mana) and shop[1]==Palette.color(&"text.muted") and shop[2]==Palette.color(&"state.danger"),"MANA COLOUR mana_reads_resource_colour "+id+": payable card, tool and relic prices and the remove-service note and price read resource.mana; a sold-out tool reads text.muted and an unpayable relic state.danger: "+str(shop))
+  ui.selected_character=id;ui.restart(42);await t.frames(4)
  var saved: Dictionary=Palette._active
  var probe=Color(0.11,0.22,0.33,1.0)
  Palette._active=saved.merged({&"resource.mana":probe},true)
