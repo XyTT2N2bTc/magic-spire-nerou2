@@ -3173,7 +3173,8 @@ static func detail_faults(t, picker, s: Dictionary, cell: String, crowded: Array
 # What `panel` (a layout rect) covers for the hover `s` (detail_scene), as [kind, amount] pairs in
 # this order: "anchor"; "ring" (its frame's part at the widest pulse); "leader" (its frame's, a card
 # taking its host frame's; amount: its length inside the panel, detail_inside); "card" (each open
-# overlay card other than the node, the window when it scrolls). Rect kinds carry the shared area.
+# overlay card other than the node; while the overlay scrolls, its window, which also holds the node,
+# as ui/battle/restraint_picker.gd::_detail_place hands it in). Rect kinds carry the shared area.
 # Empty when clear.
 static func detail_hits(t, picker, s: Dictionary, panel: Rect2) -> Array:
  var Layout=preload("res://ui/battle/callout_layout.gd")
@@ -3190,8 +3191,9 @@ static func detail_hits(t, picker, s: Dictionary, panel: Rect2) -> Array:
  if crossed: hits.append(["leader",detail_inside(leader,panel)])
  if picker.expanded!="":
   var g: Dictionary=lay.expand[picker.expanded]
-  var own=lay.stacks[picker.expanded].find(s.id) if s.card else -1
-  var rects: Array=[g.view] if bool(g.scroll) else g.cards
+  var scroll=bool(g.scroll)
+  var own=lay.stacks[picker.expanded].find(s.id) if s.card and not scroll else -1
+  var rects: Array=[g.view] if scroll else g.cards
   for i in rects.size():
    if i!=own and panel.intersects(rects[i]): hits.append(["card",panel.intersection(rects[i]).get_area()])
  return hits
