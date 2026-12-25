@@ -482,8 +482,7 @@ func _entry(id: String) -> Dictionary:
   detail=String(row.label)+" · "+str(row.cost)+"能量"
   # A release row's numeric before/after replaces the default formula text.
   var headline=String(row.get("release_preview",{}).get("headline",""))
-  if headline!="": detail+="
-"+headline
+  if headline!="": detail+="\n"+headline
  else: detail=String(row.reason)
  return {"label":String(f.get("name","")),"detail":detail,"place":_detail_place.bind(id)}
 

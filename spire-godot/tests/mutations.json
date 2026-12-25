@@ -1577,6 +1577,12 @@
       "replace": "var ink_token: StringName=&\"status_icon.ink\"\nvar probe_tint=Color(\"123456\")\n",
       "suite": "architecture"
     },
+    "plain_literals_stay_on_one_line": {
+      "file": "ui/battle/restraint_picker.gd",
+      "find": "  if headline!=\"\": detail+=\"\\n\"+headline",
+      "replace": "  if headline!=\"\": detail+=\"\n\"+headline",
+      "suite": "architecture"
+    },
     "slot_walk_unchanged_without_collector": {
       "file": "core/card_effects.gd",
       "find": "  var declared=not spec.has(\"target_slots\") or slot in spec.target_slots\n",

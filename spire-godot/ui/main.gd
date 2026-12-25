@@ -2086,10 +2086,8 @@ func _posture_controls() -> void:
   var c=choices[i]
   var name_text=c.label if c.payload.wall else {"stand":"站起","sit":"坐下" if view.posture=="stand" else "坐起","lie":"躺下"}[c.payload.dest]
   var text=name_text+" · "+str(c.cost)+"能量"
-  if not c.valid: text+="
-"+c.reason
-  elif c.payload.wall: text+="
-少耗1能量"
+  if not c.valid: text+="\n"+c.reason
+  elif c.payload.wall: text+="\n少耗1能量"
   var btn=_button(text,func():command_router.emit(String(c.payload.get("kind","")),c),Palette.color(&"accent.focus") if c.payload.wall else Palette.color(&"accent.primary"),true)
   btn.name="Posture_"+c.payload.dest+("_wall" if c.payload.wall else "")
   # 拖放身份＝显示键（形状）；R5 域的行身份键仍可用（过渡）。
@@ -2943,8 +2941,7 @@ func _wall_controls() -> void:
  var text="向墙移动 · %d格 / %d能量" % [c.payload.distance,c.cost] if c.payload.distance>0 else "向墙移动 · 距墙0格"
  var placement=_posture_layout()
  if not c.valid and (c.payload.distance>0 or not view.guard_bind.is_empty()):
-  text+="
-"+c.reason
+  text+="\n"+c.reason
  var btn=_button(text,func():command_router.emit(String(c.payload.get("kind","")),c),Palette.color(&"accent.primary"))
  btn.name="WallMove_toward";btn.disabled=not c.valid;_battle_filter_place(btn,ACTION_PANEL_Z)
  btn.add_theme_font_size_override("font_size",12)
