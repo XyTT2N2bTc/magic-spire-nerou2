@@ -934,7 +934,9 @@ static func fireball_hero_drop(t) -> void:
  var before=ui.game.export_snapshot()
  var hero=t.hero_point()
  var tile=t.action_button("BasicAttack_fireball","node")
- if tile!=null: await t.lift(tile.get_global_rect().get_center())
+ # Read when taken: the release renders and frees this tile, and a freed object equals null.
+ var tiled=tile!=null
+ if tiled: await t.lift(tile.get_global_rect().get_center())
  await t.move_mouse(hero,true)
  var lit=t.hero_lit()
  var refused=is_instance_valid(ui.term_popup) and ui.term_popup.has_meta("drag_reason")
@@ -943,17 +945,18 @@ static func fireball_hero_drop(t) -> void:
  for target in ui.find_children("*","Button",true,false):
   if target.get_script()==preload("res://ui/drop_target.gd"): kinds[String(target.accepted_kind)]=true
  var receivers=ui.find_children("HeroDropTarget","",true,false).size()
- t.check(tile!=null and lit and not refused and ui._body_overlay_mode()=="restraint" and ui.layout.get_node_or_null("RestraintPicker")!=null and ui.game.export_snapshot()==before and receivers==1 and kinds.keys().all(func(k):return k in ["any","card"]),"FIRE HERO fireball_hero_drop: a fireball dragged onto the hero lights it with no refusal and its release enters the picker with no command; one hero receiver, DropTarget kinds any and card: "+str([tile!=null,lit,refused,ui._body_overlay_mode(),receivers,kinds.keys()]))
+ t.check(tiled and lit and not refused and ui._body_overlay_mode()=="restraint" and ui.layout.get_node_or_null("RestraintPicker")!=null and ui.game.export_snapshot()==before and receivers==1 and kinds.keys().all(func(k):return k in ["any","card"]),"FIRE HERO fireball_hero_drop: a fireball dragged onto the hero lights it with no refusal and its release enters the picker with no command; one hero receiver, DropTarget kinds any and card: "+str([tiled,lit,refused,ui._body_overlay_mode(),receivers,kinds.keys()]))
  await keys.tap(t,KEY_ESCAPE);await keys.tap(t,KEY_ESCAPE)
  tile=t.action_button("BasicAttack_fireball","node")
- if tile!=null: await t.lift(tile.get_global_rect().get_center())
+ tiled=tile!=null
+ if tiled: await t.lift(tile.get_global_rect().get_center())
  var rows=Queries.release_offers(ui.view,{"action_type":"fireball","form":0,"version":ui.view.version},ui.view.version)
  for c in rows: c.valid=false
  await t.move_mouse(hero,true)
  var blocked_lit=t.hero_lit()
  var blocked_refused=is_instance_valid(ui.term_popup) and ui.term_popup.has_meta("drag_reason")
  await t.mouse_button(hero,MOUSE_BUTTON_LEFT,false);await t.frames()
- t.check(tile!=null and not rows.is_empty() and blocked_lit and not blocked_refused and ui._body_overlay_mode()=="" and ui.layout.get_node_or_null("RestraintPicker")==null and ui.game.export_snapshot()==before,"FIRE HERO fireball_hero_drop: with every self-release row unusable the hero still lights, and a release on it is not taken: no picker, no refusal, nothing changes: "+str([tile!=null,rows.size(),blocked_lit,blocked_refused,ui._body_overlay_mode()]))
+ t.check(tiled and not rows.is_empty() and blocked_lit and not blocked_refused and ui._body_overlay_mode()=="" and ui.layout.get_node_or_null("RestraintPicker")==null and ui.game.export_snapshot()==before,"FIRE HERO fireball_hero_drop: with every self-release row unusable the hero still lights, and a release on it is not taken: no picker, no refusal, nothing changes: "+str([tiled,rows.size(),blocked_lit,blocked_refused,ui._body_overlay_mode()]))
  ui.restart(42);await t.frames()
 
 # Leaving the fireball's picker: Escape, a right click, a press outside it and the back key each
