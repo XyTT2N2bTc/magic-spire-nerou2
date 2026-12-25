@@ -153,7 +153,7 @@ static func startup_offer_renders_notice(t) -> void:
  var text=t.visible_text(notice)
  t.check(text.contains(newer_version()) and text.contains(size_text()),"UPDATE startup_offer_renders_notice: the notice names the version and the rounded size: "+text)
  var title=notice.get_child(0).get_child(0)
- t.check(title!=null and title.get_theme_color("font_color")==Palette.GOLD,"UPDATE startup_offer_renders_notice: the notice title is styled from the shared palette")
+ t.check(title!=null and title.get_theme_color("font_color")==Palette.color(&"accent.primary"),"UPDATE startup_offer_renders_notice: the notice title is styled from the shared palette")
  var download=ui.find_child("HomeUpdateDownload",true,false)
  var mirror=ui.find_child("HomeUpdateMirror",true,false)
  t.check(download!=null and mirror!=null and download.is_visible_in_tree() and mirror.is_visible_in_tree(),"UPDATE startup_offer_renders_notice: both jump buttons are visible")

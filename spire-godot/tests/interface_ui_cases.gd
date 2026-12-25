@@ -694,7 +694,7 @@ static func tutorial(t) -> void:
  var ui=t.ui
  var before=ui.game.export_snapshot()
  var header_book=ui.find_child("OpenTutorial",true,false)
- t.check(header_book!=null and header_book.get_global_rect().position.y<62 and header_book.get_global_rect().end.y<=62 and header_book.get_theme_color("font_color")==ui.GOLD and ui.find_child("OpenStatus",true,false).get_theme_color("font_color")!=ui.GOLD,"BOOK tutorial is a highlighted permanent header button")
+ t.check(header_book!=null and header_book.get_global_rect().position.y<62 and header_book.get_global_rect().end.y<=62 and header_book.get_theme_color("font_color")==ui.Palette.color(&"accent.primary") and ui.find_child("OpenStatus",true,false).get_theme_color("font_color")!=ui.Palette.color(&"accent.primary"),"BOOK tutorial is a highlighted permanent header button")
  await t.open_menu()
  t.check(ui.drawer_layer.find_child("OpenTutorial",true,false)==null,"BOOK menu no longer duplicates the header tutorial entry")
  await press(t,"OpenTutorial")

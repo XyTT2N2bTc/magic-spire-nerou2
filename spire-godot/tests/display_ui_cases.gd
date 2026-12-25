@@ -381,7 +381,7 @@ static func sidebar_refresh(t) -> void:
  ui.game.add_fixture("upper_arm",4,10);ui.render();await t.frames(5)
  t.check(ui.body_buttons.region_upper==header and ui.body_buttons.wrist==header,"DISPLAY equipment changes keep the + entry and its index")
  ui.selected_slot="wrist";ui.show_body=true;ui.render(ui.view);await t.frames(3)
- t.check(ui.body_buttons.wrist.name=="BodySlot_wrist" and ui.body_buttons.wrist.get_theme_stylebox("hover").border_color==ui.CYAN,"DISPLAY inspection focus refreshes body selection styles")
+ t.check(ui.body_buttons.wrist.name=="BodySlot_wrist" and ui.body_buttons.wrist.get_theme_stylebox("hover").border_color==ui.Palette.color(&"accent.focus"),"DISPLAY inspection focus refreshes body selection styles")
  ui.show_body=false;ui.render(ui.view);await t.frames(3)
  var full=panel.size.y
  panel.size.y=300;await t.frames(5)
@@ -2536,6 +2536,16 @@ static func battle_three_viewports(t) -> void:
   t.check(t.root.size==size and String(ui.view.phase)=="battle" and ui.battle_regions==want,"VIEWPORTS "+tag+" battle page uses the region table of its size and density (coarse="+str(entry[1])+")")
   await t.move_mouse(Vector2(4,4));await t.frames(30)
   await t.capture("ui-v2-"+tag+"-idle.png")
+  # The witch idle page in the same viewport (named or all shots): a witch run under its palette,
+  # then back to the previous character before the open and target shots.
+  if "ui-v2-"+tag+"-idle-witch.png" in t.screenshots or "*" in t.screenshots:
+   var idle_character=ui.selected_character
+   ui.selected_character="witch";ui.restart(42);await t.frames(8)
+   await t.move_mouse(Vector2(4,4));await t.frames(30)
+   t.check(String(ui.view.get("character_id",""))=="witch" and ui.applied_palette=="witch","VIEWPORTS "+tag+" the witch idle page renders under the witch palette")
+   await t.capture("ui-v2-"+tag+"-idle-witch.png")
+   ui.selected_character=idle_character;ui.restart(42);await t.frames(8)
+   await t.move_mouse(Vector2(4,4));await t.frames(30)
   t.action_button("BasicActionRail","node");await t.frames(30)
   t.check(ui.action_menu_open,"VIEWPORTS "+tag+" a real click opens the action entry")
   await t.capture("ui-v2-"+tag+"-open.png")
@@ -2603,16 +2613,19 @@ static func hook_menu_shot(t) -> void:
 # switch; repeated renders of one run switch once, and an unknown character reads the default table.
 static func palette_single_switch(t) -> void:
  var ui=t.ui;var Palette=preload("res://ui/visual_theme.gd")
+ var reads=func(id: StringName) -> bool:
+  var table=Palette.palette(id)
+  return Palette.TOKENS.all(func(k):return Palette.color(k)==table[k])
  ui.restart(42);await t.frames(4)
- t.check(ui.applied_palette=="original" and Palette.color(&"accent.primary")==Color("c9ad79"),"PALETTE a run of the original character renders its palette and accent.primary keeps the pre-token gold: "+str(ui.applied_palette))
+ t.check(ui.applied_palette=="original" and reads.call(&"original") and Palette.color(&"accent.primary")!=Palette.DEFAULT_PALETTE[&"accent.primary"],"PALETTE a run of the original character renders the original table, whose accent differs from the default: "+str(ui.applied_palette))
  ui.applied_palette=""
  var before=int(ui.palette_switches)
  for n in range(10): ui.render(ui.view)
  t.check(int(ui.palette_switches)==before+1 and ui.applied_palette=="original","PALETTE ten renders of one run switch the palette exactly once: "+str(int(ui.palette_switches)-before))
- t.check(Palette.palette(&"nobody")==Palette.palette(&"default") and Palette.palette(&"witch")==Palette.palette(&"default"),"PALETTE an unknown character falls back to the default table and witch has no overrides yet")
  # Every phase switch (restart, home pick, new run, load) switches exactly once when the character
- # changes and not at all when it stays. Both character tables equal the default today, so no switch
- # may rebuild the theme or the page (boundary: equal merged table).
+ # changes and not at all when it stays. A switch between the two characters changes the merged
+ # table and rebuilds the theme; a switch between two ids that both fall back to the default table
+ # rebuilds neither the theme nor the page (boundary: equal merged table).
  var theme=ui.theme
  var switches=func():return int(ui.palette_switches)-before
  ui.restart(42);await t.frames(4)
@@ -2622,25 +2635,49 @@ static func palette_single_switch(t) -> void:
  var pick=ui.find_child("CharacterSelect",true,false)
  t.check(pick!=null and switches.call()==1,"PALETTE returning home with the same character does not switch")
  if pick==null: return
+ # Home preview: picking a character repaints the home page under its table at once.
  pick.select(1);pick.item_selected.emit(1);await t.frames()
- t.check(switches.call()==2 and ui.applied_palette=="witch" and ui.theme==theme,"PALETTE picking witch on home switches once without rebuilding the theme: "+str(switches.call())+" "+ui.applied_palette)
+ var title=ui.find_child("HomeTitle",true,false)
+ t.check(switches.call()==2 and ui.applied_palette=="witch" and ui.theme!=theme and reads.call(&"witch") and title!=null and title.get_theme_color("font_color")==Palette.palette(&"witch")[&"accent.primary"],"PALETTE picking witch on home switches once, rebuilds the theme and previews the witch table on the home page: "+str(switches.call())+" "+ui.applied_palette)
+ theme=ui.theme
  pick.item_selected.emit(1);await t.frames()
  ui.restart(42);await t.frames(4)
- t.check(String(ui.view.character_id)=="witch" and switches.call()==2,"PALETTE re-picking witch and starting a witch run do not switch again: "+str(switches.call()))
+ t.check(String(ui.view.character_id)=="witch" and switches.call()==2 and ui.theme==theme,"PALETTE re-picking witch and starting a witch run do not switch again: "+str(switches.call()))
+ var store=ui.SaveStore.new("res://build/palette-saves-"+str(Time.get_ticks_usec()))
+ var written=store.write_game(ui.game)
  ui._resume_snapshot(original_run);await t.frames(4)
- t.check(String(ui.view.character_id)=="original" and ui.applied_palette=="original" and switches.call()==3,"PALETTE loading an original run from a witch run switches once: "+str(switches.call()))
+ t.check(String(ui.view.character_id)=="original" and ui.applied_palette=="original" and switches.call()==3 and reads.call(&"original"),"PALETTE loading an original run from a witch run switches once: "+str(switches.call()))
  ui._resume_snapshot(original_run);await t.frames(4)
  ui._quick_sl();await t.frames(4)
  t.check(switches.call()==3,"PALETTE loading again and quick restart with the same character do not switch: "+str(switches.call()))
+ # A witch save read back from disk through the continue path renders under the witch table.
+ var saves=ui.saves;ui.saves=store
+ ui._continue_save(String(written.get("slot","")));await t.frames(4)
+ ui.saves=saves
+ var end_turn=ui.find_child("EndTurnButton",true,false)
+ t.check(bool(written.get("ok",false)) and String(ui.view.character_id)=="witch" and ui.applied_palette=="witch" and switches.call()==4 and reads.call(&"witch") and end_turn!=null and end_turn.get_theme_stylebox("normal").bg_color==Palette.palette(&"witch")[&"accent.primary"].darkened(0.15),"PALETTE continuing a witch save from disk switches once and builds the battle page under the witch table: "+str(written)+" "+str(switches.call()))
+ for file in [store.path(String(written.get("slot",""))),store.path(String(written.get("slot","")))+".bak",store.directory]: DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
+ # Back on home the picked character still previews: picking the original character repaints the
+ # home page under the original table.
+ ui._return_home();await t.frames(4)
+ pick=ui.find_child("CharacterSelect",true,false)
+ t.check(pick!=null and switches.call()==4,"PALETTE returning home from the witch save keeps the witch pick")
+ if pick==null: return
+ pick.select(0);pick.item_selected.emit(0);await t.frames()
+ title=ui.find_child("HomeTitle",true,false)
+ t.check(switches.call()==5 and ui.applied_palette=="original" and reads.call(&"original") and title!=null and title.get_theme_color("font_color")==Palette.palette(&"original")[&"accent.primary"],"PALETTE picking the original character on home previews the original table: "+str(switches.call())+" "+ui.applied_palette)
+ theme=ui.theme
  ui.selected_character="witch"
  ui.restart(42);await t.frames(4)
- t.check(ui.applied_palette=="witch" and switches.call()==4 and ui.theme==theme,"PALETTE a new run with another character switches once: "+str(switches.call()))
+ t.check(ui.applied_palette=="witch" and switches.call()==6 and ui.theme!=theme,"PALETTE a new run with another character switches once and rebuilds the theme: "+str(switches.call()))
  # The rail exists only while the action menu is open; restart closes it, so open it first.
  ui._set_action_menu(true);await t.frames()
- var rail=ui.find_child("BasicActionRail",true,false)
  ui._apply_character_palette("nobody");await t.frames()
- t.check(ui.applied_palette=="nobody" and switches.call()==5 and Palette.TOKENS.all(func(k):return Palette.color(k)==Palette.DEFAULT_PALETTE[k]),"PALETTE an unregistered character id switches to the default table: "+ui.applied_palette)
- t.check(rail!=null and ui.theme==theme and is_instance_valid(rail) and ui.find_child("BasicActionRail",true,false)==rail,"PALETTE a switch whose merged table is unchanged rebuilds neither the theme nor the page")
+ t.check(ui.applied_palette=="nobody" and switches.call()==7 and Palette.TOKENS.all(func(k):return Palette.color(k)==Palette.DEFAULT_PALETTE[k]),"PALETTE an unregistered character id switches to the default table: "+ui.applied_palette)
+ theme=ui.theme
+ var rail=ui.find_child("BasicActionRail",true,false)
+ ui._apply_character_palette("stranger");await t.frames()
+ t.check(ui.applied_palette=="stranger" and switches.call()==8 and rail!=null and ui.theme==theme and is_instance_valid(rail) and ui.find_child("BasicActionRail",true,false)==rail,"PALETTE a switch whose merged table is unchanged rebuilds neither the theme nor the page")
  ui._set_action_menu(false);await t.frames()
  # Colours do not depend on density: desktop and coarse density read the same value for every token.
  var by_density=[]
@@ -2661,6 +2698,8 @@ static func palette_override_reaches_built_colours(t) -> void:
  var ui=t.ui;var Palette=preload("res://ui/visual_theme.gd")
  var CardFace=preload("res://ui/card_face.gd");var ActionIcons=preload("res://ui/battle/action_icons.gd")
  ui.restart(42);await t.frames(4)
+ # The run renders its character's table; every comparison is against that baseline.
+ var baseline=Palette.palette(StringName(ui.applied_palette))
  var status_icon=preload("res://ui/status_icon.gd").new()
  status_icon.status={"icon":"info","tone":"","badge":""}
  ui.add_child(status_icon);await t.frames()
@@ -2705,8 +2744,8 @@ static func palette_override_reaches_built_colours(t) -> void:
  for token in [badge_token,&"header.divider"]:
   if not token in tokens: tokens.append(token)
  for index in range(tokens.size()): override[tokens[index]]=Color(0.01*(index+1),0.2,0.3,1.0)
- t.check(read_built.call()==built_from.call(Palette.DEFAULT_PALETTE),"PALETTE before the switch the built hand face and header read the default table: "+str(read_built.call()))
- t.check(override.keys().all(func(k):return override[k]!=Palette.DEFAULT_PALETTE[k]),"PALETTE the injected table differs from the default on every probed token")
+ t.check(read_built.call()==built_from.call(baseline),"PALETTE before the switch the built hand face and header read the character's table: "+str(read_built.call()))
+ t.check(override.keys().all(func(k):return override[k]!=baseline[k]),"PALETTE the injected table differs from the character's table on every probed token")
  var saved=Palette._active
  Palette._active=saved.merged(override,true)
  ui.render(ui.view);await t.frames()
@@ -2718,14 +2757,14 @@ static func palette_override_reaches_built_colours(t) -> void:
  Palette._active=saved
  ui.render(ui.view);await t.frames()
  var restored=read.call()
- t.check(restored.keys().all(func(k):return restored[k]==Palette.DEFAULT_PALETTE[k]),"PALETTE under the default table every built colour keeps its default value: "+str(restored))
- t.check(read_built.call()==built_from.call(Palette.DEFAULT_PALETTE),"PALETTE restoring the default table returns the built hand face and the header to default colours: "+str(read_built.call()))
+ t.check(restored.keys().all(func(k):return restored[k]==baseline[k]),"PALETTE under the character's table every built colour keeps its value: "+str(restored))
+ t.check(read_built.call()==built_from.call(baseline),"PALETTE restoring the character's table returns the built hand face and the header to its colours: "+str(read_built.call()))
  # The hand-written token lists of the three long-lived nodes must cover every colour they read,
  # directly or through ui._button, Palette.style_button and the surface helpers. For every token of
  # the default table, inject one distinct colour, refresh the live nodes through their real update
  # points, and compare them with nodes freshly built by the same constructors under that table: a
  # token missing from a list leaves the live node on its old colour. Each injection starts from
- # live nodes repainted under the default table, so a repaint triggered by the previous token
+ # live nodes repainted under the character's table, so a repaint triggered by the previous token
  # reverting cannot pick up the next token and hide its absence from a list.
  var colours_of=func(top: Node) -> Dictionary:
   var out={}
@@ -2760,8 +2799,8 @@ static func palette_override_reaches_built_colours(t) -> void:
  var fresh_default=fresh_of.call()
  var stale=[];var sensed={}
  for token in Palette.DEFAULT_PALETTE:
-  var probe=Palette.DEFAULT_PALETTE[token].inverted();probe.a=1.0
-  if probe.is_equal_approx(Palette.DEFAULT_PALETTE[token]): probe=Color(0.123,0.456,0.789,1.0)
+  var probe=baseline[token].inverted();probe.a=1.0
+  if probe.is_equal_approx(baseline[token]): probe=Color(0.123,0.456,0.789,1.0)
   Palette._active=saved
   refresh_live.call()
   Palette._active=saved.merged({token:probe},true)
@@ -2821,6 +2860,108 @@ static func palette_override_repaints_surviving_backdrop(t) -> void:
  var restored_draws=await poke.call()
  t.check(restored_draws>=1 and backdrop.painted==default_colours,"DISPLAY palette repaint: restoring the table repaints the backdrop with the default colours")
  backdrop.draw.disconnect(count)
+
+# WCAG 2 contrast of two opaque colours.
+static func contrast_ratio(a: Color, b: Color) -> float:
+ var luminance=func(c: Color) -> float:
+  var ch=[c.r,c.g,c.b].map(func(v):return v/12.92 if v<=0.04045 else pow((v+0.055)/1.055,2.4))
+  return 0.2126*ch[0]+0.7152*ch[1]+0.0722*ch[2]
+ var la: float=luminance.call(a);var lb: float=luminance.call(b)
+ return (maxf(la,lb)+0.05)/(minf(la,lb)+0.05)
+
+# [pair, floor, foreground, background] of one merged table, derived the way the drawing code
+# derives them: primary button backgrounds are accent.primary.darkened (ui/visual_theme.gd::
+# button_style), the dimmed backdrop is surface.bg under filter.dim, and the picker ring, leader and
+# focused ring are accent.primary at their alphas over that backdrop. Text floors 4.5, shape 3.0.
+# Rings and leaders over the portrait are left out: at RING_ALPHA and LEADER_ALPHA no single colour
+# reaches 3.0 over both the dimmed backdrop and the light skin and clothing, so their floor waits for
+# the ruling on an outline under the ring.
+static func contrast_pairs(table: Dictionary) -> Array:
+ var Picker=preload("res://ui/battle/restraint_picker.gd")
+ var primary: Color=table[&"accent.primary"]
+ var dimmed: Color=table[&"surface.bg"].blend(table[&"filter.dim"])
+ var pairs=[]
+ for row in [["text.body","surface.bg"],["text.body","surface.panel"],["text.muted","surface.panel"],["text.muted","surface.bg"],["accent.primary","surface.panel"],["accent.primary","surface.bg"],["accent.focus","surface.panel"],["text.body","surface.raised"],["text.body","surface.pressed"],["text.body","surface.hud"],["text.muted","surface.hud"],["text.on_accent","accent.primary"],["button.disabled_text","surface.disabled"],["button.disabled_text","surface.panel"],["state.danger","surface.panel"],["state.danger","surface.bg"],["text.body","surface.input"],["restraint_pick.tier_3","restraint_pick.stack"],["restraint_pick.tier_2","restraint_pick.stack"],["restraint_pick.tier_1","restraint_pick.stack"],["restraint_pick.tier_0","restraint_pick.stack"]]:
+  pairs.append([row[0]+"/"+row[1],4.5,table[StringName(row[0])],table[StringName(row[1])]])
+ for amount in [0.15,0.02,0.3]: pairs.append(["text.on_accent/accent.primary.darkened(%s)" % amount,4.5,table[&"text.on_accent"],primary.darkened(amount)])
+ for row in [["line.border","surface.bg"],["line.border","surface.panel"],["accent.focus","surface.bg"],["restraint_pick.edge","restraint_pick.frame"],["restraint_pick.durability_low","restraint_pick.frame"],["restraint_pick.durability_mid","restraint_pick.frame"],["restraint_pick.durability_high","restraint_pick.frame"],["accent.focus","restraint_pick.frame"]]:
+  pairs.append([row[0]+"/"+row[1],3.0,table[StringName(row[0])],table[StringName(row[1])]])
+ for token in ["accent.focus","restraint_pick.edge"]: pairs.append([token+"/dimmed backdrop",3.0,table[StringName(token)],dimmed])
+ for row in [["ring",Picker.RING_ALPHA],["leader",Picker.LEADER_ALPHA],["focused ring",Picker.RING_ALPHA_FOCUS]]:
+  pairs.append([String(row[0])+"/dimmed backdrop",3.0,dimmed.blend(Color(primary,float(row[1]))),dimmed])
+ return pairs
+
+# The pairs of one merged table under their floor, as "pair ratio<floor".
+static func contrast_failures(table: Dictionary) -> Array:
+ var out=[]
+ for pair in contrast_pairs(table):
+  var ratio=contrast_ratio(pair[2],pair[3])
+  if ratio<float(pair[1]): out.append("%s %.2f<%.1f" % [pair[0],ratio,pair[1]])
+ return out
+
+# docs/record/proposals/battle-rewrite-v2.md §10.5: both characters' merged tables meet the contrast
+# floors, recomputed from ui/visual_theme.gd::PALETTES. Nearest counterexample: the muted text darkened
+# step by step on the panel is reported on the first step under 4.5 and not on the step before it.
+# Boundary: a token missing from a character's override table reads the default table, and an
+# unregistered character reads the default table whole.
+static func palette_contrast_floors(t) -> void:
+ var Palette=preload("res://ui/visual_theme.gd")
+ for id in [&"original",&"witch"]:
+  var failures=contrast_failures(Palette.palette(id))
+  t.check(failures.is_empty(),"PALETTE CONTRAST "+String(id)+" meets every text and shape floor: "+str(failures))
+ var table=Palette.palette(&"witch")
+ var muted: Color=table[&"text.muted"]
+ var last_pass=muted;var first_fail=muted
+ for step in range(1,201):
+  first_fail=muted.darkened(step*0.005)
+  if contrast_ratio(first_fail,table[&"surface.panel"])<4.5: break
+  last_pass=first_fail
+ var at_floor=contrast_failures(table.merged({&"text.muted":last_pass},true))
+ var under=contrast_failures(table.merged({&"text.muted":first_fail},true))
+ t.check(contrast_ratio(last_pass,table[&"surface.panel"])>=4.5 and at_floor.is_empty() and under.any(func(f):return String(f).begins_with("text.muted/surface.panel ")),"PALETTE CONTRAST a muted text just under 4.5 on the panel is reported while the step before it is not: "+str(under)+" "+str(at_floor))
+ for id in [&"original",&"witch"]:
+  var merged=Palette.palette(id);var override: Dictionary=Palette.PALETTES.get(id,{})
+  t.check(override.size()<Palette.TOKENS.size() and Palette.TOKENS.all(func(k):return merged[k]==(override[k] if override.has(k) else Palette.DEFAULT_PALETTE[k])),"PALETTE CONTRAST "+String(id)+" reads its override where written and the default table for every missing token")
+ t.check(Palette.palette(&"nobody")==Palette.DEFAULT_PALETTE,"PALETTE CONTRAST an unregistered character reads the default table")
+
+# Mana displays read resource.mana under both character tables, never the focus colour: the
+# portrait-column meter (HeroMana) and the flask value (FlaskManaValue) on the battle page, and the
+# resource-frame meter and its caption (MainMana, MainManaCaption) on a page without the battle
+# scene. Nearest counterexample: under a distinct injected resource.mana all four repaint to it after
+# a full render, while a distinct injected accent.focus reaches none of them.
+static func mana_reads_resource_colour(t) -> void:
+ var ui=t.ui;var Palette=preload("res://ui/visual_theme.gd")
+ var shown=func() -> Dictionary:
+  var out={}
+  for id in ["HeroMana","MainMana"]:
+   var bar=ui.find_child(id,true,false)
+   if bar!=null: out[id]=bar.get_theme_stylebox("fill").bg_color
+  for id in ["FlaskManaValue","MainManaCaption"]:
+   var label=ui.find_child(id,true,false)
+   if label!=null: out[id]=label.get_theme_color("font_color")
+  return out
+ var both_pages=func() -> Dictionary:
+  ui.show_route=false;ui.render(ui.view);await t.frames(4)
+  var out: Dictionary=shown.call()
+  ui.show_route=true;ui.render(ui.view);await t.frames(4)
+  out.merge(shown.call(),false)
+  ui.show_route=false;ui.render(ui.view);await t.frames(4)
+  return out
+ for id in ["original","witch"]:
+  ui.selected_character=id;ui.restart(42);await t.frames(4)
+  var colours: Dictionary=await both_pages.call()
+  var mana=Palette.color(&"resource.mana");var focus=Palette.color(&"accent.focus")
+  t.check(ui.applied_palette==id and colours.size()==4 and colours.values().all(func(c):return c==mana) and mana!=focus,"MANA COLOUR "+id+": the mana meters, caption and flask value read resource.mana, not accent.focus: "+str(colours))
+ var saved: Dictionary=Palette._active
+ var probe=Color(0.11,0.22,0.33,1.0)
+ Palette._active=saved.merged({&"resource.mana":probe},true)
+ var followed: Dictionary=await both_pages.call()
+ Palette._active=saved.merged({&"accent.focus":probe},true)
+ var ignored: Dictionary=await both_pages.call()
+ Palette._active=saved
+ ui.render(ui.view);await t.frames(4)
+ t.check(followed.size()==4 and followed.values().all(func(c):return c==probe) and ignored.size()==4 and ignored.values().all(func(c):return c!=probe),"MANA COLOUR an injected resource.mana reaches all four mana displays and an injected accent.focus reaches none: "+str(followed)+" "+str(ignored))
+ ui.selected_character="original";ui.restart(42);await t.frames()
 
 static func battle_metrics_v2_conflicts(regions: Dictionary, distance: int, has_wall: bool) -> Array:
  var out=[]
@@ -4136,6 +4277,8 @@ static func run(t) -> void:
  await palette_single_switch(t)
  await palette_override_reaches_built_colours(t)
  await palette_override_repaints_surviving_backdrop(t)
+ await palette_contrast_floors(t)
+ await mana_reads_resource_colour(t)
  await battle_info_budget(t)
  await portrait_refresh(t)
  var backdrop=ui.find_child("MoonlitGallery",true,false)
