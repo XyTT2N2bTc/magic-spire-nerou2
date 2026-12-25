@@ -2639,7 +2639,11 @@ static func palette_single_switch(t) -> void:
  pick.select(1);pick.item_selected.emit(1);await t.frames()
  var title=ui.find_child("HomeTitle",true,false)
  t.check(switches.call()==2 and ui.applied_palette=="witch" and ui.theme!=theme and reads.call(&"witch") and title!=null and title.get_theme_color("font_color")==Palette.palette(&"witch")[&"accent.primary"],"PALETTE picking witch on home switches once, rebuilds the theme and previews the witch table on the home page: "+str(switches.call())+" "+ui.applied_palette)
+ # The switch re-renders the home page, so the picker is a new node.
  theme=ui.theme
+ pick=ui.find_child("CharacterSelect",true,false)
+ t.check(pick!=null,"PALETTE the home page rebuilt by the switch still offers the character picker")
+ if pick==null: return
  pick.item_selected.emit(1);await t.frames()
  ui.restart(42);await t.frames(4)
  t.check(String(ui.view.character_id)=="witch" and switches.call()==2 and ui.theme==theme,"PALETTE re-picking witch and starting a witch run do not switch again: "+str(switches.call()))
