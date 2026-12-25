@@ -888,7 +888,7 @@ static func restraint_pick_entry(t) -> void:
  var ui=t.ui
  var keys=preload("res://tests/keyboard_ui_cases.gd")
  var curse=preload("res://tests/curse_ui_cases.gd")
- var card=await menu_fixture(t,["wrist","ankle","thigh","neck"])
+ var card=await menu_fixture(t,["wrist","ankle","thigh"])
  var source={"card_uid":card.uid,"free":false,"version":ui.view.version}
  var offers=Queries.release_offers(ui.view,source,ui.view.version)
  var refusals=ui.game.target_refusals("card",{"uid":card.uid,"free":false})
@@ -934,7 +934,7 @@ static func restraint_pick_exit(t) -> void:
  var ui=t.ui
  var keys=preload("res://tests/keyboard_ui_cases.gd")
  var curse=preload("res://tests/curse_ui_cases.gd")
- var card=await menu_fixture(t,["wrist","ankle","thigh","neck"])
+ var card=await menu_fixture(t,["wrist","ankle","thigh"])
  var before=ui.game.export_snapshot()
  await curse.click_card(t,card.uid)
  await keys.tap(t,KEY_ESCAPE)
@@ -1095,7 +1095,7 @@ static func restraint_pick_gray(t) -> void:
  var ui=t.ui
  var keys=preload("res://tests/keyboard_ui_cases.gd")
  var curse=preload("res://tests/curse_ui_cases.gd")
- var card=await menu_fixture(t,["wrist","ankle","thigh","neck"])
+ var card=await menu_fixture(t,["wrist","ankle","thigh"])
  var before=ui.game.export_snapshot()
  await curse.click_card(t,card.uid)
  var picker=ui.find_child("RestraintPicker",true,false)
@@ -1128,7 +1128,7 @@ static func restraint_pick_tint(t) -> void:
  var keys=preload("res://tests/keyboard_ui_cases.gd")
  var curse=preload("res://tests/curse_ui_cases.gd")
  var Palette=preload("res://ui/visual_theme.gd")
- var card=await menu_fixture(t,["wrist","ankle","thigh","neck"])
+ var card=await menu_fixture(t,["wrist","ankle","thigh"])
  var idle_tints={}
  for uid in ui.card_buttons: idle_tints[uid]=ui.card_buttons[uid].modulate
  var idle_kept=func():return not idle_tints.is_empty() and idle_tints.keys().all(func(uid):return ui.card_buttons.has(uid) and ui.card_buttons[uid].modulate==idle_tints[uid])
@@ -2097,8 +2097,8 @@ static func restraint_pick_pages(t) -> void:
   return [rebuilt,arc_alive(t,live),page!=asked,(tabs!=null and page in live._layout.pages) if paged else (tabs==null and page==""),not built.is_empty(),String(live.page)==page and live._frames.values()==built and is_same(read,live._refusals)]
  for coarse in [false,true]:
   await arc_viewport(t,coarse)
-  var slots={}
-  for slot in ["eyes","mouth","neck","upper_arm","forearm","wrist","hands","thigh","calf","ankle","feet"]: slots[slot]=[4,4,4]
+  # Eight parts: the eyes (two pieces) and the mouth (one) full, three pieces on each limb part.
+  var slots={"eyes":[4,4],"mouth":[4],"upper_arm":[4,4,4],"forearm":[4,4,4],"wrist":[4,4,4],"thigh":[4,4,4],"calf":[4,4,4],"ankle":[4,4,4]}
   var card=await arc_fixture(t,slots)
   var crotch=ui.game._install_special("crotch_rope_low","special_3_a")
   var thigh=ui.game.state.equipment.filter(func(e):return e.slot=="thigh")[0]
@@ -2245,14 +2245,19 @@ static func arc_viewport(t, coarse: bool) -> void:
 const ARC_FOLDED={"wrist":[2,9,9],"ankle":[2,5,5],"thigh":[1,2,3],"calf":[1,1,1,1,1,1]}
 
 # Pieces per slot with the given durabilities (out of 10, layer 0 unless layers names one), a
-# strain card in hand; returns the card.
+# strain card in hand; returns the card. A piece the game refuses (a slot its default template does
+# not reach, a full slot or position) would leave the body without it while every check still reads
+# the body as given: red, naming each refused piece as slot #index.
 static func arc_fixture(t, pieces: Dictionary, layers: Dictionary={}, energy: int=5) -> Dictionary:
  var ui=t.ui
  ui.restart(42);ui.game.state.equipment.clear();ui.game.state.links.clear();ui.game.state.composites.clear();ui.game._discard_end()
  ui.game.state.wall="normal";ui.game.state.wall_distance=0;ui.game.state.energy=energy
+ var refused=[]
  for slot in pieces:
   var list: Array=pieces[slot]
-  for i in list.size(): ui.game.add_fixture(slot,float(list[i]),10,false,int(layers[slot][i]) if layers.has(slot) else 0)
+  for i in list.size():
+   if ui.game.add_fixture(slot,float(list[i]),10,false,int(layers[slot][i]) if layers.has(slot) else 0).is_empty(): refused.append("%s #%d" % [slot,i])
+ if not refused.is_empty(): t.check(false,"ARC FIXTURE arc_fixture: every piece of the fixture is installed; refused (slot #index): "+str(refused))
  var card=preload("res://tests/curse_cases.gd").give(ui.game,"strain")
  ui.card_faces[card.uid]=false;ui.selected_slot="eyes"
  ui.render();await t.frames()
@@ -2297,7 +2302,7 @@ static func restraint_frame_grade(t) -> void:
  var seen={};var faults=[];var fonts={}
  for coarse in [false,true]:
   await arc_viewport(t,coarse)
-  var card=await arc_fixture(t,{"wrist":[0.2],"ankle":[9],"neck":[6]},{},5)
+  var card=await arc_fixture(t,{"wrist":[0.2],"ankle":[9]},{},5)
   # Coarse runs with no energy: every row refused, so the small grade is seen too.
   ui.game.state.energy=0 if coarse else 5
   var crotch=ui.game._install_special("crotch_rope_low","special_3_a")
@@ -2762,7 +2767,7 @@ static func restraint_motion(t) -> void:
  const ENTER_LIMIT=0.2
  const SLIDE_LIMIT=0.12
  const FLOAT_LIMIT=3.0
- var pieces=ARC_FOLDED.merged({"neck":[2]})
+ var pieces=ARC_FOLDED
  var reduced=ui.display_settings.reduced_card_motion
  var start_size=t.root.size
  var faults=[]
@@ -3022,12 +3027,12 @@ static func right_click(t, control: Control) -> void:
  await t.mouse_button(point,MOUSE_BUTTON_RIGHT,true);await t.mouse_button(point,MOUSE_BUTTON_RIGHT,false);await t.frames()
 
 # Bodies of the detail checks: the spread body of the picker acceptance (one piece each on the
-# wrist, ankle, thigh and neck), a wide spread one (ten parts: top and bottom rows on both sides,
-# right frames near the canvas edge) and a column one (nine thigh pieces, all three thigh points
-# full, and six calf pieces: fifteen fold; the thigh frame's eight stacked cards fit neither below
-# nor above in one column, so the desktop mouse lays them out in two columns and touch scrolls
-# them); the folded body is ARC_FOLDED.
-const DETAIL_BODIES={"acceptance":{"wrist":[8],"ankle":[6],"thigh":[9],"neck":[5]},"wide":{"eyes":[7],"mouth":[6],"neck":[5],"upper_arm":[8],"forearm":[5],"wrist":[8],"thigh":[9],"calf":[6],"ankle":[6],"feet":[7]},"column":{"thigh":[9,8,7,6,5,4,3,2,1],"calf":[6,5,4,3,2,1]}}
+# wrist, ankle and thigh), a wide spread one (ten parts, one piece each: top and bottom rows on
+# both sides, right frames near the canvas edge) and a column one (nine thigh pieces, all three
+# thigh points full, and six calf pieces: fifteen fold; the thigh frame's eight stacked cards fit
+# neither below nor above in one column, so the desktop mouse lays them out in two columns and
+# touch scrolls them); the folded body is ARC_FOLDED.
+const DETAIL_BODIES={"acceptance":{"wrist":[8],"ankle":[6],"thigh":[9]},"wide":{"eyes":[7],"mouth":[6],"palm":[5],"upper_arm":[8],"forearm":[5],"wrist":[8],"thigh":[9],"calf":[6],"ankle":[6],"foot":[7]},"column":{"thigh":[9,8,7,6,5,4,3,2,1],"calf":[6,5,4,3,2,1]}}
 
 # Detail panel of a picker frame or overlay card (docs/spec/release-interface.md「脱缚选择界面」),
 # read on the layout, never the floating art: every frame of the acceptance, wide and folded
