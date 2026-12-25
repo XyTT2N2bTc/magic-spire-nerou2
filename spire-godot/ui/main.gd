@@ -3135,15 +3135,22 @@ func _restraint_offers(source: Dictionary) -> Array:
 # TargetQueries.link_frame_id, named restraint · part, `link` = its id) carrying the row of that
 # end's slot (TargetQueries.release_frame_id; every card row carries a slot).
 # Composites and every other restraint keep one frame.
+# Order: body groups in view order; inside a group its restraint frames follow the one restraint
+# order (ui/quick_release_bar.gd::_ordered_equipment over release_standing of the source's rows),
+# then that group's link end frames in equipment_entries order (links stay outside the ranking).
 func _restraint_frames(source: Dictionary) -> Array:
+ var quick=preload("res://ui/quick_release_bar.gd")
  var links=TargetQueries.link_ids(view)
+ var rows=_restraint_offers(source)
+ var standing=quick.release_standing(rows)
  var offers={}
- for c in _restraint_offers(source):
+ for c in rows:
   var key=TargetQueries.release_frame_id(view,c.payload,links)
   if not offers.has(key) or (bool(c.valid) and not bool(offers[key].valid)): offers[key]=c
  var frames=[];var seen={}
  for body in view.body_groups:
   var entries=TargetQueries.equipment_entries(body)
+  var ranked={};var own={};var ends=[]
   for id in entries:
    var target=String(id)
    var link=links.has(target)
@@ -3152,7 +3159,12 @@ func _restraint_frames(source: Dictionary) -> Array:
    seen[key]=true
    var e=entries[id].equipment
    var name=String(e.name)+"·"+String(body.name) if link else String(e.name)
-   frames.append({"id":key,"target":target,"link":target if link else "","part":String(body.id),"slots":body.get("slots",[String(body.id)]),"region":BodyOverlay.region_for(view,String(body.id)),"name":name,"durability":e.get("durability",0),"maximum":e.get("maximum",0),"row":offers.get(key,{})})
+   var frame={"id":key,"target":target,"link":target if link else "","part":String(body.id),"slots":body.get("slots",[String(body.id)]),"region":BodyOverlay.region_for(view,String(body.id)),"name":name,"durability":e.get("durability",0),"maximum":e.get("maximum",0),"row":offers.get(key,{})}
+   if link: ends.append(frame)
+   else:
+    own[target]=frame;ranked[target]=e
+  for e in quick._ordered_equipment({"targets":ranked},standing): frames.append(own[String(e.id)])
+  frames.append_array(ends)
  return frames
 
 # A selectable frame's submit: the picker leaves the layout first (a submit may rebuild it) and,

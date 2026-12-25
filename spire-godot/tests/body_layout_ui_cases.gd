@@ -97,6 +97,7 @@ static func run(t) -> void:
  await restraint_pick_stale(t)
  await restraint_pick_confirm(t)
  await restraint_offer_reuse(t)
+ await restraint_rank_order(t)
  await restraint_pick_settle(t)
  await restraint_pick_pages(t)
  var link_fix=await restraint_link_ends(t)
@@ -1066,6 +1067,71 @@ static func restraint_offer_reuse(t) -> void:
  var reread=not is_same(after,back) and not after.is_empty() and after.all(func(c):return not c.valid) and after==Queries.release_offers(ui.view,renewed,ui.view.version)
  t.check(shared and swapped and reread and ui._body_overlay_mode()=="restraint","RESTRAINT REUSE restraint_offer_reuse: one view and one source read the offers once for every reader; another source or a new view reads again: "+str([shared,swapped,reread]))
  await preload("res://tests/keyboard_ui_cases.gd").tap(t,KEY_ESCAPE)
+
+# The one restraint order (ui/quick_release_bar.gd::_ordered_equipment over release_standing):
+# uncovered-usable / covered-usable / unusable, then "this release clears it", then the remaining
+# ratio (after / maximum for usable, durability / maximum otherwise, maximum <= 0 counts as 1),
+# then sort_order, then id. Each key decides one pair against every later key (the old tightness
+# tier is set against the expected order); the nearest counterexample is four tied keys ordered by
+# id; boundaries are 0 and 12 usable on one part. Every case sorts two insertion orders and must
+# get the same result. Last, the picker frames and the quick release bar give one order for the
+# same strain rows on a real part, for both characters.
+static func restraint_rank_order(t) -> void:
+ var ui=t.ui
+ var quick=preload("res://ui/quick_release_bar.gd")
+ var entry=func(id: String, durability: float, maximum: float, sort_order: int, covers: Array=[], tier: int=1) -> Dictionary:
+  return {"id":id,"durability":durability,"maximum":maximum,"sort_order":sort_order,"covers":covers,"tier":tier,"ratio":durability/maxf(maximum,1.0)}
+ var rank=func(entries: Array, standing: Dictionary) -> Array:
+  var orders=[]
+  for list in [entries,entries.duplicate()]:
+   if orders.size()==1: list.reverse()
+   var targets={}
+   for e in list: targets[e.id]=e
+   orders.append(quick._ordered_equipment({"targets":targets},standing).map(func(e):return String(e.id)))
+  return orders[0] if orders[0]==orders[1] else ["insertion dependent"]+orders
+ var cases=[
+  ["key 1 covers and usability",[entry.call("a",8,10,3,[],3),entry.call("b",0,10,1,["x"],0),entry.call("c",0,10,2,[],0)],{"a":{"after":8.0},"b":{"after":0.0}},["a","b","c"]],
+  ["key 2 cleared now",[entry.call("p",5,10,5,[],3),entry.call("q",1,1,1,[],1)],{"p":{"after":0.0},"q":{"after":0.0000001}},["p","q"]],
+  ["key 3 remaining ratio",[entry.call("c30",9,10,9,[],3),entry.call("d60",9,10,1,[],1)],{"c30":{"after":3.0},"d60":{"after":6.0}},["c30","d60"]],
+  ["key 3 unusable by durability, maximum 0 as 1",[entry.call("u5",5,10,3,[],1),entry.call("u0",0.5,0,2,[],3),entry.call("u2",2,10,9,[],3)],{},["u2","u0","u5"]],
+  ["key 4 sort_order",[entry.call("z",4,10,1,[],3),entry.call("a",4,10,2,[],1)],{"z":{"after":2.0},"a":{"after":2.0}},["z","a"]],
+  ["key 5 four keys tied",[entry.call("b",4,10,1),entry.call("c",4,10,1),entry.call("a",4,10,1)],{"a":{"after":2.0},"b":{"after":2.0},"c":{"after":2.0}},["a","b","c"]],
+  ["usable without an after counts its durability",[entry.call("n",3,10,1),entry.call("m",5,10,2)],{"n":{},"m":{"after":4.0}},["n","m"]],
+ ]
+ var none=[];var all=[];var all_standing={};var want_none=[];var want_all=[]
+ for i in 12:
+  var id="r%02d" % i
+  none.append(entry.call(id,float(12-i),12,1,[],1 if i%2==0 else 3))
+  all.append(entry.call(id,12,12,1,[],1 if i%2==0 else 3));all_standing[id]={"after":float(12-i)}
+  want_none.push_front(id);want_all.push_front(id)
+ cases.append(["boundary 0 usable of 12",none,{},want_none])
+ cases.append(["boundary 12 usable of 12",all,all_standing,want_all])
+ for c in cases:
+  var got=rank.call(c[1],c[2])
+  t.check(got==c[3],"RESTRAINT RANK restraint_rank_order: "+c[0]+": got="+str(got)+" want="+str(c[3]))
+ # release_standing: valid rows only, merged per target by the least after, row order free.
+ var rows=[{"valid":true,"payload":{"target":"x"},"release_preview":{"after":4.0}},{"valid":true,"payload":{"target":"x"},"release_preview":{"after":2.0}},{"valid":false,"payload":{"target":"y"},"release_preview":{"after":0.0}},{"valid":true,"payload":{"target":"z"}}]
+ var reversed=rows.duplicate();reversed.reverse()
+ var standing=quick.release_standing(rows)
+ t.check(standing==quick.release_standing(reversed) and standing.keys().size()==2 and is_equal_approx(float(standing.x.after),2.0) and not standing.has("y") and standing.has("z") and not standing.z.has("after"),"RESTRAINT RANK restraint_rank_order: release_standing keeps valid rows, the least after per target, independent of row order: "+str(standing))
+ # One order in both places: the picker frames of a part and the quick release bar (strain rows of
+ # the only card in hand) on three thigh restraints installed out of rank order.
+ var saved=ui.selected_character
+ for character in ["original","witch"]:
+  ui.selected_character=character
+  ui.restart(42);ui.game.state.equipment.clear();ui.game._discard_end()
+  ui.game.state.wall="normal";ui.game.state.wall_distance=0
+  for durability in [9.0,2.0,6.0]: ui.game.add_fixture("thigh",durability,10)
+  var card=preload("res://tests/curse_cases.gd").give(ui.game,"strain")
+  ui.card_faces[card.uid]=false;ui.render();await t.frames()
+  var body=ui._body_at("thigh")
+  var source={"card_uid":card.uid,"free":false,"version":ui.view.version}
+  var frames=ui._restraint_frames(source).filter(func(f):return f.link=="" and body.targets.has(f.target)).map(func(f):return String(f.target))
+  var bar=quick.ordered_equipment(ui,body).map(func(e):return String(e.id))
+  var ranked=quick._ordered_equipment(body,quick.release_standing(ui._restraint_offers(source))).map(func(e):return String(e.id))
+  var durability=bar.map(func(id):return float(body.targets[id].durability))
+  t.check(frames.size()==3 and frames==bar and bar==ranked and durability==[2.0,6.0,9.0],"RESTRAINT RANK restraint_rank_order: picker frames and the quick release bar share one order ("+character+"): frames="+str(frames)+" bar="+str(bar)+" durability="+str(durability))
+ ui.selected_character=saved
 
 # Link restraints (a link rope whose two ends sit on different parts): one frame per end, named
 # restraint · part. Nearest counterexample: a composite covering several parts keeps one frame.
