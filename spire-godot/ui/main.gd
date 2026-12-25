@@ -2222,7 +2222,10 @@ func _card(card: Dictionary, rect: Rect2, fn: Callable, rotation_value: float=0,
  _place(title,Rect2(43,10,rect.size.x-48,31),button)
  var text_area=ScrollContainer.new();text_area.name="CardText"
  text_area.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
- text_area.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_AUTO
+ # The bar shows only when the copy overflows, but its lane is always kept: the copy column width never
+ # depends on whether the bar shows, so a keyword row cannot wrap one way with the bar and the other way
+ # without it (ui/card_face.gd::fit_text widens the area to give the lane back).
+ text_area.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_RESERVE
  text_area.mouse_filter=Control.MOUSE_FILTER_PASS
  text_area.mouse_force_pass_scroll_events=false
  button.add_child(text_area)

@@ -248,7 +248,9 @@ func _exit_tree() -> void:
    if is_instance_valid(node): node.queue_free()
  _spare={}
 
-# 每卡每帧至多一次延迟布局：同批 setter 只请求一次，值没变则一次都不请求。
+# At most one queued layout per face at a time: requests while one is queued are dropped, and a setter
+# whose value did not change never requests. `fit_text` clears the flag when it runs, so a request made
+# after that, even within the same deferred flush, queues another run.
 func _request_fit() -> void:
  if _fit_pending: return
  _fit_pending=true
@@ -644,8 +646,15 @@ func fit_text() -> void:
   for label in group.get_children():
    var font_size=roundi(11*text_scale())
    if label.get_theme_font_size("font_size")!=font_size: label.add_theme_font_size_override("font_size",font_size)
+ # CardText keeps its scroll bar lane whether the bar shows or not (ui/main.gd::_card), so the copy column
+ # is the area width less the lane. The area reaches into the right margin by the lane width to keep the
+ # column at the print width; the lane stops at the inner frame edge, 6 units in from the right where
+ # `_layout_art` ends the illustration, so where the margin is narrower the column gives up only the part
+ # of the lane that does not fit.
+ var lane=area.get_v_scroll_bar().get_combined_minimum_size().x
+ var reach=clampf(size.x-6*unit-(inset+available_width),0,lane)
  area.position=Vector2(inset,text_y)
- area.size=Vector2(available_width,maxf(1,size.y-inset-text_y))
+ area.size=Vector2(available_width+reach,maxf(1,size.y-inset-text_y))
  # 溢出判据的唯一写入点：读刚算完的可见高度与正文的最小高度（容器尺寸当帧未必已排序）。
  var content=area.get_node_or_null("Content")
  text_overflow=content!=null and content.get_combined_minimum_size().y>area.size.y
