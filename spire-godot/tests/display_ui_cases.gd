@@ -2676,8 +2676,12 @@ static func palette_single_switch(t) -> void:
  t.check(ui.applied_palette=="witch" and switches.call()==6 and ui.theme!=theme,"PALETTE a new run with another character switches once and rebuilds the theme: "+str(switches.call()))
  # The rail exists only while the action menu is open; restart closes it, so open it first.
  ui._set_action_menu(true);await t.frames()
- ui._apply_character_palette("nobody");await t.frames()
- t.check(ui.applied_palette=="nobody" and switches.call()==7 and Palette.TOKENS.all(func(k):return Palette.color(k)==Palette.DEFAULT_PALETTE[k]),"PALETTE an unregistered character id switches to the default table: "+ui.applied_palette)
+ # Called without a redraw: a redraw renders the current view, whose character (witch) is switched
+ # back at once. In the product only render() and the home pick call the switch, each with the id
+ # render chooses, so a redraw never meets a foreign id.
+ theme=ui.theme
+ ui._apply_character_palette("nobody",false);await t.frames()
+ t.check(ui.applied_palette=="nobody" and switches.call()==7 and ui.theme!=theme and Palette.TOKENS.all(func(k):return Palette.color(k)==Palette.DEFAULT_PALETTE[k]),"PALETTE an unregistered character id switches to the default table and rebuilds the theme: "+ui.applied_palette)
  theme=ui.theme
  var rail=ui.find_child("BasicActionRail",true,false)
  ui._apply_character_palette("stranger");await t.frames()
