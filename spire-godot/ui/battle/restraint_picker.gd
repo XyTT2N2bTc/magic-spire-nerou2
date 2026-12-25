@@ -500,7 +500,7 @@ func _detail_place(id: String) -> Dictionary:
  var part=String(_frame(host).part)
  var rings=[]
  if _layout.rings.has(part):
-  var radius=Layout.RING_OUTER*float(_tokens.hit)*(1.0+PULSE_DEPTH)+_line*0.5
+  var radius=_ring_radius(1.0+PULSE_DEPTH)+_line*0.5
   rings.append(Rect2(Vector2(_layout.rings[part])-Vector2(radius,radius),Vector2(radius,radius)*2.0))
  var out={"side":String(_layout.side[host]),"rings":rings,"cards":[],"paths":[PackedVector2Array(_layout.leaders[host])],"pad":_line*1.5,"last":[Layout.card_rect(_tokens,_data.card_size)]}
  if expanded!="":
@@ -660,6 +660,11 @@ func _pointer_close(layer: Control) -> void:
  _set_expanded("")
  if String(_host_of.get(focus_id,""))==closed: _set_focus(closed,false,false)
 
+# Outer radius of a part's target ring at the pulse factor `pulse` (1.0 at rest): the ring
+# _draw_rings draws and, at the widest pulse, the one _detail_place keeps the panel off.
+func _ring_radius(pulse: float) -> float:
+ return Layout.RING_OUTER*float(_tokens.hit)*pulse
+
 # Rings and leaders for the frames `ids`: hollow concentric rings plus a centre dot (the only fill)
 # in accent.primary at RING_ALPHA / LEADER_ALPHA, one ring per part however many frames lead to
 # it; the hovered or focused frame's ring and leader (and every one drawn `deep`) at
@@ -700,7 +705,7 @@ func _draw_rings(layer: Control, ids: Array, deep: bool) -> void:
   var color=Color(base.r,base.g,base.b,RING_ALPHA_FOCUS if lit.has(part) else RING_ALPHA)
   var pulse=1.0+PULSE_DEPTH*sin(_clock/PULSE_TIME) if _motion and lit.has(part) else 1.0
   if not _open_parts.has(part): color*=tint
-  layer.draw_arc(center,Layout.RING_OUTER*hit*pulse,0.0,TAU,48,color,_line)
+  layer.draw_arc(center,_ring_radius(pulse),0.0,TAU,48,color,_line)
   layer.draw_arc(center,Layout.RING_INNER*hit*pulse,0.0,TAU,32,color,_line)
   layer.draw_circle(center,_line,color)
 
