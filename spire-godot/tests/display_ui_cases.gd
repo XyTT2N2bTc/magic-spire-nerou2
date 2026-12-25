@@ -2585,6 +2585,20 @@ static func battle_three_viewports(t) -> void:
    t.check(t.root.gui_is_dragging(),"VIEWPORTS "+tag+" the body card drag is held for the shot")
    await t.capture("ui-v2-"+tag+"-body-drag.png")
    await t.move_mouse(Vector2(800,30),true);await t.mouse_button(Vector2(800,30),MOUSE_BUTTON_LEFT,false);await t.frames()
+  # Fireball shots (named only): armed with F, the hero is lit as a fireball target; at 1920x1080
+  # also the picker entered from the hero (both judged by body_layout_ui_cases.gd::fireball_hero_pick).
+  if "ui-v2-"+tag+"-fireball-self.png" in t.screenshots or "*" in t.screenshots:
+   var keys=preload("res://tests/keyboard_ui_cases.gd")
+   await preload("res://tests/body_layout_ui_cases.gd").fireball_fixture(t,["wrist","ankle"])
+   await keys.tap(t,KEY_F);await t.move_mouse(Vector2(4,4));await t.frames(30)
+   t.check(ui.keyboard_input.selection.get("type","")=="fireball" and t.hero_lit(),"VIEWPORTS "+tag+" the armed fireball lights the hero")
+   await t.capture("ui-v2-"+tag+"-fireball-self.png")
+   if tag=="1920x1080":
+    await t.click_control(t.hero_target());await t.move_mouse(Vector2(1580,880));await t.frames(30)
+    t.check(ui._body_overlay_mode()=="restraint","VIEWPORTS "+tag+" a hero click enters the fireball's restraint picker")
+    await t.capture("ui-v2-"+tag+"-fireball-pick.png")
+    await keys.tap(t,KEY_ESCAPE)
+   await keys.tap(t,KEY_ESCAPE)
  ui.density_override=0.0
  t.root.size=old_size;await t.frames(8)
 

@@ -679,6 +679,30 @@ static func exploration_fireball(t) -> void:
  ui.command_router.emit(String(power.payload.get("kind","")),power,ui.view.version);await t.frames()
  fire=t.action_button("BasicAttack_fireball","node")
  t.check(fire!=null and not fire.disabled and fire.drag_payload.action_type=="fireball" and t.action_button("DeepBreath","node")!=null,"FIRE exploration power exposes draggable fireball beside breath")
+ # A page with the hero (the prepare phase draws it): the fireball tile parks the fireball and lights
+ # the hero; a hero click enters the restraint picker; Escape returns to the parked fireball and a
+ # second Escape to normal. A page without the hero (its receiver removed: no such page reaches the
+ # action rail today) enters the picker straight from the tile and one Escape returns to normal.
+ # Neither opens the detail layer to pick a restraint and nothing is spent.
+ var keys=preload("res://tests/keyboard_ui_cases.gd")
+ var idle=ui.game.export_snapshot()
+ if fire!=null: await t.click_control(fire)
+ var parked=ui.keyboard_input.selection.get("type","")=="fireball" and t.hero_lit() and ui._body_overlay_mode()==""
+ await t.click_control(t.hero_target());await t.frames()
+ var entered=ui._body_overlay_mode()=="restraint" and ui.layout.get_node_or_null("BodyOverlay")==null
+ await keys.tap(t,KEY_ESCAPE)
+ var back=ui.keyboard_input.selection.get("type","")=="fireball" and t.hero_lit() and ui._body_overlay_mode()==""
+ await keys.tap(t,KEY_ESCAPE)
+ var normal=ui.keyboard_input.selection.is_empty() and not t.hero_lit()
+ ui.actor_targets.erase("hero")
+ await t.click_control(t.action_button("BasicAttack_fireball","node"))
+ var direct=ui._body_overlay_mode()=="restraint" and ui.layout.get_node_or_null("BodyOverlay")==null
+ # The entry rendered the page again, which put the hero receiver back.
+ ui.actor_targets.erase("hero")
+ await keys.tap(t,KEY_ESCAPE)
+ var closed=ui._body_overlay_mode()=="" and ui.keyboard_input.selection.is_empty()
+ t.check(parked and entered and back and normal and direct and closed and ui.game.export_snapshot()==idle,"FIRE exploration fireball: with the hero the tile parks and the hero enters the picker, Escape twice returns; without the hero the tile enters at once and one Escape returns; nothing spent: "+str([parked,entered,back,normal,direct,closed]))
+ ui.render();await t.frames()
  ui.game.state.equipment.clear()
  var toy=ui.game._install_special("shaft_ring_low","special_2_a",1)
  ui.render();await t.frames()
@@ -687,12 +711,13 @@ static func exploration_fireball(t) -> void:
  check_exploration_rail_alignment(t)
  ui.restart(42);await t.frames()
 
-# Until the hero stage receiver takes fireball drops, a restraint is hit by click only: a fireball
-# drag over the "+" (held 0.5 s) and the portrait column opens no body layer and a blank-stage
-# release cancels; the equipment detail's spell row hits the restraint once; a drop on an enemy
-# still attacks it once.
+# A fireball reaches restraints through the restraint picker only: a fireball drag over the "+"
+# (held 0.5 s) and the portrait column opens no body layer and a blank-stage release cancels; the
+# equipment detail's spell row enters the picker focused on its restraint, with no command; a drop
+# on an enemy still attacks it once.
 static func fireball_gap(t) -> void:
  var ui=t.ui
+ var keys=preload("res://tests/keyboard_ui_cases.gd")
  ui.restart(42);ui.game.state.equipment.clear();ui.game.state.energy=8
  var target=ui.game.add_fixture("wrist",60,100)
  var card=preload("res://tests/curse_cases.gd").give(ui.game,"flame_flourish")
@@ -720,7 +745,9 @@ static func fireball_gap(t) -> void:
  var spell=ui.find_child("EquipmentSpell_"+target.id,true,false)
  t.check(spell!=null and not spell.disabled,"FIRE GAP fireball_gap: the restraint's equipment detail offers the spell row")
  if spell!=null: await t.click_control(spell);await t.frames()
- t.check(is_equal_approx(ui.game._equipment(target.id).get("durability",0),maxf(0,frozen.equipment[0].durability-c.payload.damage)) and ui.view.energy==frozen.energy-c.cost and ui.view.mana<frozen.mana,"FIRE GAP fireball_gap: the spell row hits the restraint once and pays its row")
+ var picker=ui.layout.get_node_or_null("RestraintPicker")
+ t.check(picker!=null and ui._body_overlay_mode()=="restraint" and picker.focus_id==String(target.id) and ui.game.export_snapshot()==frozen,"FIRE GAP fireball_gap: the spell row enters the restraint picker focused on its restraint, with no command: "+str([picker!=null,ui._body_overlay_mode(),picker.focus_id if picker!=null else ""]))
+ await keys.tap(t,KEY_ESCAPE);await keys.tap(t,KEY_ESCAPE)
  ui._close_body_overlay();ui.render();await t.frames()
  var enemy=ui.game.state.enemies[0];var hp=enemy.hp;var version=ui.view.version
  fire=t.action_button("BasicAttack_fireball","node")
