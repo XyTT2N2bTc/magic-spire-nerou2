@@ -3036,17 +3036,18 @@ const DETAIL_BODIES={"acceptance":{"wrist":[8],"ankle":[6],"thigh":[9],"neck":[5
 # details); a touch hold on the acceptance wrist frame and on folded frames; one keyboard focus.
 # A panel over its anchor is always a fault; over another card of the open overlay it is a fault
 # whenever one of the tried places (detail_tries) misses the anchor and every card.
-# Positive example: the acceptance body's left wrist frame at the 2400x1080 grain gets its panel
-# at the first clear tried place that misses the played card. Nearest counterexample: an enemy
-# intent icon's panel keeps the place every other caller has (right of the anchor + 12, else left;
-# clamped).
+# Positive examples: the acceptance body's left wrist frame at the 2400x1080 grain gets its panel
+# at the first clear tried place that misses the played card; a mouse hover whose first clear tried
+# place is the side toward the portrait gets its panel there (detail_toward). Nearest
+# counterexample: an enemy intent icon's panel keeps the place every other caller has (right of the
+# anchor + 12, else left; clamped).
 static func restraint_detail_clear(t) -> void:
  var ui=t.ui
  var Metrics=preload("res://ui/battle/battle_metrics.gd")
  var touch=preload("res://tests/touch_ui_cases.gd")
  var keys=preload("res://tests/keyboard_ui_cases.gd")
  var old_size=t.root.size;var saved=ui.selected_character
- var faults=[];var plain=[];var outer=[];var crowded=[]
+ var faults=[];var plain=[];var outer=[];var crowded=[];var toward=[]
  var seen={"frames":0,"cards":0,"hold":0,"focus":0,"longest":""}
  for port in [[Vector2i(1920,1080),false],[Vector2i(1280,720),false],[Vector2i(2400,1080),true]]:
   ui.density_override=Metrics.dp_per_logical(1080,405) if port[1] else Metrics.dp_per_logical(1080,0.0)
@@ -3068,6 +3069,7 @@ static func restraint_detail_clear(t) -> void:
      await t.move_mouse(frame.get_global_rect().get_center());await t.frames()
      if not is_instance_valid(frame): faults.append(cell+": a frame was freed by its hover");continue
      faults.append_array(detail_faults(t,picker,frame,cell,crowded))
+     detail_toward(t,picker,frame,cell,toward)
      seen.frames+=1
      var id=String(frame.name).trim_prefix("RestraintFrame_")
      if port[1] and body=="acceptance" and role==saved and String(picker._frame(id).part)=="wrist":
@@ -3087,6 +3089,7 @@ static func restraint_detail_clear(t) -> void:
       await t.move_mouse(node.get_global_rect().get_center());await t.frames()
       if not is_instance_valid(node): faults.append(cell+" card "+String(piece)+": freed by its hover");continue
       faults.append_array(detail_faults(t,picker,node,cell,crowded))
+      detail_toward(t,picker,node,cell,toward)
       seen.cards+=1
       var text=String(preload("res://ui/battle/detail_hint.gd").entry(node).detail)
       if text.length()>seen.longest.length(): seen.longest=text
@@ -3124,6 +3127,7 @@ static func restraint_detail_clear(t) -> void:
  var over_card=faults.filter(func(f):return String(f).contains("; over another card")).size()
  t.check(faults.is_empty() and seen.frames>0 and seen.cards>0 and seen.hold>=2 and seen.focus==1,"RESTRAINT DETAIL restraint_detail_clear: hovering, holding or focusing a frame or overlay card never puts the detail panel over the anchor, over another card while a tried place misses the cards, or over its ring or leader while a tried place is clear (three viewports, both characters, spread and folded): "+str([faults.size(),"over anchor",over_anchor,"over card",over_card,faults.slice(0,40),seen]))
  t.check(outer.size()==1 and outer[0][0],"RESTRAINT DETAIL restraint_detail_clear: the acceptance body's left wrist frame at the 2400x1080 grain gets its panel at the first clear tried place (detail_tries order) that misses the played card: "+str(outer))
+ t.check(not toward.is_empty() and toward.all(func(p):return p[0]),"RESTRAINT DETAIL restraint_detail_clear: a mouse hover whose first clear tried place is the side toward the portrait gets its panel there (not past the overlay): "+str([toward.size(),toward.filter(func(p):return not p[0]).slice(0,6)]))
  t.check(plain.size()==3 and plain.all(func(p):return p.size()==4 and p[1]),"RESTRAINT DETAIL restraint_detail_clear: nearest counterexample: an enemy intent icon's panel keeps the place every other caller has: "+str(plain))
 
 # What the open detail panel of `node` (a picker frame or overlay card) covers (detail_hits). A
@@ -3211,6 +3215,25 @@ static func detail_tries(picker, anchor: Rect2, size: Vector2, side: String) -> 
  var out=[]
  for at in spots: out.append(Rect2(Vector2(clampf(at.x,20,maxf(20,1580-size.x)),clampf(at.y,74,maxf(74,886-size.y))),size))
  return out
+
+# Positive example of the side toward the portrait: when the first clear tried place of `node`'s
+# open panel (one missing the played card first) is the one toward the portrait (the fourth of
+# detail_tries), `toward` gets [panel there, cell, name, panel, that place].
+static func detail_toward(t, picker, node: Control, cell: String, toward: Array) -> void:
+ var ui=t.ui
+ if not is_instance_valid(ui.term_popup) or ui.term_anchor!=node: return
+ var panel=Rect2(ui.term_popup.position,ui.term_popup.size)
+ var label=String(node.name)
+ var id=label.trim_prefix("RestraintCard_").trim_prefix("RestraintFrame_")
+ var host=String(picker._host_of.get(id,id)) if label.begins_with("RestraintCard_") else id
+ var anchor=ui.layout.get_global_transform().affine_inverse()*node.get_global_rect()
+ var pick=ui.find_child("RestraintPickCard",true,false)
+ var played=ui.layout.get_global_transform().affine_inverse()*pick.get_global_rect() if pick!=null else Rect2()
+ var tries=detail_tries(picker,anchor,panel.size,String(picker._layout.side[host]))
+ var clear=tries.filter(func(r):return detail_hits(t,picker,node,r).is_empty())
+ var want=clear.filter(func(r):return not r.intersects(played))
+ if want.is_empty(): want=clear
+ if not want.is_empty() and want[0]==tries[3]: toward.append([panel.is_equal_approx(want[0]),cell,label,panel,want[0]])
 
 # An enemy intent icon's panel (another caller of ui/main.gd::_show_term, handing in no place):
 # [cell, at the place it always had, its position, that place].
