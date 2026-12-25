@@ -280,7 +280,7 @@
     },
     "spire-godot/tests/encyclopedia_ui_cases.gd": {
       "owner": "ui:encyclopedia",
-      "signals": 10
+      "signals": 11
     },
     "spire-godot/tests/endless_war_goddess_cases.gd": {
       "owner": "rule:card_expansion",
@@ -991,7 +991,7 @@
       "signals": 2
     }
   },
-  "digest": "fad6d3e1980f79a6533e310b332a4df77fee0a83b68ac21b9d09250277850cb2",
+  "digest": "7db48496e64a933302aef281be9f365aeac9f885417fa4407361f13b6b4f4ff3",
   "domain_words": {
     "ANTI": [
       "rule:anti_mage_drone",
@@ -1038,6 +1038,7 @@
       "rule:rewards",
       "ui:card_interaction",
       "ui:casting",
+      "ui:encyclopedia",
       "ui:interface",
       "ui:rewards",
       "ui:touch"
@@ -1369,6 +1370,7 @@
         "ui:card_interaction",
         "ui:card_power",
         "ui:casting",
+        "ui:encyclopedia",
         "ui:interface",
         "ui:rewards",
         "ui:touch"
@@ -1808,6 +1810,7 @@
       "suites": [
         "ui:card_interaction",
         "ui:casting",
+        "ui:encyclopedia",
         "ui:interface",
         "ui:rewards",
         "ui:touch"
@@ -2104,7 +2107,7 @@
       ]
     }
   },
-  "generated_from": "86ae3485bc12cd32a0cdb394d01272851d1c7ca43ec3cd35ecb30d7f5eee3df7",
+  "generated_from": "49ac3c4c8dac70f64a7f50786dfc5365db4a55513c87ab72f2a1dfad0ec53345",
   "registries": {
     "rule": [
       "drone_operator",
@@ -2234,7 +2237,7 @@
     "rule_suites": 60,
     "source_files": 165,
     "sources_with_edges": 162,
-    "suite_edges": 641,
+    "suite_edges": 644,
     "suites_with_edges": 108,
     "ui_suites": 51,
     "widen": 1
@@ -3499,6 +3502,9 @@
       ]
     },
     "ui:encyclopedia": {
+      "spire-godot/core/card_effects.gd": [
+        "domain"
+      ],
       "spire-godot/core/game.gd": [
         "symbol"
       ],
@@ -3528,6 +3534,12 @@
       ],
       "spire-godot/ui/battle/action_menu.gd": [
         "symbol_ui"
+      ],
+      "spire-godot/ui/card_face.gd": [
+        "preload"
+      ],
+      "spire-godot/ui/card_interaction.gd": [
+        "domain"
       ],
       "spire-godot/ui/chinese_collation.gd": [
         "domain"
