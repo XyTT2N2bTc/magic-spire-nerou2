@@ -1856,6 +1856,13 @@
       "replace": " if false:\n  term_popup.position=CalloutLayout.detail_place(",
       "suite": "body_layout",
       "execution": "ui"
+    },
+    "card_text_column_width": {
+      "file": "ui/main.gd",
+      "find": " text_area.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_RESERVE",
+      "replace": " text_area.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_AUTO",
+      "suite": "encyclopedia",
+      "execution": "ui"
     }
   }
 }
