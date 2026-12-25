@@ -514,8 +514,7 @@ func _detail_place(id: String) -> Dictionary:
 func _press(id: String) -> void:
  if frame_kind(id)=="open":
   chosen=id
-  var swap=_data.frames.filter(func(f):return String(f.part)==String(_frame(id).part) and String(f.id)!=id and _kind_of(f)=="open")
-  _data.choose.call(swap[0].row if not swap.is_empty() else _frame(id).row)
+  _data.choose.call(_frame(id).row)
   return
  _set_focus(id,true)
  DetailHint.open(_node(id))
