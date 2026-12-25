@@ -685,21 +685,12 @@ static func expand(slot: Rect2, drawn: Rect2, side: String, m: int, tokens: Dict
   for c in cards: stay=stay.merge(c)
  return {"dir":dir,"cols":cols,"cards":cards,"stay":stay,"view":view,"scroll":scroll}
 
-# Detail panel place beside a picker frame or overlay card (ui/main.gd::_position_term with the
-# entry's `place`, ui/battle/restraint_picker.gd::_detail_place): the panel of `size`, `gap` off
-# what it sits beside, clamped to `bounds` (all canvas rects of this layout, never the floating
-# art). Places tried, in this fixed order: beside `anchor` on the side `place.side` (away from the
-# portrait, top aligned); below, above (both aligned with the anchor's edge on that side); beside
-# the anchor toward the portrait (top aligned); with an open overlay (`place.region`: its shown
-# frame and every card, or the visible window), past that whole spread toward the portrait, then
-# past it away from the portrait (both top aligned with the anchor). Places are ranked level by
-# level, never summed, the least winning at each level: the area shared with the anchor, the area
-# shared with the `place.cards` rects (the overlay's other cards, or its window), the area shared
-# with the `place.rings` rects, the length of each `place.paths` polyline inside the place grown by
-# `place.pad`, whether it meets a `place.last` rect (the played card), then the order. So a clear
-# place is taken whenever one exists (one missing the played card first), the anchor is covered
-# only when every place covers it and a card only when every place clear of the anchor covers
-# one. Pure: no nodes, no reads; the same input gives the same output.
+# Top-left of the restraint picker's detail panel (ui/main.gd::_position_term; `place` is
+# ui/battle/restraint_picker.gd::_detail_place's, which says what each key holds): a panel of
+# `size` clamped to `bounds`, tried `gap` off `anchor` or off the open overlay (`place.region`).
+# The places and their level-by-level ranking are stated in docs/spec/release-interface.md
+# 「脱缚选择界面」; `tries` and `rank` below list them in that order. Pure: no nodes, no reads; the
+# same input gives the same output.
 static func detail_place(anchor: Rect2, size: Vector2, place: Dictionary, bounds: Rect2, gap: float) -> Vector2:
  var left=String(place.get("side","right"))=="left"
  var low=bounds.position

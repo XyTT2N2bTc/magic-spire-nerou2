@@ -487,15 +487,14 @@ func _entry(id: String) -> Dictionary:
  else: detail=String(row.reason)
  return {"label":String(f.get("name","")),"detail":detail,"place":_detail_place.bind(id)}
 
-# What the detail panel of frame or card `id` keeps clear of (the entry's `place`, bound to `id` and
-# read by ui/main.gd::_position_term, which places through ui/battle/callout_layout.gd::detail_place
-# after the input that opened the panel, so a mouse hover's overlay, opened by _input after the
-# frame's mouse_entered, is in), in canvas rects of the layout, never the floating art, one key per
-# kind: `rings` the ring of its frame's part at the widest pulse (with its stroke); `paths` the
-# frame's whole leader (a stacked card takes its host frame's), grown by the flow dots (`pad`);
-# `cards` the open overlay's cards other than `id` (its window when it scrolls); `region` the open
-# overlay's whole spread, its stay area (absent when none is open); `last` the played card;
-# `side` the frame's own, away from the portrait. No facts, no layout call.
+# The entry's `place` for frame or card `id` (bound to `id` in _entry, called when the panel is
+# placed: ui/main.gd::_position_term, ranked by ui/battle/callout_layout.gd::detail_place): canvas
+# rects of the layout, never the floating art, one key per kind: `side` the frame's own, away from
+# the portrait; `rings` the ring of its frame's part at the widest pulse (with its stroke); `paths`
+# the frame's whole leader (a stacked card takes its host frame's), measured inside the place grown
+# by the flow dots (`pad`); `cards` the open overlay's cards other than `id` (its window when it
+# scrolls); `region` the open overlay's stay area (absent when none is open); `last` the played
+# card. Empty when `id`'s frame is not laid out. No facts, no layout call.
 func _detail_place(id: String) -> Dictionary:
  var host=String(_host_of.get(id,id))
  if not _layout.get("frames",{}).has(host): return {}

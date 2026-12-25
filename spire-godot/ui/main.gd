@@ -4392,32 +4392,35 @@ func _show_term(anchor: Control, entry: Dictionary) -> void:
  # a term box already carries its own margin, while the plain panel keeps today's sizing verbatim.
  column.custom_minimum_size.x=clampf(ceilf(_text_line_width(column))+2,40,326)
  _ignore_mouse(term_popup)
- # Optional key `place` (a presenter's Callable returning what the panel keeps clear of, read
- # when the panel is placed, see _position_term); a missing one keeps the plain placement verbatim
- # for every other caller.
+ # Optional key `place` (ui/battle/restraint_picker.gd::_detail_place bound to its frame id), handed
+ # unread to the deferred placement (now, past the input that opened the panel, and on every size
+ # change), which reads it. Every other caller has none and keeps the plain placement.
  var place: Callable=entry.get("place",Callable())
- term_popup.minimum_size_changed.connect(func():
+ var reposition=func():
   if is_instance_valid(anchor): _position_term.call_deferred(anchor.get_global_rect(),place)
-  else: _hide_term())
- _position_term.call_deferred(anchor.get_global_rect(),place)
+  else: _hide_term()
+ term_popup.minimum_size_changed.connect(reposition)
+ reposition.call()
 
-# The one placement of the detail panel. With `place` (handed in by ui/battle/restraint_picker.gd,
-# read here: deferred past the input that opened the panel, so an overlay that same input opens is
-# in it; canvas rects of its layout, which sits at the battle layout's origin) the spot comes from
-# the pure ui/battle/callout_layout.gd::detail_place within the same clamp range; without it the
-# panel goes right of the anchor (left when it overflows), as it always has.
+# The one placement of the detail panel, clamped to `bounds`. A `place` is called here and the spot
+# comes from the pure ui/battle/callout_layout.gd::detail_place (its rects are canvas rects of the
+# picker's layout, which sits at the battle layout's origin, the space the anchor is moved into; why
+# it is read here and how the spot is chosen: docs/spec/release-interface.md「脱缚选择界面」).
+# Without one the panel goes `gap` right of the anchor (past the drop panel when the anchor is in
+# it; left when it overflows), as it always has.
 func _position_term(anchor: Rect2, place: Callable=Callable()) -> void:
  if not is_instance_valid(term_popup): return
  anchor=layout.get_global_transform().affine_inverse()*anchor
  term_popup.size=term_popup.get_combined_minimum_size()
+ var bounds=Rect2(20,74,1560,812);var gap=12.0
  var spot: Dictionary=place.call() if place.is_valid() else {}
  if not spot.is_empty():
-  term_popup.position=CalloutLayout.detail_place(anchor,term_popup.size,spot,Rect2(20,74,1560,812),12.0)
+  term_popup.position=CalloutLayout.detail_place(anchor,term_popup.size,spot,bounds,gap)
   return
- var x=anchor.end.x+12
+ var x=anchor.end.x+gap
  if is_instance_valid(drop_panel) and is_instance_valid(term_anchor) and drop_panel.is_ancestor_of(term_anchor): x=drop_panel.position.x+drop_panel.size.x+10
- if x+term_popup.size.x>1580: x=anchor.position.x-term_popup.size.x-12
- term_popup.position=Vector2(clampf(x,20,maxf(20,1580-term_popup.size.x)),clampf(anchor.position.y,74,maxf(74,886-term_popup.size.y)))
+ if x+term_popup.size.x>bounds.end.x: x=anchor.position.x-term_popup.size.x-gap
+ term_popup.position=Vector2(clampf(x,bounds.position.x,maxf(bounds.position.x,bounds.end.x-term_popup.size.x)),clampf(anchor.position.y,bounds.position.y,maxf(bounds.position.y,bounds.end.y-term_popup.size.y)))
 
 var _notice_key=[]
 
