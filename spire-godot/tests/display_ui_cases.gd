@@ -2590,6 +2590,10 @@ static func battle_three_viewports(t) -> void:
   if "ui-v2-"+tag+"-fireball-self.png" in t.screenshots or "*" in t.screenshots:
    var keys=preload("res://tests/keyboard_ui_cases.gd")
    await preload("res://tests/body_layout_ui_cases.gd").fireball_fixture(t,["wrist","ankle"])
+   # Composition only: the flame flourish's gain line (its action callout and its battle feed row)
+   # fades before the shot, waited for at most 8 s.
+   var deadline=Time.get_ticks_msec()+8000
+   while Time.get_ticks_msec()<deadline and (ui.find_child("PlayerActionFeedback",true,false)!=null or (is_instance_valid(ui.battle_feed) and not (ui.battle_feed.rows.is_empty() and ui.battle_feed.pending.is_empty()))): await t.frames(1)
    await keys.tap(t,KEY_F);await t.move_mouse(Vector2(4,4));await t.frames(30)
    t.check(ui.keyboard_input.selection.get("type","")=="fireball" and t.hero_lit(),"VIEWPORTS "+tag+" the armed fireball lights the hero")
    await t.capture("ui-v2-"+tag+"-fireball-self.png")
