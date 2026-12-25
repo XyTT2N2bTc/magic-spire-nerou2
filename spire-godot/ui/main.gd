@@ -1626,8 +1626,7 @@ func _sync_enemy_stage(enemy: Dictionary, group: Control) -> void:
   text.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
   text.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
   text.mouse_filter=Control.MOUSE_FILTER_IGNORE;text.z_index=1
-  text.add_theme_color_override("font_outline_color",Palette.color(&"enemy_stage.text_outline"))
-  text.add_theme_constant_override("outline_size",3)
+  _outline_bar_number(text)
   _place(text,ENEMY_HP_RECT,group)
  else:
   text.text=_enemy_hp_text(enemy)
@@ -2929,9 +2928,15 @@ func _resource_meter(id: String, rect: Rect2, value: float, maximum: float, colo
  number_label.name=id+"Value";number_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
  number_label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
  number_label.autowrap_mode=TextServer.AUTOWRAP_OFF;number_label.mouse_filter=Control.MOUSE_FILTER_IGNORE
- number_label.add_theme_color_override("font_shadow_color",Palette.color(&"resource_bar.number_shadow"))
- number_label.add_theme_constant_override("shadow_offset_x",1);number_label.add_theme_constant_override("shadow_offset_y",1)
+ _outline_bar_number(number_label)
  _place(number_label,Rect2(rect.position+Vector2(0,(rect.size.y-22)/2),Vector2(rect.size.x,22)))
+
+# A bar number (mana, pleasure and capture meters, enemy health) sits over both the fill and the empty
+# track, so it keeps its text colour and carries one full dark outline instead of a one-sided shadow.
+# Set once when the label is built; a refresh only rewrites the text.
+func _outline_bar_number(label: Label) -> void:
+ label.add_theme_color_override("font_outline_color",Palette.color(&"resource_bar.number_shadow"))
+ label.add_theme_constant_override("outline_size",3)
 
 func _wall_controls() -> void:
  if not action_menu_open: return
