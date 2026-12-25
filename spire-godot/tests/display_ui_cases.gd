@@ -2471,8 +2471,8 @@ static func battle_metrics_geometry(t) -> void:
  t.check(int(ui.battle_metrics_recomputes)==int(counter)+1,"METRICS a viewport size change recomputes the region table exactly once")
 
 # Arc template picker shots, each reached through real input (card click, pointer hover, touch
-# hold); taken only when named (or "*"). Dense: eleven parts with three to six pieces (folded,
-# "+n" in three tier colours). Spread (1920x1080 only): a slip card cannot reach the two wrist
+# hold); taken only when named (or "*"). Dense: ten parts with one to six pieces (folded, "+n" in
+# three tier colours). Spread (1920x1080 only): a slip card cannot reach the two wrist
 # pieces under the outer wrist piece, so they stack behind it.
 static func restraint_arc_shots(t, tag: String, coarse: bool) -> void:
  var ui=t.ui
@@ -2481,7 +2481,7 @@ static func restraint_arc_shots(t, tag: String, coarse: bool) -> void:
  var wanted=func(name: String) -> bool:return name in t.screenshots or "*" in t.screenshots
  var dense="ui-v2-"+tag+"-restraint-dense.png";var expand="ui-v2-"+tag+"-restraint-expand.png"
  if wanted.call(dense) or (tag!="1280x720" and wanted.call(expand)):
-  var pieces={"eyes":[3,9],"mouth":[5,9],"neck":[2,6,9],"upper_arm":[3,7,9,9],"forearm":[2,5,5],"wrist":[2,9,9],"hands":[4,8],"thigh":[1,2,3,6,8,9],"calf":[3,3,5],"ankle":[2,5,5],"feet":[6,9]}
+  var pieces={"eyes":[3,9],"mouth":[5],"upper_arm":[3,7,9,9],"forearm":[2,5,5],"wrist":[2,9,9],"palm":[4,8],"thigh":[1,2,3,6,8,9],"calf":[3,3,5],"ankle":[2,5,5],"foot":[6,9]}
   var card=await Layout.arc_fixture(t,pieces)
   var picker=await Layout.arc_open(t,card)
   await t.move_mouse(Vector2(t.root.size)-Vector2(12,12));await t.frames(10)
@@ -2502,7 +2502,7 @@ static func restraint_arc_shots(t, tag: String, coarse: bool) -> void:
   await Layout.arc_close(t)
  var spread="ui-v2-"+tag+"-restraint-spread.png";var spread_expand="ui-v2-"+tag+"-restraint-spread-expand.png"
  if tag=="1920x1080" and (wanted.call(spread) or wanted.call(spread_expand)):
-  var card=await Layout.menu_fixture(t,["ankle","neck","eyes"],"slip")
+  var card=await Layout.menu_fixture(t,["ankle","eyes"],"slip")
   for layer in 3: ui.game.add_fixture("wrist",6+layer,10,false,layer)
   ui.render();await t.frames()
   var picker=await Layout.arc_open(t,card)

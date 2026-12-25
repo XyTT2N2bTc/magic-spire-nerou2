@@ -131,6 +131,12 @@ func _apply_mode() -> void:
  var backdrop=get_node_or_null("BodyOverlayBackdrop")
  if backdrop!=null: backdrop.mouse_filter=Control.MOUSE_FILTER_STOP
 
+# The one look of a region tab, here and in ui/battle/restraint_picker.gd: quiet, the tab of the
+# region on show wearing the pressed style as its normal one.
+static func style_region_tab(tab: Button, current: bool) -> void:
+ Palette.style_button(tab,Palette.color(&"accent.primary"),"quiet")
+ if current: tab.add_theme_stylebox_override("normal",Palette.button_style("pressed",Palette.color(&"accent.primary"),"quiet"))
+
 func _build_regions(ui, left: float) -> void:
  var tabs=ordered_regions(ui.view)
  var tab_width=(PARTS_WIDTH+GAP+DETAIL_WIDTH-GAP*(tabs.size()-1))/maxf(1.0,tabs.size())
@@ -144,8 +150,7 @@ func _build_regions(ui, left: float) -> void:
    tab.name="BodyRegion_"+id;add_child(tab)
   tab.text=region_text(region);tab.clip_text=true
   tab.custom_minimum_size=Vector2(0,row)
-  Palette.style_button(tab,Palette.color(&"accent.primary"),"quiet")
-  if id==region_id: tab.add_theme_stylebox_override("normal",Palette.button_style("pressed",Palette.color(&"accent.primary"),"quiet"))
+  style_region_tab(tab,id==region_id)
   tab.add_theme_font_size_override("font_size",16)
   tab.set_meta("body_id",id)
   tab.position=Vector2(x,GAP);tab.size=Vector2(tab_width,row)

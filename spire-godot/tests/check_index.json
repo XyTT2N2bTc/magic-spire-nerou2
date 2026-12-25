@@ -88,7 +88,7 @@
     },
     "spire-godot/tests/body_layout_ui_cases.gd": {
       "owner": "ui:body_layout",
-      "signals": 16
+      "signals": 17
     },
     "spire-godot/tests/boss_relic_cases.gd": {
       "owner": "rule:relics",
@@ -892,7 +892,7 @@
     },
     "spire-godot/tests/target_sidebar_ui_cases.gd": {
       "owner": "ui:targeting",
-      "signals": 4
+      "signals": 5
     },
     "spire-godot/tests/temporary_mana_cases.gd": {
       "owner": "rule:casting",
@@ -991,7 +991,7 @@
       "signals": 2
     }
   },
-  "digest": "d11c0399957d739059db0333be78ad13e29cc108f31eb48b78cf48685d2b1d75",
+  "digest": "fad6d3e1980f79a6533e310b332a4df77fee0a83b68ac21b9d09250277850cb2",
   "domain_words": {
     "ANTI": [
       "rule:anti_mage_drone",
@@ -2104,7 +2104,7 @@
       ]
     }
   },
-  "generated_from": "64ce8747ef813c107e401a76180d165de7a106be1060bd15ac1a3904a3191bc2",
+  "generated_from": "86ae3485bc12cd32a0cdb394d01272851d1c7ca43ec3cd35ecb30d7f5eee3df7",
   "registries": {
     "rule": [
       "drone_operator",
@@ -2234,7 +2234,7 @@
     "rule_suites": 60,
     "source_files": 165,
     "sources_with_edges": 162,
-    "suite_edges": 639,
+    "suite_edges": 641,
     "suites_with_edges": 108,
     "ui_suites": 51,
     "widen": 1
@@ -3216,6 +3216,9 @@
         "preload"
       ],
       "spire-godot/ui/battle/callout_layout.gd": [
+        "preload"
+      ],
+      "spire-godot/ui/battle/detail_hint.gd": [
         "preload"
       ],
       "spire-godot/ui/battle/durability_stroke.gd": [
@@ -4290,6 +4293,9 @@
     "ui:targeting": {
       "spire-godot/core/game.gd": [
         "symbol"
+      ],
+      "spire-godot/ui/battle/detail_hint.gd": [
+        "preload"
       ],
       "spire-godot/ui/main.gd": [
         "symbol_ui"

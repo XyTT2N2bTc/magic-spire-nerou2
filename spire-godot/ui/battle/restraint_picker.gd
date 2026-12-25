@@ -44,6 +44,7 @@ const Layout=preload("res://ui/battle/callout_layout.gd")
 const Stroke=preload("res://ui/battle/durability_stroke.gd")
 const DetailHint=preload("res://ui/battle/detail_hint.gd")
 const EquipmentPortrait=preload("res://ui/equipment_portrait.gd")
+const BodyOverlay=preload("res://ui/battle/body_overlay.gd")
 
 # Longest stay after a submit (the chosen stroke runs back to its new value, then the picker goes).
 const LEAVE_SECONDS=0.12
@@ -277,7 +278,9 @@ func _build(ui) -> void:
   tabs.add_theme_constant_override("separation",int(_tokens.gap_m))
   add_child(tabs)
   for region in _layout.pages:
-   var tab=ui._button(String(_data.region_names.get(region,region)),func():page=String(region);_key=[];configure(ui,_data),Palette.color(&"accent.focus" if region==page else &"text.muted"))
+   var tab=ui._button(String(_data.region_names.get(region,region)),func():page=String(region);_key=[];configure(ui,_data))
+   # The page on show wears the pressed look, the body overlay's look for its region tab on show.
+   BodyOverlay.style_region_tab(tab,region==page)
    tab.name="RestraintRegion_"+String(region);tab.custom_minimum_size=Vector2(card_rect.size.x,_tokens.hit)
    _exit_on_right(tab);tabs.add_child(tab)
  for id in _layout.frames:
@@ -479,10 +482,36 @@ func _entry(id: String) -> Dictionary:
   detail=String(row.label)+" · "+str(row.cost)+"能量"
   # A release row's numeric before/after replaces the default formula text.
   var headline=String(row.get("release_preview",{}).get("headline",""))
-  if headline!="": detail+="
-"+headline
+  if headline!="": detail+="\n"+headline
  else: detail=String(row.reason)
- return {"label":String(f.get("name","")),"detail":detail}
+ return {"label":String(f.get("name","")),"detail":detail,"place":_detail_place.bind(id)}
+
+# The entry's `place` for frame or card `id` (bound to `id` in _entry, called when the panel is
+# placed: ui/main.gd::_position_term, ranked by ui/battle/callout_layout.gd::detail_place): canvas
+# rects of the layout, never the floating art, one key per kind: `side` the frame's own, away from
+# the portrait; `rings` the ring of its frame's part at the widest pulse (with its stroke); `paths`
+# the frame's whole leader (a stacked card takes its host frame's), measured inside the place grown
+# by the flow dots (`pad`); `cards` the open overlay's cards other than `id` (its window when it
+# scrolls); `region` the open overlay's stay area (absent when none is open); `last` the played
+# card. Empty when `id`'s frame is not laid out. No facts, no layout call.
+func _detail_place(id: String) -> Dictionary:
+ var host=String(_host_of.get(id,id))
+ if not _layout.get("frames",{}).has(host): return {}
+ var part=String(_frame(host).part)
+ var rings=[]
+ if _layout.rings.has(part):
+  var radius=_ring_radius(1.0+PULSE_DEPTH)+_line*0.5
+  rings.append(Rect2(Vector2(_layout.rings[part])-Vector2(radius,radius),Vector2(radius,radius)*2.0))
+ var out={"side":String(_layout.side[host]),"rings":rings,"cards":[],"paths":[PackedVector2Array(_layout.leaders[host])],"pad":_line*1.5,"last":[Layout.card_rect(_tokens,_data.card_size)]}
+ if expanded!="":
+  var geometry: Dictionary=_layout.expand[expanded]
+  out.region=Rect2(geometry.stay)
+  if bool(geometry.scroll): out.cards.append(Rect2(geometry.view))
+  else:
+   var own=_layout.stacks[expanded].find(id)
+   for i in geometry.cards.size():
+    if i!=own: out.cards.append(Rect2(geometry.cards[i]))
+ return out
 
 func _press(id: String) -> void:
  if frame_kind(id)=="open":
@@ -631,6 +660,11 @@ func _pointer_close(layer: Control) -> void:
  _set_expanded("")
  if String(_host_of.get(focus_id,""))==closed: _set_focus(closed,false,false)
 
+# Outer radius of a part's target ring at the pulse factor `pulse` (1.0 at rest): the ring
+# _draw_rings draws and, at the widest pulse, the one _detail_place keeps the panel off.
+func _ring_radius(pulse: float) -> float:
+ return Layout.RING_OUTER*float(_tokens.hit)*pulse
+
 # Rings and leaders for the frames `ids`: hollow concentric rings plus a centre dot (the only fill)
 # in accent.primary at RING_ALPHA / LEADER_ALPHA, one ring per part however many frames lead to
 # it; the hovered or focused frame's ring and leader (and every one drawn `deep`) at
@@ -671,7 +705,7 @@ func _draw_rings(layer: Control, ids: Array, deep: bool) -> void:
   var color=Color(base.r,base.g,base.b,RING_ALPHA_FOCUS if lit.has(part) else RING_ALPHA)
   var pulse=1.0+PULSE_DEPTH*sin(_clock/PULSE_TIME) if _motion and lit.has(part) else 1.0
   if not _open_parts.has(part): color*=tint
-  layer.draw_arc(center,Layout.RING_OUTER*hit*pulse,0.0,TAU,48,color,_line)
+  layer.draw_arc(center,_ring_radius(pulse),0.0,TAU,48,color,_line)
   layer.draw_arc(center,Layout.RING_INNER*hit*pulse,0.0,TAU,32,color,_line)
   layer.draw_circle(center,_line,color)
 

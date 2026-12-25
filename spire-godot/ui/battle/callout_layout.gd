@@ -684,3 +684,55 @@ static func expand(slot: Rect2, drawn: Rect2, side: String, m: int, tokens: Dict
  else:
   for c in cards: stay=stay.merge(c)
  return {"dir":dir,"cols":cols,"cards":cards,"stay":stay,"view":view,"scroll":scroll}
+
+# Top-left of the restraint picker's detail panel (ui/main.gd::_position_term; `place` is
+# ui/battle/restraint_picker.gd::_detail_place's, which says what each key holds): a panel of
+# `size` clamped to `bounds`, tried `gap` off `anchor` or off the open overlay (`place.region`).
+# The places and their level-by-level ranking are stated in docs/spec/release-interface.md
+# 「脱缚选择界面」; `tries` and `rank` below list them in that order. Pure: no nodes, no reads; the
+# same input gives the same output.
+static func detail_place(anchor: Rect2, size: Vector2, place: Dictionary, bounds: Rect2, gap: float) -> Vector2:
+ var left=String(place.get("side","right"))=="left"
+ var low=bounds.position
+ var high=Vector2(maxf(bounds.position.x,bounds.end.x-size.x),maxf(bounds.position.y,bounds.end.y-size.y))
+ var top=anchor.position.y
+ var edge=anchor.position.x if left else anchor.end.x-size.x
+ var tries=[Vector2(_beside(anchor,size.x,gap,left),top),Vector2(edge,anchor.end.y+gap),Vector2(edge,top-gap-size.y),Vector2(_beside(anchor,size.x,gap,not left),top)]
+ var region: Rect2=place.get("region",Rect2())
+ if region.has_area(): tries.append_array([Vector2(_beside(region,size.x,gap,not left),top),Vector2(_beside(region,size.x,gap,left),top)])
+ var pad=float(place.get("pad",0.0))
+ var best=Vector2.ZERO;var best_rank=[]
+ for t in tries:
+  var at: Vector2=t.clamp(low,high)
+  var r=Rect2(at,size)
+  var grown=r.grow(pad)
+  var leader=0.0
+  for path in place.get("paths",[]):
+   for k in range(1,path.size()): leader+=_inside_length(path[k-1],path[k],grown)
+  var last=1.0 if place.get("last",[]).any(func(c):return r.intersects(c)) else 0.0
+  # Array < compares element by element: the first level that differs decides.
+  var rank=[r.intersection(anchor).get_area(),_shared(r,place.get("cards",[])),_shared(r,place.get("rings",[])),leader,last]
+  if best_rank.is_empty() or rank<best_rank: best=at;best_rank=rank
+ return best
+
+# The x of a panel `width` wide, `gap` off `r`: left of it when `left`, else right of it.
+static func _beside(r: Rect2, width: float, gap: float, left: bool) -> float:
+ return r.position.x-gap-width if left else r.end.x+gap
+
+# The area `r` shares with each rect of `rects`, summed.
+static func _shared(r: Rect2, rects: Array) -> float:
+ var area=0.0
+ for a in rects: area+=r.intersection(a).get_area()
+ return area
+
+# Length of the segment a-b inside `r` (Liang-Barsky clip); 0 when it stays outside.
+static func _inside_length(a: Vector2, b: Vector2, r: Rect2) -> float:
+ var d=b-a
+ var t0=0.0;var t1=1.0
+ for e in [[-d.x,a.x-r.position.x],[d.x,r.end.x-a.x],[-d.y,a.y-r.position.y],[d.y,r.end.y-a.y]]:
+  var p=float(e[0]);var q=float(e[1])
+  if p==0.0:
+   if q<0.0: return 0.0
+  elif p<0.0: t0=maxf(t0,q/p)
+  else: t1=minf(t1,q/p)
+ return maxf(0.0,t1-t0)*d.length()

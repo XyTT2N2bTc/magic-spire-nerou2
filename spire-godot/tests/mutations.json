@@ -1577,6 +1577,12 @@
       "replace": "var ink_token: StringName=&\"status_icon.ink\"\nvar probe_tint=Color(\"123456\")\n",
       "suite": "architecture"
     },
+    "plain_literals_stay_on_one_line": {
+      "file": "ui/battle/restraint_picker.gd",
+      "find": "  if headline!=\"\": detail+=\"\\n\"+headline",
+      "replace": "  if headline!=\"\": detail+=\"\n\"+headline",
+      "suite": "architecture"
+    },
     "slot_walk_unchanged_without_collector": {
       "file": "core/card_effects.gd",
       "find": "  var declared=not spec.has(\"target_slots\") or slot in spec.target_slots\n",
@@ -1841,6 +1847,13 @@
       "file": "ui/battle/callout_layout.gd",
       "find": "   if g.has_area() and g.intersects(columns[s]): cuts.append(g)\n",
       "replace": "   if false: cuts.append(g)\n",
+      "suite": "body_layout",
+      "execution": "ui"
+    },
+    "restraint_detail_clear": {
+      "file": "ui/main.gd",
+      "find": " if not spot.is_empty():\n  term_popup.position=CalloutLayout.detail_place(",
+      "replace": " if false:\n  term_popup.position=CalloutLayout.detail_place(",
       "suite": "body_layout",
       "execution": "ui"
     }

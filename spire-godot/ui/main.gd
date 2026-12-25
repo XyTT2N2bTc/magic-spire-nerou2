@@ -53,6 +53,7 @@ const ActionIcons=preload("res://ui/battle/action_icons.gd")
 const BodyOverlay=preload("res://ui/battle/body_overlay.gd")
 const HandFan=preload("res://ui/battle/hand_fan.gd")
 const DetailHint=preload("res://ui/battle/detail_hint.gd")
+const CalloutLayout=preload("res://ui/battle/callout_layout.gd")
 # Region table cache (docs/spec/battle-ui-dependencies.md): written only by
 # _refresh_battle_metrics on _ready and viewport size_changed; clicks and submits only read it.
 var battle_regions: Dictionary={}
@@ -2085,10 +2086,8 @@ func _posture_controls() -> void:
   var c=choices[i]
   var name_text=c.label if c.payload.wall else {"stand":"站起","sit":"坐下" if view.posture=="stand" else "坐起","lie":"躺下"}[c.payload.dest]
   var text=name_text+" · "+str(c.cost)+"能量"
-  if not c.valid: text+="
-"+c.reason
-  elif c.payload.wall: text+="
-少耗1能量"
+  if not c.valid: text+="\n"+c.reason
+  elif c.payload.wall: text+="\n少耗1能量"
   var btn=_button(text,func():command_router.emit(String(c.payload.get("kind","")),c),Palette.color(&"accent.focus") if c.payload.wall else Palette.color(&"accent.primary"),true)
   btn.name="Posture_"+c.payload.dest+("_wall" if c.payload.wall else "")
   # 拖放身份＝显示键（形状）；R5 域的行身份键仍可用（过渡）。
@@ -2942,8 +2941,7 @@ func _wall_controls() -> void:
  var text="向墙移动 · %d格 / %d能量" % [c.payload.distance,c.cost] if c.payload.distance>0 else "向墙移动 · 距墙0格"
  var placement=_posture_layout()
  if not c.valid and (c.payload.distance>0 or not view.guard_bind.is_empty()):
-  text+="
-"+c.reason
+  text+="\n"+c.reason
  var btn=_button(text,func():command_router.emit(String(c.payload.get("kind","")),c),Palette.color(&"accent.primary"))
  btn.name="WallMove_toward";btn.disabled=not c.valid;_battle_filter_place(btn,ACTION_PANEL_Z)
  btn.add_theme_font_size_override("font_size",12)
@@ -4391,19 +4389,35 @@ func _show_term(anchor: Control, entry: Dictionary) -> void:
  # a term box already carries its own margin, while the plain panel keeps today's sizing verbatim.
  column.custom_minimum_size.x=clampf(ceilf(_text_line_width(column))+2,40,326)
  _ignore_mouse(term_popup)
- term_popup.minimum_size_changed.connect(func():
-  if is_instance_valid(anchor): _position_term.call_deferred(anchor.get_global_rect())
-  else: _hide_term())
- _position_term.call_deferred(anchor.get_global_rect())
+ # Optional key `place` (ui/battle/restraint_picker.gd::_detail_place bound to its frame id), handed
+ # unread to the deferred placement (now, past the input that opened the panel, and on every size
+ # change), which reads it. Every other caller has none and keeps the plain placement.
+ var place: Callable=entry.get("place",Callable())
+ var reposition=func():
+  if is_instance_valid(anchor): _position_term.call_deferred(anchor.get_global_rect(),place)
+  else: _hide_term()
+ term_popup.minimum_size_changed.connect(reposition)
+ reposition.call()
 
-func _position_term(anchor: Rect2) -> void:
+# The one placement of the detail panel, clamped to `bounds`. A `place` is called here and the spot
+# comes from the pure ui/battle/callout_layout.gd::detail_place (its rects are canvas rects of the
+# picker's layout, which sits at the battle layout's origin, the space the anchor is moved into; why
+# it is read here and how the spot is chosen: docs/spec/release-interface.md「脱缚选择界面」).
+# Without one the panel goes `gap` right of the anchor (past the drop panel when the anchor is in
+# it; left when it overflows), as it always has.
+func _position_term(anchor: Rect2, place: Callable=Callable()) -> void:
  if not is_instance_valid(term_popup): return
  anchor=layout.get_global_transform().affine_inverse()*anchor
  term_popup.size=term_popup.get_combined_minimum_size()
- var x=anchor.end.x+12
+ var bounds=Rect2(20,74,1560,812);var gap=12.0
+ var spot: Dictionary=place.call() if place.is_valid() else {}
+ if not spot.is_empty():
+  term_popup.position=CalloutLayout.detail_place(anchor,term_popup.size,spot,bounds,gap)
+  return
+ var x=anchor.end.x+gap
  if is_instance_valid(drop_panel) and is_instance_valid(term_anchor) and drop_panel.is_ancestor_of(term_anchor): x=drop_panel.position.x+drop_panel.size.x+10
- if x+term_popup.size.x>1580: x=anchor.position.x-term_popup.size.x-12
- term_popup.position=Vector2(clampf(x,20,maxf(20,1580-term_popup.size.x)),clampf(anchor.position.y,74,maxf(74,886-term_popup.size.y)))
+ if x+term_popup.size.x>bounds.end.x: x=anchor.position.x-term_popup.size.x-gap
+ term_popup.position=Vector2(clampf(x,bounds.position.x,maxf(bounds.position.x,bounds.end.x-term_popup.size.x)),clampf(anchor.position.y,bounds.position.y,maxf(bounds.position.y,bounds.end.y-term_popup.size.y)))
 
 var _notice_key=[]
 

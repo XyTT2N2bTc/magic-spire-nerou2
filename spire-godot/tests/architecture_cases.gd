@@ -1365,6 +1365,7 @@ static func run(t) -> void:
  card_facts_consumes_has_targets_at(t)
  card_facts_keyword_min_query(t)
  slice_dependency_directions(t)
+ plain_literals_stay_on_one_line(t)
  action_menu_open_single_writer(t)
  dismiss_top_layer_callers(t)
  battle_presenters_never_write_host_fields(t)
@@ -7018,25 +7019,84 @@ static func battle_presenters_never_write_host_fields(t) -> void:
 # add a function here when its controls move onto attach.
 const DETAIL_HINT_FUNCTIONS=["_status_control","_relic_row","_sync_enemy_intent_icons"]
 
+# The one tokenizer of GDScript source text for comment and literal scans, one pass over the whole
+# text: `code` holds each physical line ("\n"-split; a CRLF line keeps its "\r") cut at the first #
+# outside a string literal; `open` holds the 1-based first line of each single- or double-quoted
+# literal (triple-quoted ones excluded) that runs past its line. Inside a literal a backslash escapes
+# the next character (a raw string's \" does not end it either); a literal's state carries across
+# lines. Outside a literal a backslash (a line continuation) skips the next character and opens no
+# literal.
+static func source_lex(text: String) -> Dictionary:
+ var special=RegEx.create_from_string("[\"'#\\\\\\n]")
+ var code=[];var open=[]
+ var quote="";var opened=0;var reported=false
+ var line=1;var line_start=0;var cut=-1;var skip_to=0
+ for found in special.search_all(text):
+  var at=found.get_start()
+  var ch=text[at]
+  if ch=="\n":
+   code.append(text.substr(line_start,(cut if cut>=0 else at)-line_start))
+   if quote.length()==1 and not reported:
+    open.append(opened);reported=true
+   line+=1;line_start=at+1;cut=-1
+   continue
+  if at<skip_to or cut>=0: continue
+  if quote=="":
+   if ch=="#": cut=at
+   elif ch=="\\": skip_to=at+2
+   else:
+    quote=ch.repeat(3) if text.substr(at,3)==ch.repeat(3) else ch
+    opened=line;reported=false;skip_to=at+quote.length()
+  elif ch=="\\": skip_to=at+2
+  elif text.substr(at,quote.length())==quote:
+   skip_to=at+quote.length();quote=""
+ code.append(text.substr(line_start,(cut if cut>=0 else text.length())-line_start))
+ return {"code":code,"open":open}
+
 # Comment-stripped lines that assign tooltip_text (`=`, `+=`, set_tooltip_text or set("tooltip_text"); reads and `==`/`!=` excluded).
 static func tooltip_assignments(text: String) -> Array:
  var regex=RegEx.new()
  regex.compile("(?<![A-Za-z0-9_])tooltip_text\\s*\\+?=(?!=)|(?<![A-Za-z0-9_])set_tooltip_text\\s*\\(|(?<![A-Za-z0-9_])set\\s*\\(\\s*&?\"tooltip_text\"")
  var lines=[]
- for line in text.split("\n"):
-  # A comment starts at the first # outside a string literal.
-  var code=String(line);var quote="";var escaped=false
-  for index in code.length():
-   var ch=code[index]
-   if escaped: escaped=false
-   elif quote!="":
-    if ch=="\\": escaped=true
-    elif ch==quote: quote=""
-   elif ch=="\"" or ch=="'": quote=ch
-   elif ch=="#": code=code.substr(0,index);break
-  code=code.strip_edges()
+ for line in source_lex(text).code:
+  var code=String(line).strip_edges()
   if regex.search(code)!=null: lines.append(code)
  return lines
+
+# Plain literals that run past their line in a source map {relative path: text}, as
+# "path::function:line" (source_lex; "<file>" outside any function), sorted.
+static func plain_literal_sites(sources: Dictionary) -> Array:
+ var declaration=RegEx.create_from_string("^\\s*(?:static\\s+)?func\\s+([A-Za-z_][A-Za-z0-9_]*)")
+ var sites=[]
+ for path in sources:
+  var lexed=source_lex(String(sources[path]))
+  var current="<file>"
+  for index in lexed.code.size():
+   var declared=declaration.search(String(lexed.code[index]))
+   if declared!=null: current=declared.get_string(1)
+   if index+1 in lexed.open: sites.append("%s::%s:%d" % [path,current,index+1])
+ sites.sort()
+ return sites
+
+# What the player reads never changes with the checkout's line endings: a single- or double-quoted
+# literal that runs past its physical line holds the file's own line break, "\r\n" in a CRLF checkout
+# and "\n" in an LF one (a restraint picker detail gained a blank line under CRLF, and packaging reads
+# the checked-out files), so game source writes a break in text as \n. Triple-quoted literals stay
+# allowed (update/update_keys.gd holds a public key in one). Scanned: every game .gd
+# (update_repo_source_files: not tests/ or build/).
+static func plain_literals_stay_on_one_line(t) -> void:
+ # Lines 7 and 12 run past their line; a quote in a comment, an escaped quote or backslash, a # in a
+ # literal, several literals on one line, a line continuation (a backslash outside a literal) with a
+ # quote in the comment after it and a triple-quoted literal do not, in either line ending.
+ var probe="\n".join(["func probe() -> void:"," # it's a \"comment"," var a=\"one\"+'two'+\"#3\" # \"x"," var b=\"a \\\"b\"+'c\\'d'+\"e\\\\\""," var c=\"\"\"key","key\"\"\""," var d=\"first","second\"+e"," var f='x'+\"y\""," var h=a and \\","  b # it's fine"," var g='one","two'"])
+ for ending in ["\n","\r\n"]:
+  var hit=plain_literal_sites({"ui/probe.gd":probe.replace("\n",ending)})
+  t.check(hit==["ui/probe.gd::probe:12","ui/probe.gd::probe:7"],"LITERAL plain_literals_stay_on_one_line: the probe's two literals that run past their line are reported, nothing else ("+ending.c_escape()+"): "+str(hit))
+ var files=update_repo_source_files()
+ var sources={}
+ for file in files: sources[String(file).trim_prefix("res://")]=source_text(String(file).trim_prefix("res://"))
+ var sites=plain_literal_sites(sources)
+ t.check(files.size()>100 and "res://ui/main.gd" in files and "res://update/update_keys.gd" in files and sites.is_empty(),"LITERAL plain_literals_stay_on_one_line: no single- or double-quoted literal of game source runs past its line (write \\n): "+str([files.size(),sites]))
 
 static func slice_dependency_directions(t) -> void:
  var inherited=[]
@@ -7078,6 +7138,10 @@ static func slice_dependency_directions(t) -> void:
  # The scan itself must flag an assignment, and must not flag a read or a comparison.
  var probe="func probe() -> void:\n x.tooltip_text=\"detail\"\n # tooltip_text=\"comment\"\n if x.tooltip_text!=\"\" and x.tooltip_text==\"a\": y=x.tooltip_text\n x.set_tooltip_text(\"a\")\n x.set(\"tooltip_text\",\"a\")\n x.set(&\"tooltip_text\",\"a\")\n x.text=\"#1\";x.tooltip_text=\"a\"\n y=x.get(\"tooltip_text\")\n"
  t.check(tooltip_assignments(probe)==["x.tooltip_text=\"detail\"","x.set_tooltip_text(\"a\")","x.set(\"tooltip_text\",\"a\")","x.set(&\"tooltip_text\",\"a\")","x.text=\"#1\";x.tooltip_text=\"a\""],"DEP slice_dependency_directions: the tooltip_text scan flags an assignment and ignores reads, comparisons and comments: "+str(tooltip_assignments(probe)))
+ # A line continuation opens no literal: the comment on a later line is still cut off, while the
+ # assignment after it is still flagged.
+ var continued="func probe() -> void:\n var ok=a and \\\n  b # it's fine\n var t=1 # tooltip_text=\"x\"\n x.tooltip_text=\"y\"\n"
+ t.check(tooltip_assignments(continued)==["x.tooltip_text=\"y\""],"DEP slice_dependency_directions: the tooltip_text scan ignores a comment after a line continuation and flags the assignment after it: "+str(tooltip_assignments(continued)))
  var tooltip_sites=[]
  var hint_text=source_text("ui/battle/detail_hint.gd")
  for line in tooltip_assignments(hint_text): tooltip_sites.append("ui/battle/detail_hint.gd: "+line)
