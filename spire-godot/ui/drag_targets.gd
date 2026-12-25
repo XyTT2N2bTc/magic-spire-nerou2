@@ -161,13 +161,16 @@ static func release_on_stage(ui, data: Dictionary) -> bool:
  return true
 
 # Whether the dragged thing acts on the player (a ruling: the hero lights to show the scope of
-# effect, independent of where the drag lands): a posture, the hook button, or a card with a
+# effect, independent of where the drag lands): a posture, the hook button, a fireball with a
+# self-release row (TargetQueries.release_offers_from), or a card with a
 # body-class row or a row on no enemy and no hand card (self-target, draw, energy, power). Reads
 # every offered row (`offered`, the drag's facts read once by begin), valid or not, so an
 # unaffordable or blocked card lights it too.
 static func acts_on_hero(ui, data: Dictionary, offered: Array) -> bool:
  if not is_instance_valid(ui.actor_targets.get("hero")): return false
  if data.has("self_action_key") or String(data.get("group",""))=="hook": return true
+ # A fireball acts on the player through its self-release rows, usable or not.
+ if data.has("action_type"): return not Queries.release_offers_from(offered,Queries.restraint_ids(ui.view),Queries.link_ids(ui.view)).is_empty()
  if not data.has("card_uid"): return false
  return offered.any(func(c):return body_row(ui,c) or (not enemy_row(c) and String(c.payload.get("hand_uid",""))=="" and (c.payload.get("self_target",false) or c.payload.get("target","")=="")))
 
