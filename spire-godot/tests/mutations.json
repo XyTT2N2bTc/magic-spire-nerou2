@@ -1589,6 +1589,12 @@
       "replace": "_record_refusal(refusals,String(skipped.id),\"hogtie_first\",",
       "suite": "architecture"
     },
+    "target_refusals_link_ends": {
+      "file": "core/game.gd",
+      "find": "    if not rowed_ends.has(key): out[key]",
+      "replace": "    if rowed_ends.has(key): out[key]",
+      "suite": "architecture"
+    },
     "target_refusals_share_skip_conditions": {
       "file": "core/card_effects.gd",
       "find": "  var declared=not spec.has(\"target_slots\") or slot in spec.target_slots\n",
@@ -1684,7 +1690,7 @@
       "suite": "card_power",
       "execution": "ui"
     },
-    "restraint_pick_entry": {
+    "restraint_pick_exit": {
       "file": "ui/main.gd",
       "find": "  filter.configure(func():_dismiss_top_layer())\n",
       "replace": "  filter.configure(func():pass)\n",
@@ -1695,6 +1701,27 @@
       "file": "ui/battle/callout_layout.gd",
       "find": "   tops.append(maxf(ideal[i],top if i==0 else tops[i-1]+hit+gap))\n",
       "replace": "   tops.append(maxf(ideal[i],top if i==0 else tops[i-1]+hit*0.5))\n",
+      "suite": "body_layout",
+      "execution": "ui"
+    },
+    "restraint_link_ends": {
+      "file": "ui/main.gd",
+      "find": "   var key=TargetQueries.link_frame_id(target,String(body.id)) if link else target\n",
+      "replace": "   var key=target\n",
+      "suite": "body_layout",
+      "execution": "ui"
+    },
+    "restraint_link_layout": {
+      "file": "ui/battle/callout_layout.gd",
+      "find": "  parts[part].side=parts[lead].side\n",
+      "replace": "  pass\n",
+      "suite": "body_layout",
+      "execution": "ui"
+    },
+    "restraint_link_ring": {
+      "file": "ui/battle/callout_layout.gd",
+      "find": "   out.rings[String(item.part)]=ring\n",
+      "replace": "   out.rings[id]=ring\n",
       "suite": "body_layout",
       "execution": "ui"
     },

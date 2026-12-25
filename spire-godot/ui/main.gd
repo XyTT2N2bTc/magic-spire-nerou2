@@ -1026,7 +1026,7 @@ const PRESENT_ADJACENCY={
  "_card_tooltip":["_show_term","_hide_term"],
  "_sync_card_faces":[],
  "_sync_drag_versions":[],
- "_hand_presentation_key":["_hand_card_key"],
+ "_hand_presentation_key":["_hand_card_key","_body_overlay_mode"],
  "_build_action_rail":["_action_presentation_key","_action_key_hit","render","_label","_place"],
  "_action_presentation_key":[],
  "_action_key_hit":[],
@@ -2207,7 +2207,7 @@ func _card(card: Dictionary, rect: Rect2, fn: Callable, rotation_value: float=0,
   selected_candidate=""
   # 手牌卡按 uid 读当前数据与键（不再用构建期副本）；面切换走同一条逐卡应用路径。
   var live=_hand_cards.get(String(card.uid),{})
-  if hand_interaction and not live.is_empty(): _hand_apply_card(String(card.uid),live.data,live.key)
+  if hand_interaction and not live.is_empty(): _hand_apply_card(String(card.uid),live.data,live.key,{},_hand_key.size()>5 and bool(_hand_key[5]))
   else: _refresh_card_face(button,card)
   if hand_interaction:
    _clear_player_picker();_clear_drop_targets()
@@ -2477,7 +2477,8 @@ func _hand_presentation_key() -> Array:
   order.append(uid)
   cards[uid]=_hand_card_key(row)
  var state="climax" if bool(view.pressure.overloaded) else ("empty" if view.hand.is_empty() else "cards")
- return [String(localization.locale),state,order,pending,cards]
+ # Last field: the restraint picker is open (the whole hand then wears hand.restraint_tint).
+ return [String(localization.locale),state,order,pending,cards,_body_overlay_mode()=="restraint"]
 
 func _hand_availability_slice(row) -> Array:
  if not (row is Dictionary): return [true,false,""]
@@ -2530,7 +2531,7 @@ func _hand_release_card(uid: String) -> void:
 
 # 建卡的唯一入口（步骤 2）：数据与键都取自同一条行（唯一数据构造点），登记进 `card_buttons`
 # 与每卡缓存；行矩由步骤 3 的 `_hand_place_row` 写（几何只在那一个地方算）。
-func _hand_mount_card(uid: String, row) -> void:
+func _hand_mount_card(uid: String, row, picking: bool=false) -> void:
  if not (row is Dictionary) or row.is_empty(): return
  var data=_hand_card_data(row)
  var key=_hand_card_key(row)
@@ -2542,13 +2543,13 @@ func _hand_mount_card(uid: String, row) -> void:
  button.name="HandCard_"+uid
  card_buttons[uid]=button
  _hand_cards[uid]={"button_id":button.get_instance_id(),"key":key,"data":data,"sides":{},"side":""}
- _hand_apply_card(uid,data,key,slice)
+ _hand_apply_card(uid,data,key,slice,picking)
 
 # 逐卡值更新的唯一写入点（步骤 1）：先按每卡窄键的数据部分判定该卡两面值切片是否要重建
 # （裁定 2 判据 ③：数据部分不变则切片不重建、翻回已应用过的面零写入），需要时经
 # `_refresh_card_face` 走同一份"全字段组合"（各 setter 值相同即早退，只写差字段），
 # 随后写选择态／pending 这些卡级值字段。不读节点文本、不读 `game.state`。
-func _hand_apply_card(uid: String, data: Dictionary, key: Array, prepared: Dictionary={}) -> void:
+func _hand_apply_card(uid: String, data: Dictionary, key: Array, prepared: Dictionary={}, picking: bool=false) -> void:
  var entry=_hand_cards.get(uid,{})
  var button=card_buttons.get(uid)
  if entry.is_empty() or not is_instance_valid(button): return
@@ -2592,7 +2593,8 @@ func _hand_apply_card(uid: String, data: Dictionary, key: Array, prepared: Dicti
  # `dim` 只从本面值切片读（唯一构造点），不再从原始数据二次计算。
  var dim=bool(target.get("dim",false))
  # 选择态沿用本片之前的规则：可选中＝纯白（不看 `dim`），不可选中＝0.45；只有非选择态按 `dim` 暗显。
- var tint=Palette.color(&"hand.unselectable_tint") if selecting and not selectable else (Palette.color(&"hand.dim_tint") if dim and not selecting else Color.WHITE)
+ # 脱缚选择界面打开时（`picking`，由行键末位给出；选择态下该界面不会打开）整手一律 `hand.restraint_tint`。
+ var tint=Palette.color(&"hand.unselectable_tint") if selecting and not selectable else (Palette.color(&"hand.restraint_tint") if picking else (Palette.color(&"hand.dim_tint") if dim and not selecting else Color.WHITE))
  if button.modulate!=tint: button.modulate=tint
  var hidden=is_instance_valid(card_motion) and card_motion.pending_draws.has(uid)
  if button.visible==hidden: button.visible=not hidden
@@ -2619,10 +2621,12 @@ func _hand_row_plan(row) -> Dictionary:
   members[uid]=true
   rows[uid]=card
  var changed=[]
+ var picking=bool(row[5])
+ var picking_flipped=_hand_key.size()<=5 or bool(_hand_key[5])!=picking
  for uid in members:
   if not registered.has(uid) or broken.has(uid): continue
   var entry=_hand_cards.get(uid,{})
-  if not entry.has("key"): changed.append(uid);continue
+  if not entry.has("key") or picking_flipped: changed.append(uid);continue
   # 边界 ②：牌型变（同 uid 换 type）只重建该 uid，不提供 `CardFace.symbol` 的原地变更。
   var cached=entry.key
   var fresh=keys.get(uid,[])
@@ -2650,7 +2654,7 @@ func _hand_row_plan(row) -> Dictionary:
  if state=="cards": row_broken=empty_nodes>0 or climax_nodes>0
  elif state=="empty": row_broken=empty_nodes!=1 or climax_nodes>0 or not card_buttons.is_empty()
  else: row_broken=climax_nodes!=1 or empty_nodes>0 or not card_buttons.is_empty()
- return {"changed":changed,"removed":removed,"added":added,"broken":broken,"data":data,"keys":keys,"rows":rows,"order":order,"row_state":state,"row_reset":state!=previous or row_broken,"layout_changed":order!=_hand_layout or not added.is_empty() or not removed.is_empty()}
+ return {"changed":changed,"removed":removed,"added":added,"broken":broken,"data":data,"keys":keys,"rows":rows,"order":order,"picking":picking,"row_state":state,"row_reset":state!=previous or row_broken,"layout_changed":order!=_hand_layout or not added.is_empty() or not removed.is_empty()}
 
 # 行态（cards／empty／climax）的唯一切换点：行态变了才先逐卡释放（`_unload_hand_section` 经
 # `_hand_release_card`，卡的节点销毁只有这一条路径），再清行态节点并按目标行态挂起；
@@ -2708,7 +2712,7 @@ func _hand() -> void:
   if String(plan.row_state)!="cards":
    _hand_key=key
    return
- for uid in plan.changed: _hand_apply_card(String(uid),plan.data[uid],plan.keys[uid])
+ for uid in plan.changed: _hand_apply_card(String(uid),plan.data[uid],plan.keys[uid],{},bool(plan.picking))
  # 同行内"删＋增"（守卫修复／牌型变）保留该卡已显示的面：释放会擦 `card_faces`，
  # 故在释放前取值、在挂载前回填（挂载按 `card_faces` 定面）。
  var kept_faces={}
@@ -2716,7 +2720,7 @@ func _hand() -> void:
  for uid in plan.removed: _hand_release_card(String(uid))
  for uid in plan.added:
   if kept_faces.has(String(uid)): card_faces[String(uid)]=kept_faces[String(uid)]
- for uid in plan.added: _hand_mount_card(String(uid),plan.rows[uid])
+ for uid in plan.added: _hand_mount_card(String(uid),plan.rows[uid],bool(plan.picking))
  if plan.layout_changed: _hand_place_row(plan.order)
  _hand_key=key
 
@@ -3023,7 +3027,8 @@ func _body_overlay_sync(usable=null) -> void:
    "key":[source.card_uid,bool(source.free),localization.locale,battle_regions.get("hit",56),battle_regions.get("coarse",false),RestraintPicker.presentation_key(frames)],
    "frames":frames,"focus":restraint_focus,"region_names":regions,"focus_changed":func(id):_set_restraint_focus(id),
    "card_size":card_buttons[selected_card].size if card_buttons.has(selected_card) else Vector2(170,230),
-   "refusals_fn":func():return game.target_refusals("card",{"uid":String(source.card_uid),"free":bool(source.free)}),
+   "refusals_fn":func():return game.target_refusals("card",{"uid":String(source.card_uid),"free":bool(source.free),"ends":true}),
+   "end_key":game.Cards.link_end_key,
    "choose":func(row):_restraint_choose(row),
    "dismiss":func():_dismiss_top_layer(),
    "touch_hold":func():return is_instance_valid(touch_input) and touch_input.held,
@@ -3125,18 +3130,29 @@ func _restraint_offers(source: Dictionary) -> Array:
  return rows
 
 # One frame per restraint on the body (equipment_entries over body_groups, first holding part
-# wins), each with the source's offer row or {} when the source cannot aim at it.
+# wins), each with the source's offer row or {} when the source cannot aim at it. A link
+# (TargetQueries.link_ids) gets one frame per end instead (one per body group holding it, id
+# TargetQueries.link_frame_id, named restraint · part, `link` = its id) carrying the row of that
+# end's slot (TargetQueries.release_frame_id; every card row carries a slot).
+# Composites and every other restraint keep one frame.
 func _restraint_frames(source: Dictionary) -> Array:
+ var links=TargetQueries.link_ids(view)
  var offers={}
- for c in _restraint_offers(source): offers[String(c.payload.target)]=c
+ for c in _restraint_offers(source):
+  var key=TargetQueries.release_frame_id(view,c.payload,links)
+  if not offers.has(key) or (bool(c.valid) and not bool(offers[key].valid)): offers[key]=c
  var frames=[];var seen={}
  for body in view.body_groups:
   var entries=TargetQueries.equipment_entries(body)
   for id in entries:
-   if seen.has(id): continue
-   seen[id]=true
+   var target=String(id)
+   var link=links.has(target)
+   var key=TargetQueries.link_frame_id(target,String(body.id)) if link else target
+   if seen.has(key): continue
+   seen[key]=true
    var e=entries[id].equipment
-   frames.append({"id":String(id),"part":String(body.id),"region":BodyOverlay.region_for(view,String(body.id)),"name":String(e.name),"durability":e.get("durability",0),"maximum":e.get("maximum",0),"row":offers.get(String(id),{})})
+   var name=String(e.name)+"·"+String(body.name) if link else String(e.name)
+   frames.append({"id":key,"target":target,"link":target if link else "","part":String(body.id),"slots":body.get("slots",[String(body.id)]),"region":BodyOverlay.region_for(view,String(body.id)),"name":name,"durability":e.get("durability",0),"maximum":e.get("maximum",0),"row":offers.get(key,{})})
  return frames
 
 # A selectable frame's submit: the picker leaves the layout first (a submit may rebuild it) and,
@@ -3161,9 +3177,10 @@ func _restraint_choose(row: Dictionary) -> void:
  if int(view.version)==version or display_settings.reduced_card_motion:
   picker.queue_free();return
  var value=[0,0]
+ var target=String(row.payload.get("target",""))
  for body in view.get("body_groups",[]):
   var entries=TargetQueries.equipment_entries(body)
-  if entries.has(picker.chosen): value=[entries[picker.chosen].equipment.get("durability",0),entries[picker.chosen].equipment.get("maximum",0)]
+  if entries.has(target): value=[entries[target].equipment.get("durability",0),entries[target].equipment.get("maximum",0)]
  picker.leave(value)
 
 # The only writer of restraint_focus.
@@ -3183,7 +3200,7 @@ func _open_restraint_pick(source: Dictionary, focus: String="") -> bool:
   focus=String(quick_release_source({"uid":String(source.card_uid),"free":bool(source.free)},int(source.version)).get("focus",""))
  if focus=="":
   var usable=offers.filter(func(c):return bool(c.valid))
-  if usable.size()==1: focus=String(usable[0].payload.target)
+  if usable.size()==1: focus=TargetQueries.release_frame_id(view,usable[0].payload,TargetQueries.link_ids(view))
  if is_instance_valid(keyboard_input): keyboard_input.clear()
  player_pick=false
  selected_card=String(source.card_uid);selected_candidate="";show_body=true;_set_restraint_focus(focus)
@@ -4990,7 +5007,7 @@ func quick_release_source(source: Dictionary, expected_version: int) -> Dictiona
  var data={"card_uid":String(source.get("uid","")),"free":bool(source.get("free",false)),"version":expected_version}
  if _restraint_offers(data).is_empty(): return {}
  var quick=preload("res://ui/quick_release_bar.gd").candidate(self,quick_release_region,data)
- return {"source":data,"focus":String(quick.payload.get("target","")) if not quick.is_empty() else ""}
+ return {"source":data,"focus":TargetQueries.release_frame_id(view,quick.payload,TargetQueries.link_ids(view)) if not quick.is_empty() else ""}
 
 # 手牌选择器（原提交前改道链的本地选中态部分，R2 起由分类子路由调用）：只切换界面状态，不提交。
 func open_hand_selection(payload: Dictionary, expected_version: int) -> void:

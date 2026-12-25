@@ -116,11 +116,11 @@
     }
   },
   "generated_from": {
-    "cells": 1442,
+    "cells": 1444,
     "fields": 123,
     "files": 165,
-    "inputs_sha256": "e84de9339b94ba04c708704b2170122af87e90833ad1b4e0e0921929baaf77b9",
-    "sites": 2383,
+    "inputs_sha256": "bd2b9664872b6ced2a4029558567bc00540e7489985ee8c17aadc790947164e7",
+    "sites": 2385,
     "ui_reads": 0,
     "whole_state": 67
   },
@@ -226,6 +226,9 @@
     },
     "core/card_effects.gd::_free_magic": {
       "card_buffs": 1
+    },
+    "core/card_effects.gd::_item_link_end_refusals": {
+      "links": 1
     },
     "core/card_effects.gd::_power_draw": {
       "hand": 3
@@ -1491,6 +1494,9 @@
     "core/game.gd::surrender_fact": {
       "enemies": 1,
       "phase": 1
+    },
+    "core/game.gd::target_refusals": {
+      "links": 1
     },
     "core/game.gd::travel_route_reason": {
       "journey": 3,

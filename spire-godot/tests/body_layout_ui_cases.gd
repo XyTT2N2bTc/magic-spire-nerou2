@@ -91,9 +91,25 @@ static func run(t) -> void:
  await hero_scope(t)
  await bind_pick_overlay(t)
  await restraint_pick_entry(t)
+ await restraint_pick_exit(t)
+ await restraint_pick_gray(t)
+ await restraint_pick_tint(t)
+ await restraint_pick_stale(t)
+ await restraint_pick_confirm(t)
  await restraint_offer_reuse(t)
  await restraint_pick_settle(t)
  await restraint_pick_pages(t)
+ var link_fix=await restraint_link_ends(t)
+ if link_fix.picker!=null:
+  restraint_link_wired(t,link_fix)
+  restraint_link_ring(t,link_fix.picker)
+ await restraint_link_tab(t,link_fix)
+ await restraint_link_splash(t,link_fix)
+ var gray_fix=await link_gray_fixture(t)
+ restraint_link_gray_reason(t,gray_fix)
+ restraint_link_end_key(t,gray_fix)
+ await restraint_link_gray_submit(t,gray_fix)
+ restraint_link_layout(t)
  restraint_callout_layout(t)
  restraint_durability_stroke(t)
  if "ui-compact-glove-art.png" in t.screenshots:
@@ -848,11 +864,13 @@ static func bind_pick_overlay(t) -> void:
  if twin_entered: await t.click_control(twin_picker.find_child("RestraintFrame_"+twin_picker.focus_id,true,false));await t.frames()
  t.check(twin_entered and not ui.player_pick and not ui.card_buttons.has(twin.uid),"PICK OVERLAY a free-face drop on the hero opens its single restraint focused, with no pick layer; the frame click resolves it")
 
-# Restraint picker (a derived body-overlay mode for release cards): a click enters without a
-# command; every restraint on the body gets one frame (selectable, judged-but-blocked, or refused
-# by the rule layer); a gray frame click never submits; Escape, a right click, the dim layer and the
-# played card exit without a command; Tab cycles frames left column then right column, gray ones
-# included.
+# Restraint picker (a derived body-overlay mode for release cards), entry: a release card click
+# enters without a command; every restraint on the body gets one frame (selectable,
+# judged-but-blocked, or refused by the rule layer); the dim layer is on and the portrait column
+# draws no portrait. Nearest counterexample: a card aiming at no restraint never opens the picker.
+# Exits are restraint_pick_exit's, gray frames restraint_pick_gray's, the hand tint
+# restraint_pick_tint's, the source leaving the hand restraint_pick_stale's, the confirm
+# restraint_pick_confirm's.
 static func restraint_pick_entry(t) -> void:
  var ui=t.ui
  var keys=preload("res://tests/keyboard_ui_cases.gd")
@@ -866,67 +884,18 @@ static func restraint_pick_entry(t) -> void:
  await curse.click_card(t,card.uid)
  var picker=ui.find_child("RestraintPicker",true,false)
  t.check(picker!=null and ui._body_overlay_mode()=="restraint" and ui.find_child("BodyOverlay",true,false)==null and ui.game.export_snapshot()==before and ui.card_buttons.has(card.uid),"RESTRAINT PICK restraint_pick_entry: a release card click opens the picker without a command")
- if picker==null: return
- var frames=picker.find_children("RestraintFrame_*","",true,false)
- t.check(frames.size()==ids.size(),"RESTRAINT PICK restraint_pick_entry: one frame per restraint on the body: frames=%d restraints=%d" % [frames.size(),ids.size()])
- var offered={}
- for c in offers: offered[String(c.payload.target)]=c
- for id in ids:
-  var frame=picker.find_child("RestraintFrame_"+id,true,false)
-  var want="open" if offered.has(id) and offered[id].valid else ("blocked" if offered.has(id) else "refused")
-  t.check(frame!=null and String(frame.get_meta("frame_kind",""))==want,"RESTRAINT PICK restraint_pick_entry: frame kind follows release_offers / target_refusals: "+id+" want="+want)
-  if want=="refused": t.check(refusals.has(id),"RESTRAINT PICK restraint_pick_entry: a refused frame has a rule-layer reason: "+id)
- t.check(ui.find_child("BattleFilter",true,false)!=null and not ui.find_child("BodyEquipmentPanel",true,false).get_node("Canvas/EquipmentPortrait").visible,"RESTRAINT PICK restraint_pick_entry: the dim layer is on and the portrait column draws no portrait")
- var gray=frames.filter(func(f):return String(f.get_meta("frame_kind",""))!="open")
- if not gray.is_empty():
-  await t.click_control(gray[0])
-  t.check(ui.game.export_snapshot()==before and ui._body_overlay_mode()=="restraint","RESTRAINT PICK restraint_pick_entry: a gray frame click submits nothing and keeps the picker")
- await keys.tap(t,KEY_ESCAPE)
- t.check(ui.find_child("RestraintPicker",true,false)==null and ui.selected_card=="" and ui.card_buttons.has(card.uid) and ui.game.export_snapshot()==before and ui.find_child("BodyEquipmentPanel",true,false).get_node("Canvas/EquipmentPortrait").visible,"RESTRAINT PICK restraint_pick_entry: Escape exits without a command and the portrait returns")
- await curse.click_card(t,card.uid)
- await t.mouse_button(Vector2(1500,500),MOUSE_BUTTON_RIGHT,true);await t.mouse_button(Vector2(1500,500),MOUSE_BUTTON_RIGHT,false);await t.frames()
- t.check(ui.find_child("RestraintPicker",true,false)==null and ui.game.export_snapshot()==before,"RESTRAINT PICK restraint_pick_entry: a right click exits without a command")
- await curse.click_card(t,card.uid)
- var played=ui.find_child("RestraintPickCard",true,false)
- # Read before the click: the freed button compares equal to null afterwards.
- var found_played=played!=null
- if found_played: await right_click(t,played)
- t.check(found_played and ui.find_child("RestraintPicker",true,false)==null and ui.game.export_snapshot()==before,"RESTRAINT PICK restraint_pick_entry: a right click on the played card exits without a command")
- await curse.click_card(t,card.uid)
- await t.click_control(ui.find_child("BattleFilter",true,false))
- t.check(ui.find_child("RestraintPicker",true,false)==null and ui.game.export_snapshot()==before,"RESTRAINT PICK restraint_pick_entry: a dim layer click exits without a command")
- await curse.click_card(t,card.uid)
- await t.click_control(ui.find_child("RestraintPickCard",true,false))
- t.check(ui.find_child("RestraintPicker",true,false)==null and ui.game.export_snapshot()==before,"RESTRAINT PICK restraint_pick_entry: a click on the played card exits without a command")
- # Boundary: every frame gray (no energy): a frame click submits nothing, keeps the same picker
- # and shows that frame's reason.
- ui.game.state.energy=0;ui.render();await t.frames()
- var broke=ui.game.export_snapshot()
- await curse.click_card(t,card.uid)
- var all_gray=ui.find_child("RestraintPicker",true,false)
- var gray_frames=all_gray.find_children("RestraintFrame_*","",true,false) if all_gray!=null else []
- var pressed_gray=gray_frames[0] if not gray_frames.is_empty() else null
- if pressed_gray!=null: await t.click_control(pressed_gray);await t.frames()
- t.check(all_gray!=null and not gray_frames.is_empty() and gray_frames.all(func(f):return String(f.get_meta("frame_kind",""))!="open") and ui.game.export_snapshot()==broke and ui.find_child("RestraintPicker",true,false)==all_gray and ui.term_anchor==pressed_gray,"RESTRAINT PICK restraint_pick_entry: with every frame gray a frame click submits nothing, keeps the picker and shows its reason")
- # Escape closes the opened detail first, then the picker.
- for i in 3:
-  if ui.find_child("RestraintPicker",true,false)!=null: await keys.tap(t,KEY_ESCAPE)
- var moving=await menu_fixture(t,["wrist","ankle","thigh"])
- # While open, the card leaves the hand (another path played or discarded it): the picker closes
- # and a click where a frame was submits nothing.
- await curse.click_card(t,moving.uid);await t.frames()
- var reopened=ui.find_child("RestraintPicker",true,false)
- var reframes=reopened.find_children("RestraintFrame_*","",true,false) if reopened!=null else []
- var spot=reframes[0].get_global_rect().get_center() if not reframes.is_empty() else Vector2.ZERO
- var held=ui.game.state.hand.filter(func(h):return String(h.uid)==moving.uid)
- ui.game.state.hand=ui.game.state.hand.filter(func(h):return String(h.uid)!=moving.uid)
- ui.game.state.discard.append_array(held)
- ui.render();await t.frames()
- var away=ui.game.export_snapshot()
- var closed=ui.find_child("RestraintPicker",true,false)==null
- await t.mouse_button(spot,MOUSE_BUTTON_LEFT,true);await t.mouse_button(spot,MOUSE_BUTTON_LEFT,false);await t.frames()
- t.check(not held.is_empty() and closed and ui.game.export_snapshot()==away,"RESTRAINT PICK restraint_pick_entry: the card leaving the hand while open closes the picker and a click where a frame was submits nothing: mode="+ui._body_overlay_mode())
- await keys.tap(t,KEY_ESCAPE)
+ if picker!=null:
+  var frames=picker.find_children("RestraintFrame_*","",true,false)
+  t.check(frames.size()==ids.size(),"RESTRAINT PICK restraint_pick_entry: one frame per restraint on the body: frames=%d restraints=%d" % [frames.size(),ids.size()])
+  var offered={}
+  for c in offers: offered[String(c.payload.target)]=c
+  for id in ids:
+   var frame=picker.find_child("RestraintFrame_"+id,true,false)
+   var want="open" if offered.has(id) and offered[id].valid else ("blocked" if offered.has(id) else "refused")
+   t.check(frame!=null and String(frame.get_meta("frame_kind",""))==want,"RESTRAINT PICK restraint_pick_entry: frame kind follows release_offers / target_refusals: "+id+" want="+want)
+   if want=="refused": t.check(refusals.has(id),"RESTRAINT PICK restraint_pick_entry: a refused frame has a rule-layer reason: "+id)
+  t.check(ui.find_child("BattleFilter",true,false)!=null and not ui.find_child("BodyEquipmentPanel",true,false).get_node("Canvas/EquipmentPortrait").visible,"RESTRAINT PICK restraint_pick_entry: the dim layer is on and the portrait column draws no portrait")
+  await keys.tap(t,KEY_ESCAPE)
  # Nearest counterexample: a card aiming at no restraint never opens the picker and keeps its own
  # entry. With the capture bar as its only target (no restraint on the body) a body card falls back
  # to the part menu (card mode) on a click. A missing fixture fails.
@@ -943,6 +912,135 @@ static func restraint_pick_entry(t) -> void:
  await t.frames()
  t.check(not bind_row.is_empty() and Queries.release_offers(ui.view,{"card_uid":bind_card.uid,"free":false,"version":ui.view.version},ui.view.version).is_empty() and ui.find_child("RestraintPicker",true,false)==null and ui._body_overlay_mode()=="card" and ui.selected_card==bind_card.uid and ui.game.export_snapshot()==bind_before,"RESTRAINT PICK restraint_pick_entry: a card aiming at no restraint never opens the picker and opens the part menu (card mode): rows=%d mode=%s" % [int(not bind_row.is_empty()),ui._body_overlay_mode()])
  await keys.tap(t,KEY_ESCAPE)
+
+# Picker exits: Escape, the dim layer and the played card each close the picker without a command,
+# and the portrait returns (the right-click exit is restraint_pick_pages').
+static func restraint_pick_exit(t) -> void:
+ var ui=t.ui
+ var keys=preload("res://tests/keyboard_ui_cases.gd")
+ var curse=preload("res://tests/curse_ui_cases.gd")
+ var card=await menu_fixture(t,["wrist","ankle","thigh","neck"])
+ var before=ui.game.export_snapshot()
+ await curse.click_card(t,card.uid)
+ await keys.tap(t,KEY_ESCAPE)
+ t.check(ui.find_child("RestraintPicker",true,false)==null and ui.selected_card=="" and ui.card_buttons.has(card.uid) and ui.game.export_snapshot()==before and ui.find_child("BodyEquipmentPanel",true,false).get_node("Canvas/EquipmentPortrait").visible,"RESTRAINT PICK restraint_pick_exit: Escape exits without a command and the portrait returns")
+ await curse.click_card(t,card.uid)
+ await t.click_control(ui.find_child("BattleFilter",true,false))
+ t.check(ui.find_child("RestraintPicker",true,false)==null and ui.game.export_snapshot()==before,"RESTRAINT PICK restraint_pick_exit: a dim layer click exits without a command")
+ await curse.click_card(t,card.uid)
+ await t.click_control(ui.find_child("RestraintPickCard",true,false))
+ t.check(ui.find_child("RestraintPicker",true,false)==null and ui.game.export_snapshot()==before,"RESTRAINT PICK restraint_pick_exit: a click on the played card exits without a command")
+
+# Gray frames: a gray frame click submits nothing and keeps the picker. Boundary: every frame gray
+# (no energy): a frame click submits nothing, keeps the same picker and shows that frame's reason.
+static func restraint_pick_gray(t) -> void:
+ var ui=t.ui
+ var keys=preload("res://tests/keyboard_ui_cases.gd")
+ var curse=preload("res://tests/curse_ui_cases.gd")
+ var card=await menu_fixture(t,["wrist","ankle","thigh","neck"])
+ var before=ui.game.export_snapshot()
+ await curse.click_card(t,card.uid)
+ var picker=ui.find_child("RestraintPicker",true,false)
+ var gray=(picker.find_children("RestraintFrame_*","",true,false) if picker!=null else []).filter(func(f):return String(f.get_meta("frame_kind",""))!="open")
+ if not gray.is_empty():
+  await t.click_control(gray[0])
+  t.check(ui.game.export_snapshot()==before and ui._body_overlay_mode()=="restraint","RESTRAINT PICK restraint_pick_gray: a gray frame click submits nothing and keeps the picker")
+ # Escape closes the opened detail first, then the picker.
+ for i in 3:
+  if ui.find_child("RestraintPicker",true,false)!=null: await keys.tap(t,KEY_ESCAPE)
+ ui.game.state.energy=0;ui.render();await t.frames()
+ var broke=ui.game.export_snapshot()
+ await curse.click_card(t,card.uid)
+ var all_gray=ui.find_child("RestraintPicker",true,false)
+ var gray_frames=all_gray.find_children("RestraintFrame_*","",true,false) if all_gray!=null else []
+ var pressed_gray=gray_frames[0] if not gray_frames.is_empty() else null
+ if pressed_gray!=null: await t.click_control(pressed_gray);await t.frames()
+ t.check(all_gray!=null and not gray_frames.is_empty() and gray_frames.all(func(f):return String(f.get_meta("frame_kind",""))!="open") and ui.game.export_snapshot()==broke and ui.find_child("RestraintPicker",true,false)==all_gray and ui.term_anchor==pressed_gray,"RESTRAINT PICK restraint_pick_gray: with every frame gray a frame click submits nothing, keeps the picker and shows its reason")
+ for i in 3:
+  if ui.find_child("RestraintPicker",true,false)!=null: await keys.tap(t,KEY_ESCAPE)
+
+# Hand tint: under the dim layer the whole hand wears hand.restraint_tint, darker than every other
+# hand tint, over a deeper dim; a card drawn while open wears it too; every close (Escape, the dim
+# layer, the played card, the rebuild when the card leaves the hand) gives the idle tint back.
+# Nearest counterexample: another overlay mode (browse) keeps the idle tint. The confirm close
+# repaints through the same picker flag (submit clears the choice and the played card leaves the
+# hand), so it carries no assertion of its own.
+static func restraint_pick_tint(t) -> void:
+ var ui=t.ui
+ var keys=preload("res://tests/keyboard_ui_cases.gd")
+ var curse=preload("res://tests/curse_ui_cases.gd")
+ var Palette=preload("res://ui/visual_theme.gd")
+ var card=await menu_fixture(t,["wrist","ankle","thigh","neck"])
+ var idle_tints={}
+ for uid in ui.card_buttons: idle_tints[uid]=ui.card_buttons[uid].modulate
+ var idle_kept=func():return not idle_tints.is_empty() and idle_tints.keys().all(func(uid):return ui.card_buttons.has(uid) and ui.card_buttons[uid].modulate==idle_tints[uid])
+ await curse.click_card(t,card.uid)
+ var pick_tint=Palette.color(&"hand.restraint_tint") if Palette.TOKENS.has(&"hand.restraint_tint") else Color.TRANSPARENT
+ var hand_dark=Palette.TOKENS.has(&"hand.restraint_tint") and pick_tint.v<Palette.color(&"hand.unselectable_tint").v and ui.card_buttons.values().all(func(b):return b.modulate==pick_tint)
+ t.check(hand_dark and Palette.color(&"filter.dim").a>0.70,"RESTRAINT PICK restraint_pick_tint: the open picker tints every hand card with hand.restraint_tint over a deeper dim: "+str([pick_tint,ui.card_buttons.values().map(func(b):return b.modulate),Palette.color(&"filter.dim")]))
+ await keys.tap(t,KEY_ESCAPE)
+ t.check(idle_kept.call(),"RESTRAINT PICK restraint_pick_tint: closing the picker gives every hand card its idle tint back")
+ ui.show_body=true;ui.render();await t.frames()
+ var browse_kept=ui._body_overlay_mode()=="browse" and idle_kept.call()
+ ui.show_body=false;ui.render();await t.frames()
+ t.check(browse_kept,"RESTRAINT PICK restraint_pick_tint: another overlay mode keeps the idle hand tint")
+ await curse.click_card(t,card.uid)
+ await t.click_control(ui.find_child("BattleFilter",true,false))
+ t.check(idle_kept.call(),"RESTRAINT PICK restraint_pick_tint: a dim layer exit gives every hand card its idle tint back")
+ await curse.click_card(t,card.uid)
+ await t.click_control(ui.find_child("RestraintPickCard",true,false))
+ t.check(idle_kept.call(),"RESTRAINT PICK restraint_pick_tint: a played card exit gives every hand card its idle tint back")
+ await curse.click_card(t,card.uid)
+ var drawn=preload("res://tests/curse_cases.gd").give(ui.game,"strain")
+ ui.render();await t.frames()
+ var drawn_dark=ui.find_child("RestraintPicker",true,false)!=null and ui.card_buttons.has(drawn.uid) and ui.card_buttons.values().all(func(b):return b.modulate==pick_tint)
+ t.check(drawn_dark,"RESTRAINT PICK restraint_pick_tint: a card drawn while the picker is open wears hand.restraint_tint with the whole hand: "+str(ui.card_buttons.values().map(func(b):return b.modulate)))
+ # drawn stays in the hand to show the tint after the rebuild closes the picker.
+ leave_hand(t,card.uid);await t.frames()
+ var undimmed=func():return not ui.card_buttons.is_empty() and ui.card_buttons.values().all(func(b):return b.modulate!=pick_tint)
+ t.check(undimmed.call(),"RESTRAINT PICK restraint_pick_tint: the rebuild that closes the picker takes hand.restraint_tint off every hand card: "+str(ui.card_buttons.values().map(func(b):return b.modulate)))
+ await keys.tap(t,KEY_ESCAPE)
+
+# Source leaving the hand: while open, the card leaves the hand (another path played or discarded
+# it): the picker closes and a click where a frame was submits nothing.
+static func restraint_pick_stale(t) -> void:
+ var ui=t.ui
+ var keys=preload("res://tests/keyboard_ui_cases.gd")
+ var curse=preload("res://tests/curse_ui_cases.gd")
+ var moving=await menu_fixture(t,["wrist","ankle","thigh"])
+ await curse.click_card(t,moving.uid);await t.frames()
+ var reopened=ui.find_child("RestraintPicker",true,false)
+ var reframes=reopened.find_children("RestraintFrame_*","",true,false) if reopened!=null else []
+ var spot=reframes[0].get_global_rect().get_center() if not reframes.is_empty() else Vector2.ZERO
+ var held=leave_hand(t,moving.uid)
+ await t.frames()
+ var away=ui.game.export_snapshot()
+ var closed=ui.find_child("RestraintPicker",true,false)==null
+ await t.mouse_button(spot,MOUSE_BUTTON_LEFT,true);await t.mouse_button(spot,MOUSE_BUTTON_LEFT,false);await t.frames()
+ t.check(not held.is_empty() and closed and ui.game.export_snapshot()==away,"RESTRAINT PICK restraint_pick_stale: the card leaving the hand while open closes the picker and a click where a frame was submits nothing: mode="+ui._body_overlay_mode())
+ await keys.tap(t,KEY_ESCAPE)
+
+# Moves a hand card to the discard outside any command (another path played or discarded it) and
+# renders; returns the moved hand entries.
+static func leave_hand(t, uid: String) -> Array:
+ var ui=t.ui
+ var held=ui.game.state.hand.filter(func(h):return String(h.uid)==uid)
+ ui.game.state.hand=ui.game.state.hand.filter(func(h):return String(h.uid)!=uid)
+ ui.game.state.discard.append_array(held)
+ ui.render()
+ return held
+
+# Confirm: an open frame click submits once and closes the picker.
+static func restraint_pick_confirm(t) -> void:
+ var ui=t.ui
+ var curse=preload("res://tests/curse_ui_cases.gd")
+ var confirming=await menu_fixture(t,["wrist","ankle"])
+ await curse.click_card(t,confirming.uid);await t.frames()
+ var confirm_picker=ui.find_child("RestraintPicker",true,false)
+ var open_frames=(confirm_picker.find_children("RestraintFrame_*","",true,false) if confirm_picker!=null else []).filter(func(f):return String(f.get_meta("frame_kind",""))=="open")
+ var confirm_version=ui.game.state.version
+ if not open_frames.is_empty(): await t.click_control(open_frames[0]);await t.frames()
+ t.check(not open_frames.is_empty() and ui.find_child("RestraintPicker",true,false)==null and ui.game.state.version==confirm_version+1,"RESTRAINT PICK restraint_pick_confirm: a confirmed frame submits once and closes the picker")
 
 # Offer reuse: within one view the restraint offers of one source are read once and shared by
 # every reader (mode, frames, presentation key, sync); another source or a new view reads again
@@ -969,9 +1067,177 @@ static func restraint_offer_reuse(t) -> void:
  t.check(shared and swapped and reread and ui._body_overlay_mode()=="restraint","RESTRAINT REUSE restraint_offer_reuse: one view and one source read the offers once for every reader; another source or a new view reads again: "+str([shared,swapped,reread]))
  await preload("res://tests/keyboard_ui_cases.gd").tap(t,KEY_ESCAPE)
 
+# Link restraints (a link rope whose two ends sit on different parts): one frame per end, named
+# restraint · part. Nearest counterexample: a composite covering several parts keeps one frame.
+# Returns the open picker and its fixture for the methods that read the same picker
+# (restraint_link_wired, restraint_link_ring, restraint_link_tab, restraint_link_splash). The end
+# frames' side, adjacency and connector geometry are restraint_link_layout's.
+static func restraint_link_ends(t) -> Dictionary:
+ var ui=t.ui
+ var curse=preload("res://tests/curse_ui_cases.gd")
+ ui.game=preload("res://tests/game_fixture.gd").new(42)
+ ui.game.state.equipment.clear();ui.game.state.links.clear();ui.game.state.composites.clear()
+ ui.game.state.energy=5
+ var anchor=ui.game._install_special("crotch_rope_low","special_3_a")
+ var thigh=ui.game.add_fixture("thigh",8)
+ var link=ui.game._install_link(anchor.id,thigh.id,8,"fixture")
+ var root=ui.game._install_assembly("glove","long","fixture",2,2)
+ var shell=ui.game._composite_body(root)
+ var card=preload("res://tests/curse_cases.gd").give(ui.game,"strain")
+ ui.card_faces[card.uid]=false
+ ui.render();await t.frames()
+ var thigh_row=Queries.find(ui.view,"card",{"uid":card.uid,"target":link.id,"slot":"thigh","free":false})
+ var shell_parts=ui.view.body_groups.filter(func(b):return b.targets.has(shell.id)).size()
+ await curse.click_card(t,card.uid);await t.frames()
+ if "ui-v2-1920x1080-restraint-link.png" in t.screenshots:
+  var old_size=t.root.size
+  t.root.size=Vector2i(1920,1080);await t.frames(8)
+  await t.capture("ui-v2-1920x1080-restraint-link.png")
+  t.root.size=old_size;await t.frames(8)
+ var picker=ui.find_child("RestraintPicker",true,false)
+ var frames=picker.find_children("RestraintFrame_*","",true,false) if picker!=null else []
+ var ends=frames.filter(func(f):return String(f.get_meta("target",""))==link.id)
+ var names={}
+ for body in ui.view.body_groups: names[String(body.id)]=String(body.name)
+ var parts=ends.map(func(f):return String(f.get_meta("body_id","")))
+ var named=ends.all(func(f):
+  var text=String(f.get_node("RestraintFrameName").text)
+  return text.contains(String(link.name)) and text.contains(names.get(String(f.get_meta("body_id","")),"?")))
+ t.check(ends.size()==2 and "thigh" in parts and parts[0]!=parts[1] and named and thigh_row.valid,"RESTRAINT LINK restraint_link_ends: one frame per link end on its own part, named restraint and part: ends=%d parts=%s" % [ends.size(),str(parts)])
+ var shells=frames.filter(func(f):return String(f.get_meta("target",""))==shell.id)
+ t.check(shell_parts>=2 and shells.size()==1,"RESTRAINT LINK restraint_link_ends: a composite over several parts keeps one frame: parts=%d frames=%d" % [shell_parts,shells.size()])
+ return {"picker":picker,"frames":frames,"ends":ends,"link":link,"anchor":anchor,"thigh":thigh,"row":thigh_row}
+
+# Live wiring (on the restraint_link_ends picker): the picker hands the link to the layout, so its
+# layout carries one connector for this link. The connector's geometry is restraint_link_layout's.
+static func restraint_link_wired(t, fix: Dictionary) -> void:
+ var lay: Dictionary=fix.picker._layout
+ var id=String(fix.link.id)
+ var joined=lay.get("links",{}).has(id) and lay.links[id].size()==4
+ t.check(joined,"RESTRAINT LINK restraint_link_wired: the live picker's layout carries the link's connector: "+str(lay.get("links",{}).keys()))
+
+# Tab walks both link end frames in turn (on the restraint_link_ends picker).
+static func restraint_link_tab(t, fix: Dictionary) -> void:
+ var keys=preload("res://tests/keyboard_ui_cases.gd")
+ var ends: Array=fix.ends
+ var a=String(ends[0].name).trim_prefix("RestraintFrame_") if ends.size()==2 else ""
+ var b=String(ends[1].name).trim_prefix("RestraintFrame_") if ends.size()==2 else ""
+ var visited=[]
+ if a!="":
+  for i in fix.frames.size():
+   await keys.tap(t,KEY_TAB);visited.append(String(fix.picker.focus_id))
+ var ia=visited.find(a);var ib=visited.find(b)
+ t.check(ia>=0 and ib>=0 and absi(ia-ib)==1,"RESTRAINT LINK restraint_link_tab: Tab walks both end frames in turn: "+str(visited))
+
+# A click on the thigh end (on the restraint_link_ends picker) charges the rope there and the
+# splash stays at that end: the anchor end takes nothing.
+static func restraint_link_splash(t, fix: Dictionary) -> void:
+ var ui=t.ui
+ var link=fix.link;var anchor=fix.anchor;var thigh=fix.thigh;var row=fix.row
+ var hits={}
+ for hit in ui.game.Cards.Splash.select(ui.game,row.payload): hits[String(hit.target)]=float(hit.preview.damage)
+ var before={String(link.id):float(link.durability),String(anchor.id):float(anchor.durability),String(thigh.id):float(thigh.durability)}
+ var thigh_frames=fix.ends.filter(func(f):return String(f.get_meta("body_id",""))=="thigh")
+ if thigh_frames.size()==1: await t.click_control(thigh_frames[0]);await t.frames()
+ var settled=thigh_frames.size()==1 and is_equal_approx(ui.game._equipment(link.id).durability,before[link.id]-float(row.payload.preview.damage)) and not hits.has(String(anchor.id)) and is_equal_approx(ui.game._equipment(anchor.id).durability,before[anchor.id])
+ for id in hits:
+  if before.has(id) and id!=String(link.id): settled=settled and is_equal_approx(ui.game._equipment(id).durability,before[id]-hits[id])
+ t.check(settled,"RESTRAINT LINK restraint_link_splash: a click on the thigh end charges the rope there and the splash stays at that end: hits=%s" % str(hits))
+
+# One-end-gray fixture: a knife on a crotch-wrist link offers the wrist end only; the crotch end
+# sits on a special slot the knife cannot reach. Opens the picker and returns it with its ends for
+# restraint_link_gray_reason, restraint_link_end_key and restraint_link_gray_submit.
+static func link_gray_fixture(t) -> Dictionary:
+ var ui=t.ui
+ var curse=preload("res://tests/curse_ui_cases.gd")
+ ui.restart(42);ui.game.state.equipment.clear();ui.game.state.links.clear();ui.game.state.composites.clear();ui.game._discard_end()
+ ui.game.state.wall="normal";ui.game.state.wall_distance=0;ui.game.state.energy=5
+ var crotch=ui.game._install_special("crotch_rope_low","special_3_a")
+ var wrist=ui.game.add_fixture("wrist",4,10)
+ var rope=ui.game._install_link(crotch.id,wrist.id,8,"fixture")
+ var knife=preload("res://tests/curse_cases.gd").give(ui.game,"pocket_knife")
+ ui.card_faces[knife.uid]=false;ui.render();await t.frames()
+ await curse.click_card(t,knife.uid);await t.frames()
+ var mixed=ui.find_child("RestraintPicker",true,false)
+ var rope_ends=(mixed.find_children("RestraintFrame_*","",true,false) if mixed!=null and not rope.is_empty() else []).filter(func(f):return String(f.get_meta("target",""))==String(rope.id))
+ return {"picker":mixed,"ends":rope_ends,"knife":knife}
+
+# The gray link end's reason (one-end-gray fixture) is the rule's refusal for that end, not the
+# generic per-piece reason of the link.
+static func restraint_link_gray_reason(t, fix: Dictionary) -> void:
+ var ui=t.ui
+ var gray_end=fix.ends.filter(func(f):return String(f.get_meta("frame_kind",""))!="open")
+ var gray_detail=String(fix.picker._entry(String(gray_end[0].name).trim_prefix("RestraintFrame_")).detail) if gray_end.size()==1 else "?"
+ var gray_want=ui.game.CopyRouter.text(ui.game,{"kind":"game.target_refusal","args":{"code":"outside_target_slots","slots":ui.game.Cards.Rules.FOLLOW_THROUGH_SLOTS},"fallback":""})
+ t.check(gray_detail!="" and gray_detail==gray_want,"RESTRAINT LINK restraint_link_gray_reason: a gray link end shows the rule's reason for that end: "+str([gray_detail,gray_want]))
+
+# The picker spells the end key only through the core spelling handed in (no own "|" join to fall
+# back on); read on the one-end-gray fixture's picker.
+static func restraint_link_end_key(t, fix: Dictionary) -> void:
+ var ui=t.ui
+ var handed=fix.picker._data.get("end_key",Callable()) if fix.picker!=null else Callable()
+ var picker_source=FileAccess.get_file_as_string("res://ui/battle/restraint_picker.gd")
+ t.check(handed==ui.game.Cards.link_end_key and picker_source!="" and not picker_source.contains("\"|\""),"RESTRAINT LINK restraint_link_end_key: the picker reads link end keys only through the handed-in Cards.link_end_key: "+str(handed))
+
+# One end gray (nearest counterexample to restraint_link_splash): the gray end's click submits
+# nothing and opens its detail, and the usable wrist end then submits once.
+static func restraint_link_gray_submit(t, fix: Dictionary) -> void:
+ var ui=t.ui
+ var rope_ends: Array=fix.ends
+ var open_end=rope_ends.filter(func(f):return String(f.get_meta("frame_kind",""))=="open")
+ var gray_end=rope_ends.filter(func(f):return String(f.get_meta("frame_kind",""))!="open")
+ var mixed_before=ui.game.export_snapshot()
+ var gray_ok=false
+ if gray_end.size()==1:
+  await t.click_control(gray_end[0]);await t.frames()
+  gray_ok=ui.game.export_snapshot()==mixed_before and ui.term_anchor==gray_end[0]
+ var wrist_end=open_end.size()==1 and String(open_end[0].get_meta("body_id",""))=="wrist"
+ if open_end.size()==1: await t.click_control(open_end[0]);await t.frames()
+ t.check(rope_ends.size()==2 and wrist_end and gray_ok and ui.game.state.version==mixed_before.version+1 and not ui.card_buttons.has(fix.knife.uid),"RESTRAINT LINK restraint_link_gray_submit: with one end gray only the usable end submits; a gray end click only opens its detail: "+str([rope_ends.size(),wrist_end,gray_end.size(),gray_ok]))
+
+# Shared ring of an open picker (run on the restraint_link_ends picker): every frame's
+# leader starts on its part's ring, one ring per part, and at least one part carries two frames.
+static func restraint_link_ring(t, picker) -> void:
+ var lay: Dictionary=picker._layout
+ var ring_ok=true;var distinct={};var per_part={}
+ for id in lay.frames:
+  var node=picker.find_child("RestraintFrame_"+String(id),true,false)
+  var part=String(node.get_meta("body_id","")) if node!=null else ""
+  distinct[part]=true;per_part[part]=int(per_part.get(part,0))+1
+  ring_ok=ring_ok and lay.rings.has(part) and lay.leaders[id][0].distance_to(lay.rings[part])<=float(lay.ring_radius)+0.5
+ var shared=per_part.values().any(func(n):return n>=2)
+ t.check(ring_ok and shared and lay.rings.size()==distinct.size(),"RESTRAINT LINK restraint_link_ring: frames on one part share one ring: rings=%d parts=%d per_part=%s" % [lay.rings.size(),distinct.size(),str(per_part)])
+
+# Pure link layout: link end frames are pinned to one side first, adjacent and joined by a
+# connector (boundary: ends whose anchors lie on opposite sides; ends in two paged regions).
+static func restraint_link_layout(t) -> void:
+ var Layout=preload("res://ui/battle/callout_layout.gd")
+ var tokens={"hit":56.0,"gap_l":16.0,"gap_m":8.0,"coarse":false}
+ var portrait=Layout.portrait_rect(Vector2(1600,900),tokens,0.5)
+ var items=[]
+ for i in 6: items.append({"id":"e%d" % i,"part":"p%d" % i,"region":"r","anchor":Vector2(portrait.position.x+portrait.size.x*(0.2 if i%2==0 else 0.8),portrait.position.y+60.0*(i+1)),"selectable":true})
+ items.append({"id":"L_a","part":"p1","region":"r","anchor":items[1].anchor,"selectable":true,"link":"L"})
+ items.append({"id":"L_b","part":"p4","region":"r","anchor":items[4].anchor,"selectable":true,"link":"L"})
+ var out=Layout.layout(items,portrait,Rect2(16,16,120,160),tokens,"")
+ var pure_joined=out.get("links",{}).has("L") and out.links.L.size()==4 and Rect2(0,0,1600,900).has_point(out.links.L[1]) and Rect2(0,0,1600,900).has_point(out.links.L[2])
+ t.check(out.side.L_a==out.side.L_b and absf(out.frames.L_a.position.y-out.frames.L_b.position.y)<=tokens.hit+tokens.gap_m+0.5 and pure_joined,"RESTRAINT LINK restraint_link_layout: layout pins a link's two frames to one side, adjacent and joined: %s/%s" % [out.side.L_a,out.side.L_b])
+ # Boundary: over capacity the frames page by region; a link whose ends lie in two regions shows
+ # one end per page and no connector (a connector never leads to a frame off the page).
+ var cap=Layout.capacity(tokens)
+ var paged=[]
+ for i in 2*cap+1: paged.append({"id":"q%d" % i,"part":"q%d" % i,"region":"ra" if i<=cap else "rb","anchor":Vector2(portrait.position.x+portrait.size.x*(0.2 if i%2==0 else 0.8),portrait.position.y+20.0*(i+1)),"selectable":true})
+ paged.append({"id":"M_a","part":"q0","region":"ra","anchor":paged[0].anchor,"selectable":true,"link":"M"})
+ paged.append({"id":"M_b","part":"q%d" % (2*cap),"region":"rb","anchor":paged[2*cap].anchor,"selectable":true,"link":"M"})
+ var split={}
+ for page in ["ra","rb"]:
+  var o=Layout.layout(paged,portrait,Rect2(16,16,120,160),tokens,page)
+  split[page]=[String(o.page),o.frames.has("M_a"),o.frames.has("M_b"),o.links.size()]
+ t.check(split.ra==["ra",true,false,0] and split.rb==["rb",false,true,0],"RESTRAINT LINK restraint_link_layout: link ends in two paged regions show one end per page with no connector: "+str(split))
+
 # Pure callout layout: frames never overlap, stay on the canvas, avoid the portrait and the card,
-# are at least one hit tall; same-side leaders never cross; two items on one part share a ring and
-# sit next to each other; over capacity pages by region (tabs only then).
+# are at least one hit tall; same-side leaders never cross; two items on one part sit next to each
+# other on one side (their shared ring is restraint_link_ring's); over capacity pages by region
+# (tabs only then).
 static func restraint_callout_layout(t) -> void:
  var Layout=preload("res://ui/battle/callout_layout.gd")
  for tokens in [{"hit":56.0,"gap_l":16.0,"gap_m":8.0,"coarse":false},{"hit":84.0,"gap_l":24.0,"gap_m":12.0,"coarse":true}]:
@@ -1004,7 +1270,7 @@ static func restraint_callout_layout(t) -> void:
     for i in range(1,ids.size()): ordered=ordered and out.leaders[ids[i]][1].y>=out.leaders[ids[i-1]][1].y
     t.check(ordered,"RESTRAINT LAYOUT restraint_callout_layout: same-side leaders keep order (no crossing): "+side)
    if count>=2:
-    t.check(out.side.e0==out.side.e1 and absf(out.frames.e0.position.y-out.frames.e1.position.y)<=tokens.hit+tokens.gap_m+0.5 and out.leaders.e0[0].distance_to(out.rings.p0)<=0.28*tokens.hit+0.5,"RESTRAINT LAYOUT restraint_callout_layout: two items on one part sit adjacent on one side from one ring")
+    t.check(out.side.e0==out.side.e1 and absf(out.frames.e0.position.y-out.frames.e1.position.y)<=tokens.hit+tokens.gap_m+0.5,"RESTRAINT LAYOUT restraint_callout_layout: two items on one part sit adjacent on one side")
 
 # Durability stroke path: starts at the bottom middle, runs clockwise for ratio of the perimeter,
 # colours low -> mid -> high along the line; a maximum of zero draws only the frame.
@@ -1099,7 +1365,7 @@ static func restraint_pick_pages(t) -> void:
  var curse=preload("res://tests/curse_ui_cases.gd")
  var keys=preload("res://tests/keyboard_ui_cases.gd")
  var old_size=t.root.size
- var shown={};var grain={};var resized=[]
+ var shown={};var grain={};var resized=[];var exits=[]
  for entry in [[Vector2i(1920,1080),false],[Vector2i(2400,1080),true]]:
   # Two pieces per part at desktop (within capacity), three under the coarse grain (over it).
   var slots=[]
@@ -1129,11 +1395,14 @@ static func restraint_pick_pages(t) -> void:
     await t.click_control(other[0]);await t.frames()
     var now=regions_of.call()
     record.append(picker.page==want and not now.is_empty() and now.all(func(r):return r==want) and ui.game.export_snapshot()==before)
-    # A right click on a tab exits like a right click anywhere on the picker, with no command.
-    var tab=picker.find_child("RestraintRegion_"+picker.page,true,false)
-    var found_tab=tab!=null
-    if found_tab: await right_click(t,tab)
-    record.append(found_tab and ui.find_child("RestraintPicker",true,false)==null and ui.game.export_snapshot()==before)
+    # The right-click exit: on a region tab, the dim layer and the played card alike, each with
+    # no command. Each node is found before the click: a freed node compares equal to null after.
+    for name in ["RestraintRegion_"+picker.page,"BattleFilter","RestraintPickCard"]:
+     if ui.find_child("RestraintPicker",true,false)==null: await curse.click_card(t,card.uid);await t.frames()
+     var target=ui.find_child(name,true,false)
+     var found=target!=null
+     if found: await right_click(t,target)
+     exits.append([name.get_slice("_",0),found and ui.find_child("RestraintPicker",true,false)==null and ui.game.export_snapshot()==before])
   shown[entry[1]]=record
   if not entry[1] and picker!=null:
    # Resize while open (desktop -> coarse grain): the frames reflow at the new hit size, and
@@ -1152,7 +1421,8 @@ static func restraint_pick_pages(t) -> void:
  ui.render();await t.frames()
  t.check(shown.has(false) and not shown[false][0] and shown[false][2] and shown[false][3]>14,"RESTRAINT PAGES restraint_pick_pages: desktop within capacity shows every frame and no region tabs: "+str(shown.get(false)))
  t.check(resized.size()==4 and resized[0] and resized[1]>56.0 and resized[2] and resized[3],"RESTRAINT PAGES restraint_pick_pages: a resize while open reflows frames and leaders on the canvas at the new grain, with no command: "+str(resized))
- t.check(shown.has(true) and shown[true][0] and shown[true].size()==7 and shown[true][4] and shown[true][5] and shown[true][6],"RESTRAINT PAGES restraint_pick_pages: coarse over capacity pages by region: default page holds a selectable frame, a tab switches pages and a right click on a tab exits, with no command: "+str(shown.get(true))+" grain="+str(grain))
+ t.check(shown.has(true) and shown[true][0] and shown[true].size()==6 and shown[true][4] and shown[true][5],"RESTRAINT PAGES restraint_pick_pages: coarse over capacity pages by region: default page holds a selectable frame, a tab switches pages with no command: "+str(shown.get(true))+" grain="+str(grain))
+ t.check(exits.size()==3 and exits.all(func(e):return e[1]),"RESTRAINT PICK restraint_pick_pages: a right click on a region tab, the dim layer or the played card exits without a command: "+str(exits))
 
 # A real right click (press and release) on `control`.
 static func right_click(t, control: Control) -> void:

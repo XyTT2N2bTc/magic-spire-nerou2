@@ -460,13 +460,21 @@ func picker_offers(key: String) -> bool:
  return frame!=null and String(frame.get_meta("frame_kind",""))=="open"
 
 # The restraint picker frame on the part holding `slot` (a selectable one first), or the frame of
-# the restraint `id` (a physical target id or fact key); null when none is shown.
+# the restraint `id` (a physical target id or fact key; a link's fact key picks the end on its
+# slot's part); null when none is shown.
 func restraint_frame(slot: String, id: String="") -> Control:
  var picker=ui.find_child("RestraintPicker",true,false)
  if picker==null: return null
  if id!="":
-  var physical=String(Queries.fact_by_key(ui.view,id).get("payload",{}).get("target",id))
-  return picker.find_child("RestraintFrame_"+physical,true,false)
+  var payload: Dictionary=Queries.fact_by_key(ui.view,id).get("payload",{})
+  var physical=String(payload.get("target",id))
+  var direct=picker.find_child("RestraintFrame_"+physical,true,false)
+  if direct!=null: return direct
+  # A link end frame: the end on the part holding the row's slot (any end for a bare id).
+  var end_part=String(ui._body_at(String(payload.slot)).id) if payload.has("slot") else ""
+  for f in picker.find_children("RestraintFrame_*","",true,false):
+   if String(f.get_meta("target",""))==physical and (end_part=="" or String(f.get_meta("body_id",""))==end_part): return f
+  return null
  var body=ui._body_at(slot).id
  var frames=picker.find_children("RestraintFrame_*","",true,false).filter(func(f):return String(f.get_meta("body_id",""))==body)
  var usable=frames.filter(func(f):return String(f.get_meta("frame_kind",""))=="open")

@@ -1,7 +1,8 @@
 extends Control
 # Restraint picker (docs/spec/release-interface.md「脱缚选择界面」): the body overlay's derived
 # mode `restraint` for a source that aims at restraints. Presenter only: the frames (one per
-# restraint on the body, each with its row from release_offers or none), the refusal reader, the
+# restraint on the body, one per end for a link, each with its row from release_offers or none;
+# `target` is the physical id, `link` the link id or ""), the refusal reader, the
 # card builder, the choose / dismiss callbacks and the touch-hold probe come from ui/main.gd::_body_overlay_sync, the only
 # writer of this node. It never reads target queries, the router, core or data, and never submits
 # by itself: a selectable frame calls `choose` with its row; gray frames only show their reason.
@@ -19,16 +20,17 @@ const EquipmentPortrait=preload("res://ui/equipment_portrait.gd")
 
 # Longest stay after a submit (the chosen stroke runs back to its new value, then the picker goes).
 const LEAVE_SECONDS=0.24
-# Ring and leader opacity over accent.primary (named constants, no colour literals).
-const RING_ALPHA=0.35
-const LEADER_ALPHA=0.45
-const RING_ALPHA_FOCUS=0.80
+# Ring and leader opacity over accent.primary (named constants, no colour literals); raised over
+# the deeper filter.dim so the rings read clearly while the hue still follows the palette.
+const RING_ALPHA=0.55
+const LEADER_ALPHA=0.60
+const RING_ALPHA_FOCUS=0.95
 # Frame names use the body font (battle_metrics.gd::tokens font_body at the minimum font size).
 const FONT_BODY=16
 
 var focus_id=""
-# The frame chosen by the last selectable press (read by ui/main.gd::_restraint_choose for the
-# leaving stroke); "" until then.
+# The frame chosen by the last selectable press (read by leave for the stroke that runs back);
+# "" until then.
 var chosen=""
 var _leaving: Tween=null
 var hover_id=""
@@ -108,7 +110,7 @@ func _build(ui) -> void:
  for f in _data.frames:
   var anchor: Vector2=rect.get_center()
   if anchors.has(f.part): anchor=rect.position+anchors[f.part]
-  items.append({"id":f.id,"part":f.part,"region":f.region,"anchor":anchor,"selectable":frame_kind(f.id)=="open"})
+  items.append({"id":f.id,"part":f.part,"region":f.region,"anchor":anchor,"selectable":frame_kind(f.id)=="open","link":String(f.get("link",""))})
  var card_rect=Layout.card_rect(tokens,_data.card_size)
  _layout=Layout.layout(items,rect,card_rect,tokens,page)
  page=String(_layout.page)
@@ -136,7 +138,7 @@ func _build(ui) -> void:
   var button=Button.new();button.name="RestraintFrame_"+id;button.flat=true
   for style in ["normal","hover","pressed","focus","disabled"]: button.add_theme_stylebox_override(style,StyleBoxEmpty.new())
   button.focus_mode=Control.FOCUS_ALL
-  button.set_meta("frame_kind",kind);button.set_meta("body_id",String(f.part))
+  button.set_meta("frame_kind",kind);button.set_meta("body_id",String(f.part));button.set_meta("target",String(f.get("target",id)))
   var r: Rect2=_layout.frames[id]
   button.position=r.position;button.size=r.size
   var stroke=Stroke.new();stroke.name="DurabilityStroke";stroke.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -181,7 +183,16 @@ func _entry(id: String) -> Dictionary:
  var f=_frame(id)
  var row: Dictionary=f.get("row",{})
  var detail=""
- if row.is_empty(): detail=String(_refusals.get(id,{}).get("reason",""))
+ if row.is_empty():
+  # A link end is its own frame: its reason is the refusal for that end's slot (target_refusals
+  # ends=true, keyed by the core spelling handed in as end_key), the plain id entry when the whole
+  # link has no row.
+  var target=String(f.get("target",id))
+  var hit: Dictionary=_refusals.get(target,{})
+  if String(f.get("link",""))!="":
+   for slot in f.get("slots",[]):
+    hit=_refusals.get(_data.end_key.call(target,String(slot)),hit)
+  detail=String(hit.get("reason",""))
  elif bool(row.valid):
   detail=String(row.label)+" · "+str(row.cost)+"能量"
   # A release row's numeric before/after replaces the default formula text.
@@ -218,8 +229,9 @@ func _apply_focus() -> void:
  if rings!=null: rings.queue_redraw()
 
 # Rings and leaders: hollow concentric rings plus a centre dot (the only fill) in accent.primary at
-# RING_ALPHA / LEADER_ALPHA; the hovered or focused frame's ring and leader at RING_ALPHA_FOCUS;
-# gray frames' lines also multiplied by drag.blocked_tint.
+# RING_ALPHA / LEADER_ALPHA, one ring per part however many frames lead to it; the hovered or
+# focused frame's ring and leader at RING_ALPHA_FOCUS; gray frames' lines also multiplied by
+# drag.blocked_tint. A link's two end frames are joined by its connector at LEADER_ALPHA.
 func _draw_rings(layer: Control, tokens: Dictionary) -> void:
  var base=Palette.color(&"accent.primary")
  var tint=Palette.color(&"drag.blocked_tint")
@@ -232,6 +244,8 @@ func _draw_rings(layer: Control, tokens: Dictionary) -> void:
   var color=Color(base.r,base.g,base.b,RING_ALPHA_FOCUS if focus else LEADER_ALPHA)
   if frame_kind(id)!="open": color*=tint
   layer.draw_polyline(PackedVector2Array(_layout.leaders[id]),color,_line)
+ for link in _layout.get("links",{}):
+  layer.draw_polyline(PackedVector2Array(_layout.links[link]),Color(base.r,base.g,base.b,LEADER_ALPHA),_line)
  for part in _layout.get("rings",{}):
   var center: Vector2=_layout.rings[part]
   var color=Color(base.r,base.g,base.b,RING_ALPHA_FOCUS if lit.has(part) else RING_ALPHA)
