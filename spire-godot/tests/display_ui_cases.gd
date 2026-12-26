@@ -3056,15 +3056,13 @@ static func palette_contrast_floors(t) -> void:
 static func mana_reads_resource_colour(t) -> void:
  var ui=t.ui;var Palette=preload("res://ui/visual_theme.gd");var Queries=preload("res://ui/target_queries.gd")
  # The price colour of one stock offer: the card's ShopPrice<index>; a tool or relic price is the
- # only label in its button's price slot (ui/shop_screen.gd::_offer places it at y 68).
+ # ShopGoodsPrice label on its slot's price tag (ui/shop_screen.gd::_offer).
  var price_of=func(offer: Dictionary) -> Color:
   var label=null
   if offer.kind=="card": label=ui.find_child("ShopPrice%d" % offer.index,true,false)
   else:
    var button=ui.find_child("ShopOffer%d" % offer.index,true,false)
-   if button!=null:
-    for node in button.get_children():
-     if node is Label and node.position.y==68.0: label=node
+   if button!=null: label=button.find_child("ShopGoodsPrice",true,false)
   return label.get_theme_color("font_color") if label!=null else Color(0,0,0,0)
  var shop_prices=func() -> Array:
   var g=ui.game
