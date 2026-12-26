@@ -366,13 +366,11 @@ static func run(t) -> void:
  await character_catalog(t)
  await card_text_column_width(t)
 
-# The card copy column (CardText/Content) keeps one width whether the scroll bar shows or not, and
-# that width is the print width of the face, so a face whose keyword row fits only without the bar
-# settles instead of toggling the bar on every sort. Faces are built through the encyclopedia's own
-# call (ui/encyclopedia.gd::_card_family: _display_card at 480 high, no live state) in English, where
-# both Prepared Chant cards hit that window; Hannya Soup overflows on both faces. A face still sorting
-# at sort_limit is cut first (bar forced on, fit request dropped) and then reported, so the defect
-# ends in a failed check here instead of an endless deferred loop.
+# The copy column rule of ui/main.gd::_card, on faces built through the encyclopedia's own call
+# (ui/encyclopedia.gd::_card_family: _display_card at 480 high, no live state) in English, where both
+# Prepared Chant cards have a keyword row that wraps if the column loses the bar's width; Hannya Soup
+# overflows on both faces. A face still sorting at sort_limit is cut first (bar forced on, fit request
+# dropped) and then reported, so the defect ends in a failed check here instead of an endless deferred loop.
 static func card_text_column_width(t) -> void:
  var sort_limit=64
  var ui=t.ui
@@ -386,33 +384,30 @@ static func card_text_column_width(t) -> void:
  var rows=[];var x=0.0
  for spec in [["prepared_chant","bound"],["prepared_chant","free"],["witch_prepared_chant","bound"],["witch_prepared_chant","free"],["hannya_1","bound"],["hannya_1","free"]]:
   var key="column_%s_%s" % spec
-  ui.card_faces["display_"+key+"_"+spec[0]]=spec[1]=="free"
+  var uid="display_%s_%s" % [key,spec[0]]
+  ui.card_faces[uid]=spec[1]=="free"
   var face=ui._display_card(spec[0],host,Callable(),key,CardFace.dimensions(480),"",false)
   face.position=Vector2(x,0);x+=face.size.x+4
-  var area=face.get_node("CardText") as ScrollContainer
-  var content=face.get_node("CardText/Content")
-  var row={"id":"%s/%s" % spec,"uid":"display_"+key+"_"+spec[0],"face":face,"sorts":0,"cut":false}
-  area.sort_children.connect(func():
+  var row={"id":"%s/%s" % spec,"uid":uid,"face":face,"area":face.get_node("CardText") as ScrollContainer,"content":face.get_node("CardText/Content"),"sorts":0,"cut":false}
+  row.area.sort_children.connect(func():
    row.sorts+=1
    if row.sorts!=sort_limit: return
    row.cut=true
-   area.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
-   if content.minimum_size_changed.is_connected(face._request_fit): content.minimum_size_changed.disconnect(face._request_fit))
+   row.area.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
+   if row.content.minimum_size_changed.is_connected(face._request_fit): row.content.minimum_size_changed.disconnect(face._request_fit))
   rows.append(row)
  await t.frames(6)
  var cut=rows.filter(func(row):return row.cut).map(func(row):return row.id)
  t.check(cut.is_empty(),"CARD TEXT card_text_column_width: every English 480-high face settles within %d CardText sorts: %s" % [sort_limit,str(rows.map(func(row):return [row.id,row.sorts]))])
  var measured=rows.map(func(row):
-  var face=row.face;var area=face.get_node("CardText") as ScrollContainer
-  var unit=face.size.y/252.0
-  var column=face.get_node("CardText/Content").get_global_rect()
-  return {"id":row.id,"bar":area.get_v_scroll_bar().visible,"width":column.size.x,"print":face.size.x-2*CardFace.PRINT_INSET*unit,"centre":column.get_center().x-face.get_global_rect().get_center().x})
+  var face=row.face;var unit=face.size.y/252.0
+  var column=row.content.get_global_rect()
+  return {"id":row.id,"bar":row.area.get_v_scroll_bar().visible,"width":column.size.x,"print":face.size.x-2*CardFace.PRINT_INSET*unit,"centre":column.get_center().x-face.get_global_rect().get_center().x})
  var shown=measured.filter(func(m):return m.bar);var hidden=measured.filter(func(m):return not m.bar)
  t.check(not shown.is_empty() and not hidden.is_empty() and measured.all(func(m):return absf(m.width-measured[0].width)<0.01),"CARD TEXT card_text_column_width: the copy column is as wide with the scroll bar shown as hidden: "+str(measured))
  t.check(measured.all(func(m):return absf(m.width-m.print)<0.01 and absf(m.centre)<0.01),"CARD TEXT card_text_column_width: the copy column spans the print width of the face and is centred on it: "+str(measured))
  for row in rows.filter(func(r):return r.id.begins_with("hannya_1/")):
-  var face=row.face;var area=face.get_node("CardText") as ScrollContainer
-  var content=face.get_node("CardText/Content");var bar=area.get_v_scroll_bar()
+  var face=row.face;var area=row.area;var content=row.content;var bar=area.get_v_scroll_bar()
   var overflow=face.text_overflow and bar.visible and content.get_combined_minimum_size().y>area.size.y
   area.scroll_vertical=int(bar.max_value);await t.frames(2)
   var end=content.get_global_rect().end.y-area.get_global_rect().end.y
