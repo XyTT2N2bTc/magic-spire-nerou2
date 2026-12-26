@@ -602,13 +602,14 @@ static func card_illustrations(t) -> void:
     if sample.data.type=="fire_dynamics":
      var unique_shown=footer.visible and footer.get_children().any(func(label):return label.text=="唯一")
      if unique_shown!=free or content.get_node("CardEffect").text.contains("唯一"): keyword_errors.append("fire dynamics unique belongs only on the free keyword strip")
- # Exercise the same keyword seats through a wrap and an unwrap at hand scale.
+ # Exercise the same keyword seats through a wrap and an unwrap at hand scale. The widened face stays narrow
+ # enough that its 4:3 art window (three quarters of the inner width) still leaves a copy column at 252 high.
  var printed=samples[0].face
  var terms=["超级顺延","顺延","消耗","保留"]
  printed.set_keywords(terms)
  var band=printed.get_node("CardText/Content/CardKeywords")
  var seats=band.get_children()
- for width in [158,300,158]:
+ for width in [158,216,158]:
   printed.size=Vector2(width,252)
   printed.set_keywords(terms)
   await t.frames()
