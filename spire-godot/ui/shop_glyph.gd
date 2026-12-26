@@ -25,7 +25,8 @@ func _ready() -> void:
 func _draw() -> void:
  var center=size/2
  if kind=="tool" and TOOL_ART.has(symbol):
-  # A node built without a size (a card illustration's glyph) keeps the old 64 px footprint.
+  # A node drawn before it has a size keeps the old 64 px footprint: ui/card_face.gd::_apply_art_texture
+  # builds its ToolGlyph unsized, and ui/card_face.gd::_layout_art sizes it only while it is visible.
   var side=minf(size.x,size.y)
   if side<=0.0: side=64.0
   draw_texture_rect(TOOL_ART[symbol],Rect2(center-Vector2(side,side)/2,Vector2(side,side)),false)

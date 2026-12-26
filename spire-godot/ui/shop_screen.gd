@@ -33,9 +33,11 @@ const FEEDBACK=Rect2(380,17,138,32)
 const NOTICE=Rect2(600,6,398,52)
 const SELF_CAPSULE=Rect2(1010,10,196,44)
 const FLASK_CAPSULE=Rect2(1216,10,316,44)
-# The flask payment button sits right of the bottle icon; the transfer buttons follow it
-# (ui/mana_flask.gd lays the bottle out in FLASK_CAPSULE).
-const FLASK_PAYMENT=Rect2(1264,10,130,44)
+# ui/mana_flask.gd lays the bottle out at FLASK_BOTTLE (capsule-local) and its transfer buttons at
+# the capsule's right end; the flask payment button fills the capsule's height from the bottle's
+# right edge.
+const FLASK_BOTTLE=Rect2(4,-2,44,48)
+const FLASK_PAYMENT=Rect2(FLASK_CAPSULE.position.x+FLASK_BOTTLE.end.x,FLASK_CAPSULE.position.y,130,FLASK_CAPSULE.size.y)
 const PORTRAIT=Rect2(20,88,336,504)
 const WINDOW=Rect2(8,76,360,528)
 const NAMEPLATE=Rect2(113,593,150,36)
@@ -43,14 +45,29 @@ const SPEECH=Rect2(18,642,340,130)
 const SIDEBAR_TOGGLE=Rect2(357,216,30,58)
 const WALL=Rect2(380,64,1152,612)
 const VALANCE=Rect2(380,62,1152,26)
-const COLUMN=230.4
+# Five card columns across the wall; a card's column runs from CARD_TOP down to the goods row.
+const COLUMN=WALL.size.x/5.0
 const CARD_TOP=90.0
 # Real card faces are 5:8; 310 high is the largest that leaves the goods row its room.
 const CARD_SIZE=Vector2(194,310)
 const SHELVES=[394.0,598.0]
 const GOODS_TOP=462.0
+# Goods slots (_goods_x): SLOT wide, GOODS_GAP apart from 6 px inside the wall; the relics sit
+# RELIC_SHIFT further right, past the divider centred in their wider gap.
 const SLOT=Vector2(158,226)
+const GOODS_GAP=2.0
+const RELIC_SHIFT=26.0
+# Price tags (_price_tag) hang TAG_DROP below the top edge of their row's shelf. Per row: the tag
+# art's size, the price's width between the tag's end dots, the price font and its floor, the gap
+# from the tag down to the reason line and how many lines that reason may take.
+const TAG_DROP=11.0
+const CARD_TAG={"tag":Vector2(132,38),"price_width":96.0,"font":17,"floor":11,"reason_gap":1.0,"reason_lines":1}
+const GOODS_TAG={"tag":Vector2(120,36),"price_width":88.0,"font":16,"floor":10,"reason_gap":2.0,"reason_lines":2}
+# Bottom row (_service_rect): four services SERVICE_WIDTHS wide, SERVICE_GAP apart from the wall's
+# left edge, then continue to the wall's right edge.
 const SERVICE_TOP=706.0
+const SERVICE_HEIGHT=56.0
+const SERVICE_GAP=12.0
 const SERVICE_WIDTHS=[196,190,232,190]
 var ui
 
@@ -58,7 +75,9 @@ func _ready() -> void:
  var scenery=Scenery.new();scenery.name="ShopScenery"
  scenery.wall=WALL;scenery.valance=VALANCE;scenery.shelves=SHELVES
  scenery.lanterns=[1,2,3,4].map(func(i):return WALL.position.x+i*COLUMN)
- scenery.divider=Rect2(_goods_x(4)-14.75,GOODS_TOP+4,1.5,130)
+ # The 1.5 px divider is centred in the gap between the last tool and the first relic.
+ var gap=(_goods_x(3)+SLOT.x+_goods_x(4))/2.0
+ scenery.divider=Rect2(gap-0.75,GOODS_TOP+4,1.5,130)
  ui._place(scenery,Rect2(Vector2.ZERO,size),self)
  var sign_art=_decor("ShopSign",ART.sign,SIGN)
  _merchant()
@@ -68,7 +87,7 @@ func _ready() -> void:
  for node in [sign_art,title]: node.visible=not ui.shop_sidebar_open
  _wallet()
  var cards=ui.view.shop.stock.filter(func(o):return o.kind=="card")
- for i in range(cards.size()): _card_offer(cards[i],Rect2(WALL.position.x+i*COLUMN,CARD_TOP,COLUMN,372))
+ for i in range(cards.size()): _card_offer(cards[i],Rect2(WALL.position.x+i*COLUMN,CARD_TOP,COLUMN,GOODS_TOP-CARD_TOP))
  for kind in ["tool","relic"]:
   var goods=ui.view.shop.stock.filter(func(o):return o.kind==kind)
   var first=0 if kind=="tool" else 4
@@ -80,13 +99,14 @@ func _ready() -> void:
 
 # Tools take slots 0-3, relics 4-6 past the divider gap.
 static func _goods_x(slot: int) -> float:
- return 386.0+slot*160.0+(26.0 if slot>3 else 0.0)
+ return WALL.position.x+6.0+slot*(SLOT.x+GOODS_GAP)+(RELIC_SHIFT if slot>3 else 0.0)
 
-func _decor(node_name: String, texture: Texture2D, rect: Rect2) -> TextureRect:
+# Decor art stretched over `rect` in `parent` (this page when null); it never takes the mouse.
+func _decor(node_name: String, texture: Texture2D, rect: Rect2, parent: Control=null) -> TextureRect:
  var art=TextureRect.new();art.name=node_name;art.texture=texture
  art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_SCALE
  art.mouse_filter=Control.MOUSE_FILTER_IGNORE
- ui._place(art,rect,self)
+ ui._place(art,rect,self if parent==null else parent)
  return art
 
 # The open sidebar takes the merchant column's place, so the portrait, frame and plate are not
@@ -108,11 +128,12 @@ func _merchant() -> void:
  style.content_margin_left=18;style.content_margin_right=14;style.content_margin_top=14;style.content_margin_bottom=12
  bubble.add_theme_stylebox_override("panel",style)
  ui._place(bubble,SPEECH,self)
- # The tail points up at the name plate and hides with the bubble.
+ # The tail points up at the name plate's centre and hides with the bubble.
+ var tip=NAMEPLATE.position.x+NAMEPLATE.size.x/2-SPEECH.position.x
  var tail=Polygon2D.new();tail.color=style.bg_color
- tail.polygon=PackedVector2Array([Vector2(156,1),Vector2(170,-11),Vector2(184,1)])
+ tail.polygon=PackedVector2Array([Vector2(tip-14,1),Vector2(tip,-11),Vector2(tip+14,1)])
  var edge=Line2D.new();edge.width=1.0;edge.default_color=style.border_color
- edge.points=PackedVector2Array([Vector2(156,0),Vector2(170,-11),Vector2(184,0)])
+ edge.points=PackedVector2Array([Vector2(tip-14,0),Vector2(tip,-11),Vector2(tip+14,0)])
  bubble.add_child(tail);bubble.add_child(edge)
  var speech=ui._label(ui.view.shop.greeting,16,Palette.color(&"text.body"));speech.name="ShopkeeperSpeechText"
  var speech_scroll=ScrollContainer.new();speech_scroll.name="ShopkeeperSpeechScroll"
@@ -164,23 +185,17 @@ func _put(label: Label, rect: Rect2, parent: Control) -> Label:
 
 # Bottom row: four services with their icons, then the primary continue button.
 func _services() -> void:
- var x=WALL.position.x
  var refresh=Queries.find(ui.view,"service_refresh",{"payment":ui.shop_payment})
- var refresh_button=ui._button(ui.localization.text("ui.shop.refresh","刷新 · {price}魔力",{"price":ui.game.number(refresh.mana)}),func():ui.command_router.emit(String(refresh.payload.get("kind","")),refresh),Palette.color(&"accent.primary"))
+ var refresh_button=_service_button(ui.localization.text("ui.shop.refresh","刷新 · {price}魔力",{"price":ui.game.number(refresh.mana)}),ART.refresh,0,func():ui.command_router.emit(String(refresh.payload.get("kind","")),refresh))
  refresh_button.name="ShopRefresh";refresh_button.disabled=not refresh.valid
  refresh_button.tooltip_text=ui.detail_of(refresh) if refresh.valid else refresh.reason
  ui.candidate_buttons[refresh.key]=refresh_button
- _service_look(refresh_button,ART.refresh,Rect2(x,SERVICE_TOP,SERVICE_WIDTHS[0],56))
- x+=SERVICE_WIDTHS[0]+12
- var release=_service_button("拘束解除","release",Rect2(x,SERVICE_TOP,SERVICE_WIDTHS[1],56));release.name="ShopRelease"
- x+=SERVICE_WIDTHS[1]+12
- var remove=_service_button("删牌服务 · %s魔力" % ui.game.number(ui.view.shop.remove_price),"remove",Rect2(x,SERVICE_TOP,SERVICE_WIDTHS[2],56));remove.name="ShopRemove"
+ _service_button("拘束解除",ART.release,1,_open_service.bind("release")).name="ShopRelease"
+ var remove=_service_button("删牌服务 · %s魔力" % ui.game.number(ui.view.shop.remove_price),ART.remove,2,_open_service.bind("remove"));remove.name="ShopRemove"
  remove.disabled=ui.view.shop.remove_used
  if remove.disabled:
   remove.text="删牌服务 · 已使用";_fit_button(remove,SERVICE_WIDTHS[2],16,12)
- x+=SERVICE_WIDTHS[2]+12
- var tidy=_service_button("整理道具","discard",Rect2(x,SERVICE_TOP,SERVICE_WIDTHS[3],56));tidy.name="ShopInventory"
- x+=SERVICE_WIDTHS[3]+12
+ _service_button("整理道具",ART.discard,3,_open_service.bind("discard")).name="ShopInventory"
  var leave=Queries.select(ui.view,"service_flow")[0]
  var button=ui._button("继续旅程 →",func():ui.command_router.emit(String(leave.payload.get("kind","")),leave),Palette.color(&"accent.primary"));button.name="ShopLeave"
  Palette.style_button(button,Palette.color(&"accent.primary"),"primary")
@@ -192,19 +207,27 @@ func _services() -> void:
  button.get_theme_stylebox("focus").set_corner_radius_all(8)
  button.add_theme_color_override("font_focus_color",Palette.color(&"text.on_accent"))
  button.add_theme_font_size_override("font_size",19)
- ui.candidate_buttons[leave.key]=button;ui._place(button,Rect2(x,SERVICE_TOP,WALL.end.x-x,56),self)
- _fit_button(button,WALL.end.x-x,19,14)
+ var rect=_service_rect(SERVICE_WIDTHS.size())
+ ui.candidate_buttons[leave.key]=button;ui._place(button,rect,self)
+ _fit_button(button,rect.size.x,19,14)
 
-func _service_button(label: String, mode: String, rect: Rect2) -> Button:
- var button=ui._button(label,func():
-  ui.shop_service_mode=mode
-  ui._open_drawer("show_shop_service"),Palette.color(&"accent.primary"))
- _service_look(button,ART[mode],rect)
- return button
+# Bottom-row slot `slot`: the services at SERVICE_WIDTHS, SERVICE_GAP apart from the wall's left
+# edge; the slot after them (continue) runs on to the wall's right edge.
+static func _service_rect(slot: int) -> Rect2:
+ var x=WALL.position.x
+ for i in range(slot): x+=SERVICE_WIDTHS[i]+SERVICE_GAP
+ return Rect2(x,SERVICE_TOP,float(SERVICE_WIDTHS[slot]) if slot<SERVICE_WIDTHS.size() else WALL.end.x-x,SERVICE_HEIGHT)
 
-# A raised service button with its white icon tinted by accent.primary (greyed when disabled);
-# a label that does not fit steps its font down instead of widening the button.
-func _service_look(button: Button, icon: Texture2D, rect: Rect2) -> void:
+# A service that opens its drawer (release, remove, discard) in ui/main.gd::_refresh_drawers.
+func _open_service(mode: String) -> void:
+ ui.shop_service_mode=mode
+ ui._open_drawer("show_shop_service")
+
+# A raised service button in bottom-row slot `slot`, its white icon tinted by accent.primary (greyed
+# when disabled); a label that does not fit steps its font down instead of widening the button.
+func _service_button(label: String, icon: Texture2D, slot: int, fn: Callable) -> Button:
+ var button=ui._button(label,fn,Palette.color(&"accent.primary"))
+ var rect=_service_rect(slot)
  for state in ["normal","hover","pressed","focus","disabled"]:
   var style=Palette.button_style(state,Palette.color(&"accent.primary"))
   style.set_corner_radius_all(8);style.content_margin_left=16;style.content_margin_right=12
@@ -219,6 +242,7 @@ func _service_look(button: Button, icon: Texture2D, rect: Rect2) -> void:
  button.add_theme_font_size_override("font_size",16)
  ui._place(button,rect,self)
  _fit_button(button,rect.size.x,16,12)
+ return button
 
 func _card_offer(offer: Dictionary, column: Rect2) -> void:
  var candidate=Queries.find(ui.view,"service",{"op":"take","index":offer.index,"payment":ui.shop_payment})
@@ -232,23 +256,40 @@ func _card_offer(offer: Dictionary, column: Rect2) -> void:
  if not offer.taken: ui.candidate_buttons[candidate.key]=button
  if not offer.taken: _connect_chatter(button,candidate)
  button.modulate=Palette.color(&"shop.disabled_tint") if button.disabled else Color.WHITE
- # The price tag hangs from the shelf's front edge under the card.
- var tag=TextureRect.new();tag.name="ShopPriceTag";tag.texture=ART.tag
- tag.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;tag.stretch_mode=TextureRect.STRETCH_SCALE;tag.mouse_filter=Control.MOUSE_FILTER_IGNORE
- ui._place(tag,Rect2(column.size.x/2-66,CARD_SIZE.y+5,132,38),box)
- var price=ui._label("售罄" if offer.taken else "%s 魔力" % ui.game.number(offer.price),17,_price_colour(offer.taken,candidate))
- price.name="ShopPrice%d" % offer.index;price.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+ # The price tag hangs from the first shelf's front edge under the card.
+ _price_tag(box,offer,candidate,SHELVES[0],CARD_TAG,"ShopPrice%d" % offer.index)
+
+# The price tag of one stock offer, centred in `parent` (a card's column, a goods slot), whose top is
+# at panel y parent.position.y: the tag art TAG_DROP below the top of the shelf at panel y `shelf`;
+# the price (the sold-out mark once taken) centred between the tag's end dots, 7 px below its top and
+# 2 px above its foot, stepped down to spec.floor and past that widening the tag (_widen_tag, at most
+# to 2 px inside the parent); then the reason the offer cannot be taken, from spec.reason_gap under
+# the tag to the parent's foot. Cards and goods differ only in `spec` (CARD_TAG, GOODS_TAG) and the
+# price's node name.
+func _price_tag(parent: Control, offer: Dictionary, candidate: Dictionary, shelf: float, spec: Dictionary, price_name: String) -> void:
+ var centre=parent.size.x/2
+ var tag=_decor("ShopPriceTag",ART.tag,Rect2(centre-spec.tag.x/2,shelf+TAG_DROP-parent.position.y,spec.tag.x,spec.tag.y),parent)
+ # Only relics carry required_payment (core/room_services.gd::view); the rest price in mana.
+ var currency="魔瓶魔力" if offer.get("required_payment","")=="flask" else "魔力"
+ var price=ui._label("售罄" if offer.taken else "%s %s" % [ui.game.number(offer.price),currency],spec.font,_price_colour(offer.taken,candidate))
+ price.name=price_name;price.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
  price.vertical_alignment=VERTICAL_ALIGNMENT_CENTER;price.autowrap_mode=TextServer.AUTOWRAP_OFF
- var price_box=Rect2(column.size.x/2-48,CARD_SIZE.y+12,96,29)
- _put(price,price_box,box)
- _fit_line(price,price_box.size,17,11)
- _widen_tag(tag,price,price_box,column.size.x-4)
- if not offer.taken and not candidate.valid and candidate.get("reason_scope","")!="payment":
-  var reason=ui._label(candidate.reason,12,Palette.color(&"state.danger"))
-  reason.name="ShopReason";reason.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;reason.autowrap_mode=TextServer.AUTOWRAP_OFF
-  var reason_box=Rect2(2,CARD_SIZE.y+44,column.size.x-4,18)
-  _put(reason,reason_box,box)
+ var price_box=Rect2(centre-spec.price_width/2,tag.position.y+7,spec.price_width,spec.tag.y-9)
+ _put(price,price_box,parent)
+ _fit_line(price,price_box.size,spec.font,spec.floor)
+ _widen_tag(tag,price,price_box,parent.size.x-4)
+ if offer.taken or candidate.valid or candidate.get("reason_scope","")=="payment": return
+ var reason=ui._label(candidate.reason,12,Palette.color(&"state.danger"))
+ reason.name="ShopReason";reason.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+ var top=tag.position.y+spec.tag.y+spec.reason_gap
+ var reason_box=Rect2(2,top,parent.size.x-4,parent.size.y-top)
+ if spec.reason_lines==1:
+  reason.autowrap_mode=TextServer.AUTOWRAP_OFF
+  _put(reason,reason_box,parent)
   _fit_line(reason,reason_box.size,12,9)
+ else:
+  _put(reason,reason_box,parent)
+  _fit_lines(reason,reason_box.size,spec.reason_lines,12,9)
 
 # One price colour for every stock offer (cards in _card_offer, tools and relics in _offer): sold out
 # reads text.muted, an offer that cannot be taken reads state.danger, a payable one resource.mana.
@@ -270,16 +311,15 @@ func _offer(offer: Dictionary, rect: Rect2) -> void:
  ui._place(button,rect,self)
  if not offer.taken: ui.candidate_buttons[candidate.key]=button
  if not offer.taken: _connect_chatter(button,candidate)
- var spot=TextureRect.new();spot.name="ShopSpot";spot.texture=ART.spot
- spot.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;spot.stretch_mode=TextureRect.STRETCH_SCALE;spot.mouse_filter=Control.MOUSE_FILTER_IGNORE
- ui._place(spot,Rect2(4,0,rect.size.x-8,118),button)
+ var spot=_decor("ShopSpot",ART.spot,Rect2(4,0,rect.size.x-8,118),button)
  _light(spot,false)
  var glyph: Control
  if offer.kind=="relic":
   glyph=preload("res://ui/relic_icon.gd").new();glyph.relic={"id":offer.type}
  else:
   glyph=Glyph.new();glyph.kind=offer.kind;glyph.symbol=offer.type
- ui._place(glyph,Rect2((rect.size.x-88)/2,20,88,88),button)
+ var icon=Rect2((rect.size.x-88)/2,20,88,88)
+ ui._place(glyph,icon,button)
  if offer.kind=="relic":
   var rarity=ui._label(offer.rarity_name,12,ui.CardFace.rarity_colors[offer.rarity])
   rarity.name="RelicRarity";rarity.autowrap_mode=TextServer.AUTOWRAP_OFF
@@ -289,26 +329,11 @@ func _offer(offer: Dictionary, rect: Rect2) -> void:
  var name_label=ui._label(offer.name,16,Palette.color(&"text.body") if not offer.taken else Palette.color(&"text.muted"))
  name_label.name="ShopGoodsName";name_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
  name_label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
- var name_box=Rect2(2,108,rect.size.x-4,38)
+ # The name sits right under the icon.
+ var name_box=Rect2(2,icon.end.y,rect.size.x-4,38)
  _put(name_label,name_box,button)
  _fit_name(name_label,name_box.size)
- var tag=TextureRect.new();tag.name="ShopPriceTag";tag.texture=ART.tag
- tag.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;tag.stretch_mode=TextureRect.STRETCH_SCALE;tag.mouse_filter=Control.MOUSE_FILTER_IGNORE
- ui._place(tag,Rect2((rect.size.x-120)/2,SHELVES[1]+11-rect.position.y,120,36),button)
- var currency="魔瓶魔力" if offer.get("required_payment","")=="flask" else "魔力"
- var price=ui._label("售罄" if offer.taken else "%s %s" % [ui.game.number(offer.price),currency],16,_price_colour(offer.taken,candidate))
- price.name="ShopGoodsPrice";price.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
- price.vertical_alignment=VERTICAL_ALIGNMENT_CENTER;price.autowrap_mode=TextServer.AUTOWRAP_OFF
- var price_box=Rect2((rect.size.x-88)/2,tag.position.y+7,88,27)
- _put(price,price_box,button)
- _fit_line(price,price_box.size,16,10)
- _widen_tag(tag,price,price_box,rect.size.x-4)
- if not offer.taken and not candidate.valid and candidate.get("reason_scope","")!="payment":
-  var reason=ui._label(candidate.reason,12,Palette.color(&"state.danger"))
-  reason.name="ShopReason";reason.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-  var reason_box=Rect2(2,tag.position.y+38,rect.size.x-4,rect.size.y-tag.position.y-38)
-  _put(reason,reason_box,button)
-  _fit_lines(reason,reason_box.size,2,12,9)
+ _price_tag(button,offer,candidate,SHELVES[1],GOODS_TAG,"ShopGoodsPrice")
  if offer.taken: button.modulate=Palette.color(&"shop.taken_tint")
  elif button.disabled: glyph.modulate=Palette.color(&"shop.disabled_tint")
  for pair in [[button.mouse_entered,true],[button.mouse_exited,false],[button.focus_entered,true],[button.focus_exited,false]]:
@@ -335,7 +360,8 @@ static func _round_style(bg: Color, border: Color, width: int, radius: int=22) -
  style.set_border_width_all(width);style.set_corner_radius_all(radius)
  return style
 
-# A one-line label in `box` steps its font down until the text fits the width, never below the floor.
+# A one-line label in `box` steps its font down until the text's width fits, never below the floor,
+# then stops wrapping and takes the box back (see _put).
 static func _fit_line(label: Label, box: Vector2, from: int, floor_size: int) -> void:
  var font=label.get_theme_font("font")
  var font_size=from
@@ -356,7 +382,8 @@ static func _widen_tag(tag: TextureRect, price: Label, box: Rect2, widest: float
  tag.position.x=centre-(width+margin)/2.0;tag.size.x=width+margin
  price.position.x=centre-width/2.0;price.size.x=width
 
-# A wrapping label in `box` steps its font down until it needs at most `lines` lines.
+# A wrapping label in `box` steps its font down until it needs at most `lines` lines: it counts lines
+# where _fit_line measures width.
 static func _fit_lines(label: Label, box: Vector2, lines: int, from: int, floor_size: int) -> void:
  label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
  var font_size=from
@@ -366,13 +393,15 @@ static func _fit_lines(label: Label, box: Vector2, lines: int, from: int, floor_
   font_size-=1;label.add_theme_font_size_override("font_size",font_size)
  label.size=box
 
-# Goods names keep 16 px on one line; a longer name drops to 13 px over at most two lines, never cut.
+# Goods names do not step: 16 px on one line, or else 13 px over at most two lines, never cut.
 static func _fit_name(label: Label, box: Vector2) -> void:
  var one_line=label.get_theme_font("font").get_string_size(label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x<=box.x
  label.add_theme_font_size_override("font_size",16 if one_line else 13)
  label.autowrap_mode=TextServer.AUTOWRAP_OFF if one_line else TextServer.AUTOWRAP_WORD_SMART
  label.size=box
 
+# A button steps its font down until its minimum width (text, icon and margins, where the label
+# helpers measure the text alone) fits `width`, never below the floor, then takes that width.
 static func _fit_button(button: Button, width: float, from: int, floor_size: int) -> void:
  var font_size=from
  button.add_theme_font_size_override("font_size",font_size)

@@ -1,11 +1,12 @@
 extends RefCounted
 const Palette=preload("res://ui/visual_theme.gd")
 const Queries=preload("res://ui/target_queries.gd")
+const ShopScreen=preload("res://ui/shop_screen.gd")
 
 # shop_capsule (layout coordinates) is the shop's flask payment capsule (ui/shop_screen.gd
-# FLASK_CAPSULE): there the bottle sits at its left and the transfer buttons at its right, full size,
-# and the balance is printed once, by the capsule's payment button. Elsewhere the bottle keeps its
-# resource-area place with its own balance.
+# FLASK_CAPSULE): there the bottle sits at its left (FLASK_BOTTLE) and the transfer buttons at its
+# right, full size, and the balance is printed once, by the capsule's payment button. Elsewhere the
+# bottle keeps its resource-area place with its own balance.
 static func build(ui, shop_capsule: Rect2=Rect2()) -> void:
  if not ui.view.mana_flask.available: return
  var in_shop=shop_capsule.has_area()
@@ -13,7 +14,7 @@ static func build(ui, shop_capsule: Rect2=Rect2()) -> void:
  ui._place(panel,shop_capsule if in_shop else Rect2(38,697,300,87))
  var icon=TextureRect.new();icon.name="FlaskIcon";icon.tooltip_text="贴身魔瓶";icon.mouse_filter=Control.MOUSE_FILTER_STOP
  icon.texture=preload("res://assets/ui/mana-flask.svg");icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
- ui._place(icon,Rect2(4,-2,44,48) if in_shop else Rect2(-3,-8,120,104),panel)
+ ui._place(icon,ShopScreen.FLASK_BOTTLE if in_shop else Rect2(-3,-8,120,104),panel)
  if not in_shop:
   var value=ui._label(ui.game.number(ui.view.mana_flask.mana),25,Palette.color(&"resource.mana"));value.name="FlaskManaValue"
   value.autowrap_mode=TextServer.AUTOWRAP_OFF;value.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -41,6 +42,6 @@ static func build(ui, shop_capsule: Rect2=Rect2()) -> void:
    for state in ["normal","hover","pressed","focus","disabled"]:
     var style=button.get_theme_stylebox(state);style.content_margin_left=6;style.content_margin_right=6
    ui._place(button,Rect2(shop_capsule.size.x-(132 if op=="deposit" else 68),6,62,32),panel)
-   preload("res://ui/shop_screen.gd")._fit_button(button,62,14,10)
+   ShopScreen._fit_button(button,62,14,10)
   else: ui._place(button,Rect2(225,9 if op=="deposit" else 49,72,28),panel)
   ui.candidate_buttons[choice.key]=button

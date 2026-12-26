@@ -4586,6 +4586,10 @@ func _feedback_entry() -> void:
  _place(report_button,Rect2(_shop_origin()+ShopScreen.FEEDBACK.position,ShopScreen.FEEDBACK.size) if view.phase=="shop" else Rect2(1438,82,138,34))
 
 # Where ui/main.gd::_service_screen put this render's shop page; its child rects are page-local.
+# Its three users run after the page is built: render() calls _service_screen in its phase dispatch,
+# then the shop branch places the flask capsule and the sidebar toggle, then _feedback_entry places
+# the feedback entry; layout.begin_frame already dropped last render's page, so no stale page is found.
+# A render that drew no shop page gets ZERO.
 func _shop_origin() -> Vector2:
  var shop=layout.get_node_or_null("RoomServicePanel")
  return Vector2.ZERO if shop==null else shop.position
