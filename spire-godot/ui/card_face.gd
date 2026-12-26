@@ -199,6 +199,8 @@ static func _stamp(canvas: CanvasItem, slot: int, center: Vector2, span: float) 
  canvas.draw_texture_rect_region(Insignia,Rect2(center-Vector2.ONE*span/2,Vector2.ONE*span),Rect2(slot*64,0,64,64))
 
 const PRINT_INSET=11.0
+# Inner frame edge, in units in from each side: the title bar, art well, illustration, info strip and copy scroll bar lane stop here.
+const FRAME_INSET=6.0
 static var keyword_ink: Color:
  get: return Palette.color(&"card.keyword")
 const KeywordPlate=preload("res://assets/ui/card-keyword.tres")
@@ -248,9 +250,8 @@ func _exit_tree() -> void:
    if is_instance_valid(node): node.queue_free()
  _spare={}
 
-# At most one queued layout per face at a time: requests while one is queued are dropped, and a setter
-# whose value did not change never requests. `fit_text` clears the flag when it runs, so a request made
-# after that, even within the same deferred flush, queues another run.
+# One queued layout per face at a time; setters request only on a real change. `fit_text` clears the flag
+# on entry, so any later request, even within the same deferred flush, queues another run.
 func _request_fit() -> void:
  if _fit_pending: return
  _fit_pending=true
@@ -577,7 +578,7 @@ func _layout_art() -> void:
   row_height=maxf(row_height,category.get_minimum_size().y)
  var band_height=row_height+mana_size.y+padding if stack_rows else maxf(row_height,mana_size.y)
  var picture=get_node_or_null("CardIllustration")
- var picture_width=maxf(1,size.x-12*unit)
+ var picture_width=maxf(1,size.x-2*FRAME_INSET*unit)
  var picture_height=picture_width
  if picture!=null and picture.texture!=null:
   var texture_size=picture.texture.get_size()
@@ -611,7 +612,7 @@ func _layout_art() -> void:
   category.position=Vector2(left,_type_y-row_height/2)
   category.size.y=row_height
  if picture!=null:
-  picture.position=Vector2(6*unit,picture_top)
+  picture.position=Vector2(FRAME_INSET*unit,picture_top)
   picture.size=Vector2(picture_width,picture_height)
   var glyph=picture.get_node_or_null("ToolGlyph")
   if glyph!=null and glyph.visible:
@@ -646,13 +647,11 @@ func fit_text() -> void:
   for label in group.get_children():
    var font_size=roundi(11*text_scale())
    if label.get_theme_font_size("font_size")!=font_size: label.add_theme_font_size_override("font_size",font_size)
- # CardText keeps its scroll bar lane whether the bar shows or not (ui/main.gd::_card), so the copy column
- # is the area width less the lane. The area reaches into the right margin by the lane width to keep the
- # column at the print width; the lane stops at the inner frame edge, 6 units in from the right where
- # `_layout_art` ends the illustration, so where the margin is narrower the column gives up only the part
- # of the lane that does not fit.
+ # The copy column is the area less its always-kept scroll bar lane (ui/main.gd::_card). The area reaches
+ # right by up to the lane width, stopping at the inner frame edge, so the column keeps the print width
+ # where the margin allows and otherwise gives up only the part of the lane that does not fit.
  var lane=area.get_v_scroll_bar().get_combined_minimum_size().x
- var reach=clampf(size.x-6*unit-(inset+available_width),0,lane)
+ var reach=clampf(size.x-FRAME_INSET*unit-(inset+available_width),0,lane)
  area.position=Vector2(inset,text_y)
  area.size=Vector2(available_width+reach,maxf(1,size.y-inset-text_y))
  # 溢出判据的唯一写入点：读刚算完的可见高度与正文的最小高度（容器尺寸当帧未必已排序）。
@@ -666,7 +665,7 @@ func fit_text() -> void:
 func _draw_header() -> void:
  var header=get_node("CardHeader")
  var unit=maxf(0.5,size.y/252.0)
- var rail=6*unit
+ var rail=FRAME_INSET*unit
  var width=size.x-2*rail
  if _description_rise>0:
   var paper=Palette.color(&"card.header_free") if effect_free else Palette.color(&"card.header_bound")
@@ -809,10 +808,10 @@ func _draw() -> void:
  draw_colored_polygon(shadow,Palette.color(&"card.shadow"))
  var free=effect_free
  draw_colored_polygon(outline,Palette.color(&"card.outline_free") if free else Palette.color(&"card.outline_bound"))
- var inner_width=size.x-12*scale_y
- draw_rect(Rect2(6*scale_y,3*scale_y,inner_width,29*scale_y),Palette.color(&"card.title_bar"))
+ var inner_width=size.x-2*FRAME_INSET*scale_y
+ draw_rect(Rect2(FRAME_INSET*scale_y,3*scale_y,inner_width,29*scale_y),Palette.color(&"card.title_bar"))
  var art_y=32*scale_y
- var picture_slot=Rect2(6*scale_y,art_y,inner_width,maxf(1,_strip_y+_description_rise-art_y))
+ var picture_slot=Rect2(FRAME_INSET*scale_y,art_y,inner_width,maxf(1,_strip_y+_description_rise-art_y))
  draw_texture_rect(preload("res://assets/ui/card-art-well.svg"),picture_slot,false,Palette.color(&"card.art_well_free") if free else Palette.color(&"card.art_well_bound"))
  # Stretch only the vertical rails to accommodate a second row or inventory layout.
  var dst=[0.0,art_y,_strip_y,art_bottom,size.y]
