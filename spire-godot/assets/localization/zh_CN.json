@@ -33,7 +33,7 @@
     "card.combat.study_bound_tip": {"text": "力量＋2，灵巧＋2，火球术伤害－4。", "context": "卡牌与状态"},
     "card.combat.steady_tip": {"text": "本场下一张魔法牌必定施放成功。", "context": "卡牌与状态"},
     "card.combat.instant_tip": {"text": "本场下一张魔法牌的能量与魔力费用均为0。", "context": "卡牌与状态"},
-    "card.combat.inch": {"text": "抽牌1；获得1层滑溜。", "context": "卡牌与状态"},
+    "card.combat.inch": {"text": "抽1张牌，滑溜1。", "context": "卡牌与状态"},
     "card.combat.layers": {"text": "脆弱{count}层", "context": "卡牌与状态"},
     "card.combat.slip_gain": {"text": "获得{count}层滑溜", "context": "卡牌与状态"},
     "card.combat.end": {"text": "回合结束时失去1层。", "context": "卡牌与状态"},
