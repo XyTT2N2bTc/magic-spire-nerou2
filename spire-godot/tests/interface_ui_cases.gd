@@ -1068,7 +1068,7 @@ static func far_apart(a: Color, b: Color) -> bool:
 static func card_art_edge_fill(t) -> void:
  var ui=t.ui
  var face_script=preload("res://ui/card_face.gd")
- var steps=int(face_script.get_script_constant_map().get("ART_FADE_STEPS",0))
+ var steps=int((load("res://ui/card_face.gd") as Script).get_script_constant_map().get("ART_FADE_STEPS",0))
  var rows=(load("res://ui/display_settings.gd") as Script).get_script_constant_map().get("ART_EDGE_FILL",{})
  var expected={}
  var images={}
