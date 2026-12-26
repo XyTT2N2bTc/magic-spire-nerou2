@@ -1875,6 +1875,13 @@
       "find": "抽2张牌，失去20快感。",
       "replace": "抽取2，失去20快感。",
       "suite": "card_power"
+    },
+    "card_scroll_bar_clears_ornament": {
+      "file": "ui/card_face.gd",
+      "find": " if dst[4]<dst[3]:",
+      "replace": " if true:",
+      "suite": "encyclopedia",
+      "execution": "ui"
     }
   }
 }
