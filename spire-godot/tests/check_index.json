@@ -132,7 +132,7 @@
     },
     "spire-godot/tests/card_text_cases.gd": {
       "owner": "rule:card_power",
-      "signals": 3
+      "signals": 4
     },
     "spire-godot/tests/casting_cases.gd": {
       "owner": "rule:casting",
@@ -991,7 +991,7 @@
       "signals": 2
     }
   },
-  "digest": "7db48496e64a933302aef281be9f365aeac9f885417fa4407361f13b6b4f4ff3",
+  "digest": "aedd37011f581e69927de12cdcc4a0e1d901343c3536713208da160ce433ec6f",
   "domain_words": {
     "ANTI": [
       "rule:anti_mage_drone",
@@ -2107,7 +2107,7 @@
       ]
     }
   },
-  "generated_from": "d908457f361eff57b61c6c6274cea72dde7223f5c40774832ade1d4cca62fb09",
+  "generated_from": "c287a9052aef65cc66a0253ecd646d60e2674043e7744e13793bdbebbec1b4c6",
   "registries": {
     "rule": [
       "drone_operator",
