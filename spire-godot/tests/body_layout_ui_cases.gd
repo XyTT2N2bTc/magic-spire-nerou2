@@ -89,8 +89,7 @@ static func run(t) -> void:
  await card_menu_pick(t)
  await drag_overlay(t)
  await hero_scope(t)
- await fireball_hero_pick(t)
- await fireball_hero_drop(t)
+ await fireball_hero(t)
  await fireball_pick_exit(t)
  await fireball_pick_choose(t)
  await fireball_link_ends(t)
@@ -854,12 +853,23 @@ static func play_flame_flourish(t) -> void:
 # slot of `slots` and energy 8; returns the restraints.
 static func fireball_fixture(t, slots: Array) -> Array:
  var ui=t.ui
- ui.restart(42);ui.game.state.equipment.clear();ui.game.state.links.clear();ui.game.state.composites.clear();ui.game._discard_end()
+ empty_body(t)
  ui.game.state.wall="normal";ui.game.state.wall_distance=0;ui.game.state.energy=8
  var targets=[]
  for slot in slots: targets.append(ui.game.add_fixture(slot,60,100))
  await play_flame_flourish(t)
  return targets
+
+# A fresh battle with no restraint, link or composite (each case builds its own body); the ended
+# turn is dropped too, so what the case installs is the whole body.
+static func empty_body(t) -> void:
+ var ui=t.ui
+ ui.restart(42);ui.game.state.equipment.clear();ui.game.state.links.clear();ui.game.state.composites.clear();ui.game._discard_end()
+
+# Arms the fireball with F and enters its picker from the hero (the key's own entry into it).
+static func fireball_pick(t) -> void:
+ await preload("res://tests/keyboard_ui_cases.gd").tap(t,KEY_F)
+ await t.click_control(t.hero_target());await t.frames()
 
 # Whether a stage control wears the target highlight (ui/drag_targets.gd::highlight: drag.highlight
 # fill, accent.focus border) as its normal style.
@@ -878,13 +888,19 @@ static func enemy_targets(t) -> Array:
   if ui.actor_targets.has(id) and bool(Queries.find(ui.view,"attack",{"type":"fireball","form":0,"enemy":id}).get("valid",false)): out.append(ui.actor_targets[id])
  return out
 
-# Fireball self-release through the hero (real input). Armed with F, the hero is a fireball target
-# beside the enemies while a self-release row is usable: the enemies and the hero are lit; a click
-# on the hero enters the restraint picker with no command, the played-card place showing the
-# fireball glyph and the usable restraints as selectable frames; "+" while armed enters the same
-# picker, as it does for a chosen card. Nearest counterexample: without the self-release (the flame
-# flourish not played), and for the witch, the hero is not lit and a click on it enters nothing.
-static func fireball_hero_pick(t) -> void:
+# Fireball self-release through the hero (real input), both ways in: armed with F, the hero is a
+# fireball target beside the enemies while a self-release row is usable: the enemies and the hero
+# are lit; a click on the hero enters the restraint picker with no command, the played-card place
+# showing the fireball glyph and the usable restraints as selectable frames; "+" while armed
+# enters the same picker, as it does for a chosen card. Dragging the fireball onto the hero (the
+# hero receiver claims the fireball source): over the hero it wears the scope highlight and shows
+# no refusal; the release enters the same picker with no command; the scene keeps one hero
+# receiver and the DropTarget kinds stay "any" and "card". Nearest counterexample: without the
+# self-release (the flame flourish not played), and for the witch, the hero is not lit and a click
+# on it enters nothing. Boundary: every self-release row unusable (marked on this view after the
+# lift) still lights the hero, but the release is not taken: no picker, no refusal, nothing
+# changes.
+static func fireball_hero(t) -> void:
  var ui=t.ui
  var keys=preload("res://tests/keyboard_ui_cases.gd")
  var targets=await fireball_fixture(t,["wrist","ankle"])
@@ -922,31 +938,23 @@ static func fireball_hero_pick(t) -> void:
  ui.selected_character=saved
  t.check(unlit.size()==2 and unlit.values().all(func(ok):return ok),"FIRE HERO fireball_hero_pick: without a self-release row (and for the witch) the hero is not lit and a click on it enters nothing: "+str(unlit))
  ui.restart(42);await t.frames()
-
-# Dragging the fireball onto the hero (the hero receiver claims the fireball source): over the hero
-# it wears the scope highlight and shows no refusal; the release enters the restraint picker with
-# no command; the scene keeps one hero receiver and the DropTarget kinds stay "any" and "card".
-# Boundary: every self-release row unusable (marked on this view after the lift) still lights the
-# hero, but the release is not taken: no picker, no refusal, nothing changes.
-static func fireball_hero_drop(t) -> void:
- var ui=t.ui
- var keys=preload("res://tests/keyboard_ui_cases.gd")
+ # Dragging the same source onto the hero, the hero receiver claiming it.
  await fireball_fixture(t,["wrist","ankle"])
- var before=ui.game.export_snapshot()
+ var drop_before=ui.game.export_snapshot()
  var hero=t.hero_point()
  var tile=t.action_button("BasicAttack_fireball","node")
  # Read when taken: the release renders and frees this tile, and a freed object equals null.
  var tiled=tile!=null
  if tiled: await t.lift(tile.get_global_rect().get_center())
  await t.move_mouse(hero,true)
- var lit=t.hero_lit()
+ var drop_lit=t.hero_lit()
  var refused=is_instance_valid(ui.term_popup) and ui.term_popup.has_meta("drag_reason")
  await t.mouse_button(hero,MOUSE_BUTTON_LEFT,false);await t.frames()
  var kinds={}
  for target in ui.find_children("*","Button",true,false):
   if target.get_script()==preload("res://ui/drop_target.gd"): kinds[String(target.accepted_kind)]=true
  var receivers=ui.find_children("HeroDropTarget","",true,false).size()
- t.check(tiled and lit and not refused and ui._body_overlay_mode()=="restraint" and ui.layout.get_node_or_null("RestraintPicker")!=null and ui.game.export_snapshot()==before and receivers==1 and kinds.keys().all(func(k):return k in ["any","card"]),"FIRE HERO fireball_hero_drop: a fireball dragged onto the hero lights it with no refusal and its release enters the picker with no command; one hero receiver, DropTarget kinds any and card: "+str([tiled,lit,refused,ui._body_overlay_mode(),receivers,kinds.keys()]))
+ t.check(tiled and drop_lit and not refused and ui._body_overlay_mode()=="restraint" and ui.layout.get_node_or_null("RestraintPicker")!=null and ui.game.export_snapshot()==drop_before and receivers==1 and kinds.keys().all(func(k):return k in ["any","card"]),"FIRE HERO fireball_hero_drop: a fireball dragged onto the hero lights it with no refusal and its release enters the picker with no command; one hero receiver, DropTarget kinds any and card: "+str([tiled,drop_lit,refused,ui._body_overlay_mode(),receivers,kinds.keys()]))
  await keys.tap(t,KEY_ESCAPE);await keys.tap(t,KEY_ESCAPE)
  tile=t.action_button("BasicAttack_fireball","node")
  tiled=tile!=null
@@ -957,7 +965,7 @@ static func fireball_hero_drop(t) -> void:
  var blocked_lit=t.hero_lit()
  var blocked_refused=is_instance_valid(ui.term_popup) and ui.term_popup.has_meta("drag_reason")
  await t.mouse_button(hero,MOUSE_BUTTON_LEFT,false);await t.frames()
- t.check(tiled and not rows.is_empty() and blocked_lit and not blocked_refused and ui._body_overlay_mode()=="" and ui.layout.get_node_or_null("RestraintPicker")==null and ui.game.export_snapshot()==before,"FIRE HERO fireball_hero_drop: with every self-release row unusable the hero still lights, and a release on it is not taken: no picker, no refusal, nothing changes: "+str([tiled,rows.size(),blocked_lit,blocked_refused,ui._body_overlay_mode()]))
+ t.check(tiled and not rows.is_empty() and blocked_lit and not blocked_refused and ui._body_overlay_mode()=="" and ui.layout.get_node_or_null("RestraintPicker")==null and ui.game.export_snapshot()==drop_before,"FIRE HERO fireball_hero_drop: with every self-release row unusable the hero still lights, and a release on it is not taken: no picker, no refusal, nothing changes: "+str([tiled,rows.size(),blocked_lit,blocked_refused,ui._body_overlay_mode()]))
  ui.restart(42);await t.frames()
 
 # Leaving the fireball's picker: Escape, a right click, a press outside it and the back key each
@@ -1004,7 +1012,7 @@ static func fireball_pick_choose(t) -> void:
  var keys=preload("res://tests/keyboard_ui_cases.gd")
  var targets=await fireball_fixture(t,["wrist","ankle"])
  var target=targets[0]
- await keys.tap(t,KEY_F);await t.click_control(t.hero_target());await t.frames()
+ await fireball_pick(t)
  var row=Queries.find(ui.view,"attack",{"type":"fireball","target":String(target.id)})
  var before=ui.game.export_snapshot()
  var frame=t.restraint_frame("",String(target.id))
@@ -1013,7 +1021,7 @@ static func fireball_pick_choose(t) -> void:
  var landed=found and bool(row.get("valid",false)) and ui.game.state.version==before.version+1 and ui.game.state.energy==before.energy-int(row.cost) and is_equal_approx(float(ui.game.state.mana),float(before.mana)-float(row.mana)) and float(ui.game._equipment(String(target.id)).get("durability",60))<60.0 and ui.keyboard_input.selection.is_empty() and ui.layout.get_node_or_null("RestraintPicker")==null and not t.hero_lit()
  t.check(landed,"FIRE HERO fireball_pick_choose: a selectable frame click submits the self-release once, pays its row, wears the restraint and returns to normal: "+str([found,ui.game.state.version-before.version,ui.game.state.energy,before.energy,row.get("cost",-1),ui.game.state.mana,before.mana,row.get("mana",-1),ui.keyboard_input.selection]))
  ui.game.state.combat.attack_uses.erase("fireball");ui.render();await t.frames()
- await keys.tap(t,KEY_F);await t.click_control(t.hero_target());await t.frames()
+ await fireball_pick(t)
  # The uses spent behind the shown view (same version): the game refuses the submit. Energy cannot
  # do it here: only the turn's first fireball costs energy (data/basic_attacks.gd::energy_cost).
  ui.game.state.combat.attack_uses["fireball"]=99
@@ -1028,7 +1036,7 @@ static func fireball_pick_choose(t) -> void:
  for i in 2:
   if ui._body_overlay_mode()!="" or not ui.keyboard_input.selection.is_empty(): await keys.tap(t,KEY_ESCAPE)
  ui.render();await t.frames()
- await keys.tap(t,KEY_F);await t.click_control(t.hero_target());await t.frames()
+ await fireball_pick(t)
  ui.game.state.version+=1
  var moved=ui.game.export_snapshot()
  frame=t.restraint_frame("",String(target.id))
@@ -1048,7 +1056,7 @@ static func fireball_link_ends(t) -> void:
  var ui=t.ui
  var keys=preload("res://tests/keyboard_ui_cases.gd")
  var curse=preload("res://tests/curse_ui_cases.gd")
- ui.restart(42);ui.game.state.equipment.clear();ui.game.state.links.clear();ui.game.state.composites.clear();ui.game._discard_end()
+ empty_body(t)
  ui.game.state.wall="normal";ui.game.state.wall_distance=0;ui.game.state.energy=8
  var anchor=ui.game._install_special("crotch_rope_low","special_3_a")
  var thigh=ui.game.add_fixture("thigh",8)
@@ -1057,7 +1065,7 @@ static func fireball_link_ends(t) -> void:
  await play_flame_flourish(t)
  var id=String(link.get("id",""))
  var row=Queries.find(ui.view,"attack",{"type":"fireball","target":id})
- await keys.tap(t,KEY_F);await t.click_control(t.hero_target());await t.frames()
+ await fireball_pick(t)
  var picker=ui.layout.get_node_or_null("RestraintPicker")
  var ends=(picker.find_children("RestraintFrame_*","",true,false) if picker!=null else []).filter(func(f):return String(f.get_meta("target",""))==id)
  var parts=ends.map(func(f):return String(f.get_meta("body_id","")))
@@ -1815,7 +1823,7 @@ static func restraint_link_splash(t, fix: Dictionary) -> void:
 static func link_gray_fixture(t) -> Dictionary:
  var ui=t.ui
  var curse=preload("res://tests/curse_ui_cases.gd")
- ui.restart(42);ui.game.state.equipment.clear();ui.game.state.links.clear();ui.game.state.composites.clear();ui.game._discard_end()
+ empty_body(t)
  ui.game.state.wall="normal";ui.game.state.wall_distance=0;ui.game.state.energy=5
  var crotch=ui.game._install_special("crotch_rope_low","special_3_a")
  var wrist=ui.game.add_fixture("wrist",4,10)
@@ -2605,7 +2613,7 @@ const ARC_FOLDED={"wrist":[2,9,9],"ankle":[2,5,5],"thigh":[1,2,3],"calf":[1,1,1,
 # every check still reads the body as given: red, naming each refused piece as slot #index.
 static func arc_fixture(t, pieces: Dictionary, layers: Dictionary={}, energy: int=5, type: String="strain") -> Dictionary:
  var ui=t.ui
- ui.restart(42);ui.game.state.equipment.clear();ui.game.state.links.clear();ui.game.state.composites.clear();ui.game._discard_end()
+ empty_body(t)
  ui.game.state.wall="normal";ui.game.state.wall_distance=0;ui.game.state.energy=energy
  var refused=[]
  for slot in pieces:
