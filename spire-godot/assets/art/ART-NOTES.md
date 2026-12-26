@@ -533,11 +533,16 @@ assets/ui/relics/masochist_mark.svg、doubao.svg、deepseek.svg 为本次手工�
 - `icon-flying-kick.png` 与 `icon-release.png` 暂未接入任何行动。
 - 行动菜单入口图标 `icon-actions-menu.png`：同一来源批次的 512 × 512 RGBA 原图，入库前等比缩为 256 × 256，保留透明通道；接在入口按钮 `ActionMenuButton`。
 
-## 2026-12-16｜立绘部位锚点表
+## 2026-12-26｜立绘部位锚点表
 
 `portrait-anchors-original.json`（底图键 `free`、`bound`）与 `portrait-anchors-witch.json`（底图键 `sidebar`）记录每个身体分组 id 在立绘上的锚点，供脱缚选择界面的靶环定位；显示坐标只由 `ui/equipment_portrait.gd::anchor_points` 换算。
 
 - 格式：`{"version":1,"bases":{"<底图键>":{"texture","crop","anchors":{"<部位 id>":[x,y]}}}}`；部位 id 取 `data/equipment.gd::PANEL_GROUPS` 派生的身体分组 id，小魔女没有 `special_2`。
 - 坐标系：未裁剪的源图像素，与 `*-layer.json` 的 `origin`、`source_bounds` 相同；纹理像素＝锚点 − `crop`。`free` 的 crop 为 `(463,164)`（`FREE_CROP`），`bound` 为 `(390,90)`（`BOUND_CROP`，全部束缚底图同源同坐标，量取用 `equipment-material-body-plain-rope-free-v1.png`），`sidebar` 为 `(460,0)`（见上文小魔女身体栏裁框）。
-- 量取：在各底图上按源坐标画 50 像素网格放大目视，取部位的视觉中心；眼、口取眼睛与嘴唇本身。每个点再核对纹理 alpha 大于 0.5。`bound` 底图只含躯干，大腿以下由腿部切片 `equipment-material-layers.json` 的 `legs.*.styles.plain.free` 补齐，腿部锚点按“底图＋腿部切片”的合成像素核对。
+- 量取：离线按 `ui/equipment_portrait.gd` 的叠层次序（底图 → 口、眼 → 腿部切片 → 特殊层 → 单腿套）合成每种束具组合的整幅立绘，逐部位取点：
+  - 画得出束具的部位取该束具的可见像素（有无该层的合成差，或绳、皮带的颜色掩膜）在部位范围内最大连通块的质心，质心不在像素上时吸到最近的像素；环绕肢体的束带取可见一段的中点；口部取口塞球的中心，不取带子与 O 环。
+  - 画不出束具的部位取肢体横截面两侧边缘的中点，沿肢体方向保留原位置；离轮廓不足 20 源像素时向内移，被遮住的部位保留原值。
+  - 同一部位有多种材质或款式时，取各组合都覆盖、且到各组合中心最远距离最小的点；原值已落在各组合上且离量得点不超过 8 源像素时保留原值。
+  - 大腿、小腿取第一安装点（`thigh_root`、`below_knee`）上的带子，同一部位仍共用一个靶环；大臂取胸下那道带，双穴取两腿之间那段股绳。
+  - 每个点再核对纹理 alpha 大于 0.5。`bound` 底图只含躯干，大腿以下由腿部切片 `equipment-material-layers.json` 的 `legs.*.styles.plain.free` 补齐，腿部锚点按“底图＋腿部切片”的合成像素核对。
 - 修订锚点时同批更新叠加核对图（不入库），并跑 `tests/display_ui_cases.gd::portrait_anchor_table`。
