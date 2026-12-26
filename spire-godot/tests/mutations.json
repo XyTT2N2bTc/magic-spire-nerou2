@@ -1878,6 +1878,13 @@
       "suite": "services",
       "execution": "ui"
     },
+    "shop_spotlight": {
+      "file": "ui/shop_screen.gd",
+      "find": "_light(spot,button.is_hovered())",
+      "replace": "_light(spot,false)",
+      "suite": "services",
+      "execution": "ui"
+    },
     "shop_tool_art": {
       "file": "ui/shop_glyph.gd",
       "find": " \"saw\":preload(\"res://assets/ui/shop/tool-saw.svg\"),",

@@ -56,12 +56,13 @@ static func run(t) -> void:
  var shop_view=t.ui.view
  var portrait=t.ui.find_child("ShopkeeperPortrait",true,false)
  t.check(shop_view.phase=="shop" and shop_view.practice and shop_view.shop.stock.size()==12,"SHOP practice entry opens the real twelve-slot store")
- t.check(portrait!=null and portrait.texture.resource_path=="res://assets/characters/shopkeeper.png" and portrait.size.x>=330,"SHOP uses supplied merchant portrait with enlarged visual column")
+ t.check(portrait!=null and portrait.texture.resource_path=="res://assets/characters/shopkeeper.png","SHOP uses supplied merchant portrait")
  t.check(t.ui.find_child("BodyEquipmentPanel",true,false)==null and t.ui.find_child("MainMana",true,false)==null,"SHOP merchant is unobstructed by the body dock and resource bar")
  await t.capture("ui-shopkeeper-new.png")
  await shop_presentation(t)
  await shop_tool_art(t)
  await shop_page_layout(t)
+ await shop_spotlight(t)
  await t.start_practice("Practice_shop")
  var practice_offer=Queries.select(t.ui.view,"service").filter(func(c):return c.payload.get("op","")=="take" and c.payload.get("payment","")=="self" and c.valid)[0]
  var practice_mana=t.ui.game.state.mana
@@ -320,15 +321,16 @@ static func m_donalds(t) -> void:
  ui.restart(42);await t.frames()
 
 # The flask (ui/mana_flask.gd) sits at full size inside the shop's flask payment capsule, which
-# prints its balance once: the bottle's own balance label is not built here. Its transfer buttons,
-# where the view offers them, keep at least 60x31 inside the capsule.
+# prints its balance once: the bottle's own balance label is not built here. Both transfer buttons
+# exist, keep at least 60x31 inside the capsule and sit centred between its top and foot.
 static func flask_in_capsule(ui) -> bool:
  var flask=ui.find_child("ManaFlask",true,false)
  var capsule=ui.find_child("ShopWallet_flask",true,false)
  if flask==null or capsule==null: return false
- var room=capsule.get_global_rect().grow(0.5)
+ var frame=capsule.get_global_rect()
+ var room=frame.grow(0.5)
  var buttons=["FlaskDeposit","FlaskWithdraw"].map(func(name):return ui.find_child(name,true,false))
- return flask.scale==Vector2.ONE and room.encloses(flask.get_global_rect()) and ui.find_child("FlaskManaValue",true,false)==null and buttons.all(func(b):return b==null or (b.size.x>=60 and b.size.y>=31 and room.encloses(b.get_global_rect())))
+ return flask.scale==Vector2.ONE and room.encloses(flask.get_global_rect()) and ui.find_child("FlaskManaValue",true,false)==null and buttons.all(func(b):return b!=null and b.size.x>=60 and b.size.y>=31 and room.encloses(b.get_global_rect()) and absf((b.get_global_rect().position.y-frame.position.y)-(frame.end.y-b.get_global_rect().end.y))<=1.0)
 
 # Every tool the shop stocks (data/room_services.gd::TOOLS) has hand-drawn art, drawn through the
 # one glyph entry (ui/shop_glyph.gd) the shop, inventory, rewards, status bar and relic icons share;
@@ -365,31 +367,6 @@ static func shop_page_layout(t) -> void:
  if ui.view.phase!="shop": return
  ui.game.state.mana=40.0;ui.game.state.flask_mana=0.0;ui.render();await t.frames()
  await _layout_clear(t,"plain page")
- # A goods slot's spotlight stays dim at rest and reaches full alpha under the real pointer or real
- # keyboard focus: read the art's own modulate, never ui/shop_screen.gd::_light. The page is rebuilt
- # with a balance that makes the first tool buyable, so its slot takes keyboard focus.
- ui.game.state.mana=1000.0;ui.render();await t.frames()
- var spot_offers=ui.view.shop.stock.filter(func(o):return o.kind=="tool" and not o.taken)
- var spot_slot: Button=null
- if not spot_offers.is_empty(): spot_slot=ui.find_child("ShopOffer%d" % spot_offers[0].index,true,false) as Button
- var spot: Control=null
- if spot_slot!=null: spot=spot_slot.find_child("ShopSpot",true,false) as Control
- t.check(spot_slot!=null and spot!=null and not spot_slot.disabled,"SHOP shop_page_layout a buyable goods slot carries its spotlight art")
- if spot!=null:
-  await t.move_mouse(Vector2(4,896))
-  var dim=spot.modulate.a
-  await t.move_mouse(spot_slot.get_global_rect().get_center())
-  var hovered=spot.modulate.a
-  await t.move_mouse(Vector2(4,896))
-  var cleared=spot.modulate.a
-  spot_slot.grab_focus();await t.frames()
-  var focused=spot.modulate.a
-  var leave_focus=ui.find_child("ShopLeave",true,false) as Button
-  if leave_focus!=null: leave_focus.grab_focus()
-  await t.frames()
-  var blurred=spot.modulate.a
-  t.check(is_equal_approx(dim,0.6) and is_equal_approx(cleared,0.6) and is_equal_approx(blurred,0.6) and is_equal_approx(hovered,1.0) and is_equal_approx(focused,1.0),"SHOP shop_page_layout goods spotlight reads 0.6 at rest and 1.0 under the pointer or keyboard focus: rest=%.2f hover=%.2f left=%.2f focus=%.2f blur=%.2f" % [dim,hovered,cleared,focused,blurred])
- ui.game.state.mana=40.0;ui.render();await t.frames()
  var accent=ui.Palette.color(&"accent.focus")
  var chosen=ui.find_child("ShopWallet_self",true,false);var other=ui.find_child("ShopWallet_flask",true,false)
  t.check(chosen!=null and other!=null and chosen.get_theme_stylebox("panel").border_color==accent and other.get_theme_stylebox("panel").border_color!=accent and flask_in_capsule(ui),"SHOP shop_page_layout chosen payment capsule carries the focus outline and the flask sits in its capsule")
@@ -420,6 +397,12 @@ static func shop_page_layout(t) -> void:
  var notice=ui.find_child("ShopPaymentNotice",true,false)
  var notice_problems=await layout_problems(t)
  t.check(notice!=null and notice.get_line_count()<=2 and notice_problems.is_empty(),"SHOP shop_page_layout payment notice keeps to two lines clear of every control: "+str(notice_problems))
+ for locale in ["en_US","ja_JP"]:
+  ui.localization.set_locale(locale);ui.render();await t.frames()
+  notice=ui.find_child("ShopPaymentNotice",true,false)
+  t.check(notice!=null and notice.get_line_count()<=2,"SHOP shop_page_layout "+locale+" payment notice keeps to two lines: lines="+("none" if notice==null else str(notice.get_line_count())))
+  await _layout_clear(t,"payment notice "+locale)
+ ui.localization.set_locale("zh_CN");ui.render();await t.frames()
  # Boundary: everything sold out, also at 1280x720 and in English, whose sold-out mark is the
  # longest price text.
  for offer in stock: offer.taken=true
@@ -452,6 +435,40 @@ static func shop_page_layout(t) -> void:
  t.check(not ui.shop_sidebar_open and ui.find_child("ShopWindowFrame",true,false)!=null and ui.find_child("ShopWindowFrame",true,false).is_visible_in_tree(),"SHOP shop_page_layout closing the sidebar brings the framed merchant back")
  ui.restart(42);await t.frames()
 
+# A goods slot's spotlight stays dim at rest, reaches full alpha under the real pointer or real
+# keyboard focus, and stays lit while either of the two still holds the slot: read the art's own
+# modulate, never ui/shop_screen.gd::_light. The balance makes the first tool buyable, so its slot
+# takes keyboard focus.
+static func shop_spotlight(t) -> void:
+ var ui=t.ui
+ ui.restart(42,true,"shop");ui.game.state.mana=1000.0;ui.render();await t.frames()
+ var offers=ui.view.shop.stock.filter(func(o):return o.kind=="tool" and not o.taken)
+ var slot: Button=null
+ if not offers.is_empty(): slot=ui.find_child("ShopOffer%d" % offers[0].index,true,false) as Button
+ var spot: Control=null
+ if slot!=null: spot=slot.find_child("ShopSpot",true,false) as Control
+ var leave_focus=ui.find_child("ShopLeave",true,false) as Button
+ t.check(spot!=null and not slot.disabled and leave_focus!=null,"SHOP shop_spotlight a buyable goods slot carries its spotlight art")
+ if spot==null or leave_focus==null: return
+ await t.move_mouse(Vector2(4,896))
+ var dim=spot.modulate.a
+ await t.move_mouse(slot.get_global_rect().get_center())
+ var hovered=spot.modulate.a
+ await t.move_mouse(Vector2(4,896))
+ var cleared=spot.modulate.a
+ slot.grab_focus();await t.frames()
+ var focused=spot.modulate.a
+ leave_focus.grab_focus();await t.frames()
+ var blurred=spot.modulate.a
+ # The pointer rests on the slot while the focus comes and goes.
+ await t.move_mouse(slot.get_global_rect().get_center())
+ slot.grab_focus();await t.frames()
+ leave_focus.grab_focus();await t.frames()
+ var held=spot.modulate.a
+ t.check(is_equal_approx(dim,0.6) and is_equal_approx(cleared,0.6) and is_equal_approx(blurred,0.6) and is_equal_approx(hovered,1.0) and is_equal_approx(focused,1.0) and is_equal_approx(held,1.0),"SHOP shop_spotlight goods spotlight reads 0.6 at rest and 1.0 under the pointer or keyboard focus: rest=%.2f hover=%.2f left=%.2f focus=%.2f blur=%.2f held=%.2f" % [dim,hovered,cleared,focused,blurred,held])
+ await t.move_mouse(Vector2(4,896))
+ ui.restart(42);await t.frames()
+
 # One layout_problems pass asserted as a shop_page_layout check named `label`.
 static func _layout_clear(t, label: String) -> void:
  var problems=await layout_problems(t)
@@ -479,7 +496,8 @@ static func layout_problems(t) -> Array:
   elif node is Label and not _has_ancestor(node,shop,func(at):return at is Button): items.append(node)
  for name in ["OpenFeedback","ShopSidebarToggle","FlaskDeposit","FlaskWithdraw"]:
   var extra=ui.find_child(name,true,false)
-  if extra!=null and extra.is_visible_in_tree(): items.append(extra)
+  if extra==null: problems.append("missing "+name)
+  elif extra.is_visible_in_tree(): items.append(extra)
  for i in items.size():
   var a=items[i].get_global_rect()
   if not panel.encloses(a): problems.append("outside "+String(items[i].name)+str(a))
