@@ -1863,6 +1863,13 @@
       "replace": " text_area.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_AUTO",
       "suite": "encyclopedia",
       "execution": "ui"
+    },
+    "card_scroll_bar_clears_ornament": {
+      "file": "ui/card_face.gd",
+      "find": " if dst[4]<dst[3]:",
+      "replace": " if true:",
+      "suite": "encyclopedia",
+      "execution": "ui"
     }
   }
 }
