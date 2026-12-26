@@ -378,29 +378,20 @@ static func card_text_column_width(t) -> void:
  var sort_limit=64
  var ui=t.ui
  var CardFace=preload("res://ui/card_face.gd")
- var locale=ui.localization.locale
- ui._set_language("en_US");await t.frames()
- var layer=CanvasLayer.new();layer.layer=60;t.root.add_child(layer)
- # Off screen so no pointer left over from earlier checks hovers (and expands) a face.
- var host=Control.new();host.name="CardTextColumnHost";host.mouse_filter=Control.MOUSE_FILTER_IGNORE;host.position=Vector2(2000,0);host.size=Vector2(1900,900)
- layer.add_child(host)
  # The hand height ui/main.gd::_hand_place_row reads from ui/battle/battle_metrics.gd::regions.
  var hand_height=ui.battle_regions.hand_card_height
- var rows=[];var x=0.0
- for spec in [["prepared_chant","bound",480.0],["prepared_chant","free",480.0],["witch_prepared_chant","bound",480.0],["witch_prepared_chant","free",480.0],["hannya_1","bound",480.0],["hannya_1","free",480.0],["prepared_chant","bound",hand_height],["mana_search","bound",hand_height]]:
-  var key="column_%s_%s_%d" % [spec[0],spec[1],int(spec[2])]
-  var uid="display_%s_%s" % [key,spec[0]]
-  ui.card_faces[uid]=spec[1]=="free"
-  var face=ui._display_card(spec[0],host,Callable(),key,CardFace.dimensions(spec[2]),"",false)
-  face.position=Vector2(x,0);x+=face.size.x+4
-  var row={"id":"%s/%s@%d" % [spec[0],spec[1],int(spec[2])],"uid":uid,"face":face,"area":face.get_node("CardText") as ScrollContainer,"content":face.get_node("CardText/Content"),"sorts":0,"cut":false}
+ var bench=await english_faces(t,[["prepared_chant","bound",480.0],["prepared_chant","free",480.0],["witch_prepared_chant","bound",480.0],["witch_prepared_chant","free",480.0],["hannya_1","bound",480.0],["hannya_1","free",480.0],["prepared_chant","bound",hand_height],["mana_search","bound",hand_height]])
+ var rows=bench.rows
+ # Connected in the frame the faces were built in: CardText sorts are deferred, so none is missed.
+ for row in rows:
+  var face=row.face
+  row.merge({"area":face.get_node("CardText") as ScrollContainer,"content":face.get_node("CardText/Content"),"sorts":0,"cut":false})
   row.area.sort_children.connect(func():
    row.sorts+=1
    if row.sorts!=sort_limit: return
    row.cut=true
    row.area.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
    if row.content.minimum_size_changed.is_connected(face._request_fit): row.content.minimum_size_changed.disconnect(face._request_fit))
-  rows.append(row)
  await t.frames(6)
  var book=rows.slice(0,6);var hand=rows.slice(6)
  var cut=rows.filter(func(row):return row.cut).map(func(row):return row.id)
@@ -429,9 +420,7 @@ static func card_text_column_width(t) -> void:
   var end=content.get_global_rect().end.y-area.get_global_rect().end.y
   var lane=bar.get_global_rect();var frame=face.get_node("CardIllustration").get_global_rect()
   t.check(overflow and area.scroll_vertical>0 and absf(end)<=1.0 and lane.end.x<=frame.end.x+0.01 and lane.position.x>=face.get_global_rect().position.x,"CARD TEXT card_text_column_width: an overflowing face keeps its bar inside the inner frame and scrolls to its last line: "+str([row.id,overflow,area.scroll_vertical,end,lane,frame]))
- for row in rows: ui.card_faces.erase(row.uid)
- layer.queue_free()
- ui._set_language(locale);await t.frames()
+ await english_faces_release(t,bench)
 
 # The copy scroll bar against the bottom-right corner ornament of the metalwork frame, on hand-high English
 # faces with a tall copy area: formation (bound) collapsed and hannya_1 (bound) with its description
@@ -441,24 +430,11 @@ static func card_text_column_width(t) -> void:
 # corner the outer frame stroke lies outside the ornament's inner edge, so a bar clear of the ornament is
 # clear of the frame too. An outline point no drawn row covers fails the check instead of being skipped.
 static func card_scroll_bar_clears_ornament(t) -> void:
- var ui=t.ui
- var CardFace=preload("res://ui/card_face.gd")
- var locale=ui.localization.locale
- ui._set_language("en_US");await t.frames()
- var layer=CanvasLayer.new();layer.layer=60;t.root.add_child(layer)
- # Off screen so no pointer left over from earlier checks hovers (and expands or collapses) a face.
- var host=Control.new();host.name="CardOrnamentHost";host.mouse_filter=Control.MOUSE_FILTER_IGNORE;host.position=Vector2(2000,0);host.size=Vector2(900,900)
- layer.add_child(host)
- var hand_height=ui.battle_regions.hand_card_height
+ var hand_height=t.ui.battle_regions.hand_card_height
  var outline_left=[Vector2(4,462),Vector2(8,469),Vector2(8,488),Vector2(24,504),Vector2(48,504),Vector2(53,508),Vector2(21,508),Vector2(4,491)]
- var rows=[];var x=0.0
- for spec in [["formation",false],["hannya_1",true]]:
-  var key="ornament_%s" % spec[0]
-  var uid="display_%s_%s" % [key,spec[0]]
-  ui.card_faces[uid]=false
-  var face=ui._display_card(spec[0],host,Callable(),key,CardFace.dimensions(hand_height),"",false)
-  face.position=Vector2(x,0);x+=face.size.x+4
-  rows.append({"id":"%s/bound" % spec[0],"uid":uid,"face":face,"expand":spec[1]})
+ var bench=await english_faces(t,[["formation","bound",hand_height],["hannya_1","bound",hand_height]])
+ var rows=bench.rows
+ rows[0]["expand"]=false;rows[1]["expand"]=true
  await t.frames(6)
  for row in rows:
   if row.expand: row.face.set_description_expanded(true)
@@ -467,7 +443,7 @@ static func card_scroll_bar_clears_ornament(t) -> void:
   var face=row.face;var bar=(face.get_node("CardText") as ScrollContainer).get_v_scroll_bar()
   var origin=face.get_global_rect().position;var lane=bar.get_global_rect()
   var bar_corners=PackedVector2Array([lane.position,Vector2(lane.end.x,lane.position.y),lane.end,Vector2(lane.position.x,lane.end.y)])
-  var bands=face.metalwork_bands() if face.has_method("metalwork_bands") else []
+  var bands=face.metalwork_bands()
   var outline=PackedVector2Array()
   for corner in outline_left:
    var point=Vector2(320-corner.x,corner.y)
@@ -478,9 +454,35 @@ static func card_scroll_bar_clears_ornament(t) -> void:
   var overlap=["outline not covered by the drawn rows"]
   if outline.size()==outline_left.size(): overlap=Geometry2D.intersect_polygons(bar_corners,outline)
   t.check(bar.visible and face.description_expanded==row.expand and overlap.is_empty(),"CARD FRAME card_scroll_bar_clears_ornament: a hand-high face with a tall copy area keeps its scroll bar clear of the bottom-right corner ornament, collapsed and expanded: "+str([row.id,bar.visible,face.description_expanded,lane,outline,overlap]))
- for row in rows: ui.card_faces.erase(row.uid)
- layer.queue_free()
- ui._set_language(locale);await t.frames()
+ await english_faces_release(t,bench)
+
+# English faces built through ui/main.gd::_display_card without live state, as the encyclopedia builds
+# them, side by side on a host off screen so no pointer left over from earlier checks hovers (and expands
+# or collapses) one. Each spec is [card id, "bound" or "free", height]; the side is preset in ui.card_faces
+# under the face's display uid. Rows carry id "<card id>/<side>@<height>", uid and face;
+# english_faces_release drops the presets and the faces and restores the language.
+static func english_faces(t,specs: Array) -> Dictionary:
+ var ui=t.ui
+ var CardFace=preload("res://ui/card_face.gd")
+ var locale=ui.localization.locale
+ ui._set_language("en_US");await t.frames()
+ var layer=CanvasLayer.new();layer.layer=60;t.root.add_child(layer)
+ var host=Control.new();host.name="EnglishFaceHost";host.mouse_filter=Control.MOUSE_FILTER_IGNORE;host.position=Vector2(2000,0);host.size=Vector2(1900,900)
+ layer.add_child(host)
+ var bench={"locale":locale,"layer":layer,"rows":[]};var x=0.0
+ for spec in specs:
+  var key="bench_%s_%s_%d" % [spec[0],spec[1],int(spec[2])]
+  var uid="display_%s_%s" % [key,spec[0]]
+  ui.card_faces[uid]=spec[1]=="free"
+  var face=ui._display_card(spec[0],host,Callable(),key,CardFace.dimensions(spec[2]),"",false)
+  face.position=Vector2(x,0);x+=face.size.x+4
+  bench.rows.append({"id":"%s/%s@%d" % [spec[0],spec[1],int(spec[2])],"uid":uid,"face":face})
+ return bench
+
+static func english_faces_release(t,bench: Dictionary) -> void:
+ for row in bench.rows: t.ui.card_faces.erase(row.uid)
+ bench.layer.queue_free()
+ t.ui._set_language(bench.locale);await t.frames()
 
 # Encyclopedia faces have no physical instance: both sides must show the metadata terms of the
 # currently drawn face, one box each, without covering the card or intercepting its own click
