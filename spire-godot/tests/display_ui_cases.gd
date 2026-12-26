@@ -3008,11 +3008,13 @@ static func bar_number_digits(image: Image, label: Label, bar: ProgressBar, body
 # LEADER_ALPHA_FOCUS) over that backdrop, and a bar number (text.body) is read against its outline
 # (resource_bar.number_shadow). Text floors 4.5, shape 3.0. Picker frames
 # (ui/battle/durability_stroke.gd, restraint_picker.gd::_dress_stack): the name (text.body, a gray
-# frame's text.muted on restraint_pick.frame times drag.blocked_tint) and "+n" (restraint_pick.tier_*
-# on its tag restraint_pick.count_bg) take the text floor; the durability colours, the edge and the
-# focus ring the shape floor on the frame (the edge on the back frame too); the back frame against the
-# front frame and the dimmed backdrop, the tag against the frame and a gray frame against an open one
-# take the surface floor 1.25. A token missing from the table is reported by name.
+# frame's text.muted on restraint_pick.blocked_frame) and "+n" (restraint_pick.tier_* on its tag
+# restraint_pick.count_bg) take the text floor; the durability colours, the edge and the focus ring
+# the shape floor on the frame (the edge on the back frame too), and so does a gray frame's edge
+# restraint_pick.blocked_edge on its fill, on its back fill restraint_pick.blocked_back and on the
+# dimmed backdrop; the back frame against the front frame and the dimmed backdrop, the tag against the
+# frame, a gray frame against an open one and a gray back frame against its front take the surface
+# floor 1.25. A token missing from the table is reported by name.
 # Rings and leaders over the portrait are left out: at LEADER_ALPHA no single colour reaches 3.0 over
 # both the dimmed backdrop and the light skin and clothing, so their floor waits for the ruling on an
 # outline under the ring.
@@ -3021,19 +3023,16 @@ static func contrast_pairs(table: Dictionary) -> Array:
  var primary: Color=table[&"accent.primary"]
  var dimmed: Color=table[&"surface.bg"].blend(table[&"filter.dim"])
  var pairs=[]
- var frame=table.get(&"restraint_pick.frame")
- var gray=frame*table[&"drag.blocked_tint"] if frame!=null else null
  for row in [["text.body","surface.bg"],["text.body","surface.panel"],["text.muted","surface.panel"],["text.muted","surface.bg"],["accent.primary","surface.panel"],["accent.primary","surface.bg"],["accent.focus","surface.panel"],["text.body","surface.raised"],["text.body","surface.pressed"],["text.body","surface.hud"],["text.muted","surface.hud"],["text.on_accent","accent.primary"],["button.disabled_text","surface.disabled"],["button.disabled_text","surface.panel"],["state.danger","surface.panel"],["state.danger","surface.bg"],["text.body","surface.input"],["restraint_pick.tier_3","restraint_pick.count_bg"],["restraint_pick.tier_2","restraint_pick.count_bg"],["restraint_pick.tier_1","restraint_pick.count_bg"],["restraint_pick.tier_0","restraint_pick.count_bg"],["text.body","restraint_pick.frame"],["text.body","resource_bar.number_shadow"]]:
   pairs.append([row[0]+"/"+row[1],4.5,table.get(StringName(row[0])),table.get(StringName(row[1]))])
- pairs.append(["text.muted/gray restraint_pick.frame",4.5,table[&"text.muted"],gray])
+ pairs.append(["text.muted/restraint_pick.blocked_frame",4.5,table[&"text.muted"],table.get(&"restraint_pick.blocked_frame")])
  for amount in [0.15,0.02,0.3]: pairs.append(["text.on_accent/accent.primary.darkened(%s)" % amount,4.5,table[&"text.on_accent"],primary.darkened(amount)])
- for row in [["line.border","surface.bg"],["line.border","surface.panel"],["accent.focus","surface.bg"],["restraint_pick.edge","restraint_pick.frame"],["restraint_pick.edge","restraint_pick.back"],["restraint_pick.durability_low","restraint_pick.frame"],["restraint_pick.durability_mid","restraint_pick.frame"],["restraint_pick.durability_high","restraint_pick.frame"],["accent.focus","restraint_pick.frame"]]:
+ for row in [["line.border","surface.bg"],["line.border","surface.panel"],["accent.focus","surface.bg"],["restraint_pick.edge","restraint_pick.frame"],["restraint_pick.edge","restraint_pick.back"],["restraint_pick.durability_low","restraint_pick.frame"],["restraint_pick.durability_mid","restraint_pick.frame"],["restraint_pick.durability_high","restraint_pick.frame"],["accent.focus","restraint_pick.frame"],["restraint_pick.blocked_edge","restraint_pick.blocked_frame"],["restraint_pick.blocked_edge","restraint_pick.blocked_back"]]:
   pairs.append([row[0]+"/"+row[1],3.0,table.get(StringName(row[0])),table.get(StringName(row[1]))])
- for token in ["accent.focus","restraint_pick.edge"]: pairs.append([token+"/dimmed backdrop",3.0,table[StringName(token)],dimmed])
- for row in [["restraint_pick.back","restraint_pick.frame"],["restraint_pick.count_bg","restraint_pick.frame"]]:
+ for token in ["accent.focus","restraint_pick.edge","restraint_pick.blocked_edge"]: pairs.append([token+"/dimmed backdrop",3.0,table.get(StringName(token)),dimmed])
+ for row in [["restraint_pick.back","restraint_pick.frame"],["restraint_pick.count_bg","restraint_pick.frame"],["restraint_pick.frame","restraint_pick.blocked_frame"],["restraint_pick.blocked_back","restraint_pick.blocked_frame"]]:
   pairs.append([row[0]+"/"+row[1],1.25,table.get(StringName(row[0])),table.get(StringName(row[1]))])
  pairs.append(["restraint_pick.back/dimmed backdrop",1.25,table.get(&"restraint_pick.back"),dimmed])
- pairs.append(["restraint_pick.frame/gray restraint_pick.frame",1.25,frame,gray])
  for row in [["ring edge",1.0],["leader",Picker.LEADER_ALPHA],["focused leader",Picker.LEADER_ALPHA_FOCUS]]:
   pairs.append([String(row[0])+"/dimmed backdrop",3.0,dimmed.blend(Color(primary,float(row[1]))),dimmed])
  return pairs

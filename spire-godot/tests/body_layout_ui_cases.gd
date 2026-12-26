@@ -2646,12 +2646,182 @@ static func arc_shown(picker) -> int:
  for id in picker._layout.stacks: n+=picker._layout.stacks[id].size()
  return n
 
+# Folded parts no strain clears (no glow lies over a back frame): with energy every shown frame is
+# open, without energy every one is gray; each part shows its first piece with the rest stacked
+# behind it.
+const ARC_GRAY={"wrist":[9,9,9],"ankle":[9,9,9],"thigh":[9,9,9],"calf":[9,9,9,9,9,9]}
+# The gray set of gray frames, defined once in the default table (no character overrides it): front
+# fill, edge (the leaders take it too) and a stack's back fill.
+const GRAY_TOKENS=[&"restraint_pick.blocked_frame",&"restraint_pick.blocked_edge",&"restraint_pick.blocked_back"]
+# A neutral gray's channels differ by at most NEUTRAL_SPREAD; window pixels add the 8-bit rounding
+# of the capture and of each blend (PIXEL_TOL per channel).
+const NEUTRAL_SPREAD=8.0/255.0
+const PIXEL_TOL=3.0/255.0
+
+# Off-gray residue of window pixel `p` over `under` (the same pixel without the drawing): a colour
+# drawn at coverage c gives p = c*colour + (1-c)*under, so the channel differences of p are c times
+# the colour's plus (1-c) times the under pixel's. The residue is the largest channel difference of
+# p left after taking away the best k (0..1) times the under pixel's: for a gray colour at most its
+# own channel spread (plus rounding), whatever the coverage.
+static func off_gray(p: Color, under: Color) -> float:
+ var cp=Vector3(p.r-p.g,p.g-p.b,p.r-p.b);var cu=Vector3(under.r-under.g,under.g-under.b,under.r-under.b)
+ var k=clampf(cp.dot(cu)/cu.length_squared(),0.0,1.0) if cu.length_squared()>0.0 else 0.0
+ var r=cp-cu*k
+ return maxf(absf(r.x),maxf(absf(r.y),absf(r.z)))
+
+static func near_colour(a: Color, b: Color) -> bool:
+ return absf(a.r-b.r)<=PIXEL_TOL and absf(a.g-b.g)<=PIXEL_TOL and absf(a.b-b.b)<=PIXEL_TOL
+
+# The commonest colour of `pixels` (a frame's flat fill).
+static func commonest(pixels: Array) -> Color:
+ var count={};var best=Color();var top=0
+ for p in pixels:
+  var key=Color(p).to_rgba32()
+  count[key]=int(count.get(key,0))+1
+  if int(count[key])>top: top=int(count[key]);best=p
+ return best
+
+# One still read of the open picker in window pixels, its frames drawn bare (no durability stroke,
+# name or "+n": those keep their own colours) over what lies under them (every frame's art hidden:
+# the dimmed backdrop and the leader layer), and the leaders over the backdrop alone (the leader
+# layer hidden too). Per shown frame: `front` and `back` window rects (back empty without a stack),
+# kind and grade; `cells` [pixel, shown, under] whose centres lie in the front or back rect grown by
+# a pixel (the outer antialiasing); `fill` the commonest pixel three pixels inside the front rect and
+# `back_fill` the commonest of the exposed back three pixels clear of the front; `leader` samples
+# [pixel, shown, under] every window pixel along the frame's leader, clear of every ring and frame,
+# where the leader layer changes the pixel. `still` is false when a second capture differs in a cell.
+static func bare_read(t, picker) -> Dictionary:
+ var Layout=preload("res://ui/battle/callout_layout.gd")
+ var layer: CanvasItem=picker.get_node("RestraintRings")
+ var nodes=picker.find_children("RestraintFrame_*","",true,false)
+ for node in nodes:
+  var stroke=node.get_node("RestraintFrameArt/DurabilityStroke");stroke.ratio=-1.0;stroke.queue_redraw()
+  node.get_node("RestraintFrameArt/RestraintFrameName").visible=false
+  var tag=node.get_node_or_null("RestraintFrameArt/RestraintStackCount")
+  if tag!=null: tag.visible=false
+ await t.frames(2)
+ var shown=t.root.get_texture().get_image()
+ await t.frames(2)
+ var again=t.root.get_texture().get_image()
+ for node in nodes: node.get_node("RestraintFrameArt").visible=false
+ await t.frames(2)
+ var under=t.root.get_texture().get_image()
+ layer.visible=false;await t.frames(2)
+ var bare=t.root.get_texture().get_image()
+ layer.visible=true
+ for node in nodes: node.get_node("RestraintFrameArt").visible=true
+ await t.frames(2)
+ var w=shown.get_width();var h=shown.get_height()
+ var out={};var still=true;var clear=[]
+ for node in nodes:
+  var art: Control=node.get_node("RestraintFrameArt")
+  var px=to_window(art)
+  var front: Control=art.get_node("DurabilityStroke");var back=art.get_node_or_null("RestraintStack")
+  var fp: Rect2=px*Rect2(front.position,front.size)
+  var bp: Rect2=px*Rect2(back.position,back.size) if back!=null else Rect2()
+  clear.append(fp.grow(3.0))
+  if back!=null: clear.append(bp.grow(3.0))
+  var box: Rect2=fp.grow(1.0).merge(bp.grow(1.0)) if back!=null else fp.grow(1.0)
+  var cells=[];var fills=[];var backs=[]
+  for y in range(maxi(0,floori(box.position.y)),mini(h,ceili(box.end.y))):
+   for x in range(maxi(0,floori(box.position.x)),mini(w,ceili(box.end.x))):
+    var c=Vector2(x+0.5,y+0.5)
+    if not fp.grow(1.0).has_point(c) and not (back!=null and bp.grow(1.0).has_point(c)): continue
+    var p=shown.get_pixel(x,y)
+    if p!=again.get_pixel(x,y): still=false
+    cells.append([Vector2i(x,y),p,under.get_pixel(x,y)])
+    if fp.grow(-3.0).has_point(c): fills.append(p)
+    elif back!=null and bp.grow(-3.0).has_point(c) and not fp.grow(3.0).has_point(c): backs.append(p)
+  var id=String(node.name).trim_prefix("RestraintFrame_")
+  out[id]={"front":fp,"back":bp,"kind":picker.frame_kind(id),"grade":String(picker._frame(id).get("grade","")),"cells":cells,"fill":commonest(fills),"back_fill":commonest(backs),"leader":[]}
+ var lpx=to_window(layer)
+ var reach=(Layout.RING_OUTER*float(picker._tokens.hit)+float(picker._line)*2.0)*lpx.get_scale().x
+ var rings=picker._layout.rings.values().map(func(r):return lpx*Vector2(r))
+ for id in out:
+  var path: Array=picker._layout.leaders.get(id,[])
+  for k in range(1,mini(path.size(),3)):
+   var a: Vector2=lpx*Vector2(path[k-1]);var b: Vector2=lpx*Vector2(path[k])
+   var n=maxi(1,ceili(a.distance_to(b)))
+   for i in n+1:
+    var q=a.lerp(b,float(i)/float(n))
+    if rings.any(func(r):return Vector2(r).distance_to(q)<=reach) or clear.any(func(r):return Rect2(r).has_point(q)): continue
+    var at=Vector2i(q.floor())
+    if at.x<0 or at.y<0 or at.x>=w or at.y>=h: continue
+    var p=shown.get_pixelv(at);var u=bare.get_pixelv(at)
+    if maxf(absf(p.r-u.r),maxf(absf(p.g-u.g),absf(p.b-u.b)))<0.06: continue
+    out[id].leader.append([at,p,u])
+ return {"frames":out,"still":still,"focus":picker.focus_id,"hover":picker.hover_id,"expanded":picker.expanded}
+
+# Gray frames on screen for the selected character at the current grain: the ARC_GRAY stacks open
+# (energy 5), gray (energy 0) and open again, each read bare (bare_read). Gray: every pixel of the
+# front and back frames, edges and antialiasing included, and every leader sample is gray up to what
+# shows through (off_gray within NEUTRAL_SPREAD + PIXEL_TOL); the front fill is the default table's
+# restraint_pick.blocked_frame and the back fill its restraint_pick.blocked_back, darker than the
+# front. Open (nearest counterexample): the fills are the palette's restraint_pick.frame and back,
+# and every leader shows its theme hue off gray. Open again (boundary): every frame pixel is back to
+# the first and the leader shows its theme hue again. Returns {faults, compared (stacked frames read
+# in all three states), fill (a gray front fill)}.
+static func gray_faults(t) -> Dictionary:
+ var ui=t.ui
+ var Palette=preload("res://ui/visual_theme.gd")
+ var who=String(ui.selected_character)
+ var card=await arc_fixture(t,ARC_GRAY)
+ var reads=[];var faults=[];var opened=[]
+ for energy in [5,0,5]:
+  ui.game.state.energy=energy;ui.render();await t.frames()
+  var picker=await arc_open(t,card)
+  if picker==null: faults.append("%s energy %d: no picker" % [who,energy]);break
+  await t.move_mouse(Vector2(t.root.size)-Vector2(12,12));await t.frames(2)
+  var read: Dictionary=await bare_read(t,picker)
+  opened.append([Palette.color(&"restraint_pick.frame"),Palette.color(&"restraint_pick.back"),String(ui.applied_palette)])
+  await arc_close(t)
+  if not read.still: faults.append("%s energy %d: the scene moves between two captures, its pixels cannot be read" % [who,energy]);break
+  if read.focus!="" or read.hover!="" or read.expanded!="": faults.append("%s energy %d: a frame is focused, hovered or open %s" % [who,energy,str([read.focus,read.hover,read.expanded])]);break
+  reads.append(read.frames)
+ if reads.size()<3: return {"faults":faults,"compared":0,"fill":Color()}
+ if String(opened[0][2])!=who: faults.append("%s: palette %s applied" % [who,String(opened[0][2])])
+ var gray_fill=Palette.DEFAULT_PALETTE.get(&"restraint_pick.blocked_frame");var gray_back=Palette.DEFAULT_PALETTE.get(&"restraint_pick.blocked_back")
+ if gray_fill==null or gray_back==null: faults.append("%s: restraint_pick.blocked_frame or blocked_back missing from the default table" % who)
+ var tol=NEUTRAL_SPREAD+PIXEL_TOL
+ var compared=0;var fill=Color()
+ for id in reads[0]:
+  var a: Dictionary=reads[0][id];var g: Dictionary=reads[1].get(id,{});var b: Dictionary=reads[2].get(id,{})
+  # A stack may put another piece in front once every piece is gray; only a frame shown in all three
+  # states is compared (compared counts them, the caller requires one).
+  if g.is_empty() or b.is_empty(): continue
+  var states=[[a.kind,a.grade],[g.kind,g.grade],[b.kind,b.grade]]
+  if not (states[0]==["open","open"] and String(g.kind)=="blocked" and states[2]==["open","open"] and Rect2(a.back).has_area()): faults.append("%s %s: fixture states %s (stacked %s), not open, gray, open without a glow" % [who,id,str(states),str(Rect2(a.back).has_area())]);continue
+  if not (Rect2(a.front).is_equal_approx(g.front) and Rect2(a.front).is_equal_approx(b.front) and Rect2(a.back).is_equal_approx(g.back) and Rect2(a.back).is_equal_approx(b.back) and a.cells.size()==g.cells.size() and a.cells.size()==b.cells.size()):
+   faults.append("%s %s: the frame moved between states %s %s %s" % [who,id,str(a.front),str(g.front),str(b.front)]);continue
+  compared+=1
+  if not near_colour(a.fill,opened[0][0]) or not near_colour(a.back_fill,opened[0][1]): faults.append("%s %s: open fills %s / %s, want the palette's restraint_pick.frame %s / back %s" % [who,id,Color(a.fill).to_html(false),Color(a.back_fill).to_html(false),Color(opened[0][0]).to_html(false),Color(opened[0][1]).to_html(false)])
+  if gray_fill!=null and gray_back!=null and (not near_colour(g.fill,gray_fill) or not near_colour(g.back_fill,gray_back)): faults.append("%s %s: gray fills %s / %s, want restraint_pick.blocked_frame %s / blocked_back %s" % [who,id,Color(g.fill).to_html(false),Color(g.back_fill).to_html(false),Color(gray_fill).to_html(false),Color(gray_back).to_html(false)])
+  if Color(g.back_fill).get_luminance()>=Color(g.fill).get_luminance(): faults.append("%s %s: gray back fill %s not darker than the front %s" % [who,id,Color(g.back_fill).to_html(false),Color(g.fill).to_html(false)])
+  fill=g.fill
+  var off=[];var moved=[]
+  for i in a.cells.size():
+   var cell: Array=g.cells[i]
+   if off_gray(cell[1],cell[2])>tol: off.append([cell[0],Color(cell[1]).to_html(false),Color(cell[2]).to_html(false)])
+   if not near_colour(b.cells[i][1],a.cells[i][1]): moved.append([a.cells[i][0],Color(a.cells[i][1]).to_html(false),Color(b.cells[i][1]).to_html(false)])
+  if not off.is_empty(): faults.append("%s %s: %d of %d gray frame pixels off gray (pixel, shown, under): %s" % [who,id,off.size(),a.cells.size(),str(off.slice(0,3))])
+  if not moved.is_empty(): faults.append("%s %s: %d frame pixels differ once open again (pixel, first, again): %s" % [who,id,moved.size(),str(moved.slice(0,3))])
+  if a.leader.is_empty() or g.leader.is_empty(): faults.append("%s %s: no leader pixel read (open %d, gray %d)" % [who,id,a.leader.size(),g.leader.size()]);continue
+  var loff=g.leader.filter(func(s):return off_gray(s[1],s[2])>tol)
+  if not loff.is_empty(): faults.append("%s %s: %d of %d gray leader pixels off gray (pixel, shown, under): %s" % [who,id,loff.size(),g.leader.size(),str(loff.slice(0,3).map(func(s):return [s[0],Color(s[1]).to_html(false),Color(s[2]).to_html(false)]))])
+  if not a.leader.any(func(s):return off_gray(s[1],s[2])>tol) or not b.leader.any(func(s):return off_gray(s[1],s[2])>tol): faults.append("%s %s: an open leader shows no theme hue (first %d, again %d samples)" % [who,id,a.leader.size(),b.leader.size()])
+ return {"faults":faults,"compared":compared,"fill":fill}
+
 # Frame state (`grade`): clears (valid row, release_preview.after 0), open (other valid rows) and
 # blocked (invalid or no row) follow the row. Every frame draws one size per grain whatever its
 # state: both ends of a link, a frame with a stack behind it, and the overlay cards too; the slot
 # (click area) keeps its size (desktop 254.4 x 69.6, touch 291.84 x max(hit, 101.04)). Only the
 # look follows the state: a clears frame glows, a blocked one is gray and a click on it submits
-# nothing; the coarse grain keeps the desktop name font size.
+# nothing; the coarse grain keeps the desktop name font size. Gray is judged on screen (gray_faults,
+# both characters, desktop and touch): the front frame, the back frame of its stack, their edges and
+# its leader are in the one neutral gray set GRAY_TOKENS of the default table, which no character
+# overrides, while an open frame keeps its palette's colours, and the same frame turns back once
+# open. The pixels are read on a still scene: reduced motion stills the picker and the gallery's
+# ambient dust is frozen the way the other pixel probes freeze it.
 static func restraint_frame_grade(t) -> void:
  var ui=t.ui
  var Layout=preload("res://ui/battle/callout_layout.gd")
@@ -2710,13 +2880,39 @@ static func restraint_frame_grade(t) -> void:
      if not size.is_equal_approx(drawn_want): faults.append("card:%s:%s" % [String(piece),str(size)])
     await t.move_mouse(Vector2(t.root.size)-Vector2(12,12));await t.frames(2)
    await arc_close(t)
+ # Gray on screen. The gray set is the default table's, neutral, and no character overrides it.
+ var Palette=preload("res://ui/visual_theme.gd")
+ var d: Dictionary=Palette.DEFAULT_PALETTE
+ for token in GRAY_TOKENS:
+  var c=d.get(token)
+  var spread=maxf(c.r,maxf(c.g,c.b))-minf(c.r,minf(c.g,c.b)) if c!=null else INF
+  if not Palette.TOKENS.has(token) or spread>NEUTRAL_SPREAD or Palette.PALETTES.keys().any(func(id):return id!=&"default" and Palette.PALETTES[id].has(token)): faults.append("token %s: registered %s, channel spread %s, overridden by a character" % [String(token),str(Palette.TOKENS.has(token)),str(spread)])
+ var reduced=ui.display_settings.reduced_card_motion
+ ui.display_settings.reduced_card_motion=true
+ var dust=ui.layout.find_child("AmbientDust",true,false)
+ var dust_shown=dust!=null and dust.visible
+ preload("res://tests/impact_feedback_ui_cases.gd").freeze_decoration(t)
+ var saved=ui.selected_character
+ for coarse in [false,true]:
+  # Pixels are read off the window: the coarse grain at 1920x1080, which the screen holds.
+  await arc_viewport(t,coarse,Vector2i(1920,1080))
+  var fills=[]
+  for who in ["original","witch"]:
+   ui.selected_character=who
+   var got: Dictionary=await gray_faults(t)
+   faults.append_array(got.faults)
+   if int(got.compared)>0: cover["%s:gray:%s" % [str(coarse),who]]=true;fills.append(got.fill)
+  if fills.size()==2 and not near_colour(fills[0],fills[1]): faults.append("coarse %s: gray front fills differ between the characters %s %s" % [str(coarse),Color(fills[0]).to_html(false),Color(fills[1]).to_html(false)])
+ ui.selected_character=saved
+ ui.display_settings.reduced_card_motion=reduced
+ if dust!=null: dust.visible=dust_shown
  ui.density_override=0.0;t.root.size=old_size;await t.frames(8)
  var missing=[]
  for coarse in [false,true]:
-  for key in ["clears","open","blocked","stack","card"]:
+  for key in ["clears","open","blocked","stack","card","gray:original","gray:witch"]:
    if not cover.has("%s:%s" % [str(coarse),key]): missing.append("%s:%s" % [str(coarse),key])
   if cover.keys().filter(func(k):return String(k).begins_with("%s:link:" % str(coarse))).size()<2: missing.append("%s:two link ends" % str(coarse))
- t.check(faults.is_empty() and missing.is_empty(),"RESTRAINT GRADE restraint_frame_grade: states follow the row; every frame (each state, both link ends, with a stack, overlay cards; desktop and touch) draws one size inside an unchanged slot; clears glows, blocked is gray and submits nothing: "+str([faults.slice(0,6),missing]))
+ t.check(faults.is_empty() and missing.is_empty(),"RESTRAINT GRADE restraint_frame_grade: states follow the row; every frame (each state, both link ends, with a stack, overlay cards; desktop and touch) draws one size inside an unchanged slot; clears glows, blocked is gray and submits nothing; on screen a gray frame, its stack's back frame, their edges and its leader are the default table's neutral restraint_pick.blocked_* set for both characters while an open frame keeps its palette's colours, and the same frame turns back once open: "+str([faults.slice(0,6),missing]))
  t.check(fonts.size()==2 and fonts[false]==fonts[true],"RESTRAINT GRADE restraint_frame_grade: the coarse grain draws its frames with the desktop name font size: "+str(fonts))
 
 # Window pixels of a canvas item's own coordinates (the canvas_items stretch is the viewport's
@@ -2960,7 +3156,8 @@ static func ring_band_faults(profile: Dictionary, edge: float, core: float, fade
 # outside the next ring in (the outer ring the inner ring's edge, the inner ring the centre dot's),
 # without rising, and stays about 0 up to that ring; the centre dot stays opaque. The colour is
 # accent.primary read when drawn (a palette with another accent.primary draws that one); a part
-# with no selectable frame multiplies it by drag.blocked_tint.
+# with no selectable frame draws them in the default table's restraint_pick.blocked_edge (the
+# neutral gray of gray frames' edges).
 static func restraint_ring_gradient(t) -> void:
  var ui=t.ui
  var Palette=preload("res://ui/visual_theme.gd")
@@ -2970,15 +3167,16 @@ static func restraint_ring_gradient(t) -> void:
  ui.display_settings.reduced_card_motion=true
  await arc_viewport(t,false)
  var faults=[]
- var accent=Palette.color(&"accent.primary");var tint=Palette.color(&"drag.blocked_tint")
+ var accent=Palette.color(&"accent.primary");var gray=Palette.DEFAULT_PALETTE.get(&"restraint_pick.blocked_edge")
  for energy in [5,0]:
+  if energy==0 and gray==null: faults.append("energy 0: restraint_pick.blocked_edge missing from the default table");continue
   var card=await arc_fixture(t,{"wrist":[9],"ankle":[9]},{},energy)
   var picker=await arc_open(t,card)
   await t.move_mouse(Vector2(t.root.size)-Vector2(12,12));await t.frames(2)
   if picker==null: faults.append("no picker");continue
   var hit=float(picker._tokens.hit);var line=float(picker._line)
   var outer=Layout.RING_OUTER*hit;var inner=Layout.RING_INNER*hit
-  var wants=[[accent if energy>0 else accent*tint,"energy %d" % energy]]
+  var wants=[[accent if energy>0 else gray,"energy %d" % energy]]
   # Another accent.primary (the focus colour) drawn by the same rings: the hue follows the palette.
   var other=Palette.color(&"accent.focus")
   if energy>0: wants.append([other,"palette"])
@@ -3000,7 +3198,7 @@ static func restraint_ring_gradient(t) -> void:
   await arc_close(t)
  ui.display_settings.reduced_card_motion=reduced
  ui.density_override=0.0;t.root.size=old_size;await t.frames(8)
- t.check(faults.is_empty(),"RESTRAINT RING restraint_ring_gradient: each ring is opaque at its outer edge and fades inward in a straight fall (lighter mid band) to about 0 before the next ring, the centre dot opaque, in accent.primary as drawn (tinted when no frame of the part is selectable): "+str(faults.slice(0,8)))
+ t.check(faults.is_empty(),"RESTRAINT RING restraint_ring_gradient: each ring is opaque at its outer edge and fades inward in a straight fall (lighter mid band) to about 0 before the next ring, the centre dot opaque, in accent.primary as drawn (restraint_pick.blocked_edge when no frame of the part is selectable): "+str(faults.slice(0,8)))
 
 # Overlay geometry (pure): down when the cards fit below, else up, else two columns with the mouse
 # and one scrolling column on touch; cards on the canvas and at least one hit tall; the first card
