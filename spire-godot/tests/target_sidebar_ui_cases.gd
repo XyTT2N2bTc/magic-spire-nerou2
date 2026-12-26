@@ -55,8 +55,7 @@ static func query_contract(t) -> void:
  t.check(queries.drag_facts(drag_view,ids,7)==[second,door,second],"TARGET QUERY explicit IDs retain caller order and duplicates while dropping missing IDs")
  var fire={"id":"fire","group":"attack","valid":true,"payload":{"kind":"attack","type":"fireball","form":0,"target":"gear"}}
  var attacks=fact_view([fire]);var fire_data={"action_type":"fireball","version":7}
- t.check(queries.drag_facts(attacks,fire_data,7)==[fire] and queries.release_candidate(attacks,body,"gear",fire_data,7)==fire,"TARGET QUERY fireball drag and exact equipment selection share the formal action")
- t.check(queries.release_candidate(attacks,body,"gear",fire_data,8).is_empty(),"TARGET QUERY stale fireball cannot retain a previously usable action")
+ t.check(queries.drag_facts(attacks,fire_data,7)==[fire] and queries.release_candidate(attacks,body,"gear",fire_data,7).is_empty(),"TARGET QUERY fireball drag feeds the restraint picker while the quick release query gives no candidate: the fireball is never submitted from a quick release tile")
 
 static func press(t, control: Control) -> void:
  var point=control.get_global_rect().get_center()
