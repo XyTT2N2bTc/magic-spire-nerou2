@@ -52,8 +52,9 @@ static func description_reading(t) -> void:
  ui.restart(42);await t.frames()
  ui._open_drawer("show_encyclopedia");await t.frames()
  var book=ui.find_child("Encyclopedia",true,false)
- book.show_entry(book.rows.filter(func(row):return row.category=="cards" and row.id=="henshin")[0]);await t.frames()
- var face=book.find_child("DisplayCard_encyclopedia_henshin",true,false)
+ # Hannya Soup's copy overflows the 480-high encyclopedia face below the 4:3 art window and fits once expanded.
+ book.show_entry(book.rows.filter(func(row):return row.category=="cards" and row.id=="hannya_1")[0]);await t.frames()
+ var face=book.find_child("DisplayCard_encyclopedia_hannya_1",true,false)
  var area=face.get_node("CardText")
  var picture=face.get_node("CardIllustration")
  var snapshot=ui.game.export_snapshot()
