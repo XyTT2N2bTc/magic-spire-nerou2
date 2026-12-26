@@ -27,16 +27,16 @@ static func _summary(g, type: String, value: int, damage: float) -> String:
   "unlock": return "解除1把拘束具锁或牢门锁。"
   "cut":
    var materials=spec.materials.map(func(id):return g.Equipment.MATERIAL_NAMES[id])
-   return "切割：造成%s点真实伤害。\n适用材料：%s。" % [g.number(damage),"、".join(materials)]
+   return "切割：造成%s点真实伤害。适用材料：%s。" % [g.number(damage),"、".join(materials)]
   "buff":
    match spec.effect:
     "mana": return "恢复%d魔力。" % value
     "energy": return "获得%d能量。" % value
-    "charge": return "获得%d层蓄力。" % value
+    "charge": return "蓄力%d。" % value
     "draw": return "抽%d张牌。" % value
-    "reserve_mana": return "获得%d层魔力预备。" % value
-    "sure_cast": return "本场下一次施法成功率100%。"
-    "slip_boost": return "本场所选部位滑脱伤害×%d，可滑脱紧度3档拘束具。仅生效一次。" % value
+    "reserve_mana": return "魔力预备%d。" % value
+    "sure_cast": return "本场下次施法成功率100%。"
+    "slip_boost": return "本场所选部位滑脱伤害×%d，可滑脱紧度3档拘束具，仅生效1次。" % value
  return ""
 
 static func note(g, type: String) -> String:
