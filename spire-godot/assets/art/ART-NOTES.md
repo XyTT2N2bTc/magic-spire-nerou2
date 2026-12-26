@@ -544,12 +544,12 @@ assets/ui/relics/masochist_mark.svg、doubao.svg、deepseek.svg 为本次手工�
 
 ## 2026-12-26｜卡图 4:3 补齐
 
-- `assets/art/card-boar-emperor-blaze-wide-v1.png`：猪神之皇焚正式图的 4:3 加宽版，1456 × 1092，SHA-256 `B2167049F6358C20451E5B434EE92FFE98C6FCC00420969D51B94C5F8E28F685`。由 `card-boar-emperor-blaze-formal-v1.jpg`（保留不动）经离线脚本左右各加 188 列：沿原图光锥两缘拟合的直线延伸紫色背景、光锥轮廓与白色光锥；原图居中贴回，只有右缘最后 8 列在非星星像素处改为背景色以消除扫描线接缝，猪、字与星星逐像素不变。未使用生成式工具。`DisplaySettings.FORMAL_ART` 改指此图。
+- `assets/art/card-boar-emperor-blaze-wide-v1.png`：猪神之皇焚正式图的 4:3 加宽版，1456 × 1092，SHA-256 `FAE3C204F7CF7F9F68441EBBC2084028CE86CC87EE974F1781CDD578CC24D0C2`。由 `card-boar-emperor-blaze-formal-v1.jpg`（保留不动）经离线脚本左右各加 188 列：沿原图光锥两缘拟合的直线延伸紫色背景、光锥轮廓与白色光锥；原图居中贴回，右缘最后 8 列在非星星像素处改为背景色以消除扫描线接缝；原图第 0 行的浅色扫描线在非星星、非白色光锥像素处改为同列第 1 行的颜色；猪、字与星星逐像素不变。未使用生成式工具。`DisplaySettings.FORMAL_ART` 改指此图。
 - 自带底板的 SVG 卡图改为恰好 4:3，去掉圆角、底板铺满，图标路径不移动、不缩放：`adaptability`、`binding_enthusiast`、`confluence`、`resonance`、`self_binding`、`sympathetic_form`、`wildfire_descent`（180 × 90 → 180 × 135，山形随底边延伸）；`binding_power`、`supple_flesh`（240 × 144 → 240 × 180）；`concentration`（240 × 160 → 240 × 180）；`echo_cast`（400 × 280 → 400 × 300）；`disrupt`（480 × 320 → 480 × 360）。
 - `assets/ui/cards/items/` 十二幅道具图的底板左右加宽到 640 × 480：渐变、地面线、波纹、卷轴线与砖缝延伸到新边缘，道具本体不变。
 
 ## 2026-12-26｜卡图 4:3 补齐
 
-- `assets/art/card-boar-emperor-blaze-wide-v1.png`：猪神之皇焚正式图的 4:3 加宽版，1456 × 1092，SHA-256 `B2167049F6358C20451E5B434EE92FFE98C6FCC00420969D51B94C5F8E28F685`。由 `card-boar-emperor-blaze-formal-v1.jpg`（保留不动）经离线脚本左右各加 188 列：沿原图光锥两缘拟合的直线延伸紫色背景、光锥轮廓与白色光锥；原图居中贴回，只有右缘最后 8 列在非星星像素处改为背景色以消除扫描线接缝，猪、字与星星逐像素不变。未使用生成式工具。`DisplaySettings.FORMAL_ART` 改指此图。
+- `assets/art/card-boar-emperor-blaze-wide-v1.png`：猪神之皇焚正式图的 4:3 加宽版，1456 × 1092，SHA-256 `FAE3C204F7CF7F9F68441EBBC2084028CE86CC87EE974F1781CDD578CC24D0C2`。由 `card-boar-emperor-blaze-formal-v1.jpg`（保留不动）经离线脚本左右各加 188 列：沿原图光锥两缘拟合的直线延伸紫色背景、光锥轮廓与白色光锥；原图居中贴回，右缘最后 8 列在非星星像素处改为背景色以消除扫描线接缝；原图第 0 行的浅色扫描线在非星星、非白色光锥像素处改为同列第 1 行的颜色；猪、字与星星逐像素不变。未使用生成式工具。`DisplaySettings.FORMAL_ART` 改指此图。
 - 自带底板的 SVG 卡图改为恰好 4:3，去掉圆角、底板铺满，图标路径不移动、不缩放：`adaptability`、`binding_enthusiast`、`confluence`、`resonance`、`self_binding`、`sympathetic_form`、`wildfire_descent`（180 × 90 → 180 × 135，山形随底边延伸）；`binding_power`、`supple_flesh`（240 × 144 → 240 × 180）；`concentration`（240 × 160 → 240 × 180）；`echo_cast`（400 × 280 → 400 × 300）；`disrupt`（480 × 320 → 480 × 360）。
 - `assets/ui/cards/items/` 十二幅道具图的底板左右加宽到 640 × 480：渐变、地面线、波纹、卷轴线与砖缝延伸到新边缘，道具本体不变。
