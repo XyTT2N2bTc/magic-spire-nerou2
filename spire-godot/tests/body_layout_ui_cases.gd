@@ -2680,22 +2680,28 @@ static func restraint_frame_grade(t) -> void:
 static func to_window(item: CanvasItem) -> Transform2D:
  return item.get_viewport().get_final_transform()*item.get_global_transform_with_canvas()
 
-# Window pixel bounds of what `node` draws inside `area` (a rect in `space`'s coordinates): two
-# captures, `node` shown and hidden, every pixel that differs counts. Empty when nothing differs.
-static func drawn_pixels(t, node: CanvasItem, space: CanvasItem, area: Rect2) -> Rect2i:
+# Window pixel bounds of what `node` draws inside `area` (a rect in `space`'s coordinates): `node`
+# shown and hidden, every pixel that differs counts ({ink, still}; ink empty when nothing differs).
+# The scene must be still for that to hold: a second capture with `node` shown must match the first
+# inside the area, else still is false (ink is then not read).
+static func drawn_pixels(t, node: CanvasItem, space: CanvasItem, area: Rect2) -> Dictionary:
  node.visible=true;await t.frames(2)
  var shown=t.root.get_texture().get_image()
+ await t.frames(2)
+ var again=t.root.get_texture().get_image()
  node.visible=false;await t.frames(2)
  var hidden=t.root.get_texture().get_image()
  node.visible=true;await t.frames(2)
  var box: Rect2=to_window(space)*area
  var x0=maxi(0,floori(box.position.x));var y0=maxi(0,floori(box.position.y))
  var x1=mini(shown.get_width(),ceili(box.end.x));var y1=mini(shown.get_height(),ceili(box.end.y))
- var lo=Vector2i(x1,y1);var hi=Vector2i(x0-1,y0-1)
+ var lo=Vector2i(x1,y1);var hi=Vector2i(x0-1,y0-1);var still=true
  for y in range(y0,y1):
   for x in range(x0,x1):
-   if shown.get_pixel(x,y)!=hidden.get_pixel(x,y): lo=Vector2i(mini(lo.x,x),mini(lo.y,y));hi=Vector2i(maxi(hi.x,x),maxi(hi.y,y))
- return Rect2i(lo,hi-lo+Vector2i.ONE) if hi.x>=lo.x else Rect2i()
+   var p=shown.get_pixel(x,y)
+   if p!=again.get_pixel(x,y): still=false
+   if p!=hidden.get_pixel(x,y): lo=Vector2i(mini(lo.x,x),mini(lo.y,y));hi=Vector2i(maxi(hi.x,x),maxi(hi.y,y))
+ return {"ink":Rect2i(lo,hi-lo+Vector2i.ONE) if hi.x>=lo.x else Rect2i(),"still":still}
 
 # Faults of one stacked frame `node` with `n` pieces behind it, from its drawn nodes and pixels: the
 # back frame RestraintStack is the front frame's size, drawn before it, shifted right by 10 to 16
@@ -2716,7 +2722,9 @@ static func stack_faults(t, picker, node: Control, n: int, tone: Color) -> Array
  if shift.x<10.0 or shift.x>16.0 or shift.y<=0.0: faults.append("%s shift %s" % [id,str(shift)])
  if String(count.text)!="+%d" % n or count.get_theme_color("font_color")!=tone: faults.append("%s text %s tone %s" % [id,String(count.text),str(count.get_theme_color("font_color"))])
  var line=float(picker._line)
- var ink: Rect2i=await drawn_pixels(t,count,art,Rect2(Vector2(-8,-8),art.size+Vector2(16,16)))
+ var drawn: Dictionary=await drawn_pixels(t,count,art,Rect2(Vector2(-8,-8),art.size+Vector2(16,16)))
+ if not drawn.still: return faults+["%s: the scene around it moves between two captures, its +n pixels cannot be read" % id]
+ var ink: Rect2i=drawn.ink
  var px=to_window(art)
  var ring=(px*Vector2(0.0,f.end.y+line*1.5)).y
  var floor_y=(px*Vector2(0.0,b.end.y-maxf(1.0,roundf(line/2.0)))).y
@@ -2732,7 +2740,9 @@ static func stack_faults(t, picker, node: Control, n: int, tone: Color) -> Array
 # the pieces behind (a folded part: pieces - 1; a spread host: its covered pieces), one and two
 # digits, coloured by the tightest stacked tier's restraint_pick.tier_* (3, 2 and 1 live, 0 by the
 # token map); desktop and touch. Nearest counterexample: a body with no stack draws no back frame
-# and no "+n".
+# and no "+n". The pixels are read on a still scene: reduced motion stills the picker, and the
+# gallery's ambient dust (which reduced motion leaves drifting, under the dim) is frozen the way
+# the other pixel probes freeze it; drawn_pixels checks the stillness.
 static func restraint_stack_count(t) -> void:
  var ui=t.ui
  var Palette=preload("res://ui/visual_theme.gd")
@@ -2741,6 +2751,9 @@ static func restraint_stack_count(t) -> void:
  var reduced=ui.display_settings.reduced_card_motion
  # Still frames: two captures of one frame must differ only by "+n".
  ui.display_settings.reduced_card_motion=true
+ var dust=ui.layout.find_child("AmbientDust",true,false)
+ var dust_shown=dust!=null and dust.visible
+ preload("res://tests/impact_feedback_ui_cases.gd").freeze_decoration(t)
  var faults=[];var counted={}
  var want_tone={"wrist":3,"ankle":2,"thigh":1}
  for coarse in [false,true]:
@@ -2785,6 +2798,7 @@ static func restraint_stack_count(t) -> void:
  var plain=picker!=null and picker._layout.stacks.is_empty() and picker.find_children("RestraintStackCount","",true,false).is_empty() and picker.find_children("RestraintStack","",true,false).is_empty()
  await arc_close(t)
  ui.display_settings.reduced_card_motion=reduced
+ if dust!=null: dust.visible=dust_shown
  ui.density_override=0.0;t.root.size=old_size;await t.frames(8)
  var digits=counted.has("false:12") and counted.has("true:12") and counted.keys().any(func(k):return String(k).begins_with("false:") and int(String(k).get_slice(":",1))<10)
  t.check(faults.is_empty() and digits,"RESTRAINT STACK restraint_stack_count: each stacked frame draws a back frame of its size under it, shifted right and down, and +n (pieces behind, tightest tier colour; one and two digits; folded and spread; desktop and touch) inside the exposed bottom strip only: "+str([faults.slice(0,6),counted.keys()]))
