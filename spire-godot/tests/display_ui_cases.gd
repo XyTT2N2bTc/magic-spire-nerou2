@@ -3014,21 +3014,21 @@ static func palette_contrast_floors(t) -> void:
   collect.call(["MainManaValue","MainOverloadValue","MainGuardBindValue"])
   ui.show_route=false
   t.check(rows.size()==7 and rows.all(func(row):return row[1]),"PALETTE CONTRAST palette_contrast_floors "+id+": the mana, pleasure, capture and enemy-health bar numbers keep text.body and carry a full resource_bar.number_shadow outline, no shadow: "+str(rows))
- # Rendered pixels (bar_number_digits) at 1280x720 and 1920x1080 for both characters: mana at half,
- # the first enemy at half health and the others full, pleasure 40 and a capture bind of 50, so every
- # kind has digits over its fill. Each such digit reaches 0.9 of text.body's luminance at its
- # brightest stroke pixel (a thin stroke blended into its outline reads grey) and keeps a full dark
- # edge against the fill.
+ # Rendered pixels (bar_number_digits) at 1280x720 and 1920x1080 for both characters: mana, pleasure,
+ # the capture bind and the first enemy's health at 55% (the other enemies full), so the leading digits
+ # of every kind sit over its fill and the rest straddle its edge. Each digit over a fill reaches 0.9
+ # of text.body's luminance at its brightest stroke pixel (a thin stroke blended into its outline reads
+ # grey) and keeps a full dark edge against the fill.
  var old_size=t.root.size
  for size in [Vector2i(1280,720),Vector2i(1920,1080)]:
   t.root.size=size;ui.get_viewport().size_changed.emit();await t.frames(8)
   for id in ["original","witch"]:
    ui.selected_character=id;ui.restart(42);await t.frames(4)
    var g=ui.game;var enemy=g.state.enemies[0]
-   g.state.mana=floorf(float(g.state.mana_max)/2.0)
-   enemy.hp=ceilf(float(enemy.max_hp)/2.0)
-   g.state.pressure=40
-   g.state.guard_bind={"progress":50.0,"sources":{"guard":{"enemy":enemy.id,"energy":0}}}
+   g.state.mana=floorf(float(g.state.mana_max)*0.55)
+   enemy.hp=ceilf(float(enemy.max_hp)*0.55)
+   g.state.pressure=floori(float(ui.view.pressure.maximum)*0.55)
+   g.state.guard_bind={"progress":55.0,"sources":{"guard":{"enemy":enemy.id,"energy":0}}}
    ui.show_route=false;ui.render();await t.frames(8)
    await t.move_mouse(Vector2(4,4));await t.frames(8)
    var image=t.root.get_texture().get_image()
