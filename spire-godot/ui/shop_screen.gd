@@ -10,96 +10,241 @@ const PAYMENT_ART={
  "hand":preload("res://assets/art/shop-payment-hand-v1.png"),
  "foot":preload("res://assets/art/shop-payment-foot-v1.png")
 }
+const ART={
+ "sign":preload("res://assets/ui/shop/shop-sign.svg"),
+ "window":preload("res://assets/ui/shop/shop-window.svg"),
+ "nameplate":preload("res://assets/ui/shop/shop-nameplate.svg"),
+ "tag":preload("res://assets/ui/shop/shop-tag.svg"),
+ "spot":preload("res://assets/ui/shop/shop-spot.svg"),
+ "refresh":preload("res://assets/ui/shop/shop-act-refresh.svg"),
+ "release":preload("res://assets/ui/shop/shop-act-release.svg"),
+ "remove":preload("res://assets/ui/shop/shop-act-remove.svg"),
+ "discard":preload("res://assets/ui/shop/shop-act-bag.svg")
+}
+# Page layout, in this panel's coordinates (ui/main.gd::_service_screen places it, 1552x790).
+# Header: sign and title at the left, the feedback entry right of the sign, the payment notice
+# between it and the two payment capsules. Left column: the merchant portrait whole (the image is
+# 2:3, so is the rect) inside its window frame, the name plate under it and the speech bubble.
+# Right: five cards standing on the first shelf, tools and relics on the second, services below.
+const SIGN=Rect2(18,0,340,66)
+const TITLE=Rect2(86,14,252,38)
+const FEEDBACK=Rect2(380,17,138,32)
+const NOTICE=Rect2(600,6,398,52)
+const SELF_CAPSULE=Rect2(1010,10,196,44)
+const FLASK_CAPSULE=Rect2(1216,10,316,44)
+# The flask payment button sits right of the bottle icon; the transfer buttons follow it
+# (ui/mana_flask.gd lays the bottle out in FLASK_CAPSULE).
+const FLASK_PAYMENT=Rect2(1264,10,130,44)
+const PORTRAIT=Rect2(20,88,336,504)
+const WINDOW=Rect2(8,76,360,528)
+const NAMEPLATE=Rect2(113,593,150,36)
+const SPEECH=Rect2(18,642,340,130)
+const SIDEBAR_TOGGLE=Rect2(357,216,30,58)
+const WALL=Rect2(380,64,1152,612)
+const VALANCE=Rect2(380,62,1152,26)
+const COLUMN=230.4
+const CARD_TOP=90.0
+# Real card faces are 5:8; 310 high is the largest that leaves the goods row its room.
+const CARD_SIZE=Vector2(194,310)
+const SHELVES=[394.0,598.0]
+const GOODS_TOP=462.0
+const SLOT=Vector2(158,226)
+const SERVICE_TOP=706.0
+const SERVICE_WIDTHS=[196,190,232,190]
 var ui
 
 func _ready() -> void:
- var background=Scenery.new();ui._place(background,Rect2(Vector2.ZERO,size),self)
+ var scenery=Scenery.new();scenery.name="ShopScenery"
+ scenery.wall=WALL;scenery.valance=VALANCE;scenery.shelves=SHELVES
+ scenery.lanterns=[1,2,3,4].map(func(i):return WALL.position.x+i*COLUMN)
+ scenery.divider=Rect2(_goods_x(4)-14.75,GOODS_TOP+4,1.5,130)
+ ui._place(scenery,Rect2(Vector2.ZERO,size),self)
+ _decor("ShopSign",ART.sign,SIGN)
+ _merchant()
+ var title=_text("月灯杂货铺",TITLE,25,Palette.color(&"shop.sign_text"))
+ title.vertical_alignment=VERTICAL_ALIGNMENT_CENTER;_fit_line(title,TITLE.size,25,16)
+ _wallet()
+ var cards=ui.view.shop.stock.filter(func(o):return o.kind=="card")
+ for i in range(cards.size()): _card_offer(cards[i],Rect2(WALL.position.x+i*COLUMN,CARD_TOP,COLUMN,372))
+ for kind in ["tool","relic"]:
+  var goods=ui.view.shop.stock.filter(func(o):return o.kind==kind)
+  var first=0 if kind=="tool" else 4
+  for i in range(goods.size()): _offer(goods[i],Rect2(_goods_x(first+i),GOODS_TOP,SLOT.x,SLOT.y))
+  if goods.is_empty():
+   var empty=_text("遗物已售罄",Rect2(_goods_x(first),GOODS_TOP+60,SLOT.x*(4 if kind=="tool" else 3),30),17,Palette.color(&"text.muted"))
+   empty.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+ _services()
+
+# Tools take slots 0-3, relics 4-6 past the divider gap.
+static func _goods_x(slot: int) -> float:
+ return 386.0+slot*160.0+(26.0 if slot>3 else 0.0)
+
+func _decor(node_name: String, texture: Texture2D, rect: Rect2) -> TextureRect:
+ var art=TextureRect.new();art.name=node_name;art.texture=texture
+ art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;art.stretch_mode=TextureRect.STRETCH_SCALE
+ art.mouse_filter=Control.MOUSE_FILTER_IGNORE
+ ui._place(art,rect,self)
+ return art
+
+# The open sidebar takes the merchant column's place, so the portrait, frame and plate are not
+# drawn beside it; the speech bubble stays.
+func _merchant() -> void:
  var portrait=TextureRect.new();portrait.name="ShopkeeperPortrait"
  portrait.texture=preload("res://assets/characters/shopkeeper.png")
- portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
+ portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
  portrait.mouse_filter=Control.MOUSE_FILTER_IGNORE
- ui._place(portrait,Rect2(20,78,336,686),self)
- var canopy=Scenery.new();canopy.foreground=true;canopy.name="ShopCanopy"
- ui._place(canopy,Rect2(Vector2.ZERO,size),self)
- _text("月灯杂货铺",Rect2(25,23,210,36),23,Palette.color(&"text.body"))
+ ui._place(portrait,PORTRAIT,self)
+ var frame=_decor("ShopWindowFrame",ART.window,WINDOW)
+ var plate=_decor("ShopNameplate",ART.nameplate,NAMEPLATE)
+ var name_label=_text("店主",NAMEPLATE,17,Palette.color(&"shop.sign_text"));name_label.name="ShopkeeperName"
+ name_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;name_label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+ _fit_line(name_label,NAMEPLATE.size,17,12)
+ for node in [portrait,frame,plate,name_label]: node.visible=not ui.shop_sidebar_open
+ var bubble=PanelContainer.new();bubble.name="ShopkeeperSpeech"
+ var style=ui._style(Palette.color(&"shop.speech_bg"),Palette.color(&"line.border"),10)
+ style.content_margin_left=18;style.content_margin_right=14;style.content_margin_top=14;style.content_margin_bottom=12
+ bubble.add_theme_stylebox_override("panel",style)
+ ui._place(bubble,SPEECH,self)
+ # The tail points up at the name plate and hides with the bubble.
+ var tail=Polygon2D.new();tail.color=style.bg_color
+ tail.polygon=PackedVector2Array([Vector2(156,1),Vector2(170,-11),Vector2(184,1)])
+ var edge=Line2D.new();edge.width=1.0;edge.default_color=style.border_color
+ edge.points=PackedVector2Array([Vector2(156,0),Vector2(170,-11),Vector2(184,0)])
+ bubble.add_child(tail);bubble.add_child(edge)
+ var speech=ui._label(ui.view.shop.greeting,16,Palette.color(&"text.body"));speech.name="ShopkeeperSpeechText"
+ var speech_scroll=ScrollContainer.new();speech_scroll.name="ShopkeeperSpeechScroll"
+ speech_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+ speech_scroll.size_flags_horizontal=Control.SIZE_EXPAND_FILL;speech_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
+ speech.custom_minimum_size.x=290;speech.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+ bubble.add_child(speech_scroll);speech_scroll.add_child(speech);ui._ignore_mouse(speech);ui.speech_group=bubble
+ bubble.visible=ui.view.shop.greeting!="" and ui._speech_visible(ui.view.shop.greeting_id)
+
+# Two payment capsules; the chosen one is outlined in accent.focus and lit, the other stays dark.
+# The flask capsule also holds the bottle and its transfer buttons (ui/mana_flask.gd), so its
+# balance is printed once, on its payment button.
+func _wallet() -> void:
+ for source in ["self","flask"]:
+  var chosen=ui.shop_payment==source
+  var capsule=Panel.new();capsule.name="ShopWallet_"+source;capsule.mouse_filter=Control.MOUSE_FILTER_IGNORE
+  var plate=_round_style(Palette.color(&"surface.raised") if chosen else Palette.color(&"surface.bg"),Palette.color(&"accent.focus") if chosen else Palette.color(&"line.hairline"),2 if chosen else 1)
+  capsule.add_theme_stylebox_override("panel",plate)
+  ui._place(capsule,SELF_CAPSULE if source=="self" else FLASK_CAPSULE,self)
+  var balance=ui.view.mana if source=="self" else ui.view.mana_flask.mana
+  var label=("自身魔力 " if source=="self" else "魔瓶魔力 ")+ui.game.number(balance)
+  var button=ui._button(label,func():ui.shop_payment=source;ui.render(ui.view),Palette.color(&"accent.focus"))
+  button.name="ShopPayment_"+source;button.button_pressed=chosen;button.toggle_mode=true
+  _flat(button,22,false)
+  var ink=Palette.color(&"text.body") if chosen else Palette.color(&"text.muted")
+  for key in ["font_color","font_hover_color","font_pressed_color","font_hover_pressed_color","font_focus_color"]: button.add_theme_color_override(key,ink)
+  button.add_theme_font_size_override("font_size",16)
+  var rect=SELF_CAPSULE if source=="self" else FLASK_PAYMENT
+  ui._place(button,rect,self)
+  _fit_button(button,rect.size.x,16,12)
+ var payment_note=ui.view.shop.payment_notices.get(ui.shop_payment,"")
+ if payment_note!="":
+  var notice=ui._label(payment_note,14,Palette.color(&"state.danger"))
+  notice.name="ShopPaymentNotice";notice.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+  notice.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+  _put(notice,NOTICE,self)
+  _fit_lines(notice,NOTICE.size,2,14,11)
+
+func _text(text: String, rect: Rect2, font: int, color: Color) -> Label:
+ return _put(ui._label(text,font,color),rect,self)
+
+# Places a label at rect, sized before it enters the tree: a wrapping label that enters at zero
+# width measures one glyph per line, and a Control never shrinks back below a size it once took.
+# The fit helpers below end by restoring the box after changing the font, for the same reason.
+func _put(label: Label, rect: Rect2, parent: Control) -> Label:
+ label.size=rect.size
+ ui._place(label,rect,parent)
+ return label
+
+# Bottom row: four services with their icons, then the primary continue button.
+func _services() -> void:
+ var x=WALL.position.x
  var refresh=Queries.find(ui.view,"service_refresh",{"payment":ui.shop_payment})
  var refresh_button=ui._button(ui.localization.text("ui.shop.refresh","刷新 · {price}魔力",{"price":ui.game.number(refresh.mana)}),func():ui.command_router.emit(String(refresh.payload.get("kind","")),refresh),Palette.color(&"accent.primary"))
  refresh_button.name="ShopRefresh";refresh_button.disabled=not refresh.valid
  refresh_button.tooltip_text=ui.detail_of(refresh) if refresh.valid else refresh.reason
- refresh_button.add_theme_font_size_override("font_size",15)
  ui.candidate_buttons[refresh.key]=refresh_button
- ui._place(refresh_button,Rect2(180,86,168,38),self)
- for source in ["self","flask"]:
-  var balance=ui.view.mana if source=="self" else ui.view.mana_flask.mana
-  var label=("自身魔力 " if source=="self" else "魔瓶魔力 ")+ui.game.number(balance)
-  var button=ui._button(label,func():ui.shop_payment=source;ui.render(ui.view),Palette.color(&"accent.focus") if ui.shop_payment==source else Palette.color(&"text.muted"))
-  button.name="ShopPayment_"+source;button.button_pressed=ui.shop_payment==source;button.toggle_mode=true
-  ui._place(button,Rect2(1088 if source=="self" else 1315,20,207,38),self)
- var payment_note=ui.view.shop.payment_notices.get(ui.shop_payment,"")
- if payment_note!="":
-  var notice=ui._label(payment_note,15,Palette.color(&"state.danger"))
-  notice.autowrap_mode=TextServer.AUTOWRAP_OFF
-  ui._place(notice,Rect2(380,62,1138,26),self)
-  notice.name="ShopPaymentNotice";notice.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
- _text("店主",Rect2(36,605,159,26),18,Palette.color(&"accent.primary"))
- var bubble=PanelContainer.new();bubble.name="ShopkeeperSpeech"
- bubble.add_theme_stylebox_override("panel",ui._style(Palette.color(&"shop.speech_bg"),Palette.color(&"accent.primary").darkened(0.55)))
- ui._place(bubble,Rect2(32,632,312,128),self)
- var speech=ui._label(ui.view.shop.greeting,14,Palette.color(&"text.body"));speech.name="ShopkeeperSpeechText"
- var speech_scroll=ScrollContainer.new();speech_scroll.name="ShopkeeperSpeechScroll"
- speech_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
- speech_scroll.size_flags_horizontal=Control.SIZE_EXPAND_FILL;speech_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
- speech.custom_minimum_size.x=284;speech.size_flags_horizontal=Control.SIZE_EXPAND_FILL
- bubble.add_child(speech_scroll);speech_scroll.add_child(speech);ui._ignore_mouse(speech);ui.speech_group=bubble
- bubble.visible=ui.view.shop.greeting!="" and ui._speech_visible(ui.view.shop.greeting_id)
- var cards=ui.view.shop.stock.filter(func(o):return o.kind=="card")
- for i in range(cards.size()): _card_offer(cards[i],Rect2(380+i*230,95,218,332))
- for kind in ["tool","relic"]:
-  var goods=ui.view.shop.stock.filter(func(o):return o.kind==kind)
-  var slots=4 if kind=="tool" else 3
-  var goods_width=(1138.0-12.0*(slots-1))/slots
-  var top=428 if kind=="tool" else 566
-  for i in range(goods.size()): _offer(goods[i],Rect2(380+i*(goods_width+12),top,goods_width,116))
-  if goods.is_empty(): _text("遗物已售罄",Rect2(380,top+35,450,30),17,Palette.color(&"text.muted"))
- var release=_service_button("拘束解除", "release",Rect2(380,718,275,46));release.name="ShopRelease"
- var remove=_service_button("删牌服务 · %s魔力" % ui.game.number(ui.view.shop.remove_price), "remove",Rect2(667,718,275,46));remove.name="ShopRemove"
+ _service_look(refresh_button,ART.refresh,Rect2(x,SERVICE_TOP,SERVICE_WIDTHS[0],56))
+ x+=SERVICE_WIDTHS[0]+12
+ var release=_service_button("拘束解除","release",Rect2(x,SERVICE_TOP,SERVICE_WIDTHS[1],56));release.name="ShopRelease"
+ x+=SERVICE_WIDTHS[1]+12
+ var remove=_service_button("删牌服务 · %s魔力" % ui.game.number(ui.view.shop.remove_price),"remove",Rect2(x,SERVICE_TOP,SERVICE_WIDTHS[2],56));remove.name="ShopRemove"
  remove.disabled=ui.view.shop.remove_used
- if remove.disabled: remove.text="删牌服务 · 已使用"
- var tidy=_service_button("整理道具", "discard",Rect2(954,718,275,46));tidy.name="ShopInventory"
+ if remove.disabled:
+  remove.text="删牌服务 · 已使用";_fit_button(remove,SERVICE_WIDTHS[2],16,12)
+ x+=SERVICE_WIDTHS[2]+12
+ var tidy=_service_button("整理道具","discard",Rect2(x,SERVICE_TOP,SERVICE_WIDTHS[3],56));tidy.name="ShopInventory"
+ x+=SERVICE_WIDTHS[3]+12
  var leave=Queries.select(ui.view,"service_flow")[0]
- var button=ui._button("继续旅程 →",func():ui.command_router.emit(String(leave.payload.get("kind","")),leave),Palette.color(&"accent.focus"));button.name="ShopLeave"
- ui.candidate_buttons[leave.key]=button;ui._place(button,Rect2(1241,718,277,46),self)
-
-func _text(text: String, rect: Rect2, font: int, color: Color) -> Label:
- var label=ui._label(text,font,color);ui._place(label,rect,self);return label
+ var button=ui._button("继续旅程 →",func():ui.command_router.emit(String(leave.payload.get("kind","")),leave),Palette.color(&"accent.primary"));button.name="ShopLeave"
+ Palette.style_button(button,Palette.color(&"accent.primary"),"primary")
+ var solid=Palette.color(&"accent.primary")
+ for state in ["normal","hover","pressed","disabled"]:
+  var style: StyleBoxFlat=button.get_theme_stylebox(state)
+  style.set_corner_radius_all(8)
+  if state!="disabled": style.bg_color=solid if state=="normal" else (solid.lightened(0.12) if state=="hover" else solid.darkened(0.15))
+ button.get_theme_stylebox("focus").set_corner_radius_all(8)
+ button.add_theme_color_override("font_focus_color",Palette.color(&"text.on_accent"))
+ button.add_theme_font_size_override("font_size",19)
+ ui.candidate_buttons[leave.key]=button;ui._place(button,Rect2(x,SERVICE_TOP,WALL.end.x-x,56),self)
+ _fit_button(button,WALL.end.x-x,19,14)
 
 func _service_button(label: String, mode: String, rect: Rect2) -> Button:
  var button=ui._button(label,func():
   ui.shop_service_mode=mode
   ui._open_drawer("show_shop_service"),Palette.color(&"accent.primary"))
- ui._place(button,rect,self)
+ _service_look(button,ART[mode],rect)
  return button
 
-func _card_offer(offer: Dictionary, rect: Rect2) -> void:
+# A raised service button with its white icon tinted by accent.primary (greyed when disabled);
+# a label that does not fit steps its font down instead of widening the button.
+func _service_look(button: Button, icon: Texture2D, rect: Rect2) -> void:
+ for state in ["normal","hover","pressed","focus","disabled"]:
+  var style=Palette.button_style(state,Palette.color(&"accent.primary"))
+  style.set_corner_radius_all(8);style.content_margin_left=16;style.content_margin_right=12
+  if state!="focus": style.set_border_width_all(1)
+  if state=="normal": style.bg_color=Palette.color(&"surface.raised");style.border_color=Palette.color(&"line.hairline")
+  if state=="hover": style.bg_color=Palette.color(&"surface.raised").lightened(0.08)
+  button.add_theme_stylebox_override(state,style)
+ button.icon=icon;button.expand_icon=false;button.alignment=HORIZONTAL_ALIGNMENT_LEFT
+ button.add_theme_constant_override("icon_max_width",26);button.add_theme_constant_override("h_separation",10)
+ for key in ["icon_normal_color","icon_hover_color","icon_pressed_color","icon_focus_color","icon_hover_pressed_color"]: button.add_theme_color_override(key,Palette.color(&"accent.primary"))
+ button.add_theme_color_override("icon_disabled_color",Palette.color(&"button.disabled_text"))
+ button.add_theme_font_size_override("font_size",16)
+ ui._place(button,rect,self)
+ _fit_button(button,rect.size.x,16,12)
+
+func _card_offer(offer: Dictionary, column: Rect2) -> void:
  var candidate=Queries.find(ui.view,"service",{"op":"take","index":offer.index,"payment":ui.shop_payment})
- var box=Control.new();ui._place(box,rect,self)
- var card_size=Vector2(196,196*1.32)
+ var box=Control.new();box.name="ShopColumn%d" % offer.index;box.mouse_filter=Control.MOUSE_FILTER_IGNORE
+ ui._place(box,column,self)
  var button=ui._display_card(offer.type,box,func():
-  if not candidate.is_empty(): ui.command_router.emit(String(candidate.payload.get("kind","")),candidate),"shop_"+str(offer.index),card_size)
- button.position.x=(rect.size.x-button.size.x)/2
+  if not candidate.is_empty(): ui.command_router.emit(String(candidate.payload.get("kind","")),candidate),"shop_"+str(offer.index),CARD_SIZE)
+ button.position.x=(column.size.x-button.size.x)/2
  button.name="ShopOffer%d" % offer.index
  button.disabled=offer.taken or not candidate.get("valid",false)
  if not offer.taken: ui.candidate_buttons[candidate.key]=button
  if not offer.taken: _connect_chatter(button,candidate)
  button.modulate=Palette.color(&"shop.disabled_tint") if button.disabled else Color.WHITE
- var price=ui._label("售罄" if offer.taken else "%s 魔力" % ui.game.number(offer.price),18,_price_colour(offer.taken,candidate))
+ # The price tag hangs from the shelf's front edge under the card.
+ var tag=TextureRect.new();tag.name="ShopPriceTag";tag.texture=ART.tag
+ tag.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;tag.stretch_mode=TextureRect.STRETCH_SCALE;tag.mouse_filter=Control.MOUSE_FILTER_IGNORE
+ ui._place(tag,Rect2(column.size.x/2-66,CARD_SIZE.y+5,132,38),box)
+ var price=ui._label("售罄" if offer.taken else "%s 魔力" % ui.game.number(offer.price),17,_price_colour(offer.taken,candidate))
  price.name="ShopPrice%d" % offer.index;price.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
- price.autowrap_mode=TextServer.AUTOWRAP_OFF
- ui._place(price,Rect2(0,card_size.y+10,rect.size.x,26),box)
+ price.vertical_alignment=VERTICAL_ALIGNMENT_CENTER;price.autowrap_mode=TextServer.AUTOWRAP_OFF
+ var price_box=Rect2(column.size.x/2-48,CARD_SIZE.y+12,96,29)
+ _put(price,price_box,box)
+ _fit_line(price,price_box.size,17,11)
  if not offer.taken and not candidate.valid and candidate.get("reason_scope","")!="payment":
   var reason=ui._label(candidate.reason,12,Palette.color(&"state.danger"))
-  reason.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-  ui._place(reason,Rect2(0,card_size.y+37,rect.size.x,20),box)
+  reason.name="ShopReason";reason.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;reason.autowrap_mode=TextServer.AUTOWRAP_OFF
+  var reason_box=Rect2(2,CARD_SIZE.y+44,column.size.x-4,18)
+  _put(reason,reason_box,box)
+  _fit_line(reason,reason_box.size,12,9)
 
 # One price colour for every stock offer (cards in _card_offer, tools and relics in _offer): sold out
 # reads text.muted, an offer that cannot be taken reads state.danger, a payable one resource.mana.
@@ -107,39 +252,116 @@ static func _price_colour(taken: bool, candidate: Dictionary) -> Color:
  if taken: return Palette.color(&"text.muted")
  return Palette.color(&"resource.mana") if candidate.get("valid",false) else Palette.color(&"state.danger")
 
+# A tool or relic slot is one clickable area with no plate of its own: the spotlight, icon, name,
+# rarity, price tag and reason all sit inside it. Hover and keyboard focus brighten the spotlight
+# and outline the slot; an offer that cannot be bought dims its icon, a sold-out one dims the slot.
 func _offer(offer: Dictionary, rect: Rect2) -> void:
  var candidate=Queries.find(ui.view,"service",{"op":"take","index":offer.index,"payment":ui.shop_payment})
  var button=ui._button("",func():
-  if not candidate.is_empty(): ui.command_router.emit(String(candidate.payload.get("kind","")),candidate),Palette.color(&"accent.primary") if offer.kind=="card" else Palette.color(&"accent.focus"))
+  if not candidate.is_empty(): ui.command_router.emit(String(candidate.payload.get("kind","")),candidate),Palette.color(&"accent.primary"))
  button.name="ShopOffer%d" % offer.index
  button.disabled=offer.taken or not candidate.get("valid",false)
  button.tooltip_text=offer.name+"\n"+offer.detail+("" if candidate.get("valid",false) or candidate.get("reason_scope","")=="payment" else "\n"+candidate.get("reason","已售罄"))
+ _flat(button,10,true)
  ui._place(button,rect,self)
  if not offer.taken: ui.candidate_buttons[candidate.key]=button
  if not offer.taken: _connect_chatter(button,candidate)
- var name_label=ui._label(offer.name,16,Palette.color(&"text.body") if not offer.taken else Palette.color(&"text.muted"))
- ui._place(name_label,Rect2(80,10,rect.size.x-90,43),button)
+ var spot=TextureRect.new();spot.name="ShopSpot";spot.texture=ART.spot
+ spot.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;spot.stretch_mode=TextureRect.STRETCH_SCALE;spot.mouse_filter=Control.MOUSE_FILTER_IGNORE
+ ui._place(spot,Rect2(4,0,rect.size.x-8,118),button)
+ _light(spot,false)
  var glyph: Control
  if offer.kind=="relic":
   glyph=preload("res://ui/relic_icon.gd").new();glyph.relic={"id":offer.type}
  else:
   glyph=Glyph.new();glyph.kind=offer.kind;glyph.symbol=offer.type
+ ui._place(glyph,Rect2((rect.size.x-88)/2,20,88,88),button)
  if offer.kind=="relic":
   var rarity=ui._label(offer.rarity_name,12,ui.CardFace.rarity_colors[offer.rarity])
-  rarity.name="RelicRarity"
-  ui._place(rarity,Rect2(80,48,rect.size.x-90,18),button)
- ui._place(glyph,Rect2(8,22,64,64),button)
+  rarity.name="RelicRarity";rarity.autowrap_mode=TextServer.AUTOWRAP_OFF
+  var rarity_box=Rect2(6,2,rect.size.x-12,17)
+  _put(rarity,rarity_box,button)
+  _fit_line(rarity,rarity_box.size,12,9)
+ var name_label=ui._label(offer.name,16,Palette.color(&"text.body") if not offer.taken else Palette.color(&"text.muted"))
+ name_label.name="ShopGoodsName";name_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+ name_label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+ var name_box=Rect2(2,108,rect.size.x-4,38)
+ _put(name_label,name_box,button)
+ _fit_name(name_label,name_box.size)
+ var tag=TextureRect.new();tag.name="ShopPriceTag";tag.texture=ART.tag
+ tag.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;tag.stretch_mode=TextureRect.STRETCH_SCALE;tag.mouse_filter=Control.MOUSE_FILTER_IGNORE
+ ui._place(tag,Rect2((rect.size.x-120)/2,SHELVES[1]+11-rect.position.y,120,36),button)
  var currency="魔瓶魔力" if offer.get("required_payment","")=="flask" else "魔力"
- var price=ui._label("售罄" if offer.taken else "%s %s" % [ui.game.number(offer.price),currency],17,_price_colour(offer.taken,candidate))
- ui._place(price,Rect2(80,68,rect.size.x-90,25),button)
+ var price=ui._label("售罄" if offer.taken else "%s %s" % [ui.game.number(offer.price),currency],16,_price_colour(offer.taken,candidate))
+ price.name="ShopGoodsPrice";price.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+ price.vertical_alignment=VERTICAL_ALIGNMENT_CENTER;price.autowrap_mode=TextServer.AUTOWRAP_OFF
+ var price_box=Rect2((rect.size.x-88)/2,tag.position.y+7,88,27)
+ _put(price,price_box,button)
+ _fit_line(price,price_box.size,16,10)
  if not offer.taken and not candidate.valid and candidate.get("reason_scope","")!="payment":
-  var reason=ui._label(candidate.reason,10,Palette.color(&"state.danger"));reason.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-  ui._place(reason,Rect2(6,94,rect.size.x-12,20),button)
+  var reason=ui._label(candidate.reason,12,Palette.color(&"state.danger"))
+  reason.name="ShopReason";reason.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+  var reason_box=Rect2(2,tag.position.y+38,rect.size.x-4,rect.size.y-tag.position.y-38)
+  _put(reason,reason_box,button)
+  _fit_lines(reason,reason_box.size,2,12,9)
  if offer.taken: button.modulate=Palette.color(&"shop.taken_tint")
- else:
-  button.pivot_offset=rect.size/2
-  button.mouse_entered.connect(func():button.create_tween().tween_property(button,"scale",Vector2(1.025,1.025),0.10))
-  button.mouse_exited.connect(func():button.create_tween().tween_property(button,"scale",Vector2.ONE,0.10))
+ elif button.disabled: glyph.modulate=Palette.color(&"shop.disabled_tint")
+ for pair in [[button.mouse_entered,true],[button.mouse_exited,false],[button.focus_entered,true],[button.focus_exited,false]]:
+  var lit=pair[1]
+  pair[0].connect(func():_light(spot,lit or button.has_focus()))
+
+static func _light(spot: TextureRect, lit: bool) -> void:
+ var glow=Palette.color(&"accent.primary");glow.a=1.0 if lit else 0.6
+ spot.modulate=glow
+
+# Transparent at rest; hover shows a faint wash (outlined in accent.primary for a goods slot, bare
+# inside a payment capsule, whose own plate carries the outline), keyboard focus an accent.focus
+# outline. A pressed payment toggle stays bare: its capsule already marks the choice.
+static func _flat(button: Button, radius: int, outline: bool) -> void:
+ var clear=Palette.color(&"accent.primary");clear.a=0.0
+ var wash=Palette.color(&"accent.primary");wash.a=0.08
+ for state in ["normal","disabled"]: button.add_theme_stylebox_override(state,StyleBoxEmpty.new())
+ for state in ["hover","pressed","hover_pressed"]: button.add_theme_stylebox_override(state,_round_style(wash,Palette.color(&"accent.primary"),1 if outline else 0,radius))
+ if not outline: button.add_theme_stylebox_override("pressed",StyleBoxEmpty.new())
+ button.add_theme_stylebox_override("focus",_round_style(clear,Palette.color(&"accent.focus"),2,radius))
+
+static func _round_style(bg: Color, border: Color, width: int, radius: int=22) -> StyleBoxFlat:
+ var style=StyleBoxFlat.new();style.bg_color=bg;style.border_color=border
+ style.set_border_width_all(width);style.set_corner_radius_all(radius)
+ return style
+
+# A one-line label in `box` steps its font down until the text fits the width, never below the floor.
+static func _fit_line(label: Label, box: Vector2, from: int, floor_size: int) -> void:
+ var font=label.get_theme_font("font")
+ var font_size=from
+ while font_size>floor_size and font.get_string_size(label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x>box.x: font_size-=1
+ label.add_theme_font_size_override("font_size",font_size)
+ label.autowrap_mode=TextServer.AUTOWRAP_OFF
+ label.size=box
+
+# A wrapping label in `box` steps its font down until it needs at most `lines` lines.
+static func _fit_lines(label: Label, box: Vector2, lines: int, from: int, floor_size: int) -> void:
+ label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+ var font_size=from
+ label.add_theme_font_size_override("font_size",font_size)
+ label.size=box
+ while font_size>floor_size and label.get_line_count()>lines:
+  font_size-=1;label.add_theme_font_size_override("font_size",font_size)
+ label.size=box
+
+# Goods names keep 16 px on one line; a longer name drops to 13 px over at most two lines, never cut.
+static func _fit_name(label: Label, box: Vector2) -> void:
+ var one_line=label.get_theme_font("font").get_string_size(label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x<=box.x
+ label.add_theme_font_size_override("font_size",16 if one_line else 13)
+ label.autowrap_mode=TextServer.AUTOWRAP_OFF if one_line else TextServer.AUTOWRAP_WORD_SMART
+ label.size=box
+
+static func _fit_button(button: Button, width: float, from: int, floor_size: int) -> void:
+ var font_size=from
+ button.add_theme_font_size_override("font_size",font_size)
+ while font_size>floor_size and button.get_minimum_size().x>width:
+  font_size-=1;button.add_theme_font_size_override("font_size",font_size)
+ button.size.x=width
 
 func _connect_chatter(control: Control, candidate: Dictionary) -> void:
  control.mouse_entered.connect(func():ui._shop_chatter(_chatter_pool(ui,candidate)))
