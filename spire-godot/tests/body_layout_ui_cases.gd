@@ -1271,7 +1271,9 @@ static func restraint_pick_under_dim(t) -> void:
 # point the text is left to the label (wrap, then ellipsis); a word is never split by a break.
 # On presented frames the name stays within two lines inside the drawn frame; a frame with a stack
 # narrows its name area by the same amount on both sides (the name stays centred) to clear its "+n"
-# tag, and a name fitting that area shows as on a plain frame.
+# tag, and a name fitting that area shows as on a plain frame. Real names on real stacks, in every
+# shipped locale: a stacked frame's name that shows in full on a plain frame shows in full on its
+# stacked frame (the narrowing adds no ellipsis).
 static func restraint_name_wrap(t) -> void:
  # Looked up at run time: the static is called through the script resource.
  var Picker: Variant=load("res://ui/battle/restraint_picker.gd")
@@ -1356,8 +1358,40 @@ static func restraint_name_wrap(t) -> void:
     if shown>2 or label.position.x<drawn.position.x+inset-0.01 or over>0.01: bad=true
     if bad: faults.append(row+[snappedf(over,0.01)])
   await arc_close(t)
+ # Real names (the display stack fixture, whose folded parts carry stacks) per locale and grain: each
+ # stacked frame's own name, placed on a plain frame of the same picker, against its stacked frame.
+ var pieces=load("res://tests/display_ui_cases.gd").STACK_SHOT_PIECES
+ var saved_locale=ui.localization.locale
+ var real=0
+ for coarse in [false,true]:
+  await arc_viewport(t,coarse)
+  for loc in preload("res://ui/localization.gd").LOCALES:
+   ui.localization.set_locale(loc)
+   var card=await arc_fixture(t,pieces)
+   var picker=await arc_open(t,card)
+   var frames=picker.find_children("RestraintFrame_*","",true,false) if picker!=null else []
+   var plain=frames.filter(func(n):return not picker._layout.stacks.has(String(n.name).trim_prefix("RestraintFrame_")))
+   if plain.is_empty() or plain.size()==frames.size():
+    faults.append(["real names: no plain and stacked frames",coarse,loc]);await arc_close(t);continue
+   var probe: Label=plain[0].get_node("RestraintFrameArt/RestraintFrameName")
+   var probe_drawn=Rect2(plain[0].get_node("RestraintFrameArt/DurabilityStroke").position,Layout.DRAWN[coarse])
+   var probe_text=String(probe.get_meta("full_text",probe.text))
+   for node in frames:
+    var id=String(node.name).trim_prefix("RestraintFrame_")
+    if not picker._layout.stacks.has(id): continue
+    var label: Label=node.get_node("RestraintFrameArt/RestraintFrameName")
+    probe.set_meta("full_text",String(label.get_meta("full_text",label.text)))
+    picker.call("_place_name",probe,probe_drawn)
+    await t.frames()
+    real+=1
+    var fits=probe.get_line_count()<=2 and probe.get_visible_line_count()==probe.get_line_count()
+    if fits and (label.get_line_count()>2 or label.get_visible_line_count()<label.get_line_count()):
+     faults.append(["real name gains an ellipsis",coarse,loc,id,label.text.c_escape(),label.get_visible_line_count(),label.get_line_count()])
+   probe.set_meta("full_text",probe_text);picker.call("_place_name",probe,probe_drawn)
+   await arc_close(t)
+ ui.localization.set_locale(saved_locale)
  ui.density_override=0.0;t.root.size=old_size;await t.frames(8)
- t.check(cases==12 and faults.is_empty(),"RESTRAINT NAME restraint_name_wrap: on presented frames, plain and stacked, a two-line name draws two lines without ellipsis or overlapping glyphs, a one-line name keeps the theme spacing, an unbreakable overlong name ends in an ellipsis, and a frame with a stack narrows the plain name rect by the same amount on both sides [coarse,stacked,kind,label_h,font_h,spacing,lines,shown]: "+str([cases,faults.slice(0,6),table]))
+ t.check(cases==12 and real>=6 and faults.is_empty(),"RESTRAINT NAME restraint_name_wrap: on presented frames, plain and stacked, a two-line name draws two lines without ellipsis or overlapping glyphs, a one-line name keeps the theme spacing, an unbreakable overlong name ends in an ellipsis, a frame with a stack narrows the plain name rect by the same amount on both sides, and a real stacked name (every locale) that fits a plain frame shows in full [coarse,stacked,kind,label_h,font_h,spacing,lines,shown]: "+str([cases,real,faults.slice(0,6),table]))
 
 # Draw order of a canvas item: its z plus every relative ancestor's.
 static func drawn_z(node: CanvasItem) -> int:
