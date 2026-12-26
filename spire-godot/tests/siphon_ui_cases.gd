@@ -14,7 +14,7 @@ static func run(t) -> void:
  face=ui.card_buttons[card.uid]
  var row=ui.view.hand.filter(func(x):return x.uid==card.uid)[0]
  t.check(ui.game.state==before and row.cast_faces.free and not row.cast_faces.bound and row.face_requirements.free.any(func(text):return text.contains("腿部") and text.contains("0")),"SIPHON UI flip shows free-only chant and leg requirement without changing state")
- t.check(t.visible_text(face).contains("抽牌2") and t.visible_text(face.get_node("CardMana/Mana_gain")).strip_edges()=="+10" and Queries.find(ui.view,"card",{"uid":card.uid,"free":true}).cost==1,"SIPHON UI free face shows one energy ten mana and draw two")
+ t.check(t.visible_text(face).contains("抽2张牌") and t.visible_text(face.get_node("CardMana/Mana_gain")).strip_edges()=="+10" and Queries.find(ui.view,"card",{"uid":card.uid,"free":true}).cost==1,"SIPHON UI free face shows one energy ten mana and draw two")
  await t.capture("ui-siphon.png")
  await Click.click_card(t,card.uid);await t.frames()
  t.check(ui.game.state.mana==50 and ui.game.state.energy==2 and ui.game.state.hand.size()==before.hand.size()+1,"SIPHON UI real click applies free-face recovery and two-card draw")

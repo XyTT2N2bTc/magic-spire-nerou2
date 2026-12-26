@@ -147,7 +147,7 @@ static func leverage(t) -> void:
  var face=ui.card_buttons[card.uid]
  t.check(face.rarity=="common" and t.visible_text(face).contains("当前2") and t.visible_text(face).contains("每佩戴1件拘束具，这张牌的基础挣扎伤害增加2点") and face.get_node("CardIllustration").texture!=null,"LEVERAGE UI shows common rarity, actual count and illustration")
  await t.flip(card.uid)
- t.check(t.visible_text(ui.card_buttons[card.uid]).contains("上身束缚等级＝0") and t.visible_text(ui.card_buttons[card.uid]).contains("获得1层闪避") and t.visible_text(ui.card_buttons[card.uid]).contains("蓄力1"),"LEVERAGE UI free face shows both buffs and upper requirement")
+ t.check(t.visible_text(ui.card_buttons[card.uid]).contains("上身束缚等级＝0") and t.visible_text(ui.card_buttons[card.uid]).contains("闪避1，蓄力1"),"LEVERAGE UI free face shows both buffs and upper requirement")
  await preload("res://tests/curse_ui_cases.gd").click_card(t,card.uid)
  t.check(ui.game.state.evasion==1 and ui.game.state.charge==1 and ui.game.state.energy==2,"LEVERAGE UI native play commits both effects once")
 
@@ -467,7 +467,7 @@ static func pot_of_greed(t) -> void:
   ui.render();await t.frames()
   if ui.card_faces.get(card.uid,false)!=free: await t.flip(card.uid)
   var face=ui.card_buttons[card.uid]
-  t.check(face.rarity=="uncommon" and face.get_node("CardCost").text=="0" and t.visible_text(face).contains("抽牌2。") and t.visible_text(face).contains("消耗") and t.visible_text(face).contains("技能"),"POT UI both faces show zero-cost uncommon skill, draw two and exhaust")
+  t.check(face.rarity=="uncommon" and face.get_node("CardCost").text=="0" and t.visible_text(face).contains("抽2张牌。") and t.visible_text(face).contains("消耗") and t.visible_text(face).contains("技能"),"POT UI both faces show zero-cost uncommon skill, draw two and exhaust")
   var snapshot=ui.game.export_snapshot()
   await t.move_mouse(Vector2(1100,90));await t.move_mouse(t.card_point(card.uid));await t.frames()
   var tooltip=ui.find_child("TermExplanation",true,false)
@@ -488,11 +488,11 @@ static func revised_preparation(t) -> void:
   if card.type=="inch":
    await t.flip(card.uid)
    var text=t.visible_text(ui.card_buttons[card.uid])
-   t.check(text.contains("抽牌1") and text.contains("1层滑溜") and not text.contains("保留"),"INCH UI free face displays draw and slippery without retention")
+   t.check(text.contains("抽1张牌") and text.contains("滑溜1") and not text.contains("保留"),"INCH UI free face displays draw and slippery without retention")
  ui.restart(42);await t.frames();ui.game._discard_end()
  var card=Cards.give(ui.game,"focus");ui.render();await t.frames()
  if ui.card_faces.get(card.uid,false): await t.flip(card.uid)
- t.check(t.visible_text(ui.card_buttons[card.uid]).contains("蓄力1；抽牌1"),"REVISED UI focus bound face shows shared preparation")
+ t.check(t.visible_text(ui.card_buttons[card.uid]).contains("蓄力1，抽1张牌"),"REVISED UI focus bound face shows shared preparation")
  await preload("res://tests/curse_ui_cases.gd").click_card(t,card.uid);await t.frames()
  t.check(ui.game.state.energy==2 and ui.game.state.charge==1 and ui.game.state.hand.size()==1 and not ui.card_buttons.has(card.uid),"REVISED UI focus real click grants charge and draws without target picker")
 
@@ -506,7 +506,7 @@ static func crossed_legs(t) -> void:
   ui.render();await t.frames()
   if ui.card_faces.get(card.uid,false)!=free: await t.flip(card.uid)
   var face=ui.card_buttons[card.uid]
-  t.check(face.get_node("CardCost").text==("0" if free else "1") and t.visible_text(face).contains("抽牌1") and t.visible_text(face).contains("腿部束缚等级≤1" if free else "滑脱8"),"CROSS UI selected face displays actual fee and exact effect")
+  t.check(face.get_node("CardCost").text==("0" if free else "1") and t.visible_text(face).contains("抽1张牌") and t.visible_text(face).contains("腿部束缚等级≤1" if free else "滑脱8"),"CROSS UI selected face displays actual fee and exact effect")
   # One landing per face: the blank-stage release equals a click and resolves it.
   # The bound face's release opens the restraint picker; release_target presses the thigh frame.
   await t.start_drag(card.uid,"wrist" if free else "thigh")

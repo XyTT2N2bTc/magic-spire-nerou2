@@ -48,4 +48,4 @@ static func run(t) -> void:
  var spec=g.Cards.Rules.SPECS[TYPE].duplicate(true);spec.self_faces.free.exhaust_hand_batch.include_type="unknown"
  t.check(g.Cards.Rules.definition_reason(spec)!="","SIPHON STRENGTH invalid batch filter is rejected")
  var info=g.B.card_metadata(TYPE)
- t.check(info.face_effects.free.contains("全部魔法牌") and info.face_effects.bound.contains("全部非魔法牌") and info.face_effects.free.contains("每消耗1张，恢复10魔力") and info.face_effects.bound.contains("每消耗1张，获得1层蓄力") and info.face_mana.free[0].text=="+10×" and info.face_mana.bound.is_empty(),"SIPHON STRENGTH opposite face filters copy and per-card mana badge come from shared configuration")
+ t.check(info.face_effects.free.contains("全部魔法牌") and info.face_effects.bound.contains("全部非魔法牌") and info.face_effects.free.contains("每张恢复10魔力") and info.face_effects.bound.contains("每张获得1层蓄力") and info.face_mana.free[0].text=="+10×" and info.face_mana.bound.is_empty(),"SIPHON STRENGTH opposite face filters copy and per-card mana badge come from shared configuration")

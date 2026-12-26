@@ -23,6 +23,7 @@ static func run(t) -> void:
  preload("res://tests/card_music_cases.gd").run(t)
  preload("res://tests/restraint_embrace_cases.gd").run(t)
  preload("res://tests/card_text_cases.gd").run(t)
+ stack_shorthand_needs_term(t)
  preload("res://tests/mana_search_cases.gd").run(t)
  preload("res://tests/echo_cast_cases.gd").run(t)
  preload("res://tests/wildfire_descent_cases.gd").run(t)
@@ -258,3 +259,23 @@ static func reuse(t) -> void:
  t.check(g.Cards.failure_outcome(g,c).energy==0,"MASTERY replay never generates energy")
  g.Cards.end_powers(g)
  t.check(g.state.powers.is_empty() and g.state.discard.all(func(card):return not card.has("power_failure_count")) and g.validate()=="","MASTERY end of preparation clears power counters")
+
+# Stack shorthand on a card face needs the face's own term (data/card_rules.gd::STACK_TERMS with the
+# ids of data/card_text.gd::keyword_ids): without that term, or with only another stack term, the
+# same effect keeps the full 获得N层 form. Declared in this suite script so tests/mutations.json can
+# name it.
+static func stack_shorthand_needs_term(t) -> void:
+ # The script is held as a Script value so the term list and the four-argument call are looked up
+ # at run time: the judgment reads as a failed check, not a parse error, while the table is absent.
+ var rules: Script=load("res://data/card_rules.gd")
+ var stack: Dictionary=rules.get_script_constant_map().get("STACK_TERMS",{})
+ t.check(stack.keys()==["charge","witch_focus","reserve_mana","evasion","slippery"],"CARD TEXT stack_shorthand_needs_term: the five stack terms are declared once")
+ for op in stack:
+  var term=stack[op]
+  var others=stack.keys().filter(func(id):return id!=op)
+  t.check(rules.call("effect_text",{"op":op,"amount":2},{},true,[op])==term+"2","CARD TEXT stack_shorthand_needs_term: a face carrying the term shortens "+op)
+  t.check(rules.call("effect_text",{"op":op,"amount":2},{},true,[])=="获得2层"+term and rules.call("effect_text",{"op":op,"amount":2},{},true,others)=="获得2层"+term,"CARD TEXT stack_shorthand_needs_term: without its own term the face keeps the full form: "+op)
+ var g=Game.new(42)
+ t.check("evasion" in g.B.keyword_ids("leverage",true) and "charge" in g.B.keyword_ids("leverage",true) and g.B.card_info("leverage")[2].begins_with("闪避1，蓄力1。"),"CARD TEXT stack_shorthand_needs_term: a face carrying both terms shortens both")
+ var siphon=g.B.card_info("siphon_strength")[1]
+ t.check("charge" not in g.B.keyword_ids("siphon_strength",false) and siphon.contains("每张获得1层蓄力") and not siphon.contains("蓄力1"),"CARD TEXT stack_shorthand_needs_term: a per-card reward the face has no term for stays in full")

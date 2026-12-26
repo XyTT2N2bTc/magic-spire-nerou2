@@ -251,7 +251,7 @@ static func pot_of_greed(t) -> void:
   var c=t.find_action(g,"card",{"uid":card.uid,"free":free})
   var before=g.export_snapshot()
   t.check(c.valid and c.cost==0 and c.mana==0 and g.Cards.Rules.SPECS[type].rarity=="uncommon" and type in g.Cards.Rules.UNCOMMON and type not in g.Cards.Rules.COMMON,"POT either zero-cost uncommon skill face works without mana or usable hands and mouth")
-  t.check(not g.Cards.Rules.distinct_faces(type) and g.B.card_info(type)[1].contains("抽牌2。") and g.B.card_info(type)[2].contains("抽牌2。") and g.B.card_info(type)[1].contains("消耗") and g.B.card_info(type)[2].contains("消耗"),"POT identical faces share draw and exhaust text and do not qualify for distinct-face replay")
+  t.check(not g.Cards.Rules.distinct_faces(type) and g.B.card_info(type)[1].contains("抽2张牌。") and g.B.card_info(type)[2].contains("抽2张牌。") and g.B.card_info(type)[1].contains("消耗") and g.B.card_info(type)[2].contains("消耗"),"POT identical faces share draw and exhaust text and do not qualify for distinct-face replay")
   t.check(not g.dispatch(g.command(c.payload,g.state.version-1),g.state.version-1).ok and g.state==before,"POT stale card request preserves state and deck order")
   var result=g.dispatch(g.command(c.payload,g.state.version),g.state.version)
   t.check(result.ok and g.state.hand.size()==2 and g.state.draw.size()==before.draw.size()-2 and g.state.energy==before.energy,"POT either face preserves energy and draws exactly two actual cards")

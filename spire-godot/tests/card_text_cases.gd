@@ -30,7 +30,7 @@ static func run(t) -> void:
  t.check(Book.card("mana_search").free=="抽取魔法2。" and Book.card("mana_search").face_requirements.free==["上身束缚等级＝0"],"TERMS search effect and total-level condition are separate")
  t.check(Book.card("fire_control").face_requirements.free==["手部自由","上身束缚等级≤1"] and not Book.card("fire_control").face_keywords.free.any(func(term):return term.name=="各部位紧度＝0"),"TERMS control combines hand freedom with aggregate upper limit and removes old restriction")
  t.check(Book.card("crossed_legs").face_requirements.bound==["目标：腿部"] and Book.card("crossed_legs").face_requirements.free==["腿部束缚等级≤1"],"TERMS target restriction stays on bound face")
- t.check(Book.card("unlock").free=="获得2层魔力预备。" and Book.card("unlock").face_requirements.free==["使用：手部"],"TERMS preparation retains hand eligibility without a casting roll")
+ t.check(Book.card("unlock").free=="魔力预备2。" and Book.card("unlock").face_requirements.free==["使用：手部"],"TERMS preparation retains hand eligibility without a casting roll")
  var metadata=Book.card("chain");metadata.face_keywords.bound[0].detail="changed";metadata.face_requirements.free.append("changed")
  t.check(not str(Book.card("chain")).contains("changed") and g.export_snapshot()==before,"TERMS reading and mutating projected copy cannot change state or shared terms")
  card_keyword_deps_stable_ids(t)
@@ -40,6 +40,10 @@ static func run(t) -> void:
  t.check(Book.card("mana_search").free=="抽取魔法3。" and Book.card("mana_search").face_requirements.free==["上身束缚等级≤1"],"TERMS text follows mechanical quantity and gate without a second lookup table")
  g.Cards.Rules.SPECS.mana_search=spec
  mana_badges(t)
+ effect_wording(t)
+ face_sentence_joins(t)
+ ready_to_strike_terms_name_hand_exhaust(t)
+ rally_spirit_bound_gains_pleasure_once(t)
 
 # docs/spec/ondemand-copy.md「证据入口」：三个入口对全部注册牌型逐字段
 # 相等；S 内的键在视图里、S 外的键不在；读取不改状态、随机与版本。
@@ -169,7 +173,7 @@ static func mana_badges(t) -> void:
  t.check(g.export_snapshot()==before,"MANA all card projections leave state and random domains unchanged")
  var spell=g.live_card_text("unlock")
  t.check(spell.face_mana.bound[0].amount==10 and Book.card("unlock").face_mana.bound[0].amount==10 and not spell.face_effects.bound.contains("耗魔"),"MANA high-pressure runtime and catalog both use base cost; body omits duplicate cost")
- t.check(spell.face_mana.free[0].kind=="temporary" and spell.face_mana.free[0].amount==2 and spell.face_effects.free=="获得2层魔力预备。","MANA free preparation becomes ten temporary points with an explicit preparation description")
+ t.check(spell.face_mana.free[0].kind=="temporary" and spell.face_mana.free[0].amount==2 and spell.face_effects.free=="魔力预备2。","MANA free preparation becomes ten temporary points with an explicit preparation description")
  var conversion=g.live_card_text("mana_conversion")
  t.check(conversion.face_mana.bound[0].amount==20 and conversion.face_mana.free[0].kind=="gain" and conversion.face_mana.free[0].amount==10 and conversion.face_costs.free=="1","MANA fixed exchange changes cost/gain with its face without pressure scaling")
  t.check(conversion.face_mana.bound[0].text=="−20" and conversion.face_mana.free[0].text=="+10" and spell.face_mana.free[0].text=="+2","MANA signed badge numbers omit redundant decimal zero while keeping separate pools")
@@ -205,3 +209,47 @@ static func paired_faces(t) -> void:
   if type=="concentration": card.damage_bonus=6
   var faces=g.Cards.face_texts(g,type,card.uid)
   t.check(faces.bound==g.Cards.face_text(g,type,false,card.uid) and faces.free==g.Cards.face_text(g,type,true,card.uid),"TERMS batch faces retain physical growth and staged drink text "+type)
+
+# Effect wording (docs/guide/action-copy-guide.md「牌面描述写法」): one phrasing per effect for faces,
+# follow-ups, previews and logs; `compact` only shortens the retain count on a face.
+static func effect_wording(t) -> void:
+ var Rules=preload("res://data/card_rules.gd")
+ for compact in [false,true]:
+  t.check(Rules.effect_text({"op":"draw","amount":2},{},compact)=="抽2张牌" and Rules.effect_text({"op":"draw","amount":2,"filter":{"tag":"magic"}},{},compact)=="抽取魔法2","CARD TEXT effect_wording: a draw reads 抽N张牌 and a typed draw names its type, on faces and in logs alike")
+  t.check(Rules.effect_text({"op":"energy","amount":1},{},compact)=="获得1能量" and Rules.effect_text({"op":"next_energy","amount":1},{},compact)=="下回合获得1能量","CARD TEXT effect_wording: energy reads 获得N能量, now and next turn")
+  t.check(Rules.effect_text({"op":"self_toy","amount":1},{},compact)=="随机佩戴1件初级性玩具" and Rules.effect_text({"op":"retain","all":true,"draw_after":2},{},compact)=="保留全部手牌，然后抽2张牌","CARD TEXT effect_wording: counts are digits and a later draw follows 然后")
+ t.check(Rules.effect_text({"op":"retain","amount":1,"draw_after":1},{},true)=="保留1张牌，然后抽1张牌" and Rules.effect_text({"op":"retain","amount":1},{},true)=="保留1" and Rules.effect_text({"op":"retain","amount":1,"draw_after":1},{},false)=="至多保留1张牌，然后抽1张牌","CARD TEXT effect_wording: a face retain with a later draw counts cards, a lone face retain keeps 保留N, the choice keeps its upper bound")
+ var g=Game.new(42)
+ t.check(g.B.card_info("pot_of_greed")[1].begins_with("抽2张牌。") and g.B.card_info("focus")[2]=="保留1张牌，然后抽1张牌。" and g.B.card_info("slip")[2]=="下回合获得1能量。","CARD TEXT effect_wording: real template faces use the same phrasing")
+
+# Face sentences built from effects: clauses joined by "，", a hit follow-up continues the face's
+# last sentence with "，然后", the other follow-ups and the per-card batch reward are clauses of their
+# own; no line break and no "；". Previews keep one follow-up per line with the same leads.
+static func face_sentence_joins(t) -> void:
+ var g=Game.new(42)
+ var Rules=g.Cards.Rules
+ t.check(g.B.card_info("inch")[2]=="抽1张牌，滑溜1。" and g.B.card_info("focus")[1]=="蓄力1，抽1张牌。","CARD TEXT face_sentence_joins: an effect list is one sentence joined by commas")
+ t.check(g.B.card_info("crossed_legs")[1]=="滑脱8，然后抽1张牌。" and g.B.card_info("brace")[1]=="挣扎5，然后蓄力1。","CARD TEXT face_sentence_joins: a hit follow-up continues the face's last sentence with 然后")
+ t.check(g.B.card_info("inch")[1]=="滑脱5。目标松脱后仍佩戴时，抽1张牌。" and g.B.card_info("tear")[1]=="挣扎9。直接解除目标时，获得1能量。","CARD TEXT face_sentence_joins: loosened and removed follow-ups are sentences of their own")
+ t.check(g.B.card_info("siphon_strength")[2].begins_with("消耗手牌中全部魔法牌，每张恢复10魔力。"),"CARD TEXT face_sentence_joins: a per-card batch reward is a clause of the batch sentence")
+ var faces=["inch","focus","crossed_legs","brace","tear","siphon_strength","peel","chain"].map(func(type):return g.B.card_info(type)[1]+g.B.card_info(type)[2])
+ t.check(faces.all(func(text):return not text.contains("；") and not text.contains("\n")),"CARD TEXT face_sentence_joins: template faces carry neither semicolons nor line breaks")
+ t.check(Rules.effect_details(Rules.SPECS.crossed_legs)=="\n然后抽1张牌。" and Rules.effect_details(Rules.SPECS.inch)=="\n目标松脱后仍佩戴时，抽1张牌。" and Rules.effect_details(Rules.SPECS.tear)=="\n直接解除目标时，获得1能量。","CARD TEXT face_sentence_joins: previews list each follow-up on its own line with the face's leads")
+
+# ready_to_strike consumes another hand card and is itself discarded (tests/ready_to_strike_cases.gd):
+# its faces carry the hand-exhaust term; a face that exhausts itself keeps the exhaust term.
+static func ready_to_strike_terms_name_hand_exhaust(t) -> void:
+ var g=Game.new(42)
+ for type in ["ready_to_strike","witch_ready_to_strike"]:
+  for free in [false,true]:
+   var ids=g.B.keyword_ids(type,free)
+   t.check("exhaust_hand" in ids and "exhaust" not in ids,"CARD TEXT ready_to_strike_terms_name_hand_exhaust: %s %s face explains the chosen hand card, not its own exhaustion" % [type,"free" if free else "bound"])
+ t.check("exhaust" in g.B.keyword_ids("confluence",true) and "exhaust_hand" not in g.B.keyword_ids("confluence",true),"CARD TEXT ready_to_strike_terms_name_hand_exhaust: a face that exhausts itself keeps the exhaust term")
+
+# rally_spirit's bound face gains pleasure once (core/card_effects.gd::hit runs the hit effects once);
+# the face names that gain once, through the hit follow-up.
+static func rally_spirit_bound_gains_pleasure_once(t) -> void:
+ var g=Game.new(42)
+ for type in ["rally_spirit","witch_rally_spirit"]:
+  var text=g.B.card_info(type)[1]
+  t.check(text.begins_with("降紧1，然后获得10快感。") and text.count("快感")==1,"CARD TEXT rally_spirit_bound_gains_pleasure_once: %s bound face states the single pleasure gain once" % type)

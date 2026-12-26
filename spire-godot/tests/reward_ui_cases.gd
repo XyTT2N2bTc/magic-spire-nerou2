@@ -203,7 +203,7 @@ static func run(t) -> void:
   await t.move_mouse(point,true);await t.mouse_button(point,MOUSE_BUTTON_LEFT,false)
  else: await t.mouse_button(Vector2(1050,90),MOUSE_BUTTON_LEFT,false)
  t.check(not ui.view.pending_retain and ui.game.state.next_energy==0 and ui.game.state.card_buff_uses.get("slippery")==2 and ui.game.state.hand.all(func(c):return c.retain_until==ui.game.state.tick+1),"REWARD UI free peel grants two Slippery and directly retains the remaining hand")
- t.check(ui.game.state.hand.any(func(c):return c.uid==first) and ui.game.state.hand.any(func(c):return c.uid==second) and ui.game.B.card_info("peel")[2]=="获得2层滑溜；保留全部手牌。","REWARD UI retains the real hand and shows both free-face effects")
+ t.check(ui.game.state.hand.any(func(c):return c.uid==first) and ui.game.state.hand.any(func(c):return c.uid==second) and ui.game.B.card_info("peel")[2]=="滑溜2，保留全部手牌。","REWARD UI retains the real hand and shows both free-face effects")
 
  setup(t);a=ui.game.add_fixture("thigh",4,10,true);b=ui.game.add_fixture("ankle",4,10,true);uid=give(t,"double_unlock")
  ui.render();await t.frames()
