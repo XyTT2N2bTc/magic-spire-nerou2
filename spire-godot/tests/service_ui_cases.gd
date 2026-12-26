@@ -336,7 +336,8 @@ static func flask_in_capsule(ui) -> bool:
 static func shop_tool_art(t) -> void:
  var tools=preload("res://data/room_services.gd").TOOLS
  var glyph_script=preload("res://ui/shop_glyph.gd")
- var art=glyph_script.get_script_constant_map().get("TOOL_ART",{})
+ # Read as a Script resource: a missing table reads red here instead of failing to compile.
+ var art=(load("res://ui/shop_glyph.gd") as Script).get_script_constant_map().get("TOOL_ART",{})
  var missing=tools.filter(func(id):return not ResourceLoader.exists("res://assets/ui/shop/tool-%s.svg" % id) or not art.has(id) or art[id]==null or art[id].resource_path!="res://assets/ui/shop/tool-%s.svg" % id)
  t.check(tools.size()==10 and missing.is_empty() and art.size()==tools.size(),"SHOP ART each of the ten stocked tools has its own drawn art in the shared glyph entry: missing="+str(missing))
  var fallback=glyph_script.new();fallback.kind="tool";fallback.symbol="return_scroll"
