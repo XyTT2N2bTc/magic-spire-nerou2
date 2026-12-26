@@ -1133,7 +1133,9 @@ static func palette_literal_sites(path: String, text: String) -> Array:
  for index in range(lines.size()):
   if index<=joined_to: continue
   var line=String(lines[index])
-  if path=="ui/visual_theme.gd" and line.begins_with("const DEFAULT_PALETTE={"): in_table=true
+  # The two colour homes: the default table and the multi-line per-character override tables
+  # (a one-line PALETTES declaration is scanned like any other line).
+  if path=="ui/visual_theme.gd" and (line.begins_with("const DEFAULT_PALETTE={") or line.strip_edges()=="const PALETTES={"): in_table=true
   if in_table:
    if line.strip_edges()=="}": in_table=false
    continue
@@ -1241,7 +1243,8 @@ func _probe() -> Color: return host.CYAN
 "
  t.check(palette_stale_rows(sources,PALETTE_PENDING_LITERALS,sample_rows)==["ui/keyboard_input.gd"] and palette_stale_rows(level,PALETTE_PENDING_LITERALS,sample_rows).is_empty() and palette_problems(level,Palette.TOKENS,PALETTE_PENDING_LITERALS,sample_rows).is_empty(),"PALETTE a pending page whose count falls without lowering its row is stale, one at its row is not: "+str(palette_stale_rows(sources,PALETTE_PENDING_LITERALS,sample_rows)))
  t.check(Palette.TOKENS==Palette.DEFAULT_PALETTE.keys() and Palette.PALETTES.keys().all(func(id):return Palette.PALETTES[id].keys().all(func(k):return k in Palette.TOKENS)),"PALETTE TOKENS is exactly the default table and overrides only use registered tokens")
- t.check(Palette.PALETTES[&"original"].is_empty() and Palette.PALETTES[&"witch"].is_empty(),"PALETTE both characters render the default table until colours are decided")
+ var overrides=[&"original",&"witch"].map(func(id):return Palette.PALETTES.get(id,{}))
+ t.check(overrides.all(func(table):return not table.is_empty() and table.keys().all(func(k):return table[k]!=Palette.DEFAULT_PALETTE[k])),"PALETTE both characters have an override table and it writes only tokens whose colour differs from the default table")
  # Nearest counterexample and boundary: one hex literal on a battle file, one unregistered token,
  # and the exempt transparent/white-modulate forms on the same file.
  var injected=sources.duplicate()
@@ -1272,6 +1275,20 @@ func _probe() -> Color: return host.CYAN
   injected["ui/arena.gd"]=String(sources["ui/arena.gd"])+"\nfunc _probe() -> Color: return "+probe+"\n"
   hit=palette_problems(injected,Palette.TOKENS)
   t.check(hit==["alias ui/arena.gd 1>0"],"PALETTE the alias "+probe+" added to ui/arena.gd is reported: "+str(hit))
+ # The per-character override tables are the second literal home: a literal inside the multi-line
+ # PALETTES table is not reported, one after the file's last table is, and a one-line PALETTES
+ # declaration is not exempt.
+ var themed=sources.duplicate()
+ var theme_source=String(sources["ui/visual_theme.gd"])
+ var table_line=theme_source.find("\n",theme_source.find("const PALETTES={"))+1
+ themed["ui/visual_theme.gd"]=theme_source.insert(table_line," &\"probe\":{&\"surface.bg\":Color(\"123456\")},\n")
+ t.check(palette_problems(themed,Palette.TOKENS).is_empty(),"PALETTE a literal inside the character override tables is not reported: "+str(palette_problems(themed,Palette.TOKENS)))
+ themed["ui/visual_theme.gd"]=theme_source+"\nfunc _probe() -> Color: return Color(\"123456\")\n"
+ hit=palette_problems(themed,Palette.TOKENS)
+ t.check(hit.size()==1 and String(hit[0]).begins_with("literal ui/visual_theme.gd 1>0"),"PALETTE a literal after the override tables close is reported on ui/visual_theme.gd: "+str(hit))
+ themed["ui/visual_theme.gd"]=theme_source+"\nconst PALETTES={&\"probe\":{&\"surface.bg\":Color(\"123456\")}}\n"
+ hit=palette_problems(themed,Palette.TOKENS)
+ t.check(hit.size()==1 and String(hit[0]).begins_with("literal ui/visual_theme.gd 1>0"),"PALETTE a one-line PALETTES declaration is scanned, its literal reported: "+str(hit))
  # The single switch entry: use_palette is called only from ui/main.gd::_apply_character_palette.
  var callers=write_site_names(declaration_text(source_write_sites(["res://ui","res://core","res://data"],"(?<![A-Za-z0-9_])use_palette\\s*\\("),"func "))
  t.check(callers==["ui/main.gd::_apply_character_palette"],"PALETTE use_palette has one caller, ui/main.gd::_apply_character_palette: "+str(callers))

@@ -9,7 +9,7 @@ static func build(ui) -> void:
  var icon=TextureRect.new();icon.name="FlaskIcon";icon.tooltip_text="贴身魔瓶";icon.mouse_filter=Control.MOUSE_FILTER_STOP
  icon.texture=preload("res://assets/ui/mana-flask.svg");icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
  ui._place(icon,Rect2(-3,-8,120,104),panel)
- var value=ui._label(ui.game.number(ui.view.mana_flask.mana),25,Palette.color(&"accent.focus"));value.name="FlaskManaValue"
+ var value=ui._label(ui.game.number(ui.view.mana_flask.mana),25,Palette.color(&"resource.mana"));value.name="FlaskManaValue"
  value.autowrap_mode=TextServer.AUTOWRAP_OFF;value.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
  value.tooltip_text=ui.game.number(ui.view.mana_flask.mana);value.mouse_filter=Control.MOUSE_FILTER_STOP
  ui._place(value,Rect2(123,14,91,36),panel)

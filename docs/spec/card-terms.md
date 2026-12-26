@@ -44,7 +44,7 @@
   `ui/touch_input.gd::show_details`、`ui/main.gd::_drag_rejection` 因此不受影响）。
 - `terms` 非空时：每条词条一个方框，每框一个名称标签＋一个定义标签（框内两段文本与框数有断言，见判据 1／3／5），
   整组框同处一个容器，仍挂在 `ui/main.gd::term_popup`（节点名 `TermExplanation`）子树内。
-  框内样式沿用既有 `entry.label`（名称，CYAN 19px）与 `entry.detail`（定义，TEXT 15px）两个标签的字体与配色；
+  框内样式沿用既有 `entry.label`（名称，`accent.focus` 19px）与 `entry.detail`（定义，`text.body` 15px）两个标签的字体与配色；
   **样式是机制声明（已知不可观测项）**：断言只比较框内文本与框数（`tests/interface_ui_cases.gd::term_boxes`），
   字号与配色无断言覆盖，改字号或配色不会让任何断言变红。
 - 唯一属主与唯一关闭入口不变：`ui/main.gd::term_popup`／`ui/main.gd::term_anchor`／`ui/main.gd::_hide_term`。

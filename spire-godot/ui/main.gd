@@ -1530,7 +1530,7 @@ func _sync_hero_stage_meters() -> void:
  var pleasure_shown=view.pressure.value>0
  for node in [pleasure_caption,_stage_control("HeroOverload"),_stage_control("HeroOverloadValue")]:
   if is_instance_valid(node): node.visible=pleasure_shown;node.z_index=row_z
- _sync_stage_meter("HeroMana",Rect2(meter_x,520,160,13),view.mana,view.mana_max,Palette.color(&"accent.focus"))
+ _sync_stage_meter("HeroMana",Rect2(meter_x,520,160,13),view.mana,view.mana_max,Palette.color(&"resource.mana"))
  var mana_bar=_stage_control("HeroMana")
  if is_instance_valid(mana_bar):
   mana_bar.mouse_filter=Control.MOUSE_FILTER_STOP;mana_bar.tooltip_text="嘴部施法成功率 · "+view.casting.percent+"\n临时魔力优先抵扣法术和卡牌耗魔，上限无限；存瓶使用自身魔力；购物使用自身或魔瓶魔力。本场结束清空。"
@@ -1626,8 +1626,7 @@ func _sync_enemy_stage(enemy: Dictionary, group: Control) -> void:
   text.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
   text.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
   text.mouse_filter=Control.MOUSE_FILTER_IGNORE;text.z_index=1
-  text.add_theme_color_override("font_outline_color",Palette.color(&"enemy_stage.text_outline"))
-  text.add_theme_constant_override("outline_size",3)
+  _outline_bar_number(text)
   _place(text,ENEMY_HP_RECT,group)
  else:
   text.text=_enemy_hp_text(enemy)
@@ -2844,7 +2843,7 @@ func _build_resource_bar(include_tools: bool=true) -> void:
    _place(divider,Rect2(160,781,199,1))
   var meters=[
    {"id":"MainOverload","label":"快感","value":view.pressure.value,"maximum":view.pressure.maximum,"color":Palette.color(&"resource.pleasure")},
-   {"id":"MainMana","label":"魔力","value":view.mana,"maximum":view.mana_max,"color":Palette.color(&"accent.focus")}]
+   {"id":"MainMana","label":"魔力","value":view.mana,"maximum":view.mana_max,"color":Palette.color(&"resource.mana")}]
   if not view.guard_bind.is_empty():
    meters.append({"id":"MainGuardBind","label":"捕缚","value":view.guard_bind.value,"maximum":view.guard_bind.maximum,"color":Palette.color(&"state.danger")})
   var row_height=resource_back.size.y/meters.size()
@@ -2929,9 +2928,29 @@ func _resource_meter(id: String, rect: Rect2, value: float, maximum: float, colo
  number_label.name=id+"Value";number_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
  number_label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
  number_label.autowrap_mode=TextServer.AUTOWRAP_OFF;number_label.mouse_filter=Control.MOUSE_FILTER_IGNORE
- number_label.add_theme_color_override("font_shadow_color",Palette.color(&"resource_bar.number_shadow"))
- number_label.add_theme_constant_override("shadow_offset_x",1);number_label.add_theme_constant_override("shadow_offset_y",1)
+ _outline_bar_number(number_label)
  _place(number_label,Rect2(rect.position+Vector2(0,(rect.size.y-22)/2),Vector2(rect.size.x,22)))
+
+static var _bar_number_font: FontVariation
+
+# A bar number (mana, pleasure and capture meters, enemy health) sits over both the fill and the empty
+# track, so it keeps its text colour and carries one full dark outline instead of a one-sided shadow.
+# Its strokes are emboldened: a thin stroke is mostly antialiased edge, and blended into the dark
+# outline it reads grey over a light fill; the bolder stroke keeps centre pixels at the text colour.
+# The outline is wide because only part of outline_size lands outside the stroke; a narrow one leaves
+# an antialiased rim that is no darker than the fill.
+# The font is 2 px above the label size so the bolder digit still has bright centre pixels at 1280x720.
+# The variation is built once and shared by every bar number.
+# Set once when the label is built; a refresh only rewrites the text.
+func _outline_bar_number(label: Label) -> void:
+ if _bar_number_font==null:
+  _bar_number_font=FontVariation.new()
+  _bar_number_font.base_font=Palette.UI_FONT
+  _bar_number_font.variation_embolden=1.8
+ label.add_theme_font_override("font",_bar_number_font)
+ label.add_theme_font_size_override("font_size",label.get_theme_font_size("font_size")+2)
+ label.add_theme_color_override("font_outline_color",Palette.color(&"resource_bar.number_shadow"))
+ label.add_theme_constant_override("outline_size",7)
 
 func _wall_controls() -> void:
  if not action_menu_open: return

@@ -57,7 +57,7 @@
 ## 配色令牌层
 
 颜色只经 `ui/visual_theme.gd::color`（参数为 `ui/visual_theme.gd::TOKENS` 中登记的令牌名）读取；令牌名按「部件.用途」命名，不含色名与序号。
-`ui/visual_theme.gd::DEFAULT_PALETTE` 是颜色字面量的唯一落点；`ui/visual_theme.gd::PALETTES` 按角色 id 给覆盖表，`ui/visual_theme.gd::palette` 合并默认表与覆盖表（未知角色回落默认表）。
+颜色字面量只落在 `ui/visual_theme.gd::DEFAULT_PALETTE` 与 `ui/visual_theme.gd::PALETTES` 的角色覆盖表（`original`、`witch`）里；覆盖表只写与默认表不同的令牌，`ui/visual_theme.gd::palette` 合并默认表与覆盖表（覆盖表缺项与未知角色回落默认表）。
 未登记的令牌不回落为某个默认色，而是由 `tests/architecture_cases.gd::palette_tokens_only` 判红。
 
 - 读取边：`ui/` 下的界面文件 → `ui/visual_theme.gd::color`；页面经 `const Palette=preload("res://ui/visual_theme.gd")` 读 `ui/visual_theme.gd::color`、`ui/visual_theme.gd::surface`、`ui/visual_theme.gd::window_frame`，不另设页面级颜色常量。不算颜色字面量的只有：`Color.TRANSPARENT`、`Color.WHITE`、四参数 `Color(0,0,0,0)`、RGB 全为 1 的四参数 `Color(1,1,1,a)`；三参数等其它写法都算字面量（判定只由 `tests/architecture_cases.gd::palette_exempt` 给出）。
@@ -65,6 +65,7 @@
   `Color(` 在行尾未闭合时，按 `tests/architecture_cases.gd::PALETTE_OPEN_CALL` 把后续行接到右括号为止（至多 8 行）再判定，算在起始行。
 - 兼容别名 `ui/visual_theme.gd::GOLD`、`CYAN`、`TEXT`、`MUTED`、`RED`、`INK`、`HUD`、`HAIRLINE` 与 `ui/main.gd::GOLD`、`CYAN`、`RED` 只读默认表，不随角色切换；
   `ui/` 下的读取全部已迁到令牌；`ui/main.gd` 的三个别名只剩 `tests/` 里 `ui.GOLD`、`ui.CYAN`、`ui.RED` 的读者，`tests/architecture_cases.gd::PALETTE_ALIAS` 列出全部别名名，`ui/visual_theme.gd` 整个文件不做别名扫描，其余 `ui/` 文件出现一处即判红（`ui/main.gd` 的别名定义行除外）。
+- 魔力显示读规则色 `resource.mana`，不读界面令牌 `accent.*`：`ui/main.gd` 资源栏的 `MainMana` 条与标题、立绘列的 `HeroMana` 条，`ui/mana_flask.gd::build` 的 `FlaskManaValue`，以及 `ui/shop_screen.gd` 以魔力计价的价格（`ui/shop_screen.gd::_card_offer` 的卡牌价、`ui/shop_screen.gd::_offer` 的道具与遗物价、`ui/shop_screen.gd::services` 的删牌说明与逐张价格）；`ui/shop_screen.gd::_card_offer` 与 `ui/shop_screen.gd::_offer` 的价格同经 `ui/shop_screen.gd::_price_colour` 取色：售罄读 `text.muted`、不可支付读 `state.danger`、可支付读 `resource.mana`；按钮文字里连写的价格沿用按钮文字色。
 - 待迁表 `tests/architecture_cases.gd::PALETTE_PENDING_LITERALS`、`tests/architecture_cases.gd::PALETTE_PENDING_ALIASES` 及其冻结文件集 `tests/architecture_cases.gd::PALETTE_PENDING_LITERAL_FILES`、`tests/architecture_cases.gd::PALETTE_PENDING_ALIAS_FILES` 均为空：任何文件入表即判红。
 - 写入面：当前表 `ui/visual_theme.gd::_active` 只由 `ui/visual_theme.gd::use_palette` 写入；
   `use_palette` 的唯一调用方是 `ui/main.gd::_apply_character_palette`（相位切换与家园选角时调用；角色不变时只做一次比较，合并表不变时不重建主题与页面）。
@@ -74,10 +75,12 @@
   令牌表须列出节点直接读与经辅助函数（`ui/main.gd::_button`、`ui/visual_theme.gd::style_button`、表面样式函数）间接读到的全部令牌；新增间接读取同批加进表。新增跨换表存活且取色的节点，同批走同一做法并纳入下面的判据。
 
 判据：
-- `tests/architecture_cases.gd::palette_tokens_only`：`ui/` 颜色字面量只在 `DEFAULT_PALETTE`、别名不被读取、令牌全部登记、`TOKENS` 与默认表键一致、`use_palette` 单一调用方、待迁表与冻结文件集为空；上面列出的每种字面量写法与每个别名名各有一条注入探针。
-- `tests/display_ui_cases.gd::palette_single_switch`：每次相位切换在角色改变时恰好换表一次、角色不变时不换；合并表相同时不重建主题与页面；未知角色回落默认表。
-- `tests/display_ui_cases.gd::palette_override_reaches_built_colours`：换表后新建部件读新表；对默认表的每个令牌，先回到默认表刷新一次，再单独注入该令牌，三个存活节点经真实更新点刷新后须与同表新建的同类节点逐项相等。
+- `tests/architecture_cases.gd::palette_tokens_only`：`ui/` 颜色字面量只在 `DEFAULT_PALETTE` 与多行 `PALETTES` 表内（单行 `PALETTES` 声明照常扫描）、两名角色各有覆盖表且只写与默认表不同的令牌、别名不被读取、令牌全部登记、`TOKENS` 与默认表键一致、`use_palette` 单一调用方、待迁表与冻结文件集为空；上面列出的每种字面量写法与每个别名名各有一条注入探针。
+- `tests/display_ui_cases.gd::palette_single_switch`：每次相位切换在角色改变时恰好换表一次、角色不变时不换；两名角色互换时重建主题，合并表相同时不重建主题与页面；未知角色回落默认表；主页切换角色即按所选角色的表预览，从磁盘继续小魔女存档按小魔女的表构建页面。
+- `tests/display_ui_cases.gd::palette_override_reaches_built_colours`：换表后新建部件读新表；对默认表的每个令牌，先回到本局角色的表刷新一次，再单独注入该令牌，三个存活节点经真实更新点刷新后须与同表新建的同类节点逐项相等。
 - `tests/display_ui_cases.gd::palette_override_repaints_surviving_backdrop`：改 `PAINT_TOKENS` 中的令牌时背景重绘为新色，改表外令牌或表不变时不重绘，还原后重绘回默认色。
+- `tests/display_ui_cases.gd::palette_contrast_floors`：两名角色的合并表按 `ui/visual_theme.gd::PALETTES` 现算，满足对比度下限（文字 4.5、非文字 3.0，含条上数字 `text.body` 对其描边 `resource_bar.number_shadow`）；战斗页与地图页上魔力、快感、捕缚、敌人耐久四种条的数字保持 `text.body`，带 `resource_bar.number_shadow` 的整圈描边，字形加粗（`ui/main.gd::_outline_bar_number`，四种条共用一个只建一次的 `FontVariation`），不带单侧投影；从渲染像素读（`tests/display_ui_cases.gd::bar_number_digits`，1280×720 与 1920×1080），填充色上的每个数字笔画最亮处达到 `text.body` 相对亮度的 0.9，四周有对填充对比度不低于 3.0 的完整暗边；靶环与引线落在立绘上的组合不入下限：只改颜色无解，待靶环描边的改法裁定。
+- `tests/display_ui_cases.gd::mana_reads_resource_colour`：两名角色下魔力条、标题与魔瓶数值的实际着色等于 `resource.mana`，不等于 `accent.focus`；商店里可支付的卡牌、道具、遗物价格与删牌说明、逐张价格读 `resource.mana`，售罄的道具与卡牌读 `text.muted`，不可支付的遗物与卡牌读 `state.danger`。
 - 套件入口复位：`tests/ui_smoke.gd::module_checks` 在每个 UI 套件开始时把当前表复位为默认表并断言每个令牌取值等于 `DEFAULT_PALETTE`，改写当前表的用例中途出脚本错误时，覆盖表不会带进下一个套件。
 
 ## 允许的依赖边
