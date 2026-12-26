@@ -99,14 +99,15 @@ static func register(g) -> void:
  rules.BUFFS.witch_accumulation={"name":"魔力积蓄","duration":"battle","stackable":true,"witch_mana_damage":0.01,"detail":"每有1点魔力，造成的伤害提高1%，临时魔力也计入。"}
  _basic(g,"witch_accumulation","魔力积蓄",{"card_type":"power","cost":2,"mode":"power","self_faces":{"bound":{"buff":"witch_accumulation"},"free":{"buff":"witch_accumulation"}}},["能力","{buff}","{buff}",""],"mana_circuit")
  # Text stays character-local as well as the execution data.
- for id in ["witch_mana_circuit"]:
-  g.B.CARD_INFO[id][1]="{bound_buff}";g.B.CARD_INFO[id][2]="{self_free_buff}"
+ g.B.CARD_INFO.witch_mana_circuit[1]="{bound_buff}";g.B.CARD_INFO.witch_mana_circuit[2]="{self_free_buff}"
  g.B.CARD_INFO.witch_strain[2]="{free_effects}"
  g.B.CARD_INFO.witch_ready_to_strike[3]="所选手牌仅在施法成功时消耗。基础动作包括各部位施法预备和释放，减费仅生效1次。"
- g.B.CARD_INFO.witch_mana_conversion[1]="{mana_cost}获得2能量。"
  rules.BUFFS.witch_mana_circuit_bound.name="魔力回路·精神集中"
- g.B.CARD_INFO.witch_mana_search=["魔法","{bound_effects}","{self_free_effects}",""]
- g.B.CARD_INFO.witch_mana_invocation=["魔法","{mana_gain}{bound_effects}","{mana_gain}{self_free_effects}",""]
+ # The copied faces already carry {bound_effects}/{self_free_effects}; only the tag is the witch's.
+ g.B.CARD_INFO.witch_mana_search[0]="魔法"
+ # The printed mana gain stays the original's; the face's own effects follow it.
+ g.B.CARD_INFO.witch_mana_invocation[1]+="{bound_effects}"
+ g.B.CARD_INFO.witch_mana_invocation[2]+="{self_free_effects}"
  g.B.CARD_INFO.witch_pleasure_conversion=["技能","当前每有15快感，获得1能量。","当前每有15快感，获得1能量。",""]
  Expansion.register(g)
 
