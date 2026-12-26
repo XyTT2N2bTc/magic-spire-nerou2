@@ -1873,8 +1873,15 @@
     },
     "card_art_edge_fill": {
       "file": "ui/card_face.gd",
-      "find": "  for band in art_fill_bands(picture.get_rect(),picture.texture): draw_rect(band[0],band[1])",
-      "replace": "  for band in []: draw_rect(band[0],band[1])",
+      "find": " if not mesh.is_empty(): RenderingServer.canvas_item_add_triangle_array(picture.get_canvas_item(),mesh.indices,mesh.points,mesh.colors)",
+      "replace": " if not mesh.is_empty(): pass",
+      "suite": "interface",
+      "execution": "ui"
+    },
+    "card_art_self_fill": {
+      "file": "ui/display_settings.gd",
+      "find": " \"boar_emperor_blaze\":\"res://assets/art/card-boar-emperor-blaze-wide-v1.png\",",
+      "replace": " \"boar_emperor_blaze\":\"res://assets/art/card-boar-emperor-blaze-formal-v1.jpg\",",
       "suite": "interface",
       "execution": "ui"
     }
