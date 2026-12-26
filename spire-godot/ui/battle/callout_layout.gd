@@ -629,8 +629,8 @@ static func seg_rect(a: Vector2, b: Vector2, r: Rect2) -> bool:
  var c0=r.position;var c1=Vector2(x1,y0);var c2=r.end;var c3=Vector2(x0,y1)
  return seg_cross(a,b,c0,c1) or seg_cross(a,b,c1,c2) or seg_cross(a,b,c2,c3) or seg_cross(a,b,c3,c0)
 
-# Drawn frames (frame_rects), focus order, link connectors and the overlay geometry of every frame
-# with a stack.
+# Drawn frames (frame_rects), focus order, link connectors (ending on the end frames' drawn outside
+# edges) and the overlay geometry of every frame with a stack.
 static func _finish(out: Dictionary, tokens: Dictionary) -> void:
  var gm=float(tokens.gap_m)
  for id in out.frames:
@@ -647,9 +647,12 @@ static func _finish(out: Dictionary, tokens: Dictionary) -> void:
   ends.sort_custom(func(a,b):return out.frames[a].position.y<out.frames[b].position.y)
   var left=out.side[ends[0]]=="left"
   var a: Rect2=out.frames[ends[0]];var b: Rect2=out.frames[ends[1]]
-  var pa=Vector2(a.position.x if left else a.end.x,a.get_center().y)
-  var pb=Vector2(b.position.x if left else b.end.x,b.get_center().y)
-  var xo=minf(pa.x,pb.x)-gm if left else maxf(pa.x,pb.x)+gm
+  # The outside run stands gap_m outside the slots' outside edges (inside no slot); each end run
+  # crosses its own slot's margin to the drawn frame's outside edge, on the slot's centre line.
+  var xo=minf(a.position.x,b.position.x)-gm if left else maxf(a.end.x,b.end.x)+gm
+  var oa: Rect2=out.outer[ends[0]];var ob: Rect2=out.outer[ends[1]]
+  var pa=Vector2(oa.position.x if left else oa.end.x,a.get_center().y)
+  var pb=Vector2(ob.position.x if left else ob.end.x,b.get_center().y)
   out.links[link]=[pa,Vector2(xo,pa.y),Vector2(xo,pb.y),pb]
  for id in out.stacks: out.expand[id]=expand(out.frames[id],out.outer[id],out.side[id],out.stacks[id].size(),tokens)
  for key in ["units","rank","link_side","link_items","count","part_of","anchor_of"]: out.erase(key)
