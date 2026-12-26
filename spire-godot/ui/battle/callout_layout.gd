@@ -40,16 +40,15 @@ const RING_INNER=0.14
 const SPREAD_MAX=14
 # Drawn frame (desktop / coarse): every frame, link end and overlay card draws this size whatever
 # its state; nothing scales it.
-const DRAWN={false:Vector2(224,51),true:Vector2(264,80)}
+const DRAWN={false:Vector2(224,56),true:Vector2(264,84)}
 # A stack's back frame is the drawn size shifted this far right and down from its front frame
-# (desktop / coarse): x is the edge that shows right of the front frame, y the bottom strip that
-# holds "+n" below the front frame's focus ring (desktop 18.6 = the slot floor height 69.6 minus the
-# drawn 51, so the stack fills the slot; coarse 21, the stack centred in a slot at least 101.04).
-const STACK_SHIFT={false:Vector2(12,18.6),true:Vector2(14,21)}
+# (desktop / coarse). The edges it shows right of and below the front frame only say that more
+# pieces lie under it (their count is a tag on the front frame); the stack is centred in its slot.
+const STACK_SHIFT={false:Vector2(8,8),true:Vector2(10,10)}
 # Slot floor (desktop / coarse), the click area, as the rows were laid out with (rows, pitch and
-# leaders depend on it). Width = gap_s + drawn + back frame shift + spare: desktop 4 + 224 + 12 +
-# 14.4, coarse 6 + 264 + 14 + 7.84. Height (raised to hit when hit is taller) = drawn + bottom
-# strip: desktop 51 + 18.6, coarse 80 + 21 + 0.04.
+# leaders depend on it). Width = gap_s + drawn + back frame shift + spare: desktop 4 + 224 + 8 +
+# 18.4, coarse 6 + 264 + 10 + 11.84. Height (raised to hit when hit is taller) = drawn + back frame
+# shift + spare: desktop 56 + 8 + 5.6, coarse 84 + 10 + 7.04.
 # Kept as plain floats (not Vector2, which stores float32) so the rows see the same slot values as
 # before the drawn size changed.
 const SLOT_W={false:254.4,true:291.84}

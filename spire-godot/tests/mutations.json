@@ -1823,9 +1823,9 @@
       "execution": "ui"
     },
     "restraint_stack_count": {
-      "file": "ui/battle/callout_layout.gd",
-      "find": " var shift: Vector2=STACK_SHIFT[coarse] if stacked and not card else Vector2.ZERO\n",
-      "replace": " var shift: Vector2=Vector2.ZERO\n",
+      "file": "ui/battle/restraint_picker.gd",
+      "find": " return Rect2(Vector2(front.end.x-line*COUNT_INSET-size.x,front.position.y+line*COUNT_INSET),size)\n",
+      "replace": " return Rect2(Vector2(front.end.x-line*COUNT_INSET-size.x,front.end.y-line*COUNT_INSET-size.y),size)\n",
       "suite": "body_layout",
       "execution": "ui"
     },
@@ -1873,8 +1873,8 @@
     },
     "restraint_name_wrap": {
       "file": "ui/battle/restraint_picker.gd",
-      "find": " if need>label.size.y: label.add_theme_constant_override(&\"line_spacing\",spacing-ceili(need-label.size.y))",
-      "replace": " if false: label.add_theme_constant_override(&\"line_spacing\",spacing-ceili(need-label.size.y))",
+      "find": " if clear.has_area(): inset=maxf(inset,drawn.end.x-clear.position.x+_line*COUNT_GAP)\n",
+      "replace": " if false: inset=maxf(inset,drawn.end.x-clear.position.x+_line*COUNT_GAP)\n",
       "suite": "body_layout",
       "execution": "ui"
     },

@@ -18,9 +18,10 @@ extends Control
 #
 # A frame with a stack (a folded part's first piece, or a spread host with covered pieces behind it)
 # draws a back frame of its own size under it at the layout's `back` rect (right and down of the
-# front frame) and "+n" in the back frame's bottom strip, coloured by the tightest stacked tier
-# (restraint_pick.tier_*); the picker draws them where the layout puts them and adds no offset of
-# its own. Its overlay `RestraintExpand` (at most one, `expanded`, written only by
+# front frame; the picker adds no offset of its own) and "+n" as a tag over the front frame's top
+# right corner (count_rect), coloured by the tightest stacked tier (restraint_pick.tier_*); its name
+# area narrows by the same amount on both sides to clear the tag. Its overlay `RestraintExpand` (at
+# most one, `expanded`, written only by
 # `_set_expanded`) dims the canvas and shows one card per stacked piece at the layout's `expand`
 # rects; the shown frame stays where it is. Mouse: entering the frame opens, leaving the stay area
 # closes (no timer). Touch (the coarse grain): a hold opens, a tap outside only closes; dragging
@@ -89,8 +90,15 @@ const RING_CORE=0.5
 const RING_FADE_GAP=1.5
 const RING_SEGMENTS=64
 # Digit rise over the body font size (the bundled CJK font's 0 to 9 reach 0.746 em above the
-# baseline): "+n" is centred on it inside the back frame's bottom strip.
+# baseline): "+n" is centred on it inside its tag.
 const DIGIT_RISE=0.75
+# "+n" tag, in line widths: its right and top edges stand COUNT_INSET in from the front frame's
+# (inside the durability stroke and the rounded corner), COUNT_PAD_X either side of the digits'
+# advance and COUNT_PAD_Y above and below their rise; a stacked frame's name keeps COUNT_GAP off it.
+const COUNT_INSET=2.5
+const COUNT_PAD_X=2.0
+const COUNT_PAD_Y=1.5
+const COUNT_GAP=1.0
 # The overlay's dim: filter.dim with this alpha.
 const EXPAND_DIM_ALPHA=0.55
 # Frame names use the body font (battle_metrics.gd::tokens font_body at the minimum font size).
@@ -356,11 +364,13 @@ static func _place_stroke(stroke: Control, f: Dictionary, slot: Rect2, drawn: Re
  stroke.glow=String(f.get("grade",""))=="clears"
  stroke.ratio=Stroke.ratio_of(float(f.durability),float(f.maximum))
 
-# The name area inside the drawn frame, the same on every frame (a stack's "+n" draws below it):
-# both sides inset by two stroke widths plus a third of the corner radius ("+n" uses the same
-# inset). The text is the full name, laid out by wrap_name.
-func _place_name(label: Label, drawn: Rect2) -> void:
+# The name area inside the drawn frame: both sides inset by two stroke widths plus a third of the
+# corner radius; with `clear` (a stack's "+n" tag, in the same space) both insets grow until the
+# area's right edge stands COUNT_GAP line widths left of the tag, so the name stays centred. The
+# text is the full name, laid out by wrap_name.
+func _place_name(label: Label, drawn: Rect2, clear: Rect2=Rect2()) -> void:
  var inset=_line*2.0+float(RADIUS[bool(_tokens.coarse)])/3.0
+ if clear.has_area(): inset=maxf(inset,drawn.end.x-clear.position.x+_line*COUNT_GAP)
  label.position=drawn.position+Vector2(inset,_line)
  label.size=Vector2(maxf(1.0,drawn.size.x-inset*2.0),maxf(1.0,drawn.size.y-_line*2.0))
  if not label.has_meta("full_text"): label.set_meta("full_text",label.text)
@@ -397,13 +407,14 @@ static func wrap_name(text: String, font: Font, size: int, width: float) -> Stri
 static func _text_width(font: Font, text: String, size: int) -> float:
  return font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x
 
-# The stack of a frame with one, rebuilt whole: the back frame RestraintStack (surface.raised,
+# The stack of a frame with one, rebuilt whole: the back frame RestraintStack (restraint_pick.back,
 # edged restraint_pick.edge, the front frame's corner and border) at the layout's back rect, first
-# in the art so the front frame covers its top left; and "+n" RestraintStackCount, last in the art,
-# in the colour of the tightest stacked tier, right-aligned at the name inset inside the back
-# frame, its digits centred between the front frame's focus ring (1.5 line widths below the front
-# frame) and the back frame's bottom border, so no front frame, stroke or leader draws on it. The
-# rects are the layout's; the picker adds no offset. One path for folded parts and spread hosts.
+# in the art so the front frame covers its top left; and the "+n" tag RestraintStackCount, last in
+# the art so it draws over the front frame and its name: a box at count_rect in
+# restraint_pick.count_bg edged restraint_pick.edge, holding the digits RestraintStackDigits in the
+# colour of the tightest stacked tier, centred on DIGIT_RISE. The name is then placed clear of the
+# tag. The rects are the layout's; the picker adds no offset. One path for folded parts and spread
+# hosts.
 func _dress_stack(id: String) -> void:
  var art: Control=_frames[id].get_node("RestraintFrameArt")
  for old in ["RestraintStack","RestraintStackCount"]:
@@ -416,18 +427,30 @@ func _dress_stack(id: String) -> void:
  var corner=float(RADIUS[bool(_tokens.coarse)])
  var shadow=Control.new();shadow.name="RestraintStack";shadow.mouse_filter=Control.MOUSE_FILTER_IGNORE
  shadow.position=back.position;shadow.size=back.size
- shadow.draw.connect(func():shadow.draw_style_box(Stroke.box(Palette.color(&"surface.raised"),Palette.color(&"restraint_pick.edge"),corner,_line),Rect2(Vector2.ZERO,shadow.size)))
+ shadow.draw.connect(func():shadow.draw_style_box(Stroke.box(Palette.color(&"restraint_pick.back"),Palette.color(&"restraint_pick.edge"),corner,_line),Rect2(Vector2.ZERO,shadow.size)))
  art.add_child(shadow);art.move_child(shadow,0)
- var count=_ui._label("+%d" % _layout.stacks[id].size(),FONT_BODY,Palette.color(stack_tier_token(_stack_tier(id))))
- count.name="RestraintStackCount";count.autowrap_mode=TextServer.AUTOWRAP_OFF
- count.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;count.vertical_alignment=VERTICAL_ALIGNMENT_TOP
- count.mouse_filter=Control.MOUSE_FILTER_IGNORE
- art.add_child(count)
- var font: Font=count.get_theme_font(&"font")
- var baseline=(front.end.y+_line*1.5+back.end.y-maxf(1.0,roundf(_line/2.0)))/2.0+DIGIT_RISE*float(FONT_BODY)/2.0
- var width=float(FONT_BODY)*2.4
- count.size=Vector2(width,font.get_height(FONT_BODY))
- count.position=Vector2(back.end.x-(_line*2.0+corner/3.0)-width,baseline-font.get_ascent(FONT_BODY)-count.get_theme_stylebox(&"normal").get_margin(SIDE_TOP))
+ var digits=_ui._label("+%d" % _layout.stacks[id].size(),FONT_BODY,Palette.color(stack_tier_token(_stack_tier(id))))
+ digits.name="RestraintStackDigits";digits.autowrap_mode=TextServer.AUTOWRAP_OFF
+ digits.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;digits.vertical_alignment=VERTICAL_ALIGNMENT_TOP
+ digits.mouse_filter=Control.MOUSE_FILTER_IGNORE
+ var font: Font=digits.get_theme_font(&"font")
+ var box=count_rect(front,font.get_string_size(digits.text,HORIZONTAL_ALIGNMENT_LEFT,-1,FONT_BODY).x,_line)
+ var tag=Control.new();tag.name="RestraintStackCount";tag.mouse_filter=Control.MOUSE_FILTER_IGNORE
+ tag.position=box.position;tag.size=box.size
+ tag.draw.connect(func():tag.draw_style_box(Stroke.box(Palette.color(&"restraint_pick.count_bg"),Palette.color(&"restraint_pick.edge"),_line*COUNT_PAD_Y,_line),Rect2(Vector2.ZERO,tag.size)))
+ art.add_child(tag)
+ tag.add_child(digits)
+ # The label is one font height tall (taller than the box); only its digits' rise is centred.
+ digits.size=Vector2(box.size.x,font.get_height(FONT_BODY))
+ digits.position=Vector2(0.0,box.size.y/2.0+DIGIT_RISE*float(FONT_BODY)/2.0-font.get_ascent(FONT_BODY)-digits.get_theme_stylebox(&"normal").get_margin(SIDE_TOP))
+ _place_name(art.get_node("RestraintFrameName"),front,box)
+
+# The "+n" tag box inside a front frame `front` (any space) for digits `advance` wide at line width
+# `line`: COUNT_PAD_X line widths either side of the advance, COUNT_PAD_Y above and below the digit
+# rise, its right and top edges COUNT_INSET line widths in from the front frame's. Pure.
+static func count_rect(front: Rect2, advance: float, line: float) -> Rect2:
+ var size=Vector2(ceilf(advance+line*COUNT_PAD_X*2.0),ceilf(DIGIT_RISE*float(FONT_BODY)+line*COUNT_PAD_Y*2.0))
+ return Rect2(Vector2(front.end.x-line*COUNT_INSET-size.x,front.position.y+line*COUNT_INSET),size)
 
 # Colour token of "+n" for the tightest stacked tier: 3 red, 2 yellow, 1 green, 0 gray.
 static func stack_tier_token(tier: int) -> StringName:

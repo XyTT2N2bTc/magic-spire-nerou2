@@ -268,7 +268,8 @@ const TOKENS=[
  &"restraint_pick.durability_mid",
  &"restraint_pick.durability_high",
  &"restraint_pick.edge",
- &"restraint_pick.stack",
+ &"restraint_pick.back",
+ &"restraint_pick.count_bg",
  &"restraint_pick.tier_3",
  &"restraint_pick.tier_2",
  &"restraint_pick.tier_1",
@@ -533,16 +534,20 @@ const DEFAULT_PALETTE={
  &"status_icon.slash":Color("da8c98"),
  &"status_icon.weakness_slash":Color("df939b"),
  &"tool_target.card_bg":Color("192a38"),
- # Restraint picker: the base frame is a placeholder taken from surface.panel; the three stroke
- # tokens start at state.danger, accent.primary and screen.success and are registered separately.
- &"restraint_pick.frame":Color("22252d"),
+ # Restraint picker: the frame fill is a slate the names read on at 4.5 and the durability
+ # colours at 3.0; the three stroke tokens start at state.danger, accent.primary and screen.success
+ # and are registered separately.
+ &"restraint_pick.frame":Color("51596c"),
  &"restraint_pick.durability_low":Color("ed9393"),
  &"restraint_pick.durability_mid":Color("c9ad79"),
  &"restraint_pick.durability_high":Color("8fdfba"),
- # Frame edge and stacked shadow are placeholders (gray, dark gray); the "+n" tier colours start
- # at state.danger, accent.primary, screen.success and text.muted and are registered separately.
- &"restraint_pick.edge":Color("5c5c68"),
- &"restraint_pick.stack":Color("2c2c36"),
+ # Frame edge (3.0 on the frame and the back frame), the back frame of a stack (darker than the
+ # frame) and the "+n" tag background (dark, the tier colours read on it at 4.5); the "+n" tier
+ # colours start at state.danger, accent.primary, screen.success and text.muted and are registered
+ # separately.
+ &"restraint_pick.edge":Color("a9b4cc"),
+ &"restraint_pick.back":Color("3c424e"),
+ &"restraint_pick.count_bg":Color("1f2229"),
  &"restraint_pick.tier_3":Color("ed9393"),
  &"restraint_pick.tier_2":Color("c9ad79"),
  &"restraint_pick.tier_1":Color("8fdfba"),
@@ -621,9 +626,10 @@ const PALETTES={
   &"status_chip.bg":Color("1c2f3e"),
   &"status_chip.hover_bg":Color("395365"),
   &"tool_target.card_bg":Color("233f52"),
-  &"restraint_pick.frame":Color("264154"),
-  &"restraint_pick.edge":Color("5990b8"),
-  &"restraint_pick.stack":Color("274153"),
+  &"restraint_pick.frame":Color("235d84"),
+  &"restraint_pick.edge":Color("77bae7"),
+  &"restraint_pick.back":Color("1c4460"),
+  &"restraint_pick.count_bg":Color("102431"),
  },
  &"witch":{
   &"surface.bg":Color("2e1e38"),
@@ -693,9 +699,10 @@ const PALETTES={
   &"status_chip.bg":Color("2f1c3e"),
   &"status_chip.hover_bg":Color("533965"),
   &"tool_target.card_bg":Color("3f2352"),
-  &"restraint_pick.frame":Color("412654"),
-  &"restraint_pick.edge":Color("9a67be"),
-  &"restraint_pick.stack":Color("4c2e61"),
+  &"restraint_pick.frame":Color("7e38a7"),
+  &"restraint_pick.edge":Color("d0a3e9"),
+  &"restraint_pick.back":Color("5c2b78"),
+  &"restraint_pick.count_bg":Color("30183e"),
  },
 }
 # Compatibility aliases for pages that have not moved to color(token) yet (they read the
