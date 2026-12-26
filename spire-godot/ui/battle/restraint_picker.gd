@@ -95,10 +95,11 @@ const DIGIT_RISE=0.75
 # "+n" tag, in line widths: its right and top edges stand COUNT_INSET in from the front frame's
 # (inside the durability stroke and the rounded corner), COUNT_PAD_X either side of the digits'
 # advance and COUNT_PAD_Y above and below their rise; a stacked frame's name keeps COUNT_GAP off it.
+# Kept slim so the narrowed name area still holds the shipped locales' two-line names.
 const COUNT_INSET=2.5
-const COUNT_PAD_X=2.0
+const COUNT_PAD_X=1.0
 const COUNT_PAD_Y=1.5
-const COUNT_GAP=1.0
+const COUNT_GAP=0.5
 # The overlay's dim: filter.dim with this alpha.
 const EXPAND_DIM_ALPHA=0.55
 # Frame names use the body font (battle_metrics.gd::tokens font_body at the minimum font size).
