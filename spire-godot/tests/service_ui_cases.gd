@@ -57,7 +57,7 @@ static func run(t) -> void:
  var portrait=t.ui.find_child("ShopkeeperPortrait",true,false)
  t.check(shop_view.phase=="shop" and shop_view.practice and shop_view.shop.stock.size()==12,"SHOP practice entry opens the real twelve-slot store")
  t.check(portrait!=null and portrait.texture.resource_path=="res://assets/characters/shopkeeper.png" and portrait.size.x>=330,"SHOP uses supplied merchant portrait with enlarged visual column")
- t.check(t.ui.find_child("BodyEquipmentPanel",true,false)==null and t.ui.find_child("MainMana",true,false)==null and flask_in_capsule(t.ui),"SHOP merchant is unobstructed and flask stays available in its payment capsule")
+ t.check(t.ui.find_child("BodyEquipmentPanel",true,false)==null and t.ui.find_child("MainMana",true,false)==null,"SHOP merchant is unobstructed by the body dock and resource bar")
  await t.capture("ui-shopkeeper-new.png")
  await shop_presentation(t)
  await shop_tool_art(t)
@@ -286,7 +286,7 @@ static func shop_presentation(t) -> void:
  t.check(not ui.speech_group.visible and ui.speech_deadline==0 and ui.game.export_snapshot()==snapshot,"SHOP greeting expires naturally without changing gameplay")
  await Pointer.press(t,ui.find_child("ShopSidebarToggle",true,false))
  t.check(ui.shop_sidebar_open and ui.find_child("BodyEquipmentPanel",true,false)!=null and ui.find_child("MainMana",true,false)!=null,"SHOP sidebar can expand to inspect body and resources")
- t.check(ui.find_children("ManaFlask","",true,false).size()==1 and flask_in_capsule(ui),"SHOP expanding sidebar keeps one functional flask in its payment capsule")
+ t.check(ui.find_children("ManaFlask","",true,false).size()==1,"SHOP expanding sidebar keeps one functional flask")
  check_stock_layout(t)
  t.root.size=Vector2i(1280,720);await t.frames()
  check_stock_layout(t)
@@ -364,8 +364,7 @@ static func shop_page_layout(t) -> void:
  t.check(ui.view.phase=="shop","SHOP shop_page_layout real entry reaches the shop page")
  if ui.view.phase!="shop": return
  ui.game.state.mana=40.0;ui.game.state.flask_mana=0.0;ui.render();await t.frames()
- var plain_problems=await layout_problems(t)
- t.check(plain_problems.is_empty(),"SHOP shop_page_layout plain page: "+str(plain_problems))
+ await _layout_clear(t,"plain page")
  var accent=ui.Palette.color(&"accent.focus")
  var chosen=ui.find_child("ShopWallet_self",true,false);var other=ui.find_child("ShopWallet_flask",true,false)
  t.check(chosen!=null and other!=null and chosen.get_theme_stylebox("panel").border_color==accent and other.get_theme_stylebox("panel").border_color!=accent and flask_in_capsule(ui),"SHOP shop_page_layout chosen payment capsule carries the focus outline and the flask sits in its capsule")
@@ -383,11 +382,9 @@ static func shop_page_layout(t) -> void:
   var long_name=ui.find_child("ShopOffer%d" % relics[0 if locale=="en_US" else 1],true,false)
   var label=null if long_name==null else long_name.find_child("ShopGoodsName",true,false)
   t.check(label!=null and label.get_theme_font_size("font_size")==13 and label.get_line_count()<=2 and label.text_overrun_behavior==TextServer.OVERRUN_NO_TRIMMING and label.text==ui.localization.display(ui.view.shop.stock.filter(func(o):return o.index==relics[0 if locale=="en_US" else 1])[0].name),"SHOP shop_page_layout a long "+locale+" goods name drops to 13 px over at most two lines, uncut")
-  var long_problems=await layout_problems(t)
-  t.check(long_problems.is_empty(),"SHOP shop_page_layout long names and three-digit prices "+locale+": "+str(long_problems))
+  await _layout_clear(t,"long names and three-digit prices "+locale)
   t.root.size=Vector2i(1280,720);await t.frames()
-  var small_problems=await layout_problems(t)
-  t.check(small_problems.is_empty(),"SHOP shop_page_layout long names at 1280x720 "+locale+": "+str(small_problems))
+  await _layout_clear(t,"long names at 1280x720 "+locale)
   t.root.size=Vector2i(1600,900);await t.frames()
  ui.localization.set_locale("zh_CN");ui.render();await t.frames()
  var short=ui.find_child("ShopOffer%d" % tools[1],true,false)
@@ -405,12 +402,10 @@ static func shop_page_layout(t) -> void:
  var sold_problems=await layout_problems(t)
  t.check(ui.view.shop.stock.all(func(o):return o.taken) and sold_problems.is_empty(),"SHOP shop_page_layout all sold out: "+str(sold_problems))
  t.root.size=Vector2i(1280,720);await t.frames()
- var sold_small=await layout_problems(t)
- t.check(sold_small.is_empty(),"SHOP shop_page_layout all sold out at 1280x720: "+str(sold_small))
+ await _layout_clear(t,"all sold out at 1280x720")
  t.root.size=Vector2i(1600,900);await t.frames()
  ui.localization.set_locale("en_US");ui.render();await t.frames()
- var sold_english=await layout_problems(t)
- t.check(sold_english.is_empty(),"SHOP shop_page_layout all sold out in en_US: "+str(sold_english))
+ await _layout_clear(t,"all sold out in en_US")
  ui.localization.set_locale("zh_CN");ui.render();await t.frames()
  # Sidebar: the toggle keeps the column's edge in both states; open, no half window frame, sign or shop
  # name shows beside the dock.
@@ -427,9 +422,15 @@ static func shop_page_layout(t) -> void:
  var beside=[frame,null if shop==null else shop.find_child("ShopSign",true,false),null if shop==null else _sign_title(shop)]
  var half=beside.filter(func(node):return node!=null and node.is_visible_in_tree() and not dock_rect.encloses(node.get_global_rect())).map(func(node):return String(node.name))
  t.check(ui.shop_sidebar_open and dock!=null and half.is_empty() and ui.find_child("ShopSidebarToggle",true,false).get_global_rect()==closed_rect,"SHOP shop_page_layout open sidebar shows no half window frame or sign beside the dock and keeps the toggle in place: "+str(half))
+ t.check(flask_in_capsule(ui),"SHOP shop_page_layout open sidebar keeps the flask in its payment capsule")
  await Pointer.press(t,ui.find_child("ShopSidebarToggle",true,false))
  t.check(not ui.shop_sidebar_open and ui.find_child("ShopWindowFrame",true,false)!=null and ui.find_child("ShopWindowFrame",true,false).is_visible_in_tree(),"SHOP shop_page_layout closing the sidebar brings the framed merchant back")
  ui.restart(42);await t.frames()
+
+# One layout_problems pass asserted as a shop_page_layout check named `label`.
+static func _layout_clear(t, label: String) -> void:
+ var problems=await layout_problems(t)
+ t.check(problems.is_empty(),"SHOP shop_page_layout "+label+": "+str(problems))
 
 # Every visible button, text and product of the shop page (card face internals and the speech text
 # excluded; a goods slot's own texts checked inside its slot), with the flask transfer buttons, the
@@ -445,12 +446,12 @@ static func layout_problems(t) -> Array:
  var panel=shop.get_global_rect()
  var items=[];var slots=[]
  for node in shop.find_children("*","Control",true,false):
-  if not node.is_visible_in_tree() or _in_card_face(node,shop) or _under(node,"ShopkeeperSpeech",shop): continue
+  if not node.is_visible_in_tree() or _has_ancestor(node,shop,func(at):return at.get_script()==CardFaceScript or at.name=="ShopkeeperSpeech"): continue
   if node.name=="ShopkeeperSpeech": items.append(node)
   elif node is Button:
    items.append(node)
    if String(node.name).begins_with("ShopOffer") and node.get_script()!=CardFaceScript: slots.append(node)
-  elif node is Label and not _under_button(node,shop): items.append(node)
+  elif node is Label and not _has_ancestor(node,shop,func(at):return at is Button): items.append(node)
  for name in ["OpenFeedback","ShopSidebarToggle","FlaskDeposit","FlaskWithdraw"]:
   var extra=ui.find_child(name,true,false)
   if extra!=null and extra.is_visible_in_tree(): items.append(extra)
@@ -520,23 +521,10 @@ static func _sign_title(shop: Control) -> Label:
 static func _text_width(label: Label) -> float:
  return label.get_theme_font("font").get_string_size(label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,label.get_theme_font_size("font_size")).x
 
-static func _in_card_face(node: Node, stop: Node) -> bool:
+# Whether an ancestor of `node` below `stop` passes `test`.
+static func _has_ancestor(node: Node, stop: Node, test: Callable) -> bool:
  var at=node.get_parent()
  while at!=null and at!=stop:
-  if at.get_script()==CardFaceScript: return true
-  at=at.get_parent()
- return false
-
-static func _under(node: Node, name: String, stop: Node) -> bool:
- var at=node.get_parent()
- while at!=null and at!=stop:
-  if at.name==name: return true
-  at=at.get_parent()
- return false
-
-static func _under_button(node: Node, stop: Node) -> bool:
- var at=node.get_parent()
- while at!=null and at!=stop:
-  if at is Button: return true
+  if test.call(at): return true
   at=at.get_parent()
  return false
