@@ -1468,6 +1468,11 @@
       "text": "X is all remaining Energy before playing. Voluntary equipping does not trigger Evasion or charge-based blocking and never replaces equipment. The free face requires X from 1 to 3; the bound face has no effect at X = 0. Replays retain the original X and recheck available capacity."
     },
     {
+      "id": "legacy.hbd16866ef988205a1a80ce1c",
+      "source": "X为打出前的全部剩余能量。主动佩戴直接生效，已有装备保留，需要足够空位。自由面X需为1—3，拘束面X＝0时效果为0。复放沿用原X并重新检查空间。",
+      "text": "X is all Energy remaining before playing. Self-equipping applies directly, existing equipment stays, and enough free slots are required. The free face needs X = 1–3, the bound face has no effect at X = 0. A replay keeps the original X and checks room again."
+    },
+    {
       "id": "legacy.heef7031acc698ab69c1c2d02",
       "source": "X为打出前的全部剩余能量。主动佩戴直接生效，已有装备保留，需要足够空位。自由面X需为1—3；拘束面X＝0时效果为0。复放沿用原X并重新检查空间。",
       "text": "X is all Energy remaining before playing. Self-equipping applies directly into empty slots, preserving existing equipment. Free face requires X=1–3; Bound face has 0 effect at X=0. Replay reuses X and checks space again."
@@ -2793,6 +2798,11 @@
       "text": "Upper-body tightness"
     },
     {
+      "id": "legacy.hb6bbce40a3dfb92a9c5f0e3e",
+      "source": "上身拘束严密度≤1时，对敌人造成8点伤害，否则对自身装备造成8点切割伤害。",
+      "text": "If upper-body restraint severity is ≤1, deal 8 damage to an enemy; otherwise deal 8 cutting damage to your own equipment."
+    },
+    {
       "id": "legacy.h35bf7e13c09ba0622a265476",
       "source": "上身拘束严密度≤1时，对敌人造成8点伤害；否则对自身装备造成8点切割伤害。",
       "text": "If upper-body restraint severity is 1 or less, deal 8 damage to an enemy. Otherwise, deal 8 cutting damage to worn equipment."
@@ -2858,6 +2868,11 @@
       "text": "The lower {p0} hand physiology ignores restraints and benefits."
     },
     {
+      "id": "legacy.hfba9dfd2d60854520b7fd040",
+      "source": "下1张对拘束具造成伤害的牌伤害为0。助理死亡后移除本牌及此效果。",
+      "text": "The next card that damages a restraint deals 0 damage. When the assistant dies, remove this card and this effect."
+    },
+    {
       "id": "legacy.h5a9f5fc095847dc12f5f6587",
       "source": "下2次手部基础动作忽略拘束条件",
       "text": "The next 2 hand-based basic actions ignore restraint conditions"
@@ -2873,9 +2888,24 @@
       "text": "The next 3 Skill cards cost 1 less Energy, to a minimum of 0."
     },
     {
+      "id": "legacy.h827e38d442952b22ea750173",
+      "source": "下3张技能牌费用－1，最低0。",
+      "text": "Your next 3 Skill cards cost 1 less, minimum 0."
+    },
+    {
       "id": "legacy.hd186d9a99c30bb41d50e7765",
       "source": "下3张技能牌费用－1，最低0；0费技能牌也消耗次数。再次获得时累计次数。",
       "text": "The next 3 Skill cards cost 1 less Energy, to a minimum of 0. Zero-cost Skills also consume a use. Gaining this effect again adds uses."
+    },
+    {
+      "id": "legacy.h95ac751d9ec6b8f1066fb2d0",
+      "source": "下3次施法成功率固定为100%。",
+      "text": "Your next 3 casts have a fixed 100% success rate."
+    },
+    {
+      "id": "legacy.hac9a75f622f1111185d83b1d",
+      "source": "下X次挣扎或滑脱各追加1段伤害。",
+      "text": "Your next X Struggles or Slips each deal 1 extra hit."
     },
     {
       "id": "legacy.h8491891371f5cc8b9589a850",
@@ -3118,6 +3148,16 @@
       "text": "Gain 1 Energy next turn."
     },
     {
+      "id": "legacy.h69ba635524595500dc028356",
+      "source": "下回合获得3能量。",
+      "text": "Gain 3 Energy next turn."
+    },
+    {
+      "id": "legacy.hc1e2ce1aee0b4877974ec775",
+      "source": "下回合获得的快感减半，「命运同担」仍按原值平分。",
+      "text": "Pleasure gained next turn is halved; \"Shared Fate\" still splits the original value."
+    },
+    {
       "id": "legacy.h77c2dea184502e9fb203533d",
       "source": "下回合额外抽牌：%d张。",
       "text": "Additional cards next turn: {p0}."
@@ -3156,6 +3196,11 @@
       "id": "legacy.hb83c9b00284486c37a129a5f",
       "source": "下次出牌或基础动作无视拘束具的影响。",
       "text": "Your next card or basic action ignores restraint effects."
+    },
+    {
+      "id": "legacy.h58cf472e955eb343e26f057d",
+      "source": "下次卡牌滑脱伤害×2。",
+      "text": "Your next card Slip damage ×2."
     },
     {
       "id": "legacy.h9504059626cd2d506838dd29",
@@ -3198,6 +3243,26 @@
       "text": "Add one Interrupt to the next successful {p0} basic spell release; at most one Interrupt per release."
     },
     {
+      "id": "legacy.h56fdda8c9399947e2ba65ef3",
+      "source": "下次成功释放嘴部基础法术时，打断目标1次。",
+      "text": "The next time you successfully release a basic mouth spell, interrupt the target 1 time."
+    },
+    {
+      "id": "legacy.hd2ac367c83c6ae7a785bfb52",
+      "source": "下次成功释放手部基础法术时，打断目标1次。",
+      "text": "The next time you successfully release a basic hand spell, interrupt the target 1 time."
+    },
+    {
+      "id": "legacy.hcdc31828eb1cd5b3cf67a157",
+      "source": "下次手部体术使目标获得2层脆弱。",
+      "text": "Your next hand attack gives the target 2 Vulnerable."
+    },
+    {
+      "id": "legacy.hb9233674c2bec08c1d06fd4a",
+      "source": "下次手部体术附加1层打断。",
+      "text": "Your next hand attack applies 1 Interrupt."
+    },
+    {
       "id": "legacy.h391846f80af9d536ee5b25cc",
       "source": "下次手部法术释放附加一次打断。",
       "text": "Your next hand spell release also interrupts once."
@@ -3221,6 +3286,21 @@
       "id": "legacy.h702a31571e57e021cc173ac0",
       "source": "下次肘击伤害×2。",
       "text": "Next elbow punching Damage x 2."
+    },
+    {
+      "id": "legacy.he0d42f51e8b884a7c06e2dbc",
+      "source": "下次腿部体术使目标获得2层脆弱。",
+      "text": "Your next leg attack gives the target 2 Vulnerable."
+    },
+    {
+      "id": "legacy.h60c76869f0ace6dc1ed769b4",
+      "source": "下次腿部体术无视姿势限制。力量≥4时，本牌变为0费。",
+      "text": "Your next leg attack ignores posture limits. While Strength ≥4, this card costs 0."
+    },
+    {
+      "id": "legacy.hed545b028724aee567a7c39a",
+      "source": "下次腿部体术附加1层打断。",
+      "text": "Your next leg attack applies 1 Interrupt."
     },
     {
       "id": "legacy.h1aa70a03f7770524717a6d03",
@@ -3393,6 +3473,11 @@
       "text": "Within two."
     },
     {
+      "id": "legacy.h9a045f8b5ada66f7efe42c71",
+      "source": "两面互斥。0费按本次实际能量费用判定，达到次数上限后按普通施法失败结算。",
+      "text": "The two faces are mutually exclusive. 0-cost uses this play's actual Energy cost; after the limit is reached, a failed cast resolves normally."
+    },
+    {
       "id": "legacy.h63e76585531585187daca2c5",
       "source": "两面互斥。0费按本次实际能量费用判定；达到次数上限后恢复普通失败返还50%魔力。",
       "text": "The two faces are mutually exclusive. Zero cost refers to the actual Energy cost. After reaching the limit, failed casts return to the normal 50% Mana refund."
@@ -3423,9 +3508,19 @@
       "text": "Permanently evolves after 10/20/30/40 total plays across both faces. Progress persists between battles in this run. Hits resolve separately; each card play counts once."
     },
     {
+      "id": "legacy.h50ac3a423aa6233660531943",
+      "source": "两面合计打出7／14／21／28／35次后永久进化。本局跨战斗保留，每段分别结算，1张牌只累计1次。",
+      "text": "Evolves permanently after playing either face 7/14/21/28/35 times in total. Kept across battles this run, each hit resolves separately, and 1 card counts only once."
+    },
+    {
       "id": "legacy.h8587fc68b6d88b5d5e0d1007",
       "source": "两面合计打出7／14／21／28／35次后永久进化。本局跨战斗保留；每段分别结算，一张牌只累计1次。",
       "text": "Permanently evolve after playing either face a total of 7/14/21/28/35 times. Progress persists across battles this run. Hits resolve separately; each card play counts once."
+    },
+    {
+      "id": "legacy.hc1db9be21166b1d6faa0ecb5",
+      "source": "两面效果可共存，同面仅生效1次。无其他合法位置时，只闪避。",
+      "text": "Both faces can coexist, the same face applies only once. With no other legal spot, only evade."
     },
     {
       "id": "legacy.h7f9cf9568a7ffdcd32b8dc3f",
@@ -6813,6 +6908,21 @@
       "text": "Cut: Made {p0} point real Damage. Applicable: {p1}."
     },
     {
+      "id": "legacy.h27c229f36494dcacce068735",
+      "source": "切割：造成%s点真实伤害。适用材料：%s。",
+      "text": "Cut: deal {p0} true damage. Materials: {p1}."
+    },
+    {
+      "id": "legacy.h9ff57170daff6e2c0aae099e",
+      "source": "切割：造成5点真实伤害。适用材料：皮革、绳索、胶带。",
+      "text": "Cut: deal 5 true damage. Materials: leather, rope, tape."
+    },
+    {
+      "id": "legacy.hf8f4c57eece324edc7dcf15c",
+      "source": "切割：造成7点真实伤害。适用材料：皮革、绳索、胶带、塑料。",
+      "text": "Cut: deal 7 true damage. Materials: leather, rope, tape, plastic."
+    },
+    {
       "id": "legacy.h7f0c79ded2b9db59de62ac12",
       "source": "切换为",
       "text": "Switch to "
@@ -7078,6 +7188,11 @@
       "text": "Refresh stock"
     },
     {
+      "id": "legacy.h39f6a7e82aa481572adc18ad",
+      "source": "刷新本回合火球术次数。",
+      "text": "Refresh this turn's Fireball uses."
+    },
+    {
       "id": "legacy.h2800dc1119d18edc30f96ac8",
       "source": "刷新次数需要已登记的法术。",
       "text": "The number of updates requires a registered spell."
@@ -7238,6 +7353,31 @@
       "text": "Strength +{p0}."
     },
     {
+      "id": "legacy.h713c0b1e6135540629c7fac1",
+      "source": "力量＋1、灵巧＋1、魔力＋5。0费消耗／虚无的「灌注」加入手牌。「般若汤-其四」加入弃牌堆。",
+      "text": "Strength +1, Dexterity +1, Mana +5. Add a 0-cost Exhaust/Ethereal \"Infusion\" to your hand. Add \"Hannya Brew · Part Four\" to your discard pile."
+    },
+    {
+      "id": "legacy.h380d42154e6197f56b61f9e4",
+      "source": "力量＋1、灵巧＋1、魔力＋5。0费消耗／虚无的「身轻如燕」加入手牌。「般若汤-其三」加入弃牌堆。打出时自动播放鸳鸯戏。",
+      "text": "Strength +1, Dexterity +1, Mana +5. Add a 0-cost Exhaust/Ethereal \"Featherlight\" to your hand. Add \"Hannya Brew · Part Three\" to your discard pile. Plays Mandarin Duck Play when played."
+    },
+    {
+      "id": "legacy.he2ca778063150e9c2be6803c",
+      "source": "力量＋1、灵巧＋1、魔力＋5。正义飞踢费用＋1并获得打断，与坐姿踢击、并腿踢击共用3回合冷却。「般若汤-其二」加入弃牌堆。",
+      "text": "Strength +1, Dexterity +1, Mana +5. Justice Kick costs 1 more and gains Interrupt, sharing a 3-turn cooldown with Seated Kick and Joined-Leg Kick. Add \"Hannya Brew · Part Two\" to your discard pile."
+    },
+    {
+      "id": "legacy.hd3d58cb92c84bfdfa7575309",
+      "source": "力量＋1、灵巧＋1、魔力＋5。虚无的完美henshin加入手牌。「好汤喝够饮饮饮饮」加入弃牌堆。",
+      "text": "Strength +1, Dexterity +1, Mana +5. Add an Ethereal perfect henshin to your hand. Add \"Drink Your Fill\" to your discard pile."
+    },
+    {
+      "id": "legacy.h1cc9e156a671cab3dbf0e9df",
+      "source": "力量＋1、灵巧＋1、魔力＋5。近身短打基础伤害＋2，连击每段基础伤害＋1。「般若汤-其二」加入弃牌堆。",
+      "text": "Strength +1, Dexterity +1, Mana +5. Close Strike base damage +2, combo base damage +1 per hit. Add \"Hannya Brew · Part Two\" to your discard pile."
+    },
+    {
       "id": "legacy.hb160ceb21412b14d3fab001e",
       "source": "力量＋1。",
       "text": "Strength +1."
@@ -7276,6 +7416,11 @@
       "id": "legacy.h0db2b17b15d37734d99f52e1",
       "source": "力量＋2。回合开始时，快感＋5。",
       "text": "Strength +2. At the beginning of the turn, Arousal +5."
+    },
+    {
+      "id": "legacy.hfde9d27cacee9b7446d3561f",
+      "source": "力量－2。回合开始时，滑溜1。",
+      "text": "Strength -2. At the start of turn, Slippery 1."
     },
     {
       "id": "legacy.hbe6230d4c55707064c6c6b7c",
@@ -7441,6 +7586,11 @@
       "id": "legacy.h9601ad7aa9b2dddb73645d90",
       "source": "医用硅胶",
       "text": "Medical silicone"
+    },
+    {
+      "id": "legacy.hc635ca178e301de1d909ba36",
+      "source": "升级时领取效果，当前等级详见出牌预览。",
+      "text": "The effect is claimed on level-up, see the play preview for the current level."
     },
     {
       "id": "legacy.hfe8419e35787f0d8414e0b44",
@@ -8443,6 +8593,11 @@
       "text": "Cuts rope, leather, tape, and securing straps."
     },
     {
+      "id": "legacy.hcd3b7dd981e5d0c074bc9eed",
+      "source": "可切换蓄力消耗1层或全部。",
+      "text": "Switch Charge spending between 1 stack and all stacks."
+    },
+    {
       "id": "legacy.h497820f501be5a339d618c26",
       "source": "可切换蓄力的消耗模式。",
       "text": "You can switch Charge spending modes."
@@ -8733,6 +8888,11 @@
       "text": "Also begins with normal intake and turn 1. Try removing registered equipment to observe replacement and sentence extensions during patrols. Inspection results are not preset."
     },
     {
+      "id": "legacy.hf67ac47bccd89dc280c3b4f7",
+      "source": "同次释放最多打断1次，施法预备保留此效果。",
+      "text": "Interrupts at most 1 time per release; Spell Preparation keeps this effect."
+    },
+    {
       "id": "legacy.h676e08492a6d469df6059245",
       "source": "同次释放最多打断一次；施法预备保留此效果。",
       "text": "At most one Interrupt per release. Spell preparation retains this effect."
@@ -8741,6 +8901,11 @@
       "id": "legacy.ha2701380c80b701ab43bdcad",
       "source": "同源仅生效一次。本场整备结束时移除。",
       "text": "The same source is not stacked. The field is ready to be removed at the end."
+    },
+    {
+      "id": "legacy.h63023e1389c72e175fa8030a",
+      "source": "同源伤害加倍仅生效1次。",
+      "text": "Damage doubling from the same source applies only once."
     },
     {
       "id": "legacy.h563bd54e2943d4e6f034b648",
@@ -8761,6 +8926,11 @@
       "id": "legacy.hc083913755859c6270fee034",
       "source": "同面不叠加；费用与快感施法概率不变。",
       "text": "The same face does not stack. Cost and Arousal-based cast chance remain unchanged."
+    },
+    {
+      "id": "legacy.he54e15edc5ccbcf7565b303b",
+      "source": "同面仅生效1次，费用与快感施法概率保持原值。",
+      "text": "The same face applies only once; cost and the Pleasure-based cast chance keep their original values."
     },
     {
       "id": "legacy.hef2ba4658e751fa4c082e94b",
@@ -8801,6 +8971,11 @@
       "id": "legacy.ha20ed4d8d3d3a3e3be7089fa",
       "source": "后续%d回合：能量－1、魔力－%s",
       "text": "Following the {p0} turn: Energy -1, Mana - {p1}"
+    },
+    {
+      "id": "legacy.h95ea9c864c20ea37d32482c3",
+      "source": "向下取整，复合拘束具整件计1件。",
+      "text": "Rounded down, a composite restraint counts as 1 item."
     },
     {
       "id": "legacy.h8b19a60b57aaa105a4e4851c",
@@ -9603,6 +9778,16 @@
       "text": "At turn start, gain 2 stacks of Mana Reserve and 1 Energy."
     },
     {
+      "id": "legacy.h3ff900fd230455518de7dcf9",
+      "source": "回合开始时，魔力预备2。",
+      "text": "At the start of turn, Mana Reserve 2."
+    },
+    {
+      "id": "legacy.h29859fecaf5ed891cc463bdf",
+      "source": "回合开始时，魔力预备2，获得1能量。",
+      "text": "At the start of turn, Mana Reserve 2, gain 1 Energy."
+    },
+    {
       "id": "legacy.h8475ea7f39c8179628912d83",
       "source": "回合开始：",
       "text": "turn begins:"
@@ -9653,6 +9838,16 @@
       "text": "The end of the turn is still consumed in Hand, which takes precedence over the reservation effect."
     },
     {
+      "id": "legacy.h1df9aae5c1acb2e3d8fa0ad3",
+      "source": "回合结束时仍在手牌中，快感＋5。",
+      "text": "If still in hand at the end of turn, Pleasure +5."
+    },
+    {
+      "id": "legacy.h53fa2c025576bd64e7709778",
+      "source": "回合结束时仍在手牌中，快感＋8。",
+      "text": "If still in hand at the end of turn, Pleasure +8."
+    },
+    {
       "id": "legacy.h533564661bae5946517cdf71",
       "source": "回合结束时保留。",
       "text": "Retain at the end of the turn."
@@ -9686,6 +9881,11 @@
       "id": "legacy.h69a6521603d160370bf72e70",
       "source": "回合结束时，若未佩戴拘束具，恢复20魔力，获得10快感。本场战斗力量＋1、灵巧＋1、火球术伤害＋4。",
       "text": "At turn end, if you wear no restraints, recover 20 Mana and gain 10 Arousal. Gain 1 Strength, 1 Dexterity, and 4 Fireball damage for this combat."
+    },
+    {
+      "id": "legacy.hd9407d5fe40600dca18d93c6",
+      "source": "回合结束时，若未佩戴拘束具，恢复20魔力，获得10快感，本场力量＋1、灵巧＋1、火球术伤害＋2。",
+      "text": "At the end of turn, if you wear no restraints, restore 20 Mana, gain 10 Pleasure, and this battle Strength +1, Dexterity +1, Fireball damage +2."
     },
     {
       "id": "legacy.h2baa6bb9736239197da705b2",
@@ -9731,6 +9931,11 @@
       "id": "legacy.hc1eb50c2fd967776eb51f05c",
       "source": "回身缎带",
       "text": "Back to the ribbon."
+    },
+    {
+      "id": "legacy.h16407b023e5830886e7f762c",
+      "source": "固定兑换按牌面耗魔结算，成功时遗物返还为0，施法失败按普通返还规则结算。",
+      "text": "The fixed exchange uses the printed Mana cost; relic refund on success is 0, and a failed cast uses the normal refund rule."
     },
     {
       "id": "legacy.h75b263667418abf290c9ec7b",
@@ -9856,6 +10061,16 @@
       "id": "legacy.h4de315fa262042a77517e5ed",
       "source": "在商店移除了「",
       "text": "It was removed from the store.\""
+    },
+    {
+      "id": "legacy.h84d24ace5f7ab71575ffa813",
+      "source": "在手牌中时，快感增长×%s。",
+      "text": "While in hand, Pleasure gain ×{p0}."
+    },
+    {
+      "id": "legacy.hf9b55528a5eb90226f379702",
+      "source": "在手牌中时，每次支付能量后快感＋%s。",
+      "text": "While in hand, Pleasure +{p0} after each Energy payment."
     },
     {
       "id": "legacy.h051fc33fb8be5db966631889",
@@ -10323,6 +10538,11 @@
       "text": "A composite restraint counts once when fully removed. You recover Energy even with a full hand."
     },
     {
+      "id": "legacy.hd1ead23590d2436128da5362",
+      "source": "复合拘束具完全挣脱时计1件。手牌已满时仍获得能量。",
+      "text": "A composite restraint counts as 1 when fully broken free. Energy is still gained with a full hand."
+    },
+    {
       "id": "legacy.h5b9f56718e87e844af113308",
       "source": "复合拘束具按1件计算。",
       "text": "A composite restraint counts as 1 restraint."
@@ -10671,6 +10891,11 @@
       "id": "legacy.h7ace354ac3f8deb68452e14e",
       "source": "失去%s快感",
       "text": "Lose {p0} Pleasure"
+    },
+    {
+      "id": "legacy.h728d9563afcf9ac7d121f828",
+      "source": "失去20快感，下回合获得40快感。",
+      "text": "Lose 20 Pleasure, gain 40 Pleasure next turn."
     },
     {
       "id": "legacy.h906ce544ef046c38d548dab9",
@@ -11486,6 +11711,11 @@
       "id": "legacy.hda5f36406236e7c693560ae1",
       "source": "对下一次肘击的所有段数生效。",
       "text": "It shall enter into force for all segments of the next elbow."
+    },
+    {
+      "id": "legacy.hccaa57e656ab06db3b8aaa8f",
+      "source": "对下次肘击的所有段数生效。",
+      "text": "Applies to every hit of your next Elbow Strike."
     },
     {
       "id": "legacy.hfa4dc7488c6c7c640a6c2fbc",
@@ -13203,6 +13433,21 @@
       "text": "Every single Restraint or sex toy that is worn today, Strength and Dexterity +1;For every success in playing a restraining card, Fixed increase of 10 Arousal.Recosting as soon as equipment changes.It can be superseded."
     },
     {
+      "id": "legacy.hd0fe47d1e3a0718f7555aeb5",
+      "source": "当前每有10快感，获得1层魔力预备。",
+      "text": "For every 10 Pleasure you currently have, gain 1 Mana Reserve."
+    },
+    {
+      "id": "legacy.he8d106d60f7a6c018c17ad8a",
+      "source": "当前每有15快感，获得1能量。",
+      "text": "For every 15 Pleasure you currently have, gain 1 Energy."
+    },
+    {
+      "id": "legacy.h2283fd712e04f8ce7cc910d6",
+      "source": "当前每有20快感，获得1能量。",
+      "text": "For every 20 Pleasure you currently have, gain 1 Energy."
+    },
+    {
       "id": "legacy.h1efbf54bb97094a8e6a0bfee",
       "source": "当前每满10点快感，获得1层魔力预备。",
       "text": "Gain 1 stack of Mana Reserve for every full 10 current Arousal."
@@ -14348,6 +14593,16 @@
       "text": "There are no new discoveries in the room, so we can move on."
     },
     {
+      "id": "legacy.ha382661cfe9582dfe3bec7d9",
+      "source": "所有敌人及自身所有拘束具、特殊装备获得4层脆弱。",
+      "text": "All enemies and all your restraints and special equipment gain 4 Vulnerable."
+    },
+    {
+      "id": "legacy.h6fe9dda8d2e70d498ba75baf",
+      "source": "所有敌人获得4层脆弱。滑溜3。",
+      "text": "All enemies gain 4 Vulnerable. Slippery 3."
+    },
+    {
       "id": "legacy.hd9c6303108320568dec8cdc1",
       "source": "所有来源的快感增长×0.6。",
       "text": "All sources Arousal Growth x 0.6."
@@ -14366,6 +14621,11 @@
       "id": "legacy.h7b8a371c7bc061c967042583",
       "source": "所选卡牌已经不在卡组中。",
       "text": "The selected card is no longer in your deck."
+    },
+    {
+      "id": "legacy.h8f6d4f5c4fefe852cc319350",
+      "source": "所选手牌仅在施法成功时消耗。体术包括肘击、近身短打及各类踢击，排除火球术。减费仅生效1次。",
+      "text": "The chosen card in hand is exhausted only if the cast succeeds. Physical attacks include Elbow Strike, Close Strike and all kicks, not Fireball. The cost reduction applies only once."
     },
     {
       "id": "legacy.h1768c6bf93ca07fb22675ffd",
@@ -14711,6 +14971,11 @@
       "id": "legacy.h0e98b68afb7f32a93da5c669",
       "source": "手部辅助需要手指自由。",
       "text": "Fingers are restricted and hand support cannot be provided."
+    },
+    {
+      "id": "legacy.h0bba638e08e206aed233820b",
+      "source": "手部：肘击、近身短打。腿部：近身短打、各类踢击。同一面仅生效1次，对应体术使用后消耗，与自带打断取较高值。",
+      "text": "Hand: Elbow Strike, Close Strike. Leg: Close Strike, all kicks. The same face applies only once; spent when the matching attack is used, and the higher of this and the attack's own Interrupt applies."
     },
     {
       "id": "legacy.h555451915c102d88b652039e",
@@ -15138,6 +15403,11 @@
       "text": "Draw {p0} cards (X = {p1}). X counts restrained non-intimate body areas; round down."
     },
     {
+      "id": "legacy.h81c91584770a7d4df4cb59e8",
+      "source": "抽%d张牌（向下取整），X为有拘束具的非性器部位数（X＝%d）。",
+      "text": "Draw {p0} cards (rounded down), X is the number of non-intimate body parts with restraints (X = {p1})."
+    },
+    {
       "id": "legacy.hfb76c423cbc8bb0fcdae2658",
       "source": "抽%d张牌，最多抽到%d张手牌。",
       "text": "Draw a card from {p0}, up to {p1}, Hand."
@@ -15153,14 +15423,34 @@
       "text": "Draw 1 card, Slippery 1."
     },
     {
+      "id": "legacy.hf0aff5530d9e2b90884e3063",
+      "source": "抽1张牌，精神集中1。",
+      "text": "Draw 1 card, Mental Focus 1."
+    },
+    {
+      "id": "legacy.h53d77a44a4133384741b95b7",
+      "source": "抽1张牌，蓄力1。",
+      "text": "Draw 1 card, Charge 1."
+    },
+    {
       "id": "legacy.hc3af0992ad5fc1978a8c8245",
       "source": "抽2张牌。",
       "text": "Draw 2 cards."
     },
     {
+      "id": "legacy.h2059579ba2b336a7b0829936",
+      "source": "抽2张牌，失去20快感。",
+      "text": "Draw 2 cards, lose 20 Pleasure."
+    },
+    {
       "id": "legacy.h5c9b6648963dde6f7a924973",
       "source": "抽X/2张牌。X为有拘束具的非性器部位数，结果向下取整。",
       "text": "Draw X/2 cards, rounded down. X counts restrained non-intimate body areas."
+    },
+    {
+      "id": "legacy.hb300a149fc079a762383088f",
+      "source": "抽X/2张牌（向下取整），X为有拘束具的非性器部位数。",
+      "text": "Draw X/2 cards (rounded down), X is the number of non-intimate body parts with restraints."
     },
     {
       "id": "legacy.hd8756e4f17f9a3f786d90625",
@@ -15188,6 +15478,11 @@
       "text": "Drew Disruption: −1 Strength and −1 Dexterity this turn."
     },
     {
+      "id": "legacy.h185010b3236a1c919c7fe10f",
+      "source": "抽到或打出时，快感＋10，额外牵扯1次。",
+      "text": "When drawn or played, Pleasure +10 and 1 extra traction."
+    },
+    {
       "id": "legacy.h513da72bb6ea4384cd3657e2",
       "source": "抽到或打出时，快感＋10，额外触发一次牵扯。",
       "text": "When drawn or played, gain 10 Pleasure and trigger one extra traction."
@@ -15201,6 +15496,11 @@
       "id": "legacy.hbcfc8bc69d436cae83165155",
       "source": "抽到时，本回合力量－1、灵巧－1。",
       "text": "When drawn, lose 1 Strength and 1 Dexterity this turn."
+    },
+    {
+      "id": "legacy.hf32174ff9bdb7744ad6c0f3a",
+      "source": "抽到时，获得1层不可反抗。",
+      "text": "When drawn, gain 1 Unresisted."
     },
     {
       "id": "legacy.h9b7e363e5ec9ff75f4c11f3d",
@@ -15458,6 +15758,11 @@
       "text": "Bound hits equal current Fireball damage, rounded down. Free Charge equals the number of successful Fireball casts this encounter."
     },
     {
+      "id": "legacy.h35a79c2ebbf282a0e5db3f83",
+      "source": "拘束面消耗10快感，施法失败全部返还。",
+      "text": "The bound face costs 10 Pleasure, fully refunded if the cast fails."
+    },
+    {
       "id": "legacy.hfddffdd4b6a29342376dbc76",
       "source": "拘束面消耗10快感；施法失败全部返还。",
       "text": "Bound face costs 10 Pleasure, fully refunded on casting failure."
@@ -15708,6 +16013,11 @@
       "text": "Uses your current total Strength. Leg attacks include Close Strike and kicks. Use standing moves without changing your actual posture; other restrictions still apply. Does not stack."
     },
     {
+      "id": "legacy.hc561b343e8ab5f77ab0c28da",
+      "source": "按当前总力量实时判断。腿部体术包括近身短打和各类踢击，按站姿招式发动，姿势保持原状，捕缚的强制姿势与起身顺序优先，其他限制照常。同面仅生效1次。",
+      "text": "Checked live against your current total Strength. Leg attacks include Close Strike and all kicks, used as standing moves while your posture stays as is; a capture's forced posture and the standing-up order take priority, other limits apply as usual. The same face applies only once."
+    },
+    {
       "id": "legacy.h719e774b367149a2d86ce82d",
       "source": "按当前总力量实时判断。腿部体术包括近身短打和各类踢击，按站姿招式发动，姿势保持原状；捕缚的强制姿势与起身顺序优先，其他限制照常。同面仅生效一次。",
       "text": "Uses your current total Strength. Leg attacks include Close Strike and kicks. Use standing moves without making you stand up. Capture-imposed posture and standing-up sequence take priority; other restrictions still apply. Does not stack."
@@ -15716,6 +16026,11 @@
       "id": "legacy.h315b05933b9faef078520aff",
       "source": "按获得顺序",
       "text": "In order of acquisition"
+    },
+    {
+      "id": "legacy.h0e9c801cea74bd6822c84750",
+      "source": "按该部位最高紧度选择目标，并列时先处理其中最内层。",
+      "text": "Targets the highest tightness on that part; on a tie, the innermost goes first."
     },
     {
       "id": "legacy.h78d8ac4636d9ab06b9635236",
@@ -15761,6 +16076,11 @@
       "id": "legacy.h7494ad2a912a0aca545f81c9",
       "source": "挣扎%s。\n随后蓄力1。",
       "text": "Struggle {p0}.\nThen gain 1 Charge."
+    },
+    {
+      "id": "legacy.hb550b109b83a0d1abd7d09cc",
+      "source": "挣扎%s。打出后，本场两面伤害＋%s。",
+      "text": "Struggle {p0}. After playing, both faces deal +{p1} damage this battle."
     },
     {
       "id": "legacy.h12a8d95d6af488f075862241",
@@ -17198,6 +17518,11 @@
       "text": "When a cast fails, refund 100% of its Mana cost and gain 1 Energy. For 0-cost cards this can trigger twice per turn. Wearing at least 10 restraints with tightness ≥2 removes this limit."
     },
     {
+      "id": "legacy.h7869d758309d4839ea5083f5",
+      "source": "施法失败时，返还全部耗魔并获得1能量。0费牌每回合限2次，若佩戴至少10件紧度≥2的拘束具，取消次数限制。",
+      "text": "When a cast fails, refund all its Mana cost and gain 1 Energy. 0-cost cards: twice per turn; if you wear at least 10 restraints of tightness ≥2, the limit is removed."
+    },
+    {
       "id": "legacy.h5cdcfb7796999a5a519cdda2",
       "source": "施法失败返还100%耗魔并获得1能量。0费牌每回合最多触发2次；当前佩戴紧度≥2的拘束具≥10件时不限次数，不计特殊装备。实时检测。",
       "text": "Failed casts refund 100% of Mana spent and grant 1 Energy. Zero-cost cards can trigger this twice per turn; unlimited while wearing at least 10 restraints with Tightness 2 or higher, excluding special equipment. Checked dynamically."
@@ -17221,6 +17546,11 @@
       "id": "legacy.h9c2572cce681045179d5a994",
       "source": "施法成功率",
       "text": "Cast Success Rate"
+    },
+    {
+      "id": "legacy.h6b5f98e197bb664cac50f42b",
+      "source": "施法成功率最低75%。每使用1张魔法牌，无论成败，额外牵扯1次。",
+      "text": "Cast success rate is at least 75%. Each time you use 1 Magic card, success or failure, 1 extra traction."
     },
     {
       "id": "legacy.h61e651f275cc0eb3c983a4a1",
@@ -18058,9 +18388,19 @@
       "text": "This turn, your next physical attack deals X × 0.5 times its normal damage. Unique. Exhaust."
     },
     {
+      "id": "legacy.h42ba27be3cd3f7234369ee03",
+      "source": "本回合下次体术造成X×0.5倍伤害。",
+      "text": "This turn, your next physical attack deals X×0.5 times damage."
+    },
+    {
       "id": "legacy.hb416c146697613de7a6e2df3",
       "source": "本回合不行动。",
       "text": "This turn is not moving."
+    },
+    {
+      "id": "legacy.h64b56d3a3e88b3e502595cbc",
+      "source": "本回合与下回合获得的快感减半，「命运同担」仍按原值平分。1张「敏感」加入弃牌堆。",
+      "text": "Pleasure gained this turn and next turn is halved; \"Shared Fate\" still splits the original value. Add 1 \"Sensitive\" to your discard pile."
     },
     {
       "id": "legacy.h950e2262cf84dc2b8ec414dd",
@@ -18193,6 +18533,11 @@
       "text": "This turn was successfully used after Fireball. {p0} draws card 1; Mana consumes {p1} Mana, draw card 1."
     },
     {
+      "id": "legacy.h95a64583dacfa46890c353cf",
+      "source": "本回合成功施放火球术后可用。抽1张牌。魔力足够时，再消耗6魔力，抽1张牌。",
+      "text": "Playable after a successful Fireball this turn. Draw 1 card. If you have enough Mana, spend 6 more Mana and draw 1 card."
+    },
+    {
       "id": "legacy.haeb5fa9d4c6cd262755450de",
       "source": "本回合成功施法记录有误。",
       "text": "This turn was successfully completed with an incorrect record of the Cast."
@@ -18223,6 +18568,16 @@
       "text": "Climaxing this turn"
     },
     {
+      "id": "legacy.hf6e534b56261ba721c082079",
+      "source": "本回合每成功打出1张魔法牌，恢复1次火球术次数。",
+      "text": "This turn, each time you successfully play 1 Magic card, restore 1 Fireball use."
+    },
+    {
+      "id": "legacy.he8518ffdf8fffe6074d17419",
+      "source": "本回合每次体术前，消耗5魔力并获得1层蓄力。",
+      "text": "This turn, before each physical attack, spend 5 Mana and gain 1 Charge."
+    },
+    {
       "id": "legacy.h1423f0604e6594ee8caa9259",
       "source": "本回合每次体术攻击前，消耗5魔力并获得1层蓄力。",
       "text": "This turn, before each physical attack, spend 5 Mana to gain 1 Charge."
@@ -18246,6 +18601,11 @@
       "id": "legacy.hf71449b27fc325007cc2674a",
       "source": "本回合深呼吸次数有误。",
       "text": "The Deep Breath count for this turn is invalid."
+    },
+    {
+      "id": "legacy.h544f051b6ab30c1d8e1c2759",
+      "source": "本回合火球术伤害＋4。",
+      "text": "Fireball damage +4 this turn."
     },
     {
       "id": "legacy.hdc30e6b9cfee289e2c7ca333",
@@ -18328,6 +18688,16 @@
       "text": "Local Pictures"
     },
     {
+      "id": "legacy.h1dfa1f82ac61854db97fd618",
+      "source": "本场下1张魔法牌必定成功。",
+      "text": "Your next Magic card this battle always succeeds."
+    },
+    {
+      "id": "legacy.hb0331306859ffadeb5d98ead",
+      "source": "本场下1张魔法牌的能量与魔力费用均为0。",
+      "text": "Your next Magic card this battle costs 0 Energy and 0 Mana."
+    },
+    {
       "id": "legacy.h50db3d338b2191905729df09",
       "source": "本场下一张魔法牌必定施放成功。",
       "text": "Your next Magic card this encounter is guaranteed to succeed."
@@ -18343,9 +18713,24 @@
       "text": "Next time on the scene, Cast Success Rate 100%."
     },
     {
+      "id": "legacy.h149a74e3c01dc3e71b4d5775",
+      "source": "本场下次施法成功率100%。",
+      "text": "Your next cast this battle has a 100% success rate."
+    },
+    {
       "id": "legacy.hbc36a266b42bc252079a3770",
       "source": "本场保护已结束。",
       "text": "The site is closed."
+    },
+    {
+      "id": "legacy.h33427247f1f081de4a166b6d",
+      "source": "本场力量＋2、灵巧＋2、火球术伤害－4。",
+      "text": "This battle, Strength +2, Dexterity +2, Fireball damage -4."
+    },
+    {
+      "id": "legacy.h35435b14bc0ae966f72ecc58",
+      "source": "本场力量－1、灵巧－1、火球术伤害＋2。",
+      "text": "This battle, Strength -1, Dexterity -1, Fireball damage +2."
     },
     {
       "id": "legacy.h3bf1f718a0f0335a31a9adac",
@@ -18431,6 +18816,16 @@
       "id": "legacy.h8484131623bceac39c206722",
       "source": "本场所选部位滑脱伤害×%d，可滑脱紧度3档拘束具。仅生效一次。",
       "text": "This site selects Slip Damage x {p0}.But Slip Tightness 3 Restraint. Repeat without supersing."
+    },
+    {
+      "id": "legacy.h54e04e684e573a391768c8d4",
+      "source": "本场所选部位滑脱伤害×%d，可滑脱紧度3档拘束具，仅生效1次。",
+      "text": "This battle, Slip damage on the chosen part ×{p0}, and it can Slip tightness 3 restraints. Applies only once."
+    },
+    {
+      "id": "legacy.h563302b3f30e922988715530",
+      "source": "本场所选部位滑脱伤害×2，可滑脱紧度3档拘束具，仅生效1次。",
+      "text": "This battle, Slip damage on the chosen part ×2, and it can Slip tightness 3 restraints. Applies only once."
     },
     {
       "id": "legacy.h93331e6a64662a9f7bdf5b5d",
@@ -19288,6 +19683,46 @@
       "text": "Each propriet is received separately; it is expressly prohibited to take it when the capacity is full, and the remaining propules continue to be abandoned and the event ended directly, without being assembled or organized."
     },
     {
+      "id": "legacy.h78adaab12f9fe78a8eeee1b7",
+      "source": "每佩戴%d件拘束具或性玩具，力量＋1，持续到下回合结束。",
+      "text": "For every {p0} restraints or sex toys worn, Strength +1 until the end of next turn."
+    },
+    {
+      "id": "legacy.h4f8e1a8adf6bf1f539f7a62e",
+      "source": "每佩戴%d件拘束具或性玩具，力量＋1，持续到下回合结束。\n当前：力量＋%s。",
+      "text": "For every {p0} restraints or sex toys worn, Strength +1 until the end of next turn.\nCurrent: Strength +{p1}."
+    },
+    {
+      "id": "legacy.h5f49a185faf46d863d6359d4",
+      "source": "每佩戴%d件拘束具或性玩具，恢复%s魔力。",
+      "text": "For every {p0} restraints or sex toys worn, restore {p1} Mana."
+    },
+    {
+      "id": "legacy.h8e045dd62381ec36b79258c4",
+      "source": "每佩戴%d件拘束具或性玩具，恢复%s魔力。\n当前：恢复%s魔力。",
+      "text": "For every {p0} restraints or sex toys worn, restore {p1} Mana.\nCurrent: restore {p2} Mana."
+    },
+    {
+      "id": "legacy.hff6352e91ebfd8b1af8f65ab",
+      "source": "每佩戴%d件拘束具或性玩具，本回合力量＋1。",
+      "text": "For every {p0} restraints or sex toys worn, Strength +1 this turn."
+    },
+    {
+      "id": "legacy.h4092bbfcb4c64ccd0c7b9d1c",
+      "source": "每佩戴%d件拘束具或性玩具，本回合力量＋1。\n当前：本回合力量＋%s。",
+      "text": "For every {p0} restraints or sex toys worn, Strength +1 this turn.\nCurrent: Strength +{p1} this turn."
+    },
+    {
+      "id": "legacy.h6518ace55acc299cba885f59",
+      "source": "每佩戴%d件拘束具或性玩具，蓄力1。",
+      "text": "For every {p0} restraints or sex toys worn, Charge 1."
+    },
+    {
+      "id": "legacy.h20a7d762889a359890ca1aec",
+      "source": "每佩戴%d件拘束具或性玩具，蓄力1。\n当前：获得%s层蓄力。",
+      "text": "For every {p0} restraints or sex toys worn, Charge 1.\nCurrent: gain {p1} Charge."
+    },
+    {
       "id": "legacy.h99904b5beda4cb977195fb20",
       "source": "每佩戴%d件拘束具，恢复%d魔力，不超过上限。",
       "text": "For every {p0} restraints worn, restore {p1} Mana, up to the maximum."
@@ -19336,6 +19771,26 @@
       "id": "legacy.h395a1d0d5c97b70d968ba8fa",
       "source": "每佩戴%d件拘束具，本回合获得1点力量，向下取整。\n当前：本回合力量＋%s。",
       "text": "For every {p0} restraints worn, gain 1 Strength this turn, rounded down.\nCurrent: +{p1} Strength this turn."
+    },
+    {
+      "id": "legacy.h1a3e741a107246c170280321",
+      "source": "每佩戴1件拘束具或性玩具，力量、灵巧各＋1。每成功打出1张其他牌的拘束面，固定获得10快感。",
+      "text": "For each restraint or sex toy worn, Strength and Dexterity +1 each. Each time you successfully play another card's bound face, gain a fixed 10 Pleasure."
+    },
+    {
+      "id": "legacy.h1dba7b687f709b6b7573a7b9",
+      "source": "每佩戴1件拘束具或性玩具，施法耗魔降低5%。",
+      "text": "For each restraint or sex toy worn, cast Mana cost -5%."
+    },
+    {
+      "id": "legacy.hdcb24dc51e6ab67cf0239c12",
+      "source": "每佩戴1件拘束具，本牌基础挣扎伤害＋%s。",
+      "text": "For each restraint worn, this card's base Struggle damage +{p0}."
+    },
+    {
+      "id": "legacy.h5315fb21aab4a5d37b9c1dc6",
+      "source": "每佩戴1件拘束具，本牌基础挣扎伤害＋%s（当前%s）。",
+      "text": "For each restraint worn, this card's base Struggle damage +{p0} (current {p1})."
     },
     {
       "id": "legacy.ha0529b5dd690f67169a42336",
@@ -19443,9 +19898,24 @@
       "text": "Gain 1 extra Fireball use per turn."
     },
     {
+      "id": "legacy.h82e196a7f6e5d154a7f6cddf",
+      "source": "每回合火球术次数＋1。",
+      "text": "Fireball uses +1 each turn."
+    },
+    {
       "id": "legacy.hf090cc4c88908b75e26fffe6",
       "source": "每回合火球次数＋1。",
       "text": "+1 Fireball use each turn."
+    },
+    {
+      "id": "legacy.hd88b626d4ddf4ba06c8d7ff9",
+      "source": "每回合第1张魔法牌必定成功。",
+      "text": "Your 1st Magic card each turn always succeeds."
+    },
+    {
+      "id": "legacy.hf33182e815594c7668513f20",
+      "source": "每回合第1张魔法牌费用－1，最低0。",
+      "text": "Your 1st Magic card each turn costs 1 less, minimum 0."
     },
     {
       "id": "legacy.hd329d0b733f999d413ab5702",
@@ -19748,6 +20218,11 @@
       "text": "Whenever you successfully cast Fireball, draw 1 card."
     },
     {
+      "id": "legacy.h53359eb44f0e975e888f68c0",
+      "source": "每成功打出1张其他牌，本回合施法成功率＋8%。",
+      "text": "Each time you successfully play 1 other card, cast success rate +8% this turn."
+    },
+    {
       "id": "legacy.h3fc730ea070a9f48d0ac6421",
       "source": "每成功打出1张技能牌，积攒1点，上限15。右键图标消耗全部点数，恢复等量自身魔力；满15点自动兑换并清空。点数跨回合、跨战斗保留，仅主动出牌计数；恢复至多为魔力上限。",
       "text": "Gain 1 point whenever you successfully play a Skill card, up to 15. Right-click the icon to spend all points and restore that much Mana. At 15, exchange automatically and reset. Points persist between turns and battles. Replays do not count. Restoration cannot exceed maximum Mana."
@@ -19766,6 +20241,11 @@
       "id": "legacy.h6060a852ccb6c254eba52179",
       "source": "每成功打出另一张牌，本回合施法成功率额外＋8个百分点。回合开始清零。唯一。",
       "text": "Each time you successfully play another card, gain 8 percentage points of cast chance this turn. Resets at turn start. Unique."
+    },
+    {
+      "id": "legacy.h33e6394232001d12253f4eef",
+      "source": "每成功施放1次火球术，抽1张牌。",
+      "text": "Each time you successfully cast Fireball once, draw 1 card."
     },
     {
       "id": "legacy.had11f9534b2d2c9f93ae1aa6",
@@ -19793,6 +20273,11 @@
       "text": "Each time you escape a restraint, draw 1 card and recover 1 Energy."
     },
     {
+      "id": "legacy.h4b6273e557c83b32a49af4db",
+      "source": "每挣脱1件拘束具，抽1张牌，获得1能量。",
+      "text": "Each time you break free of 1 restraint, draw 1 card, gain 1 Energy."
+    },
+    {
       "id": "legacy.h992ebfbddb5cde6a1fc6580b",
       "source": "每有1点魔力，造成的伤害提高1%。临时魔力也计入加成。",
       "text": "Deal 1% more damage per 1 Mana, including temporary Mana."
@@ -19806,6 +20291,11 @@
       "id": "legacy.h2707c5f2306e10cd763fbbb9",
       "source": "每有1点魔力，造成的伤害提高1%。计入自身与临时魔力。",
       "text": "Deal 1% more damage for each point of Mana you have, including Temporary Mana."
+    },
+    {
+      "id": "legacy.h184aa9c151577238a56e55ee",
+      "source": "每有1点魔力，造成的伤害提高1%，临时魔力也计入。",
+      "text": "Deal 1% more damage per 1 Mana, temporary Mana included."
     },
     {
       "id": "legacy.hfe0d488b3f0e40599d095e25",
@@ -19826,6 +20316,11 @@
       "id": "legacy.haa221a1347990b946c7a355b",
       "source": "每次仅直接解除的装备返还能量。",
       "text": "The accompanying removal of other equipment will not result in additional returns to Energy."
+    },
+    {
+      "id": "legacy.h39aef0ac3be9dd7a3b7b033c",
+      "source": "每次付费行动触发1次。",
+      "text": "Triggers 1 time per paid action."
     },
     {
       "id": "legacy.h2bcaba3b280011cf8582d27b",
@@ -20013,6 +20508,11 @@
       "text": "For every 20 Mana spent, gain 1 Charge. Costs paid with Mana Reserve count."
     },
     {
+      "id": "legacy.h23dc83d7d5bd65cf3ec86539",
+      "source": "每累计消耗20魔力，蓄力1。",
+      "text": "For every 20 Mana spent in total, Charge 1."
+    },
+    {
       "id": "legacy.he0901a50c469a0d24562867d",
       "source": "每累计消耗30点魔力，获得1点能量。",
       "text": "For every 30 Mana you spend, gain 1 Energy."
@@ -20028,6 +20528,16 @@
       "text": "For every 30 Mana spent, gain 1 Energy. Costs paid with Mana Reserve count."
     },
     {
+      "id": "legacy.hfcb908a0f4ff3cf7478758b0",
+      "source": "每累计消耗30魔力，获得1能量。",
+      "text": "For every 30 Mana spent in total, gain 1 Energy."
+    },
+    {
+      "id": "legacy.h51bf27a258d2f129e0619d49",
+      "source": "每累计消耗30魔力，获得1能量。计入魔力预备抵扣的耗魔。",
+      "text": "For every 30 Mana spent in total, gain 1 Energy. Costs paid with Mana Reserve count."
+    },
+    {
       "id": "legacy.ha21b10282196aae616573c1e",
       "source": "每耗魔20：蓄力1。",
       "text": "For every 20 Mana spent: Gain 1 Charge."
@@ -20041,6 +20551,16 @@
       "id": "legacy.ha3e353c95ecac57d8690c9cf",
       "source": "每获得30快感，精神集中1。",
       "text": "For every 30 arousal gained, gain 1 Mental Focus."
+    },
+    {
+      "id": "legacy.hdfa4298452ad4789a49730c0",
+      "source": "每获得30快感，获得1层精神集中。",
+      "text": "For every 30 Pleasure gained, gain 1 Mental Focus."
+    },
+    {
+      "id": "legacy.h2785e1ab548c3efb4d441d77",
+      "source": "每获得30快感，获得1层蓄力。",
+      "text": "For every 30 Pleasure gained, gain 1 Charge."
     },
     {
       "id": "legacy.h3102c4831a1cd9e6de3ad4d9",
@@ -20413,6 +20933,26 @@
       "text": "Spend {p0} Mana, using Mana Reserve first."
     },
     {
+      "id": "legacy.hf71b9179452faea5b0410477",
+      "source": "消耗1张手牌，下次体术费用－1，最低0。",
+      "text": "Exhaust 1 card in hand, your next physical attack costs 1 less, minimum 0."
+    },
+    {
+      "id": "legacy.hae120eee2d24db9372d0f44d",
+      "source": "消耗1张手牌，下次基础动作费用－2，最低0。",
+      "text": "Exhaust 1 card in hand, your next basic action costs 2 less, minimum 0."
+    },
+    {
+      "id": "legacy.h7b37aeeac4b2ce63f52b8b4b",
+      "source": "消耗1张手牌，精神集中3。",
+      "text": "Exhaust 1 card in hand, Mental Focus 3."
+    },
+    {
+      "id": "legacy.h698203a1207223bf3eda06e8",
+      "source": "消耗1张手牌，蓄力3。",
+      "text": "Exhaust 1 card in hand, Charge 3."
+    },
+    {
       "id": "legacy.hd3b7bfaca4c146d46cb32690",
       "source": "消耗1次开锁针，能量费用为0；离开牢房仍须满足行动速度。",
       "text": "Spend 1 lockpick use, costing 0 Energy. Leaving still requires sufficient speed."
@@ -20486,6 +21026,11 @@
       "id": "legacy.ha9e5f75ae997d4c15d118af6",
       "source": "消耗能量行动：电量耗尽＝0快感。",
       "text": "Consuming Energy: Power depletion = 0 Arousal."
+    },
+    {
+      "id": "legacy.h9c972bdc97d8c2c98ed67503",
+      "source": "消耗至多40魔瓶魔力，恢复等量魔力。",
+      "text": "Spend up to 40 Flask Mana and restore the same amount of Mana."
     },
     {
       "id": "legacy.h1e6f8382e6979c33df0d28c1",
@@ -20653,6 +21198,16 @@
       "text": "Slip {p0} × {p1} hits{p2}"
     },
     {
+      "id": "legacy.hbb77be46a3f90f3c97a72cd5",
+      "source": "滑脱%s×%s。消耗1张手牌。",
+      "text": "Slip {p0} × {p1}. Exhaust 1 card in hand."
+    },
+    {
+      "id": "legacy.h3de69a85c243cee35995acdc",
+      "source": "滑脱%s。打出后，本场两面伤害＋%s。",
+      "text": "Slip {p0}. After playing, both faces deal +{p1} damage this battle."
+    },
+    {
       "id": "legacy.hcad578468871fc857f9911bf",
       "source": "滑脱%s。目标松脱后仍佩戴时，抽1张牌。",
       "text": "Slip {p0}. If the target stays worn after loosening, draw 1 card."
@@ -20661,6 +21216,16 @@
       "id": "legacy.he2588547105df203050c46b0",
       "source": "滑脱%s，然后抽1张牌。",
       "text": "Slip {p0}, then draw 1 card."
+    },
+    {
+      "id": "legacy.h71b65796566ce8395d6619cc",
+      "source": "滑脱2×6。",
+      "text": "Slip 2 × 6 hits."
+    },
+    {
+      "id": "legacy.hd7221d41fb7ea7ea181982ef",
+      "source": "滑脱3×6。",
+      "text": "Slip 3 × 6 hits."
     },
     {
       "id": "legacy.hae28727d62755095f4d13b46",
@@ -20930,7 +21495,12 @@
     {
       "id": "legacy.h2d603ac178e6bb44a52a845a",
       "source": "火球术伤害×2。",
-      "text": "Fireball Damage x2."
+      "text": "Fireball damage ×2."
+    },
+    {
+      "id": "legacy.hee9e04f0320b61fee53e21e1",
+      "source": "火球术伤害永久＋1。",
+      "text": "Fireball damage +1 permanently."
     },
     {
       "id": "legacy.h73724585b68b956408ad0f30",
@@ -20953,6 +21523,11 @@
       "text": "Fireball can be used for the selected outermost layer of Restraint, resulting in the current Spell Damage half of Fireball. Shares with the enemy Cast."
     },
     {
+      "id": "legacy.h97c205262c135889cb054283",
+      "source": "火球术可攻击最外层拘束具，造成一半伤害。",
+      "text": "Fireball can attack the outermost restraint, dealing half damage."
+    },
+    {
       "id": "legacy.h33ab657c5e8be4395483163a",
       "source": "火球术基础伤害＋2。",
       "text": "Fireball gains 2 base damage."
@@ -20971,6 +21546,11 @@
       "id": "legacy.h30e4b60d7652a92fe5dcfbd0",
       "source": "火球术对全体敌人造成伤害，每次施法只判定一次成功率。",
       "text": "Fireball It's for the whole enemy. Damage Every time. Cast The success rate is judged only once."
+    },
+    {
+      "id": "legacy.h9d57f32f7fca6c2b2545bcfb",
+      "source": "火球术改为全体攻击。",
+      "text": "Fireball hits all targets."
     },
     {
       "id": "legacy.he4af3c03d6449c0a04804be1",
@@ -22613,6 +23193,11 @@
       "text": "Until your next turn starts, Spell Preparation cannot decrease except when actively releasing a spell, and cannot block restraints."
     },
     {
+      "id": "legacy.h08d27d47137a475518ae4422",
+      "source": "直到下回合开始，施法预备只在主动释放时消耗，暂停抵挡拘束。",
+      "text": "Until your next turn starts, Spell Preparation is spent only when you release it, and stops blocking restraints."
+    },
+    {
       "id": "legacy.hcef635a8433c417e2447b5bb",
       "source": "直到下回合开始，闪避所有%s拘束；每次成功闪避，其他合法部位随机佩戴一件同等级、同紧度的拘束具。",
       "text": "Until your next turn starts, evade all restraints targeting {p0}; each evasion equips one random restraint of the same grade and tightness on another legal body part."
@@ -22623,9 +23208,19 @@
       "text": "Until your next turn starts, evade all mouth restraints. Each successful evasion equips one random restraint of the same grade and tightness on another body part."
     },
     {
+      "id": "legacy.h7109b9fa46307f860ad99799",
+      "source": "直到下回合开始，闪避所有嘴部拘束具。每成功闪避1件，其他部位随机佩戴1件同等级、同紧度的拘束具。",
+      "text": "Until your next turn starts, evade all mouth restraints. For each one evaded, equip 1 random restraint of the same grade and tightness on another body part."
+    },
+    {
       "id": "legacy.ha0697f3ddd6a809b8ae40b48",
       "source": "直到下回合开始，闪避所有手部拘束。每次成功闪避，其他部位随机佩戴一件同等级、同紧度的拘束具。",
       "text": "Until your next turn starts, evade all hand-region restraints. Each successful evasion equips one random restraint of the same grade and tightness on another body part."
+    },
+    {
+      "id": "legacy.hf25d46f0b2d3985bc71d462f",
+      "source": "直到下回合开始，闪避所有手部拘束具。每成功闪避1件，其他部位随机佩戴1件同等级、同紧度的拘束具。",
+      "text": "Until your next turn starts, evade all hand restraints. For each one evaded, equip 1 random restraint of the same grade and tightness on another body part."
     },
     {
       "id": "legacy.h8e472e51d810e9638ca46016",
@@ -24188,9 +24783,19 @@
       "text": "Put into your hand."
     },
     {
+      "id": "legacy.hba7321fe616e8633d8817eda",
+      "source": "群攻只施法1次，炫火自解仍为单目标。",
+      "text": "Area attacks roll the cast 1 time; Flame Flourish self-release still has a single target."
+    },
+    {
       "id": "legacy.ha776195c6f5e54f23f06f0be",
       "source": "群攻只施法一次；炫火自解仍为单目标。",
       "text": "Roll once when casting against all enemies. Flame Flourish still targets one restraint."
+    },
+    {
+      "id": "legacy.hba4c32b5cc5d794022ccd626",
+      "source": "群攻每层触发1次。",
+      "text": "Area attacks trigger this 1 time per stack."
     },
     {
       "id": "legacy.hd2dc8c351d16afc2f6c3c04c",
@@ -24363,6 +24968,11 @@
       "text": "Spend all personal and temporary mana, requiring at least {p0} in total. Flask mana is not used."
     },
     {
+      "id": "legacy.he560ffa01834bf5c4591c5a0",
+      "source": "耗尽自身魔力与魔力预备。每消耗10魔力，基础动作无视拘束、快感与姿势限制1回合。",
+      "text": "Spend all your own Mana and Mana Reserve. For every 10 Mana spent, basic actions ignore restraint, Pleasure and posture limits for 1 turn."
+    },
+    {
       "id": "legacy.hd178440b143061e6d8d13dba",
       "source": "耗尽自身魔力与魔力预备（合计至少可支付50魔力）。本场战斗，基础动作无视拘束、快感与姿势限制。",
       "text": "Spend all Mana and Mana Reserve (must cover at least 50 Mana). This battle, basic actions ignore restraint, Arousal and posture restrictions."
@@ -24391,6 +25001,11 @@
       "id": "legacy.hea232c46d71b73ae0fa650c6",
       "source": "耗魔%d。获得2点能量，抽3张牌。消耗。",
       "text": "Spend {p0} Mana. Gain 2 Energy and draw 3 cards. Exhaust."
+    },
+    {
+      "id": "legacy.h06623634e13bc6cec4da6513",
+      "source": "耗魔全由魔力预备抵扣时，抽1张牌。施法失败时，获得1能量，返还魔力为0。0费牌每回合限2次。",
+      "text": "When Mana Reserve covers the whole Mana cost, draw 1 card. When a cast fails, gain 1 Energy and refund 0 Mana. 0-cost cards: twice per turn."
     },
     {
       "id": "legacy.h8f7807fc5acafa7990acd0ec",
@@ -25028,6 +25643,11 @@
       "text": "Equip 2 random leg restraints, each with quality + tightness = 2X. Then restore 15X personal Mana. Cannot be played unless both restraints fit."
     },
     {
+      "id": "legacy.hef31077f6853e7764aa333f8",
+      "source": "腿部随机佩戴2件拘束具，每件品质＋紧度＝2X，然后恢复15X魔力。需要足够空间。",
+      "text": "Equip 2 random leg restraints, each with quality + tightness = 2X, then restore 15X Mana. Requires enough room."
+    },
+    {
       "id": "legacy.h5667374d8c78935cbd191af8",
       "source": "膝上外带",
       "text": "Knee belts."
@@ -25493,6 +26113,11 @@
       "text": "If Fireball has no uses left, it deals 5 more damage for the rest of combat."
     },
     {
+      "id": "legacy.h0f146004029bdcc5e45de1c3",
+      "source": "若火球术剩余次数为0，本场火球术伤害＋5。",
+      "text": "If Fireball has 0 uses left, Fireball damage +5 this battle."
+    },
+    {
       "id": "legacy.h5874b1d05369276cf02a8558",
       "source": "若自身魔力为0且上回合未使用魔瓶，抽3张牌。",
       "text": "If your Mana is 0 and you did not use the Mana Flask last turn, draw 3 cards."
@@ -25501,6 +26126,11 @@
       "id": "legacy.h62360bd52b7a539b0f58c8c6",
       "source": "若自身魔力为0且上回合未使用魔瓶，获得3层蓄力。",
       "text": "If your Mana is 0 and you did not use the Mana Flask last turn, gain 3 Charge."
+    },
+    {
+      "id": "legacy.ha9e274a8b5186faed1388784",
+      "source": "若自身魔力为0且上回合未使用魔瓶，蓄力3。",
+      "text": "If your own Mana is 0 and you did not use the Mana Flask last turn, Charge 3."
     },
     {
       "id": "legacy.h129194c94741eae654809f20",
@@ -25703,6 +26333,21 @@
       "text": "Gain 1 Energy. Draw X＋1 (bound body regions + 1). Exhaust."
     },
     {
+      "id": "legacy.he644751f22464b9f74bc7ff4",
+      "source": "获得1能量。",
+      "text": "Gain 1 Energy."
+    },
+    {
+      "id": "legacy.haae69cf49a68e00ef5844c59",
+      "source": "获得1能量。抽%d张牌，X为受拘束的大部位数（X＝%d）。",
+      "text": "Gain 1 Energy. Draw {p0} cards, X is the number of restrained major body regions (X = {p1})."
+    },
+    {
+      "id": "legacy.h69ab548b845932396a065a5d",
+      "source": "获得1能量。抽X＋1张牌，X为受拘束的大部位数。",
+      "text": "Gain 1 Energy. Draw X+1 cards, X is the number of restrained major body regions."
+    },
+    {
       "id": "legacy.h3788b61254279a0e17dd9497",
       "source": "获得20快感。",
       "text": "Gain 20 Pleasure."
@@ -25736,6 +26381,16 @@
       "id": "legacy.h466f2b318b4c33781fb2ad7c",
       "source": "获得2点能量，抽3张牌。消耗。",
       "text": "Gain 2 Energy and draw 3 cards. Exhaust."
+    },
+    {
+      "id": "legacy.h231fb810b03e089e09836c1e",
+      "source": "获得2能量。",
+      "text": "Gain 2 Energy."
+    },
+    {
+      "id": "legacy.ha5b171691417517cadf03eab",
+      "source": "获得2能量，抽3张牌。",
+      "text": "Gain 2 Energy, draw 3 cards."
     },
     {
       "id": "legacy.hdfb687cd28ad2e1210573e42",
@@ -25883,14 +26538,34 @@
       "text": "Charge {p0} → {p1}."
     },
     {
+      "id": "legacy.h30367ca0f7e56d4ff0d418ab",
+      "source": "蓄力1。从弃牌堆选1张牌置入手牌。",
+      "text": "Charge 1. Choose 1 card from your discard pile and put it into your hand."
+    },
+    {
       "id": "legacy.h18dacb49110c17030c226ce1",
       "source": "蓄力1。从弃牌堆选择1张牌置入手牌。",
       "text": "Gain 1 Charge. Choose a card from your discard pile and put it into your hand."
     },
     {
+      "id": "legacy.h45c424b0ae7508000cd2af14",
+      "source": "蓄力1。本场体术改为全体伤害、威力减半，每次额外消耗10魔力。",
+      "text": "Charge 1. This battle, physical attacks hit all targets at half power and each costs 10 extra Mana."
+    },
+    {
+      "id": "legacy.h4c1ca27c3d013feb4fb381fb",
+      "source": "蓄力1。本场每成功打出1张技能牌，消耗5魔力，蓄力1。",
+      "text": "Charge 1. This battle, each time you successfully play 1 Skill card, spend 5 Mana, Charge 1."
+    },
+    {
       "id": "legacy.hb2d92b2798735cb000775634",
       "source": "蓄力1，下回合获得1能量。",
       "text": "Charge 1, gain 1 Energy next turn."
+    },
+    {
+      "id": "legacy.hf9e2f6bbeb800ed17d90c6e1",
+      "source": "蓄力1，下次体术费用－1。消耗1张手牌。",
+      "text": "Charge 1, your next physical attack costs 1 less. Exhaust 1 card in hand."
     },
     {
       "id": "legacy.h26d79660f2e7d2b8597d0381",
@@ -28648,6 +29323,11 @@
       "text": "Adds a draw of auto-depletion, and does not pass a separate sentence on Cast. Fireball reinforcement does not overlap."
     },
     {
+      "id": "legacy.h99c7a780d11f52048ff7a888",
+      "source": "追加抽牌自动耗魔并直接生效。火球术强化仅生效1次。",
+      "text": "The extra draw spends Mana automatically and applies directly. The Fireball boost applies only once."
+    },
+    {
       "id": "legacy.h9d9cec807ecacb6a4484bf02",
       "source": "追加抽牌需要%s魔力，当前魔力已耗尽或低于费用。",
       "text": "The remaining Mana is not enough for {p0}, and no cards are added."
@@ -28691,6 +29371,11 @@
       "id": "legacy.h433098629c05f01fb5e53de2",
       "source": "逃脱结束",
       "text": "End of escape."
+    },
+    {
+      "id": "legacy.h552d737fc774e966d3dd5fe5",
+      "source": "选3张牌消耗，抽3张牌，获得30快感，然后触发1次保留快感的高潮。",
+      "text": "Choose 3 cards to exhaust, draw 3 cards, gain 30 Pleasure, then trigger 1 climax that keeps Pleasure."
     },
     {
       "id": "legacy.h3b0799f76e521aafc0909e6e",
@@ -30128,6 +30813,11 @@
       "text": "Equip 1 random basic sex toy"
     },
     {
+      "id": "legacy.hf111cce1b9466b9ce394e2b4",
+      "source": "随机佩戴1件初级性玩具。",
+      "text": "Equip 1 random basic sex toy."
+    },
+    {
       "id": "legacy.h2645d6855ea6f1f38e9c40eb",
       "source": "随机佩戴一件初级性玩具",
       "text": "Equip one random basic toy"
@@ -30186,6 +30876,11 @@
       "id": "legacy.h138428a992e21c6c5b07f7ef",
       "source": "随机收紧拘束具共2X档，锁保持原状。随后恢复15X自身魔力。需要足够空间。",
       "text": "Randomly tighten restraints by a total of 2X tiers without locking them. Then restore 15X personal Mana. Cannot be played unless the full tightening is possible."
+    },
+    {
+      "id": "legacy.h977a39a84407f7d1ac19b06f",
+      "source": "随机收紧拘束具共2X档，锁保持原状，然后恢复15X魔力。需要足够空间。",
+      "text": "Randomly tighten restraints by 2X tiers in total, locks unchanged, then restore 15X Mana. Requires enough room."
     },
     {
       "id": "legacy.h8a349d4120a81356bee91429",
@@ -30681,6 +31376,11 @@
       "id": "legacy.h972cbb4f57c3ef84443b5328",
       "source": "非交叉固定：按自身条件滑脱。",
       "text": "Non-cross-fixed: Slip on its own terms."
+    },
+    {
+      "id": "legacy.h09b4ea0855a3828834aa8c0d",
+      "source": "非性器部位随机佩戴1件紧度2的中级拘束具，抽3张牌。",
+      "text": "Equip 1 random intermediate restraint at tightness 2 on a non-intimate body part, draw 3 cards."
     },
     {
       "id": "legacy.hb92208c0478de83a71ac80d9",
@@ -31996,6 +32696,11 @@
       "id": "legacy.h1e2e6209f0c8920cc580bbeb",
       "source": "魔力预备%d。",
       "text": "Mana Reserve {p0}."
+    },
+    {
+      "id": "legacy.hdf1948056d664304cfce8ad4",
+      "source": "魔力预备1。从抽牌堆选1张牌置入手牌。",
+      "text": "Mana Reserve 1. Choose 1 card from your draw pile and put it into your hand."
     },
     {
       "id": "legacy.hedccad3bbeac72b33856c135",
