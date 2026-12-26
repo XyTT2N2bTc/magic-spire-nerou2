@@ -1270,7 +1270,8 @@ static func restraint_pick_under_dim(t) -> void:
 # bracket, after a separator dot; a space only when no separator works). Boundary: with no such
 # point the text is left to the label (wrap, then ellipsis); a word is never split by a break.
 # On presented frames the name stays within two lines inside the drawn frame; a frame with a stack
-# lays its name out in the same rect as one without.
+# narrows its name area by the same amount on both sides (the name stays centred) to clear its "+n"
+# tag, and a name fitting that area shows as on a plain frame.
 static func restraint_name_wrap(t) -> void:
  # Looked up at run time: the static is called through the script resource.
  var Picker: Variant=load("res://ui/battle/restraint_picker.gd")
@@ -1297,7 +1298,9 @@ static func restraint_name_wrap(t) -> void:
  # two lines draws both lines with no ellipsis and line pitch of at least one em (glyphs do not
  # overlap); a one-line name stays one line at the theme spacing; a name with no break point that
  # does not fit two lines still ends in an ellipsis. A frame with a stack (two wrist layers behind
- # the outer one, nobody usable) lays its name out in the same rect as the plain ankle frame.
+ # the outer one, nobody usable) narrows the plain ankle frame's name rect symmetrically (same
+ # centre, height and top, less width), and the same three names, sized to its own name area, read
+ # the same way on it.
  var ui=t.ui
  var Layout=preload("res://ui/battle/callout_layout.gd")
  var old_size=t.root.size
@@ -1313,41 +1316,48 @@ static func restraint_name_wrap(t) -> void:
    var front: Control=each.get_node("RestraintFrameArt/DurabilityStroke")
    var name_label: Label=each.get_node("RestraintFrameArt/RestraintFrameName")
    rects[picker._layout.stacks.has(String(each.name).trim_prefix("RestraintFrame_"))]=Rect2(name_label.position-front.position,name_label.size)
-  if rects.size()!=2 or not Rect2(rects[true]).is_equal_approx(rects[false]): faults.append(["stacked name rect",coarse,rects])
-  var node: Control=frames[0]
-  var stroke: Control=node.get_node("RestraintFrameArt/DurabilityStroke")
-  var label: Label=node.get_node("RestraintFrameArt/RestraintFrameName")
-  var lfont: Font=label.get_theme_font(&"font")
-  var drawn=Rect2(stroke.position,Layout.DRAWN[coarse])
-  picker.call("_place_name",label,drawn)
-  var width=label.size.x
-  # Head fits one line; with the four-glyph bracket tail the whole name does not.
-  var head="".lpad(int(width/float(size))-2,"甲")
-  var names={"long":head+"（乙丙）","short":"甲乙丙","solid":"".lpad(int(ceil(width*2.5/float(size))),"甲")}
-  for kind in names:
-   label.set_meta("full_text",names[kind])
-   picker.call("_place_name",label,drawn)
-   await t.frames()
-   cases+=1
-   var lines=label.get_line_count();var shown=label.get_visible_line_count()
-   var spacing=label.get_theme_constant(&"line_spacing")
-   var pitch=lfont.get_height(size)+spacing
-   var row=[coarse,kind,snappedf(label.size.y,0.01),snappedf(lfont.get_height(size),0.01),spacing,lines,shown]
-   table.append(row)
-   var bad=false
-   match kind:
-    "long": bad=lines!=2 or shown!=2 or pitch<float(size)
-    "short": bad=lines!=1 or shown!=1 or label.has_theme_constant_override(&"line_spacing")
-    "solid": bad=not (shown<lines) or pitch<float(size)
-   if label.position.y<drawn.position.y+1.0 or label.position.y+label.size.y>drawn.end.y-1.0: bad=true
-   # At most two lines, inside the drawn frame at its side insets.
-   var inset=float(picker._line)*2.0+float(preload("res://ui/battle/restraint_picker.gd").RADIUS[coarse])/3.0
-   var over=label.position.x+label.size.x-(drawn.end.x-inset)
-   if shown>2 or label.position.x<drawn.position.x or over>0.01: bad=true
-   if bad: faults.append(row+[snappedf(over,0.01)])
+  var narrowed=rects.size()==2 and absf(Rect2(rects[true]).get_center().x-Rect2(rects[false]).get_center().x)<=0.01 and is_equal_approx(rects[true].position.y,rects[false].position.y) and is_equal_approx(rects[true].size.y,rects[false].size.y) and rects[true].size.x<rects[false].size.x-1.0
+  if not narrowed: faults.append(["stacked name rect",coarse,rects])
+  for node in frames:
+   var id=String(node.name).trim_prefix("RestraintFrame_")
+   var stacked=picker._layout.stacks.has(id)
+   var stroke: Control=node.get_node("RestraintFrameArt/DurabilityStroke")
+   var label: Label=node.get_node("RestraintFrameArt/RestraintFrameName")
+   var lfont: Font=label.get_theme_font(&"font")
+   var drawn=Rect2(stroke.position,Layout.DRAWN[coarse])
+   # The one placement of each frame's name: a stacked frame's goes through its stack dressing.
+   var place=func():
+    if stacked: picker.call("_dress_stack",id)
+    else: picker.call("_place_name",label,drawn)
+   place.call()
+   var width=label.size.x
+   # Head fits one line; with the four-glyph bracket tail the whole name does not.
+   var head="".lpad(int(width/float(size))-2,"甲")
+   var names={"long":head+"（乙丙）","short":"甲乙丙","solid":"".lpad(int(ceil(width*2.5/float(size))),"甲")}
+   for kind in names:
+    label.set_meta("full_text",names[kind])
+    place.call()
+    await t.frames()
+    cases+=1
+    var lines=label.get_line_count();var shown=label.get_visible_line_count()
+    var spacing=label.get_theme_constant(&"line_spacing")
+    var pitch=lfont.get_height(size)+spacing
+    var row=[coarse,stacked,kind,snappedf(label.size.y,0.01),snappedf(lfont.get_height(size),0.01),spacing,lines,shown]
+    table.append(row)
+    var bad=false
+    match kind:
+     "long": bad=lines!=2 or shown!=2 or pitch<float(size)
+     "short": bad=lines!=1 or shown!=1 or label.has_theme_constant_override(&"line_spacing")
+     "solid": bad=not (shown<lines) or pitch<float(size)
+    if label.position.y<drawn.position.y+1.0 or label.position.y+label.size.y>drawn.end.y-1.0: bad=true
+    # At most two lines, inside the drawn frame at its side insets.
+    var inset=float(picker._line)*2.0+float(preload("res://ui/battle/restraint_picker.gd").RADIUS[coarse])/3.0
+    var over=label.position.x+label.size.x-(drawn.end.x-inset)
+    if shown>2 or label.position.x<drawn.position.x+inset-0.01 or over>0.01: bad=true
+    if bad: faults.append(row+[snappedf(over,0.01)])
   await arc_close(t)
  ui.density_override=0.0;t.root.size=old_size;await t.frames(8)
- t.check(cases==6 and faults.is_empty(),"RESTRAINT NAME restraint_name_wrap: on presented frames a two-line name draws two lines without ellipsis or overlapping glyphs, a one-line name keeps the theme spacing, an unbreakable overlong name ends in an ellipsis, and a frame with a stack keeps the plain name rect [coarse,kind,label_h,font_h,spacing,lines,shown]: "+str([cases,faults.slice(0,6),table]))
+ t.check(cases==12 and faults.is_empty(),"RESTRAINT NAME restraint_name_wrap: on presented frames, plain and stacked, a two-line name draws two lines without ellipsis or overlapping glyphs, a one-line name keeps the theme spacing, an unbreakable overlong name ends in an ellipsis, and a frame with a stack narrows the plain name rect by the same amount on both sides [coarse,stacked,kind,label_h,font_h,spacing,lines,shown]: "+str([cases,faults.slice(0,6),table]))
 
 # Draw order of a canvas item: its z plus every relative ancestor's.
 static func drawn_z(node: CanvasItem) -> int:
@@ -2517,8 +2527,8 @@ static func region_tab_look(tabs: Control, page: String) -> Array:
 
 # Durability stroke path: along the rounded frame (corner radius) from the bottom middle,
 # clockwise (left first), for ratio of the rounded perimeter, coloured low -> mid -> high along the
-# line; a maximum of zero draws nothing. The six new picker tokens are registered with their source
-# values.
+# line; a maximum of zero draws nothing. The picker tokens are registered (edge, back frame, "+n" tag
+# background, the four tier colours with their source values) and the unread stack token is gone.
 static func restraint_durability_stroke(t) -> void:
  var Stroke=preload("res://ui/battle/durability_stroke.gd")
  var Palette=preload("res://ui/visual_theme.gd")
@@ -2536,9 +2546,9 @@ static func restraint_durability_stroke(t) -> void:
  t.check(Stroke.path(rect,0.0,12.0).points.is_empty() and Stroke.ratio_of(5,0)<0.0,"DURABILITY STROKE restraint_durability_stroke: nearest counterexample: no maximum draws no stroke")
  var d=Palette.DEFAULT_PALETTE
  var tokens_ok=Palette.TOKENS.has(&"restraint_pick.frame") and d[&"restraint_pick.durability_low"]==d[&"state.danger"] and d[&"restraint_pick.durability_mid"]==d[&"accent.primary"] and d[&"restraint_pick.durability_high"]==d[&"screen.success"] and not Palette.TOKENS.has(&"restraint_pick.ring") and not Palette.TOKENS.has(&"restraint_pick.leader")
- var fresh=[&"restraint_pick.edge",&"restraint_pick.stack",&"restraint_pick.tier_3",&"restraint_pick.tier_2",&"restraint_pick.tier_1",&"restraint_pick.tier_0"]
- tokens_ok=tokens_ok and fresh.all(func(k):return Palette.TOKENS.has(k) and d.has(k)) and d.get(&"restraint_pick.tier_3")==d[&"state.danger"] and d.get(&"restraint_pick.tier_2")==d[&"accent.primary"] and d.get(&"restraint_pick.tier_1")==d[&"screen.success"] and d.get(&"restraint_pick.tier_0")==d[&"text.muted"]
- t.check(tokens_ok,"DURABILITY STROKE restraint_durability_stroke: tokens: three stroke tokens and six picker tokens registered with their source values; no ring or leader token")
+ var fresh=[&"restraint_pick.edge",&"restraint_pick.back",&"restraint_pick.count_bg",&"restraint_pick.tier_3",&"restraint_pick.tier_2",&"restraint_pick.tier_1",&"restraint_pick.tier_0"]
+ tokens_ok=tokens_ok and fresh.all(func(k):return Palette.TOKENS.has(k) and d.has(k)) and not Palette.TOKENS.has(&"restraint_pick.stack") and d.get(&"restraint_pick.tier_3")==d[&"state.danger"] and d.get(&"restraint_pick.tier_2")==d[&"accent.primary"] and d.get(&"restraint_pick.tier_1")==d[&"screen.success"] and d.get(&"restraint_pick.tier_0")==d[&"text.muted"]
+ t.check(tokens_ok,"DURABILITY STROKE restraint_durability_stroke: tokens: three stroke tokens and seven picker tokens registered with their source values; no ring, leader or stack token")
 
 # Sets the viewport and grain: coarse uses the 2400x1080 grain of the paging checks; `size` (when
 # given) replaces the viewport size, for pixel checks that need a window the screen can hold (a
@@ -2704,45 +2714,62 @@ static func drawn_pixels(t, node: CanvasItem, space: CanvasItem, area: Rect2) ->
  return {"ink":Rect2i(lo,hi-lo+Vector2i.ONE) if hi.x>=lo.x else Rect2i(),"still":still}
 
 # Faults of one stacked frame `node` with `n` pieces behind it, from its drawn nodes and pixels: the
-# back frame RestraintStack is the front frame's size, drawn before it, shifted right by 10 to 16
-# and down; "+n" (text and tier colour `tone`) draws only inside the back frame's strip below the
-# front frame's focus ring, above the back frame's bottom border, right of the back frame's centre,
-# never on the front frame.
+# back frame RestraintStack is the front frame's size, drawn before it, shifted 6 to 12 right and 6 to
+# 12 down, its pixels showing right of and below the front frame; "+n" is the tag
+# RestraintStackCount (digits RestraintStackDigits: text and tier colour `tone`), drawn after the
+# front frame and its name, its pixels inside the front frame's top right quarter (so inside the
+# slot), clear of the name's pixels, and no leader or link connector enters it; the name is never cut
+# short.
 static func stack_faults(t, picker, node: Control, n: int, tone: Color) -> Array:
+ var Layout=preload("res://ui/battle/callout_layout.gd")
  var id=String(node.name).trim_prefix("RestraintFrame_")
  var art: Control=node.get_node("RestraintFrameArt")
  var front: Control=art.get_node("DurabilityStroke")
- var back=art.get_node_or_null("RestraintStack");var count=art.get_node_or_null("RestraintStackCount")
- if back==null or count==null: return ["%s: no back frame or +n" % id]
+ var name_label: Label=art.get_node("RestraintFrameName")
+ var back=art.get_node_or_null("RestraintStack");var tag=art.get_node_or_null("RestraintStackCount")
+ var digits=tag.get_node_or_null("RestraintStackDigits") if tag!=null else null
+ if back==null or tag==null or not digits is Label: return ["%s: no back frame or +n tag" % id]
  var faults=[]
  var f=Rect2(front.position,front.size);var b=Rect2(back.position,back.size)
  var shift=b.position-f.position
  if not b.size.is_equal_approx(f.size): faults.append("%s size %s vs %s" % [id,str(b.size),str(f.size)])
  if back.get_index()>=front.get_index(): faults.append("%s back drawn over the front" % id)
- if shift.x<10.0 or shift.x>16.0 or shift.y<=0.0: faults.append("%s shift %s" % [id,str(shift)])
- if String(count.text)!="+%d" % n or count.get_theme_color("font_color")!=tone: faults.append("%s text %s tone %s" % [id,String(count.text),str(count.get_theme_color("font_color"))])
- var line=float(picker._line)
- var drawn: Dictionary=await drawn_pixels(t,count,art,Rect2(Vector2(-8,-8),art.size+Vector2(16,16)))
- if not drawn.still: return faults+["%s: the scene around it moves between two captures, its +n pixels cannot be read" % id]
- var ink: Rect2i=drawn.ink
+ if tag.get_index()<=maxi(front.get_index(),name_label.get_index()): faults.append("%s tag drawn under the front frame or its name" % id)
+ if shift.x<6.0 or shift.x>12.0 or shift.y<6.0 or shift.y>12.0: faults.append("%s shift %s" % [id,str(shift)])
+ if String(digits.text)!="+%d" % n or digits.get_theme_color("font_color")!=tone: faults.append("%s text %s tone %s" % [id,String(digits.text),str(digits.get_theme_color("font_color"))])
+ if name_label.get_line_count()>name_label.get_visible_line_count(): faults.append("%s name cut short: %d of %d lines" % [id,name_label.get_visible_line_count(),name_label.get_line_count()])
+ var area=Rect2(Vector2(-8,-8),art.size+Vector2(16,16))
+ var tag_px: Dictionary=await drawn_pixels(t,tag,art,area)
+ var name_px: Dictionary=await drawn_pixels(t,name_label,art,area)
+ var back_px: Dictionary=await drawn_pixels(t,back,art,area)
+ if not (tag_px.still and name_px.still and back_px.still): return faults+["%s: the scene around it moves between two captures, its pixels cannot be read" % id]
  var px=to_window(art)
- var ring=(px*Vector2(0.0,f.end.y+line*1.5)).y
- var floor_y=(px*Vector2(0.0,b.end.y-maxf(1.0,roundf(line/2.0)))).y
- var bp: Rect2=px*b
- if not ink.has_area(): faults.append("%s +n draws nothing" % id)
- elif ink.position.y<floori(ring) or ink.end.y>floori(floor_y)+1 or ink.position.x<floori(bp.position.x) or ink.end.x>floori(bp.end.x)+1 or float(ink.get_center().x)<=bp.get_center().x or Rect2(ink).intersects(px*f):
-  faults.append("%s +n pixels %s outside the strip (rows %s..%s, columns %s..%s)" % [id,str(ink),str(ring),str(floor_y),str(bp.get_center().x),str(bp.end.x)])
+ var fp: Rect2=px*f;var bp: Rect2=px*b
+ var ink=Rect2(tag_px.ink);var words=Rect2(name_px.ink);var edge=Rect2(back_px.ink)
+ if not ink.has_area(): faults.append("%s +n tag draws nothing" % id)
+ elif not fp.grow(1.0).encloses(ink) or ink.get_center().x<=fp.get_center().x or ink.get_center().y>=fp.get_center().y or not (px*Rect2(Vector2.ZERO,art.size)).grow(1.0).encloses(ink):
+  faults.append("%s +n tag pixels %s outside the front frame's top right quarter %s" % [id,str(ink),str(fp)])
+ if not words.has_area(): faults.append("%s name draws nothing" % id)
+ elif ink.intersects(words): faults.append("%s +n tag pixels %s meet the name's %s" % [id,str(ink),str(words)])
+ if not edge.has_area() or edge.end.x<floorf(bp.end.x)-1.0 or edge.end.y<floorf(bp.end.y)-1.0 or edge.end.x<=ceilf(fp.end.x)+1.0 or edge.end.y<=ceilf(fp.end.y)+1.0:
+  faults.append("%s back frame pixels %s show no edge right of and below the front %s" % [id,str(edge),str(fp)])
+ var box=Rect2(node.position+art.position+tag.position,tag.size)
+ var paths=picker._layout.leaders.values()+picker._layout.get("links",{}).values()
+ for path in paths:
+  for k in range(1,path.size()):
+   if Layout.seg_rect(Vector2(path[k-1]),Vector2(path[k]),box): faults.append("%s +n tag %s crossed by a line %s" % [id,str(box),str(path)]);break
  return faults
 
 # Stacks, judged on drawn node rects and rendered pixels (not metadata): every frame with a stack
-# draws one back frame (stack_faults: front size, under it, shifted right and down) and "+n" inside
-# the back frame's exposed bottom strip, right side, off the front frame and its focus ring; n is
-# the pieces behind (a folded part: pieces - 1; a spread host: its covered pieces), one and two
-# digits, coloured by the tightest stacked tier's restraint_pick.tier_* (3, 2 and 1 live, 0 by the
-# token map); desktop and touch. Nearest counterexample: a body with no stack draws no back frame
-# and no "+n". The pixels are read on a still scene: reduced motion stills the picker, and the
-# gallery's ambient dust (which reduced motion leaves drifting, under the dim) is frozen the way
-# the other pixel probes freeze it; drawn_pixels checks the stillness.
+# draws one back frame (stack_faults: front size, under it, shifted right and down, its edge showing
+# right of and below the front frame) and "+n" as a tag over the front frame's top right corner,
+# inside the slot, clear of the name and of every leader; n is the pieces behind (a folded part:
+# pieces - 1; a spread host: its covered pieces), one and two digits, coloured by the tightest stacked
+# tier's restraint_pick.tier_* (3, 2 and 1 live, 0 by the token map); desktop and touch. A name two
+# lines long on the stacked frame shows both lines, clear of the tag. Nearest counterexample: a body
+# with no stack draws no back frame and no tag. The pixels are read on a still scene: reduced motion
+# stills the picker, and the gallery's ambient dust (which reduced motion leaves drifting, under the
+# dim) is frozen the way the other pixel probes freeze it; drawn_pixels checks the stillness.
 static func restraint_stack_count(t) -> void:
  var ui=t.ui
  var Palette=preload("res://ui/visual_theme.gd")
@@ -2781,6 +2808,13 @@ static func restraint_stack_count(t) -> void:
    picker.call("_dress_stack",id);await t.frames(2)
    faults.append_array(await stack_faults(t,picker,nodes[0],12,tone))
    counted["%s:12" % str(coarse)]=true
+   # A name two lines long in the stacked frame's name area: both lines show, clear of the tag.
+   var label: Label=nodes[0].get_node("RestraintFrameArt/RestraintFrameName")
+   label.set_meta("full_text","".lpad(maxi(1,int(label.size.x/16.0)-2),"甲")+"（乙丙）")
+   picker.call("_dress_stack",id);await t.frames(2)
+   if label.get_line_count()!=2 or label.get_visible_line_count()!=2: faults.append("%s two-line name shows %d of %d lines: %s" % [id,label.get_visible_line_count(),label.get_line_count(),label.text.c_escape()])
+   faults.append_array(await stack_faults(t,picker,nodes[0],12,tone))
+   counted["%s:long" % str(coarse)]=true
   await arc_close(t)
  # A spread host: three wrist layers, nobody usable, two stacked behind the outer one.
  await arc_viewport(t,false)
@@ -2800,10 +2834,10 @@ static func restraint_stack_count(t) -> void:
  ui.display_settings.reduced_card_motion=reduced
  if dust!=null: dust.visible=dust_shown
  ui.density_override=0.0;t.root.size=old_size;await t.frames(8)
- var digits=counted.has("false:12") and counted.has("true:12") and counted.keys().any(func(k):return String(k).begins_with("false:") and int(String(k).get_slice(":",1))<10)
- t.check(faults.is_empty() and digits,"RESTRAINT STACK restraint_stack_count: each stacked frame draws a back frame of its size under it, shifted right and down, and +n (pieces behind, tightest tier colour; one and two digits; folded and spread; desktop and touch) inside the exposed bottom strip only: "+str([faults.slice(0,6),counted.keys()]))
+ var digits=counted.has("false:12") and counted.has("true:12") and counted.has("false:long") and counted.has("true:long") and counted.keys().any(func(k):return String(k).begins_with("false:") and String(k).get_slice(":",1).is_valid_int() and int(String(k).get_slice(":",1))<10)
+ t.check(faults.is_empty() and digits,"RESTRAINT STACK restraint_stack_count: each stacked frame draws a back frame of its size under it, shifted right and down with its edge showing, and a +n tag (pieces behind, tightest tier colour; one and two digits; folded and spread; desktop and touch) over the front frame's top right corner, inside the slot, clear of the name (also a two-line one) and of every leader: "+str([faults.slice(0,6),counted.keys()]))
  t.check(Picker.stack_tier_token(0)==&"restraint_pick.tier_0" and Picker.stack_tier_token(3)==&"restraint_pick.tier_3","RESTRAINT STACK restraint_stack_count: tier 0 and 3 map to their tokens")
- t.check(plain,"RESTRAINT STACK restraint_stack_count: nearest counterexample: a body without a stack draws no back frame and no +n")
+ t.check(plain,"RESTRAINT STACK restraint_stack_count: nearest counterexample: a body without a stack draws no back frame and no +n tag")
 
 # Alpha of the ring colour `want` in window pixel `p` drawn over `bg`, and the off-colour residue
 # (0 when p lies on the bg -> want line); low contrast (|want - bg| < 0.12) gives [-1, 0].
