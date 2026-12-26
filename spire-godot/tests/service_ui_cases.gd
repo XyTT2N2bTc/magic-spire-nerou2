@@ -339,13 +339,13 @@ static func shop_tool_art(t) -> void:
  # Read as a Script resource: a missing table reads red here instead of failing to compile.
  var art=(load("res://ui/shop_glyph.gd") as Script).get_script_constant_map().get("TOOL_ART",{})
  var missing=tools.filter(func(id):return not ResourceLoader.exists("res://assets/ui/shop/tool-%s.svg" % id) or not art.has(id) or art[id]==null or art[id].resource_path!="res://assets/ui/shop/tool-%s.svg" % id)
- t.check(tools.size()==10 and missing.is_empty() and art.size()==tools.size(),"SHOP ART each of the ten stocked tools has its own drawn art in the shared glyph entry: missing="+str(missing))
+ t.check(tools.size()==10 and missing.is_empty() and art.size()==tools.size(),"SHOP shop_tool_art each of the ten stocked tools has its own drawn art in the shared glyph entry: missing="+str(missing))
  var fallback=glyph_script.new();fallback.kind="tool";fallback.symbol="return_scroll"
- t.check(not art.has(fallback.symbol),"SHOP ART a symbol without art keeps the drawn fallback")
+ t.check(not art.has(fallback.symbol),"SHOP shop_tool_art a symbol without art keeps the drawn fallback")
  fallback.free()
  var shop=t.ui.find_child("RoomServicePanel",true,false)
  var drawn=[] if shop==null else shop.find_children("*","Control",true,false).filter(func(node):return node.get_script()==glyph_script and node.kind=="tool")
- t.check(not drawn.is_empty() and drawn.all(func(node):return art.has(node.symbol)),"SHOP ART the shop's tool slots draw that art")
+ t.check(not drawn.is_empty() and drawn.all(func(node):return art.has(node.symbol)),"SHOP shop_tool_art the shop's tool slots draw that art")
 
 # Shop page layout (ui/shop_screen.gd) after a real map entry: every button, text and product keeps
 # its own rect inside the panel; the merchant portrait is whole at its own ratio with nothing on it
@@ -359,18 +359,18 @@ static func shop_page_layout(t) -> void:
  ui.restart(42)
  Cases.arrive(ui.game,"shop");ui.render();await t.frames()
  var id=ui.game.room_data(ui.game.state.room).next.filter(func(next):return ui.game.room_data(next).kind=="shop")[0]
- t.check(await t.click("depart",{"room":id}),"SHOP LAYOUT real departure toward the shop")
- while ui.view.phase=="travel": t.check(await t.click("travel_step"),"SHOP LAYOUT real travel step into the shop")
- t.check(ui.view.phase=="shop","SHOP LAYOUT real entry reaches the shop page")
+ t.check(await t.click("depart",{"room":id}),"SHOP shop_page_layout real departure toward the shop")
+ while ui.view.phase=="travel": t.check(await t.click("travel_step"),"SHOP shop_page_layout real travel step into the shop")
+ t.check(ui.view.phase=="shop","SHOP shop_page_layout real entry reaches the shop page")
  if ui.view.phase!="shop": return
  ui.game.state.mana=40.0;ui.game.state.flask_mana=0.0;ui.render();await t.frames()
  var plain_problems=await layout_problems(t)
- t.check(plain_problems.is_empty(),"SHOP LAYOUT plain page: "+str(plain_problems))
+ t.check(plain_problems.is_empty(),"SHOP shop_page_layout plain page: "+str(plain_problems))
  var accent=ui.Palette.color(&"accent.focus")
  var chosen=ui.find_child("ShopWallet_self",true,false);var other=ui.find_child("ShopWallet_flask",true,false)
- t.check(chosen!=null and other!=null and chosen.get_theme_stylebox("panel").border_color==accent and other.get_theme_stylebox("panel").border_color!=accent and flask_in_capsule(ui),"SHOP LAYOUT chosen payment capsule carries the focus outline and the flask sits in its capsule")
+ t.check(chosen!=null and other!=null and chosen.get_theme_stylebox("panel").border_color==accent and other.get_theme_stylebox("panel").border_color!=accent and flask_in_capsule(ui),"SHOP shop_page_layout chosen payment capsule carries the focus outline and the flask sits in its capsule")
  var leave=ui.find_child("ShopLeave",true,false)
- t.check(leave!=null and leave.get_theme_stylebox("normal").bg_color==ui.Palette.color(&"accent.primary") and leave.get_theme_color("font_color")==ui.Palette.color(&"text.on_accent"),"SHOP LAYOUT continue is the solid primary button")
+ t.check(leave!=null and leave.get_theme_stylebox("normal").bg_color==ui.Palette.color(&"accent.primary") and leave.get_theme_color("font_color")==ui.Palette.color(&"text.on_accent"),"SHOP shop_page_layout continue is the solid primary button")
  # Boundaries: long translated relic names and three-digit prices in English and Japanese.
  var stock=ui.game.room_data(ui.game.state.room).stock
  var relics=range(stock.size()).filter(func(i):return stock[i].kind=="relic")
@@ -382,42 +382,42 @@ static func shop_page_layout(t) -> void:
   ui.localization.set_locale(locale);ui.render();await t.frames()
   var long_name=ui.find_child("ShopOffer%d" % relics[0 if locale=="en_US" else 1],true,false)
   var label=null if long_name==null else long_name.find_child("ShopGoodsName",true,false)
-  t.check(label!=null and label.get_theme_font_size("font_size")==13 and label.get_line_count()<=2 and label.text_overrun_behavior==TextServer.OVERRUN_NO_TRIMMING and label.text==ui.localization.display(ui.view.shop.stock.filter(func(o):return o.index==relics[0 if locale=="en_US" else 1])[0].name),"SHOP LAYOUT a long "+locale+" goods name drops to 13 px over at most two lines, uncut")
+  t.check(label!=null and label.get_theme_font_size("font_size")==13 and label.get_line_count()<=2 and label.text_overrun_behavior==TextServer.OVERRUN_NO_TRIMMING and label.text==ui.localization.display(ui.view.shop.stock.filter(func(o):return o.index==relics[0 if locale=="en_US" else 1])[0].name),"SHOP shop_page_layout a long "+locale+" goods name drops to 13 px over at most two lines, uncut")
   var long_problems=await layout_problems(t)
-  t.check(long_problems.is_empty(),"SHOP LAYOUT long names and three-digit prices "+locale+": "+str(long_problems))
+  t.check(long_problems.is_empty(),"SHOP shop_page_layout long names and three-digit prices "+locale+": "+str(long_problems))
   t.root.size=Vector2i(1280,720);await t.frames()
   var small_problems=await layout_problems(t)
-  t.check(small_problems.is_empty(),"SHOP LAYOUT long names at 1280x720 "+locale+": "+str(small_problems))
+  t.check(small_problems.is_empty(),"SHOP shop_page_layout long names at 1280x720 "+locale+": "+str(small_problems))
   t.root.size=Vector2i(1600,900);await t.frames()
  ui.localization.set_locale("zh_CN");ui.render();await t.frames()
  var short=ui.find_child("ShopOffer%d" % tools[1],true,false)
  var short_label=null if short==null else short.find_child("ShopGoodsName",true,false)
- t.check(short_label!=null and short_label.get_theme_font_size("font_size")==16 and short_label.get_line_count()==1,"SHOP LAYOUT a short goods name keeps 16 px on one line")
+ t.check(short_label!=null and short_label.get_theme_font_size("font_size")==16 and short_label.get_line_count()==1,"SHOP shop_page_layout a short goods name keeps 16 px on one line")
  # Boundary: the payment notice between the feedback entry and the capsules.
  ui.game._install_special("negative_plate_lock_medium","special_2_a",2);ui.render();await t.frames()
  var notice=ui.find_child("ShopPaymentNotice",true,false)
  var notice_problems=await layout_problems(t)
- t.check(notice!=null and notice.get_line_count()<=2 and notice_problems.is_empty(),"SHOP LAYOUT payment notice keeps to two lines clear of every control: "+str(notice_problems))
+ t.check(notice!=null and notice.get_line_count()<=2 and notice_problems.is_empty(),"SHOP shop_page_layout payment notice keeps to two lines clear of every control: "+str(notice_problems))
  # Boundary: everything sold out, also at 1280x720 and in English, whose sold-out mark is the
  # longest price text.
  for offer in stock: offer.taken=true
  ui.render();await t.frames()
  var sold_problems=await layout_problems(t)
- t.check(ui.view.shop.stock.all(func(o):return o.taken) and sold_problems.is_empty(),"SHOP LAYOUT all sold out: "+str(sold_problems))
+ t.check(ui.view.shop.stock.all(func(o):return o.taken) and sold_problems.is_empty(),"SHOP shop_page_layout all sold out: "+str(sold_problems))
  t.root.size=Vector2i(1280,720);await t.frames()
  var sold_small=await layout_problems(t)
- t.check(sold_small.is_empty(),"SHOP LAYOUT all sold out at 1280x720: "+str(sold_small))
+ t.check(sold_small.is_empty(),"SHOP shop_page_layout all sold out at 1280x720: "+str(sold_small))
  t.root.size=Vector2i(1600,900);await t.frames()
  ui.localization.set_locale("en_US");ui.render();await t.frames()
  var sold_english=await layout_problems(t)
- t.check(sold_english.is_empty(),"SHOP LAYOUT all sold out in en_US: "+str(sold_english))
+ t.check(sold_english.is_empty(),"SHOP shop_page_layout all sold out in en_US: "+str(sold_english))
  ui.localization.set_locale("zh_CN");ui.render();await t.frames()
  # Sidebar: the toggle keeps the column's edge in both states; open, no half window frame, sign or shop
  # name shows beside the dock.
  var toggle=ui.find_child("ShopSidebarToggle",true,false)
  var frame=ui.find_child("ShopWindowFrame",true,false)
  var closed_rect=Rect2() if toggle==null else toggle.get_global_rect()
- t.check(toggle!=null and frame!=null and frame.is_visible_in_tree() and absf(closed_rect.get_center().x-frame.get_global_rect().end.x)<=24,"SHOP LAYOUT closed sidebar toggle sits on the window frame's edge")
+ t.check(toggle!=null and frame!=null and frame.is_visible_in_tree() and absf(closed_rect.get_center().x-frame.get_global_rect().end.x)<=24,"SHOP shop_page_layout closed sidebar toggle sits on the window frame's edge")
  if toggle==null: return
  await Pointer.press(t,toggle)
  var dock=ui.find_child("BodyEquipmentPanel",true,false)
@@ -426,9 +426,9 @@ static func shop_page_layout(t) -> void:
  var shop=ui.find_child("RoomServicePanel",true,false)
  var beside=[frame,null if shop==null else shop.find_child("ShopSign",true,false),null if shop==null else _sign_title(shop)]
  var half=beside.filter(func(node):return node!=null and node.is_visible_in_tree() and not dock_rect.encloses(node.get_global_rect())).map(func(node):return String(node.name))
- t.check(ui.shop_sidebar_open and dock!=null and half.is_empty() and ui.find_child("ShopSidebarToggle",true,false).get_global_rect()==closed_rect,"SHOP LAYOUT open sidebar shows no half window frame or sign beside the dock and keeps the toggle in place: "+str(half))
+ t.check(ui.shop_sidebar_open and dock!=null and half.is_empty() and ui.find_child("ShopSidebarToggle",true,false).get_global_rect()==closed_rect,"SHOP shop_page_layout open sidebar shows no half window frame or sign beside the dock and keeps the toggle in place: "+str(half))
  await Pointer.press(t,ui.find_child("ShopSidebarToggle",true,false))
- t.check(not ui.shop_sidebar_open and ui.find_child("ShopWindowFrame",true,false)!=null and ui.find_child("ShopWindowFrame",true,false).is_visible_in_tree(),"SHOP LAYOUT closing the sidebar brings the framed merchant back")
+ t.check(not ui.shop_sidebar_open and ui.find_child("ShopWindowFrame",true,false)!=null and ui.find_child("ShopWindowFrame",true,false).is_visible_in_tree(),"SHOP shop_page_layout closing the sidebar brings the framed merchant back")
  ui.restart(42);await t.frames()
 
 # Every visible button, text and product of the shop page (card face internals and the speech text
