@@ -2303,18 +2303,30 @@ static func restraint_spread_fold(t) -> void:
 
 # Pure link layout: a link's two end frames sit on one side in adjacent rows, joined by a connector
 # along their outer edges; the link is placed first (its side follows its ends' mean x and the
-# balance never moves it). Boundary: on touch a body of 14 folded parts fits one screen, one more
-# link pages by region, and every page holding either end region shows both ends.
+# balance never moves it). The connector meets the frames as drawn (link_end_faults), on either
+# side and grain. Boundary: on touch a body of 14 folded parts fits one screen, one more link pages
+# by region, and every page holding either end region shows both ends.
 static func restraint_link_layout(t) -> void:
  var scene=arc_scene("desktop","bound")
  var mid=scene.portrait.get_center().x
- var out=arc_layout(scene,arc_items(scene,{"neck":1,"wrist":2,"thigh":1,"ankle":1,"eyes":1,"feet":1},[["wrist","thigh"]]))
+ var counts={"neck":1,"wrist":2,"thigh":1,"ankle":1,"eyes":1,"feet":1}
+ var out=arc_layout(scene,arc_items(scene,counts,[["wrist","thigh"]]))
  var a="L0@wrist";var b="L0@thigh"
  var rows=out.order.filter(func(id):return out.side[id]==out.side.get(a,""))
  var adjacent=out.frames.has(a) and out.frames.has(b) and absi(rows.find(a)-rows.find(b))==1
  var mean_side="left" if (scene.anchors.wrist.x+scene.anchors.thigh.x)/2.0<mid else "right"
  var joined=out.links.has("L0") and out.links.L0.size()==4 and Rect2(Vector2.ZERO,Vector2(1600,900)).has_point(out.links.L0[1])
  t.check(adjacent and out.side[a]==out.side[b] and out.side[a]==mean_side and joined,"RESTRAINT LINK restraint_link_layout: a link's ends sit on its mean side in adjacent rows, joined by a connector: "+str([out.side.get(a),out.side.get(b),mean_side,rows]))
+ # The same body mirrored about the portrait's midline puts the link on the other side; touch too.
+ var mirror=scene.duplicate(true)
+ for part in mirror.anchors: mirror.anchors[part]=Vector2(2.0*mid-mirror.anchors[part].x,mirror.anchors[part].y)
+ var ends=link_end_faults(scene,out,"L0")
+ var flipped=arc_layout(mirror,arc_items(mirror,counts,[["wrist","thigh"]]))
+ ends.append_array(link_end_faults(mirror,flipped,"L0"))
+ var coarse=arc_scene("coarse102","bound")
+ ends.append_array(link_end_faults(coarse,arc_layout(coarse,arc_items(coarse,counts,[["wrist","thigh"]])),"L0"))
+ var sides=[out.side.get(a,""),flipped.side.get(a,"")]
+ t.check(ends.is_empty() and sides.has("left") and sides.has("right"),"RESTRAINT LINK restraint_link_layout: the connector ends on each end frame's drawn outside edge at its slot's centre line, its outside run gap_m outside the slots, through no other slot (left and right side, desktop and touch): "+str([sides,ends.slice(0,6)]))
  var touch=arc_scene("coarse102","bound")
  var all={}
  for part in touch.anchors: all[part]=2
@@ -2326,6 +2338,34 @@ static func restraint_link_layout(t) -> void:
   if page in [touch.region_of.wrist,touch.region_of.thigh]: both[page]=sub.frames.has(a) and sub.frames.has(b) and sub.links.has("L0")
  t.check(one.pages.size()<=1 and one.frames.size()==touch.anchors.size(),"RESTRAINT LINK restraint_link_layout: touch fits 14 folded parts on one screen: "+str([one.pages,one.frames.size()]))
  t.check(paged.pages.size()>1 and both.size()==2 and both.values().all(func(v):return v),"RESTRAINT LINK restraint_link_layout: one more link pages by region and both end pages show both ends: "+str([paged.pages,both]))
+
+# Faults of the connector of `link` in the layout `out` against its two end frames as drawn: each
+# end point lies on the outside edge (away from the portrait) of its end's drawn rect (`outer`),
+# at its slot's centre line inside that rect's height; the run between them stands gap_m outside
+# the slots' outside edges; the two end runs stay horizontal; no segment enters another slot, and
+# no end run enters its own end's drawn rect.
+static func link_end_faults(scene: Dictionary, out: Dictionary, link: String) -> Array:
+ var Layout=preload("res://ui/battle/callout_layout.gd")
+ var ends=out.frames.keys().filter(func(id):return String(id).begins_with(link+"@"))
+ ends.sort_custom(func(p,q):return out.frames[p].position.y<out.frames[q].position.y)
+ if ends.size()!=2 or not out.links.has(link) or out.links[link].size()!=4: return ["%s: ends %s, connector %s" % [link,str(ends),str(out.links.get(link))]]
+ var pts: Array=out.links[link]
+ var left=String(out.side[ends[0]])=="left"
+ var faults=[]
+ for k in 2:
+  var id=String(ends[k]);var p: Vector2=pts[0] if k==0 else pts[3]
+  var drawn: Rect2=out.outer[id];var slot: Rect2=out.frames[id]
+  var edge=drawn.position.x if left else drawn.end.x
+  if not is_equal_approx(p.x,edge) or not is_equal_approx(p.y,slot.get_center().y) or p.y<=drawn.position.y or p.y>=drawn.end.y: faults.append("%s end %s at %s, drawn %s slot %s" % [link,id,str(p),str(drawn),str(slot)])
+ var sa: Rect2=out.frames[ends[0]];var sb: Rect2=out.frames[ends[1]]
+ var xo=minf(sa.position.x,sb.position.x)-float(scene.tokens.gap_m) if left else maxf(sa.end.x,sb.end.x)+float(scene.tokens.gap_m)
+ if not is_equal_approx(Vector2(pts[1]).x,xo) or not is_equal_approx(Vector2(pts[2]).x,xo) or not is_equal_approx(Vector2(pts[1]).y,Vector2(pts[0]).y) or not is_equal_approx(Vector2(pts[2]).y,Vector2(pts[3]).y): faults.append("%s outside run %s, want x %s" % [link,str(pts),str(xo)])
+ for k in 3:
+  for id in out.frames:
+   var own=(k==0 and id==ends[0]) or (k==2 and id==ends[1])
+   if not own and Layout.seg_rect(pts[k],pts[k+1],out.frames[id]): faults.append("%s segment %d through slot %s" % [link,k,String(id)])
+ if Layout.seg_rect(pts[0],pts[1],out.outer[ends[0]]) or Layout.seg_rect(pts[3],pts[2],out.outer[ends[1]]): faults.append("%s end run inside its drawn frame" % link)
+ return faults
 
 # Region pages (real input): desktop shows a dense body with links on one screen without tabs;
 # touch pages only past 14 frames, with tabs stacked under the played card, the default page holding
@@ -2761,7 +2801,8 @@ static func ring_alpha(p: Color, bg: Color, want: Color) -> Array:
 
 # One part's ring sampled pixel by pixel from its centre outward on a ray clear of its leaders and
 # of other rings (the clearest of eight, by the least contrast against what lies under it), rings
-# shown against hidden. Returns {r: canvas radii, a: alpha of `want`, res: residues, dir}.
+# shown against hidden. Returns {r: canvas radii, rt: each sampled pixel centre's own canvas radius,
+# a: alpha of `want`, res: residues, dir}.
 static func ring_profile(t, picker, part: String, want: Color) -> Dictionary:
  var Layout=preload("res://ui/battle/callout_layout.gd")
  var layer: CanvasItem=picker.get_node("RestraintRings")
@@ -2786,27 +2827,36 @@ static func ring_profile(t, picker, part: String, want: Color) -> Dictionary:
   if taken.any(func(a):return absf(angle_difference(a,angle))<deg_to_rad(40.0)): continue
   var dir=Vector2.from_angle(angle)
   if picker._layout.rings.keys().any(func(p):return p!=part and Geometry2D.get_closest_point_to_segment(Vector2(picker._layout.rings[p]),c,c+dir*(outer+4.0)).distance_to(Vector2(picker._layout.rings[p]))<outer+2.0): continue
-  var rs=[];var alphas=[];var res=[];var low=INF
+  var rs=[];var rts=[];var alphas=[];var res=[];var low=INF
   var r=outer+2.0*step
   while r>=0.0:
    var at=Vector2i((px*(c+dir*r)).round())
    var got=ring_alpha(shown.get_pixelv(at),hidden.get_pixelv(at),want)
-   rs.append(r);alphas.append(got[0]);res.append(got[1])
+   rs.append(r);rts.append((px.affine_inverse()*(Vector2(at)+Vector2(0.5,0.5))).distance_to(c));alphas.append(got[0]);res.append(got[1])
    var bg: Color=hidden.get_pixelv(at)
    low=minf(low,Vector3(want.r-bg.r,want.g-bg.g,want.b-bg.b).length())
    r-=step
-  if low>best_contrast: best_contrast=low;best={"r":rs,"a":alphas,"res":res,"dir":k}
+  if low>best_contrast: best_contrast=low;best={"r":rs,"rt":rts,"a":alphas,"res":res,"dir":k}
  return best
 
 # Faults of one ring band in a profile (samples run from outside inward): its best sample within
 # 1.5 of its outer edge `edge` (canvas radius) has alpha at least 0.8 and off-colour residue under
 # 0.08; inward from there to `end` the alpha never rises by more than 0.08; from `end` to `stop`
-# (just before the next ring in) it is at most 0.12. Low-contrast samples are skipped.
-static func ring_band_faults(profile: Dictionary, edge: float, end: float, stop: float, tag: String) -> Array:
+# (just before the next ring in) it is at most 0.12. Mid band: every sample whose pixel centre lies
+# strictly between `core` (where the opaque core ends) and `fade` (where the fade reaches 0) has
+# the alpha of a straight fall from 1 at `core` to 0 at `fade` within 0.25, and there is at least
+# one (a band left opaque to the fade end, or cut off before it, misses it). Low-contrast samples
+# are skipped.
+static func ring_band_faults(profile: Dictionary, edge: float, core: float, fade: float, end: float, stop: float, tag: String) -> Array:
  if profile.is_empty(): return [tag+": no clear ray"]
- var faults=[];var peak=-1.0;var peak_res=0.0;var prev=-1.0;var faded=0
+ var faults=[];var peak=-1.0;var peak_res=0.0;var prev=-1.0;var faded=0;var mid=0
  for i in profile.r.size():
   var r=float(profile.r[i]);var a=float(profile.a[i])
+  var rt=float(profile.rt[i])
+  if a>=-0.5 and rt>fade and rt<core:
+   mid+=1
+   var want=(rt-fade)/(core-fade)
+   if absf(a-want)>0.25: faults.append("%s mid band %.2f at %.2f, a straight fade gives %.2f" % [tag,a,rt,want])
   if a<-0.5 or r>edge: continue
   if r>=edge-1.5:
    if a>peak: peak=a;peak_res=float(profile.res[i])
@@ -2819,12 +2869,14 @@ static func ring_band_faults(profile: Dictionary, edge: float, end: float, stop:
    if a>0.12: faults.append("%s not faded %.2f at %.2f" % [tag,a,r])
  if peak<0.8 or peak_res>=0.08: faults.append("%s edge alpha %.2f residue %.2f" % [tag,peak,peak_res])
  if faded==0: faults.append("%s no sample before the next ring" % tag)
+ if mid==0: faults.append("%s no sample inside the fade" % tag)
  return faults
 
 # Target rings, judged on rendered pixels along a radius (rings shown against hidden): each ring of
-# a part is opaque at its own outer edge (RING_OUTER / RING_INNER x hit, unchanged) and fades
-# inward without rising to about 0 before the next ring in (the outer ring before the inner ring's
-# edge, the inner ring before the centre dot); the centre dot stays opaque. The colour is
+# a part is opaque at its own outer edge (RING_OUTER / RING_INNER x hit, unchanged) over half a
+# line width, then fades inward in a straight fall (no flat opaque band) to 0 a line and a half
+# outside the next ring in (the outer ring the inner ring's edge, the inner ring the centre dot's),
+# without rising, and stays about 0 up to that ring; the centre dot stays opaque. The colour is
 # accent.primary read when drawn (a palette with another accent.primary draws that one); a part
 # with no selectable frame multiplies it by drag.blocked_tint.
 static func restraint_ring_gradient(t) -> void:
@@ -2856,16 +2908,17 @@ static func restraint_ring_gradient(t) -> void:
    for part in ["wrist","ankle"]:
     var p=await ring_profile(t,picker,part,w[0])
     var tag="%s %s" % [String(w[1]),part]
-    # Faded windows: a quarter line width clear of where each fade ends and of the next ring.
-    faults.append_array(ring_band_faults(p,outer,inner+line*1.25,inner+line*0.75,tag+" outer"))
-    faults.append_array(ring_band_faults(p,inner,line*2.25,line*1.75,tag+" inner"))
+    # Each fade runs from half a line inside its edge to a line and a half outside the next ring in;
+    # faded windows: a quarter line width clear of where each fade ends and of the next ring.
+    faults.append_array(ring_band_faults(p,outer,outer-line*0.5,inner+line*1.5,inner+line*1.25,inner+line*0.75,tag+" outer"))
+    faults.append_array(ring_band_faults(p,inner,inner-line*0.5,line*2.5,line*2.25,line*1.75,tag+" inner"))
     if not p.is_empty() and float(p.a[-1])<0.9 and float(p.a[-1])>-0.5: faults.append("%s centre dot %.2f" % [tag,float(p.a[-1])])
    Palette._active=saved
   picker.get_node("RestraintRings").queue_redraw();await t.frames(2)
   await arc_close(t)
  ui.display_settings.reduced_card_motion=reduced
  ui.density_override=0.0;t.root.size=old_size;await t.frames(8)
- t.check(faults.is_empty(),"RESTRAINT RING restraint_ring_gradient: each ring is opaque at its outer edge and fades inward to about 0 before the next ring, the centre dot opaque, in accent.primary as drawn (tinted when no frame of the part is selectable): "+str(faults.slice(0,8)))
+ t.check(faults.is_empty(),"RESTRAINT RING restraint_ring_gradient: each ring is opaque at its outer edge and fades inward in a straight fall (lighter mid band) to about 0 before the next ring, the centre dot opaque, in accent.primary as drawn (tinted when no frame of the part is selectable): "+str(faults.slice(0,8)))
 
 # Overlay geometry (pure): down when the cards fit below, else up, else two columns with the mouse
 # and one scrolling column on touch; cards on the canvas and at least one hit tall; the first card
