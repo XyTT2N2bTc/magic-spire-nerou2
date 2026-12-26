@@ -365,6 +365,31 @@ static func shop_page_layout(t) -> void:
  if ui.view.phase!="shop": return
  ui.game.state.mana=40.0;ui.game.state.flask_mana=0.0;ui.render();await t.frames()
  await _layout_clear(t,"plain page")
+ # A goods slot's spotlight stays dim at rest and reaches full alpha under the real pointer or real
+ # keyboard focus: read the art's own modulate, never ui/shop_screen.gd::_light. The page is rebuilt
+ # with a balance that makes the first tool buyable, so its slot takes keyboard focus.
+ ui.game.state.mana=1000.0;ui.render();await t.frames()
+ var spot_offers=ui.view.shop.stock.filter(func(o):return o.kind=="tool" and not o.taken)
+ var spot_slot: Button=null
+ if not spot_offers.is_empty(): spot_slot=ui.find_child("ShopOffer%d" % spot_offers[0].index,true,false) as Button
+ var spot: Control=null
+ if spot_slot!=null: spot=spot_slot.find_child("ShopSpot",true,false) as Control
+ t.check(spot_slot!=null and spot!=null and not spot_slot.disabled,"SHOP shop_page_layout a buyable goods slot carries its spotlight art")
+ if spot!=null:
+  await t.move_mouse(Vector2(4,896))
+  var dim=spot.modulate.a
+  await t.move_mouse(spot_slot.get_global_rect().get_center())
+  var hovered=spot.modulate.a
+  await t.move_mouse(Vector2(4,896))
+  var cleared=spot.modulate.a
+  spot_slot.grab_focus();await t.frames()
+  var focused=spot.modulate.a
+  var leave_focus=ui.find_child("ShopLeave",true,false) as Button
+  if leave_focus!=null: leave_focus.grab_focus()
+  await t.frames()
+  var blurred=spot.modulate.a
+  t.check(is_equal_approx(dim,0.6) and is_equal_approx(cleared,0.6) and is_equal_approx(blurred,0.6) and is_equal_approx(hovered,1.0) and is_equal_approx(focused,1.0),"SHOP shop_page_layout goods spotlight reads 0.6 at rest and 1.0 under the pointer or keyboard focus: rest=%.2f hover=%.2f left=%.2f focus=%.2f blur=%.2f" % [dim,hovered,cleared,focused,blurred])
+ ui.game.state.mana=40.0;ui.render();await t.frames()
  var accent=ui.Palette.color(&"accent.focus")
  var chosen=ui.find_child("ShopWallet_self",true,false);var other=ui.find_child("ShopWallet_flask",true,false)
  t.check(chosen!=null and other!=null and chosen.get_theme_stylebox("panel").border_color==accent and other.get_theme_stylebox("panel").border_color!=accent and flask_in_capsule(ui),"SHOP shop_page_layout chosen payment capsule carries the focus outline and the flask sits in its capsule")
