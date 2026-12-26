@@ -223,8 +223,8 @@ static func run(t) -> void:
  t.check(l.display("每佩戴1件拘束具，恢复2点魔力。\n当前：恢复6魔力。")=="For every 1 restraints worn, restore 2 Mana.\nCurrent: restore 6 Mana." and l.display("每佩戴1件拘束具，恢复2魔力，至多恢复至上限。")=="For every 1 restraints worn, restore 2 Mana, up to the maximum.","LOCALE confluence doubled mana rule and preview preserve actual values")
  t.check(l.display("无人机操作员")=="Drone Operator" and l.display("胶带齐射 · 3件胶带，捕缚＋10 · 追加2件玩具")=="Tape Volley · 3 tapes, +10 Capture · Add 2 toys","LOCALE repaired drone name and upgraded volley translate as complete messages")
  equipment_card_previews(t,l,[
-  ["For every 2 equipped restraints or sex toys, gain 1 Strength this turn.\nCurrent: gain 3 Strength this turn.", "Count equipped restraints and sex toys. For every 1, restore 2 Mana.\nCurrent: restore 12 Mana. Exhaust."],
-  ["For every 2 equipped restraints or sex toys, gain 1 temporary Strength until the end of your next turn.\nCurrent: gain 3 Strength. Exhaust.", "For every 4 equipped restraints or sex toys, gain 1 Charge.\nCurrent: gain 1 Charge. Exhaust."]
+  ["For every 2 restraints or sex toys worn, Strength +1 this turn.\nCurrent: Strength +3 this turn.", "For every 1 restraints or sex toys worn, restore 2 Mana.\nCurrent: restore 12 Mana. Exhaust."],
+  ["For every 2 restraints or sex toys worn, Strength +1 until the end of next turn.\nCurrent: Strength +3. Exhaust.", "For every 4 restraints or sex toys worn, Charge 1.\nCurrent: gain 1 Charge. Exhaust."]
  ])
  t.check(l.display("魔路精通")=="Mana Circuit Mastery" and l.display("0费剩余2次")=="Zero-cost triggers remaining: 2","LOCALE mastery name and live quota translate")
  t.check(l.display("两面互斥：本场已启用「魔路精通」。").contains("Mutually exclusive"),"LOCALE mutual exclusion explains unavailable face")
@@ -232,8 +232,8 @@ static func run(t) -> void:
  t.check(l.display("好了，带着这副样子进去吧❤").contains("格好") and l.display("好了，带着这副样子进去吧❤").contains("❤"),"LOCALE Japanese dialogue keeps the instruction instead of collapsing to punctuation")
  t.check(l.display("无人机操作员")=="ドローン操縦士" and l.display("胶带齐射 · 3件胶带，捕缚＋10 · 追加2件玩具")=="テープ斉射 · テープ3個、捕縛＋10 · 玩具を2個追加","LOCALE repaired drone name and upgraded volley translate as complete messages")
  equipment_card_previews(t,l,[
-  ["装着中の拘束具と性玩具の合計2個につき、このターン筋力を1得る。\n現在：このターンの筋力＋3。", "装着中の拘束具と性玩具の合計1個につき、魔力を2回復する。\n現在：魔力を12回復する。廃棄。"],
-  ["装着中の拘束具と性玩具の合計2個につき、次の自分のターン終了まで一時的に筋力を1得る。\n現在：筋力＋3。廃棄。", "装着中の拘束具と性玩具の合計4個につき、蓄力を1層得る。\n現在：蓄力を1層得る。廃棄。"]
+  ["拘束具または性玩具を2個装着するごとに、このターン筋力＋1。\n現在：このターン筋力＋3。", "拘束具または性玩具を1個装着するごとに、魔力を2回復する。\n現在：魔力を12回復する。廃棄。"],
+  ["拘束具または性玩具を2個装着するごとに、筋力＋1、次のターン終了まで。\n現在：筋力＋3。廃棄。", "拘束具または性玩具を4個装着するごとに、蓄力1。\n現在：蓄力を1層得る。廃棄。"]
  ])
  t.check(l.display("抽2张牌，失去20快感。").contains("2") and l.display("抽2张牌，失去20快感。").contains("20") and l.display("抽2张牌，失去20快感。").contains("快感"),"LOCALE Japanese card result keeps draw, loss and pleasure values")
  t.check(l.display("删牌服务 · %s魔力" % 12).contains("カード削除") and l.display("删牌服务 · %s魔力" % 12).contains("12"),"LOCALE Japanese dynamic service label keeps its action and price")

@@ -299,7 +299,7 @@ static func run(t) -> void:
  for stage in range(1,4):
   var soup_face=ui.find_child("DisplayCard_encyclopedia_hannya_%d" % stage,true,false)
   var next_name=family_book.Catalog.B.CARD_NAMES["hannya_%d" % (stage+1)]
-  t.check(t.visible_text(soup_face).contains(next_name+"加入弃牌堆"),"BOOK visible soup card spells out generated card name: "+next_name)
+  t.check(t.visible_text(soup_face).contains("「"+next_name+"」加入弃牌堆"),"BOOK visible soup card spells out generated card name: "+next_name)
  t.check(flow.get_child_count()==8 and family_book.Catalog.related_cards("hannya_1").all(func(id):return ui.find_child("DisplayCard_encyclopedia_"+id,true,false)!=null),"BOOK soup page includes every downstream card in one scrollable family")
  t.check(flow.get_children().all(func(section):return section.position.x>=0 and section.position.x+section.size.x<=flow.size.x+1),"BOOK card family wraps inside available detail width")
  var family_scroll=ui.find_child("EncyclopediaDetail",true,false).get_parent()

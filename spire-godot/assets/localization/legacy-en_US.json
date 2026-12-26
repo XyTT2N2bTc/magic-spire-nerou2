@@ -19688,9 +19688,19 @@
       "text": "For every {p0} restraints or sex toys worn, Strength +1 until the end of next turn."
     },
     {
+      "id": "legacy.heffae081b3cd895136903894",
+      "source": "每佩戴%d件拘束具或性玩具，力量＋1，持续到下回合结束。\n当前：力量＋%d。消耗。",
+      "text": "For every {p0} restraints or sex toys worn, Strength +1 until the end of next turn.\nCurrent: Strength +{p1}. Exhaust."
+    },
+    {
       "id": "legacy.h4f8e1a8adf6bf1f539f7a62e",
       "source": "每佩戴%d件拘束具或性玩具，力量＋1，持续到下回合结束。\n当前：力量＋%s。",
       "text": "For every {p0} restraints or sex toys worn, Strength +1 until the end of next turn.\nCurrent: Strength +{p1}."
+    },
+    {
+      "id": "legacy.h8ac2a854b3942b3f9fa33be0",
+      "source": "每佩戴%d件拘束具或性玩具，恢复%d魔力。\n当前：恢复%d魔力。消耗。",
+      "text": "For every {p0} restraints or sex toys worn, restore {p1} Mana.\nCurrent: restore {p2} Mana. Exhaust."
     },
     {
       "id": "legacy.h5f49a185faf46d863d6359d4",
@@ -19716,6 +19726,11 @@
       "id": "legacy.h6518ace55acc299cba885f59",
       "source": "每佩戴%d件拘束具或性玩具，蓄力1。",
       "text": "For every {p0} restraints or sex toys worn, Charge 1."
+    },
+    {
+      "id": "legacy.hdd7fc86076ee27372ae7a29f",
+      "source": "每佩戴%d件拘束具或性玩具，蓄力1。\n当前：获得%d层蓄力。消耗。",
+      "text": "For every {p0} restraints or sex toys worn, Charge 1.\nCurrent: gain {p1} Charge. Exhaust."
     },
     {
       "id": "legacy.h20a7d762889a359890ca1aec",
@@ -21198,9 +21213,9 @@
       "text": "Slip {p0} × {p1} hits{p2}"
     },
     {
-      "id": "legacy.hbb77be46a3f90f3c97a72cd5",
-      "source": "滑脱%s×%s。消耗1张手牌。",
-      "text": "Slip {p0} × {p1}. Exhaust 1 card in hand."
+      "id": "legacy.h50942fa68cea613eadd4213c",
+      "source": "滑脱%d×%d。消耗%d张手牌。",
+      "text": "Slip {p0} × {p1}. Exhaust {p2} card in hand."
     },
     {
       "id": "legacy.h3de69a85c243cee35995acdc",
