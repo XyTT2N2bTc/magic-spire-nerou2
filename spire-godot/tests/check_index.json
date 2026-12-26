@@ -796,7 +796,7 @@
     },
     "spire-godot/tests/service_ui_cases.gd": {
       "owner": "ui:services",
-      "signals": 5
+      "signals": 7
     },
     "spire-godot/tests/shackle_cases.gd": {
       "owner": "rule:equipment",
@@ -991,7 +991,7 @@
       "signals": 2
     }
   },
-  "digest": "82cd6600843fd141f1119865ad37d9164f57887e66ad5d91fd12c0fead748910",
+  "digest": "243bf1beabe37758944025e9cd36fb6e4b1d66b5c7feb3175044d0cc1187876f",
   "domain_words": {
     "ANTI": [
       "rule:anti_mage_drone",
@@ -2107,7 +2107,7 @@
       ]
     }
   },
-  "generated_from": "007a66b107646c7b7831116c1a4cf0f675f29fe8d2b83ad9db109704ee744a84",
+  "generated_from": "874a7aa414c28ba33e6d55ea23bf6b95d903cff6c3cd6bf5aa57c9b904de909d",
   "registries": {
     "rule": [
       "drone_operator",
@@ -2237,7 +2237,7 @@
     "rule_suites": 60,
     "source_files": 165,
     "sources_with_edges": 162,
-    "suite_edges": 644,
+    "suite_edges": 645,
     "suites_with_edges": 108,
     "ui_suites": 51,
     "widen": 1
@@ -4195,6 +4195,9 @@
       "spire-godot/data/relics.gd": [
         "domain"
       ],
+      "spire-godot/data/room_services.gd": [
+        "preload"
+      ],
       "spire-godot/data/shop_copy.gd": [
         "preload"
       ],
@@ -4211,7 +4214,8 @@
         "preload"
       ],
       "spire-godot/ui/shop_glyph.gd": [
-        "domain"
+        "domain",
+        "preload"
       ],
       "spire-godot/ui/shop_scenery.gd": [
         "domain"
