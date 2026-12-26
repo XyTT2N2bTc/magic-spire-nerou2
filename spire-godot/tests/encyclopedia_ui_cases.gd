@@ -365,10 +365,11 @@ static func run(t) -> void:
  await static_cards(t)
  await character_catalog(t)
  await card_text_column_width(t)
+ await card_scroll_bar_clears_ornament(t)
 
 # The copy column rule of ui/main.gd::_card, on faces built through the encyclopedia's own call
 # (ui/encyclopedia.gd::_card_family: _display_card at 480 high, no live state) in English, where both
-# Prepared Chant cards have a keyword row that wraps if the column loses the bar's width; Hannya Soup
+# Prepared Chant cards have a keyword row that wraps if the column loses the bar's width; hannya_1
 # overflows on both faces. Two hand-high faces, one with the bar shown and one with it hidden, cover the
 # narrow case where the right margin cannot hold the whole lane. A face still sorting at sort_limit is cut
 # first (bar forced on, fit request dropped) and then reported, so the defect ends in a failed check here
@@ -428,6 +429,55 @@ static func card_text_column_width(t) -> void:
   var end=content.get_global_rect().end.y-area.get_global_rect().end.y
   var lane=bar.get_global_rect();var frame=face.get_node("CardIllustration").get_global_rect()
   t.check(overflow and area.scroll_vertical>0 and absf(end)<=1.0 and lane.end.x<=frame.end.x+0.01 and lane.position.x>=face.get_global_rect().position.x,"CARD TEXT card_text_column_width: an overflowing face keeps its bar inside the inner frame and scrolls to its last line: "+str([row.id,overflow,area.scroll_vertical,end,lane,frame]))
+ for row in rows: ui.card_faces.erase(row.uid)
+ layer.queue_free()
+ ui._set_language(locale);await t.frames()
+
+# The copy scroll bar against the bottom-right corner ornament of the metalwork frame, on hand-high English
+# faces with a tall copy area: formation (bound) collapsed and hannya_1 (bound) with its description
+# expanded, both showing the bar. The bound is the ornament as drawn, not the inner frame constant: its
+# outline in assets/ui/card-metalwork.svg (the mirrored copy of "M4 462 L8 469 V488 L24 504 H48 L53 508 H21
+# L4 491Z") carried onto the face through the rows ui/card_face.gd::metalwork_bands hands to _draw. In this
+# corner the outer frame stroke lies outside the ornament's inner edge, so a bar clear of the ornament is
+# clear of the frame too. An outline point no drawn row covers fails the check instead of being skipped.
+static func card_scroll_bar_clears_ornament(t) -> void:
+ var ui=t.ui
+ var CardFace=preload("res://ui/card_face.gd")
+ var locale=ui.localization.locale
+ ui._set_language("en_US");await t.frames()
+ var layer=CanvasLayer.new();layer.layer=60;t.root.add_child(layer)
+ # Off screen so no pointer left over from earlier checks hovers (and expands or collapses) a face.
+ var host=Control.new();host.name="CardOrnamentHost";host.mouse_filter=Control.MOUSE_FILTER_IGNORE;host.position=Vector2(2000,0);host.size=Vector2(900,900)
+ layer.add_child(host)
+ var hand_height=ui.battle_regions.hand_card_height
+ var outline_left=[Vector2(4,462),Vector2(8,469),Vector2(8,488),Vector2(24,504),Vector2(48,504),Vector2(53,508),Vector2(21,508),Vector2(4,491)]
+ var rows=[];var x=0.0
+ for spec in [["formation",false],["hannya_1",true]]:
+  var key="ornament_%s" % spec[0]
+  var uid="display_%s_%s" % [key,spec[0]]
+  ui.card_faces[uid]=false
+  var face=ui._display_card(spec[0],host,Callable(),key,CardFace.dimensions(hand_height),"",false)
+  face.position=Vector2(x,0);x+=face.size.x+4
+  rows.append({"id":"%s/bound" % spec[0],"uid":uid,"face":face,"expand":spec[1]})
+ await t.frames(6)
+ for row in rows:
+  if row.expand: row.face.set_description_expanded(true)
+ await t.frames(6)
+ for row in rows:
+  var face=row.face;var bar=(face.get_node("CardText") as ScrollContainer).get_v_scroll_bar()
+  var origin=face.get_global_rect().position;var lane=bar.get_global_rect()
+  var bar_corners=PackedVector2Array([lane.position,Vector2(lane.end.x,lane.position.y),lane.end,Vector2(lane.position.x,lane.end.y)])
+  var bands=face.metalwork_bands() if face.has_method("metalwork_bands") else []
+  var outline=PackedVector2Array()
+  for corner in outline_left:
+   var point=Vector2(320-corner.x,corner.y)
+   for band in bands:
+    var drawn: Rect2=band[0];var art: Rect2=band[1]
+    if point.y<art.position.y or point.y>art.end.y: continue
+    outline.append(origin+drawn.position+(point-art.position)*drawn.size/art.size);break
+  var overlap=["outline not covered by the drawn rows"]
+  if outline.size()==outline_left.size(): overlap=Geometry2D.intersect_polygons(bar_corners,outline)
+  t.check(bar.visible and face.description_expanded==row.expand and overlap.is_empty(),"CARD FRAME card_scroll_bar_clears_ornament: a hand-high face with a tall copy area keeps its scroll bar clear of the bottom-right corner ornament, collapsed and expanded: "+str([row.id,bar.visible,face.description_expanded,lane,outline,overlap]))
  for row in rows: ui.card_faces.erase(row.uid)
  layer.queue_free()
  ui._set_language(locale);await t.frames()
