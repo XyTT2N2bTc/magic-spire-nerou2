@@ -27,7 +27,8 @@ const ART={
 # 2:3, so is the rect) inside its window frame, the name plate under it and the speech bubble.
 # Right: five cards standing on the first shelf, tools and relics on the second, services below.
 const SIGN=Rect2(18,0,340,66)
-const TITLE=Rect2(86,14,252,38)
+# The shop name ends before the star at the sign art's right end (x 304 of 340).
+const TITLE=Rect2(86,14,232,38)
 const FEEDBACK=Rect2(380,17,138,32)
 const NOTICE=Rect2(600,6,398,52)
 const SELF_CAPSULE=Rect2(1010,10,196,44)
@@ -59,10 +60,12 @@ func _ready() -> void:
  scenery.lanterns=[1,2,3,4].map(func(i):return WALL.position.x+i*COLUMN)
  scenery.divider=Rect2(_goods_x(4)-14.75,GOODS_TOP+4,1.5,130)
  ui._place(scenery,Rect2(Vector2.ZERO,size),self)
- _decor("ShopSign",ART.sign,SIGN)
+ var sign_art=_decor("ShopSign",ART.sign,SIGN)
  _merchant()
  var title=_text("月灯杂货铺",TITLE,25,Palette.color(&"shop.sign_text"))
  title.vertical_alignment=VERTICAL_ALIGNMENT_CENTER;_fit_line(title,TITLE.size,25,16)
+ # The open sidebar covers the sign's left part, so the sign and its name hide with the merchant.
+ for node in [sign_art,title]: node.visible=not ui.shop_sidebar_open
  _wallet()
  var cards=ui.view.shop.stock.filter(func(o):return o.kind=="card")
  for i in range(cards.size()): _card_offer(cards[i],Rect2(WALL.position.x+i*COLUMN,CARD_TOP,COLUMN,372))
@@ -87,7 +90,7 @@ func _decor(node_name: String, texture: Texture2D, rect: Rect2) -> TextureRect:
  return art
 
 # The open sidebar takes the merchant column's place, so the portrait, frame and plate are not
-# drawn beside it; the speech bubble stays.
+# drawn beside it (the sign hides with them in _ready); the speech bubble stays.
 func _merchant() -> void:
  var portrait=TextureRect.new();portrait.name="ShopkeeperPortrait"
  portrait.texture=preload("res://assets/characters/shopkeeper.png")
@@ -239,6 +242,7 @@ func _card_offer(offer: Dictionary, column: Rect2) -> void:
  var price_box=Rect2(column.size.x/2-48,CARD_SIZE.y+12,96,29)
  _put(price,price_box,box)
  _fit_line(price,price_box.size,17,11)
+ _widen_tag(tag,price,price_box,column.size.x-4)
  if not offer.taken and not candidate.valid and candidate.get("reason_scope","")!="payment":
   var reason=ui._label(candidate.reason,12,Palette.color(&"state.danger"))
   reason.name="ShopReason";reason.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;reason.autowrap_mode=TextServer.AUTOWRAP_OFF
@@ -298,6 +302,7 @@ func _offer(offer: Dictionary, rect: Rect2) -> void:
  var price_box=Rect2((rect.size.x-88)/2,tag.position.y+7,88,27)
  _put(price,price_box,button)
  _fit_line(price,price_box.size,16,10)
+ _widen_tag(tag,price,price_box,rect.size.x-4)
  if not offer.taken and not candidate.valid and candidate.get("reason_scope","")!="payment":
   var reason=ui._label(candidate.reason,12,Palette.color(&"state.danger"))
   reason.name="ShopReason";reason.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
@@ -338,6 +343,18 @@ static func _fit_line(label: Label, box: Vector2, from: int, floor_size: int) ->
  label.add_theme_font_size_override("font_size",font_size)
  label.autowrap_mode=TextServer.AUTOWRAP_OFF
  label.size=box
+
+# A price still wider than its box at the floor size (the English sold-out mark) widens its tag
+# about the centre, keeping the price's margins to the tag's end dots, up to `widest`, instead of
+# running over the dots.
+static func _widen_tag(tag: TextureRect, price: Label, box: Rect2, widest: float) -> void:
+ var need=ceilf(price.get_theme_font("font").get_string_size(price.text,HORIZONTAL_ALIGNMENT_LEFT,-1,price.get_theme_font_size("font_size")).x)
+ if need<=box.size.x: return
+ var margin=tag.size.x-box.size.x
+ var width=minf(need,widest-margin)
+ var centre=box.get_center().x
+ tag.position.x=centre-(width+margin)/2.0;tag.size.x=width+margin
+ price.position.x=centre-width/2.0;price.size.x=width
 
 # A wrapping label in `box` steps its font down until it needs at most `lines` lines.
 static func _fit_lines(label: Label, box: Vector2, lines: int, from: int, floor_size: int) -> void:
