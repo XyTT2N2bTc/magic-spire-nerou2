@@ -1863,6 +1863,20 @@
       "replace": " text_area.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_AUTO",
       "suite": "encyclopedia",
       "execution": "ui"
+    },
+    "card_art_window": {
+      "file": "ui/card_face.gd",
+      "find": " var picture_height=picture_width*ART_WINDOW_RATIO",
+      "replace": " var picture_height=picture_width*ART_WINDOW_RATIO if picture==null or picture.texture==null else picture_width*picture.texture.get_size().y/maxf(1,picture.texture.get_size().x)",
+      "suite": "interface",
+      "execution": "ui"
+    },
+    "card_art_edge_fill": {
+      "file": "ui/card_face.gd",
+      "find": "  for band in art_fill_bands(picture.get_rect(),picture.texture): draw_rect(band[0],band[1])",
+      "replace": "  for band in []: draw_rect(band[0],band[1])",
+      "suite": "interface",
+      "execution": "ui"
     }
   }
 }
