@@ -88,7 +88,7 @@
     },
     "spire-godot/tests/body_layout_ui_cases.gd": {
       "owner": "ui:body_layout",
-      "signals": 18
+      "signals": 19
     },
     "spire-godot/tests/boss_relic_cases.gd": {
       "owner": "rule:relics",
@@ -220,7 +220,7 @@
     },
     "spire-godot/tests/display_ui_cases.gd": {
       "owner": "ui:display",
-      "signals": 18
+      "signals": 19
     },
     "spire-godot/tests/ditto_cases.gd": {
       "owner": "rule:relics",
@@ -991,7 +991,7 @@
       "signals": 2
     }
   },
-  "digest": "ad4763773a27cc785f63f38281ff925f9442dc8b1bc61547b8d9e78f7d111528",
+  "digest": "e11e321329ac3d01ac2904146025fbc9f4e7a21d9abbb5f82ffe320067bf5793",
   "domain_words": {
     "ANTI": [
       "rule:anti_mage_drone",
@@ -1190,7 +1190,8 @@
     "MANA": [
       "rule:card_power",
       "rule:pressure",
-      "ui:casting"
+      "ui:casting",
+      "ui:display"
     ],
     "MECH": [
       "rule:enemies",
@@ -1484,7 +1485,8 @@
         "rule:consumables",
         "rule:pressure",
         "ui:casting",
-        "ui:consumables"
+        "ui:consumables",
+        "ui:display"
       ]
     },
     "spire-godot/core/mana_smuggler.gd": {
@@ -1999,7 +2001,8 @@
       ],
       "suites": [
         "ui:casting",
-        "ui:consumables"
+        "ui:consumables",
+        "ui:display"
       ]
     },
     "spire-godot/ui/release_details.gd": {
@@ -2104,7 +2107,7 @@
       ]
     }
   },
-  "generated_from": "6b1dac4f1a25f05b22ebb73e49b6ae5071d5a8894cdb66d8cee95bd64364b28c",
+  "generated_from": "ff0eedf78fd24fef86934fd7a99fac4e5ecf40fcefdf8de710714e5d07e8c49b",
   "registries": {
     "rule": [
       "drone_operator",
@@ -2234,7 +2237,7 @@
     "rule_suites": 60,
     "source_files": 165,
     "sources_with_edges": 162,
-    "suite_edges": 642,
+    "suite_edges": 646,
     "suites_with_edges": 108,
     "ui_suites": 51,
     "widen": 1
@@ -3240,6 +3243,9 @@
       "spire-godot/ui/keyboard_input.gd": [
         "symbol_ui"
       ],
+      "spire-godot/ui/localization.gd": [
+        "preload"
+      ],
       "spire-godot/ui/main.gd": [
         "symbol_ui"
       ],
@@ -3417,6 +3423,9 @@
         "preload",
         "symbol"
       ],
+      "spire-godot/core/mana_flask.gd": [
+        "domain"
+      ],
       "spire-godot/core/witch_character.gd": [
         "preload"
       ],
@@ -3433,6 +3442,9 @@
         "preload"
       ],
       "spire-godot/ui/battle/hand_fan.gd": [
+        "preload"
+      ],
+      "spire-godot/ui/battle/restraint_picker.gd": [
         "preload"
       ],
       "spire-godot/ui/battle_feed.gd": [
@@ -3470,6 +3482,9 @@
       ],
       "spire-godot/ui/main.gd": [
         "symbol_ui"
+      ],
+      "spire-godot/ui/mana_flask.gd": [
+        "domain"
       ],
       "spire-godot/ui/pixel_art.gd": [
         "preload"
