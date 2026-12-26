@@ -3586,13 +3586,17 @@ static func right_click(t, control: Control) -> void:
 # both sides, right frames near the canvas edge) and a column one (nine thigh pieces, all three
 # thigh points full, and six calf pieces: fifteen fold; the thigh frame's eight stacked cards fit
 # neither below nor above in one column, so the desktop mouse lays them out in two columns and
-# touch scrolls them); the folded body is ARC_FOLDED.
-const DETAIL_BODIES={"acceptance":{"wrist":[8],"ankle":[6],"thigh":[9]},"wide":{"eyes":[7],"mouth":[6],"palm":[5],"upper_arm":[8],"forearm":[5],"wrist":[8],"thigh":[9],"calf":[6],"ankle":[6],"foot":[7]},"column":{"thigh":[9,8,7,6,5,4,3,2,1],"calf":[6,5,4,3,2,1]}}
+# touch scrolls them) and a lockpicks one (the column body plus an ankle and a foot piece: the feet
+# frame below the thigh frame on the right side makes the thigh frame that side's upper row, its
+# two-column overlay opening down with the second column's top cards beside the thigh ring and its
+# leader); the folded body is ARC_FOLDED.
+const DETAIL_BODIES={"acceptance":{"wrist":[8],"ankle":[6],"thigh":[9]},"wide":{"eyes":[7],"mouth":[6],"palm":[5],"upper_arm":[8],"forearm":[5],"wrist":[8],"thigh":[9],"calf":[6],"ankle":[6],"foot":[7]},"column":{"thigh":[9,8,7,6,5,4,3,2,1],"calf":[6,5,4,3,2,1]},"lockpicks":{"thigh":[9,8,7,6,5,4,3,2,1],"calf":[6,5,4,3,2,1],"ankle":[5],"foot":[5]}}
 
 # Detail panel of a picker frame or overlay card (docs/spec/release-interface.md「脱缚选择界面」),
 # read on the layout, never the floating art: every frame of the acceptance, wide and folded
 # bodies hovered with the mouse, both characters, at 1920x1080, 1280x720 and the 2400x1080 grain,
-# and of the column body at 1920x1080 (saved character; also with lockpicks in hand) and at the 2400x1080 grain (both); every
+# and of the column body at 1920x1080 (saved character) and at the 2400x1080 grain (both), and of the lockpicks body
+# with lockpicks in hand at 1920x1080 (saved character); every
 # card of the overlays the mouse opens on the desktop grain (the stacked pieces' reasons are the
 # longest details), two columns among them; a touch hold on the acceptance wrist frame, on folded
 # frames and on the column body's frames, and in an overlay that scrolls on its first and last card
@@ -3604,8 +3608,8 @@ const DETAIL_BODIES={"acceptance":{"wrist":[8],"ankle":[6],"thigh":[9]},"wide":{
 # Positive examples: the acceptance body's left wrist frame at the 2400x1080 grain gets its panel
 # at the first clear tried place that misses the played card; a mouse hover whose first clear tried
 # place is the side toward the portrait gets its panel there, and one whose first clear tried place
-# is past the whole spread away from the portrait (a second-column card's narrow panel: the column
-# body with lockpicks) gets its panel there (detail_toward). Independent of the tried places
+# is past the whole spread away from the portrait (a second-column card's narrow panel: the
+# lockpicks body with lockpicks in hand) gets its panel there (detail_toward). Independent of the tried places
 # (detail_beside_spread): under the desktop mouse a first-column card of a two-column overlay with
 # cards of its own column above and below it and no room on its side away from the portrait even
 # flush with it gets its panel top aligned with it, one gap past the inner edge of the second
@@ -3631,12 +3635,13 @@ static func restraint_detail_clear(t) -> void:
     # mouse (1280x720 lays the canvas out as 1920x1080 does), a scrolling window under touch (both
     # characters: the witch's thigh window sits by the left edge, its first card's outer side full).
     if body=="column" and (port[0].x==1280 or not port[1] and role!=saved): continue
-    # The column body with lockpicks in hand (every piece unlocked, so each row is refused with a
+    # The lockpicks body with lockpicks in hand (every piece unlocked, so each row is refused with a
     # short reason), under the desktop mouse: a second-column card's panel is narrow enough to fit
-    # past the whole spread away from the portrait, its only clear place.
+    # past the whole spread away from the portrait, its only clear place (the thigh ring and leader
+    # cover the places toward the portrait).
     if body=="lockpicks" and (port[1] or port[0].x==1280 or role!=saved): continue
     var cell="%dx%d/%s/%s" % [port[0].x,port[0].y,String(role),body]
-    var card=await arc_fixture(t,ARC_FOLDED if body=="fold" else DETAIL_BODIES.get(body,DETAIL_BODIES.column),{},5,"picks" if body=="lockpicks" else "strain")
+    var card=await arc_fixture(t,ARC_FOLDED if body=="fold" else DETAIL_BODIES[body],{},5,"picks" if body=="lockpicks" else "strain")
     if body=="acceptance" and role==saved: plain.append(await detail_plain_place(t,cell))
     var picker=await arc_open(t,card)
     if picker==null: faults.append({"kind":"no picker","at":cell});continue
@@ -3713,7 +3718,7 @@ static func restraint_detail_clear(t) -> void:
  t.check(faults.is_empty() and seen.frames>0 and seen.cards>0 and seen.columns>0 and seen.hold>=2 and seen.window>=2 and seen.focus==1,"RESTRAINT DETAIL restraint_detail_clear: hovering, holding or focusing a frame or overlay card never puts the detail panel over the anchor, over another card while a tried place misses the cards, over its ring or leader while a tried place is clear, or over its ring while a tried place misses the anchor, the cards and the ring (three viewports, both characters, spread and folded, two columns, a scrolling window): "+str([faults.size(),"over anchor",over_anchor,"over card",over_card,faults.slice(0,40).map(func(f):return detail_note(f)),seen]))
  t.check(outer.size()==1 and outer[0][0],"RESTRAINT DETAIL restraint_detail_clear: the acceptance body's left wrist frame at the 2400x1080 grain gets its panel at the first clear tried place (detail_tries order) that misses the played card: "+str(outer))
  t.check(not toward.is_empty() and toward.all(func(p):return p[0]),"RESTRAINT DETAIL restraint_detail_clear: a mouse hover whose first clear tried place is the side toward the portrait gets its panel there (not past the overlay): "+str([toward.size(),toward.filter(func(p):return not p[0]).slice(0,6)]))
- t.check(not past_away.is_empty() and past_away.all(func(p):return p[0]),"RESTRAINT DETAIL restraint_detail_clear: a mouse hover whose first clear tried place is past the whole spread away from the portrait (a second-column card, the column body with lockpicks) gets its panel there: "+str([past_away.size(),past_away.filter(func(p):return not p[0]).slice(0,6)]))
+ t.check(not past_away.is_empty() and past_away.all(func(p):return p[0]),"RESTRAINT DETAIL restraint_detail_clear: a mouse hover whose first clear tried place is past the whole spread away from the portrait (a second-column card, the lockpicks body with lockpicks in hand) gets its panel there: "+str([past_away.size(),past_away.filter(func(p):return not p[0]).slice(0,6)]))
  t.check(not beside.is_empty() and beside.all(func(p):return p[0]),"RESTRAINT DETAIL restraint_detail_clear: a first-column card of a desktop two-column overlay with cards of its own column above and below it and no room on its side away from the portrait gets its panel top aligned with it, one gap past the second column's inner edge (layout rects, not the tried places): "+str([beside.size(),beside.filter(func(p):return not p[0]).slice(0,6)]))
  t.check(plain.size()==3 and plain.all(func(p):return p.size()==4 and p[1]),"RESTRAINT DETAIL restraint_detail_clear: nearest counterexample: an enemy intent icon's panel keeps the place every other caller has: "+str(plain))
 
