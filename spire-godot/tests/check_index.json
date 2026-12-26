@@ -508,7 +508,7 @@
     },
     "spire-godot/tests/interface_ui_cases.gd": {
       "owner": "ui:interface",
-      "signals": 8
+      "signals": 9
     },
     "spire-godot/tests/iron_man_cases.gd": {
       "owner": "rule:iron_man",
@@ -991,7 +991,7 @@
       "signals": 2
     }
   },
-  "digest": "7db48496e64a933302aef281be9f365aeac9f885417fa4407361f13b6b4f4ff3",
+  "digest": "fc264b6e1e624aea2f9e3e94285690284ab7e03917f02377cc69c9fd88c90f43",
   "domain_words": {
     "ANTI": [
       "rule:anti_mage_drone",
@@ -2107,7 +2107,7 @@
       ]
     }
   },
-  "generated_from": "96e366e0e7cccdc6a96be1b5632401f26321fcec958a5b3194ec94f2e61e1054",
+  "generated_from": "e3a1725dfeee8e27072661ab48035ce459ee0be399f843a3554e730f984ce10d",
   "registries": {
     "rule": [
       "drone_operator",
@@ -2237,7 +2237,7 @@
     "rule_suites": 60,
     "source_files": 165,
     "sources_with_edges": 162,
-    "suite_edges": 644,
+    "suite_edges": 645,
     "suites_with_edges": 108,
     "ui_suites": 51,
     "widen": 1
@@ -3960,6 +3960,9 @@
       ],
       "spire-godot/ui/deck_browser.gd": [
         "domain"
+      ],
+      "spire-godot/ui/display_settings.gd": [
+        "preload"
       ],
       "spire-godot/ui/encyclopedia.gd": [
         "domain"
