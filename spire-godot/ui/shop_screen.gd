@@ -262,10 +262,9 @@ func _card_offer(offer: Dictionary, column: Rect2) -> void:
 # The price tag of one stock offer, centred in `parent` (a card's column, a goods slot), whose top is
 # at panel y parent.position.y: the tag art TAG_DROP below the top of the shelf at panel y `shelf`;
 # the price (the sold-out mark once taken) centred between the tag's end dots, 7 px below its top and
-# 2 px above its foot, stepped down to spec.floor and past that widening the tag (_widen_tag, at most
-# to 2 px inside the parent); then the reason the offer cannot be taken, from spec.reason_gap under
-# the tag to the parent's foot. Cards and goods differ only in `spec` (CARD_TAG, GOODS_TAG) and the
-# price's node name.
+# 2 px above its foot, stepped down to spec.floor; then the reason the offer cannot be taken, from
+# spec.reason_gap under the tag to the parent's foot. Cards and goods differ only in `spec`
+# (CARD_TAG, GOODS_TAG) and the price's node name.
 func _price_tag(parent: Control, offer: Dictionary, candidate: Dictionary, shelf: float, spec: Dictionary, price_name: String) -> void:
  var centre=parent.size.x/2
  var tag=_decor("ShopPriceTag",ART.tag,Rect2(centre-spec.tag.x/2,shelf+TAG_DROP-parent.position.y,spec.tag.x,spec.tag.y),parent)
@@ -277,7 +276,6 @@ func _price_tag(parent: Control, offer: Dictionary, candidate: Dictionary, shelf
  var price_box=Rect2(centre-spec.price_width/2,tag.position.y+7,spec.price_width,spec.tag.y-9)
  _put(price,price_box,parent)
  _fit_line(price,price_box.size,spec.font,spec.floor)
- _widen_tag(tag,price,price_box,parent.size.x-4)
  if offer.taken or candidate.valid or candidate.get("reason_scope","")=="payment": return
  var reason=ui._label(candidate.reason,12,Palette.color(&"state.danger"))
  reason.name="ShopReason";reason.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
@@ -336,9 +334,12 @@ func _offer(offer: Dictionary, rect: Rect2) -> void:
  _price_tag(button,offer,candidate,SHELVES[1],GOODS_TAG,"ShopGoodsPrice")
  if offer.taken: button.modulate=Palette.color(&"shop.taken_tint")
  elif button.disabled: glyph.modulate=Palette.color(&"shop.disabled_tint")
- for pair in [[button.mouse_entered,true],[button.mouse_exited,false],[button.focus_entered,true],[button.focus_exited,false]]:
-  var lit=pair[1]
-  pair[0].connect(func():_light(spot,lit or button.has_focus()))
+ # Leaving one of the two states asks only about the other: when a pointer signal fires, the button's
+ # own hover state is not guaranteed to be updated yet.
+ button.mouse_entered.connect(func():_light(spot,true))
+ button.mouse_exited.connect(func():_light(spot,button.has_focus()))
+ button.focus_entered.connect(func():_light(spot,true))
+ button.focus_exited.connect(func():_light(spot,button.is_hovered()))
 
 static func _light(spot: TextureRect, lit: bool) -> void:
  var glow=Palette.color(&"accent.primary");glow.a=1.0 if lit else 0.6
@@ -369,18 +370,6 @@ static func _fit_line(label: Label, box: Vector2, from: int, floor_size: int) ->
  label.add_theme_font_size_override("font_size",font_size)
  label.autowrap_mode=TextServer.AUTOWRAP_OFF
  label.size=box
-
-# A price still wider than its box at the floor size (the English sold-out mark) widens its tag
-# about the centre, keeping the price's margins to the tag's end dots, up to `widest`, instead of
-# running over the dots.
-static func _widen_tag(tag: TextureRect, price: Label, box: Rect2, widest: float) -> void:
- var need=ceilf(price.get_theme_font("font").get_string_size(price.text,HORIZONTAL_ALIGNMENT_LEFT,-1,price.get_theme_font_size("font_size")).x)
- if need<=box.size.x: return
- var margin=tag.size.x-box.size.x
- var width=minf(need,widest-margin)
- var centre=box.get_center().x
- tag.position.x=centre-(width+margin)/2.0;tag.size.x=width+margin
- price.position.x=centre-width/2.0;price.size.x=width
 
 # A wrapping label in `box` steps its font down until it needs at most `lines` lines: it counts lines
 # where _fit_line measures width.

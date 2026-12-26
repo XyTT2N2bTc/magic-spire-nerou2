@@ -7,6 +7,8 @@ const ShopScreen=preload("res://ui/shop_screen.gd")
 # FLASK_CAPSULE): there the bottle sits at its left (FLASK_BOTTLE) and the transfer buttons at its
 # right, full size, and the balance is printed once, by the capsule's payment button. Elsewhere the
 # bottle keeps its resource-area place with its own balance.
+# This file preloads ui/shop_screen.gd for the capsule geometry and the button fitting; that edge is
+# one-way: the shop page must not preload this file back.
 static func build(ui, shop_capsule: Rect2=Rect2()) -> void:
  if not ui.view.mana_flask.available: return
  var in_shop=shop_capsule.has_area()
@@ -41,7 +43,9 @@ static func build(ui, shop_capsule: Rect2=Rect2()) -> void:
   if in_shop:
    for state in ["normal","hover","pressed","focus","disabled"]:
     var style=button.get_theme_stylebox(state);style.content_margin_left=6;style.content_margin_right=6
-   ui._place(button,Rect2(shop_capsule.size.x-(132 if op=="deposit" else 68),6,62,32),panel)
+   ui._place(button,Rect2(shop_capsule.size.x-(132 if op=="deposit" else 68),0,62,0),panel)
    ShopScreen._fit_button(button,62,14,10)
+   # The theme sets the height; centre whatever it came to.
+   button.position.y=(shop_capsule.size.y-button.size.y)/2
   else: ui._place(button,Rect2(225,9 if op=="deposit" else 49,72,28),panel)
   ui.candidate_buttons[choice.key]=button
