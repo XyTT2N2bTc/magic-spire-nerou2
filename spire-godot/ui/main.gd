@@ -2940,8 +2940,8 @@ static var _bar_number_font: FontVariation
 # The outline is wide because only part of outline_size lands outside the stroke; a narrow one leaves
 # an antialiased rim that is no darker than the fill.
 # The font is 2 px above the label size so the bolder digit still has bright centre pixels at 1280x720.
-# The variation is built once and shared by every bar number.
-# Set once when the label is built; a refresh only rewrites the text.
+# The variation is shared and every override is set once when the label is built; a refresh only
+# rewrites the text.
 func _outline_bar_number(label: Label) -> void:
  if _bar_number_font==null:
   _bar_number_font=FontVariation.new()
@@ -2997,14 +2997,21 @@ func _body_overlay_mode() -> String:
  if _selecting_hand() or not is_instance_valid(layout): return ""
  if player_pick: return "pick"
  if not show_body: return ""
- # A parked fireball (ui/keyboard_input.gd::fireball_source) is checked before browsing; once its
- # view version is gone the layer is closed, not browsed (the selection clears with it).
- var parked=keyboard_input.fireball_source() if selected_card=="" and is_instance_valid(keyboard_input) else {}
- if selected_card=="" and parked.is_empty(): return "browse"
- if not parked.is_empty() and int(parked.version)!=int(view.version): return ""
- # A source that aims at restraints opens the restraint picker instead of the part menu.
- if not _restraint_offers(_restraint_source()).is_empty(): return "restraint"
- return "browse" if selected_card=="" else "card"
+ # A parked fireball (ui/main.gd::_fireball_parked) is checked before browsing; once its view
+ # version is gone the layer is closed, not browsed (the selection clears with it).
+ if selected_card!="":
+  # A source that aims at restraints opens the restraint picker instead of the part menu.
+  return "restraint" if not _restraint_offers(_restraint_source()).is_empty() else "card"
+ if not _fireball_parked(): return "browse"
+ var source=_restraint_source()
+ if source.is_empty(): return ""
+ return "restraint" if not _restraint_offers(source).is_empty() else "browse"
+
+# Whether a fireball is parked on the keyboard selection (ui/keyboard_input.gd::fireball_source),
+# whatever its view version. The one predicate over that state: ui/main.gd::_restraint_source is
+# the only reader that also needs the version (a stale one names no source).
+func _fireball_parked() -> bool:
+ return is_instance_valid(keyboard_input) and not keyboard_input.fireball_source().is_empty()
 
 # The region tab on show: the inspected body's region, else the newest hinted region, else the
 # first region.
@@ -3344,10 +3351,13 @@ func _restraint_choose(row: Dictionary) -> void:
  # router or the game refused it (a stale view may still have been replaced, version and all).
  if _body_overlay_mode()=="restraint":
   picker.queue_free();_body_overlay_sync();return
- # Rejected with the view replaced under a fireball source: its parked version is gone, so the
- # layer closes with the fireball (ui/keyboard_input.gd::clear) and no browse or dim layer stays.
+ # Rejected with the view replaced under a fireball source: its parked version is gone (a rejection
+ # that kept the view keeps the mode restraint and rebuilds above). The picker goes and the stale
+ # selection is left to ui/keyboard_input.gd::_process, which clears it in the same frame, before
+ # the draw; the submit's own present already closed the dim layer (the mode is no longer
+ # restraint), so nothing of this layer stays on its own.
  if fireball and show_body:
-  picker.queue_free();keyboard_input.clear();return
+  picker.queue_free();return
  if int(view.version)==version or display_settings.reduced_card_motion:
   picker.queue_free();return
  var value=[0,0]
@@ -3382,8 +3392,8 @@ func _open_restraint_pick(source: Dictionary, focus: String="") -> bool:
  # A card source drops the keyboard choice; a fireball source stays parked on it (the picker's
  # source is derived from that selection, ui/keyboard_input.gd::park_attack).
  if is_instance_valid(keyboard_input):
-  if card: keyboard_input.clear()
-  else: keyboard_input.park_attack(String(source.action_type))
+  keyboard_input.clear()
+  if not card: keyboard_input.park_attack(String(source.action_type))
  player_pick=false
  selected_card=String(source.get("card_uid",""));selected_candidate="";show_body=true;_set_restraint_focus(focus)
  show_route=false;show_log=false;show_deck=false
@@ -3415,7 +3425,7 @@ func _close_body_overlay() -> bool:
  if not (show_body or player_pick): return false
  show_body=false;selected_card="";selected_candidate="";_set_restraint_focus("");_clear_player_picker()
  # Without the hero there is no parked state to return to.
- if not actor_targets.has("hero") and is_instance_valid(keyboard_input) and not keyboard_input.fireball_source().is_empty(): keyboard_input.clear()
+ if not actor_targets.has("hero") and _fireball_parked(): keyboard_input.clear()
  return true
 
 # The single dismiss entry shared by Esc (keyboard_input.gd::cancel) and the Android back key
@@ -3431,7 +3441,7 @@ func _dismiss_top_layer() -> bool:
   render(view)
   if is_instance_valid(keyboard_input) and not _restraint_source().is_empty(): keyboard_input.refresh_choices()
   return true
- if is_instance_valid(keyboard_input) and not keyboard_input.fireball_source().is_empty():
+ if _fireball_parked():
   keyboard_input.clear();return true
  if action_menu_open:
   _set_action_menu(false);return true

@@ -147,9 +147,9 @@ func select_attack(type: String) -> void:
  refresh_choices()
 
 # The only writer of an attack selection (keyboard arming, and a fireball source entering the
-# restraint picker through ui/main.gd::_open_restraint_pick, which stays parked on it).
+# restraint picker through ui/main.gd::_open_restraint_pick, which stays parked on it). The caller
+# clears first, while the layer state the old selection held is still its own.
 func park_attack(type: String) -> void:
- clear()
  selection={"kind":"attack","type":type,"version":host.view.version}
 
 # The parked fireball as a picker source ({action_type, form, version}, the selection_data shape,

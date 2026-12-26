@@ -43,7 +43,8 @@ const SPREAD_MAX=14
 const DRAWN={false:Vector2(224,56),true:Vector2(264,84)}
 # A stack's back frame is the drawn size shifted this far right and down from its front frame
 # (desktop / coarse). The edges it shows right of and below the front frame only say that more
-# pieces lie under it (their count is a tag on the front frame); the stack is centred in its slot.
+# pieces lie under it (their count is a tag on the front frame); the stack's outer rect is centred
+# vertically in its slot (frame_rects).
 const STACK_SHIFT={false:Vector2(8,8),true:Vector2(10,10)}
 # Slot floor (desktop / coarse), the click area, as the rows were laid out with (rows, pitch and
 # leaders depend on it). Width = gap_s + drawn + back frame shift + spare: desktop 4 + 224 + 8 +
