@@ -408,14 +408,14 @@ static func wrap_name(text: String, font: Font, size: int, width: float) -> Stri
 static func _text_width(font: Font, text: String, size: int) -> float:
  return font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x
 
-# The stack of a frame with one, rebuilt whole: the back frame RestraintStack (restraint_pick.back,
-# edged restraint_pick.edge, the front frame's corner and border) at the layout's back rect, first
-# in the art so the front frame covers its top left; and the "+n" tag RestraintStackCount, last in
-# the art so it draws over the front frame and its name: a box at count_rect in
-# restraint_pick.count_bg edged restraint_pick.edge, holding the digits RestraintStackDigits in the
-# colour of the tightest stacked tier, centred on DIGIT_RISE. The name is then placed clear of the
-# tag. The rects are the layout's; the picker adds no offset. One path for folded parts and spread
-# hosts.
+# The stack of a frame with one, rebuilt whole: the back frame RestraintStack (back fill and edge of
+# Stroke.frame_colours for the frame's state, the front frame's corner and border) at the layout's
+# back rect, first in the art so the front frame covers its top left; and the "+n" tag
+# RestraintStackCount, last in the art so it draws over the front frame and its name: a box at
+# count_rect in restraint_pick.count_bg edged restraint_pick.edge, holding the digits
+# RestraintStackDigits in the colour of the tightest stacked tier, centred on DIGIT_RISE. The name is
+# then placed clear of the tag. The rects are the layout's; the picker adds no offset. One path for
+# folded parts and spread hosts.
 func _dress_stack(id: String) -> void:
  var art: Control=_frames[id].get_node("RestraintFrameArt")
  for old in ["RestraintStack","RestraintStackCount"]:
@@ -428,7 +428,8 @@ func _dress_stack(id: String) -> void:
  var corner=float(RADIUS[bool(_tokens.coarse)])
  var shadow=Control.new();shadow.name="RestraintStack";shadow.mouse_filter=Control.MOUSE_FILTER_IGNORE
  shadow.position=back.position;shadow.size=back.size
- shadow.draw.connect(func():shadow.draw_style_box(Stroke.box(Palette.color(&"restraint_pick.back"),Palette.color(&"restraint_pick.edge"),corner,_line),Rect2(Vector2.ZERO,shadow.size)))
+ var gray=frame_kind(id)!="open"
+ shadow.draw.connect(func():shadow.draw_style_box(Stroke.box(Stroke.frame_colours(gray).back,Stroke.frame_colours(gray).edge,corner,_line),Rect2(Vector2.ZERO,shadow.size)))
  art.add_child(shadow);art.move_child(shadow,0)
  var digits=_ui._label("+%d" % _layout.stacks[id].size(),FONT_BODY,Palette.color(stack_tier_token(_stack_tier(id))))
  digits.name="RestraintStackDigits";digits.autowrap_mode=TextServer.AUTOWRAP_OFF
@@ -698,16 +699,16 @@ func _ring_radius(pulse: float) -> float:
 
 # Rings and leaders for the frames `ids`: per part (one however many frames lead to it) two fading
 # rings (_fade_ring: the outer one from RING_OUTER x hit, the inner one from RING_INNER x hit) and
-# an opaque centre dot, in accent.primary, multiplied by drag.blocked_tint when no frame of the
-# part is selectable; a lit part (hovered or focused frame, or drawn `deep`) differs only by the
-# pulse. Leaders in accent.primary at LEADER_ALPHA, the hovered or focused frame's (and every one
-# drawn `deep`) at LEADER_ALPHA_FOCUS, gray frames' multiplied by drag.blocked_tint. Each leader is
+# an opaque centre dot, in accent.primary, or in the gray edge of Stroke.frame_colours when no frame
+# of the part is selectable; a lit part (hovered or focused frame, or drawn `deep`) differs only by
+# the pulse. Leaders in accent.primary (a gray frame's in that gray edge) at LEADER_ALPHA, the
+# hovered or focused frame's (and every one drawn `deep`) at LEADER_ALPHA_FOCUS. Each leader is
 # the layout's two-segment polyline whose last point runs LEADER_TUCK under the stack's inner edge
 # (the layout's `outer` rect: the back frame on the left side, the front frame on the right). A
 # link's two end frames are joined by its connector at LEADER_ALPHA.
 func _draw_rings(layer: Control, ids: Array, deep: bool) -> void:
  var base=Palette.color(&"accent.primary")
- var tint=Palette.color(&"drag.blocked_tint")
+ var gray=Stroke.frame_colours(true).edge
  var hit=float(_tokens.hit)
  var lit={}
  for id in [focus_id,hover_id]+(ids if deep else []):
@@ -716,8 +717,8 @@ func _draw_rings(layer: Control, ids: Array, deep: bool) -> void:
  for id in ids:
   var f=_frame(id)
   var focus=deep or id==focus_id or id==hover_id
-  var color=Color(base.r,base.g,base.b,LEADER_ALPHA_FOCUS if focus else LEADER_ALPHA)
-  if _kind_of(f)!="open": color*=tint
+  var hue=base if _kind_of(f)=="open" else gray
+  var color=Color(hue.r,hue.g,hue.b,LEADER_ALPHA_FOCUS if focus else LEADER_ALPHA)
   var points=PackedVector2Array(_layout.leaders[id])
   var outer: Rect2=_layout.outer[id]
   var join=outer.position.x+LEADER_TUCK if String(_layout.side[id])=="right" else outer.end.x-LEADER_TUCK
@@ -739,9 +740,9 @@ func _draw_rings(layer: Control, ids: Array, deep: bool) -> void:
  for part in _layout.get("rings",{}):
   if not parts.has(part): continue
   var center: Vector2=_layout.rings[part]
-  var color=Color(base.r,base.g,base.b,1.0)
+  var hue=base if _open_parts.has(part) else gray
+  var color=Color(hue.r,hue.g,hue.b,1.0)
   var pulse=1.0+PULSE_DEPTH*sin(_clock/PULSE_TIME) if _motion and lit.has(part) else 1.0
-  if not _open_parts.has(part): color*=tint
   var inner=Layout.RING_INNER*hit*pulse
   _fade_ring(layer,indices,center,_ring_radius(pulse),inner+_line*RING_FADE_GAP,color)
   _fade_ring(layer,indices,center,inner,_line*(1.0+RING_FADE_GAP),color)

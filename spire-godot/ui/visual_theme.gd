@@ -274,6 +274,9 @@ const TOKENS=[
  &"restraint_pick.tier_2",
  &"restraint_pick.tier_1",
  &"restraint_pick.tier_0",
+ &"restraint_pick.blocked_frame",
+ &"restraint_pick.blocked_edge",
+ &"restraint_pick.blocked_back",
 ]
 const DEFAULT_PALETTE={
  &"surface.bg":Color("17191f"),
@@ -552,6 +555,13 @@ const DEFAULT_PALETTE={
  &"restraint_pick.tier_2":Color("c9ad79"),
  &"restraint_pick.tier_1":Color("8fdfba"),
  &"restraint_pick.tier_0":Color("a5b3bd"),
+ # Gray frames (no selectable row): one neutral gray set (channels within 8/255) for every character
+ # (no palette overrides it), shown as is. The fill reads text.muted at 4.5 and stays no lighter than
+ # any palette's surface.panel; the edge reads 3.0 on both fills and on the dimmed backdrop (the gray
+ # leaders and rings take it too); the back fill of a stack is darker than the fill (1.25).
+ &"restraint_pick.blocked_frame":Color("313336"),
+ &"restraint_pick.blocked_edge":Color("838689"),
+ &"restraint_pick.blocked_back":Color("1f2022"),
 }
 # Per-character override tables: only the tokens whose colour differs from DEFAULT_PALETTE. Each
 # character derives its surfaces, lines and accent from its theme hue (original sky blue, witch bright

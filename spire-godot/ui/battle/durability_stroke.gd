@@ -4,9 +4,9 @@ extends Control
 # (accent.primary at GLOW_ALPHA) and, over the frame, the durability stroke from the bottom middle
 # running clockwise for clamp(durability / maximum, 0, 1) of the rounded perimeter, coloured along
 # the line low -> mid -> high (restraint_pick.durability_*). A maximum of zero or less draws no
-# stroke. Gray frames multiply everything by drag.blocked_tint; the focused frame adds an
-# accent.focus outline. The owner sets the fields and calls queue_redraw only when its value key
-# changes.
+# stroke. A gray frame fills and edges in the neutral gray set (frame_colours) and multiplies only
+# its stroke by drag.blocked_tint; the focused frame adds an accent.focus outline. The owner sets
+# the fields and calls queue_redraw only when its value key changes.
 
 const Palette=preload("res://ui/visual_theme.gd")
 
@@ -77,6 +77,14 @@ static func path(rect: Rect2, share: float, corner: float) -> Dictionary:
   points.append(loop[i]);params.append(walked/total)
  return {"points":points,"params":params}
 
+# A frame's colours by state: {fill, edge, back} (back: the fill of a stack's back frame). Selectable,
+# the palette's restraint_pick.frame, edge and back; gray, the neutral restraint_pick.blocked_frame,
+# blocked_edge and blocked_back, the same for every palette, shown as is. The one source of a gray
+# frame's colours: the front frame, its back frame, its leader and a ring with no selectable frame.
+static func frame_colours(gray: bool) -> Dictionary:
+ if gray: return {"fill":Palette.color(&"restraint_pick.blocked_frame"),"edge":Palette.color(&"restraint_pick.blocked_edge"),"back":Palette.color(&"restraint_pick.blocked_back")}
+ return {"fill":Palette.color(&"restraint_pick.frame"),"edge":Palette.color(&"restraint_pick.edge"),"back":Palette.color(&"restraint_pick.back")}
+
 # A rounded box in the token colours (fill, edge) used by the frame and a stack's back frame.
 static func box(fill: Color, edge: Color, corner: float, width: float) -> StyleBoxFlat:
  var style=StyleBoxFlat.new()
@@ -89,7 +97,8 @@ static func box(fill: Color, edge: Color, corner: float, width: float) -> StyleB
 func _draw() -> void:
  var tint=Palette.color(&"drag.blocked_tint") if blocked else Color.WHITE
  var rect=Rect2(Vector2.ZERO,size)
- var style=box(Palette.color(&"restraint_pick.frame")*tint,Palette.color(&"restraint_pick.edge")*tint,radius,line_width)
+ var colours=frame_colours(blocked)
+ var style=box(colours.fill,colours.edge,radius,line_width)
  if glow:
   var accent=Palette.color(&"accent.primary")
   style.shadow_color=Color(accent.r,accent.g,accent.b,GLOW_ALPHA);style.shadow_size=roundi(line_width*4.0)
