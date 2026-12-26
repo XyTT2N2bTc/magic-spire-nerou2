@@ -1859,14 +1859,14 @@
     },
     "mana_reads_resource_colour": {
       "file": "ui/shop_screen.gd",
-      "find": "(Palette.color(&\"resource.mana\") if candidate.valid else",
-      "replace": "(Palette.color(&\"accent.focus\") if candidate.valid else",
+      "find": " return Palette.color(&\"resource.mana\") if candidate.get(\"valid\",false) else",
+      "replace": " return Palette.color(&\"accent.focus\") if candidate.get(\"valid\",false) else",
       "suite": "display",
       "execution": "ui"
     },
     "palette_contrast_floors": {
       "file": "ui/main.gd",
-      "find": " label.add_theme_constant_override(\"outline_size\",3)",
+      "find": " label.add_theme_constant_override(\"outline_size\",7)",
       "replace": " label.add_theme_constant_override(\"outline_size\",0)",
       "suite": "display",
       "execution": "ui"
