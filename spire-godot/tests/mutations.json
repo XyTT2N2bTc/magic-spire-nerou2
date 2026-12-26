@@ -1884,6 +1884,13 @@
       "replace": " \"boar_emperor_blaze\":\"res://assets/art/card-boar-emperor-blaze-formal-v1.jpg\",",
       "suite": "interface",
       "execution": "ui"
+    },
+    "card_scroll_bar_clears_ornament": {
+      "file": "ui/card_face.gd",
+      "find": " if dst[4]<dst[3]:",
+      "replace": " if true:",
+      "suite": "encyclopedia",
+      "execution": "ui"
     }
   }
 }
