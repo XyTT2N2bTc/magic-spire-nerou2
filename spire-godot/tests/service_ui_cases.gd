@@ -398,7 +398,8 @@ static func shop_page_layout(t) -> void:
  var notice=ui.find_child("ShopPaymentNotice",true,false)
  var notice_problems=await layout_problems(t)
  t.check(notice!=null and notice.get_line_count()<=2 and notice_problems.is_empty(),"SHOP LAYOUT payment notice keeps to two lines clear of every control: "+str(notice_problems))
- # Boundary: everything sold out, also at 1280x720.
+ # Boundary: everything sold out, also at 1280x720 and in English, whose sold-out mark is the
+ # longest price text.
  for offer in stock: offer.taken=true
  ui.render();await t.frames()
  var sold_problems=await layout_problems(t)
@@ -407,7 +408,12 @@ static func shop_page_layout(t) -> void:
  var sold_small=await layout_problems(t)
  t.check(sold_small.is_empty(),"SHOP LAYOUT all sold out at 1280x720: "+str(sold_small))
  t.root.size=Vector2i(1600,900);await t.frames()
- # Sidebar: the toggle keeps the column's edge in both states; open, no half frame shows beside the dock.
+ ui.localization.set_locale("en_US");ui.render();await t.frames()
+ var sold_english=await layout_problems(t)
+ t.check(sold_english.is_empty(),"SHOP LAYOUT all sold out in en_US: "+str(sold_english))
+ ui.localization.set_locale("zh_CN");ui.render();await t.frames()
+ # Sidebar: the toggle keeps the column's edge in both states; open, no half window frame, sign or shop
+ # name shows beside the dock.
  var toggle=ui.find_child("ShopSidebarToggle",true,false)
  var frame=ui.find_child("ShopWindowFrame",true,false)
  var closed_rect=Rect2() if toggle==null else toggle.get_global_rect()
@@ -417,16 +423,20 @@ static func shop_page_layout(t) -> void:
  var dock=ui.find_child("BodyEquipmentPanel",true,false)
  frame=ui.find_child("ShopWindowFrame",true,false)
  var dock_rect=Rect2() if dock==null else dock.get_global_rect()
- t.check(ui.shop_sidebar_open and dock!=null and (frame==null or not frame.is_visible_in_tree() or dock_rect.encloses(frame.get_global_rect())) and ui.find_child("ShopSidebarToggle",true,false).get_global_rect()==closed_rect,"SHOP LAYOUT open sidebar shows no half window frame beside the dock and keeps the toggle in place")
+ var shop=ui.find_child("RoomServicePanel",true,false)
+ var beside=[frame,null if shop==null else shop.find_child("ShopSign",true,false),null if shop==null else _sign_title(shop)]
+ var half=beside.filter(func(node):return node!=null and node.is_visible_in_tree() and not dock_rect.encloses(node.get_global_rect())).map(func(node):return String(node.name))
+ t.check(ui.shop_sidebar_open and dock!=null and half.is_empty() and ui.find_child("ShopSidebarToggle",true,false).get_global_rect()==closed_rect,"SHOP LAYOUT open sidebar shows no half window frame or sign beside the dock and keeps the toggle in place: "+str(half))
  await Pointer.press(t,ui.find_child("ShopSidebarToggle",true,false))
  t.check(not ui.shop_sidebar_open and ui.find_child("ShopWindowFrame",true,false)!=null and ui.find_child("ShopWindowFrame",true,false).is_visible_in_tree(),"SHOP LAYOUT closing the sidebar brings the framed merchant back")
  ui.restart(42);await t.frames()
 
 # Every visible button, text and product of the shop page (card face internals and the speech text
 # excluded; a goods slot's own texts checked inside its slot), with the flask transfer buttons, the
-# feedback entry and the sidebar toggle: inside the panel and pairwise clear; the portrait whole at
-# its own ratio with nothing but the toggle on it; decor ignoring the mouse, and the pointer at each
-# button's centre reaching that button.
+# feedback entry and the sidebar toggle: inside the panel and pairwise clear; every price inside its
+# tag between the end dots and the shop name clear of the sign's star; the portrait whole at its own
+# ratio with nothing but the toggle on it; decor ignoring the mouse, and the pointer at each button's
+# centre reaching that button.
 static func layout_problems(t) -> Array:
  var ui=t.ui
  var shop=ui.find_child("RoomServicePanel",true,false)
@@ -457,6 +467,18 @@ static func layout_problems(t) -> Array:
    if not box.encloses(a): problems.append("slot text outside "+String(slot.name)+"/"+String(inner[i].name)+str(a))
    for j in range(i+1,inner.size()):
     if a.intersects(inner[j].get_global_rect()): problems.append("slot overlap "+String(slot.name)+"/"+String(inner[i].name)+"/"+String(inner[j].name))
+ # The tag art keeps 15 of its 132 px at each end for a dot; the price text stays between them.
+ for price in shop.find_children("ShopPrice*","Label",true,false)+shop.find_children("ShopGoodsPrice","Label",true,false):
+  if not price.is_visible_in_tree(): continue
+  var tag=price.get_parent().get_node_or_null("ShopPriceTag")
+  var tag_rect=Rect2() if tag==null else tag.get_global_rect()
+  var span=tag_rect.grow_individual(-tag_rect.size.x*15.0/132.0,0,-tag_rect.size.x*15.0/132.0,0)
+  if tag==null or not span.encloses(price.get_global_rect()) or _text_width(price)>price.get_global_rect().size.x+0.5: problems.append("price off its tag "+String(price.name)+" "+price.text)
+ # The sign art carries a star from x 304 of its 340 px; the shop name ends before it.
+ var sign=shop.find_child("ShopSign",true,false);var title=_sign_title(shop)
+ if sign!=null and sign.is_visible_in_tree():
+  var star=sign.get_global_rect().position.x+sign.get_global_rect().size.x*304.0/340.0
+  if title==null or title.get_global_rect().end.x>star or _text_width(title)>title.get_global_rect().size.x+0.5: problems.append("shop name on the sign star "+("none" if title==null else title.text))
  var portrait=ui.find_child("ShopkeeperPortrait",true,false)
  if portrait==null or portrait.texture==null: problems.append("no portrait")
  elif portrait.is_visible_in_tree():
@@ -486,6 +508,17 @@ static func layout_problems(t) -> Array:
   if hovered==null or not (hovered==item or item.is_ancestor_of(hovered)): problems.append("pointer misses "+String(item.name)+" -> "+(String(hovered.name) if hovered!=null else "none"))
  await t.move_mouse(Vector2(4,896))
  return problems
+
+# The shop name is the one label laid inside the sign's rect.
+static func _sign_title(shop: Control) -> Label:
+ var sign=shop.find_child("ShopSign",true,false)
+ if sign==null: return null
+ for node in shop.find_children("*","Label",true,false):
+  if sign.get_global_rect().encloses(node.get_global_rect()): return node
+ return null
+
+static func _text_width(label: Label) -> float:
+ return label.get_theme_font("font").get_string_size(label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,label.get_theme_font_size("font_size")).x
 
 static func _in_card_face(node: Node, stop: Node) -> bool:
  var at=node.get_parent()
