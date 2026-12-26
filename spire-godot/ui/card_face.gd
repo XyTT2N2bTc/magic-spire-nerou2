@@ -797,6 +797,25 @@ func _hover(raised: bool) -> void:
  tween.tween_property(self,"position",target,HOVER_SECONDS)
  tween.tween_property(self,"rotation",angle,HOVER_SECONDS)
 
+# Rows of assets/ui/card-metalwork.svg (320x512) as _draw lays them on the face, top to bottom, as
+# [face rect, texture rect] pairs; every row spans the face width, so the art scales by size.x/320 across.
+# The title row ends at the title bar bottom and the rail rows meet the info strip. The bottom corner
+# ornaments (texture rows 462-512) keep the across scale and sit on the bottom edge, so only the rails above
+# them stretch with the copy area. A bottom row shorter than the ornament squeezes texture rows 368-512 as
+# one. No face the game builds gets there: below the info strip _layout_art keeps 13 units plus a copy area
+# of at least max(20 px, 17 units), which outgrows the ornament while the face is less than 0.76 times as
+# wide as it is high.
+func metalwork_bands() -> Array:
+ var across=size.x/320.0
+ var dst=[0.0,32*size.y/252.0,_strip_y,art_bottom,size.y-50*across,size.y]
+ var src=[0.0,62.0,321.0,368.0,462.0,512.0]
+ if dst[4]<dst[3]:
+  dst.remove_at(4);src.remove_at(4)
+ var bands=[]
+ for i in range(dst.size()-1):
+  if dst[i+1]>dst[i]: bands.append([Rect2(0,dst[i],size.x,dst[i+1]-dst[i]),Rect2(0,src[i],320,src[i+1]-src[i])])
+ return bands
+
 func _draw() -> void:
  var accent=rarity_colors[rarity]
  if size.x<=0 or size.y<=0: return
@@ -813,12 +832,9 @@ func _draw() -> void:
  var art_y=32*scale_y
  var picture_slot=Rect2(FRAME_INSET*scale_y,art_y,inner_width,maxf(1,_strip_y+_description_rise-art_y))
  draw_texture_rect(preload("res://assets/ui/card-art-well.svg"),picture_slot,false,Palette.color(&"card.art_well_free") if free else Palette.color(&"card.art_well_bound"))
- # Stretch only the vertical rails to accommodate a second row or inventory layout.
- var dst=[0.0,art_y,_strip_y,art_bottom,size.y]
- var src=[0.0,62.0,321.0,368.0,512.0]
- for i in range(4):
-  if dst[i+1]>dst[i]:
-   draw_texture_rect_region(Metalwork,Rect2(0,dst[i],size.x,dst[i+1]-dst[i]),Rect2(0,src[i],320,src[i+1]-src[i]),accent)
+ # Only the rails stretch with the layout; the bottom corner ornaments keep their proportions.
+ for band in metalwork_bands():
+  draw_texture_rect_region(Metalwork,band[0],band[1],accent)
  if chosen:
   var closed=outline.duplicate();closed.append(outline[0])
   draw_polyline(closed,Palette.color(&"accent.focus"),2,true)
