@@ -9,7 +9,7 @@ static func run(t) -> void:
  var g=Game.new(42);var before=g.export_snapshot()
  for type in ["tease","tease_plus"]:
   var status=Book.card(type)
-  var effect="回合结束仍在手中：快感＋%d。" % (5 if type=="tease" else 8)
+  var effect="回合结束时仍在手牌中，快感＋%d。" % (5 if type=="tease" else 8)
   t.check(status.bound==effect and status.free==effect and status.cost=="—","TERMS unplayable status shows its turn-end effect and printed cost: "+type)
  var pot=Book.card("pot_of_greed")
  t.check(pot.face_keywords.bound==[Text.TERMS.exhaust] and pot.face_keywords.free==[Text.TERMS.exhaust] and pot.note=="","TERMS pot explains exhaust on both faces without a redundant draw glossary")
@@ -179,7 +179,7 @@ static func mana_badges(t) -> void:
  t.check(conversion.face_mana.bound[0].text=="−20" and conversion.face_mana.free[0].text=="+10" and spell.face_mana.free[0].text=="+2","MANA signed badge numbers omit redundant decimal zero while keeping separate pools")
  t.check(g.live_card_text("mana_invocation").face_mana.bound[0].amount==20 and g.live_card_text("fire_control").face_mana.bound[0].amount==2,"MANA direct restoration and temporary points use their real effect amounts")
  t.check(g.live_card_text("adaptability").face_mana.free.is_empty() and g.live_card_text("adaptability").face_effects.free.contains("将全部蓄力转化为等量魔力预备"),"MANA conversion has no fixed mana amount")
- t.check(g.live_card_text("embers").face_mana.bound.size()==1 and g.live_card_text("embers").face_effects.bound.contains("再耗6魔力"),"MANA optional extra spending retains its condition and is not charged in the base badge")
+ t.check(g.live_card_text("embers").face_mana.bound.size()==1 and g.live_card_text("embers").face_effects.bound.contains("再消耗6魔力"),"MANA optional extra spending retains its condition and is not charged in the base badge")
  t.check(g.live_card_text("strain").face_mana.bound.is_empty() and g.live_card_text("strain").face_mana.free.is_empty(),"MANA no resource interaction means no badge on either face")
 
 static func paired_faces(t) -> void:

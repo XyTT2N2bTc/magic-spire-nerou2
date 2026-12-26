@@ -24,8 +24,8 @@ static func run(t) -> void:
  await Click.click_card(t,card.uid)
  t.check(ui.game.state.equipment.size()==before+1 and ui.view.hand.size()==hand+2,"BIND SEARCH UI free play installs real equipment then draws three without another picker")
  ui.localization.set_locale("en_US")
- var english=ui.localization.display("抽2张牌（X＝4）。X为有拘束具的非性器部位数，结果向下取整。")
- t.check(ui.localization.display("紧缚检索")=="Binding Search" and english.contains("Draw 2 cards") and (english.contains("X＝4") or english.contains("X = 4")) and english.contains("round down"),"BIND SEARCH UI English dynamic copy preserves both values")
+ var english=ui.localization.display("抽2张牌（向下取整），X为有拘束具的非性器部位数（X＝4）。")
+ t.check(ui.localization.display("紧缚检索")=="Binding Search" and english.contains("Draw 2 cards") and (english.contains("X＝4") or english.contains("X = 4")) and english.contains("rounded down"),"BIND SEARCH UI English dynamic copy preserves both values")
  ui.localization.set_locale("zh_CN")
 
  ui.game=preload("res://tests/binding_search_cases.gd").setup()

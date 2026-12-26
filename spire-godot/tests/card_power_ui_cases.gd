@@ -145,7 +145,7 @@ static func leverage(t) -> void:
  ui.game.add_fixture("ankle",8)
  ui.render();await t.frames()
  var face=ui.card_buttons[card.uid]
- t.check(face.rarity=="common" and t.visible_text(face).contains("当前2") and t.visible_text(face).contains("每佩戴1件拘束具，这张牌的基础挣扎伤害增加2点") and face.get_node("CardIllustration").texture!=null,"LEVERAGE UI shows common rarity, actual count and illustration")
+ t.check(face.rarity=="common" and t.visible_text(face).contains("当前2") and t.visible_text(face).contains("每佩戴1件拘束具，本牌基础挣扎伤害＋2") and face.get_node("CardIllustration").texture!=null,"LEVERAGE UI shows common rarity, actual count and illustration")
  await t.flip(card.uid)
  t.check(t.visible_text(ui.card_buttons[card.uid]).contains("上身束缚等级＝0") and t.visible_text(ui.card_buttons[card.uid]).contains("闪避1，蓄力1"),"LEVERAGE UI free face shows both buffs and upper requirement")
  await preload("res://tests/curse_ui_cases.gd").click_card(t,card.uid)
@@ -159,7 +159,7 @@ static func binding_enthusiast(t) -> void:
  var card=Cards.give(ui.game,"binding_enthusiast")
  ui.render();await t.frames()
  var face=ui.card_buttons[card.uid]
- t.check(face.rarity=="rare" and face.get_node("CardHeader/CardClassification").text=="能力" and face._gem_count()==3 and t.visible_text(face).contains("你每佩戴1件拘束具或性玩具，力量和灵巧各增加1点") and t.visible_text(face).contains("每成功打出1张其他牌的拘束面，固定获得10点快感") and face.get_node("CardIllustration").texture!=null,"BINDING ENTHUSIAST UI shows rare power, dynamic wording, fixed trigger and dedicated art")
+ t.check(face.rarity=="rare" and face.get_node("CardHeader/CardClassification").text=="能力" and face._gem_count()==3 and t.visible_text(face).contains("每佩戴1件拘束具或性玩具，力量、灵巧各＋1") and t.visible_text(face).contains("每成功打出1张其他牌的拘束面，固定获得10快感") and face.get_node("CardIllustration").texture!=null,"BINDING ENTHUSIAST UI shows rare power, dynamic wording, fixed trigger and dedicated art")
  var body=face.get_node("CardText")
  var picture=face.get_node("CardIllustration")
  t.check(picture.size.x>=face.size.x*0.92 and picture.size.y>=face.size.x*0.76,"BINDING ENTHUSIAST UI gives the long-copy hand card a large illustration")
@@ -169,7 +169,7 @@ static func binding_enthusiast(t) -> void:
  body.scroll_vertical=0
  await t.capture("ui-binding-enthusiast.png")
  await t.flip(card.uid)
- t.check(t.visible_text(ui.card_buttons[card.uid]).contains("你每佩戴1件拘束具或性玩具，力量和灵巧各增加1点") and t.visible_text(ui.card_buttons[card.uid]).contains("每成功打出1张其他牌的拘束面，固定获得10点快感"),"BINDING ENTHUSIAST UI matching free face keeps the complete effect")
+ t.check(t.visible_text(ui.card_buttons[card.uid]).contains("每佩戴1件拘束具或性玩具，力量、灵巧各＋1") and t.visible_text(ui.card_buttons[card.uid]).contains("每成功打出1张其他牌的拘束面，固定获得10快感"),"BINDING ENTHUSIAST UI matching free face keeps the complete effect")
  await preload("res://tests/curse_ui_cases.gd").click_card(t,card.uid)
  t.check(ui.view.powers.size()==1 and ui.view.statuses.any(func(row):return row.id=="power_binding_enthusiast" and row.value.contains("2件")) and ui.view.statuses.any(func(row):return row.id=="strength" and row.value=="2"),"BINDING ENTHUSIAST UI activation immediately projects current count and strength")
  ui.game.add_fixture("ankle",8.0);ui.render();await t.frames()
@@ -310,7 +310,7 @@ static func flame_flourish(t) -> void:
  var card=Cards.give(ui.game,"flame_flourish")
  ui.render();await t.frames()
  var face=ui.card_buttons[card.uid]
- t.check(face.rarity=="uncommon" and t.visible_text(face).contains("炫火") and t.visible_text(face).contains("火球术可以攻击最外层的拘束具，对其造成一半伤害"),"FLAME UI uncommon ability shows the authored bound equipment effect")
+ t.check(face.rarity=="uncommon" and t.visible_text(face).contains("炫火") and t.visible_text(face).contains("火球术可攻击最外层拘束具，造成一半伤害"),"FLAME UI uncommon ability shows the authored bound equipment effect")
  for side in range(2):
   face=ui.card_buttons[card.uid]
   var body=face.get_node("CardText")
@@ -343,7 +343,7 @@ static func embers(t) -> void:
  var card=Cards.give(ui.game,"embers")
  ui.render();await t.frames()
  var face=ui.card_buttons[card.uid]
- t.check(face.rarity=="common" and t.visible_text(face).contains("手部") and t.visible_text(face).contains("再耗6魔力") and t.visible_text(face).contains("成功使用过火球术"),"EMBERS UI shared card displays hand requirement and optional price")
+ t.check(face.rarity=="common" and t.visible_text(face).contains("手部") and t.visible_text(face).contains("再消耗6魔力") and t.visible_text(face).contains("成功施放火球术后可用"),"EMBERS UI shared card displays hand requirement and optional price")
  t.check(t.visible_text(face.get_node("CardMana/Mana_cost")).strip_edges()=="−6","EMBERS UI top-right badge is the actual base cost six")
  await t.capture("ui-embers-six.png")
  if ui.card_faces.get(card.uid,false): await t.flip(card.uid)
@@ -409,7 +409,7 @@ static func wildfire_descent(t) -> void:
  ui.render();await t.frames()
  for i in range(2):
   var face=ui.card_buttons[card.uid]
-  t.check(face.rarity=="uncommon" and t.visible_text(face.get_node("CardMana/Mana_cost")).strip_edges()=="−10" and t.visible_text(face).contains("成功施放火球术，抽1张牌"),"WILDFIRE UI uncommon ability displays paid effect on either face")
+  t.check(face.rarity=="uncommon" and t.visible_text(face.get_node("CardMana/Mana_cost")).strip_edges()=="−10" and t.visible_text(face).contains("每成功施放1次火球术，抽1张牌"),"WILDFIRE UI uncommon ability displays paid effect on either face")
   await t.move_mouse(Vector2(1100,90));await t.frames()
   await t.move_mouse(t.card_point(card.uid));await t.frames()
   var tip=ui.find_child("TermExplanation",true,false)
@@ -537,7 +537,7 @@ static func breath_control(t) -> void:
   ui.render();await t.frames()
   if ui.card_faces.get(source.uid,false)!=free: await t.flip(source.uid)
   var text=t.visible_text(ui.card_buttons[source.uid])
-  t.check(text.contains("口部自由" if free else "滑脱8×2") and text.contains("选择并消耗1张手牌") and ui.card_buttons[source.uid].get_node("CardCost").text=="2","BREATH UI both faces show two energy and exact effect, free mouth requirement visible")
+  t.check(text.contains("口部自由" if free else "滑脱8×2") and text.contains("。消耗1张手牌") and ui.card_buttons[source.uid].get_node("CardCost").text=="2","BREATH UI both faces show two energy and exact effect, free mouth requirement visible")
   var before=ui.game.export_snapshot()
   await preload("res://tests/curse_ui_cases.gd").click_card(t,source.uid)
   # The bound face aims at the wrist: the restraint picker opens first; its frame starts the hand choice.
@@ -597,7 +597,7 @@ static func ready_to_strike(t) -> void:
   var source=Cards.give(ui.game,"ready_to_strike");var chosen=Cards.give(ui.game,"sensitive");var peer=Cards.give(ui.game,"sensitive")
   ui.render();await t.frames()
   if ui.card_faces.get(source.uid,false)!=free: await t.flip(source.uid)
-  t.check(t.visible_text(ui.card_buttons[source.uid]).contains("下一次体术费用－1" if free else "蓄力3"),"READY UI prints the distinct face effect")
+  t.check(t.visible_text(ui.card_buttons[source.uid]).contains("下次体术费用－1" if free else "蓄力3"),"READY UI prints the distinct face effect")
   var before=ui.game.export_snapshot()
   await preload("res://tests/curse_ui_cases.gd").click_card(t,source.uid)
   t.check(ui.find_child("HandTargetPicker",true,false)==null and ui.find_child("HandSelectionBar",true,false)!=null and ui.game.export_snapshot()==before,"READY UI clicking either face selects directly in the hand without a second window or payment")
@@ -653,7 +653,7 @@ static func mana_circuit(t) -> void:
   var card=Cards.give(ui.game,"mana_circuit")
   ui.render();await t.frames()
   if not ui.card_faces.get(card.uid,false): await t.flip(card.uid)
-  t.check(t.visible_text(ui.card_buttons[card.uid]).contains("累计消耗30点魔力，获得" + preload("res://ui/card_energy_text.gd").ICON),"CIRCUIT UI rare ability displays free threshold and energy reward")
+  t.check(t.visible_text(ui.card_buttons[card.uid]).contains("累计消耗30魔力，获得" + preload("res://ui/card_energy_text.gd").ICON),"CIRCUIT UI rare ability displays free threshold and energy reward")
   await preload("res://tests/curse_ui_cases.gd").click_card(t,card.uid);await t.frames()
  t.check(ui.game.state.powers.size()==2 and ui.game.state.energy==16,"CIRCUIT UI native duplicate activations each pay two energy")
  for i in range(3):
@@ -665,7 +665,7 @@ static func mana_circuit(t) -> void:
  if not ui.card_faces.get(card.uid,false): await t.flip(card.uid)
  t.check(t.visible_text(ui.card_buttons[card.uid]).contains("需要腿部束缚等级≤0"),"CIRCUIT UI explains blocked free activation with current body rule")
  await t.flip(card.uid)
- t.check(t.visible_text(ui.card_buttons[card.uid]).contains("累计消耗20点魔力，获得1层蓄力"),"CIRCUIT UI bound face displays charge threshold")
+ t.check(t.visible_text(ui.card_buttons[card.uid]).contains("累计消耗20魔力，蓄力1"),"CIRCUIT UI bound face displays charge threshold")
  await preload("res://tests/curse_ui_cases.gd").click_card(t,card.uid);await t.frames()
  t.check(ui.game.state.powers.size()==3,"CIRCUIT UI bound face remains usable despite lower-body restraints")
 
@@ -740,7 +740,7 @@ static func cumulative_preparations(t) -> void:
  ui.restart(42);await t.frames();ui.game._discard_end()
  var card=Cards.give(ui.game,"mana_surge");ui.render();await t.frames()
  if not ui.card_faces.get(card.uid,false): await t.flip(card.uid)
- t.check(t.visible_text(ui.card_buttons[card.uid]).contains("2层魔力预备") and ui.card_buttons[card.uid].get_node_or_null("CardMana/Mana_cost")==null and t.visible_text(ui.card_buttons[card.uid].get_node("CardMana/Mana_temporary")).strip_edges()=="+2","SURGE UI free card describes two reserve layers and shows only the temporary mana badge")
+ t.check(t.visible_text(ui.card_buttons[card.uid]).contains("魔力预备2") and ui.card_buttons[card.uid].get_node_or_null("CardMana/Mana_cost")==null and t.visible_text(ui.card_buttons[card.uid].get_node("CardMana/Mana_temporary")).strip_edges()=="+2","SURGE UI free card describes two reserve layers and shows only the temporary mana badge")
  await t.capture("ui-surge-reserve.png")
 
 static func resonance(t) -> void:
@@ -757,7 +757,7 @@ static func resonance(t) -> void:
  t.check(t.visible_text(ui.card_buttons[spell.uid].get_node("CardMana/Mana_cost")).strip_edges()=="−9.5","RESONANCE UI real spell badge reflects fractional reduced payment")
  card=Cards.give(ui.game,"resonance");ui.render();await t.frames()
  if not ui.card_faces.get(card.uid,false): await t.flip(card.uid)
- t.check(ui.card_buttons[card.uid].get_node("CardCost").text=="2" and not t.visible_text(ui.card_buttons[card.uid]).contains("唯一") and t.visible_text(ui.card_buttons[card.uid]).contains("获得2层闪避") and t.visible_text(ui.card_buttons[card.uid]).contains("消耗"),"RESONANCE UI free face costs two energy and displays the exhaust keyword")
+ t.check(ui.card_buttons[card.uid].get_node("CardCost").text=="2" and not t.visible_text(ui.card_buttons[card.uid]).contains("唯一") and t.visible_text(ui.card_buttons[card.uid]).contains("闪避2") and t.visible_text(ui.card_buttons[card.uid]).contains("消耗"),"RESONANCE UI free face costs two energy and displays the exhaust keyword")
  var energy_before=ui.game.state.energy
  await preload("res://tests/curse_ui_cases.gd").click_card(t,card.uid)
  t.check(ui.game.state.energy==energy_before-2,"RESONANCE UI native free play spends two energy")
@@ -777,14 +777,14 @@ static func confluence(t) -> void:
  if not ui.card_faces.get(card.uid,false): await t.flip(card.uid)
  var face=ui.card_buttons[card.uid]
  t.check(face.rarity=="common" and face.get_node("CardCost").text=="0" and t.visible_text(face).contains("技能") and t.visible_text(face.get_node("CardMana/Mana_gain")).strip_edges()=="+0","CONFLUENCE UI common zero-energy skill displays zero gain with no equipment")
- t.check(t.visible_text(face).contains("你每佩戴1件拘束具或性玩具，恢复2点魔力。") and t.visible_text(face).contains("当前：恢复0魔力。") and t.visible_text(face.get_node("CardText/Content/CardKeywords")).contains("消耗"),"CONFLUENCE UI zero-gain card retains its equipment scaling rule and exhaust keyword")
+ t.check(t.visible_text(face).contains("每佩戴1件拘束具或性玩具，恢复2魔力。") and t.visible_text(face).contains("当前：恢复0魔力。") and t.visible_text(face.get_node("CardText/Content/CardKeywords")).contains("消耗"),"CONFLUENCE UI zero-gain card retains its equipment scaling rule and exhaust keyword")
  await t.capture("ui-confluence-description.png")
  for slot in ["eyes","ankle","thigh"]: ui.game.add_fixture(slot,8)
  ui.render();await t.frames()
  t.check(t.visible_text(ui.card_buttons[card.uid].get_node("CardMana/Mana_gain")).strip_edges()=="+6","CONFLUENCE UI mana corner updates after equipment changes")
  await t.flip(card.uid)
  t.check(t.visible_text(ui.card_buttons[card.uid]).contains("本回合力量＋1") and not ui.card_buttons[card.uid].get_node("CardMana").visible,"CONFLUENCE UI bound face shows floored strength without a false mana badge")
- t.check(t.visible_text(ui.card_buttons[card.uid]).contains("你每佩戴2件拘束具或性玩具，本回合获得1点力量。"),"CONFLUENCE UI bound face keeps threshold and duration alongside current strength")
+ t.check(t.visible_text(ui.card_buttons[card.uid]).contains("每佩戴2件拘束具或性玩具，本回合力量＋1。"),"CONFLUENCE UI bound face keeps threshold and duration alongside current strength")
  await preload("res://tests/curse_ui_cases.gd").click_card(t,card.uid)
  t.check(ui.game.state.turn_strength==1 and ui.game.state.strength==0 and ui.view.statuses.any(func(row):return row.id=="strength" and row.value=="1" and row.detail.contains("本回合结束清除")),"CONFLUENCE UI actual bound play updates strength and expiry detail")
  card=Cards.give(ui.game,"confluence");ui.render();await t.frames()

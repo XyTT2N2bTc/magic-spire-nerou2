@@ -12,7 +12,7 @@ static func run(t) -> void:
   var c=t.find_action(g,"card",{"uid":source.uid,"free":free,"hand_uid":chosen.uid})
   var before=g.export_snapshot();var spec=g.Cards.Rules.SPECS[TYPE]
   t.check(c.valid and c.cost==2 and c.mana==0 and not g.Cards.uses_magic(c.payload) and spec.rarity=="common" and TYPE in g.Cards.Rules.COMMON and g.Cards.Rules.definition_reason(spec)=="","BREATH ordinary two-energy skill has no mana cost or cast roll on either face")
-  t.check(g.B.card_info(TYPE)[1]=="滑脱8×2。选择并消耗1张手牌。" and not spec.get("follow_through",false),"BREATH printed damage is eight twice without follow-through")
+  t.check(g.B.card_info(TYPE)[1]=="滑脱8×2。消耗1张手牌。" and not spec.get("follow_through",false),"BREATH printed damage is eight twice without follow-through")
   t.check(not g.dispatch(g.command(c.payload,g.state.version-1),g.state.version-1).ok and g.state==before,"BREATH stale choice rejects both targets atomically")
   var result=g.dispatch(g.command(c.payload,g.state.version),g.state.version)
   t.check(result.ok and g.state.energy==1 and g.state.mana==0 and g.state.rng.magic==before.rng.magic,"BREATH pays once without rolling even at high pleasure")

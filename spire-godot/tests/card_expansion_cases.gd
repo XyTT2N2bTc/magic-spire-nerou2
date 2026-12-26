@@ -49,7 +49,7 @@ static func run(t) -> void:
  var c=t.find_action(g,"attack",{"type":"fireball"})
  t.check(c.payload.damage==g.B.FIREBALL*4 and g.get_view().statuses.filter(func(e):return e.id.begins_with("power_")).size()==3,"BUFF damage preview and separate status entries reflect all sources")
  var copy=give(t,g,"henshin");var before=g.export_snapshot()
- t.check(t.find_action(g,"card",{"uid":copy.uid,"free":true}).reason=="唯一：henshin已生效，仅生效一次。" and g.B.card_info("henshin")[3].contains("同源伤害加倍仅生效一次"),"HENSHIN face and duplicate reason clearly explain single effect")
+ t.check(t.find_action(g,"card",{"uid":copy.uid,"free":true}).reason=="唯一：henshin已生效，仅生效一次。" and g.B.card_info("henshin")[3].contains("同源伤害加倍仅生效1次"),"HENSHIN face and duplicate reason clearly explain single effect")
  t.check(not t.action(g,"card",{"uid":copy.uid,"free":true}).ok and g.state==before,"BUFF duplicate source rejects before payment")
  var restored=Save.roundtrip(t,g,"dual powers and damage source")
  if restored!=null: t.check(restored.Cards.damage_multiplier(restored,"fireball")==4,"BUFF restored effects derive from their original sources")

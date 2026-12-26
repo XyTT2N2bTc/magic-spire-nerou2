@@ -89,7 +89,7 @@ static func _cards_and_flows(t) -> void:
   if pair[0]=="mana_invocation": t.check(g.state.temporary_mana==20,"WITCH invocation also grants four reserves")
  g=fresh();g.state.mana=50;card=give(t,g,"mana_conversion");var energy=g.state.energy
  t.check(t.action(g,"card",{"uid":card.uid,"free":false}).ok and g.state.mana==30 and g.state.energy==energy+2,"WITCH conversion pays twenty for two energy")
- t.check(g.B.card_info("witch_mana_conversion")[1].contains("能量＋2"),"WITCH conversion text matches actual gain")
+ t.check(g.B.card_info("witch_mana_conversion")[1].contains("获得2能量"),"WITCH conversion text matches actual gain")
  g=fresh();card=give(t,g,"mana_search");var candidate=t.find_action(g,"card",{"uid":card.uid,"free":false});var mana=g.state.mana
  t.check(candidate.cost==0 and candidate.mana==5 and g.dispatch(g.command(candidate.payload,g.state.version),g.state.version).ok and g.state.mana==mana-5 and g.state.exhaust.any(func(c):return c.uid==card.uid),"WITCH search zero energy five mana and exhaust")
  g=fresh();g.state.pressure=45;card=give(t,g,"pleasure_conversion");energy=g.state.energy

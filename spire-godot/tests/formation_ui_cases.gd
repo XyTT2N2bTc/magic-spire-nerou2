@@ -9,7 +9,7 @@ static func run(t) -> void:
  var face=ui.card_buttons[card.uid]
  t.check(face.rarity=="uncommon" and face.get_node("CardCost").text=="2" and face.ILLUSTRATIONS.has("formation") and t.visible_text(face).contains("必定成功"),"FORMATION UI uncommon two-cost bound face has dedicated art and guarantee text")
  await t.flip(card.uid)
- t.check(t.visible_text(ui.card_buttons[card.uid]).contains("能量－1") and t.visible_text(ui.card_buttons[card.uid]).contains("严密度≤1"),"FORMATION UI free face exposes discount and upper requirement")
+ t.check(t.visible_text(ui.card_buttons[card.uid]).contains("费用－1") and t.visible_text(ui.card_buttons[card.uid]).contains("严密度≤1"),"FORMATION UI free face exposes discount and upper requirement")
  await Click.click_card(t,card.uid)
  t.check(ui.game.state.powers.any(func(x):return x.type=="formation" and x.power_face=="free") and ui.view.statuses.any(func(x):return x.id=="power_formation_free" and x.value.contains("－1")),"FORMATION UI real click activates immediately and shows available buff")
  card=Cards.give(ui.game,"ease");ui.card_faces[card.uid]=true;ui.render();await t.frames()

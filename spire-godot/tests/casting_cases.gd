@@ -298,7 +298,7 @@ static func cost_descriptions(t) -> void:
   var spec=g.Cards.Rules.SPECS[type]
   if spec.has("worn_damage"):
    var shown=g.Cards.face_text(g,type,false)
-   t.check(info[1].contains("每佩戴1件拘束具，这张牌的基础挣扎伤害增加%d点" % spec.worn_damage.per_item) and shown.contains("当前"+g.number(g.Cards.base_damage(g,type))),"CARD dynamic damage text includes its formula and current mechanical value: "+type)
+   t.check(info[1].contains("每佩戴1件拘束具，本牌基础挣扎伤害＋%d" % spec.worn_damage.per_item) and shown.contains("当前"+g.number(g.Cards.base_damage(g,type))),"CARD dynamic damage text includes its formula and current mechanical value: "+type)
   elif spec.has("base"):
    var base_text=g.number(spec.base)
    var multi_text="%s×%d" % [base_text,spec.get("hits",1)]
