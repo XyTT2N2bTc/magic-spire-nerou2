@@ -369,8 +369,10 @@ static func run(t) -> void:
 # The copy column rule of ui/main.gd::_card, on faces built through the encyclopedia's own call
 # (ui/encyclopedia.gd::_card_family: _display_card at 480 high, no live state) in English, where both
 # Prepared Chant cards have a keyword row that wraps if the column loses the bar's width; Hannya Soup
-# overflows on both faces. A face still sorting at sort_limit is cut first (bar forced on, fit request
-# dropped) and then reported, so the defect ends in a failed check here instead of an endless deferred loop.
+# overflows on both faces. Two hand-high faces, one with the bar shown and one with it hidden, cover the
+# narrow case where the right margin cannot hold the whole lane. A face still sorting at sort_limit is cut
+# first (bar forced on, fit request dropped) and then reported, so the defect ends in a failed check here
+# instead of an endless deferred loop.
 static func card_text_column_width(t) -> void:
  var sort_limit=64
  var ui=t.ui
@@ -381,14 +383,16 @@ static func card_text_column_width(t) -> void:
  # Off screen so no pointer left over from earlier checks hovers (and expands) a face.
  var host=Control.new();host.name="CardTextColumnHost";host.mouse_filter=Control.MOUSE_FILTER_IGNORE;host.position=Vector2(2000,0);host.size=Vector2(1900,900)
  layer.add_child(host)
+ # The hand height ui/main.gd::_hand_place_row reads from ui/battle/battle_metrics.gd::regions.
+ var hand_height=ui.battle_regions.hand_card_height
  var rows=[];var x=0.0
- for spec in [["prepared_chant","bound"],["prepared_chant","free"],["witch_prepared_chant","bound"],["witch_prepared_chant","free"],["hannya_1","bound"],["hannya_1","free"]]:
-  var key="column_%s_%s" % spec
+ for spec in [["prepared_chant","bound",480.0],["prepared_chant","free",480.0],["witch_prepared_chant","bound",480.0],["witch_prepared_chant","free",480.0],["hannya_1","bound",480.0],["hannya_1","free",480.0],["prepared_chant","bound",hand_height],["mana_search","bound",hand_height]]:
+  var key="column_%s_%s_%d" % [spec[0],spec[1],int(spec[2])]
   var uid="display_%s_%s" % [key,spec[0]]
   ui.card_faces[uid]=spec[1]=="free"
-  var face=ui._display_card(spec[0],host,Callable(),key,CardFace.dimensions(480),"",false)
+  var face=ui._display_card(spec[0],host,Callable(),key,CardFace.dimensions(spec[2]),"",false)
   face.position=Vector2(x,0);x+=face.size.x+4
-  var row={"id":"%s/%s" % spec,"uid":uid,"face":face,"area":face.get_node("CardText") as ScrollContainer,"content":face.get_node("CardText/Content"),"sorts":0,"cut":false}
+  var row={"id":"%s/%s@%d" % [spec[0],spec[1],int(spec[2])],"uid":uid,"face":face,"area":face.get_node("CardText") as ScrollContainer,"content":face.get_node("CardText/Content"),"sorts":0,"cut":false}
   row.area.sort_children.connect(func():
    row.sorts+=1
    if row.sorts!=sort_limit: return
@@ -397,16 +401,27 @@ static func card_text_column_width(t) -> void:
    if row.content.minimum_size_changed.is_connected(face._request_fit): row.content.minimum_size_changed.disconnect(face._request_fit))
   rows.append(row)
  await t.frames(6)
+ var book=rows.slice(0,6);var hand=rows.slice(6)
  var cut=rows.filter(func(row):return row.cut).map(func(row):return row.id)
- t.check(cut.is_empty(),"CARD TEXT card_text_column_width: every English 480-high face settles within %d CardText sorts: %s" % [sort_limit,str(rows.map(func(row):return [row.id,row.sorts]))])
- var measured=rows.map(func(row):
+ t.check(cut.is_empty(),"CARD TEXT card_text_column_width: every English 480-high and hand-high face settles within %d CardText sorts: %s" % [sort_limit,str(rows.map(func(row):return [row.id,row.sorts]))])
+ var measured=book.map(func(row):
   var face=row.face;var unit=face.size.y/252.0
   var column=row.content.get_global_rect()
   return {"id":row.id,"bar":row.area.get_v_scroll_bar().visible,"width":column.size.x,"print":face.size.x-2*CardFace.PRINT_INSET*unit,"centre":column.get_center().x-face.get_global_rect().get_center().x})
  var shown=measured.filter(func(m):return m.bar);var hidden=measured.filter(func(m):return not m.bar)
  t.check(not shown.is_empty() and not hidden.is_empty() and measured.all(func(m):return absf(m.width-measured[0].width)<0.01),"CARD TEXT card_text_column_width: the copy column is as wide with the scroll bar shown as hidden: "+str(measured))
  t.check(measured.all(func(m):return absf(m.width-m.print)<0.01 and absf(m.centre)<0.01),"CARD TEXT card_text_column_width: the copy column spans the print width of the face and is centred on it: "+str(measured))
- for row in rows.filter(func(r):return r.id.begins_with("hannya_1/")):
+ # On a hand face the right margin (PRINT_INSET-FRAME_INSET units) is narrower than the lane: the column
+ # keeps the print left edge and gives up only the part of the lane the margin cannot hold, and the lane
+ # (CardText's right edge, where the bar sits) stops at the inner frame edge.
+ var narrow=hand.map(func(row):
+  var face=row.face;var unit=face.size.y/252.0;var origin=face.get_global_rect().position.x
+  var inset=CardFace.PRINT_INSET*unit;var frame=face.size.x-CardFace.FRAME_INSET*unit
+  var lane=row.area.get_v_scroll_bar().get_combined_minimum_size().x
+  var column=row.content.get_global_rect()
+  return {"id":row.id,"bar":row.area.get_v_scroll_bar().visible,"left":column.position.x-origin,"inset":inset,"width":column.size.x,"want":face.size.x-2*inset-maxf(0,lane-(frame-(face.size.x-inset))),"right":row.area.get_global_rect().end.x-origin,"frame":frame})
+ t.check(narrow.any(func(m):return m.bar) and narrow.any(func(m):return not m.bar) and narrow.all(func(m):return absf(m.left-m.inset)<0.01 and absf(m.width-m.want)<0.01 and m.right<=m.frame+0.01),"CARD TEXT card_text_column_width: a hand-high copy column starts at the print edge, gives up only the part of the bar lane the right margin cannot hold and ends that lane inside the inner frame, bar shown or hidden: "+str(narrow))
+ for row in book.filter(func(r):return r.id.begins_with("hannya_1/")):
   var face=row.face;var area=row.area;var content=row.content;var bar=area.get_v_scroll_bar()
   var overflow=face.text_overflow and bar.visible and content.get_combined_minimum_size().y>area.size.y
   area.scroll_vertical=int(bar.max_value);await t.frames(2)
