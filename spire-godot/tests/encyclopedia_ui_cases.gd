@@ -423,7 +423,7 @@ static func card_text_column_width(t) -> void:
  await english_faces_release(t,bench)
 
 # The copy scroll bar against the bottom-right corner ornament of the metalwork frame, on hand-high English
-# faces with a tall copy area: formation (bound) collapsed and hannya_1 (bound) with its description
+# faces with a tall copy area: hannya_2 (bound) collapsed and hannya_1 (bound) with its description
 # expanded, both showing the bar. The bound is the ornament as drawn, not the inner frame constant: its
 # outline in assets/ui/card-metalwork.svg (the mirrored copy of "M4 462 L8 469 V488 L24 504 H48 L53 508 H21
 # L4 491Z") carried onto the face through the rows ui/card_face.gd::metalwork_bands hands to _draw. In this
@@ -432,7 +432,7 @@ static func card_text_column_width(t) -> void:
 static func card_scroll_bar_clears_ornament(t) -> void:
  var hand_height=t.ui.battle_regions.hand_card_height
  var outline_left=[Vector2(4,462),Vector2(8,469),Vector2(8,488),Vector2(24,504),Vector2(48,504),Vector2(53,508),Vector2(21,508),Vector2(4,491)]
- var bench=await english_faces(t,[["formation","bound",hand_height],["hannya_1","bound",hand_height]])
+ var bench=await english_faces(t,[["hannya_2","bound",hand_height],["hannya_1","bound",hand_height]])
  var rows=bench.rows
  rows[0]["expand"]=false;rows[1]["expand"]=true
  await t.frames(6)
