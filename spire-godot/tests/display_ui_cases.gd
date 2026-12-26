@@ -3003,12 +3003,13 @@ static func bar_number_digits(image: Image, label: Label, bar: ProgressBar, body
 
 # [pair, floor, foreground, background] of one merged table, derived the way the drawing code
 # derives them: primary button backgrounds are accent.primary.darkened (ui/visual_theme.gd::
-# button_style), the dimmed backdrop is surface.bg under filter.dim, and the picker ring, leader and
-# focused ring are accent.primary at their alphas over that backdrop, and a bar number (text.body) is
-# read against its outline (resource_bar.number_shadow). Text floors 4.5, shape 3.0.
-# Rings and leaders over the portrait are left out: at RING_ALPHA and LEADER_ALPHA no single colour
-# reaches 3.0 over both the dimmed backdrop and the light skin and clothing, so their floor waits for
-# the ruling on an outline under the ring.
+# button_style), the dimmed backdrop is surface.bg under filter.dim, and the picker ring's opaque
+# edge, its leader and the focused leader are accent.primary at their alphas (1, LEADER_ALPHA,
+# LEADER_ALPHA_FOCUS) over that backdrop, and a bar number (text.body) is read against its outline
+# (resource_bar.number_shadow). Text floors 4.5, shape 3.0.
+# Rings and leaders over the portrait are left out: at LEADER_ALPHA no single colour reaches 3.0 over
+# both the dimmed backdrop and the light skin and clothing, so their floor waits for the ruling on an
+# outline under the ring.
 static func contrast_pairs(table: Dictionary) -> Array:
  var Picker=preload("res://ui/battle/restraint_picker.gd")
  var primary: Color=table[&"accent.primary"]
@@ -3020,7 +3021,7 @@ static func contrast_pairs(table: Dictionary) -> Array:
  for row in [["line.border","surface.bg"],["line.border","surface.panel"],["accent.focus","surface.bg"],["restraint_pick.edge","restraint_pick.frame"],["restraint_pick.durability_low","restraint_pick.frame"],["restraint_pick.durability_mid","restraint_pick.frame"],["restraint_pick.durability_high","restraint_pick.frame"],["accent.focus","restraint_pick.frame"]]:
   pairs.append([row[0]+"/"+row[1],3.0,table[StringName(row[0])],table[StringName(row[1])]])
  for token in ["accent.focus","restraint_pick.edge"]: pairs.append([token+"/dimmed backdrop",3.0,table[StringName(token)],dimmed])
- for row in [["ring",Picker.RING_ALPHA],["leader",Picker.LEADER_ALPHA],["focused ring",Picker.RING_ALPHA_FOCUS]]:
+ for row in [["ring edge",1.0],["leader",Picker.LEADER_ALPHA],["focused leader",Picker.LEADER_ALPHA_FOCUS]]:
   pairs.append([String(row[0])+"/dimmed backdrop",3.0,dimmed.blend(Color(primary,float(row[1]))),dimmed])
  return pairs
 
