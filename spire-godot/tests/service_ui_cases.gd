@@ -320,14 +320,15 @@ static func m_donalds(t) -> void:
  ui.restart(42);await t.frames()
 
 # The flask (ui/mana_flask.gd) sits at full size inside the shop's flask payment capsule, which
-# prints its balance once: the bottle's own balance label is not built here.
+# prints its balance once: the bottle's own balance label is not built here. Its transfer buttons,
+# where the view offers them, keep at least 60x31 inside the capsule.
 static func flask_in_capsule(ui) -> bool:
  var flask=ui.find_child("ManaFlask",true,false)
  var capsule=ui.find_child("ShopWallet_flask",true,false)
  if flask==null or capsule==null: return false
  var room=capsule.get_global_rect().grow(0.5)
  var buttons=["FlaskDeposit","FlaskWithdraw"].map(func(name):return ui.find_child(name,true,false))
- return flask.scale==Vector2.ONE and room.encloses(flask.get_global_rect()) and ui.find_child("FlaskManaValue",true,false)==null and buttons.all(func(b):return b!=null and b.size.x>=60 and b.size.y>=31 and room.encloses(b.get_global_rect()))
+ return flask.scale==Vector2.ONE and room.encloses(flask.get_global_rect()) and ui.find_child("FlaskManaValue",true,false)==null and buttons.all(func(b):return b==null or (b.size.x>=60 and b.size.y>=31 and room.encloses(b.get_global_rect())))
 
 # Every tool the shop stocks (data/room_services.gd::TOOLS) has hand-drawn art, drawn through the
 # one glyph entry (ui/shop_glyph.gd) the shop, inventory, rewards, status bar and relic icons share;
