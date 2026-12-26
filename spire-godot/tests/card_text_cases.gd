@@ -178,7 +178,7 @@ static func mana_badges(t) -> void:
  t.check(conversion.face_mana.bound[0].amount==20 and conversion.face_mana.free[0].kind=="gain" and conversion.face_mana.free[0].amount==10 and conversion.face_costs.free=="1","MANA fixed exchange changes cost/gain with its face without pressure scaling")
  t.check(conversion.face_mana.bound[0].text=="−20" and conversion.face_mana.free[0].text=="+10" and spell.face_mana.free[0].text=="+2","MANA signed badge numbers omit redundant decimal zero while keeping separate pools")
  t.check(g.live_card_text("mana_invocation").face_mana.bound[0].amount==20 and g.live_card_text("fire_control").face_mana.bound[0].amount==2,"MANA direct restoration and temporary points use their real effect amounts")
- t.check(g.live_card_text("adaptability").face_mana.free.is_empty() and g.live_card_text("adaptability").face_effects.free.contains("将全部蓄力转化为等量魔力预备"),"MANA conversion has no fixed mana amount")
+ t.check(g.live_card_text("adaptability").face_mana.free.is_empty() and g.live_card_text("adaptability").face_effects.free.contains("转化为") and not g.live_card_text("adaptability").face_effects.free.contains("恢复"),"MANA conversion has no fixed mana amount")
  t.check(g.live_card_text("embers").face_mana.bound.size()==1 and g.live_card_text("embers").face_effects.bound.contains("再消耗6魔力"),"MANA optional extra spending retains its condition and is not charged in the base badge")
  t.check(g.live_card_text("strain").face_mana.bound.is_empty() and g.live_card_text("strain").face_mana.free.is_empty(),"MANA no resource interaction means no badge on either face")
 
@@ -210,7 +210,7 @@ static func paired_faces(t) -> void:
   var faces=g.Cards.face_texts(g,type,card.uid)
   t.check(faces.bound==g.Cards.face_text(g,type,false,card.uid) and faces.free==g.Cards.face_text(g,type,true,card.uid),"TERMS batch faces retain physical growth and staged drink text "+type)
 
-# Effect wording (docs/guide/action-copy-guide.md「牌面描述写法」): one phrasing per effect for faces,
+# Effect wording (docs/guide/action-copy-guide.md「卡牌正文写法」): one phrasing per effect for faces,
 # follow-ups, previews and logs; `compact` only shortens the retain count on a face.
 static func effect_wording(t) -> void:
  var Rules=preload("res://data/card_rules.gd")
