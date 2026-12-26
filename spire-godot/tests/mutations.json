@@ -1870,6 +1870,20 @@
       "replace": " label.add_theme_constant_override(\"outline_size\",0)",
       "suite": "display",
       "execution": "ui"
+    },
+    "shop_page_layout": {
+      "file": "ui/shop_screen.gd",
+      "find": "portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED",
+      "replace": "portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED",
+      "suite": "services",
+      "execution": "ui"
+    },
+    "shop_tool_art": {
+      "file": "ui/shop_glyph.gd",
+      "find": " \"saw\":preload(\"res://assets/ui/shop/tool-saw.svg\"),",
+      "replace": " \"saw_unlisted\":preload(\"res://assets/ui/shop/tool-saw.svg\"),",
+      "suite": "services",
+      "execution": "ui"
     }
   }
 }
