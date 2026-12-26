@@ -89,7 +89,8 @@ static func run(t) -> void:
  await card_menu_pick(t)
  await drag_overlay(t)
  await hero_scope(t)
- await fireball_hero(t)
+ await fireball_hero_pick(t)
+ await fireball_hero_drop(t)
  await fireball_pick_exit(t)
  await fireball_pick_choose(t)
  await fireball_link_ends(t)
@@ -888,19 +889,13 @@ static func enemy_targets(t) -> Array:
   if ui.actor_targets.has(id) and bool(Queries.find(ui.view,"attack",{"type":"fireball","form":0,"enemy":id}).get("valid",false)): out.append(ui.actor_targets[id])
  return out
 
-# Fireball self-release through the hero (real input), both ways in: armed with F, the hero is a
-# fireball target beside the enemies while a self-release row is usable: the enemies and the hero
-# are lit; a click on the hero enters the restraint picker with no command, the played-card place
-# showing the fireball glyph and the usable restraints as selectable frames; "+" while armed
-# enters the same picker, as it does for a chosen card. Dragging the fireball onto the hero (the
-# hero receiver claims the fireball source): over the hero it wears the scope highlight and shows
-# no refusal; the release enters the same picker with no command; the scene keeps one hero
-# receiver and the DropTarget kinds stay "any" and "card". Nearest counterexample: without the
-# self-release (the flame flourish not played), and for the witch, the hero is not lit and a click
-# on it enters nothing. Boundary: every self-release row unusable (marked on this view after the
-# lift) still lights the hero, but the release is not taken: no picker, no refusal, nothing
-# changes.
-static func fireball_hero(t) -> void:
+# Fireball self-release through the hero (real input). Armed with F, the hero is a fireball target
+# beside the enemies while a self-release row is usable: the enemies and the hero are lit; a click
+# on the hero enters the restraint picker with no command, the played-card place showing the
+# fireball glyph and the usable restraints as selectable frames; "+" while armed enters the same
+# picker, as it does for a chosen card. Nearest counterexample: without the self-release (the flame
+# flourish not played), and for the witch, the hero is not lit and a click on it enters nothing.
+static func fireball_hero_pick(t) -> void:
  var ui=t.ui
  var keys=preload("res://tests/keyboard_ui_cases.gd")
  var targets=await fireball_fixture(t,["wrist","ankle"])
@@ -938,23 +933,31 @@ static func fireball_hero(t) -> void:
  ui.selected_character=saved
  t.check(unlit.size()==2 and unlit.values().all(func(ok):return ok),"FIRE HERO fireball_hero_pick: without a self-release row (and for the witch) the hero is not lit and a click on it enters nothing: "+str(unlit))
  ui.restart(42);await t.frames()
- # Dragging the same source onto the hero, the hero receiver claiming it.
+
+# Dragging the fireball onto the hero (the hero receiver claims the fireball source): over the hero
+# it wears the scope highlight and shows no refusal; the release enters the restraint picker with
+# no command; the scene keeps one hero receiver and the DropTarget kinds stay "any" and "card".
+# Boundary: every self-release row unusable (marked on this view after the lift) still lights the
+# hero, but the release is not taken: no picker, no refusal, nothing changes.
+static func fireball_hero_drop(t) -> void:
+ var ui=t.ui
+ var keys=preload("res://tests/keyboard_ui_cases.gd")
  await fireball_fixture(t,["wrist","ankle"])
- var drop_before=ui.game.export_snapshot()
+ var before=ui.game.export_snapshot()
  var hero=t.hero_point()
  var tile=t.action_button("BasicAttack_fireball","node")
  # Read when taken: the release renders and frees this tile, and a freed object equals null.
  var tiled=tile!=null
  if tiled: await t.lift(tile.get_global_rect().get_center())
  await t.move_mouse(hero,true)
- var drop_lit=t.hero_lit()
+ var lit=t.hero_lit()
  var refused=is_instance_valid(ui.term_popup) and ui.term_popup.has_meta("drag_reason")
  await t.mouse_button(hero,MOUSE_BUTTON_LEFT,false);await t.frames()
  var kinds={}
  for target in ui.find_children("*","Button",true,false):
   if target.get_script()==preload("res://ui/drop_target.gd"): kinds[String(target.accepted_kind)]=true
  var receivers=ui.find_children("HeroDropTarget","",true,false).size()
- t.check(tiled and drop_lit and not refused and ui._body_overlay_mode()=="restraint" and ui.layout.get_node_or_null("RestraintPicker")!=null and ui.game.export_snapshot()==drop_before and receivers==1 and kinds.keys().all(func(k):return k in ["any","card"]),"FIRE HERO fireball_hero_drop: a fireball dragged onto the hero lights it with no refusal and its release enters the picker with no command; one hero receiver, DropTarget kinds any and card: "+str([tiled,drop_lit,refused,ui._body_overlay_mode(),receivers,kinds.keys()]))
+ t.check(tiled and lit and not refused and ui._body_overlay_mode()=="restraint" and ui.layout.get_node_or_null("RestraintPicker")!=null and ui.game.export_snapshot()==before and receivers==1 and kinds.keys().all(func(k):return k in ["any","card"]),"FIRE HERO fireball_hero_drop: a fireball dragged onto the hero lights it with no refusal and its release enters the picker with no command; one hero receiver, DropTarget kinds any and card: "+str([tiled,lit,refused,ui._body_overlay_mode(),receivers,kinds.keys()]))
  await keys.tap(t,KEY_ESCAPE);await keys.tap(t,KEY_ESCAPE)
  tile=t.action_button("BasicAttack_fireball","node")
  tiled=tile!=null
@@ -965,7 +968,7 @@ static func fireball_hero(t) -> void:
  var blocked_lit=t.hero_lit()
  var blocked_refused=is_instance_valid(ui.term_popup) and ui.term_popup.has_meta("drag_reason")
  await t.mouse_button(hero,MOUSE_BUTTON_LEFT,false);await t.frames()
- t.check(tiled and not rows.is_empty() and blocked_lit and not blocked_refused and ui._body_overlay_mode()=="" and ui.layout.get_node_or_null("RestraintPicker")==null and ui.game.export_snapshot()==drop_before,"FIRE HERO fireball_hero_drop: with every self-release row unusable the hero still lights, and a release on it is not taken: no picker, no refusal, nothing changes: "+str([tiled,rows.size(),blocked_lit,blocked_refused,ui._body_overlay_mode()]))
+ t.check(tiled and not rows.is_empty() and blocked_lit and not blocked_refused and ui._body_overlay_mode()=="" and ui.layout.get_node_or_null("RestraintPicker")==null and ui.game.export_snapshot()==before,"FIRE HERO fireball_hero_drop: with every self-release row unusable the hero still lights, and a release on it is not taken: no picker, no refusal, nothing changes: "+str([tiled,rows.size(),blocked_lit,blocked_refused,ui._body_overlay_mode()]))
  ui.restart(42);await t.frames()
 
 # Leaving the fireball's picker: Escape, a right click, a press outside it and the back key each
