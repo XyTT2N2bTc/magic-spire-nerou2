@@ -517,41 +517,50 @@ static func definition_reason(spec: Dictionary) -> String:
 static func pressure_reserve_layers(pressure: float, interval: float) -> float:
  return floorf(pressure/interval)
 
-static func effect_text(effect: Dictionary, spec: Dictionary, compact: bool=false) -> String:
+# Stack buffs a card face may name in short ("蓄力2") instead of "获得2层蓄力". The short form is
+# only used when the face carries that term (the ids of data/card_text.gd::keyword_ids, passed in as
+# `terms`), so the hover term explains it; every other reader passes no terms and gets the full form.
+const STACK_TERMS={"charge":"蓄力","witch_focus":"精神集中","reserve_mana":"魔力预备","evasion":"闪避","slippery":"滑溜"}
+
+# One wording per effect for card faces, follow-up details, previews and logs. `compact` only
+# selects the card-face summary where a face and a log genuinely say different things: a buff that
+# grants attack uses, and the retain count ("保留1" on a face, "至多保留1张牌" as a choice).
+static func effect_text(effect: Dictionary, spec: Dictionary, compact: bool=false, terms: Array=[]) -> String:
  var value=amount(effect,spec)
- if effect.op=="slippery": return "获得%d层滑溜" % value
+ if STACK_TERMS.has(effect.op): return ("%s%d" % [STACK_TERMS[effect.op],value]) if effect.op in terms else "获得%d层%s" % [value,STACK_TERMS[effect.op]]
  if effect.op=="vulnerable": return ("使所有敌人获得%d层脆弱" if effect.targets=="enemies" else "使身上所有拘束具和特殊装备获得%d层脆弱") % value
  if effect.op=="mind_preparation": return "精神施法预备%d" % value
- if effect.op=="witch_focus": return "精神集中%d" % value
  if effect.op=="buff" and BUFFS[effect.buff].get("witch_hand",false): return "下2次手部基础动作忽略拘束条件"
- if effect.op=="retain" and effect.get("all",false): return "保留全部手牌"+("，随后抽%d张" % effect.draw_after if effect.get("draw_after",0)>0 else "")
- if compact:
-  if effect.op=="buff" and BUFFS[effect.buff].get("ignore_restraints",false): return "下%d次手部体术无视拘束限制与减益" % BUFFS[effect.buff].attack_uses
-  match effect.op:
-   "draw": return ("抽取"+TYPES[effect.filter.tag] if effect.has("filter") else "抽牌")+str(value)
-   "retain": return "保留%d" % value+("，随后抽牌%d" % effect.draw_after if effect.get("draw_after",0)>0 else "")
-   "charge": return "蓄力%d" % value
-   "reserve_mana": return "获得%d层魔力预备" % value
-   "energy": return "能量＋%d" % value
+ if compact and effect.op=="buff" and BUFFS[effect.buff].get("ignore_restraints",false): return "下%d次手部体术无视拘束限制与减益" % BUFFS[effect.buff].attack_uses
+ if effect.op=="retain":
+  var then="，然后抽%d张牌" % effect.draw_after if effect.get("draw_after",0)>0 else ""
+  if effect.get("all",false): return "保留全部手牌"+then
+  if not compact: return "至多保留%d张牌" % value+then
+  return "保留%d" % value if then=="" else "保留%d张牌" % value+then
  match effect.op:
-  "self_toy": return "随机佩戴一件初级性玩具"
+  "self_toy": return "随机佩戴1件初级性玩具"
   "pressure_loss": return "失去%d快感" % value
   "buff": return "获得「"+BUFFS[effect.buff].name+"」："+BUFFS[effect.buff].detail
-  "draw": return "抽%d张%s" % [value,draw_label(effect.get("filter",{}))]
-  "retain": return "至多保留%d张牌" % value+("，随后抽%d张" % effect.draw_after if effect.get("draw_after",0)>0 else "")
+  "draw": return "抽取%s%d" % [TYPES[effect.filter.tag],value] if effect.has("filter") else "抽%d张牌" % value
   "energy": return "获得%d能量" % value
   "mana": return "恢复%d魔力" % value
   "pressure": return "获得%d快感" % value
-  "evasion": return "获得%d层闪避" % value
-  "charge": return "获得%d层蓄力" % value
-  "reserve_mana": return "获得%d层魔力预备" % value
-  _: return "下回合能量＋%d" % value
+  _: return "下回合获得%d能量" % value
 
+# A face's effect list as one sentence: clauses joined by "，", closed by "。"; empty when none.
+static func effects_sentence(effects: Array, spec: Dictionary, terms: Array) -> String:
+ if effects.is_empty(): return ""
+ return "，".join(effects.map(func(effect):return effect_text(effect,spec,true,terms)))+"。"
 
+const FOLLOW_UP_LEADS={"hit_effects":"然后","lowered_effects":"目标松脱后仍佩戴时，","destroyed_effects":"直接解除目标时，"}
 
-static func effect_details(spec: Dictionary, compact: bool=false) -> String:
+# Follow-up effects of a hit (hit, loosened target still worn, target removed outright). On a card
+# face (`compact`) they continue the face's paragraph: the caller appends the result to a text that
+# ends with "。", and a hit follow-up replaces that full stop with "，然后…" (data/balance.gd::card_info).
+# Previews append the result under multi-line detail text, so each follow-up starts its own line.
+static func effect_details(spec: Dictionary, compact: bool=false, terms: Array=[]) -> String:
  var result=""
  for group in ["hit_effects","lowered_effects","destroyed_effects"]:
   for effect in spec.get(group,[]):
-   result+="\n"+({"hit_effects":"随后","lowered_effects":"松脱后仍佩戴：","destroyed_effects":"解除目标："} if compact else {"hit_effects":"随后","lowered_effects":"目标松脱后仍佩戴时，","destroyed_effects":"直接解除所选目标时，"})[group]+effect_text(effect,spec,compact)+"。"
+   result+=("，" if compact and group=="hit_effects" else ("" if compact else "\n"))+FOLLOW_UP_LEADS[group]+effect_text(effect,spec,compact,terms)+"。"
  return result

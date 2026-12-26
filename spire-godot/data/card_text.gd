@@ -141,7 +141,7 @@ static func keyword_ids(type: String, free: bool, traits: Dictionary) -> Array:
   _effect_terms(ids,face.get("effects",[]))
   if face.get("worn_resource",{}).get("resource","")=="charge": ids.append("charge")
   if face.has("buff"): _buff_terms(ids,Rules.BUFFS[face.buff])
-  if face.get("exhaust_hand",false): ids.append("exhaust")
+  if face.get("exhaust_hand",false): ids.append("exhaust_hand")
   if face.get("free_slots",[])==["mouth"]: ids.append("mouth_clear")
   elif not face.get("free_slots",[]).is_empty(): ids.append("upper_clear")
  else:
