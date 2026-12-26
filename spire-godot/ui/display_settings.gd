@@ -48,6 +48,47 @@ const FORMAL_ART={"cards":{
  "puppeteer":"res://assets/art/enemy-puppeteer-formal-v1.png",
  "puppet":"res://assets/art/enemy-puppet-formal-v1.png",
 }}
+# Fill of the 4:3 card art window (ui/card_face.gd::art_fill_bands), measured offline from the imported
+# images: card image path -> ["rrggbb" left or top, "rrggbb" right or bottom], each the per-channel median
+# (upper middle) of that side's outermost two pixel lines. Rows exist only for images that leave two sides
+# of the window uncovered and whose pixels on both are fully opaque (alpha 250 or more); a transparent image,
+# a board with rounded-off corners and an exact 4:3 image have none and show the art well. A replaced image
+# with a stale row turns tests/interface_ui_cases.gd::card_art_edge_fill red.
+const ART_EDGE_FILL={
+ "res://assets/ui/cards/concentration.svg":["152b35","152b35"],
+ "res://assets/ui/cards/echo_cast.svg":["111a2b","111a2b"],
+ "res://assets/ui/cards/items/mana_potion.svg":["243a58","15273c"],
+ "res://assets/ui/cards/items/lubricant_potion.svg":["37433c","223030"],
+ "res://assets/ui/cards/items/energy_potion.svg":["513441","272735"],
+ "res://assets/ui/cards/items/charge_potion.svg":["393351","232239"],
+ "res://assets/ui/cards/items/draw_scroll.svg":["2d434f","1f2b39"],
+ "res://assets/ui/cards/items/mana_scroll.svg":["2a3a58","1a293a"],
+ "res://assets/ui/cards/items/casting_scroll.svg":["4d3648","272739"],
+ "res://assets/ui/cards/items/picks.svg":["373a49","1c2938"],
+ "res://assets/ui/cards/items/shard.svg":["314550","1c2934"],
+ "res://assets/ui/cards/items/shard_wall.svg":["434f5c","2b3745"],
+ "res://assets/ui/cards/items/saw.svg":["474040","222930"],
+ "res://assets/ui/cards/items/saw_wall.svg":["444f5b","2b3745"],
+ "res://assets/art/card-strain-formal-v1.png":["1e1d1f","2b272c"],
+ "res://assets/art/card-slip-formal-v1.png":["272528","4a454a"],
+ "res://assets/art/card-fire-dynamics-formal-v1.png":["2e2c35","2a2a31"],
+ "res://assets/art/card-henshin-formal-v1.png":["24222a","222026"],
+ "res://assets/art/card-light-as-swallow-formal-v1.png":["302e39","302e39"],
+ "res://assets/art/card-mana-circuit-formal-v1.png":["252326","252427"],
+ "res://assets/art/card-fire-mastery-formal-v1.png":["272730","292931"],
+ "res://assets/art/card-siphon-strength-formal-v1.png":["2e2c2e","322f34"],
+ "res://assets/art/card-infusion-leg-formal-v1.png":["27272b","27282c"],
+ "res://assets/art/card-infusion-hand-formal-v1.png":["2c2d36","2b2c33"],
+ "res://assets/art/card-endless-war-goddess-formal-v1.png":["1d1e2e","1d1e29"],
+ "res://assets/art/card-practiced-formal-v1.png":["272527","393843"],
+ "res://assets/art/card-shared-fate-formal-v1.png":["212023","21242f"],
+ "res://assets/art/card-sympathetic-form-formal-v1.png":["2a2c32","2a2c34"],
+ "res://assets/art/card-pleasure-conversion-formal-v1.png":["27272b","262629"],
+ "res://assets/art/card-hannya-formal-v1.png":["212125","202122"],
+ "res://assets/art/card-boar-emperor-blaze-formal-v1.jpg":["564b6d","665d84"],
+ "res://assets/art/card-binding-enthusiast-formal-v1.png":["1a1a1f","1a1b1e"],
+ "res://assets/art/card-binding-enthusiast-fixed-formal-v1.png":["1b1c20","1b1c1f"],
+}
 var art_choices={}
 var fixed_hero_portrait=false
 var chastity_locks_enabled=false

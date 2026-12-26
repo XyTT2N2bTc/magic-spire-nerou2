@@ -168,7 +168,6 @@ const HOVER_LIFT=44.0
 const HOVER_SECONDS=0.13
 var hover_zoom=1.0
 var _zoomed=false
-var fit_all_copy=false
 var art_bottom=174.0
 # 正文溢出＝`fit_text` 的结果（唯一写入点）；悬停详情读它，不读 `Content.size`：
 # 容器尺寸要等引擎的排序趟，直接读节点会拿到尚未按当前值重算的高度。
@@ -201,6 +200,9 @@ static func _stamp(canvas: CanvasItem, slot: int, center: Vector2, span: float) 
 const PRINT_INSET=11.0
 # Inner frame edge, in units in from each side: the title bar, art well, illustration, info strip and copy scroll bar lane stop here.
 const FRAME_INSET=6.0
+# The art window is the inner frame width wide and this fraction of it tall (4:3) on every face.
+const ART_WINDOW_RATIO=3.0/4.0
+const ArtSettings=preload("res://ui/display_settings.gd")
 static var keyword_ink: Color:
  get: return Palette.color(&"card.keyword")
 const KeywordPlate=preload("res://assets/ui/card-keyword.tres")
@@ -578,29 +580,15 @@ func _layout_art() -> void:
   row_height=maxf(row_height,category.get_minimum_size().y)
  var band_height=row_height+mana_size.y+padding if stack_rows else maxf(row_height,mana_size.y)
  var picture=get_node_or_null("CardIllustration")
+ # One 4:3 art window across the inner frame width on every face: the image proportions, the copy, the
+ # locale and the face never change it (the band below may grow). All copy below the band shares one scroll.
  var picture_width=maxf(1,size.x-2*FRAME_INSET*unit)
- var picture_height=picture_width
- if picture!=null and picture.texture!=null:
-  var texture_size=picture.texture.get_size()
-  picture_height=picture_width*texture_size.y/maxf(1,texture_size.x)
- # Square art owns the full inner width. All copy below the band shares one scroll.
- var copy_height=maxf(20,17*unit)
+ var picture_height=picture_width*ART_WINDOW_RATIO
  var content=get_node_or_null("CardText/Content")
- if content!=null and (not is_equal_approx(picture_width,picture_height) or fit_all_copy):
-  var required_height=ceilf(content.get_combined_minimum_size().y)+unit
-  var effect=content.get_node_or_null("CardEffect")
-  if effect!=null and not fit_all_copy:
-   var two_lines=2*effect.get_line_height()+effect.get_theme_constant("line_spacing")+2*unit
-   var keywords=content.get_node("CardKeywords")
-   if keywords.visible: two_lines+=keywords.get_combined_minimum_size().y+content.get_theme_constant("separation")
-   required_height=minf(required_height,two_lines)
-  copy_height=maxf(copy_height,required_height)
  var picture_top=32*unit
- var fixed_height=picture_top+band_height+2*padding+2*unit+copy_height+inset
- picture_height=clampf(picture_height,1,maxf(1,size.y-fixed_height))
  _description_rise=0.0
  if description_expanded and content!=null:
-  var compact_height=size.y-(fixed_height-copy_height)-picture_height
+  var compact_height=size.y-(picture_top+picture_height+band_height+2*padding+2*unit+inset)
   _description_rise=clampf(ceilf(content.get_combined_minimum_size().y)+1-compact_height,0,picture_height)
  _strip_y=picture_top+picture_height-_description_rise
  art_bottom=_strip_y+band_height+2*padding
@@ -621,6 +609,27 @@ func _layout_art() -> void:
    glyph.position=(picture.size-glyph.size*glyph.scale)/2
  if header!=null: header.queue_redraw()
  queue_redraw()
+
+# Side bands that close the 4:3 window around an illustration fitted inside `frame` (face-local, the
+# picture's rect), as [Rect2, Color] pairs: an image narrower than 4:3 gets left and right bands, a wider one
+# top and bottom bands, each in that side's edge colour from ui/display_settings.gd::ART_EDGE_FILL and
+# reaching one pixel under the picture so no well line shows at the seam. An image without a row there (a
+# transparent one, an exact 4:3 one, or one not yet measured) gets none and leaves the art well showing.
+static func art_fill_bands(frame: Rect2, texture: Texture2D) -> Array:
+ if texture==null or frame.size.x<=0 or frame.size.y<=0: return []
+ var sides=ArtSettings.ART_EDGE_FILL.get(texture.resource_path,[])
+ var image=texture.get_size()
+ if sides.size()!=2 or image.x<=0 or image.y<=0: return []
+ var drawn=image*minf(frame.size.x/image.x,frame.size.y/image.y)
+ var gap=(frame.size-drawn)/2
+ var near=Color(String(sides[0]))
+ var far=Color(String(sides[1]))
+ if gap.x>=gap.y:
+  if gap.x<=0: return []
+  var width=minf(gap.x+1,frame.size.x/2)
+  return [[Rect2(frame.position,Vector2(width,frame.size.y)),near],[Rect2(frame.end.x-width,frame.position.y,width,frame.size.y),far]]
+ var height=minf(gap.y+1,frame.size.y/2)
+ return [[Rect2(frame.position,Vector2(frame.size.x,height)),near],[Rect2(frame.position.x,frame.end.y-height,frame.size.x,height),far]]
 
 func set_description_expanded(value: bool) -> void:
  if description_expanded==value or (value and not text_overflow): return
@@ -813,6 +822,9 @@ func _draw() -> void:
  var art_y=32*scale_y
  var picture_slot=Rect2(FRAME_INSET*scale_y,art_y,inner_width,maxf(1,_strip_y+_description_rise-art_y))
  draw_texture_rect(preload("res://assets/ui/card-art-well.svg"),picture_slot,false,Palette.color(&"card.art_well_free") if free else Palette.color(&"card.art_well_bound"))
+ var picture=get_node_or_null("CardIllustration")
+ if picture!=null:
+  for band in art_fill_bands(picture.get_rect(),picture.texture): draw_rect(band[0],band[1])
  # Stretch only the vertical rails to accommodate a second row or inventory layout.
  var dst=[0.0,art_y,_strip_y,art_bottom,size.y]
  var src=[0.0,62.0,321.0,368.0,512.0]
