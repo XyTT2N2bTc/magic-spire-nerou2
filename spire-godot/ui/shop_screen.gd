@@ -92,7 +92,7 @@ func _card_offer(offer: Dictionary, rect: Rect2) -> void:
  if not offer.taken: ui.candidate_buttons[candidate.key]=button
  if not offer.taken: _connect_chatter(button,candidate)
  button.modulate=Palette.color(&"shop.disabled_tint") if button.disabled else Color.WHITE
- var price=ui._label("售罄" if offer.taken else "%s 魔力" % ui.game.number(offer.price),18,Palette.color(&"resource.mana"))
+ var price=ui._label("售罄" if offer.taken else "%s 魔力" % ui.game.number(offer.price),18,_price_colour(offer.taken,candidate))
  price.name="ShopPrice%d" % offer.index;price.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
  price.autowrap_mode=TextServer.AUTOWRAP_OFF
  ui._place(price,Rect2(0,card_size.y+10,rect.size.x,26),box)
@@ -100,6 +100,12 @@ func _card_offer(offer: Dictionary, rect: Rect2) -> void:
   var reason=ui._label(candidate.reason,12,Palette.color(&"state.danger"))
   reason.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
   ui._place(reason,Rect2(0,card_size.y+37,rect.size.x,20),box)
+
+# One price colour for every stock offer (cards in _card_offer, tools and relics in _offer): sold out
+# reads text.muted, an offer that cannot be taken reads state.danger, a payable one resource.mana.
+static func _price_colour(taken: bool, candidate: Dictionary) -> Color:
+ if taken: return Palette.color(&"text.muted")
+ return Palette.color(&"resource.mana") if candidate.get("valid",false) else Palette.color(&"state.danger")
 
 func _offer(offer: Dictionary, rect: Rect2) -> void:
  var candidate=Queries.find(ui.view,"service",{"op":"take","index":offer.index,"payment":ui.shop_payment})
@@ -124,7 +130,7 @@ func _offer(offer: Dictionary, rect: Rect2) -> void:
   ui._place(rarity,Rect2(80,48,rect.size.x-90,18),button)
  ui._place(glyph,Rect2(8,22,64,64),button)
  var currency="魔瓶魔力" if offer.get("required_payment","")=="flask" else "魔力"
- var price=ui._label("售罄" if offer.taken else "%s %s" % [ui.game.number(offer.price),currency],17,Palette.color(&"text.muted") if offer.taken else (Palette.color(&"resource.mana") if candidate.valid else Palette.color(&"state.danger")))
+ var price=ui._label("售罄" if offer.taken else "%s %s" % [ui.game.number(offer.price),currency],17,_price_colour(offer.taken,candidate))
  ui._place(price,Rect2(80,68,rect.size.x-90,25),button)
  if not offer.taken and not candidate.valid and candidate.get("reason_scope","")!="payment":
   var reason=ui._label(candidate.reason,10,Palette.color(&"state.danger"));reason.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER

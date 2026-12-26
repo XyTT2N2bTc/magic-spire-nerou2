@@ -2931,12 +2931,26 @@ func _resource_meter(id: String, rect: Rect2, value: float, maximum: float, colo
  _outline_bar_number(number_label)
  _place(number_label,Rect2(rect.position+Vector2(0,(rect.size.y-22)/2),Vector2(rect.size.x,22)))
 
+static var _bar_number_font: FontVariation
+
 # A bar number (mana, pleasure and capture meters, enemy health) sits over both the fill and the empty
 # track, so it keeps its text colour and carries one full dark outline instead of a one-sided shadow.
+# Its strokes are emboldened: a thin stroke is mostly antialiased edge, and blended into the dark
+# outline it reads grey over a light fill; the bolder stroke keeps centre pixels at the text colour.
+# The outline is wide because only part of outline_size lands outside the stroke; a narrow one leaves
+# an antialiased rim that is no darker than the fill.
+# The font is 2 px above the label size so the bolder digit still has bright centre pixels at 1280x720.
+# The variation is built once and shared by every bar number.
 # Set once when the label is built; a refresh only rewrites the text.
 func _outline_bar_number(label: Label) -> void:
+ if _bar_number_font==null:
+  _bar_number_font=FontVariation.new()
+  _bar_number_font.base_font=Palette.UI_FONT
+  _bar_number_font.variation_embolden=1.8
+ label.add_theme_font_override("font",_bar_number_font)
+ label.add_theme_font_size_override("font_size",label.get_theme_font_size("font_size")+2)
  label.add_theme_color_override("font_outline_color",Palette.color(&"resource_bar.number_shadow"))
- label.add_theme_constant_override("outline_size",3)
+ label.add_theme_constant_override("outline_size",7)
 
 func _wall_controls() -> void:
  if not action_menu_open: return
