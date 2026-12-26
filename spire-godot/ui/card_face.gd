@@ -202,6 +202,9 @@ const PRINT_INSET=11.0
 const FRAME_INSET=6.0
 # The art window is the inner frame width wide and this fraction of it tall (4:3) on every face.
 const ART_WINDOW_RATIO=3.0/4.0
+# Knots of the edge fade drawn by art_fill_mesh: one minus smoothstep sampled at this many even steps,
+# linear in between.
+const ART_FADE_STEPS=8
 const ArtSettings=preload("res://ui/display_settings.gd")
 static var keyword_ink: Color:
  get: return Palette.color(&"card.keyword")
@@ -610,26 +613,61 @@ func _layout_art() -> void:
  if header!=null: header.queue_redraw()
  queue_redraw()
 
-# Side bands that close the 4:3 window around an illustration fitted inside `frame` (face-local, the
-# picture's rect), as [Rect2, Color] pairs: an image narrower than 4:3 gets left and right bands, a wider one
-# top and bottom bands, each in that side's edge colour from ui/display_settings.gd::ART_EDGE_FILL and
-# reaching one pixel under the picture so no well line shows at the seam. An image without a row there (a
-# transparent one, an exact 4:3 one, or one not yet measured) gets none and leaves the art well showing.
-static func art_fill_bands(frame: Rect2, texture: Texture2D) -> Array:
- if texture==null or frame.size.x<=0 or frame.size.y<=0: return []
+# Fill that closes the 4:3 window around an illustration fitted inside a picture rect of `frame` size, as one
+# vertex-coloured triangle list in the picture's own coordinates ({} when there is none): an image narrower
+# than 4:3 gets left and right sides, a wider one top and bottom, each from its row in
+# ui/display_settings.gd::ART_EDGE_FILL. A side is solid from the window edge to the picture edge, its colours
+# sitting at their band centres along the side and blending linearly between them; over the picture it fades
+# from that colour to clear across `fade` of the drawn picture, along one minus smoothstep taken at
+# ART_FADE_STEPS knots. An image without a row (a transparent one, an exact 4:3 one, or one not yet measured)
+# gets none and leaves the art well showing.
+static func art_fill_mesh(frame: Vector2, texture: Texture2D) -> Dictionary:
+ if texture==null or frame.x<=0 or frame.y<=0: return {}
  var sides=ArtSettings.ART_EDGE_FILL.get(texture.resource_path,[])
  var image=texture.get_size()
- if sides.size()!=2 or image.x<=0 or image.y<=0: return []
- var drawn=image*minf(frame.size.x/image.x,frame.size.y/image.y)
- var gap=(frame.size-drawn)/2
- var near=Color(String(sides[0]))
- var far=Color(String(sides[1]))
- if gap.x>=gap.y:
-  if gap.x<=0: return []
-  var width=minf(gap.x+1,frame.size.x/2)
-  return [[Rect2(frame.position,Vector2(width,frame.size.y)),near],[Rect2(frame.end.x-width,frame.position.y,width,frame.size.y),far]]
- var height=minf(gap.y+1,frame.size.y/2)
- return [[Rect2(frame.position,Vector2(frame.size.x,height)),near],[Rect2(frame.position.x,frame.end.y-height,frame.size.x,height),far]]
+ if sides.size()!=2 or image.x<=0 or image.y<=0: return {}
+ var drawn=image*minf(frame.x/image.x,frame.y/image.y)
+ # across: the axis crossing the uncovered sides (0 = x for left and right); along: the other one.
+ var across=0 if frame.x-drawn.x>=frame.y-drawn.y else 1
+ var along=1-across
+ var gap=(frame[across]-drawn[across])/2
+ if gap<=0: return {}
+ var points=PackedVector2Array();var colors=PackedColorArray();var indices=PackedInt32Array()
+ for side in range(2):
+  var stops=Array(sides[side].colors).map(func(hex):return Color(String(hex)))
+  # Rows along the side: both ends and every band centre.
+  var rows=[0.0];var row_colours=[stops[0]]
+  for index in range(stops.size()):
+   rows.append((index+0.5)*frame[along]/stops.size());row_colours.append(stops[index])
+  rows.append(frame[along]);row_colours.append(stops[-1])
+  # Columns measured inward from this side's window edge: the solid band, then the fade knots.
+  var depths=[0.0,gap];var alphas=[1.0,1.0]
+  var fade=float(sides[side].fade)*drawn[across]
+  if fade>0:
+   for step in range(1,ART_FADE_STEPS+1):
+    var t=float(step)/ART_FADE_STEPS
+    depths.append(gap+fade*t);alphas.append(1.0-t*t*(3.0-2.0*t))
+  var first=points.size()
+  for column in range(depths.size()):
+   for row in range(rows.size()):
+    var point=Vector2.ZERO
+    point[across]=depths[column] if side==0 else frame[across]-depths[column]
+    point[along]=rows[row]
+    points.append(point);colors.append(Color(row_colours[row],alphas[column]))
+  for column in range(depths.size()-1):
+   for row in range(rows.size()-1):
+    var a=first+column*rows.size()+row;var b=a+rows.size()
+    indices.append_array(PackedInt32Array([a,b,a+1,a+1,b,b+1]))
+ return {"points":points,"colors":colors,"indices":indices}
+
+# Draws the edge fill over the picture: the picture's draw signal fires after its own texture is drawn, and the
+# picture redraws only when it is resized or its texture changes, never per frame. The face's modulate (shop
+# dimming, sold out, unplayable) reaches the fill exactly as it reaches the picture.
+func _draw_art_fill() -> void:
+ var picture=get_node_or_null("CardIllustration")
+ if picture==null: return
+ var mesh=art_fill_mesh(picture.size,picture.texture)
+ if not mesh.is_empty(): RenderingServer.canvas_item_add_triangle_array(picture.get_canvas_item(),mesh.indices,mesh.points,mesh.colors)
 
 func set_description_expanded(value: bool) -> void:
  if description_expanded==value or (value and not text_overflow): return
@@ -746,6 +784,7 @@ func _ready() -> void:
  illustration.clip_contents=true
  illustration.mouse_filter=Control.MOUSE_FILTER_IGNORE
  add_child(illustration)
+ illustration.draw.connect(_draw_art_fill)
  _apply_art_texture()
  if art_settings!=null:
   art_settings.art_changed.connect(_art_changed)
@@ -822,9 +861,6 @@ func _draw() -> void:
  var art_y=32*scale_y
  var picture_slot=Rect2(FRAME_INSET*scale_y,art_y,inner_width,maxf(1,_strip_y+_description_rise-art_y))
  draw_texture_rect(preload("res://assets/ui/card-art-well.svg"),picture_slot,false,Palette.color(&"card.art_well_free") if free else Palette.color(&"card.art_well_bound"))
- var picture=get_node_or_null("CardIllustration")
- if picture!=null:
-  for band in art_fill_bands(picture.get_rect(),picture.texture): draw_rect(band[0],band[1])
  # Stretch only the vertical rails to accommodate a second row or inventory layout.
  var dst=[0.0,art_y,_strip_y,art_bottom,size.y]
  var src=[0.0,62.0,321.0,368.0,512.0]

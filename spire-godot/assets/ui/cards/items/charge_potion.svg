@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="480" viewBox="0 0 256 240">
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480" viewBox="-32 0 320 240">
 <title>蓄势药剂</title>
 <defs>
 <linearGradient id="ground" x1="0%" y1="0%" x2="95%" y2="100%">
@@ -58,15 +58,15 @@
 </radialGradient>
 </defs>
 <g stroke-linecap="round" stroke-linejoin="round">
-<path d="M0 0H256V240H0Z" fill="url(#ground)"/>
+<path d="M-32 0H288V240H-32Z" fill="url(#ground)"/>
 <ellipse cx="117" cy="102" rx="136" ry="122" fill="url(#halo)"/>
 <g fill="none" stroke="#ceb8ed" opacity=".18">
-<path d="M-34 140A146 146 0 0 1 178-6M-25 149A139 139 0 0 1 178 0" fill="none" stroke="#ceb8ed" stroke-width="1.1"/>
-<path d="M203 3Q242 22 258 60M219 0q21 13 37 34" fill="none" stroke="#ceb8ed" stroke-width="0.7"/>
+<path d="M-19.7 188.65A146 146 0 0 1 178-6M-7.53 194A139 139 0 0 1 178 0" fill="none" stroke="#ceb8ed" stroke-width="1.1"/>
+<path d="M203 3Q242 22 258 60A159.9 159.9 0 0 1 261.3 177.7M219 0q21 13 37 34A170.1 170.1 0 0 1 275.3 167" fill="none" stroke="#ceb8ed" stroke-width="0.7"/>
 </g>
-<path d="M0 180 256 151V240H0Z" fill="#12202d"/>
-<path d="M0 187 256 157V240H0Z" fill="#24333c"/>
-<path d="M0 188 256 157M0 207 256 174M8 232 252 194" fill="none" stroke="#ceb8ed" stroke-width="1" opacity=".24"/>
+<path d="M-32 183.625 288 147.375V240H-32Z" fill="#12202d"/>
+<path d="M-32 190.75 288 153.25V240H-32Z" fill="#24333c"/>
+<path d="M-32 191.875 288 153.125M-32 211.125 288 169.875M8 232 252 194" fill="none" stroke="#ceb8ed" stroke-width="1" opacity=".24"/>
 <path d="M0 199 56 192m-41 8 62-8m105-20 51-6m-33 36 52-8m-237 37 54-8m-16-9 14-2" fill="none" stroke="#ceb8ed" stroke-width="0.8" opacity=".29"/>
 <g transform="translate(30 84) scale(0.3)">
 <path d="M0-10 Q1-2 7 0 Q1 0 0 10 Q-1 1-7 0 Q-1-1 0-10Z" fill="#ceb8ed"/>

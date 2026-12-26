@@ -38,7 +38,7 @@ const FORMAL_ART={"cards":{
  "hannya_3":HANNYA_ART,
  "hannya_4":HANNYA_ART,
  "good_soup":HANNYA_ART,
- "boar_emperor_blaze":"res://assets/art/card-boar-emperor-blaze-formal-v1.jpg",
+ "boar_emperor_blaze":"res://assets/art/card-boar-emperor-blaze-wide-v1.png",
  "binding_enthusiast":{"mode":"fixed_hero_portrait","variants":{
   "original":{"label":"正式版·原图","path":"res://assets/art/card-binding-enthusiast-formal-v1.png"},
   "fixed":{"label":"正式版·扶她出去","path":"res://assets/art/card-binding-enthusiast-fixed-formal-v1.png"},
@@ -48,46 +48,34 @@ const FORMAL_ART={"cards":{
  "puppeteer":"res://assets/art/enemy-puppeteer-formal-v1.png",
  "puppet":"res://assets/art/enemy-puppet-formal-v1.png",
 }}
-# Fill of the 4:3 card art window (ui/card_face.gd::art_fill_bands), measured offline from the imported
-# images: card image path -> ["rrggbb" left or top, "rrggbb" right or bottom], each the per-channel median
-# (upper middle) of that side's outermost two pixel lines. Rows exist only for images that leave two sides
-# of the window uncovered and whose pixels on both are fully opaque (alpha 250 or more); a transparent image,
-# a board with rounded-off corners and an exact 4:3 image have none and show the art well. A replaced image
-# with a stale row turns tests/interface_ui_cases.gd::card_art_edge_fill red.
+# Fill of the 4:3 card art window (ui/card_face.gd::art_fill_mesh), measured offline from the imported images:
+# card image path -> [near side, far side] (left and right for an image narrower than 4:3, top and bottom for a
+# wider one), each {"fade": width of the fade over the picture as a fraction of the drawn picture across that
+# axis, "colors": ["rrggbb", ...] running along the side, one per equal band of the side's outermost two pixel
+# lines, each the per-channel median (upper middle) of its band}. A side graded from top to bottom lists several
+# bands, a flat one a single colour; a narrower fade keeps a face or hand near that edge clear. Rows exist only
+# for images that leave two sides of the window uncovered and whose pixels on both are fully opaque (alpha 250
+# or more); a transparent image and an exact 4:3 one (an image with its own board, the widened formal art) have
+# none. A replaced image with a stale row turns tests/interface_ui_cases.gd::card_art_edge_fill red.
 const ART_EDGE_FILL={
- "res://assets/ui/cards/concentration.svg":["152b35","152b35"],
- "res://assets/ui/cards/echo_cast.svg":["111a2b","111a2b"],
- "res://assets/ui/cards/items/mana_potion.svg":["243a58","15273c"],
- "res://assets/ui/cards/items/lubricant_potion.svg":["37433c","223030"],
- "res://assets/ui/cards/items/energy_potion.svg":["513441","272735"],
- "res://assets/ui/cards/items/charge_potion.svg":["393351","232239"],
- "res://assets/ui/cards/items/draw_scroll.svg":["2d434f","1f2b39"],
- "res://assets/ui/cards/items/mana_scroll.svg":["2a3a58","1a293a"],
- "res://assets/ui/cards/items/casting_scroll.svg":["4d3648","272739"],
- "res://assets/ui/cards/items/picks.svg":["373a49","1c2938"],
- "res://assets/ui/cards/items/shard.svg":["314550","1c2934"],
- "res://assets/ui/cards/items/shard_wall.svg":["434f5c","2b3745"],
- "res://assets/ui/cards/items/saw.svg":["474040","222930"],
- "res://assets/ui/cards/items/saw_wall.svg":["444f5b","2b3745"],
- "res://assets/art/card-strain-formal-v1.png":["1e1d1f","2b272c"],
- "res://assets/art/card-slip-formal-v1.png":["272528","4a454a"],
- "res://assets/art/card-fire-dynamics-formal-v1.png":["2e2c35","2a2a31"],
- "res://assets/art/card-henshin-formal-v1.png":["24222a","222026"],
- "res://assets/art/card-light-as-swallow-formal-v1.png":["302e39","302e39"],
- "res://assets/art/card-mana-circuit-formal-v1.png":["252326","252427"],
- "res://assets/art/card-fire-mastery-formal-v1.png":["272730","292931"],
- "res://assets/art/card-siphon-strength-formal-v1.png":["2e2c2e","322f34"],
- "res://assets/art/card-infusion-leg-formal-v1.png":["27272b","27282c"],
- "res://assets/art/card-infusion-hand-formal-v1.png":["2c2d36","2b2c33"],
- "res://assets/art/card-endless-war-goddess-formal-v1.png":["1d1e2e","1d1e29"],
- "res://assets/art/card-practiced-formal-v1.png":["272527","393843"],
- "res://assets/art/card-shared-fate-formal-v1.png":["212023","21242f"],
- "res://assets/art/card-sympathetic-form-formal-v1.png":["2a2c32","2a2c34"],
- "res://assets/art/card-pleasure-conversion-formal-v1.png":["27272b","262629"],
- "res://assets/art/card-hannya-formal-v1.png":["212125","202122"],
- "res://assets/art/card-boar-emperor-blaze-formal-v1.jpg":["564b6d","665d84"],
- "res://assets/art/card-binding-enthusiast-formal-v1.png":["1a1a1f","1a1b1e"],
- "res://assets/art/card-binding-enthusiast-fixed-formal-v1.png":["1b1c20","1b1c1f"],
+ "res://assets/art/card-strain-formal-v1.png":[{"fade":0.05,"colors":["171719","1b191c","1b191c","1b1a1b","1f1e20","232124","5b575b","666269"]},{"fade":0.14,"colors":["1c1c1e","2d272d","2e2930","252326","222123","232225","454348","635f67"]}],
+ "res://assets/art/card-slip-formal-v1.png":[{"fade":0.14,"colors":["1b1a1b","201f20","222122","262426","2a282a","3e3b3d","4a4547","423f40"]},{"fade":0.14,"colors":["242324","2a282a","2e2c2f","423e42","565055","685f66","6e666c","6b6468"]}],
+ "res://assets/art/card-fire-dynamics-formal-v1.png":[{"fade":0.14,"colors":["2e2c35"]},{"fade":0.14,"colors":["2a2a31"]}],
+ "res://assets/art/card-henshin-formal-v1.png":[{"fade":0.07,"colors":["24222a"]},{"fade":0.14,"colors":["222026"]}],
+ "res://assets/art/card-light-as-swallow-formal-v1.png":[{"fade":0.07,"colors":["302e39"]},{"fade":0.14,"colors":["302e39"]}],
+ "res://assets/art/card-mana-circuit-formal-v1.png":[{"fade":0.05,"colors":["252326"]},{"fade":0.1,"colors":["252427"]}],
+ "res://assets/art/card-fire-mastery-formal-v1.png":[{"fade":0.05,"colors":["272730"]},{"fade":0.03,"colors":["292931"]}],
+ "res://assets/art/card-siphon-strength-formal-v1.png":[{"fade":0.04,"colors":["2e2c2e"]},{"fade":0.14,"colors":["322f34"]}],
+ "res://assets/art/card-infusion-leg-formal-v1.png":[{"fade":0.1,"colors":["27272b"]},{"fade":0.03,"colors":["27282c"]}],
+ "res://assets/art/card-infusion-hand-formal-v1.png":[{"fade":0.14,"colors":["2c2d36"]},{"fade":0.14,"colors":["2b2c33"]}],
+ "res://assets/art/card-endless-war-goddess-formal-v1.png":[{"fade":0.05,"colors":["1d1e2e"]},{"fade":0.14,"colors":["1d1e29"]}],
+ "res://assets/art/card-practiced-formal-v1.png":[{"fade":0.14,"colors":["272527"]},{"fade":0.14,"colors":["393843"]}],
+ "res://assets/art/card-shared-fate-formal-v1.png":[{"fade":0.14,"colors":["212023"]},{"fade":0.14,"colors":["21242f"]}],
+ "res://assets/art/card-sympathetic-form-formal-v1.png":[{"fade":0.14,"colors":["2a2c32"]},{"fade":0.14,"colors":["2a2c34"]}],
+ "res://assets/art/card-pleasure-conversion-formal-v1.png":[{"fade":0.14,"colors":["27272b"]},{"fade":0.14,"colors":["262629"]}],
+ "res://assets/art/card-hannya-formal-v1.png":[{"fade":0.14,"colors":["212125"]},{"fade":0.14,"colors":["202122"]}],
+ "res://assets/art/card-binding-enthusiast-formal-v1.png":[{"fade":0.14,"colors":["16171a","18181b","17181b","19191d","1b1b20","1b1c20","202128","4d505f"]},{"fade":0.14,"colors":["17171b","18181c","191a1d","1a1b1e","1a1b1f","1b1c20","272931","5c6072"]}],
+ "res://assets/art/card-binding-enthusiast-fixed-formal-v1.png":[{"fade":0.14,"colors":["17171b","19191d","19191d","191a1e","1b1c21","1d1e24","272a34","505566"]},{"fade":0.14,"colors":["18181b","19191d","191a1e","1a1b1f","1b1c20","1c1e23","2b2e39","5d6378"]}],
 }
 var art_choices={}
 var fixed_hero_portrait=false

@@ -12,7 +12,7 @@
 ## 2026-11-21 拘束盒 Plus 与扰乱 SVG
 
 - `assets/ui/enemies/binding_box_plus.svg` 为 640×640 手绘透明立绘。敞开的紫红软衬盒、皮带、黄铜扣和发光的锁牌组成轮廓。
-- `assets/ui/cards/disrupt.svg` 为 480×320 手绘卡图，以被撕开的咒文表现扰乱。战斗与卡牌分别通过原有 `ui/arena.gd::ILLUSTRATIONS` 与 `ui/card_face.gd::ILLUSTRATIONS` 映射读取。
+- `assets/ui/cards/disrupt.svg` 为 480×360 手绘卡图，以被撕开的咒文表现扰乱。战斗与卡牌分别通过原有 `ui/arena.gd::ILLUSTRATIONS` 与 `ui/card_face.gd::ILLUSTRATIONS` 映射读取。
 
 ## 2026-11-21 魔力强化绳索 SVG
 
@@ -497,7 +497,7 @@ assets/ui/relics/masochist_mark.svg、doubao.svg、deepseek.svg 为本次手工�
 
 ## 2026-11-21｜道具卡插画
 
-`assets/ui/cards/items/` 收录十种道具的原创手绘 SVG，共十二幅。四种药剂使用不同瓶形，三种卷轴分别绘制羽叶、水滴与星印。开锁针配皮套，石片和锯条各有布面手持与石墙借力两幅。图案以矢量路径和渐变绘制，画布为 512 × 480。手牌、拖牌预览与图鉴共用正式插画，背包与商店使用原有小图标。
+`assets/ui/cards/items/` 收录十种道具的原创手绘 SVG，共十二幅。四种药剂使用不同瓶形，三种卷轴分别绘制羽叶、水滴与星印。开锁针配皮套，石片和锯条各有布面手持与石墙借力两幅。图案以矢量路径和渐变绘制，画布为 640 × 480（4:3）。手牌、拖牌预览与图鉴共用正式插画，背包与商店使用原有小图标。
 
 ## 2026-11-22｜浑身解数卡图
 
@@ -541,3 +541,15 @@ assets/ui/relics/masochist_mark.svg、doubao.svg、deepseek.svg 为本次手工�
 - 坐标系：未裁剪的源图像素，与 `*-layer.json` 的 `origin`、`source_bounds` 相同；纹理像素＝锚点 − `crop`。`free` 的 crop 为 `(463,164)`（`FREE_CROP`），`bound` 为 `(390,90)`（`BOUND_CROP`，全部束缚底图同源同坐标，量取用 `equipment-material-body-plain-rope-free-v1.png`），`sidebar` 为 `(460,0)`（见上文小魔女身体栏裁框）。
 - 量取：在各底图上按源坐标画 50 像素网格放大目视，取部位的视觉中心；眼、口取眼睛与嘴唇本身。每个点再核对纹理 alpha 大于 0.5。`bound` 底图只含躯干，大腿以下由腿部切片 `equipment-material-layers.json` 的 `legs.*.styles.plain.free` 补齐，腿部锚点按“底图＋腿部切片”的合成像素核对。
 - 修订锚点时同批更新叠加核对图（不入库），并跑 `tests/display_ui_cases.gd::portrait_anchor_table`。
+
+## 2026-12-26｜卡图 4:3 补齐
+
+- `assets/art/card-boar-emperor-blaze-wide-v1.png`：猪神之皇焚正式图的 4:3 加宽版，1456 × 1092，SHA-256 `B2167049F6358C20451E5B434EE92FFE98C6FCC00420969D51B94C5F8E28F685`。由 `card-boar-emperor-blaze-formal-v1.jpg`（保留不动）经离线脚本左右各加 188 列：沿原图光锥两缘拟合的直线延伸紫色背景、光锥轮廓与白色光锥；原图居中贴回，只有右缘最后 8 列在非星星像素处改为背景色以消除扫描线接缝，猪、字与星星逐像素不变。未使用生成式工具。`DisplaySettings.FORMAL_ART` 改指此图。
+- 自带底板的 SVG 卡图改为恰好 4:3，去掉圆角、底板铺满，图标路径不移动、不缩放：`adaptability`、`binding_enthusiast`、`confluence`、`resonance`、`self_binding`、`sympathetic_form`、`wildfire_descent`（180 × 90 → 180 × 135，山形随底边延伸）；`binding_power`、`supple_flesh`（240 × 144 → 240 × 180）；`concentration`（240 × 160 → 240 × 180）；`echo_cast`（400 × 280 → 400 × 300）；`disrupt`（480 × 320 → 480 × 360）。
+- `assets/ui/cards/items/` 十二幅道具图的底板左右加宽到 640 × 480：渐变、地面线、波纹、卷轴线与砖缝延伸到新边缘，道具本体不变。
+
+## 2026-12-26｜卡图 4:3 补齐
+
+- `assets/art/card-boar-emperor-blaze-wide-v1.png`：猪神之皇焚正式图的 4:3 加宽版，1456 × 1092，SHA-256 `B2167049F6358C20451E5B434EE92FFE98C6FCC00420969D51B94C5F8E28F685`。由 `card-boar-emperor-blaze-formal-v1.jpg`（保留不动）经离线脚本左右各加 188 列：沿原图光锥两缘拟合的直线延伸紫色背景、光锥轮廓与白色光锥；原图居中贴回，只有右缘最后 8 列在非星星像素处改为背景色以消除扫描线接缝，猪、字与星星逐像素不变。未使用生成式工具。`DisplaySettings.FORMAL_ART` 改指此图。
+- 自带底板的 SVG 卡图改为恰好 4:3，去掉圆角、底板铺满，图标路径不移动、不缩放：`adaptability`、`binding_enthusiast`、`confluence`、`resonance`、`self_binding`、`sympathetic_form`、`wildfire_descent`（180 × 90 → 180 × 135，山形随底边延伸）；`binding_power`、`supple_flesh`（240 × 144 → 240 × 180）；`concentration`（240 × 160 → 240 × 180）；`echo_cast`（400 × 280 → 400 × 300）；`disrupt`（480 × 320 → 480 × 360）。
+- `assets/ui/cards/items/` 十二幅道具图的底板左右加宽到 640 × 480：渐变、地面线、波纹、卷轴线与砖缝延伸到新边缘，道具本体不变。
