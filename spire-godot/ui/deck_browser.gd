@@ -36,20 +36,20 @@ func setup(ui, physical_cards: Array, powers_only: bool=false, empty_message: St
  var search=LineEdit.new();search.name="DeckSearch";search.placeholder_text="搜索卡牌名称";search.clear_button_enabled=true;search.custom_minimum_size.x=250;toolbar.add_child(search)
  search.text_changed.connect(func(value):query=value;refresh())
  var costs=OptionButton.new();costs.name="DeckCostFilter";costs.custom_minimum_size.x=140;toolbar.add_child(costs)
- for label in ["全部费用","0能量","1能量","2能量","3能量及以上","—"]: costs.add_item(label)
+ for label in ["全部费用","0能量","1能量","2能量","3能量及以上","—"]: host.localization.add_item(costs,label)
  costs.item_selected.connect(func(index):cost_filter=index;refresh())
  for filter_kind in ["type","rarity"]:
   var selector=OptionButton.new();selector.name="DeckTypeFilter" if filter_kind=="type" else "DeckRarityFilter";toolbar.add_child(selector)
-  selector.add_item("全部类型" if filter_kind=="type" else "全部稀有度");selector.set_item_metadata(0,"")
+  host.localization.add_item(selector,"全部类型" if filter_kind=="type" else "全部稀有度");selector.set_item_metadata(0,"")
   var options=Catalog.Cards.TYPES if filter_kind=="type" else Catalog.Cards.RARITIES
   for id in options:
-   selector.add_item(options[id]);selector.set_item_metadata(selector.item_count-1,id)
+   host.localization.add_item(selector,options[id]);selector.set_item_metadata(selector.item_count-1,id)
   selector.item_selected.connect(func(index):
    if filter_kind=="type": type_filter=str(selector.get_item_metadata(index))
    else: rarity_filter=str(selector.get_item_metadata(index))
    refresh())
  var sort=OptionButton.new();sort.name="DeckSort";sort.custom_minimum_size.x=150;toolbar.add_child(sort)
- for label in ["按费用排序","按名称排序","按获得顺序"]: sort.add_item(label)
+ for label in ["按费用排序","按名称排序","按获得顺序"]: host.localization.add_item(sort,label)
  sort.item_selected.connect(func(index):ordering=index;refresh())
  scroll=ScrollContainer.new();scroll.name="DeckScroll";scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL;add_child(scroll)
  var margin=MarginContainer.new();margin.size_flags_horizontal=Control.SIZE_EXPAND_FILL

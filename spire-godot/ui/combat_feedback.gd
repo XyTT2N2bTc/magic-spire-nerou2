@@ -141,7 +141,7 @@ static func play_player(ui, before: Dictionary, payload: Dictionary) -> void:
  var panel=ui._panel(Rect2(380,380,500,112));panel.name="PlayerActionFeedback";panel.z_index=245
  var label=ui._label(text.strip_edges(),16,Palette.color(&"accent.focus"))
  label.max_lines_visible=4;label.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
- panel.add_child(label);panel.tooltip_text=text
+ panel.add_child(label);ui.localization.write(panel,&"tooltip_text",text)
  ui._ignore_mouse(panel)
  var tween=panel.create_tween()
  tween.tween_interval(2.0)

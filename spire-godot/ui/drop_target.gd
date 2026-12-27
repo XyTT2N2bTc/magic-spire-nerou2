@@ -15,7 +15,11 @@ func _get_drag_data(_at_position: Vector2) -> Variant:
  ghost.name="ActionDragPreview";ghost.z_index=240;ghost.position=Vector2(18,18)
  ghost.mouse_filter=Control.MOUSE_FILTER_IGNORE
  var label=Label.new()
- label.text=drag_label
+ # The preview hangs beside the layout, where no walk translates it: its writer uses the localization of
+ # the screen this button stands in.
+ var screen=get_parent()
+ while screen.get("localization")==null: screen=screen.get_parent()
+ screen.localization.write(label,&"text",drag_label)
  label.add_theme_font_size_override("font_size",18)
  ghost.add_child(label)
  ghost.modulate=Color(1,1,1,0.9)

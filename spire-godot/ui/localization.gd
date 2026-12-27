@@ -302,9 +302,11 @@ func _stand(control: Control, property: StringName, source: String, shown: Strin
  else: control.set_meta(SHOWN[property],["" if source.contains(KEEP_OPEN) else source,shown])
 
 # The same for the entries of an OptionButton or ItemList. The caption of an OptionButton repeats its
-# selected entry and is never translated by itself.
+# selected entry and is never translated by itself. Clearing a list leaves its records behind, so the
+# first entry of an empty list drops them.
 func add_item(picker: Control, source: String) -> void:
  var shown=display(source)
+ if picker.item_count==0 and picker.has_meta(SHOWN_ITEMS): picker.remove_meta(SHOWN_ITEMS)
  picker.add_item(shown)
  if locale!=DEFAULT_LOCALE and shown!=source: _record_item(picker,picker.item_count-1,"" if source.contains(KEEP_OPEN) else source,shown)
 
@@ -379,6 +381,8 @@ func _display_around_kept(value: String) -> String:
  var open=value.find(KEEP_OPEN)
  while open>=0:
   var close=value.find(KEEP_CLOSE,open)
+  # An opening mark that is never closed is plain text, like all that follows it.
+  if close<0: break
   result+=_fragments(value.substr(from,open-from))+value.substr(open+1,close-open-1)
   from=close+1;open=value.find(KEEP_OPEN,from)
  return result+_fragments(value.substr(from))

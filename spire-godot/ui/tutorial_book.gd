@@ -49,7 +49,7 @@ func refresh() -> void:
   if row.id in ["basics0","basics1"]: body.text=row.text
   results.add_child(body)
   results.add_child(HSeparator.new())
- caption.text=("全部分类" if category=="" else Book.CATEGORIES[category])+" · %d条" % count
+ host.localization.write(caption,&"text",("全部分类" if category=="" else Book.CATEGORIES[category])+" · %d条" % count)
  if count==0: results.add_child(host._label("匹配结果：0项。请尝试其他关键词。",17,Palette.color(&"text.muted")))
  for id in categories: categories[id].modulate=Palette.color(&"accent.focus") if id==category else Color.WHITE
  scroll.scroll_vertical=0

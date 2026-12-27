@@ -98,19 +98,17 @@ func _ready() -> void:
   ui.localization.write(masochist,&"tooltip_text","诅咒平板锁的跳蛋持续生效，高潮后快感保留系数可持续增长。")
   ui.localization.write(chastity,&"tooltip_text","随机施加性玩具时选择平板锁的概率。范围5%～100%，每次调整5%；锁具位置已满时改选普通性玩具。")
  refresh_opening_options.call()
+ # After every change of a saved option: the captions, then whether the save worked.
+ var show_saved_option=func():
+  refresh_opening_options.call()
+  ui.localization.write(save_notice,&"text",ui.display_settings.save_error)
  character.item_selected.connect(func(_index):refresh_opening_options.call())
- fixed.toggled.connect(func(enabled):
-  ui.display_settings.set_fixed_hero_portrait(enabled)
-  refresh_opening_options.call()
-  save_notice.text=ui.display_settings.save_error)
- chastity.toggled.connect(func(enabled):
-  ui.display_settings.set_chastity_locks(enabled)
-  refresh_opening_options.call()
-  save_notice.text=ui.display_settings.save_error)
- down.pressed.connect(func():ui.display_settings.adjust_chastity_chance(-5);refresh_opening_options.call();save_notice.text=ui.display_settings.save_error)
- up.pressed.connect(func():ui.display_settings.adjust_chastity_chance(5);refresh_opening_options.call();save_notice.text=ui.display_settings.save_error)
- custom.toggled.connect(func(enabled):ui.display_settings.set_cursed_plate_start(enabled);refresh_opening_options.call();save_notice.text=ui.display_settings.save_error)
- masochist.toggled.connect(func(enabled):ui.display_settings.set_cursed_plate_masochist_mode(enabled);refresh_opening_options.call();save_notice.text=ui.display_settings.save_error)
+ fixed.toggled.connect(func(enabled):ui.display_settings.set_fixed_hero_portrait(enabled);show_saved_option.call())
+ chastity.toggled.connect(func(enabled):ui.display_settings.set_chastity_locks(enabled);show_saved_option.call())
+ down.pressed.connect(func():ui.display_settings.adjust_chastity_chance(-5);show_saved_option.call())
+ up.pressed.connect(func():ui.display_settings.adjust_chastity_chance(5);show_saved_option.call())
+ custom.toggled.connect(func(enabled):ui.display_settings.set_cursed_plate_start(enabled);show_saved_option.call())
+ masochist.toggled.connect(func(enabled):ui.display_settings.set_cursed_plate_masochist_mode(enabled);show_saved_option.call())
  # Each row: height, then [node, width] cells laid left to right with ROW_GAP between them.
  _place_column([
   [44,[[elite,212],[saved,145]]],

@@ -40,7 +40,6 @@ func setup(ui) -> void:
  groups=OptionButton.new();groups.name="EncyclopediaGroup";groups.size_flags_horizontal=Control.SIZE_EXPAND_FILL;filters.add_child(groups)
  groups.item_selected.connect(func(index):group=str(groups.get_item_metadata(index));selected="";refresh())
  grades=OptionButton.new();grades.name="EncyclopediaGrade";filters.add_child(grades)
- for label in ["全部品质","初级","中级","高级"]: grades.add_item(label)
  grades.item_selected.connect(func(index):
   if category in ["cards","relics"]: rarity=str(grades.get_item_metadata(index))
   else: grade=index
@@ -52,22 +51,23 @@ func setup(ui) -> void:
  update_filters();refresh()
 
 func update_filters() -> void:
- groups.clear();groups.add_item("全部分支");groups.set_item_metadata(0,"")
+ var l10n=host.localization
+ groups.clear();l10n.add_item(groups,"全部分支");groups.set_item_metadata(0,"")
  var names=[]
  if category=="cards": names=Catalog.Cards.TYPES.values().map(func(label):return label+"牌")
  elif category=="enemies": names=["弱怪","强怪","精英"]
  for entry in rows:
   if entry.category==category and entry.group not in names: names.append(entry.group)
  for label in names:
-  groups.add_item(label);groups.set_item_metadata(groups.item_count-1,label)
+  l10n.add_item(groups,label);groups.set_item_metadata(groups.item_count-1,label)
  grades.clear()
  if category in ["cards","relics"]:
-  grades.add_item("全部稀有度");grades.set_item_metadata(0,"")
+  l10n.add_item(grades,"全部稀有度");grades.set_item_metadata(0,"")
   var rarities=Catalog.Relics.RARITIES if category=="relics" else Catalog.Cards.RARITIES
   for id in rarities:
-   grades.add_item(rarities[id]);grades.set_item_metadata(grades.item_count-1,id)
+   l10n.add_item(grades,rarities[id]);grades.set_item_metadata(grades.item_count-1,id)
  else:
-  for label in ["全部品质","初级","中级","高级"]: grades.add_item(label)
+  for label in ["全部品质","初级","中级","高级"]: l10n.add_item(grades,label)
  grades.visible=category in ["equipment","special","cards","relics"];grades.select(0)
 
 func clear_children(parent: Node) -> void:
@@ -76,8 +76,7 @@ func clear_children(parent: Node) -> void:
 func refresh() -> void:
  clear_children(list)
  var matching=rows.filter(func(e):return e.category==category and (group=="" or e.group==group) and (grade==0 or e.grade==grade) and (rarity=="" or e.get("rarity","")==rarity) and (query.strip_edges()=="" or (e.title+e.text+e.group+e.get("search_text","")).containsn(query.strip_edges())))
- # Two pieces: the catalogs hold the count only as a text of its own.
- host.localization.write(count,&"text",host.localization.piece(Catalog.CATEGORIES[category])+host.localization.piece(" · %d条" % matching.size()))
+ host.localization.write(count,&"text",Catalog.CATEGORIES[category]+" · %d条" % matching.size())
  for entry in matching:
   var label=entry.title+(" · "+entry.rarity_name if entry.has("rarity_name") else (" · "+Catalog.E.GRADES[entry.grade] if entry.grade>0 else ""))
   var button=host._button(label,func():selected=entry.id;show_entry(entry),Palette.color(&"accent.primary"))
@@ -179,5 +178,5 @@ func _art_selector(entry: Dictionary) -> void:
  note.name="EncyclopediaArtNote";note.visible=not note.text.is_empty();detail.add_child(note)
  picker.item_selected.connect(func(index):
   settings.set_art_style(entry.category,entry.id,picker.get_item_metadata(index))
-  note.text=settings.save_error if not settings.save_error.is_empty() else ("立绘待添加" if not settings.has_formal_art(entry.category,entry.id) else "")
+  host.localization.write(note,&"text",settings.save_error if not settings.save_error.is_empty() else ("立绘待添加" if not settings.has_formal_art(entry.category,entry.id) else ""))
   note.visible=not note.text.is_empty())
