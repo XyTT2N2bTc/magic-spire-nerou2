@@ -859,8 +859,8 @@ func _title_bottom() -> float:
 # strip; the bottom corner ornaments (texture rows 462-512) keep the across scale size.x/320 and sit on the
 # bottom edge, so the rails above them take up the copy area. When the space below the strip is shorter than
 # the ornament, texture rows 368-512 squeeze into it as one row. Faces the game builds never get there:
-# _layout_art keeps at least 30 height units (13 plus a copy area of 17) below the strip, and 30/252 of the
-# height exceeds the ornament's 50/320 of the width while the face is under 0.76 times as wide as high.
+# dimensions() keeps them 5:8, so the ornament is about 25 of the 252 height units, while the 4:3 art window
+# ends about 141 units down and leaves about 111 below it for the info strip and the copy area.
 func metalwork_bands() -> Array:
  var src=[0.0,62.0,321.0,368.0,462.0,512.0]
  var across=size.x/320.0

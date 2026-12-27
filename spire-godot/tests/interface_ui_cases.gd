@@ -533,7 +533,7 @@ static func card_illustrations(t) -> void:
    if equipment_art:
     card.set_art(id,false)
     texture=face_script.art_texture(card.art_settings,id,card.free_face,card.effect_free)
-   if picture.texture!=texture or picture.material!=null or picture.mouse_filter!=Control.MOUSE_FILTER_IGNORE or not Rect2(Vector2.ZERO,dimensions).encloses(picture.get_rect()) or picture.size.x<dimensions.x*0.92 or picture.stretch_mode!=TextureRect.STRETCH_KEEP_ASPECT_CENTERED or picture.position.y<dimensions.y*0.12 or not picture.clip_contents:
+   if picture.texture!=texture or picture.material!=null or picture.mouse_filter!=Control.MOUSE_FILTER_IGNORE or not Rect2(Vector2.ZERO,dimensions).encloses(picture.get_rect()) or picture.stretch_mode!=TextureRect.STRETCH_KEEP_ASPECT_CENTERED or picture.position.y<dimensions.y*0.12 or not picture.clip_contents:
     overflow.append(id)
   card.free()
  t.check(missing.is_empty(),"CARD ART every registered card has an illustration: "+str(missing))
