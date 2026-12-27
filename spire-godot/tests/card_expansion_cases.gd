@@ -279,7 +279,7 @@ static func shining_debut(t) -> void:
   if count>=3: g.add_fixture("thigh",8)
   if count>=4: g._install_special("nipple_clamp_low","special_1_a")
   var text=g.Cards.face_text(g,type,false,card.uid)
-  t.check(text.contains("抽%d张牌" % (count+1)),"DEBUT live region draw matches the number of distinct occupied groups")
+  t.check(text=="获得1能量。抽X＋1张牌，X为受拘束的大部位数（X＝%d，抽%d张）。消耗。" % [count,count+1],"DEBUT live face keeps the X＋1 formula and shows the region count with the drawn total")
   var mana=g.state.mana;var energy=g.state.energy
   t.check(t.action(g,"card",{"uid":card.uid,"free":false}).ok and g.state.hand.size()==count+1 and g.state.mana==mana and g.state.energy==energy+1 and g.state.exhaust.any(func(c):return c.uid==card.uid),"DEBUT bound play draws one plus regions and exhausts")
  var g=fixture.setup();var card=give.give(g,type)
