@@ -119,11 +119,13 @@ static func locale_legacy_catalog_matches_current_sources(t) -> void:
   var semantic_mismatch=false
   var localized_residue=false
   var missing_literal_number=false
+  # Glyphs Japanese orthography never writes; characters both languages share stay out of the class.
+  var simplified=RegEx.create_from_string("[这们应时对实际选择预认识记录设计证词译读书见规视钥锁钢链针铁铐绳缚绑纸织结线细组经续缩紧终统丝网练级约红纹纯纤绝继缝缠编缓缘车轻转载较辅输边达迁迟适递逻遗释钟钱铜银铺销错锯键锻镇镜长门闪闭间闻阅队阳阴阵阶陆险隐难雾页顶项顺须顾顿领颈频题颜额风饭饮饰马驱验骑鱼鸟齿龙贝贞负财责贤败账货质贪贫购贯贱贴贵贷费贺贼资赏赐赔赚赛赞赠赢赶趋软辆辈办农违鉴]")
   for message in parsed.get("messages",[]):
    by_source[message.get("source","")]=message
    if locale=="ja_JP":
     var source_text=str(message.get("source",""));var target_text=str(message.get("text",""))
-    localized_residue=localized_residue or ["回合","原始","次数","装备","结算","档","施加","法阵","刷新","布局","概率","备用","基准","截图","紫发","降低"].any(func(marker):return target_text.contains(marker))
+    localized_residue=localized_residue or ["回合","原始","次数","装备","结算","档","施加","法阵","刷新","布局","概率","备用","基准","截图","紫发","降低"].any(func(marker):return target_text.contains(marker)) or simplified.search(target_text)!=null
     semantic_mismatch=semantic_mismatch or (source_text.contains("回合") and ["回転","回路","逆転","結束","サイクル","輪"].any(func(marker):return target_text.contains(marker)))
     semantic_mismatch=semantic_mismatch or (source_text.contains("回合") and not ["ターン","ラウンド"].any(func(marker):return target_text.contains(marker)))
     semantic_mismatch=semantic_mismatch or (source_text.contains("档") and not source_text.contains("存档") and (target_text.contains("ファイル") or target_text.contains("ランキング")))
