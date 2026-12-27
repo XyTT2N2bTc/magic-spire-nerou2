@@ -1100,9 +1100,10 @@ static func fireball_link_ends(t) -> void:
   var from=ui.game.export_snapshot()
   var rested=from.energy==before.energy and is_equal_approx(float(from.mana),float(before.mana)) and int(ui.game.BasicAttacks.usage(ui.game,"fireball").used)==used and ui.game.state.links.any(func(l):return String(l.id)==id and is_equal_approx(float(l.durability),30.0))
   var frame=(picker.find_children("RestraintFrame_*","",true,false) if picker!=null else []).filter(func(f):return String(f.get_meta("target",""))==id and String(f.get_meta("body_id",""))==parts[end])
-  if frame.size()==1: await t.click_control(frame[0]);await t.frames()
+  var found=frame.size()==1
+  if found: await t.click_control(frame[0]);await t.frames()
   var worn=ui.game.state.links.filter(func(l):return String(l.id)==id)
-  clicks.append([rested,frame.size()==1,row.get("valid",false),ui.game.state.version-from.version,not worn.is_empty() and float(worn[0].durability)<30.0,int(ui.game.BasicAttacks.usage(ui.game,"fireball").used)-used,float(ui.game.state.mana)<float(before.mana)])
+  clicks.append([rested,found,row.get("valid",false),ui.game.state.version-from.version,not worn.is_empty() and float(worn[0].durability)<30.0,int(ui.game.BasicAttacks.usage(ui.game,"fireball").used)-used,float(ui.game.state.mana)<float(before.mana)])
  t.check(clicks==[[true,true,true,1,true,1,true],[true,true,true,1,true,1,true]],"FIRE LINK fireball_link_ends: both link end frames carry the slotless fireball row and are selectable; a click on either end submits once from the same amounts: "+str([ends.size(),parts,both,clicks]))
  ui.game.state.combat.attack_uses["fireball"]=99;ui.render();await t.frames()
  await keys.tap(t,KEY_F)
