@@ -991,7 +991,7 @@
       "signals": 2
     }
   },
-  "digest": "8f42697420ef0eaf1655cc924b3875ad8e055cb9041ead00c1aacd08bda046d2",
+  "digest": "6054f4971391636a9ca8e8674cc702abbd697d4477c02742841235797898c71f",
   "domain_words": {
     "ANTI": [
       "rule:anti_mage_drone",
@@ -2110,7 +2110,7 @@
       ]
     }
   },
-  "generated_from": "b0c1e07dd9253a53e786f9e49f77334933785e8b292c90981940e8882d731ff3",
+  "generated_from": "df33168093bc534779c90ad308da80e22bd125f8d0e64a0ff8962ca3a89ca985",
   "registries": {
     "rule": [
       "drone_operator",
@@ -4052,7 +4052,6 @@
     },
     "ui:localization": {
       "spire-godot/core/game.gd": [
-        "preload",
         "symbol"
       ],
       "spire-godot/ui/display_settings.gd": [
