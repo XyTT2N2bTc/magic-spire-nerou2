@@ -116,7 +116,7 @@
     },
     "spire-godot/tests/card_power_cases.gd": {
       "owner": "rule:card_power",
-      "signals": 3
+      "signals": 4
     },
     "spire-godot/tests/card_power_ui_cases.gd": {
       "owner": "ui:card_power",
@@ -991,7 +991,7 @@
       "signals": 2
     }
   },
-  "digest": "d20cd29caa11b0007f5c4b39a328a9cc16d0a646dfa8e9f8ac52418accd382f2",
+  "digest": "66c9c33a0453f69d27a5739cfaf73ef754f57cd664d45c9cc3b05e7a48a8d987",
   "domain_words": {
     "ANTI": [
       "rule:anti_mage_drone",
@@ -2110,7 +2110,7 @@
       ]
     }
   },
-  "generated_from": "56c1bdddcbe6efb18a39e8ed412454b9beebe33735bab2ee673008a7b2fdef15",
+  "generated_from": "4dcf75d5c528c7d180181d1f98d17dfc8df390729328579e57964eaefc8172fe",
   "registries": {
     "rule": [
       "drone_operator",
