@@ -498,6 +498,9 @@ static func rendered_texts(t, locale: String) -> Array:
  if changed: ui._localize_controls(ui.layout)
  else: ui.render(ui.view)
  await t.frames()
+ # A redrawn card asks for the real cursor of the system (ui/main.gd::_refresh_card_face), which no test
+ # places: over a card it opens the detail panel. Those panels are read one by one in detail_texts.
+ ui._hide_term()
  return shown_texts(ui)
 
 static func differences(name: String, expected: Array, actual: Array) -> Array:
