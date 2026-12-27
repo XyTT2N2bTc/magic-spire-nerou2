@@ -40,9 +40,9 @@ static func build(ui, shop_capsule: Rect2=Rect2()) -> void:
   button.disabled=not choice.valid;button.tooltip_text=ui.detail_of(choice) if choice.valid else choice.reason
   button.add_theme_font_size_override("font_size",14 if in_shop else 13);button.custom_minimum_size.y=28
   ui.Palette.style_button(button,Palette.color(&"accent.focus"),"quiet")
+  for state in ["normal","hover","pressed","focus","disabled"]:
+   var style=button.get_theme_stylebox(state);style.content_margin_left=6;style.content_margin_right=6
   if in_shop:
-   for state in ["normal","hover","pressed","focus","disabled"]:
-    var style=button.get_theme_stylebox(state);style.content_margin_left=6;style.content_margin_right=6
    ui._place(button,Rect2(shop_capsule.size.x-(132 if op=="deposit" else 68),0,62,0),panel)
    ui.Palette.fit_button(button,62,14,10)
    # The theme sets the height; centre whatever it came to.

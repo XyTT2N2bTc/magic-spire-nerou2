@@ -324,8 +324,12 @@ flowchart LR
 
 - 顶栏六键、反馈入口、能力区、抽牌堆、弃牌堆、行动流程键、投降、存入与取出，以及商店按钮，译文放不下时缩字号、矩形不变，
   只经 `ui/visual_theme.gd::fit_button`（内部用 `ui/visual_theme.gd::fit_font_size`）。
-  战斗界面的字号下限是 `ui/main.gd::BUTTON_FONT_FLOOR`；中文都放得下，字号不变。
-  判据 `tests/localization_ui_cases.gd::battle_button_boxes`（中、英、日，1600×900 画布）。
+  战斗界面的字号下限是 `ui/main.gd::BUTTON_FONT_FLOOR`（12 号，读得清）；中文都放得下，字号不变。
+  到下限仍放不下的按钮会被文字撑出框：缩短那条译文，不降下限、不改矩形。
+- 存入与取出的左右内边距为 6，商店与战斗同一段代码（`ui/mana_flask.gd::build`）。
+- 投降按钮的两种文字（「投降」与点第一次后的确认句）只在 `ui/main.gd::_build_resource_bar` 的一处生成，
+  建按钮与点击都经它翻译并缩字；点击不重绘页面，直接改现有按钮。
+- 判据 `tests/localization_ui_cases.gd::battle_button_boxes`（中、英、日，1600×900 画布；战斗、投降确认、路线图与真实点击投降之后）。
 
 ## 输入域
 

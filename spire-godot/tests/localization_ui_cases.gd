@@ -124,19 +124,25 @@ const BATTLE_BOXES={
  "DiscardPileButton":Rect2(1327,786,82,70),"EndTurnButton":Rect2(1424,735,155,90),"SurrenderButton":Rect2(1424,833,155,44)}
 # The flask buttons sit in the capsule, so only their size is fixed here.
 const FLASK_SIZE=Vector2(72,36)
+# The smallest readable caption size of these buttons.
+const READABLE_FONT=12
 
 static func battle_button_boxes(t) -> void:
  var ui=t.ui
  await t.start_practice("Practice_henshin");await t.frames()
  var canvas=Rect2(0,0,1600,900)
  var faults=[]
+ var chinese_question=""
  for locale in ui.localization.LOCALES:
   ui._set_language(locale);await t.frames()
-  # The surrender confirmation and the route page each swap one caption for a longer one.
-  for state in ["battle","confirming","route"]:
+  var question=""
+  # The surrender confirmation and the route page each swap one caption for a longer one; the pressed
+  # state reaches the confirmation by a real click, which changes the standing button without a render.
+  for state in ["battle","confirming","route","pressed"]:
    ui.surrender_version=ui.view.version if state=="confirming" else -1
    ui.show_route=state=="route"
    ui.render(ui.view);await t.frames()
+   if state=="pressed": await Navigation.press(t,"SurrenderButton")
    var rects={}
    for id in (["OpenMap"] if state=="route" else BATTLE_BOXES.keys()+["FlaskDeposit","FlaskWithdraw"]):
     var button=ui.layout.find_child(id,true,false)
@@ -144,8 +150,14 @@ static func battle_button_boxes(t) -> void:
     var rect=button.get_global_rect()
     var box=BATTLE_BOXES.get(id,Rect2(rect.position,FLASK_SIZE))
     if not box.grow(0.5).encloses(rect) or not canvas.encloses(rect):faults.append([locale,state,id,rect])
+    var font_size=button.get_theme_font_size("font_size")
+    if font_size<READABLE_FONT:faults.append([locale,state,id,"font size",font_size])
+    if id=="DiscardPileButton" and button.text.count("\n")!=1:faults.append([locale,state,id,"not two lines",button.text])
+    if id=="SurrenderButton" and state=="confirming":question=button.text
+    if id=="SurrenderButton" and state=="pressed" and (button.text!=question or button.text==chinese_question):faults.append([locale,state,id,"caption",button.text])
     for other in rects:
      if rects[other].intersects(rect):faults.append([locale,state,id,"meets",other])
     rects[id]=rect
+  if locale=="zh_CN":chinese_question=question
  ui.show_route=false;ui.surrender_version=-1
- t.check(faults.is_empty(),"LOCALE battle buttons stay inside their own boxes and the 1600x900 canvas, apart from each other, in zh_CN, en_US and ja_JP: "+str(faults))
+ t.check(faults.is_empty(),"LOCALE battle buttons stay inside their own boxes and the 1600x900 canvas, apart from each other, at a readable size, and a pressed surrender button asks in the chosen language, in zh_CN, en_US and ja_JP: "+str(faults))

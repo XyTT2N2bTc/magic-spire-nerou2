@@ -20,8 +20,9 @@ const CombatFeedback=preload("res://ui/combat_feedback.gd")
 const ImpactFeedback=preload("res://ui/impact_feedback.gd")
 const Queries=preload("res://ui/target_queries.gd")
 const SaveStore=preload("res://core/save_store.gd")
-# The smallest size a translated caption steps down to in a fixed battle button (Palette.fit_button).
-const BUTTON_FONT_FLOOR=7
+# The smallest size a translated caption steps down to in a fixed battle button (Palette.fit_button):
+# still readable. A caption that does not fit at this size needs shorter words, not a lower floor.
+const BUTTON_FONT_FLOOR=12
 const UpdateStore=preload("res://update/update_store.gd")
 const UpdateCheck=preload("res://update/update_check.gd")
 const PRISON_CAPTURE_INTRO_ART={
@@ -2901,16 +2902,21 @@ func _build_resource_bar(include_tools: bool=true) -> void:
    b.name="FlowButton_"+String(c.payload.kind);Palette.fit_button(b,155,16,BUTTON_FONT_FLOOR)
  var surrender=TargetQueries.find(view,"surrender")
  if not surrender.is_empty():
-  var button=_button("确定要投降吗" if surrender_version==view.version else "投降",func():pass,Palette.color(&"state.danger"))
+  var button=_button("",func():pass,Palette.color(&"state.danger"))
   button.name="SurrenderButton"
   Palette.style_button(button,Palette.color(&"state.danger"),"quiet")
   button.add_theme_color_override("font_color",Palette.color(&"state.danger"))
+  # The one source of both captions. The first press changes the standing button without a render,
+  # so it runs this too: the question is translated and fitted like a built caption.
+  var caption=func():
+   button.text=localization.display("确定要投降吗" if surrender_version==view.version else "投降")
+   Palette.fit_button(button,155,16,BUTTON_FONT_FLOOR)
   button.pressed.connect(func():
    if surrender_version==view.version:
     surrender_version=-1;command_router.emit(String(surrender.payload.get("kind","")),surrender)
    else:
-    surrender_version=view.version;button.text="确定要投降吗")
-  _place(button,Rect2(1424,833,155,44));Palette.fit_button(button,155,16,BUTTON_FONT_FLOOR)
+    surrender_version=view.version;caption.call())
+  _place(button,Rect2(1424,833,155,44));caption.call()
  _resource_key=_resource_presentation_key()
 
 func _bottom_controls(include_tools: bool=true) -> void:
