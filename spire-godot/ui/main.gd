@@ -784,16 +784,16 @@ func render(snapshot: Dictionary={}) -> void:
   if shop_sidebar_open:
    _bottom_controls(false)
    _body_drawer()
-  preload("res://ui/mana_flask.gd").build(self)
-  var flask=find_child("ManaFlask",true,false)
-  if flask!=null: flask.position=Vector2(760,86);flask.scale=Vector2(0.72,0.72)
+  # The shop page owns the rects of its flask capsule and edge toggle (ui/shop_screen.gd).
+  var shop_origin=_shop_origin()
+  preload("res://ui/mana_flask.gd").build(self,Rect2(shop_origin+ShopScreen.FLASK_CAPSULE.position,ShopScreen.FLASK_CAPSULE.size))
   var toggle=_button("‹" if shop_sidebar_open else "›",func():
    shop_sidebar_open=not shop_sidebar_open
    if not shop_sidebar_open: show_body=false
    render(view),Palette.color(&"accent.primary"))
   toggle.name="ShopSidebarToggle";toggle.z_index=200
   toggle.tooltip_text="收起身体与状态" if shop_sidebar_open else "展开身体与状态"
-  _place(toggle,Rect2(356,238,34,54))
+  _place(toggle,Rect2(shop_origin+ShopScreen.SIDEBAR_TOGGLE.position,ShopScreen.SIDEBAR_TOGGLE.size))
  elif view.phase!="departure":
   _bottom_controls(not view.hogtie_recovery)
   _body_drawer()
@@ -4654,7 +4654,16 @@ func _npc_speech_bubble() -> void:
 
 func _feedback_entry() -> void:
  var report_button=_button("问题与建议",feedback_report.open,Palette.color(&"accent.focus"));report_button.name="OpenFeedback"
- _place(report_button,Rect2(570,66,138,32) if view.phase=="shop" else Rect2(1438,82,138,34))
+ _place(report_button,Rect2(_shop_origin()+ShopScreen.FEEDBACK.position,ShopScreen.FEEDBACK.size) if view.phase=="shop" else Rect2(1438,82,138,34))
+
+# Where ui/main.gd::_service_screen put this render's shop page; its child rects are page-local.
+# Its three users run after the page is built: render() calls _service_screen in its phase dispatch,
+# then the shop branch places the flask capsule and the sidebar toggle, then _feedback_entry places
+# the feedback entry; layout.begin_frame already dropped last render's page, so no stale page is found.
+# A render that drew no shop page gets ZERO.
+func _shop_origin() -> Vector2:
+ var shop=layout.get_node_or_null("RoomServicePanel")
+ return Vector2.ZERO if shop==null else shop.position
 
 func _input(event: InputEvent) -> void:
  if _takeover_locked():

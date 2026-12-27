@@ -3,6 +3,7 @@ const Pointer=preload("res://tests/target_sidebar_ui_cases.gd")
 const Cases=preload("res://tests/service_cases.gd")
 const ShopCopy=preload("res://data/shop_copy.gd")
 const Queries=preload("res://ui/target_queries.gd")
+const CardFaceScript=preload("res://ui/card_face.gd")
 
 static func refresh_stock(t) -> void:
  var ui=t.ui
@@ -10,7 +11,8 @@ static func refresh_stock(t) -> void:
  var button=ui.find_child("ShopRefresh",true,false)
  var portrait=ui.find_child("ShopkeeperPortrait",true,false).get_global_rect()
  var rect=button.get_global_rect()
- t.check(button.text=="刷新 · 50魔力" and not button.disabled and portrait.encloses(rect) and rect.get_center().x>portrait.get_center().x and rect.end.y<portrait.position.y+100,"REFRESH UI button occupies portrait upper right with first price")
+ var release=ui.find_child("ShopRelease",true,false).get_global_rect()
+ t.check(button.text=="刷新 · 50魔力" and not button.disabled and not portrait.intersects(rect) and is_equal_approx(rect.position.y,release.position.y) and rect.end.x<=release.position.x,"REFRESH UI button leads the bottom service row with first price")
  var stock=ui.view.shop.stock.duplicate(true)
  await Pointer.press(t,button);await dismiss_payment(t);await t.frames()
  t.check(ui.view.mana==50 and ui.game.state.shop_refreshes==1 and ui.view.shop.stock!=stock and ui.find_child("ShopRefresh",true,false).text=="刷新 · 100魔力","REFRESH UI native click pays fifty and updates stock and next cost")
@@ -54,10 +56,14 @@ static func run(t) -> void:
  var shop_view=t.ui.view
  var portrait=t.ui.find_child("ShopkeeperPortrait",true,false)
  t.check(shop_view.phase=="shop" and shop_view.practice and shop_view.shop.stock.size()==12,"SHOP practice entry opens the real twelve-slot store")
- t.check(portrait!=null and portrait.texture.resource_path=="res://assets/characters/shopkeeper.png" and portrait.size.x>=330,"SHOP uses supplied merchant portrait with enlarged visual column")
- t.check(t.ui.find_child("BodyEquipmentPanel",true,false)==null and t.ui.find_child("MainMana",true,false)==null and t.ui.find_child("ManaFlask",true,false).position.y<150,"SHOP merchant is unobstructed and flask stays available in header")
+ t.check(portrait!=null and portrait.texture.resource_path=="res://assets/characters/shopkeeper.png","SHOP uses supplied merchant portrait")
+ t.check(t.ui.find_child("BodyEquipmentPanel",true,false)==null and t.ui.find_child("MainMana",true,false)==null,"SHOP merchant is unobstructed by the body dock and resource bar")
  await t.capture("ui-shopkeeper-new.png")
  await shop_presentation(t)
+ await shop_tool_art(t)
+ await shop_page_layout(t)
+ await shop_spotlight(t)
+ await t.start_practice("Practice_shop")
  var practice_offer=Queries.select(t.ui.view,"service").filter(func(c):return c.payload.get("op","")=="take" and c.payload.get("payment","")=="self" and c.valid)[0]
  var practice_mana=t.ui.game.state.mana
  await Pointer.press(t,t.ui.candidate_buttons[practice_offer.key])
@@ -261,8 +267,9 @@ static func check_stock_layout(t) -> void:
   if offer.kind=="card":
    var price=ui.find_child("ShopPrice%d" % offer.index,true,false)
    var price_rect=price.get_global_rect()
-   t.check(button.size.x==162 and price.horizontal_alignment==HORIZONTAL_ALIGNMENT_CENTER and absf(price_rect.get_center().x-rect.get_center().x)<1 and price_rect.position.y>rect.end.y,"SHOP portrait card and price share a center with a clear vertical gap")
-   t.check(price.position.y+price.size.y+button.get_parent().position.y<416,"SHOP price stays above the wooden shelf")
+   t.check(button.size.x>162 and button.size.x<=194 and button.size.y<=310 and button.size.x==roundf(button.size.y*5.0/8.0) and price.horizontal_alignment==HORIZONTAL_ALIGNMENT_CENTER and absf(price_rect.get_center().x-rect.get_center().x)<1 and price_rect.position.y>rect.end.y,"SHOP portrait card and price share a center with a clear vertical gap")
+   var tag=price.get_parent().get_node_or_null("ShopPriceTag")
+   t.check(tag!=null and tag.get_global_rect().encloses(price_rect) and tag.get_global_rect().position.y>=rect.end.y,"SHOP price sits on its tag hanging from the shelf under the card")
   t.check(button.is_visible_in_tree() and shop.get_global_rect().encloses(rect) and ui.get_viewport_rect().encloses(rect),"SHOP UI every product remains inside shop and viewport: "+str(offer.index))
   t.check(rectangles.all(func(other):return not other.intersects(rect)),"SHOP UI product hit areas never overlap: "+str(offer.index))
   rectangles.append(rect)
@@ -270,9 +277,6 @@ static func check_stock_layout(t) -> void:
 static func shop_presentation(t) -> void:
  var ui=t.ui
  var snapshot=ui.game.export_snapshot()
- var portrait=ui.find_child("ShopkeeperPortrait",true,false)
- var canopy=ui.find_child("ShopCanopy",true,false)
- t.check(canopy.get_index()>portrait.get_index() and canopy.foreground and canopy.mouse_filter==Control.MOUSE_FILTER_IGNORE,"SHOP canopy covers portrait without intercepting controls")
  var bubble=ui.find_child("ShopkeeperSpeech",true,false)
  var deadline=ui.speech_deadline
  t.check(bubble!=null and bubble.is_visible_in_tree() and deadline>Time.get_ticks_msec() and deadline<=Time.get_ticks_msec()+5000,"SHOP greeting starts with a five-second lifetime")
@@ -283,7 +287,7 @@ static func shop_presentation(t) -> void:
  t.check(not ui.speech_group.visible and ui.speech_deadline==0 and ui.game.export_snapshot()==snapshot,"SHOP greeting expires naturally without changing gameplay")
  await Pointer.press(t,ui.find_child("ShopSidebarToggle",true,false))
  t.check(ui.shop_sidebar_open and ui.find_child("BodyEquipmentPanel",true,false)!=null and ui.find_child("MainMana",true,false)!=null,"SHOP sidebar can expand to inspect body and resources")
- t.check(ui.find_children("ManaFlask","",true,false).size()==1 and ui.find_child("ManaFlask",true,false).position.y<150,"SHOP expanding sidebar keeps one functional flask in the header")
+ t.check(ui.find_children("ManaFlask","",true,false).size()==1,"SHOP expanding sidebar keeps one functional flask")
  check_stock_layout(t)
  t.root.size=Vector2i(1280,720);await t.frames()
  check_stock_layout(t)
@@ -315,3 +319,254 @@ static func m_donalds(t) -> void:
  t.check(ui.find_child("ShopOffer%d" % offer.index,true,false).disabled and t.visible_text(ui.find_child("ShopOffer%d" % offer.index,true,false)).contains("售罄"),"M UI purchased relic is visibly sold out")
  await t.capture("ui-m-donalds.png")
  ui.restart(42);await t.frames()
+
+# The flask (ui/mana_flask.gd) sits at full size inside the shop's flask payment capsule, which
+# prints its balance once: the bottle's own balance label is not built here. Both transfer buttons
+# exist, keep at least 60x31 inside the capsule and sit centred between its top and foot.
+static func flask_in_capsule(ui) -> bool:
+ var flask=ui.find_child("ManaFlask",true,false)
+ var capsule=ui.find_child("ShopWallet_flask",true,false)
+ if flask==null or capsule==null: return false
+ var frame=capsule.get_global_rect()
+ var room=frame.grow(0.5)
+ var buttons=["FlaskDeposit","FlaskWithdraw"].map(func(name):return ui.find_child(name,true,false))
+ return flask.scale==Vector2.ONE and room.encloses(flask.get_global_rect()) and ui.find_child("FlaskManaValue",true,false)==null and buttons.all(func(b):return b!=null and b.size.x>=60 and b.size.y>=31 and room.encloses(b.get_global_rect()) and absf((b.get_global_rect().position.y-frame.position.y)-(frame.end.y-b.get_global_rect().end.y))<=1.0)
+
+# Every tool the shop stocks (data/room_services.gd::TOOLS) has hand-drawn art, drawn through the
+# one glyph entry (ui/shop_glyph.gd) the shop, inventory, rewards, status bar and relic icons share;
+# a symbol without art (the return seal's scroll) still draws its fallback.
+static func shop_tool_art(t) -> void:
+ var tools=preload("res://data/room_services.gd").TOOLS
+ var glyph_script=preload("res://ui/shop_glyph.gd")
+ # Read as a Script resource: a missing table reads red here instead of failing to compile.
+ var art=(load("res://ui/shop_glyph.gd") as Script).get_script_constant_map().get("TOOL_ART",{})
+ var missing=tools.filter(func(id):return not ResourceLoader.exists("res://assets/ui/shop/tool-%s.svg" % id) or not art.has(id) or art[id]==null or art[id].resource_path!="res://assets/ui/shop/tool-%s.svg" % id)
+ t.check(tools.size()==10 and missing.is_empty() and art.size()==tools.size(),"SHOP shop_tool_art each of the ten stocked tools has its own drawn art in the shared glyph entry: missing="+str(missing))
+ var fallback=glyph_script.new();fallback.kind="tool";fallback.symbol="return_scroll"
+ t.check(not art.has(fallback.symbol),"SHOP shop_tool_art a symbol without art keeps the drawn fallback")
+ fallback.free()
+ var shop=t.ui.find_child("RoomServicePanel",true,false)
+ var drawn=[] if shop==null else shop.find_children("*","Control",true,false).filter(func(node):return node.get_script()==glyph_script and node.kind=="tool")
+ t.check(not drawn.is_empty() and drawn.all(func(node):return art.has(node.symbol)),"SHOP shop_tool_art the shop's tool slots draw that art")
+
+# Shop page layout (ui/shop_screen.gd) after a real map entry: every button, text and product keeps
+# its own rect inside the panel; the merchant portrait is whole at its own ratio with nothing on it
+# but the sidebar toggle; decor never takes the pointer; the flask sits in its payment capsule; the
+# chosen payment capsule is outlined in accent.focus; continue is the solid primary button; and the
+# sidebar's two states keep the toggle on its edge without half a window frame beside the dock.
+# Nearest counterexamples and boundaries in the same pass: long English and Japanese goods names,
+# three-digit prices, the payment notice in Chinese, English and Japanese, everything sold out and
+# 1280x720.
+static func shop_page_layout(t) -> void:
+ var ui=t.ui
+ ui.restart(42)
+ Cases.arrive(ui.game,"shop");ui.render();await t.frames()
+ var id=ui.game.room_data(ui.game.state.room).next.filter(func(next):return ui.game.room_data(next).kind=="shop")[0]
+ t.check(await t.click("depart",{"room":id}),"SHOP shop_page_layout real departure toward the shop")
+ while ui.view.phase=="travel": t.check(await t.click("travel_step"),"SHOP shop_page_layout real travel step into the shop")
+ t.check(ui.view.phase=="shop","SHOP shop_page_layout real entry reaches the shop page")
+ if ui.view.phase!="shop": return
+ ui.game.state.mana=40.0;ui.game.state.flask_mana=0.0;ui.render();await t.frames()
+ await _layout_clear(t,"plain page")
+ var accent=ui.Palette.color(&"accent.focus")
+ var chosen=ui.find_child("ShopWallet_self",true,false);var other=ui.find_child("ShopWallet_flask",true,false)
+ t.check(chosen!=null and other!=null and chosen.get_theme_stylebox("panel").border_color==accent and other.get_theme_stylebox("panel").border_color!=accent and flask_in_capsule(ui),"SHOP shop_page_layout chosen payment capsule carries the focus outline and the flask sits in its capsule")
+ var leave=ui.find_child("ShopLeave",true,false)
+ t.check(leave!=null and leave.get_theme_stylebox("normal").bg_color==ui.Palette.color(&"accent.primary") and leave.get_theme_color("font_color")==ui.Palette.color(&"text.on_accent"),"SHOP shop_page_layout continue is the solid primary button")
+ # Boundaries: long translated relic names and three-digit prices in English and Japanese.
+ var stock=ui.game.room_data(ui.game.state.room).stock
+ var relics=range(stock.size()).filter(func(i):return stock[i].kind=="relic")
+ var tools=range(stock.size()).filter(func(i):return stock[i].kind=="tool")
+ var cards=range(stock.size()).filter(func(i):return stock[i].kind=="card")
+ stock[relics[0]].type="kings_gift_revised";stock[relics[1]].type="casting_manual"
+ stock[tools[0]].price=150.0;stock[cards[0]].price=120.0;stock[relics[2]].price=999.0
+ for locale in ["en_US","ja_JP"]:
+  ui.localization.set_locale(locale);ui.render();await t.frames()
+  var long_name=ui.find_child("ShopOffer%d" % relics[0 if locale=="en_US" else 1],true,false)
+  var label=null if long_name==null else long_name.find_child("ShopGoodsName",true,false)
+  t.check(label!=null and label.get_theme_font_size("font_size")==13 and label.get_line_count()<=2 and label.text_overrun_behavior==TextServer.OVERRUN_NO_TRIMMING and label.text==ui.localization.display(ui.view.shop.stock.filter(func(o):return o.index==relics[0 if locale=="en_US" else 1])[0].name),"SHOP shop_page_layout a long "+locale+" goods name drops to 13 px over at most two lines, uncut")
+  await _layout_clear(t,"long names and three-digit prices "+locale)
+  t.root.size=Vector2i(1280,720);await t.frames()
+  await _layout_clear(t,"long names at 1280x720 "+locale)
+  t.root.size=Vector2i(1600,900);await t.frames()
+ ui.localization.set_locale("zh_CN");ui.render();await t.frames()
+ var short=ui.find_child("ShopOffer%d" % tools[1],true,false)
+ var short_label=null if short==null else short.find_child("ShopGoodsName",true,false)
+ t.check(short_label!=null and short_label.get_theme_font_size("font_size")==16 and short_label.get_line_count()==1,"SHOP shop_page_layout a short goods name keeps 16 px on one line")
+ # Boundary: the payment notice between the feedback entry and the capsules, in all three languages.
+ ui.game._install_special("negative_plate_lock_medium","special_2_a",2)
+ for locale in ["zh_CN","en_US","ja_JP"]:
+  ui.localization.set_locale(locale);ui.render();await t.frames()
+  var notice=ui.find_child("ShopPaymentNotice",true,false)
+  t.check(notice!=null and notice.get_line_count()<=2,"SHOP shop_page_layout "+locale+" payment notice keeps to two lines: lines="+("none" if notice==null else str(notice.get_line_count())))
+  await _layout_clear(t,"payment notice "+locale)
+ ui.localization.set_locale("zh_CN");ui.render();await t.frames()
+ # Boundary: everything sold out, also at 1280x720 and in English, whose sold-out mark is the
+ # longest price text.
+ for offer in stock: offer.taken=true
+ ui.render();await t.frames()
+ var sold_problems=await layout_problems(t)
+ t.check(ui.view.shop.stock.all(func(o):return o.taken) and sold_problems.is_empty(),"SHOP shop_page_layout all sold out: "+str(sold_problems))
+ t.root.size=Vector2i(1280,720);await t.frames()
+ await _layout_clear(t,"all sold out at 1280x720")
+ t.root.size=Vector2i(1600,900);await t.frames()
+ ui.localization.set_locale("en_US");ui.render();await t.frames()
+ await _layout_clear(t,"all sold out in en_US")
+ ui.localization.set_locale("zh_CN");ui.render();await t.frames()
+ # Sidebar: the toggle keeps the column's edge in both states; open, no half window frame, sign or shop
+ # name shows beside the dock.
+ var toggle=ui.find_child("ShopSidebarToggle",true,false)
+ var frame=ui.find_child("ShopWindowFrame",true,false)
+ var closed_rect=Rect2() if toggle==null else toggle.get_global_rect()
+ t.check(toggle!=null and frame!=null and frame.is_visible_in_tree() and absf(closed_rect.get_center().x-frame.get_global_rect().end.x)<=24,"SHOP shop_page_layout closed sidebar toggle sits on the window frame's edge")
+ if toggle==null: return
+ await Pointer.press(t,toggle)
+ var dock=ui.find_child("BodyEquipmentPanel",true,false)
+ frame=ui.find_child("ShopWindowFrame",true,false)
+ var dock_rect=Rect2() if dock==null else dock.get_global_rect()
+ var shop=ui.find_child("RoomServicePanel",true,false)
+ var beside=[frame,null if shop==null else shop.find_child("ShopSign",true,false),null if shop==null else _sign_title(shop)]
+ var half=beside.filter(func(node):return node!=null and node.is_visible_in_tree() and not dock_rect.encloses(node.get_global_rect())).map(func(node):return String(node.name))
+ t.check(ui.shop_sidebar_open and dock!=null and half.is_empty() and ui.find_child("ShopSidebarToggle",true,false).get_global_rect()==closed_rect,"SHOP shop_page_layout open sidebar shows no half window frame or sign beside the dock and keeps the toggle in place: "+str(half))
+ t.check(flask_in_capsule(ui),"SHOP shop_page_layout open sidebar keeps the flask in its payment capsule")
+ await Pointer.press(t,ui.find_child("ShopSidebarToggle",true,false))
+ t.check(not ui.shop_sidebar_open and ui.find_child("ShopWindowFrame",true,false)!=null and ui.find_child("ShopWindowFrame",true,false).is_visible_in_tree(),"SHOP shop_page_layout closing the sidebar brings the framed merchant back")
+ ui.restart(42);await t.frames()
+
+# A goods slot's spotlight stays dim at rest, reaches full alpha under the real pointer or real
+# keyboard focus, and stays lit while either of the two still holds the slot: read the art's own
+# modulate, never ui/shop_screen.gd::_light. The balance makes the first tool buyable, so its slot
+# takes keyboard focus.
+static func shop_spotlight(t) -> void:
+ var ui=t.ui
+ ui.restart(42,true,"shop");ui.game.state.mana=1000.0;ui.render();await t.frames()
+ var offers=ui.view.shop.stock.filter(func(o):return o.kind=="tool" and not o.taken)
+ var slot: Button=null
+ if not offers.is_empty(): slot=ui.find_child("ShopOffer%d" % offers[0].index,true,false) as Button
+ var spot: Control=null
+ if slot!=null: spot=slot.find_child("ShopSpot",true,false) as Control
+ var leave_focus=ui.find_child("ShopLeave",true,false) as Button
+ t.check(spot!=null and not slot.disabled and leave_focus!=null,"SHOP shop_spotlight a buyable goods slot carries its spotlight art")
+ if spot==null or leave_focus==null: return
+ await t.move_mouse(Vector2(4,896))
+ var dim=spot.modulate.a
+ await t.move_mouse(slot.get_global_rect().get_center())
+ var hovered=spot.modulate.a
+ await t.move_mouse(Vector2(4,896))
+ var cleared=spot.modulate.a
+ slot.grab_focus();await t.frames()
+ var focused=spot.modulate.a
+ leave_focus.grab_focus();await t.frames()
+ var blurred=spot.modulate.a
+ # The pointer rests on the slot while the focus comes and goes.
+ await t.move_mouse(slot.get_global_rect().get_center())
+ slot.grab_focus();await t.frames()
+ leave_focus.grab_focus();await t.frames()
+ var held=spot.modulate.a
+ t.check(is_equal_approx(dim,0.6) and is_equal_approx(cleared,0.6) and is_equal_approx(blurred,0.6) and is_equal_approx(hovered,1.0) and is_equal_approx(focused,1.0) and is_equal_approx(held,1.0),"SHOP shop_spotlight goods spotlight reads 0.6 at rest and 1.0 under the pointer or keyboard focus: rest=%.2f hover=%.2f left=%.2f focus=%.2f blur=%.2f held=%.2f" % [dim,hovered,cleared,focused,blurred,held])
+ await t.move_mouse(Vector2(4,896))
+ ui.restart(42);await t.frames()
+
+# One layout_problems pass asserted as a shop_page_layout check named `label`.
+static func _layout_clear(t, label: String) -> void:
+ var problems=await layout_problems(t)
+ t.check(problems.is_empty(),"SHOP shop_page_layout "+label+": "+str(problems))
+
+# Every visible button, text and product of the shop page (card face internals and the speech text
+# excluded; a goods slot's own texts checked inside its slot), plus the flask transfer buttons, the
+# feedback entry and the sidebar toggle: the four named controls must exist (a missing one is a
+# problem), and every item sits inside the panel and stays pairwise clear; every price inside its tag
+# between the end dots and the shop name clear of the sign's star; the portrait whole at its own
+# ratio with nothing but the toggle on it; decor ignoring the mouse, and the pointer at each button's
+# centre reaching that button.
+static func layout_problems(t) -> Array:
+ var ui=t.ui
+ var shop=ui.find_child("RoomServicePanel",true,false)
+ if shop==null: return ["no shop panel"]
+ var problems=[]
+ var panel=shop.get_global_rect()
+ var items=[];var slots=[]
+ for node in shop.find_children("*","Control",true,false):
+  if not node.is_visible_in_tree() or _has_ancestor(node,shop,func(at):return at.get_script()==CardFaceScript or at.name=="ShopkeeperSpeech"): continue
+  if node.name=="ShopkeeperSpeech": items.append(node)
+  elif node is Button:
+   items.append(node)
+   if String(node.name).begins_with("ShopOffer") and node.get_script()!=CardFaceScript: slots.append(node)
+  elif node is Label and not _has_ancestor(node,shop,func(at):return at is Button): items.append(node)
+ for name in ["OpenFeedback","ShopSidebarToggle","FlaskDeposit","FlaskWithdraw"]:
+  var extra=ui.find_child(name,true,false)
+  if extra==null: problems.append("missing "+name)
+  elif extra.is_visible_in_tree(): items.append(extra)
+ for i in items.size():
+  var a=items[i].get_global_rect()
+  if not panel.encloses(a): problems.append("outside "+String(items[i].name)+str(a))
+  for j in range(i+1,items.size()):
+   if a.intersects(items[j].get_global_rect()): problems.append("overlap "+String(items[i].name)+"/"+String(items[j].name))
+ for slot in slots:
+  var inner=slot.find_children("*","Label",true,false).filter(func(l):return l.is_visible_in_tree())
+  var box=slot.get_global_rect()
+  for i in inner.size():
+   var a=inner[i].get_global_rect()
+   if not box.encloses(a): problems.append("slot text outside "+String(slot.name)+"/"+String(inner[i].name)+str(a))
+   for j in range(i+1,inner.size()):
+    if a.intersects(inner[j].get_global_rect()): problems.append("slot overlap "+String(slot.name)+"/"+String(inner[i].name)+"/"+String(inner[j].name))
+ # The tag art keeps 15 of its 132 px at each end for a dot; the price text stays between them.
+ for price in shop.find_children("ShopPrice*","Label",true,false)+shop.find_children("ShopGoodsPrice","Label",true,false):
+  if not price.is_visible_in_tree(): continue
+  var tag=price.get_parent().get_node_or_null("ShopPriceTag")
+  var tag_rect=Rect2() if tag==null else tag.get_global_rect()
+  var span=tag_rect.grow_individual(-tag_rect.size.x*15.0/132.0,0,-tag_rect.size.x*15.0/132.0,0)
+  if tag==null or not span.encloses(price.get_global_rect()) or _text_width(price)>price.get_global_rect().size.x+0.5: problems.append("price off its tag "+String(price.name)+" "+price.text)
+ # The sign art carries a star from x 304 of its 340 px; the shop name ends before it.
+ var sign=shop.find_child("ShopSign",true,false);var title=_sign_title(shop)
+ if sign!=null and sign.is_visible_in_tree():
+  var star=sign.get_global_rect().position.x+sign.get_global_rect().size.x*304.0/340.0
+  if title==null or title.get_global_rect().end.x>star or _text_width(title)>title.get_global_rect().size.x+0.5: problems.append("shop name on the sign star "+("none" if title==null else title.text))
+ var portrait=ui.find_child("ShopkeeperPortrait",true,false)
+ if portrait==null or portrait.texture==null: problems.append("no portrait")
+ elif portrait.is_visible_in_tree():
+  var rect=portrait.get_global_rect();var art=portrait.texture.get_size()
+  if portrait.stretch_mode!=TextureRect.STRETCH_KEEP_ASPECT_CENTERED or absf(portrait.size.x/portrait.size.y-art.x/art.y)>0.005 or portrait.size.x<336: problems.append("portrait not whole at its ratio "+str(portrait.size))
+  for item in items:
+   if item.name!="ShopSidebarToggle" and item.get_global_rect().intersects(rect): problems.append("on portrait "+String(item.name))
+ var decor=[]
+ for name in ["ShopScenery","ShopSign","ShopWindowFrame","ShopNameplate","ShopWallet_self","ShopWallet_flask"]:
+  var node=shop.find_child(name,true,false)
+  if node==null: problems.append("missing decor "+name)
+  else: decor.append(node)
+ for pattern in ["ShopPriceTag*","ShopSpot*","ShopColumn*"]: decor.append_array(shop.find_children(pattern,"Control",true,false))
+ for node in decor:
+  if node.mouse_filter!=Control.MOUSE_FILTER_IGNORE: problems.append("decor takes the mouse "+String(node.name))
+ var scenery=shop.find_child("ShopScenery",true,false)
+ var valance=Rect2() if scenery==null or scenery.get("valance")==null else scenery.valance
+ if valance.has_area():
+  var band=Rect2(panel.position+valance.position,valance.size)
+  for item in items:
+   if item.get_global_rect().intersects(band): problems.append("under valance "+String(item.name))
+ elif scenery!=null: problems.append("no valance band")
+ for item in items:
+  if not item is Button: continue
+  await t.move_mouse(item.get_global_rect().get_center())
+  var hovered=ui.get_viewport().gui_get_hovered_control()
+  if hovered==null or not (hovered==item or item.is_ancestor_of(hovered)): problems.append("pointer misses "+String(item.name)+" -> "+(String(hovered.name) if hovered!=null else "none"))
+ await t.move_mouse(Vector2(4,896))
+ return problems
+
+# The shop name is the one label laid inside the sign's rect.
+static func _sign_title(shop: Control) -> Label:
+ var sign=shop.find_child("ShopSign",true,false)
+ if sign==null: return null
+ for node in shop.find_children("*","Label",true,false):
+  if sign.get_global_rect().encloses(node.get_global_rect()): return node
+ return null
+
+static func _text_width(label: Label) -> float:
+ return label.get_theme_font("font").get_string_size(label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,label.get_theme_font_size("font_size")).x
+
+# Whether an ancestor of `node` below `stop` passes `test`.
+static func _has_ancestor(node: Node, stop: Node, test: Callable) -> bool:
+ var at=node.get_parent()
+ while at!=null and at!=stop:
+  if test.call(at): return true
+  at=at.get_parent()
+ return false
