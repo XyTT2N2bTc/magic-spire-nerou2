@@ -202,8 +202,7 @@ const PRINT_INSET=11.0
 const FRAME_INSET=6.0
 # The art window is the inner frame width wide and this fraction of it tall (4:3) on every face.
 const ART_WINDOW_RATIO=3.0/4.0
-# Knots of the edge fade drawn by art_fill_mesh: one minus smoothstep sampled at this many even steps,
-# linear in between.
+# Knots of the edge fade drawn by art_fill_mesh.
 const ART_FADE_STEPS=8
 const ArtSettings=preload("res://ui/display_settings.gd")
 static var keyword_ink: Color:
@@ -489,14 +488,21 @@ func set_keywords(list: Array) -> void:
 func set_requirements(list: Array) -> void:
  _write_tags("CardText/Content/CardRequirements","requirement",list,Palette.color(&"card.requirement_free") if effect_free else Palette.color(&"card.requirement_bound"),false)
 
+# The one lookup of the image a face shows: the chosen formal art (ui/display_settings.gd::art_texture), else
+# the built-in illustration of the art type. Wall cutters share an effect type across two illustrated faces, so
+# they take the side from the face rather than from the effect.
+static func art_texture(settings, symbol_value: String, free_face_value: bool, effect_free_value: bool) -> Texture2D:
+ var spec=Rules.SPECS.get(symbol_value,{})
+ var side=free_face_value if spec.get("wall_face",false) else effect_free_value
+ var texture: Texture2D=null
+ if settings!=null: texture=settings.art_texture("cards",symbol_value,side)
+ if texture==null: texture=ILLUSTRATIONS.get(spec.get("art_type",symbol_value))
+ return texture
+
 # 纹理不缓存：每次都按当前画风现取，画风变（`_art_changed`）与换面共用同一条取纹理路径。
 func _apply_art_texture() -> void:
  if not has_node("CardIllustration"): return
- var spec=preload("res://data/card_rules.gd").SPECS.get(symbol,{})
- # Wall cutters share an effect type across two illustrated faces.
- var art_side=free_face if spec.get("wall_face",false) else effect_free
- var texture=null if art_settings==null else art_settings.art_texture("cards",symbol,art_side)
- if texture==null: texture=ILLUSTRATIONS.get(spec.get("art_type",symbol))
+ var texture=art_texture(art_settings,symbol,free_face,effect_free)
  if $CardIllustration.texture!=texture:
   $CardIllustration.texture=texture
   _request_fit()
@@ -587,12 +593,13 @@ func _layout_art() -> void:
  # locale and the face never change it (the band below may grow). All copy below the band shares one scroll.
  var picture_width=maxf(1,size.x-2*FRAME_INSET*unit)
  var picture_height=picture_width*ART_WINDOW_RATIO
- var content=get_node_or_null("CardText/Content")
  var picture_top=32*unit
  _description_rise=0.0
- if description_expanded and content!=null:
-  var compact_height=size.y-(picture_top+picture_height+band_height+2*padding+2*unit+inset)
-  _description_rise=clampf(ceilf(content.get_combined_minimum_size().y)+1-compact_height,0,picture_height)
+ if description_expanded:
+  var content=get_node_or_null("CardText/Content")
+  if content!=null:
+   var compact_height=size.y-(picture_top+picture_height+band_height+2*padding+2*unit+inset)
+   _description_rise=clampf(ceilf(content.get_combined_minimum_size().y)+1-compact_height,0,picture_height)
  _strip_y=picture_top+picture_height-_description_rise
  art_bottom=_strip_y+band_height+2*padding
  var row_bottom=art_bottom-padding
@@ -613,14 +620,12 @@ func _layout_art() -> void:
  if header!=null: header.queue_redraw()
  queue_redraw()
 
-# Fill that closes the 4:3 window around an illustration fitted inside a picture rect of `frame` size, as one
-# vertex-coloured triangle list in the picture's own coordinates ({} when there is none): an image narrower
-# than 4:3 gets left and right sides, a wider one top and bottom, each from its row in
-# ui/display_settings.gd::ART_EDGE_FILL. A side is solid from the window edge to the picture edge, its colours
-# sitting at their band centres along the side and blending linearly between them; over the picture it fades
-# from that colour to clear across `fade` of the drawn picture, along one minus smoothstep taken at
-# ART_FADE_STEPS knots. An image without a row (a transparent one, an exact 4:3 one, or one not yet measured)
-# gets none and leaves the art well showing.
+# The edge fill's geometry: one vertex-coloured triangle list in the picture's own coordinates ({} when there is
+# none), drawn over a picture fitted inside a rect of `frame` size. Each side the picture leaves uncovered is
+# solid from the window edge to the picture edge, blended along the side from its row in
+# ui/display_settings.gd::ART_EDGE_FILL, and over the picture it fades from that colour to clear across `fade`
+# of the drawn picture along one minus smoothstep taken at ART_FADE_STEPS knots. An image without a row gets
+# none and leaves the art well showing.
 static func art_fill_mesh(frame: Vector2, texture: Texture2D) -> Dictionary:
  if texture==null or frame.x<=0 or frame.y<=0: return {}
  var sides=ArtSettings.ART_EDGE_FILL.get(texture.resource_path,[])
@@ -660,12 +665,12 @@ static func art_fill_mesh(frame: Vector2, texture: Texture2D) -> Dictionary:
     indices.append_array(PackedInt32Array([a,b,a+1,a+1,b,b+1]))
  return {"points":points,"colors":colors,"indices":indices}
 
-# Draws the edge fill over the picture: the picture's draw signal fires after its own texture is drawn, and the
-# picture redraws only when it is resized or its texture changes, never per frame. The face's modulate (shop
-# dimming, sold out, unplayable) reaches the fill exactly as it reaches the picture.
-func _draw_art_fill() -> void:
- var picture=get_node_or_null("CardIllustration")
- if picture==null: return
+# Draws the edge fill over the picture it is bound to: the picture's draw signal fires after its own texture is
+# drawn, and the picture redraws when it is resized or its texture changes, never per frame. The signal is
+# connected once, in _ready, to the picture created there, so a rebuilt face is a new picture with its own
+# single connection. The face's modulate (shop dimming, sold out, unplayable) reaches the fill exactly as it
+# reaches the picture.
+func _draw_art_fill(picture: TextureRect) -> void:
  var mesh=art_fill_mesh(picture.size,picture.texture)
  if not mesh.is_empty(): RenderingServer.canvas_item_add_triangle_array(picture.get_canvas_item(),mesh.indices,mesh.points,mesh.colors)
 
@@ -777,14 +782,14 @@ func _ready() -> void:
  texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
  var illustration=TextureRect.new()
  illustration.name="CardIllustration"
- illustration.texture=ILLUSTRATIONS.get(preload("res://data/card_rules.gd").SPECS.get(symbol,{}).get("art_type",symbol))
+ illustration.texture=art_texture(art_settings,symbol,free_face,effect_free)
  illustration.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
  illustration.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
  illustration.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
  illustration.clip_contents=true
  illustration.mouse_filter=Control.MOUSE_FILTER_IGNORE
  add_child(illustration)
- illustration.draw.connect(_draw_art_fill)
+ illustration.draw.connect(_draw_art_fill.bind(illustration))
  _apply_art_texture()
  if art_settings!=null:
   art_settings.art_changed.connect(_art_changed)

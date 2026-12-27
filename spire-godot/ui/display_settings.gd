@@ -56,7 +56,7 @@ const FORMAL_ART={"cards":{
 # bands, a flat one a single colour; a narrower fade keeps a face or hand near that edge clear. Rows exist only
 # for images that leave two sides of the window uncovered and whose pixels on both are fully opaque (alpha 250
 # or more); a transparent image and an exact 4:3 one (an image with its own board, the widened formal art) have
-# none. A replaced image with a stale row turns tests/interface_ui_cases.gd::card_art_edge_fill red.
+# none. A replaced image with a stale row turns tests/interface_ui_cases.gd::card_art_edge_table red.
 const ART_EDGE_FILL={
  "res://assets/art/card-strain-formal-v1.png":[{"fade":0.05,"colors":["171719","1b191c","1b191c","1b1a1b","1f1e20","232124","5b575b","666269"]},{"fade":0.14,"colors":["1c1c1e","2d272d","2e2930","252326","222123","232225","454348","635f67"]}],
  "res://assets/art/card-slip-formal-v1.png":[{"fade":0.14,"colors":["1b1a1b","201f20","222122","262426","2a282a","3e3b3d","4a4547","423f40"]},{"fade":0.14,"colors":["242324","2a282a","2e2c2f","423e42","565055","685f66","6e666c","6b6468"]}],
