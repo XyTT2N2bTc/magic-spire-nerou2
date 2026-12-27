@@ -5760,7 +5760,7 @@
     {
       "id": "legacy.h7a3d6b3b263a413521e6ec77",
       "source": "保留全部手牌",
-      "text": "保留 全部 手札"
+      "text": "手札をすべて保留"
     },
     {
       "id": "legacy.h10de18154785122c97be4d46",
@@ -6300,7 +6300,7 @@
     {
       "id": "legacy.ha1054434857f0a9851b1bf5d",
       "source": "全部分类",
-      "text": "全カテゴリー"
+      "text": "すべての分類"
     },
     {
       "id": "legacy.he0dace12c28c7a758bdcf5b1",
@@ -6310,7 +6310,7 @@
     {
       "id": "legacy.h85e6144eec53a18fde89bd8d",
       "source": "全部品质",
-      "text": "全部品質"
+      "text": "すべての品質"
     },
     {
       "id": "legacy.ha1ce401b746e7083b1c83e9c",
@@ -6325,7 +6325,7 @@
     {
       "id": "legacy.h80a851b1df45dc50b1e1ee15",
       "source": "全部条目",
-      "text": "リストは全て"
+      "text": "すべての項目"
     },
     {
       "id": "legacy.he8e6f8c80e99f3e637606564",
