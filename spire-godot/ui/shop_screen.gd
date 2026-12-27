@@ -289,8 +289,9 @@ func _price_tag(parent: Control, offer: Dictionary, candidate: Dictionary, shelf
   _put(reason,reason_box,parent)
   _fit_lines(reason,reason_box.size,spec.reason_lines,12,9)
 
-# One price colour for every stock offer (cards in _card_offer, tools and relics in _offer): sold out
-# reads text.muted, an offer that cannot be taken reads state.danger, a payable one resource.mana.
+# One price colour for every stock offer (_price_tag is the only caller, for cards, tools and relics
+# alike): sold out reads text.muted, an offer that cannot be taken reads state.danger, a payable one
+# resource.mana.
 static func _price_colour(taken: bool, candidate: Dictionary) -> Color:
  if taken: return Palette.color(&"text.muted")
  return Palette.color(&"resource.mana") if candidate.get("valid",false) else Palette.color(&"state.danger")

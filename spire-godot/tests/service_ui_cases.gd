@@ -355,7 +355,8 @@ static func shop_tool_art(t) -> void:
 # chosen payment capsule is outlined in accent.focus; continue is the solid primary button; and the
 # sidebar's two states keep the toggle on its edge without half a window frame beside the dock.
 # Nearest counterexamples and boundaries in the same pass: long English and Japanese goods names,
-# three-digit prices, the payment notice, everything sold out and 1280x720.
+# three-digit prices, the payment notice in Chinese, English and Japanese, everything sold out and
+# 1280x720.
 static func shop_page_layout(t) -> void:
  var ui=t.ui
  ui.restart(42)
@@ -392,14 +393,11 @@ static func shop_page_layout(t) -> void:
  var short=ui.find_child("ShopOffer%d" % tools[1],true,false)
  var short_label=null if short==null else short.find_child("ShopGoodsName",true,false)
  t.check(short_label!=null and short_label.get_theme_font_size("font_size")==16 and short_label.get_line_count()==1,"SHOP shop_page_layout a short goods name keeps 16 px on one line")
- # Boundary: the payment notice between the feedback entry and the capsules.
- ui.game._install_special("negative_plate_lock_medium","special_2_a",2);ui.render();await t.frames()
- var notice=ui.find_child("ShopPaymentNotice",true,false)
- var notice_problems=await layout_problems(t)
- t.check(notice!=null and notice.get_line_count()<=2 and notice_problems.is_empty(),"SHOP shop_page_layout payment notice keeps to two lines clear of every control: "+str(notice_problems))
- for locale in ["en_US","ja_JP"]:
+ # Boundary: the payment notice between the feedback entry and the capsules, in all three languages.
+ ui.game._install_special("negative_plate_lock_medium","special_2_a",2)
+ for locale in ["zh_CN","en_US","ja_JP"]:
   ui.localization.set_locale(locale);ui.render();await t.frames()
-  notice=ui.find_child("ShopPaymentNotice",true,false)
+  var notice=ui.find_child("ShopPaymentNotice",true,false)
   t.check(notice!=null and notice.get_line_count()<=2,"SHOP shop_page_layout "+locale+" payment notice keeps to two lines: lines="+("none" if notice==null else str(notice.get_line_count())))
   await _layout_clear(t,"payment notice "+locale)
  ui.localization.set_locale("zh_CN");ui.render();await t.frames()
@@ -475,9 +473,10 @@ static func _layout_clear(t, label: String) -> void:
  t.check(problems.is_empty(),"SHOP shop_page_layout "+label+": "+str(problems))
 
 # Every visible button, text and product of the shop page (card face internals and the speech text
-# excluded; a goods slot's own texts checked inside its slot), with the flask transfer buttons, the
-# feedback entry and the sidebar toggle: inside the panel and pairwise clear; every price inside its
-# tag between the end dots and the shop name clear of the sign's star; the portrait whole at its own
+# excluded; a goods slot's own texts checked inside its slot), plus the flask transfer buttons, the
+# feedback entry and the sidebar toggle: the four named controls must exist (a missing one is a
+# problem), and every item sits inside the panel and stays pairwise clear; every price inside its tag
+# between the end dots and the shop name clear of the sign's star; the portrait whole at its own
 # ratio with nothing but the toggle on it; decor ignoring the mouse, and the pointer at each button's
 # centre reaching that button.
 static func layout_problems(t) -> Array:
