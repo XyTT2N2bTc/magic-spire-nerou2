@@ -451,6 +451,11 @@ static func run(t) -> void:
  await feedback_save(t)
  await run_header(t)
  await card_illustrations(t)
+ await card_art_window(t)
+ var art_images=card_art_images()
+ await card_art_edge_table(t,art_images)
+ await card_art_edge_fill(t,art_images)
+ await card_art_self_fill(t,art_images)
  await card_face_incremental(t)
  await deck_browser(t)
  await deck_sorting(t)
@@ -509,7 +514,7 @@ static func card_illustrations(t) -> void:
   var spec=t.ui.game.Cards.Rules.SPECS[id]
   var art=spec.get("art_type",id)
   var equipment_art=spec.card_type=="item"
-  var texture=t.ui.display_settings.art_texture("cards",id,false) if equipment_art else face_script.ILLUSTRATIONS.get(art)
+  var texture=face_script.art_texture(t.ui.display_settings if equipment_art else null,id,false,false)
   if texture==null:
    missing.append(id);continue
   var source=spec.get("art_source","magic_hand" if art=="magic_hand_gift" else art)
@@ -527,7 +532,7 @@ static func card_illustrations(t) -> void:
    card.size=dimensions;card.free_face=not card.free_face;card.queue_redraw()
    if equipment_art:
     card.set_art(id,false)
-    texture=t.ui.display_settings.art_texture("cards",id,card.free_face and spec.get("wall_face",false))
+    texture=face_script.art_texture(card.art_settings,id,card.free_face,card.effect_free)
    if picture.texture!=texture or picture.material!=null or picture.mouse_filter!=Control.MOUSE_FILTER_IGNORE or not Rect2(Vector2.ZERO,dimensions).encloses(picture.get_rect()) or picture.size.x<dimensions.x*0.92 or picture.stretch_mode!=TextureRect.STRETCH_KEEP_ASPECT_CENTERED or picture.position.y<dimensions.y*0.12 or not picture.clip_contents:
     overflow.append(id)
   card.free()
@@ -556,9 +561,6 @@ static func card_illustrations(t) -> void:
     var picture=sample.face.get_node("CardIllustration")
     var footer=sample.face.get_node("CardText/Content/CardKeywords")
     var requirements=sample.face.get_node("CardText/Content/CardRequirements")
-    var texture=picture.texture
-    var aspect=texture.get_size().aspect() if texture!=null else 1.0
-    var drawn_width=minf(picture.size.x,picture.size.y*aspect)
     var reading_line=maxf(20,17*dimensions.y/252)
     var effect=content.get_node("CardEffect")
     var rows=content.get_children().filter(func(row):return row.visible)
@@ -567,13 +569,6 @@ static func card_illustrations(t) -> void:
      var bottom_gap=maxf(box.size.y,content.size.y)-rows.back().get_rect().end.y
      if absf(top_gap-bottom_gap)>2 or effect.horizontal_alignment!=HORIZONTAL_ALIGNMENT_CENTER:
       text_overflow.append(sample.data.type+" description off center at "+str(dimensions))
-    var two_lines=2*effect.get_line_height()+effect.get_theme_constant("line_spacing")+2*dimensions.y/252
-    var copy_space=two_lines+(footer.get_combined_minimum_size().y+content.get_theme_constant("separation") if footer.visible else 0)
-    var square=texture!=null and texture.get_width()==texture.get_height()
-    if not square and box.size.y+1<minf(content.get_combined_minimum_size().y,copy_space):
-     text_overflow.append(sample.data.type+" insufficient visible rules "+str(dimensions))
-    if picture.size.x<dimensions.x*0.92 or (drawn_width+1<picture.size.x and (square or box.size.y>maxf(reading_line,copy_space)+1)):
-     overflow.append("%s face=%s card=%s image=%s body=%s"%[sample.data.type,free,dimensions,drawn_width,box.size])
     if not Rect2(Vector2.ZERO,dimensions).encloses(box.get_rect()) or box.position.y<picture.get_rect().end.y or box.size.y+1<reading_line or content.size.x>box.size.x or not box.clip_contents: text_overflow.append(sample.data.type+str(free)+str(dimensions))
     # Scroll offsets are integer pixels; a fractional layout remainder is not a scrollable row.
     if floorf(content.size.y-box.size.y)>=1:
@@ -610,13 +605,14 @@ static func card_illustrations(t) -> void:
     if sample.data.type=="fire_dynamics":
      var unique_shown=footer.visible and footer.get_children().any(func(label):return label.text=="唯一")
      if unique_shown!=free or content.get_node("CardEffect").text.contains("唯一"): keyword_errors.append("fire dynamics unique belongs only on the free keyword strip")
- # Exercise the same keyword seats through a wrap and an unwrap at hand scale.
+ # Exercise the same keyword seats through a wrap and an unwrap at hand scale. The widened face stays narrow
+ # enough that its 4:3 art window (three quarters of the inner width) still leaves a copy column at 252 high.
  var printed=samples[0].face
  var terms=["超级顺延","顺延","消耗","保留"]
  printed.set_keywords(terms)
  var band=printed.get_node("CardText/Content/CardKeywords")
  var seats=band.get_children()
- for width in [158,300,158]:
+ for width in [158,216,158]:
   printed.size=Vector2(width,252)
   printed.set_keywords(terms)
   await t.frames()
@@ -642,7 +638,6 @@ static func card_illustrations(t) -> void:
  t.check(scroll.scroll_vertical==0,"CARD TEXT changing face resets the reading position")
  for sample in samples:
   t.ui.card_faces.erase(sample.data.uid);sample.face.free()
- t.check(overflow.is_empty(),"CARD ART square textures reach both inner edges and other textures use the space above the rules: "+str(overflow))
  t.check(text_overflow.is_empty(),"CARD TEXT all face sizes keep full scrollable effects and restrictions below the art: "+str(text_overflow))
  t.check(header_errors.is_empty(),"CARD MANA badges fit below the illustration without covering type or rules on either face/size: "+str(header_errors))
  t.check(keyword_errors.is_empty(),"CARD KEYWORDS standalone tags stay whole above scrollable effects: "+str(keyword_errors))
@@ -651,15 +646,14 @@ static func card_illustrations(t) -> void:
  for locale in ["en_US","ja_JP"]:
   t.ui.localization.set_locale(locale)
   for id in ["endless_war_goddess","siphon_strength"]:
-   var face=t.ui._display_card(id,t.ui.layout,Callable(),"square_translation_"+id,Vector2(158,252),"",false)
+   var face=t.ui._display_card(id,t.ui.layout,Callable(),"art_window_translation_"+id,Vector2(158,252),"",false)
    face.position=Vector2(-2000,-2000)
    for flip in range(2):
     await t.frames()
     var art=face.get_node("CardIllustration")
     var box=face.get_node("CardText")
-    t.check(art.texture.get_width()==art.texture.get_height() and is_equal_approx(art.size.x,art.size.y),"CARD ART translated square fills both inner edges: "+id+" "+locale)
     box.scroll_vertical=10000;await t.frames()
-    t.check(box.get_node("Content").get_rect().end.y<=box.size.y+1.1,"CARD ART last translated line is reachable below square: "+id+" "+locale)
+    t.check(box.get_node("Content").get_rect().end.y<=box.size.y+1.1,"CARD ART last translated line is reachable below the art window: "+id+" "+locale)
     face.flip_requested.emit()
    face.free()
   var dual=t.ui._display_card("mana_attachment",t.ui.layout,Callable(),"translated_band_"+locale,Vector2(158,252),"",false)
@@ -937,6 +931,293 @@ static func card_terms(t) -> void:
  await t.move_mouse(Vector2(70,100));await t.frames()
  await t.close_information()
  ui.selected_character="original";ui.restart(42);await t.frames()
+
+# Face heights of the real entries: hand 252, restraint picker fallback 230, shop 196*1.32, deck 278,
+# event 286, default 290, enchantment 302, reward 324, departure 330, inspection 336, inventory 360,
+# encyclopedia 480.
+const ART_WINDOW_HEIGHTS=[230.0,252.0,258.72,278.0,286.0,290.0,302.0,324.0,330.0,336.0,360.0,480.0]
+
+# The 4:3 art window (docs/spec/release-interface.md): at one face height every card, both faces and all
+# three locales share one picture rect across the inner frame width, three quarters as tall as wide, so
+# neither the image proportions nor the copy, locale or face move it. Boundaries: the smallest and largest
+# real heights. The whole-image fit inside the rect is card_illustrations' "fit the full image proportionally".
+static func card_art_window(t) -> void:
+ var ui=t.ui
+ var face_script=preload("res://ui/card_face.gd")
+ var locale_before=ui.localization.locale
+ var before=ui.game.export_snapshot()
+ var windows={}
+ var errors=[]
+ for locale in ["zh_CN","en_US","ja_JP"]:
+  ui._set_language(locale);await t.frames()
+  var samples=[]
+  for type in ui.game.Cards.Rules.SPECS:
+   var data=preload("res://data/encyclopedia.gd").card(type);data.uid="art_window_"+type
+   samples.append({"face":ui._card(data,Rect2(-2000,-2000,158,252),func():pass,0,ui.layout,false,false),"data":data})
+  # The window ratio is asserted as the contract's own 0.75, not read from ART_WINDOW_RATIO: this check has to
+  # fail when that constant changes, so it must not move with it.
+  for height in ART_WINDOW_HEIGHTS:
+   for free in [false,true]:
+    for sample in samples:
+     sample.face.size=face_script.dimensions(height);ui.card_faces[sample.data.uid]=free;ui._refresh_card_face(sample.face,sample.data)
+    await t.frames()
+    for sample in samples:
+     var face=sample.face
+     var picture=face.get_node("CardIllustration")
+     var rect=picture.get_rect()
+     var inner=face.size.x-2*face_script.FRAME_INSET*maxf(0.5,face.size.y/252.0)
+     var key="%.3f,%.3f,%.3f,%.3f" % [rect.position.x,rect.position.y,rect.size.x,rect.size.y]
+     if not windows.has(height): windows[height]={}
+     if not windows[height].has(key): windows[height][key]=sample.data.type+"/"+("free" if free else "bound")+"/"+locale
+     if absf(rect.size.y-rect.size.x*0.75)>0.01 or absf(rect.size.x-inner)>0.01 or absf(rect.position.x-(face.size.x-rect.size.x)/2)>0.01:
+      errors.append("%s %s %s h=%s rect=%s inner=%.2f" % [sample.data.type,free,locale,height,rect,inner])
+  for sample in samples:
+   ui.card_faces.erase(sample.data.uid);sample.face.free()
+ for height in ART_WINDOW_HEIGHTS:
+  if windows.get(height,{}).size()!=1: errors.append("h=%s windows=%s" % [height,str(windows.get(height,{}))])
+ ui._set_language(locale_before);await t.frames()
+ t.check(errors.is_empty(),"CARD ART card_art_window: at each real height every card, face and locale shares one 4:3 picture rect across the inner frame: "+str(errors.slice(0,12)))
+ t.check(ui.game.export_snapshot()==before,"CARD ART card_art_window: measuring faces leaves cards, resources and random state unchanged")
+
+# Every card illustration path: the registered SVGs and the card rows of the formal art registry.
+static func card_art_paths() -> Array:
+ var paths=[]
+ for texture in preload("res://ui/card_face.gd").ILLUSTRATIONS.values():
+  if texture!=null and not paths.has(texture.resource_path): paths.append(texture.resource_path)
+ for source in preload("res://ui/display_settings.gd").FORMAL_ART.cards.values():
+  var found=[source] if source is String else (source.variants.values().map(func(v):return v.path) if source.has("variants") else source.values())
+  for path in found:
+   if not paths.has(String(path)): paths.append(String(path))
+ return paths
+
+static func rgba_image(texture: Texture2D) -> Image:
+ var image=texture.get_image()
+ if image.is_compressed(): image.decompress()
+ image.convert(Image.FORMAT_RGBA8)
+ return image
+
+# Every card image decoded once for the three art checks below: each of them reads the same pixels, and a
+# second decode of all of them costs about twice the band scans that read them.
+static func card_art_images() -> Dictionary:
+ var images={}
+ for path in card_art_paths(): images[path]=rgba_image(load(path))
+ return images
+
+# The live fill table and fade knot count, read through the loaded scripts so the constants a run sees are the
+# ones on disk.
+static func art_fill_rows() -> Dictionary:
+ return (load("res://ui/display_settings.gd") as Script).get_script_constant_map().get("ART_EDGE_FILL",{})
+
+static func art_fade_steps() -> int:
+ return int((load("res://ui/card_face.gd") as Script).get_script_constant_map().get("ART_FADE_STEPS",0))
+
+# Per-channel median (upper middle of the sorted values) of one side's outermost two pixel lines as
+# "rrggbb", over band `band` of `count` equal bands along the side (the first length % count bands one pixel
+# longer); "" when any pixel of the whole side has alpha below 250 (transparent or rounded-off edge).
+static func edge_median(image: Image, side: String, band: int=0, count: int=1) -> String:
+ var w=image.get_width();var h=image.get_height()
+ var length=h if side in ["left","right"] else w
+ var base=floori(length/float(count));var extra=length-base*count
+ var start=band*base+mini(band,extra)
+ var stop=start+base+(1 if band<extra else 0)
+ var channels=[[],[],[]]
+ for along in range(length):
+  for depth in range(2):
+   var point=Vector2i(depth if side=="left" else w-2+depth,along) if side in ["left","right"] else Vector2i(along,depth if side=="top" else h-2+depth)
+   var c=image.get_pixelv(point)
+   if c.a8<250: return ""
+   if along>=start and along<stop:
+    channels[0].append(c.r8);channels[1].append(c.g8);channels[2].append(c.b8)
+ var out=""
+ for values in channels:
+  values.sort()
+  out+="%02x" % int(values[values.size()>>1])
+ return out
+
+# [near side colours, far side colours] of an image in the 4:3 window: left/right when it is narrower,
+# top/bottom when wider, each side split into as many bands as its table row lists colours there (one when
+# the row is missing); [] for an exact 4:3 image or one whose two uncovered sides are not fully opaque.
+static func expected_edge_fill(image: Image, row) -> Array:
+ var w=image.get_width();var h=image.get_height()
+ if w*3==h*4: return []
+ var sides=["left","right"] if w*3<h*4 else ["top","bottom"]
+ var out=[]
+ for index in range(2):
+  if edge_median(image,sides[index])=="": return []
+  var count=1
+  if row is Array and row.size()==2 and row[index] is Dictionary: count=maxi(1,Array(row[index].get("colors",[])).size())
+  var colours=[]
+  for band in range(count): colours.append(edge_median(image,sides[index],band,count))
+  out.append(colours)
+ return out
+
+# Colour of a fill side `along` pixels down a side `length` long: the colours sit at their band centres and
+# blend linearly between them, held flat before the first centre and after the last.
+static func side_colour(colours: Array, along: float, length: float) -> Color:
+ var n=colours.size()
+ var position=clampf(along/length*n-0.5,0.0,n-1.0)
+ var low=floori(position);var high=mini(low+1,n-1)
+ return Color(String(colours[low])).lerp(Color(String(colours[high])),position-low)
+
+# Fill opacity `depth` pixels into the picture under a fade `width` pixels wide: one minus smoothstep,
+# taken at `steps` even knots and linear between them; 1 at the picture edge, 0 from the fade width on.
+static func fade_alpha(depth: float, width: float, steps: int) -> float:
+ if depth<=0: return 1.0
+ if width<=0 or depth>=width or steps<=0: return 0.0
+ var position=depth/width*steps
+ var low=floori(position)
+ var k0=float(low)/steps;var k1=float(low+1)/steps
+ return lerpf(1.0-k0*k0*(3.0-2.0*k0),1.0-k1*k1*(3.0-2.0*k1),position-low)
+
+static func same_colour(a: Color, b: Color) -> bool:
+ return absi(a.r8-b.r8)<=3 and absi(a.g8-b.g8)<=3 and absi(a.b8-b.b8)<=3
+
+# Two colours more than twice the probe tolerance apart in some channel.
+static func far_apart(a: Color, b: Color) -> bool:
+ return maxi(absi(a.r8-b.r8),maxi(absi(a.g8-b.g8),absi(a.b8-b.b8)))>6
+
+# Table against image: ui/display_settings.gd::ART_EDGE_FILL holds exactly the images whose uncovered sides are
+# fully opaque, each side's colours equal to that side's band medians recomputed from the image, with a fade of
+# at most a quarter of the picture; an exact 4:3 image and a transparent one have no row. Nearest
+# counter-example: a row kept for an image whose outer pixel line drops one pixel below alpha 250.
+static func card_art_edge_table(t, images) -> void:
+ var rows=art_fill_rows()
+ var expected={}
+ for path in images:
+  var want=expected_edge_fill(images[path],rows.get(path))
+  if not want.is_empty(): expected[path]=want
+ var wrong=[]
+ for path in expected:
+  var row=rows.get(path)
+  var shaped=row is Array and row.size()==2 and Array(row).all(func(side):return side is Dictionary and typeof(side.get("fade"))==TYPE_FLOAT and side.fade>=0.0 and side.fade<=0.25)
+  if not shaped or Array(row).map(func(side):return Array(side.colors))!=expected[path]: wrong.append("%s want %s have %s" % [path,str(expected[path]),str(row)])
+ for path in rows:
+  if not expected.has(path): wrong.append("%s listed without an opaque uncovered side" % path)
+ var exact=images.keys().filter(func(path):return images[path].get_width()*3==images[path].get_height()*4)
+ t.check(wrong.is_empty() and not expected.is_empty() and not exact.is_empty() and exact.all(func(path):return not rows.has(path)),"CARD ART card_art_edge_table: the fill table equals the side band medians recomputed from every opaque image, fades stay within a quarter of the picture, and no transparent or exact 4:3 image is listed: images=%d opaque=%d exact=%d rows=%d %s" % [images.size(),expected.size(),exact.size(),rows.size(),str(wrong.slice(0,6))])
+
+# Drawing on real hand-size faces (ui/card_face.gd::art_fill_mesh): on each uncovered side a side in one colour
+# and a side graded from top to bottom show that side's colour in its band, and over the picture the fill blends
+# into the image by that side's fade opacity: the side colour at the picture edge, the plain image from the fade
+# width on (checked against a twin face showing the same pixels through a texture without a row). Nearest
+# counter-example: a fill drawn on one side only leaves the other band showing the bare art well, and a
+# transparent illustration leaves the bare art well, pixel for pixel equal to a face whose picture is cleared.
+static func card_art_edge_fill(t, images) -> void:
+ var ui=t.ui
+ var face_script=preload("res://ui/card_face.gd")
+ var steps=art_fade_steps()
+ var rows=art_fill_rows()
+ # Real faces, first in registry order: a bound face whose narrower opaque image has one colour on its near
+ # side, one whose near side is graded (both with a fade of at least a tenth), and one showing a transparent
+ # narrower image. Each opaque face gets a twin with the same pixels through a texture without a table row,
+ # the transparent one a twin with its picture cleared (the bare well).
+ var picks={"flat":"","graded":"","clear":""}
+ for type in ui.game.Cards.Rules.SPECS:
+  var spec=ui.game.Cards.Rules.SPECS[type]
+  var texture=face_script.art_texture(ui.display_settings,type,false,false)
+  if texture==null or spec.get("wall_face",false): continue
+  var image=images.get(texture.resource_path)
+  if image==null or image.get_width()*3>=image.get_height()*4: continue
+  if rows.has(texture.resource_path):
+   var near=rows[texture.resource_path][0]
+   if picks.flat=="" and near.colors.size()==1 and near.fade>=0.1: picks.flat=type
+   if picks.graded=="" and near.colors.size()>1 and near.fade>=0.1: picks.graded=type
+  if picks.clear=="" and edge_median(image,"left")=="": picks.clear=type
+ var layer=CanvasLayer.new();layer.layer=100;t.root.add_child(layer)
+ var host=Control.new();host.mouse_filter=Control.MOUSE_FILTER_IGNORE;host.size=Vector2(1600,900);layer.add_child(host)
+ var faces=[]
+ for type in [picks.flat,picks.flat,picks.graded,picks.graded,picks.clear,picks.clear]:
+  var face=ui._display_card(type,host,Callable(),"edge_fill_%d_%s" % [faces.size(),type],face_script.dimensions(252),"",false) if type!="" else null
+  if face!=null: face.position=Vector2(60+faces.size()*190,80)
+  faces.append(face)
+ await t.frames()
+ for index in [1,3,5]:
+  if faces[index]==null or faces[index].get_node("CardIllustration").texture==null: continue
+  var twin_picture=faces[index].get_node("CardIllustration")
+  twin_picture.texture=null if index==5 else ImageTexture.create_from_image(images[twin_picture.texture.resource_path])
+ await t.frames()
+ var shot=t.root.get_texture().get_image()
+ var report=[picks]
+ var ok=steps>0 and not faces.has(null) and [0,1,2,3,4].all(func(index):return faces[index].get_node("CardIllustration").texture!=null)
+ var blended=0
+ for pair in ([[0,1],[2,3]] if ok else []):
+  var face=faces[pair[0]]
+  var picture=face.get_node("CardIllustration")
+  var row=rows[picture.texture.resource_path]
+  var source=picture.texture.get_size()
+  var drawn=source*minf(picture.size.x/source.x,picture.size.y/source.y)
+  var gap=(picture.size.x-drawn.x)/2
+  var to_screen=face.get_global_transform_with_canvas()
+  var to_face=to_screen.affine_inverse()
+  var origin=to_screen*picture.position
+  var shift=roundi((faces[pair[1]].get_global_transform_with_canvas()*Vector2.ZERO).x-(to_screen*Vector2.ZERO).x)
+  var graded=row[0].colors.size()==1 or not same_colour(side_colour(row[0].colors,drawn.y*0.2,drawn.y),side_colour(row[0].colors,drawn.y*0.8,drawn.y))
+  var painted=graded
+  # Both uncovered sides carry a fill, so both are walked: side 0 counts in from the window's left edge, side 1
+  # from its right, each with that side's own table colours and fade width. A face that fills one side only
+  # leaves the other side's band on the bare art well and fails there.
+  for side in [0,1]:
+   var width=float(row[side].fade)*drawn.x
+   var start_x=floori(origin.x) if side==0 else ceili(origin.x+picture.size.x-gap-width)-4
+   var stop_x=ceili(origin.x+gap+width)+4 if side==0 else floori(origin.x+picture.size.x)
+   var edge=0;var past=0;var misses=[]
+   for y in range(ceili(origin.y)+1,floori(origin.y+picture.size.y)-1,3):
+    for x in range(start_x,stop_x):
+     var local=to_face*Vector2(x+0.5,y+0.5)-picture.position
+     if side==0 and local.x<0.5: continue
+     if side==1 and picture.size.x-local.x<0.5: continue
+     var depth=local.x-gap if side==0 else picture.size.x-gap-local.x
+     var colour=side_colour(row[side].colors,local.y,picture.size.y)
+     var alpha=fade_alpha(depth,width,steps)
+     var under=shot.get_pixel(x+shift,y)
+     var want=under.lerp(colour,alpha) if depth>=0 else colour
+     var seen=shot.get_pixel(x,y)
+     if not same_colour(seen,want): misses.append([side,y,x,snappedf(depth,0.01),snappedf(alpha,0.001),seen.to_html(false),want.to_html(false),under.to_html(false)])
+     elif depth>=0 and depth<1: edge+=1
+     elif depth>width+1: past+=1
+     if same_colour(seen,want) and depth>=0 and far_apart(want,under): blended+=1
+   report.append([picture.texture.resource_path,side,gap,width,edge,past,misses.slice(0,4)])
+   painted=painted and misses.is_empty() and edge>0 and past>0
+  ok=ok and painted
+ if ok:
+  var clear=faces[4].get_node("CardIllustration")
+  var clear_rect=clear.get_rect()
+  var clear_gap=(clear_rect.size.x-clear.texture.get_size().x*clear_rect.size.y/clear.texture.get_size().y)/2
+  var flat_colour=Color(String(rows[faces[0].get_node("CardIllustration").texture.resource_path][0].colors[0]))
+  ok=clear_gap>=4 and edge_median(images.get(clear.texture.resource_path,rgba_image(clear.texture)),"left")==""
+  for fraction in [0.25,0.5,0.75]:
+   var point=clear_rect.position+Vector2(minf(3,clear_gap*0.5),clear_rect.size.y*fraction)
+   var shown_at=faces[4].get_global_transform_with_canvas()*point
+   var well_at=faces[5].get_global_transform_with_canvas()*point
+   var shown=shot.get_pixelv(Vector2i(floori(shown_at.x),floori(shown_at.y)));var well=shot.get_pixelv(Vector2i(floori(well_at.x),floori(well_at.y)))
+   report.append(["clear",fraction,shown.to_html(false),well.to_html(false)])
+   ok=ok and shown==well and not same_colour(shown,flat_colour)
+ layer.free()
+ t.check(ok and blended>0,"CARD ART card_art_edge_fill: on hand-size faces both uncovered sides fill their band (one colour and graded), each fades from its own side colour at the picture edge into the plain image by its own fade width, and a transparent illustration shows the bare art well: steps=%d blended=%d %s" % [steps,blended,str(report)])
+
+# Self-filled card art: an image that brings its own opaque board or background (its outer one-pixel ring at
+# least half opaque) and has no edge fill row fills the 4:3 window itself, so it is exactly 4:3 with all four
+# corner pixels opaque — the item and power boards and the widened formal art. Nearest counter-example: a
+# transparent icon (ring mostly clear) is exempt; images with a fill row are judged by card_art_edge_table.
+static func card_art_self_fill(t, images) -> void:
+ var rows=art_fill_rows()
+ var boards=[];var exempt=[];var wrong=[]
+ for path in images:
+  var image=images[path]
+  var w=image.get_width();var h=image.get_height()
+  var ring=0;var opaque=0
+  for x in range(w):
+   for y in [0,h-1]:
+    ring+=1;opaque+=1 if image.get_pixel(x,y).a8>=250 else 0
+  for y in range(1,h-1):
+   for x in [0,w-1]:
+    ring+=1;opaque+=1 if image.get_pixel(x,y).a8>=250 else 0
+  if rows.has(path) or opaque*2<ring:
+   exempt.append(path);continue
+  boards.append(path)
+  var corners=[Vector2i(0,0),Vector2i(w-1,0),Vector2i(0,h-1),Vector2i(w-1,h-1)]
+  if w*3!=h*4 or corners.any(func(point):return image.get_pixelv(point).a8<250): wrong.append("%s %dx%d corners=%s" % [path,w,h,str(corners.map(func(point):return image.get_pixelv(point).a8))])
+ t.check(wrong.is_empty() and not boards.is_empty() and boards.any(func(path):return path.ends_with(".svg")) and not exempt.is_empty(),"CARD ART card_art_self_fill: every card image with its own opaque board and no fill row is exactly 4:3 with opaque corners: boards=%d exempt=%d %s" % [boards.size(),exempt.size(),str(wrong.slice(0,8))])
 
 static func run_header(t) -> void:
  var ui=t.ui

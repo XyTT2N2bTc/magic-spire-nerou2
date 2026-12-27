@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="180" height="90" viewBox="0 0 180 90">
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="135" viewBox="0 -22.5 180 135">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#111923"/>
@@ -10,7 +10,7 @@
       <stop offset="1" stop-color="#352327"/>
     </linearGradient>
   </defs>
-  <rect width="180" height="90" rx="10" fill="url(#bg)"/>
+  <rect y="-22.5" width="180" height="135" fill="url(#bg)"/>
   <path d="M17 70C45 57 61 29 90 20c29 9 45 37 73 50" fill="none" stroke="#263e47" stroke-width="20" opacity=".72"/>
   <path d="M34 25C50 15 72 18 90 38c18-20 40-23 56-13 19 12 14 37-6 48-19 11-37 12-50 12S59 84 40 73C20 62 15 37 34 25Z" fill="none" stroke="url(#belt)" stroke-width="10" stroke-linejoin="round"/>
   <path d="M43 25C58 19 75 27 90 45c15-18 32-26 47-20" fill="none" stroke="#d2b76e" stroke-width="2" opacity=".85"/>

@@ -161,8 +161,6 @@ static func binding_enthusiast(t) -> void:
  var face=ui.card_buttons[card.uid]
  t.check(face.rarity=="rare" and face.get_node("CardHeader/CardClassification").text=="能力" and face._gem_count()==3 and t.visible_text(face).contains("你每佩戴1件拘束具或性玩具，力量和灵巧各增加1点") and t.visible_text(face).contains("每成功打出1张其他牌的拘束面，固定获得10点快感") and face.get_node("CardIllustration").texture!=null,"BINDING ENTHUSIAST UI shows rare power, dynamic wording, fixed trigger and dedicated art")
  var body=face.get_node("CardText")
- var picture=face.get_node("CardIllustration")
- t.check(picture.size.x>=face.size.x*0.92 and picture.size.y>=face.size.x*0.76,"BINDING ENTHUSIAST UI gives the long-copy hand card a large illustration")
  body.scroll_vertical=int(ceilf(body.get_node("Content").size.y));await t.frames()
  var effect=body.get_node("Content/CardEffect")
  t.check(effect.get_global_rect().end.y<=body.get_global_rect().end.y+1,"BINDING ENTHUSIAST UI complete wording remains reachable by scrolling")

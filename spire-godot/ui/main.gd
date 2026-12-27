@@ -5463,9 +5463,7 @@ func _show_inventory_card(detail: VBoxContainer, item: Dictionary) -> void:
  source.face_effects={"bound":effect,"free":effect}
  source.face_requirements=item.face_requirements
  game.Cards.ItemCards.Presentation.set_remove_terms(source.face_keywords,item.uses)
- var face=_display_card(item.type,detail,Callable(),"inventory_"+item.id,CardFace.dimensions(360),"",false,source)
- face.fit_all_copy=true
- face.fit_text()
+ _display_card(item.type,detail,Callable(),"inventory_"+item.id,CardFace.dimensions(360),"",false,source)
 
 func _options_drawer() -> void:
  var content=_drawer_shell(_text("ui.settings.title","设置"),Rect2(390,110,820,700) if options_tab=="keys" else Rect2(550,145,500,590))

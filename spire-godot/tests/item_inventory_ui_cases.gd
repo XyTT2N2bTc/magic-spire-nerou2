@@ -42,7 +42,15 @@ static func run(t) -> void:
  t.check(face!=null and face.symbol=="saw" and pick.button_pressed,"INVENTORY pressing the thumbnail selects the physical saw")
  await Navigation.press(t,"InventoryFlip");await t.frames(12)
  t.check(face!=null and face.free_face and face.get_node("CardCost").text=="1" and face.get_node("CardIllustration").texture.resource_path.ends_with("/saw_wall.svg") and ui.game.state==before,"INVENTORY flip previews the wall face and cost without playing the card")
- t.check(face!=null and not face.text_overflow and not face.get_node("CardText").get_v_scroll_bar().visible,"INVENTORY wall cutter materials and current posture fit the detail card together")
+ # The detail card keeps the 4:3 art window, so the wall cutter's materials and current posture share the one
+ # copy column below it: the bar shows exactly when they overflow and scrolling brings the last line into view.
+ var reach=[]
+ if face!=null:
+  var area=face.get_node("CardText");var bar=area.get_v_scroll_bar()
+  area.scroll_vertical=int(bar.max_value);await t.frames(2)
+  reach=[face.text_overflow,bar.visible,area.scroll_vertical,area.get_node("Content").get_global_rect().end.y-area.get_global_rect().end.y]
+  area.scroll_vertical=0;await t.frames()
+ t.check(reach.size()==4 and reach[0]==reach[1] and (not reach[0] or reach[2]>0) and reach[3]<=1.0,"INVENTORY wall cutter materials and current posture stay in the detail card's copy and scroll into view to the last line: "+str(reach))
  await t.move_mouse(Vector2(52,112));await t.capture("ui-inventory-tools.png")
  await Navigation.press(t,"ItemDiscard_"+selected)
  t.check(ui.game._item(selected).is_empty() and ui.game.state.items.size()==before.items.size()-1 and ui.game.state.energy==before.energy and ui.game.state.tick==before.tick,"INVENTORY compact discard submits the actual chosen item once and costs no turn")

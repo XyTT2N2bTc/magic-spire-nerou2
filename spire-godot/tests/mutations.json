@@ -1927,6 +1927,27 @@
       "suite": "encyclopedia",
       "execution": "ui"
     },
+    "card_art_window": {
+      "file": "ui/card_face.gd",
+      "find": " var picture_height=picture_width*ART_WINDOW_RATIO",
+      "replace": " var picture_height=picture_width*ART_WINDOW_RATIO if picture==null or picture.texture==null else picture_width*picture.texture.get_size().y/maxf(1,picture.texture.get_size().x)",
+      "suite": "interface",
+      "execution": "ui"
+    },
+    "card_art_edge_fill": {
+      "file": "ui/card_face.gd",
+      "find": " if not mesh.is_empty(): RenderingServer.canvas_item_add_triangle_array(picture.get_canvas_item(),mesh.indices,mesh.points,mesh.colors)",
+      "replace": " if not mesh.is_empty(): pass",
+      "suite": "interface",
+      "execution": "ui"
+    },
+    "card_art_self_fill": {
+      "file": "ui/display_settings.gd",
+      "find": " \"boar_emperor_blaze\":\"res://assets/art/card-boar-emperor-blaze-wide-v1.png\",",
+      "replace": " \"boar_emperor_blaze\":\"res://assets/art/card-boar-emperor-blaze-formal-v1.jpg\",",
+      "suite": "interface",
+      "execution": "ui"
+    },
     "card_scroll_bar_clears_ornament": {
       "file": "ui/card_face.gd",
       "find": " if dst[4]<dst[3]:",
