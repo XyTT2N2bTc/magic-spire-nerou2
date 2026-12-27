@@ -83,7 +83,7 @@ func _build_plus(ui) -> void:
  dot.add_theme_font_size_override("font_size",14)
  _plus.add_child(dot)
  _plus.set_meta("body_id","")
- ui.DetailHint.attach(_plus,func():return {"label":_ui.localization.display("身体与拘束具"),"detail":""},&"nav")
+ ui.DetailHint.attach(_plus,func():return {"label":"身体与拘束具","detail":""},&"nav")
  $Canvas.add_child(_plus)
  _style_plus()
 
@@ -122,7 +122,7 @@ func configure(ui) -> void:
  if battle:
   var hinted=not ui.expanded_body_regions.is_empty()
   _plus.get_node("BodyPlusHint").visible=hinted;_plus.set_meta("hinted",hinted)
- else: $Canvas/PortraitEntry.tooltip_text=ui.localization.display("身体与拘束具")
+ else: ui.localization.write($Canvas/PortraitEntry,&"tooltip_text","身体与拘束具")
  var key=_presentation_key(ui)
  if _slots_key==key:
   ui._register_body_buttons()

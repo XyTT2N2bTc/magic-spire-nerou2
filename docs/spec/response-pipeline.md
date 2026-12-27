@@ -116,7 +116,8 @@ func render(snapshot: Dictionary = {}) -> void
 - 局部路径不 `begin_frame`、不清空 `layout.used`，固定顺序为：
   `DragTargets.clear(self,false)` → `_hide_term`（仅 notice 单节跳过）→ View 同步 → 节键比对 → 重建脏节 →
   `_sync_drag_versions`（保活拖放源的载荷版本追平当前 View）→ `layout.end_frame()` →
-  `keyboard_input.refresh_hints`（`call_deferred`）→ `_localize_controls`。
+  `keyboard_input.refresh_hints`（`call_deferred`）→ `_localize_controls`（只译直接写上控件、还没译过的文字，
+  已译的跳过；口径见 `docs/guide/localization.md`「谁翻译、翻几次」）。
 
 ### 既有节键表（节名同时是 `dirty` 元素）
 

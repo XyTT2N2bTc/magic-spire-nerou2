@@ -10,6 +10,17 @@ const DISPLAY_ERROR="文字加载失败。"
 const MAX_BYTES=4*1024*1024
 const MAX_DISPLAY_ENTRIES=512
 const MAX_DISPLAY_CHARACTERS=65536
+# Finished words inside a source text stand between these two private-use characters (`keep`); `display`
+# copies them and translates only the rest, so they never reach a control. U+F0001 is the energy icon.
+const KEEP_OPEN="\U0F0002"
+const KEEP_CLOSE="\U0F0003"
+# What a control shows, recorded beside each translated property as [source, shown text]; the source is
+# "" when finished words went into it. Translated words can be sources of the pack again (口部 is the
+# Japanese of 嘴部 and a source itself), so a text cannot tell whether it was translated: this record does.
+# A text without a record is a source the walk has not met yet, or one its pack leaves as it is.
+const SHOWN={&"text":&"shown_text",&"placeholder_text":&"shown_placeholder_text",&"tooltip_text":&"shown_tooltip_text"}
+const SHOWN_ITEMS=&"shown_items"
+const UNSHOWN=["",null]
 var _display_cache: Dictionary={}
 var _display_cache_characters=0
 var locale=DEFAULT_LOCALE
@@ -261,7 +272,86 @@ func _remember_display(value: String, result: String) -> String:
  _display_cache[value]=result;_display_cache_characters+=characters
  return result
 
+# A finished translation, to be put into a source text or handed to anything that takes one. Chinese is
+# its own source and needs no marks.
+func keep(shown: String) -> String:
+ return shown if locale==DEFAULT_LOCALE or shown.is_empty() else KEEP_OPEN+shown+KEEP_CLOSE
+
+# A source translated now as a whole, to be put beside other pieces of one text.
+func piece(source: String) -> String:
+ return keep(display(source))
+
+# `text` for the same places. A message its language lacks is still a source.
+func kept_text(key: String, fallback: String, params: Dictionary={}) -> String:
+ var result=text(key,fallback,params)
+ return keep(result) if _translations.get(locale,{}).has(key) else result
+
+# What a control shows already, to be repeated inside another source text.
+func standing(control: Control, property: StringName) -> String:
+ var shown=String(control.get(property))
+ return keep(shown) if control.get_meta(SHOWN[property],UNSHOWN)[1]==shown else shown
+
+# The one way a translated text reaches a control. `source` is Chinese, with finished words in `keep`.
+func write(control: Control, property: StringName, source: String) -> void:
+ _stand(control,property,source,display(source))
+
+func _stand(control: Control, property: StringName, source: String, shown: String) -> void:
+ if control.get(property)!=shown: control.set(property,shown)
+ if locale==DEFAULT_LOCALE or shown==source:
+  if control.has_meta(SHOWN[property]): control.remove_meta(SHOWN[property])
+ else: control.set_meta(SHOWN[property],["" if source.contains(KEEP_OPEN) else source,shown])
+
+# The same for the entries of an OptionButton or ItemList. The caption of an OptionButton repeats its
+# selected entry and is never translated by itself.
+func add_item(picker: Control, source: String) -> void:
+ var shown=display(source)
+ picker.add_item(shown)
+ if locale!=DEFAULT_LOCALE and shown!=source: _record_item(picker,picker.item_count-1,"" if source.contains(KEEP_OPEN) else source,shown)
+
+func _record_item(picker: Control, index: int, source: String, shown: String) -> void:
+ var records=picker.get_meta(SHOWN_ITEMS,{})
+ records[index]=[source,shown]
+ picker.set_meta(SHOWN_ITEMS,records)
+
+# One control of the walk after a render: translates what was written straight onto it as a source and
+# passes what already stands translated.
+func translate_control(control: Control) -> void:
+ if control is Label: _translate_standing(control,&"text",control.text)
+ elif control is OptionButton or control is ItemList:
+  var records=control.get_meta(SHOWN_ITEMS,{})
+  for index in control.item_count:
+   var source=control.get_item_text(index)
+   if records.has(index) and records[index][1]==source: continue
+   var shown=display(source)
+   if shown==source: continue
+   control.set_item_text(index,shown);_record_item(control,index,source,shown)
+ elif control is Button or control is RichTextLabel: _translate_standing(control,&"text",control.text)
+ elif control is LineEdit or control is TextEdit: _translate_standing(control,&"placeholder_text",control.placeholder_text)
+ var tooltip=control.tooltip_text
+ if tooltip!="": _translate_standing(control,&"tooltip_text",tooltip)
+
+func _translate_standing(control: Control, property: StringName, current: String) -> void:
+ if current.is_empty() or control.get_meta(SHOWN[property],UNSHOWN)[1]==current: return
+ var shown=display(current)
+ if shown!=current: _stand(control,property,current,shown)
+
+# After a language change: writes every text that still stands as shown again from its source. A text
+# with finished words in it waits for its writer.
+func rewrite_shown(root: Node) -> void:
+ for control in root.find_children("*","Control",true,false):
+  for property in SHOWN:
+   var record=control.get_meta(SHOWN[property],UNSHOWN)
+   if record[0]!="" and control.get(property)==record[1]: write(control,property,record[0])
+  var records=control.get_meta(SHOWN_ITEMS,{})
+  for index in records.keys():
+   var source=records[index][0]
+   if source=="" or index>=control.item_count or control.get_item_text(index)!=records[index][1]: continue
+   control.set_item_text(index,display(source))
+   if control.get_item_text(index)==source: records.erase(index)
+   else: records[index]=[source,control.get_item_text(index)]
+
 func display(value: String) -> String:
+ if value.contains(KEEP_OPEN): return _display_around_kept(value)
  if locale==DEFAULT_LOCALE or value.is_empty(): return value
  var exact=_legacy.get(locale,{})
  if exact.has(value): return exact[value]
@@ -279,8 +369,21 @@ func display(value: String) -> String:
   var result=""
   for token in entry.tokens: result+=token.literal if token.has("literal") else str(params[token.parameter])
   return _remember_display(value,result)
- # Transitional path for old UI strings assembled from multiple source literals.
+ return _remember_display(value,_fragments(value))
+
+func _display_around_kept(value: String) -> String:
+ var result="";var from=0
+ var open=value.find(KEEP_OPEN)
+ while open>=0:
+  var close=value.find(KEEP_CLOSE,open)
+  result+=_fragments(value.substr(from,open-from))+value.substr(open+1,close-open-1)
+  from=close+1;open=value.find(KEEP_OPEN,from)
+ return result+_fragments(value.substr(from))
+
+# Transitional path for old UI strings assembled from multiple source literals.
+func _fragments(value: String) -> String:
  var prefixes=_legacy_prefixes.get(locale,{})
+ if prefixes.is_empty(): return value
  var result="";var i=0
  while i<value.length():
   var matched=false
@@ -288,4 +391,4 @@ func display(value: String) -> String:
    if value.substr(i).begins_with(entry.source):
     result+=entry.text;i+=entry.source.length();matched=true;break
   if not matched: result+=value[i];i+=1
- return _remember_display(value,result)
+ return result

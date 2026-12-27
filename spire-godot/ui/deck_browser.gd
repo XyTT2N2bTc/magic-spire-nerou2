@@ -57,7 +57,7 @@ func setup(ui, physical_cards: Array, powers_only: bool=false, empty_message: St
  scroll.add_child(margin)
  var column=VBoxContainer.new();margin.add_child(column)
  empty=host._label("筛选结果：0张卡牌。",22,Palette.color(&"text.muted"));empty.name="DeckEmpty";empty.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;column.add_child(empty)
- if cards.is_empty(): empty.text=empty_message
+ if cards.is_empty(): host.localization.write(empty,&"text",empty_message)
  var center=CenterContainer.new();center.size_flags_horizontal=Control.SIZE_EXPAND_FILL;column.add_child(center)
  grid=GridContainer.new();grid.name="DeckGrid";grid.columns=6;grid.add_theme_constant_override("h_separation",24);grid.add_theme_constant_override("v_separation",26);center.add_child(grid)
  scroll.get_v_scroll_bar().value_changed.connect(func(_value):host._hide_term())

@@ -296,6 +296,7 @@ func _ready() -> void:
  display_settings.initialize(get_window(),persistence_enabled)
  if persistence_enabled: display_settings.apply_master_bus()
  localization.set_locale(display_settings.locale)
+ localization.locale_changed.connect(func(_language):localization.rewrite_shown(self))
  card_music=preload("res://ui/card_music.gd").new();add_child(card_music)
  card_music.configure(display_settings.card_music_enabled,display_settings.card_music_volume)
  equipment_audio=preload("res://ui/equipment_audio.gd").new();add_child(equipment_audio)
@@ -386,46 +387,46 @@ func _home_update_notice() -> void:
  match phase:
   "full":
    var params={"version":String(offer.get("version","")),"size":_update_size_text(offer.get("bytes",0))}
-   title=_label(_text("ui.update.notice.revoked","当前版本已撤回，建议更新到 {version}（约 {size} MB）",params) if offer.get("revoked",false) else _text("ui.update.notice","发现新版本 {version}（约 {size} MB）",params),18,Palette.color(&"accent.primary"))
+   title=_label(_kept("ui.update.notice.revoked","当前版本已撤回，建议更新到 {version}（约 {size} MB）",params) if offer.get("revoked",false) else _kept("ui.update.notice","发现新版本 {version}（约 {size} MB）",params),18,Palette.color(&"accent.primary"))
   "available":
-   title=_label(_text("ui.update.patch.notice","可更新到 {version}（补丁约 {size} MB）",{"version":target,"size":_update_size_text(patch.get("bytes",0))}),18,Palette.color(&"accent.primary"))
+   title=_label(_kept("ui.update.patch.notice","可更新到 {version}（补丁约 {size} MB）",{"version":target,"size":_update_size_text(patch.get("bytes",0))}),18,Palette.color(&"accent.primary"))
   "downloading":
-   title=_label(_text("ui.update.patch.downloading","正在下载 {version}…",{"version":target}),18,Palette.color(&"accent.primary"))
+   title=_label(_kept("ui.update.patch.downloading","正在下载 {version}…",{"version":target}),18,Palette.color(&"accent.primary"))
   "ready":
-   title=_label(_text("ui.update.patch.ready","新版本已就绪，下次启动生效"),18,Palette.color(&"accent.primary"))
+   title=_label(_kept("ui.update.patch.ready","新版本已就绪，下次启动生效"),18,Palette.color(&"accent.primary"))
   "failed":
    var reason=String(progress.get("reason",""))
-   title=_label(_text("ui.update.patch.failed","更新没有完成：{cause}",{"cause":_update_reason_text(reason)}),18,Palette.color(&"accent.primary"))
+   title=_label(_kept("ui.update.patch.failed","更新没有完成：{cause}",{"cause":_update_reason_text(reason)}),18,Palette.color(&"accent.primary"))
    title.name="HomeUpdateReason";title.set_meta("update_reason",reason)
  box.add_child(title)
  var notes=String(offer.get("notes",""))
  if phase in ["full","available"] and not notes.is_empty(): box.add_child(_label(notes.left(200),13,Palette.color(&"text.muted")))
  if phase=="ready" and update_restart_failed:
-  var failed=_label(_text("ui.update.patch.restart_failed","无法自动重启，请手动重新打开游戏"),13,Palette.color(&"state.danger"))
+  var failed=_label(_kept("ui.update.patch.restart_failed","无法自动重启，请手动重新打开游戏"),13,Palette.color(&"state.danger"))
   failed.name="HomeUpdateRestartFailed";box.add_child(failed)
  var row=HBoxContainer.new();row.add_theme_constant_override("separation",12)
  box.add_child(row)
  match phase:
   "full":
-   _update_notice_button(row,"HomeUpdateDownload",_text("ui.update.download","下载新版"),func():_open_update_url(String(offer.get("url",""))),Palette.color(&"accent.focus"))
+   _update_notice_button(row,"HomeUpdateDownload",_kept("ui.update.download","下载新版"),func():_open_update_url(String(offer.get("url",""))),Palette.color(&"accent.focus"))
    # Same address on both links: one button is enough.
    if String(offer.get("url",""))!=String(offer.get("mirror","")):
-    _update_notice_button(row,"HomeUpdateMirror",_text("ui.update.mirror","GitHub 备用"),func():_open_update_url(String(offer.get("mirror",""))),Palette.color(&"text.muted"))
+    _update_notice_button(row,"HomeUpdateMirror",_kept("ui.update.mirror","GitHub 备用"),func():_open_update_url(String(offer.get("mirror",""))),Palette.color(&"text.muted"))
   "available":
-   _update_notice_button(row,"HomeUpdateInstall",_text("ui.update.patch.install","立即更新"),func():update_check.download_patch(patch),Palette.color(&"accent.focus"))
-   _update_notice_button(row,"HomeUpdateWeb",_text("ui.update.patch.web","网页下载"),func():_open_update_url(String(offer.get("url",""))),Palette.color(&"text.muted"))
+   _update_notice_button(row,"HomeUpdateInstall",_kept("ui.update.patch.install","立即更新"),func():update_check.download_patch(patch),Palette.color(&"accent.focus"))
+   _update_notice_button(row,"HomeUpdateWeb",_kept("ui.update.patch.web","网页下载"),func():_open_update_url(String(offer.get("url",""))),Palette.color(&"text.muted"))
   "downloading":
    var bar=ProgressBar.new();bar.name="HomeUpdateProgress"
    bar.max_value=maxf(1.0,float(progress.get("patch",{}).get("bytes",0)));bar.value=0
    bar.size_flags_horizontal=Control.SIZE_EXPAND_FILL;bar.size_flags_vertical=Control.SIZE_SHRINK_CENTER
    row.add_child(bar);update_progress_bar=bar
-   _update_notice_button(row,"HomeUpdateCancel",_text("ui.update.patch.cancel","取消"),func():update_check.cancel_download(),Palette.color(&"text.muted"))
+   _update_notice_button(row,"HomeUpdateCancel",_kept("ui.update.patch.cancel","取消"),func():update_check.cancel_download(),Palette.color(&"text.muted"))
   "ready":
-   _update_notice_button(row,"HomeUpdateRestart",_text("ui.update.patch.restart","立即重启"),_restart_for_update,Palette.color(&"accent.focus"))
-   _update_notice_button(row,"HomeUpdateLater",_text("ui.update.patch.later","稍后"),func():update_notice_dismissed=true;render(view),Palette.color(&"text.muted"))
+   _update_notice_button(row,"HomeUpdateRestart",_kept("ui.update.patch.restart","立即重启"),_restart_for_update,Palette.color(&"accent.focus"))
+   _update_notice_button(row,"HomeUpdateLater",_kept("ui.update.patch.later","稍后"),func():update_notice_dismissed=true;render(view),Palette.color(&"text.muted"))
   "failed":
-   _update_notice_button(row,"HomeUpdateRetry",_text("ui.update.patch.retry","重试"),func():update_check.download_patch(patch),Palette.color(&"accent.focus"))
-   _update_notice_button(row,"HomeUpdateWeb",_text("ui.update.patch.web","网页下载"),func():_open_update_url(String(offer.get("url",""))),Palette.color(&"text.muted"))
+   _update_notice_button(row,"HomeUpdateRetry",_kept("ui.update.patch.retry","重试"),func():update_check.download_patch(patch),Palette.color(&"accent.focus"))
+   _update_notice_button(row,"HomeUpdateWeb",_kept("ui.update.patch.web","网页下载"),func():_open_update_url(String(offer.get("url",""))),Palette.color(&"text.muted"))
 
 func _update_notice_button(row: HBoxContainer, node_name: String, text: String, fn: Callable, color: Color) -> void:
  var button=_button(text,fn,color)
@@ -530,7 +531,7 @@ func _drawer_shell(title: String, rect: Rect2, tone: Color=Palette.color(&"accen
   var crest=TextureRect.new();crest.texture=preload("res://assets/ui/crest.svg");crest.custom_minimum_size=Vector2(32,32)
   crest.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;crest.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;crest.mouse_filter=Control.MOUSE_FILTER_IGNORE;heading.add_child(crest)
  var label=_label(title,23,tone);label.size_flags_horizontal=Control.SIZE_EXPAND_FILL;heading.add_child(label)
- var close=_button(_text("ui.common.close","关闭 ×"),func():_close_drawers();_refresh_drawers(),Palette.color(&"text.muted"));close.name="CloseDrawer";heading.add_child(close)
+ var close=_button(_kept("ui.common.close","关闭 ×"),func():_close_drawers();_refresh_drawers(),Palette.color(&"text.muted"));close.name="CloseDrawer";heading.add_child(close)
  content.add_child(HSeparator.new())
  return content
 
@@ -558,14 +559,14 @@ func _menu_drawer() -> void:
  quick.name="QuickSL";quick.disabled=view.demo_finished
  quick.tooltip_text="回到当前场景开始，恢复初始手牌与资源。";content.add_child(quick)
  var seed_row=HBoxContainer.new();content.add_child(seed_row)
- quick_seed_copy=_button(_quick_seed_copy_text(),func():copy_seed(true),Palette.color(&"accent.focus"))
+ quick_seed_copy=_button(localization.keep(_quick_seed_copy_text()),func():copy_seed(true),Palette.color(&"accent.focus"))
  quick_seed_copy.name="QuickCopySeed";quick_seed_copy.size_flags_horizontal=Control.SIZE_EXPAND_FILL
  quick_seed_copy.tooltip_text=str(int(view.initial_seed));seed_row.add_child(quick_seed_copy)
- var seeded=_button(_text("ui.seed.open","种子开局"),func():_open_drawer("show_settings","seed"))
+ var seeded=_button(_kept("ui.seed.open","种子开局"),func():_open_drawer("show_settings","seed"))
  seeded.name="OpenSeedGame";seed_row.add_child(seeded)
  var log_button=_button("行动日志",func():_open_drawer("show_log"));log_button.name="OpenLog";content.add_child(log_button)
  var restart_button=_button("重开 / 练习",func():_open_drawer("show_settings"));restart_button.name="OpenRestart";content.add_child(restart_button)
- var options=_button(_text("ui.settings.title","设置"),func():_open_drawer("show_options"));options.name="OpenOptions";content.add_child(options)
+ var options=_button(_kept("ui.settings.title","设置"),func():_open_drawer("show_options"));options.name="OpenOptions";content.add_child(options)
  var home=_button("返回主页",_return_home,Palette.color(&"accent.focus"));home.name="ReturnHome";content.add_child(home)
 
 func _drawer_key_hit(key) -> bool:
@@ -648,6 +649,10 @@ func _style(bg: Color=Palette.color(&"surface.bg"), border: Color=Palette.color(
 func _text(key: String, fallback: String, params: Dictionary={}) -> String:
  return localization.text(key,fallback,params)
 
+# The same text for a builder that translates what it is given (_label, _button, _drawer_shell).
+func _kept(key: String, fallback: String, params: Dictionary={}) -> String:
+ return localization.kept_text(key,fallback,params)
+
 func _set_language(language: String) -> void:
  if not display_settings.set_locale(language): return
  localization.set_locale(language)
@@ -656,9 +661,9 @@ func _set_language(language: String) -> void:
 
 func _language_selector() -> OptionButton:
  var language=OptionButton.new();language.name="LanguageSelection"
- language.add_item(_text("ui.settings.language.zh_cn","简体中文"))
- language.add_item(_text("ui.settings.language.en_us","English"))
- language.add_item(_text("ui.settings.language.ja_jp","日本語"))
+ localization.add_item(language,_kept("ui.settings.language.zh_cn","简体中文"))
+ localization.add_item(language,_kept("ui.settings.language.en_us","English"))
+ localization.add_item(language,_kept("ui.settings.language.ja_jp","日本語"))
  for index in range(localization.LOCALES.size()): language.set_item_metadata(index,localization.LOCALES[index])
  language.select(localization.LOCALES.find(display_settings.locale))
  language.item_selected.connect(func(index):_set_language(language.get_item_metadata(index)))
@@ -666,8 +671,8 @@ func _language_selector() -> OptionButton:
 
 func _label(text: String, fs: int=16, color: Color=Palette.color(&"text.body")) -> Label:
  var l=Label.new()
- text=localization.display(text)
- l.text=text.replace("右键","长按") if OS.has_feature("android") else text
+ localization.write(l,&"text",text)
+ if OS.has_feature("android"): l.text=l.text.replace("右键","长按")
  l.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
  l.add_theme_font_size_override("font_size",fs)
  l.add_theme_color_override("font_color",color)
@@ -676,7 +681,7 @@ func _label(text: String, fs: int=16, color: Color=Palette.color(&"text.body")) 
 
 func _button(text: String, fn: Callable, color: Color=Palette.color(&"accent.primary"), drop_zone: bool=false) -> Button:
  var b=DropTarget.new() if drop_zone else Button.new()
- b.text=localization.display(text)
+ localization.write(b,&"text",text)
  Palette.style_button(b,color)
  b.add_theme_color_override("font_color",Palette.color(&"text.body"))
  b.add_theme_color_override("font_disabled_color",Palette.color(&"button.disabled_text"))
@@ -1277,14 +1282,7 @@ func _refresh_drawers() -> void:
 
 func _localize_controls(root: Node) -> void:
  if localization.locale==localization.DEFAULT_LOCALE or not is_instance_valid(root): return
- for node in root.find_children("*","Control",true,false):
-  if (node is Label or node is Button or node is RichTextLabel) and node.auto_translate_mode!=Node.AUTO_TRANSLATE_MODE_DISABLED: node.text=localization.display(node.text)
-  if node is LineEdit or node is TextEdit: node.placeholder_text=localization.display(node.placeholder_text)
-  if node is OptionButton:
-   for index in range(node.item_count): node.set_item_text(index,localization.display(node.get_item_text(index)))
-  if node is ItemList:
-   for index in range(node.item_count): node.set_item_text(index,localization.display(node.get_item_text(index)))
-  if node.tooltip_text!="": node.tooltip_text=localization.display(node.tooltip_text)
+ for node in root.find_children("*","Control",true,false): localization.translate_control(node)
 
 func _header() -> void:
  var header=preload("res://ui/shell/header.tscn").instantiate()
@@ -1529,7 +1527,7 @@ func _sync_hero_stage_meters() -> void:
  _sync_stage_meter("HeroOverload",Rect2(bar_x,pleasure_y-bar_h/2,bar_w,bar_h),view.pressure.value,view.pressure.maximum,Palette.color(&"resource.pleasure"))
  var pleasure_caption=_stage_control("HeroOverloadCaption")
  if not is_instance_valid(pleasure_caption):
-  pleasure_caption=_place(_label(localization.display("快感"),16,Palette.color(&"resource.pleasure")),Rect2(rows.position.x,pleasure_y-12,caption_w,24));pleasure_caption.name="HeroOverloadCaption"
+  pleasure_caption=_place(_label("快感",16,Palette.color(&"resource.pleasure")),Rect2(rows.position.x,pleasure_y-12,caption_w,24));pleasure_caption.name="HeroOverloadCaption"
   pleasure_caption.autowrap_mode=TextServer.AUTOWRAP_OFF;pleasure_caption.vertical_alignment=VERTICAL_ALIGNMENT_CENTER;pleasure_caption.size=Vector2(caption_w,24)
   # Centre the caption on its bar whatever height its font gives it.
   pleasure_caption.position.y=pleasure_y-maxf(24.0,pleasure_caption.get_combined_minimum_size().y)/2
@@ -1550,7 +1548,7 @@ func _sync_hero_stage_meters() -> void:
  else:
   var caption=_stage_control("HeroGuardBindCaption")
   if not is_instance_valid(caption):
-   var caption_label=_place(_label(localization.display("捕缚"),16,Palette.color(&"state.danger")),Rect2(rows.position.x,bind_y-12,caption_w,24));caption_label.name="HeroGuardBindCaption"
+   var caption_label=_place(_label("捕缚",16,Palette.color(&"state.danger")),Rect2(rows.position.x,bind_y-12,caption_w,24));caption_label.name="HeroGuardBindCaption"
    caption_label.autowrap_mode=TextServer.AUTOWRAP_OFF;caption_label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER;caption_label.size=Vector2(caption_w,24)
    caption_label.position.y=bind_y-maxf(24.0,caption_label.get_combined_minimum_size().y)/2
    caption_label.z_index=row_z
@@ -1575,7 +1573,7 @@ func _sync_hero_stage_meters() -> void:
   cast.name="HeroCastingChance";cast.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
   _place(cast,cast_rect)
  else:
-  cast.text=_hero_casting_text()
+  localization.write(cast,&"text",_hero_casting_text())
   cast.position=cast_rect.position
 
 # One stage meter at a fixed rect: build it through _resource_meter when it is absent,
@@ -1593,7 +1591,7 @@ func _sync_stage_meter(id: String, rect: Rect2, value: float, maximum: float, co
  if is_instance_valid(label): label.text=_meter_value_text(id,value,maximum)
 
 func _hero_casting_text() -> String:
- return localization.display("嘴部施法成功率 "+view.casting.percent)
+ return "嘴部施法成功率 "+view.casting.percent
 
 var _enemy_select_keys={}
 var _intent_icon_keys={}
@@ -1660,7 +1658,7 @@ func _sync_enemy_select(enemy: Dictionary, group: Control, x: float) -> void:
  if _enemy_select_keys.get(id,[])==key and button.disabled==gone: return
  _enemy_select_keys[id]=key
  var color=Palette.color(&"accent.focus") if selected else Palette.color(&"accent.primary")
- button.text=localization.display(("◇ " if selected and not gone else "")+String(enemy.get("name","")))
+ localization.write(button,&"text",("◇ " if selected and not gone else "")+String(enemy.get("name","")))
  button.add_theme_stylebox_override("normal",_style(Palette.color(&"enemy_select.bg"),color.darkened(0.25)))
  button.add_theme_stylebox_override("hover",_style(Palette.color(&"enemy_select.hover_bg"),color))
  button.disabled=gone
@@ -1824,7 +1822,7 @@ func _build_action_rail() -> void:
   container.add_child(rail)
   var switcher=_button("⇄",func():preload("res://ui/quick_release_bar.gd").toggle(self),Palette.color(&"accent.focus"))
   switcher.name="ActionRailToggle"
-  switcher.tooltip_text=preload("res://ui/quick_release_bar.gd").message(self,"to_actions","切换至动作栏") if quick_release_open else preload("res://ui/quick_release_bar.gd").message(self,"to_release","切换至快捷挣脱栏")
+  localization.write(switcher,&"tooltip_text",preload("res://ui/quick_release_bar.gd").message(self,"to_actions","切换至动作栏") if quick_release_open else preload("res://ui/quick_release_bar.gd").message(self,"to_release","切换至快捷挣脱栏"))
   _place(switcher,ActionMenu.toggle_rect(panel_rect),container)
   if quick_release_open:
    preload("res://ui/quick_release_bar.gd").build(self,container,ActionMenu.release_rects(panel_rect,4))
@@ -1857,7 +1855,7 @@ func _build_action_rail() -> void:
    var reason=preload("res://ui/quick_release_bar.gd").message(self,"fire_locked","需要炫火自解。") if not view.equipment_fireball_unlocked else preload("res://ui/quick_release_bar.gd").message(self,"fire_empty","当前可用目标为0。")
    var rect=ActionMenu.action_rect(panel_rect,0,cells)
    var empty_tile=_button("",func():pass,Palette.color(&"accent.focus"))
-   empty_tile.name="BasicAttack_fireball";empty_tile.disabled=true;empty_tile.tooltip_text=reason
+   empty_tile.name="BasicAttack_fireball";empty_tile.disabled=true;localization.write(empty_tile,&"tooltip_text",reason)
    empty_tile.clip_contents=true
    _place(empty_tile,rect,container)
    empty_tile.add_child(ActionMenu.icon("fireball",Rect2(4,(rect.size.y-36)/2.0,36,36),true))
@@ -1904,7 +1902,7 @@ func _basic_action_tile(c: Dictionary, rect: Rect2, parent: Control, summary: St
  if can_flip: tooltip+="\n右键切换招式"
  # The tile row may trim the resource line to its width; the detail (hover, focus and the
  # touch long-press, which emits mouse_entered) always carries the untrimmed line.
- var resources=String(btn.get_node("BasicAttackMeta").text)
+ var resources=localization.standing(btn.get_node("BasicAttackMeta"),&"text")
  if resources!="": tooltip+="\n"+resources
  var entry={"label":c.label,"detail":tooltip}
  btn.mouse_entered.connect(func():_show_term(btn,entry));btn.mouse_exited.connect(_hide_term)
@@ -1918,8 +1916,6 @@ const ACTION_PART_ICONS={
 
 func _action_line(id: String, text: String, fs: int, color: Color) -> Label:
  var label=_label(text,fs,color)
- # Width is measured on the final translation, including text assembled from fragments.
- label.auto_translate_mode=Node.AUTO_TRANSLATE_MODE_DISABLED
  label.name=id;label.autowrap_mode=TextServer.AUTOWRAP_OFF;label.clip_text=true
  label.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
  label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
@@ -1975,7 +1971,7 @@ func _attack_tile_labels(btn: Button, c: Dictionary, bounds: Vector2, summary: S
  var title=_action_line("BasicAttackTitle",c.label,13,ink)
  _place(title,Rect2(26,2,maxf(1.0,icons_x-28),row_h),btn)
  var secondary=_action_line("BasicAttackMeta","",11,accent if c.valid else Palette.color(&"text.muted"))
- secondary.text="  ".join(metadata.map(func(fragment):return localization.display(fragment).replace(" · ","  ")))
+ localization.write(secondary,&"text","  ".join(metadata.map(func(fragment):return localization.keep(localization.display(fragment).replace(" · ","  ")))))
  # The bottom-right corner stays clear for the keyboard hint (keyboard_input.hint).
  var hint_w=22.0
  if c.valid:
@@ -2169,7 +2165,7 @@ func _card(card: Dictionary, rect: Rect2, fn: Callable, rotation_value: float=0,
   return live.get("data",card) if hand_interaction and not live.is_empty() else card
  var button=CardFace.new()
  button.art_settings=display_settings
- button.localize=localization.display
+ button.localization=localization
  button.lift_on_hover=lift
  button.symbol=card.type
  button.chosen=selected_card==card.uid
@@ -2338,9 +2334,9 @@ func _card_tooltip(button: Button, card: Dictionary) -> void:
  # 就地更新后节点尺寸要等引擎排序趟，会读到上一次布局的高度。
  if button.text_overflow or keyboard_details or held_details:
   for label in content.get_children():
-   if label is Label and label.visible: lines.append(label.text)
+   if label is Label and label.visible: lines.append(localization.standing(label,&"text"))
    elif label.name=="CardRequirements" and label.visible:
-    for requirement in label.get_children(): lines.append(requirement.text)
+    for requirement in label.get_children(): lines.append(localization.standing(requirement,&"text"))
  if card.cast_faces[side] and card.has("casting"):
   var casting=card.get("face_casting",{}).get(side,card.casting)
   lines.append("施法部位：%s · %s" % ["脚趾" if casting.source_part=="toes" else game.Cards.Rules.CAST_PART_NAMES[casting.part],casting.percent])
@@ -2909,7 +2905,7 @@ func _build_resource_bar(include_tools: bool=true) -> void:
   # The one source of both captions. The first press changes the standing button without a render,
   # so it runs this too: the question is translated and fitted like a built caption.
   var caption=func():
-   button.text=localization.display("确定要投降吗" if surrender_version==view.version else "投降")
+   localization.write(button,&"text","确定要投降吗" if surrender_version==view.version else "投降")
    Palette.fit_button(button,155,16,BUTTON_FONT_FLOOR)
   button.pressed.connect(func():
    if surrender_version==view.version:
@@ -3770,7 +3766,7 @@ func _equipment_tile(parent: Node, e: Dictionary, location: String="", expanded:
  var box=VBoxContainer.new();box.add_theme_constant_override("separation",5);card.add_child(box)
  var toggle=_button("⌃" if expanded else "⌄",func():pass,Palette.color(&"text.muted"))
  toggle.name="EquipmentCardDetailsToggle"
- toggle.tooltip_text=localization.display("收起详情 −" if expanded else "查看详情 ＋")
+ localization.write(toggle,&"tooltip_text","收起详情 −" if expanded else "查看详情 ＋")
  preload("res://ui/release_details.gd").equipment_header(self,box,e,location,accent,toggle)
  for c in TargetQueries.select(view,"manual",{"target":e.id}):
   if c.valid and c.payload.after==0.0:
@@ -3782,7 +3778,7 @@ func _equipment_tile(parent: Node, e: Dictionary, location: String="", expanded:
   details.visible=not details.visible
   if details.visible and details.get_child_count()==0: _equipment_actions(details,e)
   toggle.text="⌃" if details.visible else "⌄"
-  toggle.tooltip_text=localization.display("收起详情 −" if details.visible else "查看详情 ＋"))
+  localization.write(toggle,&"tooltip_text","收起详情 −" if details.visible else "查看详情 ＋"))
  box.add_child(details)
  if expanded: _equipment_actions(details,e)
 
@@ -3856,7 +3852,7 @@ func _action_row(parent: Node,c: Dictionary,label: String="") -> void:
 func _guard_bind_row(parent: Node,bind: Dictionary) -> void:
  var row=_guard_bind_drop_target(Rect2(0,0,1,48),"OverlayGuardBindTarget")
  row.get_parent().remove_child(row);parent.add_child(row)
- row.custom_minimum_size=Vector2(0,48);row.text=localization.display("捕缚 · ")+(game.number(bind.payload.preview.damage)+localization.display("点伤害") if bind.payload.has("preview") else bind.label)
+ row.custom_minimum_size=Vector2(0,48);localization.write(row,&"text",localization.piece("捕缚 · ")+(game.number(bind.payload.preview.damage)+localization.piece("点伤害") if bind.payload.has("preview") else bind.label))
 
 # One row of the chosen card on the inspected part in card mode's detail column. Display only:
 # the row is picked by clicking the part (_pick_player_part) or a listed cell, never here.
@@ -3948,10 +3944,10 @@ func _capture_intro_screen() -> void:
  artwork.set_meta("variant",art_key);artwork.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;artwork.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;artwork.mouse_filter=Control.MOUSE_FILTER_IGNORE
  artwork_frame.add_child(artwork)
  var content=VBoxContainer.new();content.size_flags_horizontal=Control.SIZE_EXPAND_FILL;content.add_theme_constant_override("separation",20);row.add_child(content)
- var title=_label(localization.text("ui.prison_capture_intro.title","你被抓住了！"),32,Palette.color(&"state.danger"));title.name="PrisonCaptureIntroTitle";content.add_child(title)
+ var title=_label(_kept("ui.prison_capture_intro.title","你被抓住了！"),32,Palette.color(&"state.danger"));title.name="PrisonCaptureIntroTitle";content.add_child(title)
  content.add_child(HSeparator.new())
- var body=_label(localization.text("ui.prison_capture_intro.body","“老实点！”\n\n魅魔狱警拽了拽牵引绳，等待你的，将会是一段牢狱生活。"),21,Palette.color(&"text.body"));body.name="PrisonCaptureIntroText";body.size_flags_vertical=Control.SIZE_EXPAND_FILL;content.add_child(body)
- var continue_button=_button(localization.text("ui.prison_capture_intro.continue","继续"),func():
+ var body=_label(_kept("ui.prison_capture_intro.body","“老实点！”\n\n魅魔狱警拽了拽牵引绳，等待你的，将会是一段牢狱生活。"),21,Palette.color(&"text.body"));body.name="PrisonCaptureIntroText";body.size_flags_vertical=Control.SIZE_EXPAND_FILL;content.add_child(body)
+ var continue_button=_button(_kept("ui.prison_capture_intro.continue","继续"),func():
   capture_intro_acknowledged=true
   render(view),Palette.color(&"accent.focus"))
  continue_button.name="PrisonCaptureIntroContinue";content.add_child(continue_button)
@@ -4217,7 +4213,7 @@ func _route_screen() -> void:
  var title_row=HBoxContainer.new();title_row.add_theme_constant_override("separation",8);right.add_child(title_row)
  var title=_label("移动消息",20,Palette.color(&"accent.primary"));title.size_flags_horizontal=Control.SIZE_EXPAND_FILL;title_row.add_child(title)
  # Run identity chip: the only view/copy entry, hung on the existing title row (no extra row).
- var chip=_button(_seed_chip_text(),copy_seed,Palette.color(&"accent.focus"))
+ var chip=_button(localization.keep(_seed_chip_text()),copy_seed,Palette.color(&"accent.focus"))
  chip.name="SeedChip";chip.custom_minimum_size.x=118;chip.add_theme_font_size_override("font_size",12)
  chip.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
  chip.tooltip_text=seed_report_text()
@@ -4332,9 +4328,9 @@ func _refresh_seed_chip(force: bool=false) -> void:
  if not force:
   if seed_copied_until<=0 or Time.get_ticks_msec()<seed_copied_until: return
   seed_copied_until=0
- if is_instance_valid(seed_chip): seed_chip.text=_seed_chip_text()
- if is_instance_valid(run_review_copy): run_review_copy.text=_run_review_copy_text()
- if is_instance_valid(quick_seed_copy): quick_seed_copy.text=_quick_seed_copy_text()
+ if is_instance_valid(seed_chip): localization.write(seed_chip,&"text",localization.keep(_seed_chip_text()))
+ if is_instance_valid(run_review_copy): localization.write(run_review_copy,&"text",localization.keep(_run_review_copy_text()))
+ if is_instance_valid(quick_seed_copy): localization.write(quick_seed_copy,&"text",localization.keep(_quick_seed_copy_text()))
 
 func _restore_travel_messages(scroll: ScrollContainer, offset: int) -> void:
  await get_tree().process_frame
@@ -4426,14 +4422,14 @@ func _log_drawer() -> void:
  for i in range(view.action_log.size()-1,-1,-1):
   var note=view.action_log[i]
   scroll.add_child(_label(note.actor+" · 第%d回合" % note.round,13,Palette.color(&"accent.focus")))
-  scroll.add_child(_label(localization.log_display(note.text),14,Palette.color(&"text.body")))
+  scroll.add_child(_label(localization.keep(localization.log_display(note.text)),14,Palette.color(&"text.body")))
   scroll.add_child(HSeparator.new())
  var toggle=_button("详细记录",func():pass,Palette.color(&"text.muted"));toggle.name="LogDetails";toggle.toggle_mode=true;scroll.add_child(toggle)
  var details=VBoxContainer.new();details.name="LogDetailRows";details.visible=false;scroll.add_child(details)
  toggle.toggled.connect(func(visible: bool):details.visible=visible)
  for i in range(view.logs.size()-1,maxi(-1,view.logs.size()-45),-1):
   var e=view.logs[i]
-  details.add_child(_label(("计算 · " if e.kind=="mechanical" else "")+localization.log_display(e.text),14,Palette.color(&"text.muted")))
+  details.add_child(_label(("计算 · " if e.kind=="mechanical" else "")+localization.keep(localization.log_display(e.text)),14,Palette.color(&"text.muted")))
  _log_key=_log_presentation_key()
 
 func _hide_term() -> void:
@@ -5483,10 +5479,10 @@ func _show_inventory_card(detail: VBoxContainer, item: Dictionary) -> void:
  _display_card(item.type,detail,Callable(),"inventory_"+item.id,CardFace.dimensions(360),"",false,source)
 
 func _options_drawer() -> void:
- var content=_drawer_shell(_text("ui.settings.title","设置"),Rect2(390,110,820,700) if options_tab=="keys" else Rect2(550,145,500,590))
+ var content=_drawer_shell(_kept("ui.settings.title","设置"),Rect2(390,110,820,700) if options_tab=="keys" else Rect2(550,145,500,590))
  var tabs=HBoxContainer.new();content.add_child(tabs)
  for id in (["display","audio"] if display_settings.mobile else ["display","audio","keys"]):
-  var tab=_button(_text("ui.settings.tab."+id,{"display":"显示","audio":"声音","keys":"键位"}[id]),func():options_tab=id;keyboard_input.capture_id="";keyboard_input.binding_message="";_refresh_drawers(),Palette.color(&"accent.focus") if options_tab==id else Palette.color(&"accent.primary"))
+  var tab=_button(_kept("ui.settings.tab."+id,{"display":"显示","audio":"声音","keys":"键位"}[id]),func():options_tab=id;keyboard_input.capture_id="";keyboard_input.binding_message="";_refresh_drawers(),Palette.color(&"accent.focus") if options_tab==id else Palette.color(&"accent.primary"))
   tab.name="SettingsTab_"+id;tab.set_meta("audio_cue","tab");tabs.add_child(tab)
  if options_tab=="audio":
   _audio_options(content);return
@@ -5495,15 +5491,15 @@ func _options_drawer() -> void:
  content=_scroll(content)
  content.get_parent().name="DisplayOptionsScroll"
  if display_settings.mobile:
-  content.add_child(_label(_text("ui.settings.mobile","横屏 · 长按查看详情／切换"),17,Palette.color(&"accent.primary")))
+  content.add_child(_label(_kept("ui.settings.mobile","横屏 · 长按查看详情／切换"),17,Palette.color(&"accent.primary")))
  else:
-  content.add_child(_label(_text("ui.settings.mode","显示模式"),17,Palette.color(&"accent.primary")))
+  content.add_child(_label(_kept("ui.settings.mode","显示模式"),17,Palette.color(&"accent.primary")))
   var mode=OptionButton.new();mode.name="DisplayMode"
-  for index in range(display_settings.MODES.size()): mode.add_item(_text("ui.settings.mode."+["windowed","borderless","fullscreen"][index],display_settings.MODES[index]))
+  for index in range(display_settings.MODES.size()): localization.add_item(mode,_kept("ui.settings.mode."+["windowed","borderless","fullscreen"][index],display_settings.MODES[index]))
   mode.select(display_settings.mode)
   mode.item_selected.connect(func(index):display_settings.set_mode(index);_refresh_drawers())
   content.add_child(mode)
-  content.add_child(_label(_text("ui.settings.resolution","分辨率"),17,Palette.color(&"accent.primary")))
+  content.add_child(_label(_kept("ui.settings.resolution","分辨率"),17,Palette.color(&"accent.primary")))
   var resolution=OptionButton.new();resolution.name="DisplayResolution"
   var sizes=display_settings.choices()
   if display_settings.mode==2:
@@ -5514,57 +5510,57 @@ func _options_drawer() -> void:
    resolution.select(sizes.find(display_settings.resolution))
   resolution.item_selected.connect(func(index):display_settings.set_resolution(sizes[index]);_refresh_drawers())
   content.add_child(resolution)
-  if display_settings.mode==2: content.add_child(_label(_text("ui.settings.native_resolution","全屏使用显示器原生分辨率。"),14,Palette.color(&"text.muted")))
- content.add_child(_label(_text("ui.settings.frame_limit","帧率上限"),17,Palette.color(&"accent.primary")))
+  if display_settings.mode==2: content.add_child(_label(_kept("ui.settings.native_resolution","全屏使用显示器原生分辨率。"),14,Palette.color(&"text.muted")))
+ content.add_child(_label(_kept("ui.settings.frame_limit","帧率上限"),17,Palette.color(&"accent.primary")))
  var frame_limit=OptionButton.new();frame_limit.name="FrameLimit"
  for value in display_settings.FRAME_LIMITS:
-  frame_limit.add_item(_text("ui.settings.frame_unlimited","无上限") if value==0 else _text("ui.settings.frame_value","{fps} 帧",{"fps":value}))
+  localization.add_item(frame_limit,_kept("ui.settings.frame_unlimited","无上限") if value==0 else _kept("ui.settings.frame_value","{fps} 帧",{"fps":value}))
  frame_limit.select(display_settings.FRAME_LIMITS.find(display_settings.frame_limit))
  frame_limit.item_selected.connect(func(index):display_settings.set_frame_limit(display_settings.FRAME_LIMITS[index]);_refresh_drawers())
  content.add_child(frame_limit)
  var vsync=CheckButton.new();vsync.name="VSyncEnabled"
- vsync.text=_text("ui.settings.vsync","垂直同步");vsync.button_pressed=display_settings.vsync_enabled
+ localization.write(vsync,&"text",_kept("ui.settings.vsync","垂直同步"));vsync.button_pressed=display_settings.vsync_enabled
  vsync.toggled.connect(func(enabled):display_settings.set_vsync(enabled);_refresh_drawers())
  content.add_child(vsync)
  var motion=CheckButton.new();motion.name="ReducedCardMotion"
- motion.text=_text("ui.settings.reduced_card_motion","减弱动效");motion.button_pressed=display_settings.reduced_card_motion
+ localization.write(motion,&"text",_kept("ui.settings.reduced_card_motion","减弱动效"));motion.button_pressed=display_settings.reduced_card_motion
  motion.toggled.connect(func(enabled):
   display_settings.reduced_card_motion=enabled;display_settings.save()
   if is_instance_valid(card_interaction): card_interaction.clear())
  var rings=CheckButton.new();rings.name="ActionTreeBothRings"
- rings.text=_text("ui.settings.action_tree_both_rings","默认展开行动");rings.button_pressed=display_settings.action_tree_both_rings
+ localization.write(rings,&"text",_kept("ui.settings.action_tree_both_rings","默认展开行动"));rings.button_pressed=display_settings.action_tree_both_rings
  rings.toggled.connect(func(enabled):display_settings.action_tree_both_rings=enabled;display_settings.save())
  # The two motion preferences share one row so the tab keeps its height; a long translation is
  # trimmed with an ellipsis and stays readable in the tooltip.
  var motion_row=HBoxContainer.new();motion_row.name="MotionPreferences"
  for toggle in [motion,rings]:
   toggle.size_flags_horizontal=Control.SIZE_EXPAND_FILL;toggle.clip_text=true
-  toggle.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS;toggle.tooltip_text=toggle.text
+  toggle.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS;localization.write(toggle,&"tooltip_text",localization.standing(toggle,&"text"))
   motion_row.add_child(toggle)
  content.add_child(motion_row)
- content.add_child(_label(_text("ui.settings.vsync_note","开启垂直同步可减少画面撕裂；即使选择无上限，帧率仍可能受显示器刷新率限制。"),13,Palette.color(&"text.muted")))
+ content.add_child(_label(_kept("ui.settings.vsync_note","开启垂直同步可减少画面撕裂；即使选择无上限，帧率仍可能受显示器刷新率限制。"),13,Palette.color(&"text.muted")))
  # docs/spec/update-check.md「开关」: the same CheckButton pattern as the options
  # above; the note is the exact promise the player is asked to accept.
  var update=CheckButton.new();update.name="UpdateCheckEnabled"
- update.text=_text("ui.settings.update_check","启动时检查更新")
+ localization.write(update,&"text",_kept("ui.settings.update_check","启动时检查更新"))
  update.button_pressed=display_settings.update_check_enabled
  update.toggled.connect(func(enabled):display_settings.set_update_check(enabled);_refresh_drawers())
  content.add_child(update)
  var auto_download=CheckButton.new();auto_download.name="UpdateAutoDownload"
- auto_download.text=_text("ui.settings.update_auto_download","自动下载补丁")
+ localization.write(auto_download,&"text",_kept("ui.settings.update_auto_download","自动下载补丁"))
  auto_download.button_pressed=display_settings.update_auto_download
  auto_download.toggled.connect(func(enabled):display_settings.set_update_auto_download(enabled);_refresh_drawers())
  content.add_child(auto_download)
- content.add_child(_label(_text("ui.settings.update_check_note","只匿名读取公开文件，不发送任何信息。"),13,Palette.color(&"text.muted")))
- var check_now=_button(_text("ui.settings.update_now","立即检查"),_manual_update_check,Palette.color(&"accent.focus"))
+ content.add_child(_label(_kept("ui.settings.update_check_note","只匿名读取公开文件，不发送任何信息。"),13,Palette.color(&"text.muted")))
+ var check_now=_button(_kept("ui.settings.update_now","立即检查"),_manual_update_check,Palette.color(&"accent.focus"))
  check_now.name="UpdateCheckNow";content.add_child(check_now)
  var status=_update_status_text()
  if not status.is_empty():
-  var status_label=_label(status,13,Palette.color(&"text.muted"));status_label.name="UpdateCheckStatus";content.add_child(status_label)
+  var status_label=_label(localization.keep(status),13,Palette.color(&"text.muted"));status_label.name="UpdateCheckStatus";content.add_child(status_label)
  if display_settings.save_error!="": content.add_child(_label(display_settings.save_error,14,Palette.color(&"state.danger")))
- content.add_child(_label(_text("ui.settings.feedback_speed","敌方行动展示速度"),17,Palette.color(&"accent.primary")))
+ content.add_child(_label(_kept("ui.settings.feedback_speed","敌方行动展示速度"),17,Palette.color(&"accent.primary")))
  var speed=OptionButton.new();speed.name="FeedbackSpeed"
- for index in range(3): speed.add_item(_text("ui.settings.speed."+["fast","normal","slow"][index],["快速","标准","慢速"][index]))
+ for index in range(3): localization.add_item(speed,_kept("ui.settings.speed."+["fast","normal","slow"][index],["快速","标准","慢速"][index]))
  speed.select(0 if feedback_duration<1.0 else (1 if feedback_duration<1.6 else 2))
  speed.item_selected.connect(func(index):feedback_duration=[0.8,1.3,1.8][index])
  content.add_child(speed)
@@ -5590,9 +5586,9 @@ func _audio_options(content: Control) -> void:
 # as the master mute does; update receives the switch state and the volume fraction either way.
 func _audio_option(content: Control, spec: Dictionary, update: Callable) -> void:
  var toggle=CheckButton.new();toggle.name=spec.get("toggle_name",spec.name+"Enabled")
- toggle.text=_text("ui.settings."+spec.get("toggle_key",spec.key+"_enabled"),spec.enabled_text);toggle.button_pressed=spec.enabled
+ localization.write(toggle,&"text",_kept("ui.settings."+spec.get("toggle_key",spec.key+"_enabled"),spec.enabled_text));toggle.button_pressed=spec.enabled
  content.add_child(toggle)
- var caption=_label(_text("ui.settings."+spec.key+"_volume",spec.volume_text,{"percent":roundi(spec.volume*100)}),19,Palette.color(&"accent.primary"))
+ var caption=_label(_kept("ui.settings."+spec.key+"_volume",spec.volume_text,{"percent":roundi(spec.volume*100)}),19,Palette.color(&"accent.primary"))
  caption.name=spec.name+"VolumeLabel";content.add_child(caption)
  var volume=HSlider.new();volume.name=spec.name+"Volume"
  volume.min_value=0;volume.max_value=100;volume.step=1;volume.value=spec.volume*100
@@ -5600,7 +5596,7 @@ func _audio_option(content: Control, spec: Dictionary, update: Callable) -> void
  toggle.toggled.connect(func(enabled):update.call(enabled,volume.value/100.0))
  volume.value_changed.connect(func(value):
   update.call(toggle.button_pressed,value/100.0)
-  caption.text=_text("ui.settings."+spec.key+"_volume",spec.volume_text,{"percent":roundi(value)}))
+  localization.write(caption,&"text",_kept("ui.settings."+spec.key+"_volume",spec.volume_text,{"percent":roundi(value)})))
  content.add_child(volume)
 
 func _parsed_seed(value: String) -> Dictionary:
@@ -5625,15 +5621,15 @@ func _settings_drawer() -> void:
  panel.name="SeedEntryPanel"
  var content=VBoxContainer.new(); panel.add_child(content)
  content.add_theme_constant_override("separation",12)
- content.add_child(_label(_text("ui.seed.open","种子开局") if settings_seed_only else "重新开始",25,Palette.color(&"accent.primary")))
- content.add_child(_label(_text("ui.seed.help","从初始局面开始，使用当前角色与开局选项。新局会覆盖塔路存档。") if settings_seed_only else "相同种子生成相同初始局面。新塔路覆盖塔路存档；新练习只覆盖练习存档。",16))
+ content.add_child(_label(_kept("ui.seed.open","种子开局") if settings_seed_only else "重新开始",25,Palette.color(&"accent.primary")))
+ content.add_child(_label(_kept("ui.seed.help","从初始局面开始，使用当前角色与开局选项。新局会覆盖塔路存档。") if settings_seed_only else "相同种子生成相同初始局面。新塔路覆盖塔路存档；新练习只覆盖练习存档。",16))
  var row=HBoxContainer.new(); content.add_child(row)
  var caption=_label("种子",16); caption.custom_minimum_size.x=95; row.add_child(caption)
  seed_field=LineEdit.new(); seed_field.text=seed_text; seed_field.custom_minimum_size.x=195
  seed_field.name="SeedInput"
  seed_field.size_flags_horizontal=Control.SIZE_EXPAND_FILL
  row.add_child(seed_field)
- var paste=_button(_text("ui.seed.paste","粘贴"),func():
+ var paste=_button(_kept("ui.seed.paste","粘贴"),func():
   seed_field.text=DisplayServer.clipboard_get().strip_edges().replace("\r"," ").replace("\n"," ").replace("\t"," ")
   seed_field.text_changed.emit(seed_field.text)
   seed_field.grab_focus();seed_field.caret_column=seed_field.text.length(),Palette.color(&"accent.focus"))
@@ -5650,14 +5646,14 @@ func _settings_drawer() -> void:
    options.add_child(button); start_buttons.append(button)
  var issue=_label("",14,Palette.color(&"state.danger")); content.add_child(issue)
  issue.name="SeedInputError"
- var invalid=_text("ui.seed.invalid","请输入有效的整数种子。")
+ var invalid=_kept("ui.seed.invalid","请输入有效的整数种子。")
  for button in start_buttons: button.disabled=_parsed_seed(seed_text).is_empty()
- issue.text=invalid if tower_button.disabled else ""
+ localization.write(issue,&"text",invalid if tower_button.disabled else "")
  seed_field.text_changed.connect(func(value):
   seed_text=value
   var valid=not _parsed_seed(value).is_empty()
   for button in start_buttons: button.disabled=not valid
-  issue.text="" if valid else invalid)
+  localization.write(issue,&"text","" if valid else invalid))
  seed_field.text_submitted.connect(func(_value):_start_seed_run())
  var back=_button("返回主页" if show_home else "返回当前游戏",func(): show_settings=false; _refresh_drawers())
  back.name="CloseSeedEntry";content.add_child(back)

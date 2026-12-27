@@ -46,7 +46,7 @@ static func card_result(ui, before: Dictionary, payload: Dictionary, result: Dic
  if not result.get("spell_failed",false): return
  var card=before.hand.filter(func(row):return row.uid==payload.get("uid",""))
  if card.is_empty(): return
- var title=ui._text("ui.card.use_failed","施法失败 · {card}",{"card":card[0].name})
+ var title=ui._kept("ui.card.use_failed","施法失败 · {card}",{"card":ui.localization.display(card[0].name)})
  var panel=ui._panel(Rect2(610,224,330,44));panel.name="CardUseResult";panel.z_index=241
  panel.add_child(ui._label(title,18,Palette.color(&"state.danger")))
  ui._ignore_mouse(panel)

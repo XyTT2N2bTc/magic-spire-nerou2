@@ -1411,8 +1411,8 @@
     },
     "install_now_starts_download": {
       "file": "ui/main.gd",
-      "find": "\"HomeUpdateInstall\",_text(\"ui.update.patch.install\",\"立即更新\"),func():update_check.download_patch(patch)",
-      "replace": "\"HomeUpdateInstall\",_text(\"ui.update.patch.install\",\"立即更新\"),func():pass",
+      "find": "\"HomeUpdateInstall\",_kept(\"ui.update.patch.install\",\"立即更新\"),func():update_check.download_patch(patch)",
+      "replace": "\"HomeUpdateInstall\",_kept(\"ui.update.patch.install\",\"立即更新\"),func():pass",
       "suite": "update",
       "execution": "ui"
     },
@@ -1453,15 +1453,15 @@
     },
     "retry_restarts_from_main": {
       "file": "ui/main.gd",
-      "find": "\"HomeUpdateRetry\",_text(\"ui.update.patch.retry\",\"重试\"),func():update_check.download_patch(patch)",
-      "replace": "\"HomeUpdateRetry\",_text(\"ui.update.patch.retry\",\"重试\"),func():update_check.download_patch(patch.merged({\"url\":patch.get(\"mirror\",\"\")},true))",
+      "find": "\"HomeUpdateRetry\",_kept(\"ui.update.patch.retry\",\"重试\"),func():update_check.download_patch(patch)",
+      "replace": "\"HomeUpdateRetry\",_kept(\"ui.update.patch.retry\",\"重试\"),func():update_check.download_patch(patch.merged({\"url\":patch.get(\"mirror\",\"\")},true))",
       "suite": "update",
       "execution": "ui"
     },
     "web_download_opens_full_page": {
       "file": "ui/main.gd",
-      "find": "func():update_check.download_patch(patch),Palette.color(&\"accent.focus\"))\n   _update_notice_button(row,\"HomeUpdateWeb\",_text(\"ui.update.patch.web\",\"网页下载\"),func():_open_update_url(String(offer.get(\"url\",\"\"))),Palette.color(&\"text.muted\"))\n  \"downloading\":",
-      "replace": "func():update_check.download_patch(patch),Palette.color(&\"accent.focus\"))\n   _update_notice_button(row,\"HomeUpdateWeb\",_text(\"ui.update.patch.web\",\"网页下载\"),func():_open_update_url(String(offer.get(\"mirror\",\"\"))),Palette.color(&\"text.muted\"))\n  \"downloading\":",
+      "find": "func():update_check.download_patch(patch),Palette.color(&\"accent.focus\"))\n   _update_notice_button(row,\"HomeUpdateWeb\",_kept(\"ui.update.patch.web\",\"网页下载\"),func():_open_update_url(String(offer.get(\"url\",\"\"))),Palette.color(&\"text.muted\"))\n  \"downloading\":",
+      "replace": "func():update_check.download_patch(patch),Palette.color(&\"accent.focus\"))\n   _update_notice_button(row,\"HomeUpdateWeb\",_kept(\"ui.update.patch.web\",\"网页下载\"),func():_open_update_url(String(offer.get(\"mirror\",\"\"))),Palette.color(&\"text.muted\"))\n  \"downloading\":",
       "suite": "update",
       "execution": "ui"
     },
@@ -1733,7 +1733,7 @@
     },
     "fireball_hero_keys": {
       "file": "ui/keyboard_input.gd",
-      "find": "\"name\":loc.display(\"自身\")+\" · \"+count,",
+      "find": "\"name\":loc.piece(\"自身\")+\" · \"+count,",
       "replace": "\"name\":String(first.label),",
       "suite": "keyboard",
       "execution": "ui"

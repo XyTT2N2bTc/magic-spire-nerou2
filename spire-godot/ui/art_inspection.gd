@@ -35,7 +35,7 @@ func _ready() -> void:
 
 func _arrange() -> void:
  if not is_instance_valid(picture): return
- zoom.text=host._text("ui.art.inspect.fit","适应屏幕") if native_size else host._text("ui.art.inspect.native","1:1 原图")
+ host.localization.write(zoom,&"text",host._kept("ui.art.inspect.fit","适应屏幕") if native_size else host._kept("ui.art.inspect.native","1:1 原图"))
  zoom.position=Vector2(24,20);zoom.size=Vector2(180,38)
  scroller.position=Vector2(24,76);scroller.size=size-Vector2(48,152)
  scroller.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_AUTO if native_size else ScrollContainer.SCROLL_MODE_DISABLED

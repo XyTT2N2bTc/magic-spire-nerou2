@@ -47,7 +47,7 @@ func _paint_entry() -> void:
   text=entry.text;disabled=entry.disabled
   remove_child(entry);entry.queue_free()
  entry=ui._button("≡",func():ui._open_drawer("show_log"),Palette.color(&"accent.primary"))
- entry.name="OpenBattleLog";entry.tooltip_text=ui.localization.display("行动日志")
+ entry.name="OpenBattleLog";ui.localization.write(entry,&"tooltip_text","行动日志")
  entry.position=Vector2(264,0);entry.size=Vector2(40,36)
  entry.text=text;entry.disabled=disabled
  add_child(entry)
@@ -144,7 +144,7 @@ func _append(event: Dictionary) -> void:
  icon.position=Vector2(8,3);icon.size=Vector2(26,28);panel.add_child(icon)
  var label=ui._label("",14,Palette.color(&"text.body"))
  label.name="BattleFeedText";label.position=Vector2(38,4);label.size.x=size.x-48
- panel.add_child(label);label.text=_display_text(event,label);panel.set_meta("full_text",label.text)
+ panel.add_child(label);ui.localization.write(label,&"text",ui.localization.keep(_display_text(event,label)));panel.set_meta("full_text",label.text)
  var available=size.y-entry.size.y-4
  var spacing=label.get_theme_constant("line_spacing")
  label.max_lines_visible=maxi(1,floori((available-8+spacing)/(label.get_line_height()+spacing)))

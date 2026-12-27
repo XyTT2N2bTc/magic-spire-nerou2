@@ -169,9 +169,8 @@ func _art_selector(entry: Dictionary) -> void:
  var picker=OptionButton.new();picker.name="EncyclopediaArtStyle"
  var options=settings.art_style_options(entry.category,entry.id)
  for style in options:
-  var label=host.localization.display(options[style])
-  if options.size()>2: label=host._text("ui.art."+style,options[style])
-  picker.add_item(label);picker.set_item_metadata(picker.item_count-1,style)
+  var label=host._kept("ui.art."+style,options[style]) if options.size()>2 else options[style]
+  host.localization.add_item(picker,label);picker.set_item_metadata(picker.item_count-1,style)
  picker.set_item_disabled(1,not settings.has_formal_art(entry.category,entry.id))
  picker.select(options.keys().find(settings.art_style(entry.category,entry.id)))
  picker.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN;detail.add_child(picker)

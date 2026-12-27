@@ -150,7 +150,8 @@ var effect_free=false:
   effect_free=value
   if art_settings!=null and has_node("CardIllustration"): _art_changed("cards",symbol)
 var face_name="拘束"
-var localize: Callable
+# ui/localization.gd; null shows the text as given.
+var localization=null
 var lift_on_hover=true
 var preview_factory: Callable
 var inspect_requested: Callable
@@ -223,7 +224,12 @@ func text_scale() -> float:
 
 func _display(value: Variant) -> String:
  var text=str(value)
- return str(localize.call(text)) if localize.is_valid() else text
+ return localization.display(text) if localization!=null else text
+
+# The one way this face writes text that `_display` has finished.
+func _write_text(node: Control, property: StringName, shown: String) -> void:
+ if localization!=null: localization.write(node,property,localization.keep(shown))
+ else: node.set(property,shown)
 
 # 玩家可见文案与 ui/main.gd::_label 同一口径（本地化后再做安卓输入提示替换）。
 func _shown(value: Variant) -> String:
@@ -287,7 +293,7 @@ func _content_slot(label_name: String, text: String, font_size: int, color: Colo
   content.add_child(node)
   if label_name=="CardEffect": node.add_theme_font_override("font",EnergyText.font_for(node.get_theme_font("font")))
   changed=true
- if String(node.text)!=text: node.text=text;changed=true
+ if String(node.text)!=text: _write_text(node,&"text",text);changed=true
  if node.get_theme_font_size("font_size")!=font_size: node.add_theme_font_size_override("font_size",font_size);changed=true
  if node.get_theme_color("font_color")!=color: node.add_theme_color_override("font_color",color);changed=true
  var wanted=text!=""
@@ -319,7 +325,7 @@ func _write_tags(group_name: String, bucket: String, list: Array, color: Color, 
    changed=true
   if label.get_parent()!=group: group.add_child(label)
   var shown=_shown(list[index])
-  if String(label.text)!=shown: label.text=shown;changed=true
+  if String(label.text)!=shown: _write_text(label,&"text",shown);changed=true
   if label.get_theme_font_size("font_size")!=font_size: label.add_theme_font_size_override("font_size",font_size);changed=true
   if label.get_theme_color("font_color")!=color: label.add_theme_color_override("font_color",color);changed=true
   if wrap_off and label.autowrap_mode!=TextServer.AUTOWRAP_OFF: label.autowrap_mode=TextServer.AUTOWRAP_OFF;changed=true
@@ -382,7 +388,7 @@ func _write_mana(node: Control, entry: Array, unit: float, compact: bool) -> boo
   var heart_font=roundi(12*unit)
   if amount.get_theme_font_size("font_size")!=heart_font: amount.add_theme_font_size_override("font_size",heart_font);changed=true
   var detail=_display(entry[2])
-  if node.tooltip_text!=detail: node.tooltip_text=detail;changed=true
+  if node.tooltip_text!=detail: _write_text(node,&"tooltip_text",detail);changed=true
   return changed
  var label=null
  for child in node.get_children():
@@ -400,7 +406,7 @@ func _write_mana(node: Control, entry: Array, unit: float, compact: bool) -> boo
   node.add_theme_stylebox_override("panel",style)
   changed=true
  var detail=_display(entry[2])
- if node.tooltip_text!=detail: node.tooltip_text=detail;changed=true
+ if node.tooltip_text!=detail: _write_text(node,&"tooltip_text",detail);changed=true
  var bg=Palette.color(&"card.mana_badge_bg")
  if style.bg_color!=bg: style.bg_color=bg;changed=true
  if style.border_color!=mana_colors[kind]: style.border_color=mana_colors[kind];changed=true
@@ -415,7 +421,7 @@ func _write_mana(node: Control, entry: Array, unit: float, compact: bool) -> boo
   style.content_margin_top=0;style.content_margin_bottom=0
   changed=true
  var shown=_display(entry[1])
- if String(label.text)!=shown: label.text=shown;changed=true
+ if String(label.text)!=shown: _write_text(label,&"text",shown);changed=true
  if label.get_theme_color("font_color")!=Palette.color(&"card.mana_label"): label.add_theme_color_override("font_color",Palette.color(&"card.mana_label"));changed=true
  var font_size=Palette.fit_font_size(label.get_theme_font("font"),label.text,49*unit,roundi((15 if compact else 15.5)*unit),roundi(13*unit))
  if label.get_theme_font_size("font_size")!=font_size: label.add_theme_font_size_override("font_size",font_size);changed=true
@@ -468,7 +474,7 @@ func set_classification(text: String) -> void:
  var icon=int(TYPE_ICONS.get(tags.front(),0)) if not tags.is_empty() else 0
  if label.text==shown and _type_icon==icon: return
  _type_icon=icon
- label.text=shown
+ _write_text(label,&"text",shown)
  _request_fit()
 
 func set_effect(text: String) -> void:
@@ -535,7 +541,7 @@ func _layout_header() -> void:
  var width=maxf(1,right-title.position.x)
  title.clip_text=true
  title.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
- title.text=_display(display_name)
+ _write_text(title,&"text",_display(display_name))
  title.autowrap_mode=TextServer.AUTOWRAP_OFF
  title.add_theme_constant_override("line_spacing",roundi(-3*unit))
  var title_height=32*unit

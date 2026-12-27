@@ -115,6 +115,7 @@ static func run(t) -> void:
  t.check(remains.is_empty(),"LOCALE English battle surface has no Chinese display fragments: "+str(remains.slice(0,12)))
  await t.capture("ui-english-battle.png")
  await battle_button_boxes(t)
+ await translated_once(t)
  ui._set_language("zh_CN");await t.frames()
 
 # The box of each translated button of the battle screen, canvas coordinates. Heights are the ones the
@@ -218,3 +219,173 @@ static func battle_button_boxes(t) -> void:
   var rect=reading[3]
   if rect==null or rect.size.x>FLOW_WIDTH+0.5 or not canvas.encloses(rect) or reading[4]<READABLE_FONT:faults.append(reading)
  t.check(faults.is_empty(),"LOCALE battle buttons stay inside their own boxes and the 1600x900 canvas, apart from each other, at a readable size, a pressed surrender button asks in the chosen language, and every flow caption fits the flow button, in zh_CN, en_US and ja_JP: "+str(faults))
+
+const Localizer=preload("res://ui/localization.gd")
+const EnergyText=preload("res://ui/card_energy_text.gd")
+# The word inside every mark of the marked pack. It is a source of that pack itself, so a piece that is
+# translated again shows a mark inside its mark.
+const AGAIN="重译"
+
+# One finished text with each literal piece replaced by a mark that carries its index in `pieces`.
+static func marked(text: String, dynamic: bool, pieces: Array) -> String:
+ var out=""
+ for token in (Localizer._template(text).tokens if dynamic else [{"literal":text}]):
+  if token.has("parameter"): out+="{"+token.parameter+"}"
+  elif token.literal!="":
+   out+="〔%s%d〕" % [AGAIN,pieces.size()];pieces.append(token.literal)
+ return out
+
+# Installs the Japanese pack with marks in place of its words, in memory only; returns the words.
+static func install_marked_pack(localization) -> Array:
+ var pieces=[]
+ var semantic=localization._read(Localizer.DIRECTORY+"/ja_JP.json")
+ for key in semantic.messages: semantic.messages[key].text=marked(semantic.messages[key].text,true,pieces)
+ var legacy=localization._read(Localizer.DIRECTORY+"/legacy-ja_JP.json")
+ for entry in legacy.messages:
+  entry.text=marked(entry.text,entry.text.contains("{") and Localizer._legacy_source(entry.source).dynamic,pieces)
+ legacy.messages.append({"id":"legacy.translated_again","source":AGAIN,"text":"〔again〕"})
+ return pieces if localization.install_translation("ja_JP",semantic) and localization.install_legacy_translation("ja_JP",legacy) else []
+
+# Every shown string under a node, in tree order: [control, property, text].
+static func shown_texts(node: Node, out: Array=[]) -> Array:
+ if node is Control:
+  if not node.is_visible_in_tree(): return out
+  var id=node.get_class() if String(node.name).begins_with("@") else String(node.name)
+  var values={}
+  if node is Label or node is Button or node is RichTextLabel: values["text"]=node.text
+  if node is LineEdit or node is TextEdit: values["placeholder_text"]=node.placeholder_text
+  if node is OptionButton or node is ItemList:
+   for index in node.item_count: values["item %d" % index]=node.get_item_text(index)
+  values["tooltip_text"]=node.tooltip_text
+  for property in values:
+   if values[property]!="": out.append([id,property,values[property]])
+ for child in node.get_children(): shown_texts(child,out)
+ return out
+
+# The detail panel of every control that opens one.
+static func detail_texts(ui) -> Array:
+ var out=[]
+ for anchor in ui.layout.find_children("*","Control",true,false):
+  if not is_instance_valid(anchor) or not anchor.is_visible_in_tree() or anchor.get_signal_connection_list("mouse_entered").is_empty(): continue
+  ui._hide_term();anchor.mouse_entered.emit()
+  if is_instance_valid(ui.term_popup): shown_texts(ui.term_popup,out)
+  ui._hide_term();anchor.mouse_exited.emit()
+ return out
+
+# The screens read: [name, arrival, has detail panels to read].
+static func translated_once_screens(t) -> Array:
+ var ui=t.ui
+ var home=func(field: String="", tab: String="display"):
+  ui.restart(42);ui._return_home();ui.options_tab=tab
+  if field!="": ui._open_drawer(field)
+ var phase=func(id: String, left: String):
+  ui.restart(42);ui.game.state.phase=id;ui.game.state[left]=3;ui.render()
+ var practice=func(id: String, page: String=""):
+  ui.restart(42);ui.quick_release_open=page=="release"
+  await t.start_practice(id);await t.frames()
+  if page in ["actions","release"]: ui._set_action_menu(true)
+  elif page!="": ui._open_body_overlay(page)
+ return [
+  ["home",home,false],
+  ["display settings",home.bind("show_options"),false],
+  ["audio settings",home.bind("show_options","audio"),false],
+  ["key settings",home.bind("show_options","keys"),false],
+  ["encyclopedia",home.bind("show_encyclopedia"),false],
+  ["saves",func():home.call();ui._open_saves(),false],
+  ["feedback",func():ui.restart(42);ui.feedback_report.open(),false],
+  ["battle actions",practice.bind("Practice_double_guard","actions"),true],
+  ["battle releases",practice.bind("Practice_double_guard","release"),true],
+  ["battle body page",practice.bind("Practice_double_guard","region_upper"),true],
+  ["shop",practice.bind("Practice_shop"),true],
+  ["prepare",phase.bind("prepare","prepare_left"),true],
+  ["rest",phase.bind("rest","rest_left"),true]]
+
+# One more full render in `locale` (a language change renders by itself), with a battle report line that
+# is assembled from several names.
+static func rendered_texts(t, locale: String) -> Array:
+ var ui=t.ui
+ var changed=ui.localization.locale!=locale
+ # A speech bubble hides by the clock; every render here shows it anew.
+ ui.speech_id=""
+ if changed: ui._set_language(locale)
+ ui.localization._clear_display_cache()
+ if is_instance_valid(ui.battle_feed) and ui.view.phase=="battle":
+  ui.battle_feed.clear();ui.battle_feed.set_process(false)
+  ui.battle_feed._append({"id":1,"icon":"◆","enemy":true,"actor":"魅魔狱警","items":["皮革眼罩","麻绳捆绑","皮革眼罩"],"ritual":{},"round_start":{},"text":"","key":""})
+ if changed: ui._localize_controls(ui.layout)
+ else: ui.render(ui.view)
+ await t.frames()
+ return shown_texts(ui)
+
+static func differences(name: String, expected: Array, actual: Array) -> Array:
+ if expected.size()!=actual.size(): return [[name,"rows",expected.size(),actual.size()]]
+ return range(expected.size()).filter(func(i):return expected[i]!=actual[i]).map(func(i):return [name,expected[i],actual[i]])
+
+# The words of a marked text put back, and the form both sides are compared in: line breaks and joining
+# marks follow the width of the words, and a card face draws its energy numbers as an icon.
+static func restored_words(text: String, pieces: Array) -> String:
+ var out="";var from=0
+ for hit in RegEx.create_from_string("〔%s(\\d+)〕" % AGAIN).search_all(text):
+  out+=text.substr(from,hit.get_start()-from)+pieces[int(hit.get_string(1))];from=hit.get_end()
+ return out+text.substr(from)
+
+static func comparable(text: String) -> String:
+ return RegEx.create_from_string(r"[\s·・、]+").sub(EnergyText.render(text),"",true)
+
+# A shown Japanese text is the translation of its Chinese source, made once: on a pack of marks no piece
+# is translated a second time and nothing translatable is left, on the real pack each text is those marks
+# put back into words; it does not change with later renders, an emptied cache or another language in
+# between, and English and Chinese return unchanged as well.
+static func translated_once(t) -> void:
+ var ui=t.ui
+ var faults=[]
+ var twice=RegEx.create_from_string(r"〔[^〕]*〔|[\x{F0002}-\x{FFFFD}]")
+ var mark=RegEx.create_from_string("〔[^〕]*〕")
+ var screens=translated_once_screens(t)
+ var marks={}
+ ui._set_language("zh_CN")
+ var pieces=install_marked_pack(ui.localization)
+ if pieces.is_empty(): faults.append(["marked pack","does not install"])
+ for pack in ["marked","real"]:
+  if pack=="real": ui.localization.load_directory()
+  for screen in screens:
+   ui.quick_release_open=false;ui.action_menu_open=false;ui.shop_chatter_rng.seed=42
+   await screen[1].call()
+   # Off every control: a card under the pointer would open its detail panel.
+   await t.move_mouse(Vector2(1,1))
+   if pack=="marked":
+    var first=await rendered_texts(t,"ja_JP")
+    marks[screen[0]]=first
+    faults.append_array(differences(screen[0]+", marked pack rendered again",first,await rendered_texts(t,"ja_JP")))
+    # Another pick changes the caption of the control itself; a later walk meets it standing.
+    for picker in ui.find_children("*","OptionButton",true,false):
+     if picker.item_count>1: picker.select((picker.selected+1)%picker.item_count)
+    ui._localize_controls(ui.layout)
+    # Read before the details: a pointer over a ware also makes the shopkeeper say another line.
+    var walked=shown_texts(ui.layout)
+    var details=detail_texts(ui) if screen[2] else []
+    for row in first+walked+shown_texts(ui)+details:
+     if twice.search(row[2])!=null: faults.append([screen[0],"translated twice",row])
+    # The walk covers the layout. What stands beside the marks there has been read as part of its
+    # text, so it is looked up the same way, not as a text of its own.
+    for row in walked+details:
+     if ui.localization.display(mark.sub(row[2],ui.localization.keep("-"),true))!=mark.sub(row[2],"-",true): faults.append([screen[0],"not translated",row])
+   else:
+    var chinese=await rendered_texts(t,"zh_CN")
+    var english=await rendered_texts(t,"en_US")
+    var japanese=await rendered_texts(t,"ja_JP")
+    var details=detail_texts(ui) if screen[2] else []
+    faults.append_array(differences(screen[0]+", rendered again",japanese,await rendered_texts(t,"ja_JP")))
+    if screen[2]: faults.append_array(differences(screen[0]+", details opened again",details,detail_texts(ui)))
+    var words=marks[screen[0]].map(func(row):return [row[0],row[1],comparable(restored_words(row[2],pieces))])
+    faults.append_array(differences(screen[0]+", one translation",words,japanese.map(func(row):return [row[0],row[1],comparable(row[2])])))
+    faults.append_array(differences(screen[0]+", English after Japanese",english,await rendered_texts(t,"en_US")))
+    faults.append_array(differences(screen[0]+", Japanese after English",japanese,await rendered_texts(t,"ja_JP")))
+    faults.append_array(differences(screen[0]+", Chinese after Japanese",chinese,await rendered_texts(t,"zh_CN")))
+  ui._set_language("zh_CN")
+ ui.localization.load_directory()
+ var listed={}
+ var sample=faults.filter(func(fault):
+  var kind=str([fault[0],fault[1] if fault[1] is String else ""]);listed[kind]=listed.get(kind,0)+1
+  return listed[kind]<=2)
+ t.check(faults.is_empty(),"LOCALE every visible text, tooltip, list item and detail panel of the home, settings, encyclopedia, saves, feedback, battle, shop, prepare and rest screens is translated exactly once in ja_JP and stays that text over renders and language changes: %d faults, the first of each kind %s" % [faults.size(),str(sample.slice(0,40))])

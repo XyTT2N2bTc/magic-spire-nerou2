@@ -7109,10 +7109,11 @@ static func source_lex(text: String) -> Dictionary:
  code.append(text.substr(line_start,(cut if cut>=0 else text.length())-line_start))
  return {"code":code,"open":open}
 
-# Comment-stripped lines that assign tooltip_text (`=`, `+=`, set_tooltip_text or set("tooltip_text"); reads and `==`/`!=` excluded).
+# Comment-stripped lines that assign tooltip_text (`=`, `+=`, set_tooltip_text, set("tooltip_text") or
+# ui/localization.gd::write with that property; reads and `==`/`!=` excluded).
 static func tooltip_assignments(text: String) -> Array:
  var regex=RegEx.new()
- regex.compile("(?<![A-Za-z0-9_])tooltip_text\\s*\\+?=(?!=)|(?<![A-Za-z0-9_])set_tooltip_text\\s*\\(|(?<![A-Za-z0-9_])set\\s*\\(\\s*&?\"tooltip_text\"")
+ regex.compile("(?<![A-Za-z0-9_])tooltip_text\\s*\\+?=(?!=)|(?<![A-Za-z0-9_])set_tooltip_text\\s*\\(|(?<![A-Za-z0-9_])set\\s*\\(\\s*&?\"tooltip_text\"|(?<![A-Za-z0-9_])write\\s*\\([^,]*,\\s*&?\"tooltip_text\"")
  var lines=[]
  for line in source_lex(text).code:
   var code=String(line).strip_edges()
@@ -7192,8 +7193,8 @@ static func slice_dependency_directions(t) -> void:
  # Battle controls moved onto ui/battle/detail_hint.gd::attach show details only through
  # _show_term; a native tooltip_text assignment there would reopen the second detail path.
  # The scan itself must flag an assignment, and must not flag a read or a comparison.
- var probe="func probe() -> void:\n x.tooltip_text=\"detail\"\n # tooltip_text=\"comment\"\n if x.tooltip_text!=\"\" and x.tooltip_text==\"a\": y=x.tooltip_text\n x.set_tooltip_text(\"a\")\n x.set(\"tooltip_text\",\"a\")\n x.set(&\"tooltip_text\",\"a\")\n x.text=\"#1\";x.tooltip_text=\"a\"\n y=x.get(\"tooltip_text\")\n"
- t.check(tooltip_assignments(probe)==["x.tooltip_text=\"detail\"","x.set_tooltip_text(\"a\")","x.set(\"tooltip_text\",\"a\")","x.set(&\"tooltip_text\",\"a\")","x.text=\"#1\";x.tooltip_text=\"a\""],"DEP slice_dependency_directions: the tooltip_text scan flags an assignment and ignores reads, comparisons and comments: "+str(tooltip_assignments(probe)))
+ var probe="func probe() -> void:\n x.tooltip_text=\"detail\"\n # tooltip_text=\"comment\"\n if x.tooltip_text!=\"\" and x.tooltip_text==\"a\": y=x.tooltip_text\n x.set_tooltip_text(\"a\")\n x.set(\"tooltip_text\",\"a\")\n x.set(&\"tooltip_text\",\"a\")\n x.text=\"#1\";x.tooltip_text=\"a\"\n l.write(x,&\"tooltip_text\",\"a\")\n y=x.get(\"tooltip_text\")\n"
+ t.check(tooltip_assignments(probe)==["x.tooltip_text=\"detail\"","x.set_tooltip_text(\"a\")","x.set(\"tooltip_text\",\"a\")","x.set(&\"tooltip_text\",\"a\")","x.text=\"#1\";x.tooltip_text=\"a\"","l.write(x,&\"tooltip_text\",\"a\")"],"DEP slice_dependency_directions: the tooltip_text scan flags an assignment and ignores reads, comparisons and comments: "+str(tooltip_assignments(probe)))
  # A line continuation opens no literal: the comment on a later line is still cut off, while the
  # assignment after it is still flagged.
  var continued="func probe() -> void:\n var ok=a and \\\n  b # it's fine\n var t=1 # tooltip_text=\"x\"\n x.tooltip_text=\"y\"\n"
@@ -7507,7 +7508,7 @@ static func run_identity_single_writer(t) -> void:
  t.check(clipboard==["ui/main.gd::copy_seed"],"DEP run_identity_single_writer: the only clipboard write is ui/main.gd::copy_seed: "+str(clipboard))
  var deadline=write_site_names(declaration_text(source_write_sites(["res://ui"],"seed_copied_until\\s*=[^=]"),"var seed_copied_until"))
  t.check(deadline==["ui/main.gd::_refresh_seed_chip","ui/main.gd::copy_seed"],"DEP run_identity_single_writer: the 1.2s window is owned by copy_seed/_refresh_seed_chip only: "+str(deadline))
- var views=write_site_names(source_write_sites(["res://ui"],"(seed_chip|run_review_copy)\\.text\\s*="))
+ var views=write_site_names(source_write_sites(["res://ui"],"(seed_chip|run_review_copy)(\\.text\\s*=|\\s*,\\s*&?\"text\")"))
  t.check(views==["ui/main.gd::_refresh_seed_chip"],"DEP run_identity_single_writer: both run-identity views are rewritten only by _refresh_seed_chip: "+str(views))
 
 static func feedback_save_single_serializer(t) -> void:

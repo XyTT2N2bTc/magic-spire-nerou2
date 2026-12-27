@@ -17,48 +17,48 @@ func _ready() -> void:
  mouse_filter=Control.MOUSE_FILTER_IGNORE
  texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR
  var character=OptionButton.new();character.name="CharacterSelect"
- character.add_item(ui._text("ui.home.character.original","魔法少女(futa)"))
- character.add_item(ui._text("ui.home.character.witch","小魔女·测试版"))
+ ui.localization.add_item(character,ui._kept("ui.home.character.original","魔法少女(futa)"))
+ ui.localization.add_item(character,ui._kept("ui.home.character.witch","小魔女·测试版"))
  character.select(1 if ui.selected_character=="witch" else 0)
  character.add_theme_font_size_override("font_size",18)
  character.item_selected.connect(func(index):ui.selected_character="witch" if index==1 else "original";ui._apply_character_palette(ui.selected_character))
  var elite=CheckBox.new();elite.name="HomeEliteMagicalGirl"
- elite.text=ui._text("ui.home.elite_magical_girl","精英魔法少女")
- elite.tooltip_text=ui._text("ui.home.elite_magical_girl_hint","新局的初始卡组加入1张 henshin。")
+ ui.localization.write(elite,&"text",ui._kept("ui.home.elite_magical_girl","精英魔法少女"))
+ ui.localization.write(elite,&"tooltip_text",ui._kept("ui.home.elite_magical_girl_hint","新局的初始卡组加入1张 henshin。"))
  elite.add_theme_font_size_override("font_size",16)
  elite.add_theme_color_override("font_color",Palette.color(&"accent.primary"))
  elite.toggled.connect(func(enabled):ui.elite_magical_girl_start=enabled)
- var title=ui._label(ui._text("ui.home.title","紧缚尖塔"),96,Palette.color(&"accent.primary"));title.name="HomeTitle"
+ var title=ui._label(ui._kept("ui.home.title","紧缚尖塔"),96,Palette.color(&"accent.primary"));title.name="HomeTitle"
  ui._place(title,Rect2(145,330,720,140),self)
  var language=ui._language_selector()
  language.add_theme_font_size_override("font_size",18)
  ui._place(language,Rect2(145,475,365,42),self)
- var disclaimer=ui._label(ui._text("ui.home.disclaimer","免责声明：本游戏为爱发电，免费发布。\n如果你花钱购买了本游戏，说明你上当了。"),14,Palette.color(&"home.disclaimer"))
+ var disclaimer=ui._label(ui._kept("ui.home.disclaimer","免责声明：本游戏为爱发电，免费发布。\n如果你花钱购买了本游戏，说明你上当了。"),14,Palette.color(&"home.disclaimer"))
  disclaimer.name="HomeDisclaimer";disclaimer.mouse_filter=Control.MOUSE_FILTER_IGNORE
  ui._place(disclaimer,Rect2(100,825,850,50),self)
  var entry=ui.save_summaries.get("tower",{"available":false,"text":"开始塔路冒险"})
- var resume_text=ui._text("ui.home.continue_practice","继续练习") if ui.session_started and ui.view.practice else ui._text("ui.home.continue","继续游戏")
+ var resume_text=ui._kept("ui.home.continue_practice","继续练习") if ui.session_started and ui.view.practice else ui._kept("ui.home.continue","继续游戏")
  var resume=ui._button(resume_text,ui._home_continue,Palette.color(&"accent.focus"))
  resume.name="HomeContinue";resume.disabled=(not ui.session_started and not entry.available) or (ui.session_started and ui.view.demo_finished)
- var start=ui._button(ui._text("ui.home.new_game","开始新游戏"),func():ui.restart(int(randi())),Palette.color(&"accent.primary"));start.name="HomeNewGame"
+ var start=ui._button(ui._kept("ui.home.new_game","开始新游戏"),func():ui.restart(int(randi())),Palette.color(&"accent.primary"));start.name="HomeNewGame"
  var buttons=[resume,start,
-  ui._button(ui._text("ui.home.encyclopedia","图鉴"),func():ui._open_drawer("show_encyclopedia")),
-  ui._button(ui._text("ui.home.tutorial","教程书"),func():ui._open_tutorial()),
-  ui._button(ui._text("ui.home.practice","练习与自定义"),func():ui._open_drawer("show_settings")),
-  ui._button(ui._text("ui.settings.title","设置"),func():ui._open_drawer("show_options")),
-  ui._button(ui._text("ui.home.quit","退出游戏"),func():get_tree().quit(),Palette.color(&"text.muted"))]
+  ui._button(ui._kept("ui.home.encyclopedia","图鉴"),func():ui._open_drawer("show_encyclopedia")),
+  ui._button(ui._kept("ui.home.tutorial","教程书"),func():ui._open_tutorial()),
+  ui._button(ui._kept("ui.home.practice","练习与自定义"),func():ui._open_drawer("show_settings")),
+  ui._button(ui._kept("ui.settings.title","设置"),func():ui._open_drawer("show_options")),
+  ui._button(ui._kept("ui.home.quit","退出游戏"),func():get_tree().quit(),Palette.color(&"text.muted"))]
  var names=["HomeContinue","HomeNewGame","HomeEncyclopedia","HomeTutorial","HomePractice","HomeOptions","HomeQuit"]
  for i in range(buttons.size()):
   var button=buttons[i];button.name=names[i]
   button.add_theme_font_size_override("font_size",20 if i<2 else 17)
- var seeded=ui._button(ui._text("ui.seed.open","种子开局"),func():ui._open_drawer("show_settings","seed"),Palette.color(&"accent.focus"))
+ var seeded=ui._button(ui._kept("ui.seed.open","种子开局"),func():ui._open_drawer("show_settings","seed"),Palette.color(&"accent.focus"))
  seeded.name="HomeSeedGame";seeded.add_theme_font_size_override("font_size",17)
  var progress=(ui.view.room_name+" · "+("练习进度" if ui.view.practice else "当前进度")) if ui.session_started else entry.text
  if not ui.session_started and not ui.saves.has_files("tower"): progress="首次来到尖塔？从「开始新游戏」出发。"
  if ui.save_failed: progress=ui.save_notice
  elif ui.session_started and ui.view.demo_finished: progress="本次demo已结束。"
  var progress_label=ui._label(progress,14,Palette.color(&"state.danger") if ui.save_failed else Palette.color(&"text.muted"))
- var saved=ui._button(ui._text("ui.home.saves","存档与继续"),ui._open_saves,Palette.color(&"text.muted"));saved.name="HomeSaves"
+ var saved=ui._button(ui._kept("ui.home.saves","存档与继续"),ui._open_saves,Palette.color(&"text.muted"));saved.name="HomeSaves"
  var save_notice=ui._label(ui.display_settings.save_error,13,Palette.color(&"state.danger"))
  save_notice.name="HomeSettingsSaveNotice"
  var fixed=ui._button("扶她出去",func():pass,Palette.color(&"accent.focus"))
@@ -74,7 +74,7 @@ func _ready() -> void:
  custom.add_theme_font_size_override("font_size",16)
  custom.add_theme_color_override("font_color",Palette.color(&"accent.primary"))
  var masochist=CheckBox.new();masochist.name="HomeCursedPlateMasochist"
- masochist.text=ui._text("ui.home.masochist_mode","抖M专用版")
+ ui.localization.write(masochist,&"text",ui._kept("ui.home.masochist_mode","抖M专用版"))
  masochist.add_theme_font_size_override("font_size",16)
  masochist.add_theme_color_override("font_color",Palette.color(&"state.danger"))
  var custom_hint=ui._label("",13,Palette.color(&"text.muted"));custom_hint.name="HomeCursedPlateHint"
@@ -86,8 +86,7 @@ func _ready() -> void:
   fixed.set_pressed_no_signal(witch or ui.display_settings.fixed_hero_portrait)
   fixed.text="角色2 · 固定站立立绘" if witch else "扶她出去 · "+("开" if fixed.button_pressed else "关")
   chastity.set_pressed_no_signal(ui.display_settings.chastity_locks_enabled)
-  var state=ui.localization.display("开" if chastity.button_pressed else "关")
-  chastity.text=ui.localization.display("贞操锁池 · %s（%d%%）" % [state,ui.display_settings.chastity_lock_chance])
+  ui.localization.write(chastity,&"text","贞操锁池 · %s（%d%%）" % ["开" if chastity.button_pressed else "关",ui.display_settings.chastity_lock_chance])
   chastity.disabled=witch or ui.display_settings.fixed_hero_portrait
   down.disabled=chastity.disabled or not chastity.button_pressed or ui.display_settings.chastity_lock_chance<=5
   up.disabled=chastity.disabled or not chastity.button_pressed or ui.display_settings.chastity_lock_chance>=100
@@ -95,10 +94,11 @@ func _ready() -> void:
   custom.set_pressed_no_signal(ui.display_settings.cursed_plate_start)
   masochist.disabled=chastity.disabled or not chastity.button_pressed
   masochist.set_pressed_no_signal(ui.display_settings.cursed_plate_masochist_mode)
-  custom_hint.text="魔法少女开局选项" if witch else ui.localization.display("开启贞操锁池后可选" if custom.disabled else "仅新局生效")
-  custom.tooltip_text=ui.localization.display("新局以「诅咒平板锁」替换「余烬护符」，保留前三项开局选择和直接出发。")
-  masochist.tooltip_text=ui.localization.display("诅咒平板锁的跳蛋持续生效，高潮后快感保留系数可持续增长。")
-  chastity.tooltip_text=ui.localization.display("随机施加性玩具时选择平板锁的概率。范围5%～100%，每次调整5%；锁具位置已满时改选普通性玩具。")
+  if witch: custom_hint.text="魔法少女开局选项"
+  else: ui.localization.write(custom_hint,&"text","开启贞操锁池后可选" if custom.disabled else "仅新局生效")
+  ui.localization.write(custom,&"tooltip_text","新局以「诅咒平板锁」替换「余烬护符」，保留前三项开局选择和直接出发。")
+  ui.localization.write(masochist,&"tooltip_text","诅咒平板锁的跳蛋持续生效，高潮后快感保留系数可持续增长。")
+  ui.localization.write(chastity,&"tooltip_text","随机施加性玩具时选择平板锁的概率。范围5%～100%，每次调整5%；锁具位置已满时改选普通性玩具。")
  refresh_opening_options.call()
  character.item_selected.connect(func(_index):refresh_opening_options.call())
  fixed.toggled.connect(func(enabled):

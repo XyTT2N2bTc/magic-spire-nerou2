@@ -27,7 +27,7 @@ static func build(ui, shop_capsule: Rect2=Rect2()) -> void:
   if limit>0 and not in_shop:
    var left=ui.view.mana_flask.remaining if op=="deposit" else ui.view.mana_flask.withdraw_remaining
    var dots="●".repeat(left)+"○".repeat(limit-left)
-   var caption=ui.localization.text("ui.flask."+op+"_uses","存 {dots}" if op=="deposit" else "取 {dots}",{"dots":dots})
+   var caption=ui._kept("ui.flask."+op+"_uses","存 {dots}" if op=="deposit" else "取 {dots}",{"dots":dots})
    var uses=ui._label(caption,11,Palette.color(&"accent.primary"))
    uses.name="FlaskDepositUses" if op=="deposit" else "FlaskWithdrawUses"
    uses.tooltip_text=("本回合可存入%d次" if op=="deposit" else "本回合可取出%d次") % left;uses.mouse_filter=Control.MOUSE_FILTER_STOP

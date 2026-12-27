@@ -162,9 +162,9 @@ func fireball_source() -> Dictionary:
 # first row's label and brief for the detail.
 func hero_choice(own: Array) -> Dictionary:
  var loc=host.localization
- var count=loc.display("可用")+" "+loc.display("%d件" % own.size())
+ var count=loc.piece("可用")+" "+loc.piece("%d件" % own.size())
  var first: Dictionary=own[0]
- return {"hero":true,"payload":{"target":"hero"},"label":String(first.label),"name":loc.display("自身")+" · "+count,"detail":loc.display(String(first.get("brief","")))+" · "+loc.display(String(first.get("brief_tags","")))+"\n"+count}
+ return {"hero":true,"payload":{"target":"hero"},"label":String(first.label),"name":loc.piece("自身")+" · "+count,"detail":loc.piece(String(first.get("brief","")))+" · "+loc.piece(String(first.get("brief_tags","")))+"\n"+count}
 
 func refresh_choices() -> void:
  if selection.is_empty(): return

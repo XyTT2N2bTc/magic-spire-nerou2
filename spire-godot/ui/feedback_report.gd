@@ -205,7 +205,7 @@ func build(column: VBoxContainer) -> void:
   include_save.add_theme_stylebox_override("normal",StyleBoxEmpty.new());save_heading.add_child(include_save)
   include_save.toggled.connect(func(value):draft.include_save=value;changed();_capture_save_once();save_draft();refresh())
   attachments.add_child(host._label("反馈会连同当前进度存档一起发送；取消勾选则只发送上面的内容。",13,Palette.color(&"text.muted")))
- if save_status_text()!="": attachments.add_child(host._label(save_status_text(),14,Palette.color(&"accent.focus") if _save_included() else Palette.color(&"text.muted")))
+ if save_status_text()!="": attachments.add_child(host._label(host.localization.keep(save_status_text()),14,Palette.color(&"accent.focus") if _save_included() else Palette.color(&"text.muted")))
  column.add_child(HSeparator.new())
  column.add_child(host._label("提交反馈需要开启梯子（能访问 Google 服务）。",14,Palette.color(&"accent.primary")))
  var notice=host._label(message if not message.is_empty() else "关闭会保留草稿；确认后仅发送本次预览内容。",14,Palette.color(&"accent.focus") if message.begins_with("提交成功") else Palette.color(&"text.muted"))

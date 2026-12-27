@@ -81,7 +81,7 @@ func sync() -> void:
    initial_hand=host.view.hand.map(func(card):return card.uid+":"+str(card.draw_serial))
    variant=posmod(hash(str(host.view.seed)+key),2)
    expires=Time.get_ticks_msec()+5000
-  banner.text=host.localization.display(control.name)
+  host.localization.write(banner,&"text",control.name)
   banner.visible=locked or Time.get_ticks_msec()<expires
  else: banner.hide()
  if not locked:
@@ -100,8 +100,8 @@ func _anchor() -> void:
 
 func _say(cue: String, action: String="") -> void:
  var entry=Dialogue.entry(cue,variant)
- caption.text=host.localization.display("豆包")+(" · "+host.localization.display(action) if action!="" else "")
- speech.text=host.localization.display(entry.text)
+ host.localization.write(caption,&"text",host.localization.piece("豆包")+(" · "+host.localization.piece(action) if action!="" else ""))
+ host.localization.write(speech,&"text",entry.text)
  speech_phase=host.view.phase
  read_until=Time.get_ticks_msec()+ceili(clampf(speech.text.length()*0.065,2.4,5.0)*1000)
  _stop_voice();configure_voice()

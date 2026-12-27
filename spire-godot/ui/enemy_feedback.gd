@@ -39,15 +39,15 @@ func _next() -> void:
  index+=1;elapsed=0;highlights.clear()
  if index>=queue.size():
   closing=true;current={}
-  heading.text="轮到你行动" if ui.view.phase=="battle" else {"reward":"选择战斗奖励","prepare":"进入战后整备","captured":"进入监狱","prison_end":"本次试炼结束"}.get(ui.view.phase,"敌方行动结束")
-  if ui.view.pressure.overloaded: heading.text="高潮 · 先缓过这一回合"
-  heading.text=ui.localization.display(heading.text)
+  var closing_text="轮到你行动" if ui.view.phase=="battle" else {"reward":"选择战斗奖励","prepare":"进入战后整备","captured":"进入监狱","prison_end":"本次试炼结束"}.get(ui.view.phase,"敌方行动结束")
+  if ui.view.pressure.overloaded: closing_text="高潮 · 先缓过这一回合"
+  ui.localization.write(heading,&"text",closing_text)
   if is_instance_valid(ui.battle_feed): ui.battle_feed.release_remaining()
   queue_redraw();return
  current=queue[index]
  for log_index in current.binds: ui.CombatFeedback.play_bind(ui,log_index)
  ui.equipment_audio.consume(current.get("sound_feedback",[]))
- heading.text=ui.localization.display(current.actor)+" · "+ui.localization.display(current.title)
+ ui.localization.write(heading,&"text",ui.localization.piece(current.actor)+" · "+ui.localization.piece(current.title))
  if is_instance_valid(ui.battle_feed): ui.battle_feed.release_step(current.key)
  var id=current.enemy_id
  if ui.actor_targets.has(id): highlights.append(ui.actor_targets[id].get_global_rect().grow(8))

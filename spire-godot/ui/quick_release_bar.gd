@@ -8,8 +8,9 @@ const SLOT_ACTIONS=["strike","kick","heavy","fireball"]
 const ARROW_WIDTH=28.0
 const MODES=Queries.RELEASE_MODES
 
+# Finished words in `localization.keep`, ready to be written or joined with other pieces.
 static func message(ui, key: String, fallback: String, params: Dictionary={}) -> String:
- return ui.localization.text("ui.quick_release."+key,fallback,params)
+ return ui.localization.kept_text("ui.quick_release."+key,fallback,params)
 
 static func selected_data(ui) -> Dictionary:
  return {"card_uid":ui.selected_card,"free":ui.card_faces.get(ui.selected_card,false),"version":ui.view.version} if ui.selected_card!="" else {}
@@ -152,29 +153,30 @@ static func update_tile(ui, button: Button, region_id: String, data: Dictionary)
  var body=selection.body
  var equipment=selection.equipment
  var c=_candidate_for(ui,body,equipment,data) if not data.is_empty() else idle_candidate(ui,body,equipment.get("id",""))
- var title=ui.localization.display(selection.region.name)+" · "+ui.localization.display(body.name)
- var detail=message(ui,"empty","自由") if equipment.is_empty() else ui.localization.display(equipment.name)
+ var title=ui.localization.piece(selection.region.name)+" · "+ui.localization.piece(body.name)
+ var detail=message(ui,"empty","自由") if equipment.is_empty() else ui.localization.piece(equipment.name)
  var status=""
  if not equipment.is_empty():
   status=message(ui,"durability","耐久 {current}/{maximum} · 紧度{tier}",{"current":ui.game.number(equipment.durability),"maximum":ui.game.number(equipment.maximum),"tier":equipment.tier})
-  if equipment.get("no_tightness",false): status=ui.localization.display("耐久 %s/%s · 无紧度" % [ui.game.number(equipment.durability),ui.game.number(equipment.maximum)])
-  if equipment.locked: status+=" · "+ui.localization.display("已上锁")
+  if equipment.get("no_tightness",false): status=ui.localization.piece("耐久 %s/%s · 无紧度" % [ui.game.number(equipment.durability),ui.game.number(equipment.maximum)])
+  if equipment.locked: status+=" · "+ui.localization.piece("已上锁")
  var reason=""
  if not data.is_empty():
-  if data.get("version",-1)!=ui.view.version: reason=ui.localization.display("行动已失效，请重新选择。")
+  if data.get("version",-1)!=ui.view.version: reason=ui.localization.piece("行动已失效，请重新选择。")
   elif c.is_empty(): reason=message(ui,"wrong_card","请选择适用于当前拘束具的卡牌")
-  elif not c.valid: reason=ui.localization.display(c.reason)
- elif not c.is_empty() and not c.valid: reason=ui.localization.display(c.reason)
- button.get_node("Title").text=title
- button.get_node("Equipment").text=detail
+  elif not c.valid: reason=ui.localization.piece(c.reason)
+ elif not c.is_empty() and not c.valid: reason=ui.localization.piece(c.reason)
+ ui.localization.write(button.get_node("Title"),&"text",title)
+ ui.localization.write(button.get_node("Equipment"),&"text",detail)
  var durability=button.get_node("DurabilityBar")
  durability.visible=not equipment.is_empty()
  durability.value=equipment.get("ratio",0.0)
  button.get_node("Equipment").size.x=button.size.x-2*(ARROW_WIDTH+4)-(56 if durability.visible else 0)
- button.get_node("Status").text=status
- button.get_node("Reason").text=reason
- button.tooltip_text=title+"\n"+detail+"\n"+status+"\n"+message(ui,"help","先选部位再点牌，或直接拖牌；右键切小部位，左右箭头切换拘束具。")
- if not c.is_empty(): button.tooltip_text+="\n"+ui.localization.display(c.reason if not c.valid else ui.detail_of(c))
+ ui.localization.write(button.get_node("Status"),&"text",status)
+ ui.localization.write(button.get_node("Reason"),&"text",reason)
+ var tooltip=title+"\n"+detail+"\n"+status+"\n"+message(ui,"help","先选部位再点牌，或直接拖牌；右键切小部位，左右箭头切换拘束具。")
+ if not c.is_empty(): tooltip+="\n"+ui.localization.piece(c.reason if not c.valid else ui.detail_of(c))
+ ui.localization.write(button,&"tooltip_text",tooltip)
  button.modulate=Palette.color(&"quick_release.invalid_tint") if not data.is_empty() and (c.is_empty() or not c.valid) else Color.WHITE
  button.set_meta("body_id",body.id)
  button.set_meta("target_id",equipment.get("id",""))
@@ -219,7 +221,7 @@ static func build(ui, container: Control, cells: Array) -> void:
    arrow.draw.connect(func():
     var points=PackedVector2Array([Vector2(7,30),Vector2(21,12),Vector2(21,48)]) if step<0 else PackedVector2Array([Vector2(21,30),Vector2(7,12),Vector2(7,48)])
     arrow.draw_colored_polygon(points,Palette.color(&"text.muted").darkened(0.35) if arrow.disabled else Palette.color(&"accent.primary")))
-   arrow.tooltip_text=message(ui,"previous","上一个拘束具（←）") if step<0 else message(ui,"next","下一个拘束具（→）")
+   ui.localization.write(arrow,&"tooltip_text",message(ui,"previous","上一个拘束具（←）") if step<0 else message(ui,"next","下一个拘束具（→）"))
    arrow.disabled=ui._body_at(id).targets.size()<2
    ui._place(arrow,Rect2(0 if step<0 else width-ARROW_WIDTH,0,ARROW_WIDTH,cell.size.y),button)
 

@@ -375,7 +375,7 @@ func _place_name(label: Label, drawn: Rect2, clear: Rect2=Rect2()) -> void:
  label.position=drawn.position+Vector2(inset,_line)
  label.size=Vector2(maxf(1.0,drawn.size.x-inset*2.0),maxf(1.0,drawn.size.y-_line*2.0))
  if not label.has_meta("full_text"): label.set_meta("full_text",label.text)
- label.text=wrap_name(String(label.get_meta("full_text")),label.get_theme_font(&"font"),FONT_BODY,label.size.x)
+ _ui.localization.write(label,&"text",_ui.localization.keep(wrap_name(String(label.get_meta("full_text")),label.get_theme_font(&"font"),FONT_BODY,label.size.x)))
  # Two lines must both show: when the label is too short for two lines at the theme spacing (the
  # desktop frame), the spacing shrinks by the shortfall; otherwise the theme spacing stays.
  label.remove_theme_constant_override(&"line_spacing")

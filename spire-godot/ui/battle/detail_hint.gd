@@ -35,8 +35,10 @@ static func entry(control: Control) -> Dictionary:
  if control.has_meta(&"detail_entry"):
   var source: Callable=control.get_meta(&"detail_entry")
   if source.is_valid(): return source.call()
- var label=String(control.text) if control is Button else ""
- return {"label":label,"detail":control.tooltip_text}
+ # Both are read off the control, so they may stand translated already.
+ var host=_host(control)
+ var read=func(property: StringName):return host.localization.standing(control,property) if host!=null else String(control.get(property))
+ return {"label":read.call(&"text") if control is Button else "","detail":read.call(&"tooltip_text")}
 
 static func open(control: Control) -> void:
  var host=_host(control)

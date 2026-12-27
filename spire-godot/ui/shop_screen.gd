@@ -186,7 +186,7 @@ func _put(label: Label, rect: Rect2, parent: Control) -> Label:
 # Bottom row: four services with their icons, then the primary continue button.
 func _services() -> void:
  var refresh=Queries.find(ui.view,"service_refresh",{"payment":ui.shop_payment})
- var refresh_button=_service_button(ui.localization.text("ui.shop.refresh","刷新 · {price}魔力",{"price":ui.game.number(refresh.mana)}),ART.refresh,0,func():ui.command_router.emit(String(refresh.payload.get("kind","")),refresh))
+ var refresh_button=_service_button(ui._kept("ui.shop.refresh","刷新 · {price}魔力",{"price":ui.game.number(refresh.mana)}),ART.refresh,0,func():ui.command_router.emit(String(refresh.payload.get("kind","")),refresh))
  refresh_button.name="ShopRefresh";refresh_button.disabled=not refresh.valid
  refresh_button.tooltip_text=ui.detail_of(refresh) if refresh.valid else refresh.reason
  ui.candidate_buttons[refresh.key]=refresh_button
