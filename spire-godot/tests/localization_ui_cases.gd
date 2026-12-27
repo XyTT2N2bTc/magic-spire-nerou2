@@ -112,4 +112,40 @@ static func run(t) -> void:
  remains=chinese_runs(t.visible_text(ui.layout))
  t.check(remains.is_empty(),"LOCALE English battle surface has no Chinese display fragments: "+str(remains.slice(0,12)))
  await t.capture("ui-english-battle.png")
+ await battle_button_boxes(t)
  ui._set_language("zh_CN");await t.frames()
+
+# The box of each translated button of the battle screen, canvas coordinates. Heights are the ones the
+# buttons stand at in Chinese: where the theme's minimum height passes the placed rect, the box has it.
+const BATTLE_BOXES={
+ "OpenTutorial":Rect2(714,12,100,40),"OpenStatus":Rect2(830,12,144,40),"OpenItems":Rect2(990,12,154,40),
+ "OpenDeck":Rect2(1160,12,118,40),"OpenMap":Rect2(1294,12,118,40),"OpenMenu":Rect2(1428,12,136,40),
+ "OpenFeedback":Rect2(1438,82,138,40),"OpenPowers":Rect2(161,790,198,39),"DrawPileButton":Rect2(161,835,198,44),
+ "DiscardPileButton":Rect2(1327,786,82,70),"EndTurnButton":Rect2(1424,735,155,90),"SurrenderButton":Rect2(1424,833,155,44)}
+# The flask buttons sit in the capsule, so only their size is fixed here.
+const FLASK_SIZE=Vector2(72,36)
+
+static func battle_button_boxes(t) -> void:
+ var ui=t.ui
+ await t.start_practice("Practice_henshin");await t.frames()
+ var canvas=Rect2(0,0,1600,900)
+ var faults=[]
+ for locale in ui.localization.LOCALES:
+  ui._set_language(locale);await t.frames()
+  # The surrender confirmation and the route page each swap one caption for a longer one.
+  for state in ["battle","confirming","route"]:
+   ui.surrender_version=ui.view.version if state=="confirming" else -1
+   ui.show_route=state=="route"
+   ui.render(ui.view);await t.frames()
+   var rects={}
+   for id in (["OpenMap"] if state=="route" else BATTLE_BOXES.keys()+["FlaskDeposit","FlaskWithdraw"]):
+    var button=ui.layout.find_child(id,true,false)
+    if button==null or not button.is_visible_in_tree():faults.append([locale,state,id,"missing"]);continue
+    var rect=button.get_global_rect()
+    var box=BATTLE_BOXES.get(id,Rect2(rect.position,FLASK_SIZE))
+    if not box.grow(0.5).encloses(rect) or not canvas.encloses(rect):faults.append([locale,state,id,rect])
+    for other in rects:
+     if rects[other].intersects(rect):faults.append([locale,state,id,"meets",other])
+    rects[id]=rect
+ ui.show_route=false;ui.surrender_version=-1
+ t.check(faults.is_empty(),"LOCALE battle buttons stay inside their own boxes and the 1600x900 canvas, apart from each other, in zh_CN, en_US and ja_JP: "+str(faults))

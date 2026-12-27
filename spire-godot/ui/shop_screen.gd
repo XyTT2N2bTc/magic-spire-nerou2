@@ -163,7 +163,7 @@ func _wallet() -> void:
   button.add_theme_font_size_override("font_size",16)
   var rect=SELF_CAPSULE if source=="self" else FLASK_PAYMENT
   ui._place(button,rect,self)
-  _fit_button(button,rect.size.x,16,12)
+  Palette.fit_button(button,rect.size.x,16,12)
  var payment_note=ui.view.shop.payment_notices.get(ui.shop_payment,"")
  if payment_note!="":
   var notice=ui._label(payment_note,14,Palette.color(&"state.danger"))
@@ -194,7 +194,7 @@ func _services() -> void:
  var remove=_service_button("删牌服务 · %s魔力" % ui.game.number(ui.view.shop.remove_price),ART.remove,2,_open_service.bind("remove"));remove.name="ShopRemove"
  remove.disabled=ui.view.shop.remove_used
  if remove.disabled:
-  remove.text="删牌服务 · 已使用";_fit_button(remove,SERVICE_WIDTHS[2],16,12)
+  remove.text="删牌服务 · 已使用";Palette.fit_button(remove,SERVICE_WIDTHS[2],16,12)
  _service_button("整理道具",ART.discard,3,_open_service.bind("discard")).name="ShopInventory"
  var leave=Queries.select(ui.view,"service_flow")[0]
  var button=ui._button("继续旅程 →",func():ui.command_router.emit(String(leave.payload.get("kind","")),leave),Palette.color(&"accent.primary"));button.name="ShopLeave"
@@ -209,7 +209,7 @@ func _services() -> void:
  button.add_theme_font_size_override("font_size",19)
  var rect=_service_rect(SERVICE_WIDTHS.size())
  ui.candidate_buttons[leave.key]=button;ui._place(button,rect,self)
- _fit_button(button,rect.size.x,19,14)
+ Palette.fit_button(button,rect.size.x,19,14)
 
 # Bottom-row slot `slot`: the services at SERVICE_WIDTHS, SERVICE_GAP apart from the wall's left
 # edge; the slot after them (continue) runs on to the wall's right edge.
@@ -241,7 +241,7 @@ func _service_button(label: String, icon: Texture2D, slot: int, fn: Callable) ->
  button.add_theme_color_override("icon_disabled_color",Palette.color(&"button.disabled_text"))
  button.add_theme_font_size_override("font_size",16)
  ui._place(button,rect,self)
- _fit_button(button,rect.size.x,16,12)
+ Palette.fit_button(button,rect.size.x,16,12)
  return button
 
 func _card_offer(offer: Dictionary, column: Rect2) -> void:
@@ -387,15 +387,6 @@ static func _fit_name(label: Label, box: Vector2) -> void:
  label.add_theme_font_size_override("font_size",16 if one_line else 13)
  label.autowrap_mode=TextServer.AUTOWRAP_OFF if one_line else TextServer.AUTOWRAP_WORD_SMART
  label.size=box
-
-# A button steps its font down until its minimum width (text, icon and margins, where the label
-# helpers measure the text alone) fits `width`, never below the floor, then takes that width.
-static func _fit_button(button: Button, width: float, from: int, floor_size: int) -> void:
- var font_size=from
- button.add_theme_font_size_override("font_size",font_size)
- while font_size>floor_size and button.get_minimum_size().x>width:
-  font_size-=1;button.add_theme_font_size_override("font_size",font_size)
- button.size.x=width
 
 func _connect_chatter(control: Control, candidate: Dictionary) -> void:
  control.mouse_entered.connect(func():ui._shop_chatter(_chatter_pool(ui,candidate)))

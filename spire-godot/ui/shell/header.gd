@@ -39,6 +39,7 @@ func configure(ui) -> void:
  ui.Palette.style_button(book,Palette.color(&"accent.primary"),"quiet")
  book.add_theme_color_override("font_color",Palette.color(&"accent.primary"))
  ui._place(book,Rect2(714,12,100,38),self)
+ ui.Palette.fit_button(book,100,16,ui.BUTTON_FONT_FLOOR)
  var status=ui._button("状态 !" if view.pressure.overloaded else "状态",func():ui._open_drawer("show_pressure"),Palette.color(&"state.danger") if view.pressure.overloaded else Palette.color(&"accent.focus"))
  status.name="OpenStatus";ui._place(status,Rect2(830,12,144,38),self)
  var items=ui._button("道具 %d / %d" % [view.carried_items,view.capacity],func():ui._open_drawer("show_items"))
@@ -56,7 +57,10 @@ func configure(ui) -> void:
  ui._place(map,Rect2(1294,12,118,38),self)
  var menu=ui._button("菜单 !" if ui.save_failed else "菜单 ≡",func():ui._open_drawer("show_menu"),Palette.color(&"state.danger") if ui.save_failed else Palette.color(&"text.muted"))
  menu.name="OpenMenu";ui._place(menu,Rect2(1428,12,136,38),self)
- for button in [status,items,deck,map,menu]: ui.Palette.style_button(button,Palette.color(&"accent.focus"),"quiet")
+ # The widths are those of the rects above: translated text may already have widened a button.
+ for entry in [[status,144],[items,154],[deck,118],[map,118],[menu,136]]:
+  ui.Palette.style_button(entry[0],Palette.color(&"accent.focus"),"quiet")
+  ui.Palette.fit_button(entry[0],entry[1],16,ui.BUTTON_FONT_FLOOR)
  if view.pressure.overloaded: status.add_theme_color_override("font_color",Palette.color(&"state.danger"))
  if ui.save_failed: menu.add_theme_color_override("font_color",Palette.color(&"state.danger"))
  _key=_presentation_key(ui)

@@ -320,6 +320,13 @@ flowchart LR
   牌面文字搬进详情面板时，私有码位的能量图标仍画成图标。
   判据 `tests/binding_search_ui_cases.gd::detail_panel_energy_icon`。
 
+### 固定矩形按钮缩字
+
+- 顶栏六键、反馈入口、能力区、抽牌堆、弃牌堆、行动流程键、投降、存入与取出，以及商店按钮，译文放不下时缩字号、矩形不变，
+  只经 `ui/visual_theme.gd::fit_button`（内部用 `ui/visual_theme.gd::fit_font_size`）。
+  战斗界面的字号下限是 `ui/main.gd::BUTTON_FONT_FLOOR`；中文都放得下，字号不变。
+  判据 `tests/localization_ui_cases.gd::battle_button_boxes`（中、英、日，1600×900 画布）。
+
 ## 输入域
 
 - 共享查询的输入只有**当前 View 的数据（含 `view.display_facts`）和本次载荷**；不接收 `Game` 或控件，不写状态。
