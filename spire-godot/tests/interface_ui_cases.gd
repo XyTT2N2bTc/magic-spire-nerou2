@@ -452,8 +452,10 @@ static func run(t) -> void:
  await run_header(t)
  await card_illustrations(t)
  await card_art_window(t)
- await card_art_edge_fill(t)
- await card_art_self_fill(t)
+ var art_images=card_art_images()
+ await card_art_edge_table(t,art_images)
+ await card_art_edge_fill(t,art_images)
+ await card_art_self_fill(t,art_images)
  await card_face_incremental(t)
  await deck_browser(t)
  await deck_sorting(t)
@@ -512,7 +514,7 @@ static func card_illustrations(t) -> void:
   var spec=t.ui.game.Cards.Rules.SPECS[id]
   var art=spec.get("art_type",id)
   var equipment_art=spec.card_type=="item"
-  var texture=t.ui.display_settings.art_texture("cards",id,false) if equipment_art else face_script.ILLUSTRATIONS.get(art)
+  var texture=face_script.art_texture(t.ui.display_settings if equipment_art else null,id,false,false)
   if texture==null:
    missing.append(id);continue
   var source=spec.get("art_source","magic_hand" if art=="magic_hand_gift" else art)
@@ -530,7 +532,7 @@ static func card_illustrations(t) -> void:
    card.size=dimensions;card.free_face=not card.free_face;card.queue_redraw()
    if equipment_art:
     card.set_art(id,false)
-    texture=t.ui.display_settings.art_texture("cards",id,card.free_face and spec.get("wall_face",false))
+    texture=face_script.art_texture(card.art_settings,id,card.free_face,card.effect_free)
    if picture.texture!=texture or picture.material!=null or picture.mouse_filter!=Control.MOUSE_FILTER_IGNORE or not Rect2(Vector2.ZERO,dimensions).encloses(picture.get_rect()) or picture.size.x<dimensions.x*0.92 or picture.stretch_mode!=TextureRect.STRETCH_KEEP_ASPECT_CENTERED or picture.position.y<dimensions.y*0.12 or not picture.clip_contents:
     overflow.append(id)
   card.free()
@@ -644,7 +646,7 @@ static func card_illustrations(t) -> void:
  for locale in ["en_US","ja_JP"]:
   t.ui.localization.set_locale(locale)
   for id in ["endless_war_goddess","siphon_strength"]:
-   var face=t.ui._display_card(id,t.ui.layout,Callable(),"square_translation_"+id,Vector2(158,252),"",false)
+   var face=t.ui._display_card(id,t.ui.layout,Callable(),"art_window_translation_"+id,Vector2(158,252),"",false)
    face.position=Vector2(-2000,-2000)
    for flip in range(2):
     await t.frames()
@@ -952,6 +954,8 @@ static func card_art_window(t) -> void:
   for type in ui.game.Cards.Rules.SPECS:
    var data=preload("res://data/encyclopedia.gd").card(type);data.uid="art_window_"+type
    samples.append({"face":ui._card(data,Rect2(-2000,-2000,158,252),func():pass,0,ui.layout,false,false),"data":data})
+  # The window ratio is asserted as the contract's own 0.75, not read from ART_WINDOW_RATIO: this check has to
+  # fail when that constant changes, so it must not move with it.
   for height in ART_WINDOW_HEIGHTS:
    for free in [false,true]:
     for sample in samples:
@@ -991,6 +995,21 @@ static func rgba_image(texture: Texture2D) -> Image:
  if image.is_compressed(): image.decompress()
  image.convert(Image.FORMAT_RGBA8)
  return image
+
+# Every card image decoded once for the three art checks below: each of them reads the same pixels, and a
+# second decode of all of them costs about twice the band scans that read them.
+static func card_art_images() -> Dictionary:
+ var images={}
+ for path in card_art_paths(): images[path]=rgba_image(load(path))
+ return images
+
+# The live fill table and fade knot count, read through the loaded scripts so the constants a run sees are the
+# ones on disk.
+static func art_fill_rows() -> Dictionary:
+ return (load("res://ui/display_settings.gd") as Script).get_script_constant_map().get("ART_EDGE_FILL",{})
+
+static func art_fade_steps() -> int:
+ return int((load("res://ui/card_face.gd") as Script).get_script_constant_map().get("ART_FADE_STEPS",0))
 
 # Per-channel median (upper middle of the sorted values) of one side's outermost two pixel lines as
 # "rrggbb", over band `band` of `count` equal bands along the side (the first length % count bands one pixel
@@ -1057,23 +1076,14 @@ static func same_colour(a: Color, b: Color) -> bool:
 static func far_apart(a: Color, b: Color) -> bool:
  return maxi(absi(a.r8-b.r8),maxi(absi(a.g8-b.g8),absi(a.b8-b.b8)))>6
 
-# Edge fill of the 4:3 art window (ui/display_settings.gd::ART_EDGE_FILL, drawn by ui/card_face.gd::art_fill_mesh):
-# the table holds exactly the images whose uncovered sides are fully opaque, each side's colours equal to that
-# side's band medians recomputed from the image, with a fade of at most a quarter of the picture; an exact 4:3
-# image and a transparent one have no row. On real hand-size faces a side in one colour and a side graded from
-# top to bottom each show their colour in the band, and over the picture the fill blends into the image by the
-# fade opacity: the side colour at the picture edge, the plain image from the fade width on (checked against a
-# twin face showing the same pixels through a texture without a row). Nearest counter-example: a transparent
-# illustration leaves the bare art well, pixel for pixel equal to a face whose picture is cleared.
-static func card_art_edge_fill(t) -> void:
- var ui=t.ui
- var face_script=preload("res://ui/card_face.gd")
- var steps=int((load("res://ui/card_face.gd") as Script).get_script_constant_map().get("ART_FADE_STEPS",0))
- var rows=(load("res://ui/display_settings.gd") as Script).get_script_constant_map().get("ART_EDGE_FILL",{})
+# Table against image: ui/display_settings.gd::ART_EDGE_FILL holds exactly the images whose uncovered sides are
+# fully opaque, each side's colours equal to that side's band medians recomputed from the image, with a fade of
+# at most a quarter of the picture; an exact 4:3 image and a transparent one have no row. Nearest
+# counter-example: a row kept for an image whose outer pixel line drops one pixel below alpha 250.
+static func card_art_edge_table(t, images) -> void:
+ var rows=art_fill_rows()
  var expected={}
- var images={}
- for path in card_art_paths():
-  images[path]=rgba_image(load(path))
+ for path in images:
   var want=expected_edge_fill(images[path],rows.get(path))
   if not want.is_empty(): expected[path]=want
  var wrong=[]
@@ -1083,8 +1093,19 @@ static func card_art_edge_fill(t) -> void:
   if not shaped or Array(row).map(func(side):return Array(side.colors))!=expected[path]: wrong.append("%s want %s have %s" % [path,str(expected[path]),str(row)])
  for path in rows:
   if not expected.has(path): wrong.append("%s listed without an opaque uncovered side" % path)
- var square=images.keys().filter(func(path):return images[path].get_width()*3==images[path].get_height()*4)
- t.check(wrong.is_empty() and not expected.is_empty() and not square.is_empty() and square.all(func(path):return not rows.has(path)),"CARD ART card_art_edge_fill: the fill table equals the side band medians recomputed from every opaque image, fades stay within a quarter of the picture, and no transparent or exact 4:3 image is listed: images=%d opaque=%d exact=%d rows=%d %s" % [images.size(),expected.size(),square.size(),rows.size(),str(wrong.slice(0,6))])
+ var exact=images.keys().filter(func(path):return images[path].get_width()*3==images[path].get_height()*4)
+ t.check(wrong.is_empty() and not expected.is_empty() and not exact.is_empty() and exact.all(func(path):return not rows.has(path)),"CARD ART card_art_edge_table: the fill table equals the side band medians recomputed from every opaque image, fades stay within a quarter of the picture, and no transparent or exact 4:3 image is listed: images=%d opaque=%d exact=%d rows=%d %s" % [images.size(),expected.size(),exact.size(),rows.size(),str(wrong.slice(0,6))])
+
+# Drawing on real hand-size faces (ui/card_face.gd::art_fill_mesh): a side in one colour and a side graded from
+# top to bottom each show their colour in the band, and over the picture the fill blends into the image by the
+# fade opacity: the side colour at the picture edge, the plain image from the fade width on (checked against a
+# twin face showing the same pixels through a texture without a row). Nearest counter-example: a transparent
+# illustration leaves the bare art well, pixel for pixel equal to a face whose picture is cleared.
+static func card_art_edge_fill(t, images) -> void:
+ var ui=t.ui
+ var face_script=preload("res://ui/card_face.gd")
+ var steps=art_fade_steps()
+ var rows=art_fill_rows()
  # Real faces, first in registry order: a bound face whose narrower opaque image has one colour on its near
  # side, one whose near side is graded (both with a fade of at least a tenth), and one showing a transparent
  # narrower image. Each opaque face gets a twin with the same pixels through a texture without a table row,
@@ -1092,12 +1113,11 @@ static func card_art_edge_fill(t) -> void:
  var picks={"flat":"","graded":"","clear":""}
  for type in ui.game.Cards.Rules.SPECS:
   var spec=ui.game.Cards.Rules.SPECS[type]
-  var texture=ui.display_settings.art_texture("cards",type,false)
-  if texture==null: texture=face_script.ILLUSTRATIONS.get(spec.get("art_type",type))
+  var texture=face_script.art_texture(ui.display_settings,type,false,false)
   if texture==null or spec.get("wall_face",false): continue
   var image=images.get(texture.resource_path)
   if image==null or image.get_width()*3>=image.get_height()*4: continue
-  if expected.has(texture.resource_path) and wrong.is_empty():
+  if rows.has(texture.resource_path):
    var near=rows[texture.resource_path][0]
    if picks.flat=="" and near.colors.size()==1 and near.fade>=0.1: picks.flat=type
    if picks.graded=="" and near.colors.size()>1 and near.fade>=0.1: picks.graded=type
@@ -1168,12 +1188,12 @@ static func card_art_edge_fill(t) -> void:
 # Self-filled card art: an image that brings its own opaque board or background (its outer one-pixel ring at
 # least half opaque) and has no edge fill row fills the 4:3 window itself, so it is exactly 4:3 with all four
 # corner pixels opaque — the item and power boards and the widened formal art. Nearest counter-example: a
-# transparent icon (ring mostly clear) is exempt; images with a fill row are judged by card_art_edge_fill.
-static func card_art_self_fill(t) -> void:
- var rows=(load("res://ui/display_settings.gd") as Script).get_script_constant_map().get("ART_EDGE_FILL",{})
+# transparent icon (ring mostly clear) is exempt; images with a fill row are judged by card_art_edge_table.
+static func card_art_self_fill(t, images) -> void:
+ var rows=art_fill_rows()
  var boards=[];var exempt=[];var wrong=[]
- for path in card_art_paths():
-  var image=rgba_image(load(path))
+ for path in images:
+  var image=images[path]
   var w=image.get_width();var h=image.get_height()
   var ring=0;var opaque=0
   for x in range(w):
