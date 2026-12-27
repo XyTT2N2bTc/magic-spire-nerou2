@@ -20,6 +20,10 @@ static func description(g, type: String) -> String:
 static func outside_battle(g, type: String) -> bool:
  return Tools.TYPES.get(type,{}).get("unrestricted_outside_battle",false) and g.state.phase not in ["battle","cleared","prison_end"]
 
+# The 定咒 sentence has one owner: the consumable text and the active status entry must not drift apart.
+static func sure_cast_text() -> String:
+ return "下次合法施法成功率固定为100%，费用照常。"
+
 static func effect_description(type: String, value: int, assisted: bool=false, noncombat: bool=false, reserve_value: int=preload("res://data/card_rules.gd").RESERVE_MANA_VALUE) -> String:
  var spec=Tools.TYPES[type]
  var text=""
@@ -29,7 +33,7 @@ static func effect_description(type: String, value: int, assisted: bool=false, n
   "charge": text="获得%d层蓄力。" % value
   "draw": text="抽%d张牌，至多抽到%d张手牌。" % [value,preload("res://data/balance.gd").HAND_LIMIT]
   "reserve_mana": text="获得%d临时魔力，优先抵扣法术和卡牌耗魔。" % (value*reserve_value)
-  "sure_cast": text="下次合法施法成功率固定为100%，费用照常。"
+  "sure_cast": text=sure_cast_text()
   "slip_boost": text="选择1个部位，组内全部位置可滑脱紧度3档的拘束具，滑脱最终伤害×%d。本场战斗或整备结束时失效。同一部位不叠加。" % value
  if spec.get("unrestricted_use",false):
   text+="无视身体和姿势限制。"

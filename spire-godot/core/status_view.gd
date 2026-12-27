@@ -237,7 +237,7 @@ static func build(g, special_regions: Array, pressure: Dictionary) -> Array:
   if power_modifier!=0: detail+="增益加值按当前卡牌效果计算。般若汤持续到本场整备结束。"
   entry(out,attribute,"benefit",name,g.number(value),detail,"人物、遗物、手牌与能力","随人物属性、手牌与当前装备变化","bad" if modifier<0 else "good")
   mark(out,attribute,g.number(value),value!=0 or modifier!=0 or power_modifier!=0)
- if g.state.sure_cast: entry(out,"sure_cast","benefit","定咒","1次","下次合法施法成功率固定为100%，费用照常。","定咒卷轴","下次施法或本场整备结束","good")
+ if g.state.sure_cast: entry(out,"sure_cast","benefit","定咒","1次",g.Consumables.sure_cast_text(),"定咒卷轴","下次施法或本场整备结束","good")
  if g.state.sure_cast: mark(out,"sure_cast","1")
  for id in g.Cards.active_buffs(g,true):
   var buff=g.Cards.Rules.BUFFS[id]

@@ -1733,11 +1733,6 @@
       "text": "{p0} unlocked up to {p1}."
     },
     {
-      "id": "legacy.h783747478cfd647d5c96b1fc",
-      "source": "{mana_cost}接下来3次施法的成功率固定为100%。",
-      "text": "{p0}Your next 3 casts have a 100% success rate."
-    },
-    {
       "id": "legacy.h45b1b30c344d4e5c9b488d31",
       "source": "{mana_cost}本回合施法成功率固定为100%。",
       "text": "{p0}Cast success rate is fixed at 100% this turn."
@@ -7426,26 +7421,6 @@
       "id": "legacy.hb160ceb21412b14d3fab001e",
       "source": "力量＋1。",
       "text": "Strength +1."
-    },
-    {
-      "id": "legacy.h5968ae8b156ed67c7484493f",
-      "source": "力量＋1，灵巧＋1，魔力＋5。0费消耗／虚无的灌注加入手牌；般若汤-其四加入弃牌堆。",
-      "text": "Strength +1, Dexterity +1, Mana +5. Zero fee consumption/ empty injections added to Hand; Hannya Brew - four added to Discard Pile."
-    },
-    {
-      "id": "legacy.h411e06ac7cd9f9309550bbe5",
-      "source": "力量＋1，灵巧＋1，魔力＋5。0费消耗／虚无的身轻如燕加入手牌；般若汤-其三加入弃牌堆。",
-      "text": "Strength +1, Dexterity +1, Mana +5. Featherlight with zero fee consumption/ non-existent Hand; Hannya Brew - three of which adds Discard Pile."
-    },
-    {
-      "id": "legacy.h1043cba1345d1b84533a9a5e",
-      "source": "力量＋1，灵巧＋1，魔力＋5。正义飞踢费用＋1，获得打断，与坐姿踢击及并腿踢击共用3回合冷却。般若汤-其二加入弃牌堆。",
-      "text": "Strength +1, Dexterity +1, Mana +5. Justice Kick +1, interrupted and shared three turns of cooling with sit-and-leg kick. Hannya Brew - the second of which adds Discard Pile."
-    },
-    {
-      "id": "legacy.h48d45642b68afebad4b1084b",
-      "source": "力量＋1，灵巧＋1，魔力＋5。虚无的完美henshin加入手牌；好汤喝够饮饮饮饮加入弃牌堆。",
-      "text": "Strength +1, Dexterity +1, Mana +5.A perfect and non-existent Henshin to Hand; Good soup is enough to drink and drink with Discard Pile."
     },
     {
       "id": "legacy.h63ad04d65e2def9434526459",
@@ -18401,11 +18376,6 @@
       "id": "legacy.h6c18711a78e8c74249feddd7",
       "source": "本回合%d次",
       "text": "This turn of {p0}"
-    },
-    {
-      "id": "legacy.h8947ad0f9f9e818e6af8eb18",
-      "source": "本回合下一次体术造成 X×0.5 倍伤害。唯一。消耗。",
-      "text": "This turn, your next physical attack deals X × 0.5 times its normal damage. Unique. Exhaust."
     },
     {
       "id": "legacy.h3019e080c83c83c498edc203",

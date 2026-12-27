@@ -3463,7 +3463,6 @@ MANUAL.update({
     '每层魔力预备优先抵扣法术和卡牌耗魔。整备结束保留4层，持有乌龟壳时保留6层。入狱时清空。': 'Mana Reserve pays spell and card costs before your own Mana. Keep up to 4 stacks after preparation, or 6 with Turtle Shell. Cleared on entering prison.',
     '获得%s临时魔力': 'Gain {p0} temporary Mana',
     '预备咏唱·拘束': 'Prepared Chant · Bound',
-    '{mana_cost}接下来3次施法的成功率固定为100%。': '{p0}Your next 3 casts have a 100% success rate.',
 })
 
 
@@ -3776,7 +3775,6 @@ MANUAL.update({
     "接下来 X 次挣扎或滑脱各追加一段伤害。": "Your next X Struggle or Slip actions each deal one extra hit of damage.",
     "体术伤害×%s": "Physical damage ×{p0}",
     "挣脱追加段数有误。": "Invalid extra escape hit count.",
-    "本回合下一次体术造成 X×0.5 倍伤害。唯一。消耗。": "This turn, your next physical attack deals X × 0.5 times its normal damage. Unique. Exhaust.",
     "接下来 X 次挣扎或滑脱各追加一段伤害。消耗。": "Your next X Struggle or Slip actions each deal one extra hit of damage. Exhaust."
 })
 
