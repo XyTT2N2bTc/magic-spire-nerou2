@@ -314,6 +314,12 @@ flowchart LR
   HogtiePose --> Arena[仅战斗人物画面]
 ```
 
+### 详情面板字体
+
+- `ui/main.gd::_show_term` 的正文与词条释义只经 `ui/main.gd::_term_body` 建标签，字体取 `ui/card_energy_text.gd::font_for`：
+  牌面文字搬进详情面板时，私有码位的能量图标仍画成图标。
+  判据 `tests/binding_search_ui_cases.gd::detail_panel_energy_icon`。
+
 ## 输入域
 
 - 共享查询的输入只有**当前 View 的数据（含 `view.display_facts`）和本次载荷**；不接收 `Game` 或控件，不写状态。

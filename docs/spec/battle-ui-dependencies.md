@@ -103,6 +103,7 @@
 | `ui/key_bindings.gd` | `data/basic_attacks.gd` | 叶条目显示名由 `data/basic_attacks.gd::TYPES` 派生（只读常量） |
 | `ui/keyboard_input.gd` | `ui/key_bindings.gd::PAGE_TYPES` | `ui/keyboard_input.gd::refresh_hints` 读页键 → 基本攻击类型 |
 | `ui/battle/action_icons.gd` | `assets/ui/icons/*.png` | 声明表纹理＋缺图回落程序绘制：`TEXTURES` 是 kind → 图标的唯一来源，只在 `kind` 变化时加载；无表项或加载失败的 kind 回落程序绘制 |
+| `ui/main.gd` | `ui/card_energy_text.gd` | `ui/main.gd::_term_body` 经 `ui/card_energy_text.gd::font_for` 取带能量图标的正文字体 |
 
 上表以外的新增边（例如提案第 8 节为 `ui/battle/body_overlay.gd` 预留的查询边）落地时同批写进上表。
 

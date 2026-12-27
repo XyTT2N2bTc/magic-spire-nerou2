@@ -1088,7 +1088,8 @@ const PRESENT_ADJACENCY={
  "_refresh_notice_section":["_notice_presentation_key","_notice_key_hit","_show_term","_hide_term"],
  "_notice_presentation_key":[],
  "_notice_key_hit":[],
- "_show_term":["_ignore_mouse","_label","_hide_term"],
+ "_show_term":["_ignore_mouse","_label","_term_body","_hide_term"],
+ "_term_body":["_label"],
  "_refresh_drawer_section":["_drawer_presentation_key","_drawer_key_hit","_menu_drawer","_items_drawer"],
  "_menu_drawer":[],
  "_items_drawer":["_label","_inventory_potion_actions"],
@@ -4457,7 +4458,7 @@ func _show_term(anchor: Control, entry: Dictionary) -> void:
  term_popup=_panel(Rect2(0,0,0,0));term_popup.name="TermExplanation";term_popup.z_index=260
  var column=VBoxContainer.new();column.add_theme_constant_override("separation",10);term_popup.add_child(column)
  if entry.label!="": column.add_child(_label(entry.label,19,Palette.color(&"accent.focus")))
- if entry.detail!="": column.add_child(_label(entry.detail,15,Palette.color(&"text.body")))
+ if entry.detail!="": _term_body(column,entry.detail)
  # Optional key `terms` (raw face_keywords entries, never re-derived here): one box per term,
  # each box carries exactly the same name/definition label pair the single panel uses.
  # A missing or empty list keeps the plain panel verbatim for every other caller.
@@ -4468,7 +4469,7 @@ func _show_term(anchor: Control, entry: Dictionary) -> void:
   var body=VBoxContainer.new();body.add_theme_constant_override("separation",2)
   box.add_child(body)
   body.add_child(_label(term.name,19,Palette.color(&"accent.focus")))
-  body.add_child(_label(term.detail,15,Palette.color(&"text.body")))
+  _term_body(body,term.detail)
   column.add_child(box)
   # Each box spends its own stylebox left/right margin inside the column, so a box sized by the
   # label text alone hands the labels that much less width and wraps their last characters.
@@ -4487,6 +4488,13 @@ func _show_term(anchor: Control, entry: Dictionary) -> void:
   else: _hide_term()
  term_popup.minimum_size_changed.connect(reposition)
  reposition.call()
+
+# A body label of the detail panel. It can repeat card face copy (_card_tooltip), so it draws with
+# the card face's font, which carries the private-use energy icon.
+func _term_body(parent: Node, text: String) -> void:
+ var label=_label(text,15,Palette.color(&"text.body"))
+ parent.add_child(label)
+ label.add_theme_font_override("font",CardFace.EnergyText.font_for(label.get_theme_font("font")))
 
 # The one placement of the detail panel, clamped to `bounds`. A `place` is called here and the spot
 # comes from the pure ui/battle/callout_layout.gd::detail_place (its rects are canvas rects of the
