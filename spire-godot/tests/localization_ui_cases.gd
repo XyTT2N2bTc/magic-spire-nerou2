@@ -151,9 +151,10 @@ static func flow_button_readings(t) -> Array:
  for row in FLOW_CAPTIONS:
   var state=row[0]
   ui.restart(42);await t.frames()
-  # The suite's fixture factory skips the opening reward; its two states need the plain game.
+  # The suite's fixture factory skips the opening reward; its two states take the opening fixture,
+  # which offers the wrist option.
   if state.begins_with("opening"):
-   ui.game=preload("res://core/game.gd").new(42,false,"equipment",true);ui._reset_interface(ui.game.get_view())
+   ui.game=preload("res://tests/departure_cases.gd").fixture("wrist");ui._reset_interface(ui.game.get_view())
   match state:
    "battle": ui.game._start_battle()
    "climax": ui.game.state.phase="prepare";ui.game.state.prepare_left=3;ui.game.state.overloaded=true
