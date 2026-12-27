@@ -1613,8 +1613,8 @@ MANUAL.update({
     "本店的删牌服务已使用。": "This shop's card removal has already been used.",
     "能力区 · 本场战斗生效": "Powers · Active this battle",
     "嘴部施法成功率 · ": "Mouth casting success rate · ",
-    "上身束缚等级": "Upper-Body Restraint Level",
-    "腿部束缚等级": "Leg Restraint Level",
+    "上身束缚等级": "Upper Restraint",
+    "腿部束缚等级": "Leg Restraint",
     "全部部位": "All Parts",
     "品质：": "Quality: ",
     "材质：": "Material: ",
@@ -1635,6 +1635,8 @@ MANUAL.update({
     "上身束缚等级 · %d / 4级": "Upper-Body Restraint · Level {p0} / 4",
     "腿部束缚等级 · %d / 4级": "Leg Restraint · Level {p0} / 4",
     "扶她出去 · %s": "Hide Futa: {p0}",
+    " · %d条": " · {p0}",
+    "%d / %d 张卡牌": "{p0} / {p1} cards",
     "拘束具 · %d条": "Restraints · {p0}",
     "卡牌 · %d条": "Cards · {p0}",
     "特殊装备 · %d条": "Special Equipment · {p0}",
@@ -3866,6 +3868,8 @@ MANUAL.update({
 
 MANUAL.update({
     '对法师特化无人机Ⅱ型': 'Anti-Mage Drone Mk II',
+    '微型拘束机甲': 'Micro Restraint Mech',
+    '辅助拘束机甲': 'Support Restraint Mech',
     '对法师特化无人机Ⅱ型练习': 'Anti-Mage Drone Mk II Practice',
     '留意魔力监听，挣脱本场佩戴的拘束具可削减捕缚。': 'Watch the mana monitor. Escaping gear fitted this battle lowers capture.',
     '%d生命。首回合强制替换口球并施加捕缚，之后交替施加皮革拘束具和无力化。': '{p0} HP. Opens with a forced gag replacement and capture, then alternates leather restraints and Enfeeble.',

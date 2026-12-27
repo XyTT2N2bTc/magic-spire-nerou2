@@ -2835,7 +2835,7 @@
     {
       "id": "legacy.h35b5c64da31c0e27b2b93b16",
       "source": "上身束缚等级",
-      "text": "上半身の拘束レベル"
+      "text": "上半身拘束度"
     },
     {
       "id": "legacy.h2820b7be5a63b8efd11e099f",
@@ -7160,7 +7160,7 @@
     {
       "id": "legacy.h25fc0f0b6bf2fd0f1a7d2b3d",
       "source": "删牌服务 · %s魔力",
-      "text": "カード削除サービス・{p0}魔力"
+      "text": "カード削除・{p0}魔力"
     },
     {
       "id": "legacy.he7a2dbadbe941de411671446",
@@ -8470,7 +8470,7 @@
     {
       "id": "legacy.h0f593b4c2fabf0d7f6a04bb5",
       "source": "口部与咏唱",
-      "text": "唇とうた"
+      "text": "口部と詠唱"
     },
     {
       "id": "legacy.hf4a5f07c69af1f3747d5b27a",
@@ -13105,7 +13105,7 @@
     {
       "id": "legacy.h0369895a9f8e9394d893e392",
       "source": "开心小fa",
-      "text": "ハッピー・マイ・ファ"
+      "text": "ハッピーファ"
     },
     {
       "id": "legacy.h9ba43c03328c1941fec82604",
@@ -13701,6 +13701,11 @@
       "id": "legacy.h5c97049dab2cada297ab761f",
       "source": "徒手",
       "text": "素手"
+    },
+    {
+      "id": "legacy.h1e1730410560ddd76f193f75",
+      "source": "微型拘束机甲",
+      "text": "小型拘束メカ"
     },
     {
       "id": "legacy.h9ece0faf79df3acf84b3d3ca",
@@ -24670,7 +24675,7 @@
     {
       "id": "legacy.hfbed2500f6c34f3df13abbff",
       "source": "继续旅程 →",
-      "text": "旅を続け →"
+      "text": "旅を続ける →"
     },
     {
       "id": "legacy.h02396add48ccdcb934426d29",
@@ -25845,7 +25850,7 @@
     {
       "id": "legacy.h3434e9bdad5851144459cb67",
       "source": "腿部束缚等级",
-      "text": "脚部の拘束レベル"
+      "text": "脚部拘束度"
     },
     {
       "id": "legacy.h2641b529dfe8d698d913b1d3",
@@ -28876,6 +28881,11 @@
       "id": "legacy.h5d1c6e023fffc54a26fb3452",
       "source": "辅助拉扯需要手腕自由。",
       "text": "引っ張りの補助には手首が自由である必要があります。"
+    },
+    {
+      "id": "legacy.hef40ce22984c0d6ad9a69afb",
+      "source": "辅助拘束机甲",
+      "text": "支援拘束メカ"
     },
     {
       "id": "legacy.h6cf7e1f0b92c86f7afeabd92",

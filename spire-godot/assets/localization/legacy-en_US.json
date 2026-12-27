@@ -485,7 +485,7 @@
     {
       "id": "legacy.he757c2f232b96629ce7aede1",
       "source": " · %d条",
-      "text": "• {p0}"
+      "text": " · {p0}"
     },
     {
       "id": "legacy.h24cf83bf69686675f0d5b160",
@@ -685,7 +685,7 @@
     {
       "id": "legacy.hd65e010d092ca56e8857f91f",
       "source": "%d / %d 张卡牌",
-      "text": "{p0}I'm sorry, I'm sorry.{p1} Chang! Card"
+      "text": "{p0} / {p1} cards"
     },
     {
       "id": "legacy.h64b0cbb787fec6ef3f65ac00",
@@ -2835,7 +2835,7 @@
     {
       "id": "legacy.h35b5c64da31c0e27b2b93b16",
       "source": "上身束缚等级",
-      "text": "Upper-Body Restraint Level"
+      "text": "Upper Restraint"
     },
     {
       "id": "legacy.h2820b7be5a63b8efd11e099f",
@@ -13701,6 +13701,11 @@
       "id": "legacy.h5c97049dab2cada297ab761f",
       "source": "徒手",
       "text": "Free-handed."
+    },
+    {
+      "id": "legacy.h1e1730410560ddd76f193f75",
+      "source": "微型拘束机甲",
+      "text": "Micro Restraint Mech"
     },
     {
       "id": "legacy.h9ece0faf79df3acf84b3d3ca",
@@ -25845,7 +25850,7 @@
     {
       "id": "legacy.h3434e9bdad5851144459cb67",
       "source": "腿部束缚等级",
-      "text": "Leg Restraint Level"
+      "text": "Leg Restraint"
     },
     {
       "id": "legacy.h2641b529dfe8d698d913b1d3",
@@ -28876,6 +28881,11 @@
       "id": "legacy.h5d1c6e023fffc54a26fb3452",
       "source": "辅助拉扯需要手腕自由。",
       "text": "The wrists are restricted, they can't help pull."
+    },
+    {
+      "id": "legacy.hef40ce22984c0d6ad9a69afb",
+      "source": "辅助拘束机甲",
+      "text": "Support Restraint Mech"
     },
     {
       "id": "legacy.h6cf7e1f0b92c86f7afeabd92",
