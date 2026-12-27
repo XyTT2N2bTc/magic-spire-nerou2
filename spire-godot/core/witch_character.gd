@@ -85,7 +85,7 @@ static func register(g) -> void:
  s.witch_adaptability.card_type="power";s.witch_adaptability.mode="power"
  s.witch_adaptability.self_faces={"bound":{"buff":"witch_adaptability_bound"},"free":{"buff":"witch_adaptability_free"}}
  rules.BUFFS.witch_adaptability_bound={"name":"灵活变通·挣扎","duration":"battle","stackable":true,"turn_start_effects":[{"op":"witch_focus","amount":1}],"detail":"回合开始时，精神集中1。"}
- rules.BUFFS.witch_adaptability_free={"name":"灵活变通·自由","duration":"battle","stackable":true,"turn_start_effects":[{"op":"reserve_mana","amount":2}],"detail":"回合开始时，获得2层魔力预备。"}
+ rules.BUFFS.witch_adaptability_free={"name":"灵活变通·自由","duration":"battle","stackable":true,"turn_start_effects":[{"op":"reserve_mana","amount":2}],"detail":"回合开始时，魔力预备2。"}
  g.B.CARD_INFO.witch_adaptability=["能力","{bound_buff}","{self_free_buff}","从下回合生效。"]
  s.witch_mana_conversion.self_faces.bound.mana_cost=20.0
  s.witch_mana_conversion.self_faces.bound.energy_gain=2
@@ -96,18 +96,19 @@ static func register(g) -> void:
  s.witch_pleasure_conversion.self_faces={"bound":{"pressure_energy":15},"free":{"pressure_energy":15}}
  _basic(g,"witch_key","魔法钥匙",{"card_type":"magic","cost":1,"mode":"unlock","cast_free":true,"free_mana_cost":0.0,"mana_cost":0.0,"casting":{"parts":["mind"],"multiplier":1.0},"free_effects":[{"op":"reserve_mana","amount":4}]},["魔法","开锁1。","{free_effects}",""],"unlock")
  _basic(g,"witch_preparation","施法预备",{"card_type":"magic","cost":1,"mode":"self","casting":{"parts":["mind"],"multiplier":1.0},"self_faces":{"bound":{"cast":true,"mana_cost":20.0,"effects":[{"op":"reserve_mana","amount":4},{"op":"witch_focus","amount":2}]},"free":{"cast":true,"mana_cost":20.0,"effects":[{"op":"reserve_mana","amount":4},{"op":"witch_focus","amount":2}]}}},["魔法","{effects}","{effects}",""],"prepared_chant")
- rules.BUFFS.witch_accumulation={"name":"魔力积蓄","duration":"battle","stackable":true,"witch_mana_damage":0.01,"detail":"每有1点魔力，造成的伤害提高1%。临时魔力也计入加成。"}
+ rules.BUFFS.witch_accumulation={"name":"魔力积蓄","duration":"battle","stackable":true,"witch_mana_damage":0.01,"detail":"每有1点魔力，造成的伤害提高1%，临时魔力也计入。"}
  _basic(g,"witch_accumulation","魔力积蓄",{"card_type":"power","cost":2,"mode":"power","self_faces":{"bound":{"buff":"witch_accumulation"},"free":{"buff":"witch_accumulation"}}},["能力","{buff}","{buff}",""],"mana_circuit")
  # Text stays character-local as well as the execution data.
- for id in ["witch_mana_circuit","witch_desire_rune"]:
-  g.B.CARD_INFO[id][1]="{bound_buff}";g.B.CARD_INFO[id][2]="{self_free_buff}"
+ g.B.CARD_INFO.witch_mana_circuit[1]="{bound_buff}";g.B.CARD_INFO.witch_mana_circuit[2]="{self_free_buff}"
  g.B.CARD_INFO.witch_strain[2]="{free_effects}"
- g.B.CARD_INFO.witch_ready_to_strike[3]="所选手牌仅在施法成功时消耗。基础动作包括各部位施法预备和释放；减费仅生效一次。"
- g.B.CARD_INFO.witch_mana_conversion[1]="{mana_cost}能量＋2。"
+ g.B.CARD_INFO.witch_ready_to_strike[3]="所选手牌仅在施法成功时消耗。基础动作包括各部位施法预备和释放，减费仅生效1次。"
  rules.BUFFS.witch_mana_circuit_bound.name="魔力回路·精神集中"
- g.B.CARD_INFO.witch_mana_search=["魔法","{bound_effects}","{self_free_effects}",""]
- g.B.CARD_INFO.witch_mana_invocation=["魔法","{mana_gain}{bound_effects}","{mana_gain}{self_free_effects}",""]
- g.B.CARD_INFO.witch_pleasure_conversion=["技能","每15快感获得1能量。","每15快感获得1能量。",""]
+ # The copied faces already carry {bound_effects}/{self_free_effects}; only the tag is the witch's.
+ g.B.CARD_INFO.witch_mana_search[0]="魔法"
+ # The printed mana gain stays the original's; the face's own effects follow it.
+ g.B.CARD_INFO.witch_mana_invocation[1]+="{bound_effects}"
+ g.B.CARD_INFO.witch_mana_invocation[2]+="{self_free_effects}"
+ g.B.CARD_INFO.witch_pleasure_conversion=["技能","当前每有15快感，获得1能量。","当前每有15快感，获得1能量。",""]
  Expansion.register(g)
 
 static func _basic(g, id: String, name: String, spec: Dictionary, info: Array, art: String) -> void:

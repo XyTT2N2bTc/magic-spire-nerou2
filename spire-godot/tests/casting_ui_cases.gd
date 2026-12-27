@@ -125,7 +125,7 @@ static func unlock_preparation(t) -> void:
  if ui.card_faces.get(card.uid,false): await t.flip(card.uid)
  await t.flip(card.uid)
  var face=ui.card_buttons[card.uid]
- t.check(t.visible_text(face).contains("获得2层魔力预备") and t.visible_text(face.get_node("CardMana/Mana_temporary")).strip_edges()=="+2","UNLOCK UI free face and mana badge both show two stacks worth ten points")
+ t.check(t.visible_text(face).contains("魔力预备2") and t.visible_text(face.get_node("CardMana/Mana_temporary")).strip_edges()=="+2","UNLOCK UI free face and mana badge both show two stacks worth ten points")
  var before=ui.game.export_snapshot()
  await preload("res://tests/curse_ui_cases.gd").click_card(t,card.uid)
  t.check(ui.game.state.temporary_mana==before.temporary_mana+10 and ui.game.state.energy==before.energy-1 and ui.game.state.mana==before.mana and ui.game.state.discard.any(func(row):return row.uid==card.uid),"UNLOCK UI actual free-face click grants ten temporary mana and spends one energy")

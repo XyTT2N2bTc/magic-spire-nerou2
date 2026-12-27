@@ -26,4 +26,4 @@ static func run(t) -> void:
  var face=Book.card("mana_surge").face_mana.free
  t.check(face.size()==1 and face[0].kind=="temporary" and face[0].amount==2 and face[0].text=="+2","SURGE free badge shows two reserve mana layers")
  var embers=Book.card("embers")
- t.check(embers.face_mana.bound[0].amount==6 and embers.face_mana.free[0].amount==6 and embers.face_effects.bound.contains("再耗6魔力"),"EMBERS printed cost and optional cost both read six from rules")
+ t.check(embers.face_mana.bound[0].amount==6 and embers.face_mana.free[0].amount==6 and embers.face_effects.bound.contains("再消耗6魔力"),"EMBERS printed cost and optional cost both read six from rules")

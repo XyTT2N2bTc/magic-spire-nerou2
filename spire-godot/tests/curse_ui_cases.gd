@@ -43,4 +43,4 @@ static func run(t) -> void:
  var tease=Cards.give(ui.game,"tease").uid
  ui.render();await t.frames()
  var face=ui.card_buttons[tease].get_node("CardText/Content")
- t.check(ui.card_buttons[tease].get_node("CardHeader/CardClassification").text=="状态" and face.get_node("CardEffect").text=="回合结束仍在手中：快感＋5。","CURSE UI Teasing displays its category once and only the turn-end effect")
+ t.check(ui.card_buttons[tease].get_node("CardHeader/CardClassification").text=="状态" and face.get_node("CardEffect").text=="回合结束时仍在手牌中，快感＋5。","CURSE UI Teasing displays its category once and only the turn-end effect")

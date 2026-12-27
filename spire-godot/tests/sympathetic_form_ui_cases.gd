@@ -10,7 +10,7 @@ static func run(t) -> void:
   if ui.card_faces.get(card.uid,false)!=free: await t.flip(card.uid)
   var face=ui.card_buttons[card.uid]
   t.check(face.rarity=="rare" and face.get_node("CardCost").text=="3" and face.get_node("CardIllustration").texture!=null and t.visible_text(face).contains("交感形态"),"SYMPATHETIC UI rare card cost and dedicated illustration")
-  t.check(t.visible_text(face).contains("回合结束时，若未佩戴拘束具" if free else "获得2层魔力预备和" + preload("res://ui/card_energy_text.gd").ICON),"SYMPATHETIC UI selected face describes the registered turn trigger")
+  t.check(t.visible_text(face).contains("回合结束时，若未佩戴拘束具" if free else "魔力预备2，获得" + preload("res://ui/card_energy_text.gd").ICON),"SYMPATHETIC UI selected face describes the registered turn trigger")
   if free: t.check(t.visible_text(face).contains("力量＋1、灵巧＋1、火球术伤害＋2"),"SYMPATHETIC UI free face displays all three combat gains")
   await preload("res://tests/curse_ui_cases.gd").click_card(t,card.uid)
   t.check(ui.view.energy==0 and ui.view.mana==35 and ui.view.temporary_mana==0 and ui.view.powers.any(func(v):return v.uid==card.uid),"SYMPATHETIC UI real click activates power without immediate resource grant")

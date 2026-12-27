@@ -33,7 +33,7 @@
     "card.combat.study_bound_tip": {"source": "力量＋2，灵巧＋2，火球术伤害－4。", "text": "+2 Strength, +2 Dexterity, −4 Fireball damage."},
     "card.combat.steady_tip": {"source": "本场下一张魔法牌必定施放成功。", "text": "Your next magic card this encounter is guaranteed to succeed."},
     "card.combat.instant_tip": {"source": "本场下一张魔法牌的能量与魔力费用均为0。", "text": "Your next magic card this encounter costs no energy or mana."},
-    "card.combat.inch": {"source": "抽牌1；获得1层滑溜。", "text": "Draw 1 card. Gain 1 Slippery."},
+    "card.combat.inch": {"source": "抽1张牌，滑溜1。", "text": "Draw 1 card, Slippery 1."},
     "card.combat.layers": {"source": "脆弱{count}层", "text": "Vulnerable {count}"},
     "card.combat.slip_gain": {"source": "获得{count}层滑溜", "text": "Gain {count} Slippery"},
     "card.combat.end": {"source": "回合结束时失去1层。", "text": "Lose 1 stack at turn end."},

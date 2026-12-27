@@ -11,9 +11,9 @@ static func run(t) -> void:
  ui.card_faces[card.uid]=false;ui.render();await t.frames()
  var face=ui.card_buttons[card.uid]
  t.check(face.rarity=="uncommon" and face.get_node("CardCost").text=="1" and face.ILLUSTRATIONS.has("binding_search"),"BIND SEARCH UI uncommon one-cost card has dedicated art")
- t.check(t.visible_text(face).contains("抽1张牌（X＝3）") and t.visible_text(face).contains("施法：无"),"BIND SEARCH UI bound face displays live rounded count and no limb requirement")
+ t.check(t.visible_text(face).contains("抽X/2张牌（向下取整），X为有拘束具的非性器部位数（X＝3，抽1张）。") and t.visible_text(face).contains("施法：无"),"BIND SEARCH UI bound face displays the formula with the live rounded count and no limb requirement")
  ui.game.add_fixture("calf",8);ui.render();await t.frames()
- t.check(t.visible_text(ui.card_buttons[card.uid]).contains("抽2张牌（X＝4）"),"BIND SEARCH UI current hand updates when another body area is equipped")
+ t.check(t.visible_text(ui.card_buttons[card.uid]).contains("抽X/2张牌（向下取整），X为有拘束具的非性器部位数（X＝4，抽2张）。"),"BIND SEARCH UI current hand updates when another body area is equipped")
  await t.capture("ui-binding-search.png")
  await Click.click_card(t,card.uid)
  t.check(ui.view.hand.size()==2 and ui.view.energy==19 and ui.view.mana==90,"BIND SEARCH UI native bound play draws live amount through original submission")
@@ -24,8 +24,8 @@ static func run(t) -> void:
  await Click.click_card(t,card.uid)
  t.check(ui.game.state.equipment.size()==before+1 and ui.view.hand.size()==hand+2,"BIND SEARCH UI free play installs real equipment then draws three without another picker")
  ui.localization.set_locale("en_US")
- var english=ui.localization.display("抽2张牌（X＝4）。X为有拘束具的非性器部位数，结果向下取整。")
- t.check(ui.localization.display("紧缚检索")=="Binding Search" and english.contains("Draw 2 cards") and (english.contains("X＝4") or english.contains("X = 4")) and english.contains("round down"),"BIND SEARCH UI English dynamic copy preserves both values")
+ var english=ui.localization.display("抽X/2张牌（向下取整），X为有拘束具的非性器部位数（X＝4，抽2张）。")
+ t.check(ui.localization.display("紧缚检索")=="Binding Search" and english.contains("Draw X/2 cards") and english.contains("X = 4, draw 2") and english.contains("rounded down"),"BIND SEARCH UI English dynamic copy preserves the formula and both values")
  ui.localization.set_locale("zh_CN")
 
  ui.game=preload("res://tests/binding_search_cases.gd").setup()
@@ -47,6 +47,6 @@ static func run(t) -> void:
  face=ui.card_buttons[card.uid]
  t.check(energy_text.render("消耗1点能量，每回合最多获得2次能量。")=="消耗1点能量，每回合最多获得2次能量。","ENERGY costs and trigger limits retain numbers")
  t.check(energy_text.render("Gain 2 Energy.")=="Gain " + energy_text.ICON.repeat(2) + "." and energy_text.render("エナジーを2獲得する。")==energy_text.ICON.repeat(2) + "を獲得する。","ENERGY English and Japanese gains use the same icons")
- t.check(t.visible_text(face).contains("抽2张牌") and ui.view.body_regions.filter(func(region):return region.occupied).size()==1,"DEBUT UI two pieces in one sidebar region grant one additional draw")
+ t.check(t.visible_text(face).contains("抽X＋1张牌，X为受拘束的大部位数（X＝1，抽2张）。") and ui.view.body_regions.filter(func(region):return region.occupied).size()==1,"DEBUT UI two pieces in one sidebar region grant one additional draw")
  await Click.click_card(t,card.uid)
  t.check(ui.game.state.hand.size()==2 and ui.game.state.exhaust.any(func(c):return c.uid==card.uid),"DEBUT UI displayed region count matches cards drawn on click")

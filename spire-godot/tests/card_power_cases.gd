@@ -1,6 +1,7 @@
 extends RefCounted
 const Game=preload("res://tests/game_fixture.gd")
 const Save=preload("res://tests/persistence_cases.gd")
+const Rules=preload("res://data/card_rules.gd")
 
 static func give(t,g) -> Dictionary:
  g._gain_card("fire_mastery")
@@ -23,6 +24,8 @@ static func run(t) -> void:
  preload("res://tests/card_music_cases.gd").run(t)
  preload("res://tests/restraint_embrace_cases.gd").run(t)
  preload("res://tests/card_text_cases.gd").run(t)
+ stack_shorthand_needs_term(t)
+ faces_avoid_retired_wording(t)
  preload("res://tests/mana_search_cases.gd").run(t)
  preload("res://tests/echo_cast_cases.gd").run(t)
  preload("res://tests/wildfire_descent_cases.gd").run(t)
@@ -258,3 +261,50 @@ static func reuse(t) -> void:
  t.check(g.Cards.failure_outcome(g,c).energy==0,"MASTERY replay never generates energy")
  g.Cards.end_powers(g)
  t.check(g.state.powers.is_empty() and g.state.discard.all(func(card):return not card.has("power_failure_count")) and g.validate()=="","MASTERY end of preparation clears power counters")
+
+# Stack shorthand on a card face needs the face's own term (data/card_rules.gd::STACK_TERMS with the
+# ids of data/card_text.gd::keyword_ids): without that term, or with only another stack term, the
+# same effect keeps the full 获得N层 form. Declared in this suite script so tests/mutations.json can
+# name it.
+static func stack_shorthand_needs_term(t) -> void:
+ var stack: Dictionary=Rules.STACK_TERMS
+ t.check(stack.keys()==["charge","witch_focus","reserve_mana","evasion","slippery"],"CARD TEXT stack_shorthand_needs_term: the five stack terms are declared once")
+ for op in stack:
+  var term=stack[op]
+  var others=stack.keys().filter(func(id):return id!=op)
+  t.check(Rules.effect_text({"op":op,"amount":2},{},true,[op])==term+"2","CARD TEXT stack_shorthand_needs_term: a face carrying the term shortens "+op)
+  t.check(Rules.effect_text({"op":op,"amount":2},{},true,[])=="获得2层"+term and Rules.effect_text({"op":op,"amount":2},{},true,others)=="获得2层"+term,"CARD TEXT stack_shorthand_needs_term: without its own term the face keeps the full form: "+op)
+ var g=Game.new(42)
+ t.check("evasion" in g.B.keyword_ids("leverage",true) and "charge" in g.B.keyword_ids("leverage",true) and g.B.card_info("leverage")[2].begins_with("闪避1，蓄力1。"),"CARD TEXT stack_shorthand_needs_term: a face carrying both terms shortens both")
+ var siphon=g.B.card_info("siphon_strength")[1]
+ t.check("charge" not in g.B.keyword_ids("siphon_strength",false) and siphon.contains("每张获得1层蓄力") and not siphon.contains("蓄力1"),"CARD TEXT stack_shorthand_needs_term: a per-card reward the face has no term for stays in full")
+
+# Retired face wording (docs/guide/action-copy-guide.md「卡牌正文写法」): no printed face of either
+# character's cards (encyclopedia entry cards and their related cards, each face the card shows)
+# keeps a retired form. Tag sentences such as 保留2 and 消耗2 are neither draws nor gains.
+# Only the forms the guide lists as judged are matched; its other reverse examples cannot be told
+# from legitimate copy and stay writing examples (same section of that guide).
+const RETIRED_WORDING={"抽牌N":"抽牌[0-9XN]","抽取N":"抽取[0-9]","能量＋N":"能量[＋+][0-9]","恢复N能量":"恢复[0-9]+能量","获得N点":"获得[0-9]+点","；":"；","换行":"\\n","下一次／下一张":"下一[次张]","接下来":"接下来","最低为":"最低为","你":"你","火球":"火球(?!术)","随后":"随后","汉字数字计数":"(?<![同唯统])[一两二三四五六七八九十](?:次|张|件|段|层|个|把)"}
+
+static func retired_forms(text: String) -> Array:
+ var found=[]
+ for name in RETIRED_WORDING:
+  if RegEx.create_from_string(RETIRED_WORDING[name]).search(text)!=null: found.append(name)
+ return found
+
+static func faces_avoid_retired_wording(t) -> void:
+ t.check(retired_forms("保留2。消耗2。").is_empty() and retired_forms("抽牌2。")==["抽牌N"],"CARD TEXT faces_avoid_retired_wording: tag sentences pass and a retired draw is caught")
+ var g=Game.new(42)
+ var Book=preload("res://data/encyclopedia.gd")
+ var types=[]
+ for role in ["original","witch"]:
+  for entry in Book.entries(g,role):
+   if entry.category!="cards": continue
+   for type in [String(entry.card)]+Array(entry.get("related_cards",[])):
+    if not types.has(String(type)): types.append(String(type))
+ t.check(types.size()>=140 and types.has("forced_edging") and types.has("witch_forced_edging"),"CARD TEXT faces_avoid_retired_wording: both characters' pools are scanned: %d types" % types.size())
+ for type in types:
+  var card=Book.card(type)
+  for side in (["bound"] if bool(card.single_face) else ["bound","free"]):
+   var forms=retired_forms(card[side])
+   t.check(forms.is_empty(),"CARD TEXT faces_avoid_retired_wording: %s %s keeps %s: %s" % [type,side,"、".join(forms),card[side]])

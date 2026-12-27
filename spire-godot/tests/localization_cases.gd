@@ -223,8 +223,8 @@ static func run(t) -> void:
  t.check(l.display("每佩戴1件拘束具，恢复2点魔力。\n当前：恢复6魔力。")=="For every 1 restraints worn, restore 2 Mana.\nCurrent: restore 6 Mana." and l.display("每佩戴1件拘束具，恢复2魔力，至多恢复至上限。")=="For every 1 restraints worn, restore 2 Mana, up to the maximum.","LOCALE confluence doubled mana rule and preview preserve actual values")
  t.check(l.display("无人机操作员")=="Drone Operator" and l.display("胶带齐射 · 3件胶带，捕缚＋10 · 追加2件玩具")=="Tape Volley · 3 tapes, +10 Capture · Add 2 toys","LOCALE repaired drone name and upgraded volley translate as complete messages")
  equipment_card_previews(t,l,[
-  ["For every 2 equipped restraints or sex toys, gain 1 Strength this turn.\nCurrent: gain 3 Strength this turn.", "Count equipped restraints and sex toys. For every 1, restore 2 Mana.\nCurrent: restore 12 Mana. Exhaust."],
-  ["For every 2 equipped restraints or sex toys, gain 1 temporary Strength until the end of your next turn.\nCurrent: gain 3 Strength. Exhaust.", "For every 4 equipped restraints or sex toys, gain 1 Charge.\nCurrent: gain 1 Charge. Exhaust."]
+  ["For every 2 restraints or sex toys worn, Strength +1 this turn.\nCurrent: Strength +3 this turn.", "For every 1 restraints or sex toys worn, restore 2 Mana.\nCurrent: restore 12 Mana. Exhaust."],
+  ["For every 2 restraints or sex toys worn, Strength +1 until the end of next turn.\nCurrent: Strength +3. Exhaust.", "For every 4 restraints or sex toys worn, Charge 1.\nCurrent: gain 1 Charge. Exhaust."]
  ])
  t.check(l.display("魔路精通")=="Mana Circuit Mastery" and l.display("0费剩余2次")=="Zero-cost triggers remaining: 2","LOCALE mastery name and live quota translate")
  t.check(l.display("两面互斥：本场已启用「魔路精通」。").contains("Mutually exclusive"),"LOCALE mutual exclusion explains unavailable face")
@@ -232,10 +232,10 @@ static func run(t) -> void:
  t.check(l.display("好了，带着这副样子进去吧❤").contains("格好") and l.display("好了，带着这副样子进去吧❤").contains("❤"),"LOCALE Japanese dialogue keeps the instruction instead of collapsing to punctuation")
  t.check(l.display("无人机操作员")=="ドローン操縦士" and l.display("胶带齐射 · 3件胶带，捕缚＋10 · 追加2件玩具")=="テープ斉射 · テープ3個、捕縛＋10 · 玩具を2個追加","LOCALE repaired drone name and upgraded volley translate as complete messages")
  equipment_card_previews(t,l,[
-  ["装着中の拘束具と性玩具の合計2個につき、このターン筋力を1得る。\n現在：このターンの筋力＋3。", "装着中の拘束具と性玩具の合計1個につき、魔力を2回復する。\n現在：魔力を12回復する。廃棄。"],
-  ["装着中の拘束具と性玩具の合計2個につき、次の自分のターン終了まで一時的に筋力を1得る。\n現在：筋力＋3。廃棄。", "装着中の拘束具と性玩具の合計4個につき、蓄力を1層得る。\n現在：蓄力を1層得る。廃棄。"]
+  ["拘束具または性玩具を2個装着するごとに、このターン筋力＋1。\n現在：このターン筋力＋3。", "拘束具または性玩具を1個装着するごとに、魔力を2回復する。\n現在：魔力を12回復する。廃棄。"],
+  ["拘束具または性玩具を2個装着するごとに、筋力＋1、次のターン終了まで。\n現在：筋力＋3。廃棄。", "拘束具または性玩具を4個装着するごとに、蓄力1。\n現在：蓄力を1層得る。廃棄。"]
  ])
- t.check(l.display("抽取2，失去20快感。").contains("2") and l.display("抽取2，失去20快感。").contains("20") and l.display("抽取2，失去20快感。").contains("快感"),"LOCALE Japanese card result keeps draw, loss and pleasure values")
+ t.check(l.display("抽2张牌，失去20快感。").contains("2") and l.display("抽2张牌，失去20快感。").contains("20") and l.display("抽2张牌，失去20快感。").contains("快感"),"LOCALE Japanese card result keeps draw, loss and pleasure values")
  t.check(l.display("删牌服务 · %s魔力" % 12).contains("カード削除") and l.display("删牌服务 · %s魔力" % 12).contains("12"),"LOCALE Japanese dynamic service label keeps its action and price")
  t.check(l.display("正在提交，请稍候…").length()>8 and l.display("正在提交，请稍候…").contains("待"),"LOCALE Japanese pending message keeps its instruction instead of collapsing to an ellipsis")
  t.check(l.display("{mana_cost}本场全部伤害×2。打出时播放dj版雨爱。".format({"mana_cost":"50魔力"})).contains("雨愛"),"LOCALE Japanese authored music cue cannot turn into unrelated generated copy")
@@ -256,7 +256,7 @@ static func run(t) -> void:
  var prison_capture=l.display("收押至监狱，保留原装备与传送符、没收其他道具并追加装备；随后榨精一次，立即损失最多20魔力。无战斗奖励，战斗结束遗物照常触发。")
  t.check(prison_capture.contains("転送符は保持") and prison_capture.contains("搾精を1回") and prison_capture.contains("最大20") and prison_capture.contains("戦闘報酬はなく"),"LOCALE Japanese prison capture result preserves the talisman, milking, mana loss and absent battle reward")
  t.check(l.display("一键解除 · %d能量" % 3)=="一括解除・エネルギー3","LOCALE Japanese one-click release label keeps both the action and dynamic energy cost")
- for growth_source in ["挣扎{base}。使用后，本场两面伤害＋{damage_growth}。","滑脱{base}。使用后，本场两面伤害＋{damage_growth}。"]:
+ for growth_source in ["挣扎{base}。打出后，本场两面伤害＋{damage_growth}。","滑脱{base}。打出后，本场两面伤害＋{damage_growth}。"]:
   var growth_copy=l.display(growth_source.format({"base":8,"damage_growth":2}))
   t.check(growth_copy.contains("8") and growth_copy.contains("両面") and growth_copy.contains("＋2"),"LOCALE Japanese escape growth rules keep action value, both faces and growth")
  t.check(l.display("草稿已保留。")=="下書きを保存しました。","LOCALE Japanese draft status is a complete sentence")
@@ -268,7 +268,7 @@ static func run(t) -> void:
  t.check(l.display("每个整备回合结束时，恢复1魔力。").contains("準備ターンの終了時") and l.display("每个整备回合结束时，恢复1魔力。").contains("回復"),"LOCALE Japanese preparation-turn recovery keeps both timing and action")
  t.check(l.display("移动 · 第%d回合" % 7)=="移動・第7ターン" and l.display("第%d回合：%s。" % [7,"A"])=="第7ターン：A。" and l.display("第%d回合：%s，视线受阻，无法观察敌人意图。" % [7,"A"])=="第7ターン：A。視界が遮られ、敵の行動予告を確認できない。","LOCALE Japanese dynamic turn labels keep their runtime value and order")
  t.check(l.display("进度归零解除；达到100后下一敌方回合收押").contains("次の敵ターン") and not l.display("进度归零解除；达到100后下一敌方回合收押").contains("100年"),"LOCALE Japanese capture threshold uses the next enemy turn, not a calendar year")
- var delayed_pressure=l.display("失去20快感；下回合获得40快感。")
+ var delayed_pressure=l.display("失去20快感，下回合获得40快感。")
  t.check(delayed_pressure.contains("20") and delayed_pressure.contains("失") and delayed_pressure.contains("40") and delayed_pressure.contains("次のターン"),"LOCALE Japanese delayed pressure rule keeps both immediate loss and next-turn gain")
  t.check(l.display("快感跨战保留；可通过深呼吸降低")=="快感は戦闘をまたいで保持され、深呼吸で減少させられる","LOCALE Japanese pleasure summary preserves both cross-battle retention and deep-breath reduction")
  var pleasure_rule=l.display("快感达到%s：损失%s魔力，结束当前行动，下回合能量－%d。快感跨战保留，能量惩罚在场次结束时清空。滑精时免除高潮的即时魔力损失，后续两回合开始时各损失%s魔力。\n深呼吸：每回合最多2次，%d能量，基础快感－%s，下回合能量＋%d。嘴部拘束的等级＋紧度总值为2／3／4／5／6时，快感降低量衰减20%%／40%%／60%%／80%%／100%%；多件取最高总值。高级、紧度3档时无法使用。成功使用仍获得完整的下回合能量。" % [100,20,1,10,1,15,1])

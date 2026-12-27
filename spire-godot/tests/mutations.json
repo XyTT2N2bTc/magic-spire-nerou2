@@ -1948,6 +1948,18 @@
       "suite": "interface",
       "execution": "ui"
     },
+    "stack_shorthand_needs_term": {
+      "file": "data/card_rules.gd",
+      "find": "(\"%s%d\" % [STACK_TERMS[effect.op],value]) if effect.op in terms else",
+      "replace": "(\"%s%d\" % [STACK_TERMS[effect.op],value]) if true else",
+      "suite": "card_power"
+    },
+    "faces_avoid_retired_wording": {
+      "file": "data/balance.gd",
+      "find": "抽2张牌，失去20快感。",
+      "replace": "抽取2，失去20快感。",
+      "suite": "card_power"
+    },
     "card_scroll_bar_clears_ornament": {
       "file": "ui/card_face.gd",
       "find": " if dst[4]<dst[3]:",

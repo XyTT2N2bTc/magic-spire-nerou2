@@ -52,7 +52,7 @@ static func run(t) -> void:
  var book=preload("res://data/encyclopedia.gd").card(TYPE)
  t.check(book.rarity=="rare" and book.cost=="2" and book.card_type=="magic" and book.face_mana.free[0].text=="-X" and book.face_keywords.free.any(func(term):return term.name=="嘴部无拘束") and not book.face_keywords.free.any(func(term):return term.name=="各部位紧度＝0"),"WAR GODDESS catalog shows rare power, all-mana badge and exact mouth restriction")
  var locale=preload("res://ui/localization.gd").new();locale.set_locale("en_US")
- t.check(locale.display("无尽战神,出来!")=="Endless War Goddess, come forth!" and locale.display("耗尽当前自身魔力与魔力预备。")=="Spend all personal Mana and Mana Reserve.","WAR GODDESS localized cue and full dynamic payment requirement preserve meaning")
+ t.check(locale.display("无尽战神,出来!")=="Endless War Goddess, come forth!" and locale.display("耗尽自身魔力与魔力预备。每消耗10魔力，基础动作无视拘束、快感与姿势限制1回合。")=="Spend all your own Mana and Mana Reserve. For every 10 Mana spent, basic actions ignore restraint, Pleasure and posture limits for 1 turn.","WAR GODDESS localized cue and full dynamic payment requirement preserve meaning")
 
 static func duration(t) -> void:
  for mana in [0.0,9.9,10.0,29.0]:
