@@ -59,7 +59,7 @@ static func build(g, special_regions: Array, pressure: Dictionary) -> Array:
   if artist.type==g.RopeArt.MASTER:
    for key in ["drunk","submission","active","drain","desire"]:
     if artist.rope_art[key]<=0: continue
-    entry(out,"rope_"+key,"limit",{"drunk":"醉绳","submission":"不可反抗","active":"活性绳索","drain":"吸魔绳索","desire":"情欲绳索"}[key],str(artist.rope_art[key]),{"drunk":"下一张绳索伤害牌的绳索伤害为0，每张牌消耗1层。","submission":"下一张装备伤害牌的全部装备伤害为0，优先于醉绳消耗。","active":"每层力量、灵巧－1。捕缚为0时暂停。","drain":"每层回合结束失去5自身魔力。捕缚为0时暂停。","desire":"每层打出一张牌获得1基础快感。捕缚为0时暂停。"}[key],artist.name,"本场战斗","bad")
+    entry(out,"rope_"+key,"limit",{"drunk":"醉绳","submission":"不可反抗","active":"活性绳索","drain":"吸魔绳索","desire":"情欲绳索"}[key],str(artist.rope_art[key]),{"drunk":"下1张绳索伤害牌的绳索伤害为0，每张牌消耗1层。","submission":"下1张装备伤害牌的全部装备伤害为0，优先于醉绳消耗。","active":"每层力量、灵巧－1。捕缚为0时暂停。","drain":"每层回合结束失去5自身魔力。捕缚为0时暂停。","desire":"每层打出1张牌，获得1基础快感。捕缚为0时暂停。"}[key],artist.name,"本场战斗","bad")
     mark(out,{"drunk":"bind","submission":"cards","active":"weakness","drain":"mana","desire":"pressure"}[key],str(artist.rope_art[key]))
  var toe=g.RelicEffects.toe_traction(g)
  if toe.base>0:
@@ -70,14 +70,14 @@ static func build(g, special_regions: Array, pressure: Dictionary) -> Array:
  if g.Character.active(g):
   for part in g.Character.PARTS:
    var count=s.witch_charges[part]
-   var detail="至少4层可使用魔女飞踹：伤害1，打断，消耗全部腿部施法预备。" if part=="legs" else "释放时每层额外触发一次法术效果，消耗该部位全部施法预备；失败保留。"
-   detail+="每回合可反复预备；各部位每回合只能成功释放1次。"
+   var detail="至少4层可使用魔女飞踹：伤害1，打断，消耗全部腿部施法预备。" if part=="legs" else "释放时每层额外触发1次法术效果，消耗该部位全部施法预备。失败保留。"
+   detail+="每回合可反复预备。各部位每回合只能成功释放1次。"
    if g.Character.Expansion.protects_preparation(g): detail+="耐心耐心～生效：施法预备仅在主动释放时消耗，抵挡拘束功能暂停。"
    if part!="mind": detail+="对应部位被施加拘束时可消耗2层抵挡，需要至少2层。"
    entry(out,"witch_charge_"+part,"benefit",g.Character.NAMES[part]+"施法预备","%d层" % count,detail,"基础动作","本场整备结束或高潮时清空","good")
    mark(out,{"hand":"hand","mouth":"mouth","legs":"foot","mind":"ritual"}[part],str(count))
   if s.witch_focus>0:
-   entry(out,"witch_focus","benefit","精神集中","%d层" % s.witch_focus,"下次对敌人造成伤害的魔法每段伤害＋%d，整次施放消耗全部层数。魔力松缚按原伤害生效并保留层数。施法失败或高潮时失去1层。" % s.witch_focus,"卡牌／遗物","使用后清除；跨战斗最多保留%d层" % (2+g.combat_retention_bonus()),"good")
+   entry(out,"witch_focus","benefit","精神集中","%d层" % s.witch_focus,"下次对敌人造成伤害的魔法每段伤害＋%d，整次施放消耗全部层数。魔力松缚按原伤害生效并保留层数。施法失败或高潮时失去1层。" % s.witch_focus,"卡牌／遗物","使用后清除。跨战斗至多保留%d层" % (2+g.combat_retention_bonus()),"good")
    mark(out,"ritual",str(s.witch_focus))
  for buff in s.body_buffs:
   var spec=g.Tools.TYPES[buff.type]
@@ -86,28 +86,28 @@ static func build(g, special_regions: Array, pressure: Dictionary) -> Array:
   mark(out,"dexterity")
  for spell in s.spell_base_bonuses:
   var label=g.BasicAttacks.TYPES[spell][0].name
-  entry(out,"permanent_spell_"+spell,"benefit",label+"强化","＋%d" % s.spell_base_bonuses[spell],label+"基础伤害永久增加%d点，先加基础再计算伤害倍率。" % s.spell_base_bonuses[spell],"卡牌效果","本局永久","good")
+  entry(out,"permanent_spell_"+spell,"benefit",label+"强化","＋%d" % s.spell_base_bonuses[spell],label+"基础伤害永久＋%d，先加基础再计算伤害倍率。" % s.spell_base_bonuses[spell],"卡牌效果","本局永久","good")
   mark(out,"flame",str(s.spell_base_bonuses[spell]))
  if g.Cards.weakness(g)<1.0:
   var turns=int(s.combat.drone_weakness)
   entry(out,"drone_weakness","limit","虚弱","%d层" % turns,"体术和挣扎伤害降低25%。","敌人行动","每个玩家回合结束减少1层。","bad")
   mark(out,"weakness",str(turns))
  if s.get("weakness_turns",0)>0:
-  entry(out,"weakness","limit","无力化","%d个玩家回合" % s.weakness_turns,"无力化：体术暂停；火球与卡牌魔法仍可按各自施法条件使用。","敌人施加的无力化","本玩家回合结束后解除","bad")
+  entry(out,"weakness","limit","无力化","%d个玩家回合" % s.weakness_turns,"无力化：体术暂停。火球术与卡牌魔法仍可按各自施法条件使用。","敌人施加的无力化","本玩家回合结束后解除","bad")
   mark(out,"weakness",str(s.weakness_turns))
  if g.CaptureBind.has_bind(g):
   var bind=g.CaptureBind.view(g)
-  entry(out,"guard_bind","limit","捕缚","%s / %s" % [g.number(bind.value),g.number(bind.maximum)],bind.detail,bind.source,"进度归零解除；达到100后下一敌方回合收押","bad")
+  entry(out,"guard_bind","limit","捕缚","%s / %s" % [g.number(bind.value),g.number(bind.maximum)],bind.detail,bind.source,"进度归零时解除，达到100后下一敌方回合收押","bad")
   mark(out,"bind",g.number(bind.value))
  var extra_source=g.Mechs.extra_source(g)
  if not extra_source.is_empty():
-  entry(out,"mech_extra","limit","再加一件","额外＋1件","下一批成功受到的普通拘束多施加1件。整批闪避时保留。",extra_source.name,"成功受到普通拘束后消耗","bad")
+  entry(out,"mech_extra","limit","再加一件","额外＋1件","下1批成功受到的普通拘束多施加1件。整批闪避时保留。",extra_source.name,"成功受到普通拘束后消耗","bad")
   mark(out,"bind","+1")
  if s.phase=="battle":
   if g.Prison.reinforcements_active(g):
    var count=s.prison.reinforcements;var limit=1+s.security
    var left=g.Prison.reinforcements_left(g)
-   entry(out,"prison_reinforcements","environment","援军","已达上限" if count>=limit else "%d回合后抵达" % left,"每4回合召来1名警卫。已召来%d / %d名；战斗胜利后停止。" % [count,limit],"监狱警卫战","本场战斗结束时消失","bad")
+   entry(out,"prison_reinforcements","environment","援军","已达上限" if count>=limit else "%d回合后抵达" % left,"每4回合召来1名警卫。已召来%d／%d名，战斗胜利后停止。" % [count,limit],"监狱警卫战","本场战斗结束时消失","bad")
    mark(out,"stock","✓" if count>=limit else str(left),true)
   for enemy in s.enemies:
    var definition=g.Enemies.TYPES[enemy.type]
@@ -191,7 +191,7 @@ static func build(g, special_regions: Array, pressure: Dictionary) -> Array:
  for region in ["arms","legs"]:
   var level=g.level(region)
   var arms=region=="arms"
-  var detail="肘击与近身短打伤害×%s（含力量和蓄力）；三级起无法使用这两种攻击。" % g.number(B.BODY_DAMAGE[level]) if arms else "腿部体术伤害×%s（含力量和蓄力）。站着踢要求0级，坐着踢要求≤3级。并腿踢击沿用此伤害倍率。姿态费用与移动速度随腿部限制变化。" % g.number(B.BODY_DAMAGE[level])
+  var detail="肘击与近身短打伤害×%s（含力量和蓄力）。3级起无法使用这两种攻击。" % g.number(B.BODY_DAMAGE[level]) if arms else "腿部体术伤害×%s（含力量和蓄力）。站着踢要求0级，坐着踢要求≤3级。并腿踢击沿用此伤害倍率。姿态费用与移动速度随腿部限制变化。" % g.number(B.BODY_DAMAGE[level])
   if arms and g.Cards.attack_ignores_restraints(g,"strike"): detail+="魔术手生效期间，手部体术暂时忽略这些拘束限制与减益。"
   if arms: detail+="切换姿态"+("减少1能量，最低0。" if level<=1 else "双臂灵活能量减免为0。")
   entry(out,region,"body","上身束缚等级" if arms else "腿部束缚等级","%d / 4级" % level,detail,sources(g,B.ARM_SLOTS if arms else B.LEG_SLOTS,"",true),"随真实拘束部位变化", "bad" if level>0 else "neutral")
@@ -200,7 +200,7 @@ static func build(g, special_regions: Array, pressure: Dictionary) -> Array:
   var fingers=g.hand_blocked("fingers",side)
   var palm=g.hand_blocked("palm",side)
   var name=("左" if side=="left" else "右")+"手"
-  entry(out,"hand_"+side,"body",name,"手指受限" if fingers else ("手掌受限" if palm else "自由"),"手掌：%s；手指：%s。手势和握持按具体动作条件检查。" % ["受限" if palm else "自由","受限" if fingers else "自由"],sources(g,["palm","fingers"],side),"随该侧手部装备变化","bad" if fingers or palm else "neutral")
+  entry(out,"hand_"+side,"body",name,"手指受限" if fingers else ("手掌受限" if palm else "自由"),"手掌：%s，手指：%s。手势和握持按具体动作条件检查。" % ["受限" if palm else "自由","受限" if fingers else "自由"],sources(g,["palm","fingers"],side),"随该侧手部装备变化","bad" if fingers or palm else "neutral")
   mark(out,"hand","左" if side=="left" else "右",fingers or palm)
  entry(out,"hand_assist","body","手部辅助",g.HandAssist.summary(g),g.HandAssist.description(g),"当前手指、手掌、手腕与触及范围","每次挣扎／滑脱按实际目标重新检查")
  mark(out,"hand","",false)
@@ -219,12 +219,12 @@ static func build(g, special_regions: Array, pressure: Dictionary) -> Array:
  if g.RopeArt.hogtied(g):
   entry(out,"posture","body","姿态与行动",movement.mode,g.RopeArt.HOGTIE_REASON,"当前姿态与腿部活动能力","随姿态和腿部状态变化")
  else:
-  entry(out,"posture","body","姿态与行动",B.POSE_NAMES[s.posture]+" · "+movement.mode,"相邻房间移动需要%d回合；途中手牌与能量保持当前值。\n%s；本回合行动顺序已确定。" % [movement.turns,order],"当前姿态与腿部活动能力","随姿态和腿部状态变化")
+  entry(out,"posture","body","姿态与行动",B.POSE_NAMES[s.posture]+" · "+movement.mode,"相邻房间移动需要%d回合。途中手牌与能量保持当前值。\n%s。本回合行动顺序已确定。" % [movement.turns,order],"当前姿态与腿部活动能力","随姿态和腿部状态变化")
  mark(out,"movement","",false)
  var upper=1 if g.level("arms")>=3 or g.occupied("fingers") else 0
  var lower=1 if g.level("legs")>=3 else 0
  var extra=int(g.relic_value("capacity"))
- entry(out,"capacity","body","随身容量","%d / %d格" % [g.carried_items(),g.item_capacity()],"基础3格＋遗物%d－上肢%d－下肢%d；双手手指同时受限与上肢扣减取较高值。" % [extra,upper,lower],"身体限制与随身遗物","超出容量时使用或放下多余道具","bad" if g.carried_items()>g.item_capacity() else "neutral")
+ entry(out,"capacity","body","随身容量","%d / %d格" % [g.carried_items(),g.item_capacity()],"基础3格＋遗物%d－上肢%d－下肢%d。双手手指同时受限与上肢扣减取较高值。" % [extra,upper,lower],"身体限制与随身遗物","超出容量时使用或放下多余道具","bad" if g.carried_items()>g.item_capacity() else "neutral")
  for attribute in ["strength","dexterity"]:
   var name="力量" if attribute=="strength" else "灵巧"
   var value=g.RelicEffects.attribute(g,attribute)
@@ -233,11 +233,11 @@ static func build(g, special_regions: Array, pressure: Dictionary) -> Array:
   var detail="在倍率计算前增加%s基础值。" % ("挣扎及全部体术每段伤害" if attribute=="strength" else "主动与被动滑脱")
   detail+="\n人物%s · 遗物%s · 手牌%s · 能力%s。" % [g.number(s[attribute]),g.number(g.relic_value(attribute)),g.number(modifier),g.number(power_modifier)]
   if attribute=="strength" and s.turn_strength>0: detail+="\n临时力量＋%d，本回合结束清除。" % s.turn_strength
-  if modifier!=0: detail+="手牌加值仅对主动行动生效；离开手牌立即失效。"
-  if power_modifier!=0: detail+="增益加值按当前卡牌效果计算；般若汤持续至本场整备结束。"
+  if modifier!=0: detail+="手牌加值仅对主动行动生效。离开手牌立即失效。"
+  if power_modifier!=0: detail+="增益加值按当前卡牌效果计算。般若汤持续到本场整备结束。"
   entry(out,attribute,"benefit",name,g.number(value),detail,"人物、遗物、手牌与能力","随人物属性、手牌与当前装备变化","bad" if modifier<0 else "good")
   mark(out,attribute,g.number(value),value!=0 or modifier!=0 or power_modifier!=0)
- if g.state.sure_cast: entry(out,"sure_cast","benefit","定咒","1次","下一次合法施法成功率100%，费用照常。","定咒卷轴","下次施法或本场整备结束","good")
+ if g.state.sure_cast: entry(out,"sure_cast","benefit","定咒","1次","下次合法施法成功率固定为100%，费用照常。","定咒卷轴","下次施法或本场整备结束","good")
  if g.state.sure_cast: mark(out,"sure_cast","1")
  for id in g.Cards.active_buffs(g,true):
   var buff=g.Cards.Rules.BUFFS[id]
@@ -247,7 +247,7 @@ static func build(g, special_regions: Array, pressure: Dictionary) -> Array:
   if buff.get("restraint_draw",{}).has("energy"): detail=buff.detail+"\n当前%s。" % g.Cards.progress_text(g,id)
   if buff.has("hannya_level"): detail=g.Cards.Hannya.status_detail(g)
   var harmful=buff.get("harmful",false)
-  var duration="触发或本场整备结束" if buff.has("replay") else ("本场整备结束" if buff.duration=="battle" else ("本回合结束" if buff.duration=="turn" else "下一次对应攻击成功后"))
+  var duration="触发或本场整备结束" if buff.has("replay") else ("本场整备结束" if buff.duration=="battle" else ("本回合结束" if buff.duration=="turn" else "下次对应攻击成功后"))
   if harmful: duration=buff.get("duration_text",duration)
   entry(out,"power_"+id,"benefit",buff.name,g.Cards.progress_text(g,id),detail,"战斗负面效果" if harmful else "卡牌增益",duration,"bad" if harmful else "good")
   mark(out,"power",str(buff.get("hannya_level",stacks)))
@@ -258,28 +258,28 @@ static func build(g, special_regions: Array, pressure: Dictionary) -> Array:
   if buff.get("toggleable",false):
    var enabled=id in g.Cards.active_buffs(g)
    out.back().merge({"toggle":true,"emphasized":enabled,"disabled":not enabled,"badge":"开" if enabled else "关"},true)
- if s.temporary_mana>0: entry(out,"temporary_mana","benefit","临时魔力",g.number(s.temporary_mana)+"点","优先抵扣法术和卡牌耗魔，上限无限；存瓶使用自身魔力；购物使用自身或魔瓶魔力。","预备魔力","可跨回合并延续至整备；整备结束最多保留%s点到下场；入狱清除。" % g.number(g.temporary_mana_retention_limit()),"good")
+ if s.temporary_mana>0: entry(out,"temporary_mana","benefit","临时魔力",g.number(s.temporary_mana)+"点","优先抵扣法术和卡牌耗魔，上限无限。存瓶使用自身魔力。购物使用自身或魔瓶魔力。","预备魔力","可跨回合并延续至整备。整备结束至多保留%s临时魔力到下场。入狱清除。" % g.number(g.temporary_mana_retention_limit()),"good")
  if s.temporary_mana>0: mark(out,"mana",g.number(s.temporary_mana))
  var switchable=g.can_switch_charge()
  if s.charge>0 or switchable:
-  var detail="下一次主动挣扎、滑脱或体术基础伤害＋%s。" % g.number(g.charge_bonus())
+  var detail="下次主动挣扎、滑脱或体术基础伤害＋%s。" % g.number(g.charge_bonus())
   detail+=("每次消耗全部蓄力。" if g.charge_uses_all() else "每次消耗1层。")
   if switchable: detail+="右键切换消耗模式。"
-  var duration="可跨回合并延续至整备；整备结束最多保留%d层到下场；入狱清除。每次高潮后蓄力减半，剩余层数向下取整。" % (g.B.CHARGE_RETENTION+g.combat_retention_bonus())
+  var duration="可跨回合并延续至整备。整备结束至多保留%d层到下场。入狱清除。每次高潮后蓄力减半，剩余层数向下取整。" % (g.B.CHARGE_RETENTION+g.combat_retention_bonus())
   entry(out,"charge","benefit","全量蓄力" if switchable and s.charge_all else "蓄力","%d层" % s.charge,detail,"卡牌、道具或已触发遗物",duration,"good")
   mark(out,"charge",str(s.charge))
   out.back().merge({"toggle":switchable,"emphasized":switchable and s.charge_all})
- if s.next_energy>0: entry(out,"next_energy","benefit","预备能量","＋%d" % s.next_energy,"下一玩家回合增加能量，届时一次消耗。","深呼吸、卡牌自由效果","保留至下一玩家回合；跨战最多保留%d点；入狱清除" % (g.B.ENERGY_RETENTION+g.combat_retention_bonus()),"good")
+ if s.next_energy>0: entry(out,"next_energy","benefit","预备能量","＋%d" % s.next_energy,"下一玩家回合获得能量，生效后清除。","深呼吸、卡牌自由效果","保留至下一玩家回合。跨战至多保留%d能量。入狱清除" % (g.B.ENERGY_RETENTION+g.combat_retention_bonus()),"good")
  if s.next_energy>0: mark(out,"energy",str(s.next_energy))
  var mark_pressure=g.Cards.hand_modifier(g,"energy_pressure")
- if mark_pressure>0: entry(out,"hand_energy_pressure","pressure","淫纹刺激","每次花费能量＋"+g.number(mark_pressure)+"快感","牵扯：每次花费能量的行动完成后触发一次；一次行动无论花费几点都只触发一次。额外牵扯也会触发。","手牌中的诅咒「淫纹」","离开手牌后立即失效","bad")
+ if mark_pressure>0: entry(out,"hand_energy_pressure","pressure","淫纹刺激","每次花费能量＋"+g.number(mark_pressure)+"快感","牵扯：每次花费能量的行动完成后触发1次，花费多少能量都只触发1次。额外牵扯也会触发。","手牌中的诅咒「淫纹」","离开手牌后立即失效","bad")
  if mark_pressure>0: mark(out,"pressure",g.number(mark_pressure))
- entry(out,"pressure","pressure","快感","%s / %s" % [g.number(pressure.value),g.number(pressure.maximum)],pressure.detail,"身体受到的刺激","快感跨战保留；可通过深呼吸降低","bad" if pressure.stage>=2 else "neutral")
+ entry(out,"pressure","pressure","快感","%s / %s" % [g.number(pressure.value),g.number(pressure.maximum)],pressure.detail,"身体受到的刺激","快感跨战保留。可通过深呼吸降低","bad" if pressure.stage>=2 else "neutral")
  if s.overloaded: entry(out,"overload","pressure","高潮","本回合%d次" % s.overload_count,"身体暂时失去力气，剩余行动已跳过，只能继续回合。","快感达到100","本玩家回合结束后解除","bad")
  if s.overloaded: mark(out,"weakness",str(s.overload_count))
- if s.overload_energy>0: entry(out,"overload_energy","pressure","高潮后的乏力","－%d能量" % s.overload_energy,"下一玩家回合能量减少；连续高潮会叠加。","高潮","下一玩家回合消耗；整备结束清空","bad")
+ if s.overload_energy>0: entry(out,"overload_energy","pressure","高潮后的乏力","－%d能量" % s.overload_energy,"下一玩家回合能量减少。连续高潮会叠加。","高潮","下一玩家回合消耗。整备结束清空","bad")
  if s.overload_energy>0: mark(out,"energy","−"+str(s.overload_energy))
- if s.slip_ejaculation_turns>0: entry(out,"slip_ejaculation","pressure","滑精","后续%d回合：能量－1、魔力－%s" % [s.slip_ejaculation_turns,g.number(g.B.SLIP_EJACULATION_MANA)],"期间高潮保留当前魔力；后续%d个玩家回合开始时各损失%s魔力、减少1点能量。" % [s.slip_ejaculation_turns,g.number(g.B.SLIP_EJACULATION_MANA)]+("下一玩家回合固定后手。" if s.slip_ejaculation_force_last else ""),"平板锁与马眼装备共同触发高潮","经过对应玩家回合后解除；重复触发刷新为2回合","bad")
+ if s.slip_ejaculation_turns>0: entry(out,"slip_ejaculation","pressure","滑精","后续%d回合：能量－1、魔力－%s" % [s.slip_ejaculation_turns,g.number(g.B.SLIP_EJACULATION_MANA)],"期间高潮保留当前魔力。后续%d个玩家回合开始时各失去%s魔力和1能量。" % [s.slip_ejaculation_turns,g.number(g.B.SLIP_EJACULATION_MANA)]+("下一玩家回合固定后手。" if s.slip_ejaculation_force_last else ""),"平板锁与马眼装备共同触发高潮","经过对应玩家回合后解除。重复触发刷新为2回合","bad")
  if s.slip_ejaculation_turns>0: mark(out,"energy","−1")
  var pressure_groups={}
  for source in s.pressure_sources:
@@ -302,34 +302,34 @@ static func build(g, special_regions: Array, pressure: Dictionary) -> Array:
   if s.heavy_used: entry(out,"heavy_used","limit","近身短打","本回合已使用","本回合近身短打已用完。","已执行的攻击","下个玩家回合恢复","bad")
   var cooldown=g.BasicAttacks.kick_cooldown(g)
   if cooldown>0:
-   entry(out,"kick_cooldown","limit","踢击冷却","%d回合后恢复" % cooldown,"坐姿踢击、并腿踢击与般若汤强化后的正义飞踢共用冷却；其余踢击独立冷却。","已使用的踢击动作","随战斗回合推进恢复，跨姿势共享冷却","bad")
+   entry(out,"kick_cooldown","limit","踢击冷却","%d回合后恢复" % cooldown,"坐姿踢击、并腿踢击与般若汤强化后的正义飞踢共用冷却。其余踢击独立冷却。","已使用的踢击动作","随战斗回合推进恢复，跨姿势共享冷却","bad")
  var retained=[]
  for card in s.hand:
   if B.CARD_TRAITS.get(card.type,{}).get("retain",false): retained.append(B.CARD_NAMES[card.type]+"：自带保留。")
   elif card.retain_until>s.tick: retained.append(B.CARD_NAMES[card.type]+"：至第%d个后续玩家回合结束。" % (card.retain_until-s.tick))
  if not retained.is_empty():
-  entry(out,"retained","benefit","保留","%d张" % retained.size(),"回合结束留手；虚无优先进入消耗区。\n"+"\n".join(retained),"当前手牌","各张牌分别按自己的保留期限结束")
+  entry(out,"retained","benefit","保留","%d张" % retained.size(),"回合结束留手。虚无优先进入消耗区。\n"+"\n".join(retained),"当前手牌","各张牌分别按自己的保留期限结束")
   mark(out,"cards",str(retained.size()))
  if s.pending_retain: entry(out,"retain_pending","benefit","等待选择保留牌","至多%d张" % s.retain_left,"当前需要完成保留选择后再继续其他行动。","已打出的卡牌","完成选择后结束")
- if not s.card_chain.is_empty(): entry(out,"chain","benefit","连续行动","剩余%d段" % s.card_chain.remaining,"继续选择合法目标；费用已支付。",B.CARD_NAMES[s.card_chain.type],"完成剩余段或失去合法目标后结束")
+ if not s.card_chain.is_empty(): entry(out,"chain","benefit","连续行动","剩余%d段" % s.card_chain.remaining,"继续选择合法目标。费用已支付。",B.CARD_NAMES[s.card_chain.type],"完成剩余段或失去合法目标后结束")
  if s.evasion>0:
   entry(out,"evasion","benefit","闪避","%d层" % s.evasion,"每层闪避抵消1件拘束具。施加或重挂捕缚时附带的装备除外。","卡牌","本场整备结束时清除","good")
   mark(out,"slip",str(s.evasion))
  var curses=s.deck.filter(func(card):return B.CARD_TRAITS.get(card.type,{}).get("curse",false))
  if not curses.is_empty():
-  entry(out,"curse","limit","诅咒牌","%d张" % curses.size(),"混入卡组，占用抽牌机会；能否打出与保留按各自牌面说明。","当前卡组","按各自卡牌规则保留","bad")
+  entry(out,"curse","limit","诅咒牌","%d张" % curses.size(),"混入卡组，占用抽牌机会。能否打出与保留按各自牌面说明。","当前卡组","按各自卡牌规则保留","bad")
  var status_cards=s.deck.filter(func(card):return B.CARD_TRAITS.get(card.type,{}).get("status",false))
  if not status_cards.is_empty():
-  entry(out,"status_cards","limit","状态牌","%d张" % status_cards.size(),"混入本场牌堆，占用抽牌机会；效果按各自牌面说明。","本场牌堆","本场整备结束或被收押时消失","bad")
- if pressure.gain_multiplier!=1.0: entry(out,"hand_pleasure","pressure","快感增长倍率","×"+g.DisplayNumbers.factor(pressure.gain_multiplier),"手牌与遗物的快感倍率相乘；固定快感仅受遗物倍率影响。","当前手牌与遗物","随手牌与持有遗物变化","bad" if pressure.gain_multiplier>1.0 else "good")
+  entry(out,"status_cards","limit","状态牌","%d张" % status_cards.size(),"混入本场牌堆，占用抽牌机会。效果按各自牌面说明。","本场牌堆","本场整备结束或被收押时消失","bad")
+ if pressure.gain_multiplier!=1.0: entry(out,"hand_pleasure","pressure","快感增长倍率","×"+g.DisplayNumbers.factor(pressure.gain_multiplier),"手牌与遗物的快感倍率相乘。固定快感仅受遗物倍率影响。","当前手牌与遗物","随手牌与持有遗物变化","bad" if pressure.gain_multiplier>1.0 else "good")
  if pressure.gain_multiplier!=1.0: mark(out,"pressure","×"+g.DisplayNumbers.factor(pressure.gain_multiplier))
- if s.phase=="rest": entry(out,"rest","environment","休息房规则","剩余%d回合" % s.rest_left,"仅限拘束面，魔力由道具与卡牌补充；挂钩剩余%d次。" % s.hook_uses,"当前休息房","离开房间后结束")
+ if s.phase=="rest": entry(out,"rest","environment","休息房规则","剩余%d回合" % s.rest_left,"仅限拘束面，魔力由道具与卡牌补充。挂钩剩余%d次。" % s.hook_uses,"当前休息房","离开房间后结束")
  if s.phase=="prepare": entry(out,"prepare","environment","战后整备","剩余%d回合" % s.prepare_left,"可以继续挣脱或积攒自由效果。","战斗结束与整备类遗物","整备结束后结束")
- if s.security>0: entry(out,"security","environment","监狱警戒度","%d / 5级" % s.security,g.Prison.intake_label(g)+"3级起固定佩戴限制项圈，件数统计豁免。","入狱或拘束盒 Plus 撤离","携带卡组与遗物继续游玩仍累计；新开游戏归零","bad")
+ if s.security>0: entry(out,"security","environment","监狱警戒度","%d / 5级" % s.security,g.Prison.intake_label(g)+"3级起固定佩戴限制项圈，件数统计豁免。","入狱或拘束盒 Plus 撤离","携带卡组与遗物继续游玩仍累计。新开游戏归零","bad")
  if s.prison.get("active",false) and s.phase!="prison_end":
   var prison=g.Prison.view(g)
-  entry(out,"inspection","environment","狱警巡视","已暂停" if prison.paused else "剩余%d回合" % prison.left,"持有监门钥匙或正在反抗时暂停巡视。拘束具或性玩具缺件会分别触发补装；每次完整检查最后补满性玩具电池。\n"+prison.sentence,"当前牢房与警戒度","随牢房回合和巡视进度变化")
- if s.phase=="prison_end": entry(out,"terminal","limit","高安全监室","本局结束","无法继续回合或使用逃离道具；可以查看当前装备与状态。","五级警戒度","本局终局","bad")
+  entry(out,"inspection","environment","狱警巡视","已暂停" if prison.paused else "剩余%d回合" % prison.left,"持有监门钥匙或正在反抗时暂停巡视。拘束具或性玩具缺件会分别触发补装。每次完整检查最后补满性玩具电池。\n"+prison.sentence,"当前牢房与警戒度","随牢房回合和巡视进度变化")
+ if s.phase=="prison_end": entry(out,"terminal","limit","高安全监室","本局结束","无法继续回合或使用逃离道具。可以查看当前装备与状态。","五级警戒度","本局终局","bad")
  var special_status_ids=[]
  var special_details=[]
  for region in special_regions:

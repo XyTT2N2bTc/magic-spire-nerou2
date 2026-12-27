@@ -39,7 +39,7 @@ static func run(t) -> void:
    if gift!="": t.check(g.state.hand.any(func(c):return c.type==gift),"HANNYA stage gift enters hand")
   t.check(g.state.discard.any(func(c):return c.type=="good_soup"),"HANNYA fourth use creates soup before henshin is played")
   var view=g.get_view();var statuses=view.statuses.filter(func(s):return s.id.begins_with("power_hannya"))
-  t.check(statuses.size()==1 and statuses[0].badge=="4" and statuses[0].detail.contains("力量＋4"),"HANNYA one status shows cumulative level and values")
+  t.check(statuses.size()==1 and statuses[0].badge=="4" and statuses[0].detail.contains("力量、灵巧各＋4。"),"HANNYA one status shows cumulative level and values")
   var restored=Save.roundtrip(t,g,"hannya level and all temporary variants")
   if restored!=null: t.check(restored.Cards.Hannya.level(restored)==4 and restored.RelicEffects.attribute(restored,"strength")==4,"HANNYA current snapshot restores effects without replaying rewards")
   var before=g.state.deck.size();var mana=g.state.mana

@@ -8,9 +8,9 @@ static func register(g) -> void:
  var rules=g.Cards.Rules
  var buffs={
   "witch_patience":{"name":"耐心耐心～","duration":"next_turn_start","detail":"直到下回合开始，施法预备仅在主动释放时消耗，抵挡拘束功能暂停。"},
-  "witch_circle_free":{"name":"绘制法阵·预备","duration":"battle","detail":"基础动作施法预备耗魔为0；主动释放照常耗魔。"},
-  "witch_circle_bound":{"name":"绘制法阵","duration":"battle","stackable":true,"detail":"打出时，下3张技能牌费用－1，最低0；0费技能牌也消耗次数。"},
-  "witch_circle_skills":{"name":"法阵减费","duration":"battle","attack_uses":3,"stack_uses":true,"detail":"下3张技能牌费用－1，最低0；0费技能牌也消耗次数。再次获得时累计次数。"},
+  "witch_circle_free":{"name":"绘制法阵·预备","duration":"battle","detail":"基础动作施法预备耗魔为0。主动释放照常耗魔。"},
+  "witch_circle_bound":{"name":"绘制法阵","duration":"battle","stackable":true,"detail":"打出时，下3张技能牌费用－1，最低0。0费技能牌也消耗次数。"},
+  "witch_circle_skills":{"name":"法阵减费","duration":"battle","attack_uses":3,"stack_uses":true,"detail":"下3张技能牌费用－1，最低0。0费技能牌也消耗次数。再次获得时累计次数。"},
   "witch_half_pressure":{"name":"忍耐","duration":"turn","witch_pressure_factor":0.5,"detail":"本回合快感获取量×0.5，命运同担仍按原值均分。"},
   "witch_endurance_two":{"name":"忍耐·本回合及下回合","duration":"turn","witch_pressure_factor":0.5,"on_expire_buff":"witch_half_pressure","detail":"本回合及下回合快感获取量×0.5，命运同担仍按原值均分。"},
   "witch_endurance_next":{"name":"忍耐·下回合","duration":"turn","on_expire_buff":"witch_half_pressure","detail":"下回合快感获取量×0.5，命运同担仍按原值均分。"},
@@ -18,8 +18,8 @@ static func register(g) -> void:
   "witch_authority_power":{"name":"窃取权柄","duration":"battle","stackable":true,"detail":"打出时获得对应牌面的效果。本回合必须获胜，否则只能投降。"}
  }
  for part in ["hand","mouth"]:
-  buffs["witch_induction_"+part]={"name":"拘束诱导·"+g.Character.NAMES[part],"duration":"next_turn_start","detail":"直到下回合开始，闪避所有%s拘束；每次成功闪避，其他合法部位随机佩戴一件同等级、同紧度的拘束具。" % g.Character.NAMES[part]}
-  buffs["witch_interrupt_"+part]={"name":"杂鱼♡～杂鱼♡～·"+g.Character.NAMES[part],"duration":"battle","attack_uses":1,"detail":"下次成功释放%s基础法术时附加一次打断；同次释放最多打断一次。" % g.Character.NAMES[part]}
+  buffs["witch_induction_"+part]={"name":"拘束诱导·"+g.Character.NAMES[part],"duration":"next_turn_start","detail":"直到下回合开始，闪避所有%s拘束具。每次成功闪避，其他部位随机佩戴1件同等级、同紧度的拘束具。" % g.Character.NAMES[part]}
+  buffs["witch_interrupt_"+part]={"name":"杂鱼♡～杂鱼♡～·"+g.Character.NAMES[part],"duration":"battle","attack_uses":1,"detail":"下次成功释放%s基础法术时，打断目标1次。同次释放至多打断1次。" % g.Character.NAMES[part]}
  for buff in buffs.values(): buff.witch_session=true
  rules.BUFFS.merge(buffs)
  var sensitive=g.Cards.Rules.SPECS.sensitive.duplicate(true)
@@ -36,7 +36,7 @@ static func register(g) -> void:
   add(g,TRAINING[index],"脱缚练习（Lv.%d）" % index,spec,["技能","挣扎{base}×{hits}"+ending,"滑脱{base}×{hits}"+ending,"两面合计打出7／14／21／28／35次后永久进化。本局跨战斗保留，每段分别结算，1张牌只累计1次。"],"repeated_strain")
   rules.SPECS[TRAINING[index]].reward_excluded=true
   rules.SPECS[TRAINING[index]].encyclopedia_hidden=index>0
- add(g,"witch_mana_transfer","魔力抽调",{"card_type":"skill","type_tags":["skill","magic"],"rarity":"common","cost":0,"mode":"self","casting":{"parts":["none"],"multiplier":1.0},"witch_actions":{"bound":"flask"},"self_faces":{"bound":{"card_type":"skill"},"free":{"card_type":"magic","cast":true,"energy_cost":1,"effects":[{"op":"reserve_mana","amount":4}]}}},["技能／魔法","消耗至多40魔瓶魔力，恢复等量魔力。","{self_free_effects}","拘束面取用所需魔瓶魔力，恢复至自身魔力上限。"],"mana_conversion")
+ add(g,"witch_mana_transfer","魔力抽调",{"card_type":"skill","type_tags":["skill","magic"],"rarity":"common","cost":0,"mode":"self","casting":{"parts":["none"],"multiplier":1.0},"witch_actions":{"bound":"flask"},"self_faces":{"bound":{"card_type":"skill"},"free":{"card_type":"magic","cast":true,"energy_cost":1,"effects":[{"op":"reserve_mana","amount":4}]}}},["技能／魔法","消耗至多40魔瓶魔力，恢复等量魔力。","{self_free_effects}","拘束面只取用补满自身魔力所需的量。"],"mana_conversion")
  add(g,"witch_patience","耐心耐心～",{"card_type":"skill","type_tags":["skill","magic"],"rarity":"uncommon","cost":0,"mode":"self","casting":{"parts":["none"],"multiplier":1.0},"witch_actions":{"bound":"protect"},"witch_requirements":{"free":"mouth_grade"},"self_faces":{"bound":{"card_type":"skill"},"free":{"card_type":"magic","cast":true,"energy_cost":1,"mana_cost":20.0,"effects":[{"op":"next_energy","amount":3}]}}},["技能／魔法","直到下回合开始，施法预备只在主动释放时消耗，暂停抵挡拘束。","下回合获得3能量。",""],"prepared_chant")
  g.B.CARD_TRAITS.witch_patience={"retain":true}
  add(g,"witch_magic_circle","绘制法阵",{"card_type":"power","rarity":"uncommon","cost":1,"mode":"power","free_max_levels":{"arms":3},"self_faces":{"bound":{"buff":"witch_circle_bound","effects":[{"op":"buff","buff":"witch_circle_skills"}]},"free":{"buff":"witch_circle_free"}}},["能力","下3张技能牌费用－1，最低0。","基础动作施法预备耗魔为0。",""],"formation")
@@ -88,7 +88,7 @@ static func training_progress(card: Dictionary) -> String:
  var count=int(card.get("practice_plays",0))
  if count>=35: return "本局累计打出%d次，已完成全部升级。" % count
  var next=(int(count/7)+1)*7
- return "升级进度：%d／%d次；再使用%d次升级。" % [count,next,next-count]
+ return "升级进度：%d／%d次，再使用%d次升级。" % [count,next,next-count]
 
 static func reason(g, p: Dictionary) -> String:
  var spec=g.Cards.Rules.SPECS[p.type]
@@ -111,7 +111,7 @@ static func resolve(g, p: Dictionary) -> void:
   "flask":
    var amount=minf(40.0,minf(g.state.flask_mana,maxf(0.0,g.state.mana_max-g.state.mana)))
    g.state.flask_mana-=amount;g.set_own_mana(g.state.mana+amount)
-   g._emit("event","魔力抽调：消耗%s魔瓶魔力，恢复%s自身魔力。" % [g.number(amount),g.number(amount)],{"flask_transfer":amount})
+   g._emit("event","魔力抽调：消耗%s魔瓶魔力，恢复%s魔力。" % [g.number(amount),g.number(amount)],{"flask_transfer":amount})
   "protect": g.Cards.grant_buff(g,"witch_patience")
   "endure_two":
    g.Cards.grant_buff(g,"witch_endurance_two")

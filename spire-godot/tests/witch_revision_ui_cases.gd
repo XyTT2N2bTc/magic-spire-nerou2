@@ -33,5 +33,5 @@ static func run(t) -> void:
  ui.game=preload("res://tests/game_fixture.gd").new(42,true,"prison_test",true,false,25,false,false,"witch");ui.render();await t.frames()
  t.check(t.action_button("BasicAttack_fireball","node")==null and t.action_button("DeepBreath","node")!=null,"WITCH REV UI prison removes original fireball placeholder and keeps applicable actions")
  ui.localization.set_locale("en_US")
- t.check(ui.localization.display("升级进度：6／7次；再使用1次升级。").contains("6/7") and ui.localization.display("拘束诱导")=="Binding Lure","WITCH REV UI translated progress and new card name")
+ t.check(ui.localization.display("升级进度：6／7次，再使用1次升级。").contains("6/7") and ui.localization.display("拘束诱导")=="Binding Lure","WITCH REV UI translated progress and new card name")
  ui.localization.set_locale("zh_CN")

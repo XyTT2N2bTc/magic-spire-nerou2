@@ -693,7 +693,7 @@ static func magic_hand(t) -> void:
   t.check((ui.game._equipment(target.id).is_empty() if not free else ui.game.state.card_buff_uses.get("magic_hand_free")==2 and ui.game._equipment(target.id).durability==10) and ui.game.state.deck==before.deck,"HAND UI chosen face resolves its real effect and preserves permanent card")
   if free:
    var rows=ui.view.statuses.filter(func(s):return s.id=="power_magic_hand_free")
-   t.check(rows.size()==1 and rows[0].badge=="2" and rows[0].detail.contains("自由态") and ui.find_child("StatusIcon_power_magic_hand_free",true,false)!=null,"HAND UI counted buff appears with its remaining uses and explanation")
+   t.check(rows.size()==1 and rows[0].badge=="2" and rows[0].detail.contains("下2次手部体术按自由态发动，忽略拘束限制与减益。") and ui.find_child("StatusIcon_power_magic_hand_free",true,false)!=null,"HAND UI counted buff appears with its remaining uses and explanation")
    if ui.attack_forms.get("strike",0)!=1:
     var point=t.action_button("BasicAttack_strike","node").get_global_rect().get_center()
     await t.mouse_button(point,MOUSE_BUTTON_RIGHT,true);await t.mouse_button(point,MOUSE_BUTTON_RIGHT,false)
