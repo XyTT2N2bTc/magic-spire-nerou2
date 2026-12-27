@@ -138,8 +138,8 @@
     },
     "target_queries_stay_stateless": {
       "file": "ui/target_queries.gd",
-      "find": "const RELEASE_MODES=[\"strain\",\"slip\",\"magic_slip\",\"lower\",\"unlock\"]",
-      "replace": "const RELEASE_MODES=[\"strain\",\"slip\",\"magic_slip\",\"lower\",\"unlock\"]\n\n# mutation probe: a query that takes the game\nstatic func _mutation_probe_stateless(game) -> String:\n return game.state.phase",
+      "find": "const RELEASE_MODES=[\"tool\",\"strain\",\"slip\",\"magic_slip\",\"lower\",\"unlock\"]",
+      "replace": "const RELEASE_MODES=[\"tool\",\"strain\",\"slip\",\"magic_slip\",\"lower\",\"unlock\"]\n\n# mutation probe: a query that takes the game\nstatic func _mutation_probe_stateless(game) -> String:\n return game.state.phase",
       "suite": "architecture"
     },
     "ui_never_reads_game_state": {
@@ -1714,6 +1714,13 @@
       "file": "ui/keyboard_input.gd",
       "find": " if fire_open and host._close_body_overlay(): host._body_overlay_sync()\n",
       "replace": " pass\n",
+      "suite": "body_layout",
+      "execution": "ui"
+    },
+    "fireball_pick_rebuild": {
+      "file": "ui/main.gd",
+      "find": " if fireball and not show_body and is_instance_valid(keyboard_input): keyboard_input.clear()\n",
+      "replace": " if fireball and is_instance_valid(keyboard_input): keyboard_input.clear()\n",
       "suite": "body_layout",
       "execution": "ui"
     },

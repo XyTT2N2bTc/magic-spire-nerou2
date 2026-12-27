@@ -93,6 +93,7 @@ static func run(t) -> void:
  await fireball_hero_drop(t)
  await fireball_pick_exit(t)
  await fireball_pick_choose(t)
+ await fireball_pick_rebuild(t)
  await fireball_link_ends(t)
  await bind_pick_overlay(t)
  await restraint_pick_entry(t)
@@ -1006,13 +1007,11 @@ static func exit_press(t, way: String, point: Vector2) -> void:
   await t.move_mouse(point);await t.mouse_button(point,button,true);await t.mouse_button(point,button,false);await t.frames()
 
 # Choosing in the fireball's picker: a selectable frame click submits the self-release once through
-# the router (energy and mana by its row, the restraint's durability down) and returns to normal.
-# A rejected submit on the same view rebuilds the picker with the fireball still armed; a rejected
-# submit whose view was replaced (the armed fireball's version gone) closes the picker and the
-# fireball, leaving no browse layer and no dim layer.
+# the router (energy and mana by its row, the restraint's durability down) and returns to normal;
+# a rejected submit whose view was replaced (the armed fireball's version gone) closes the picker
+# and the fireball, leaving no browse layer and no dim layer.
 static func fireball_pick_choose(t) -> void:
  var ui=t.ui
- var keys=preload("res://tests/keyboard_ui_cases.gd")
  var targets=await fireball_fixture(t,["wrist","ankle"])
  var target=targets[0]
  await fireball_pick(t)
@@ -1025,28 +1024,38 @@ static func fireball_pick_choose(t) -> void:
  t.check(landed,"FIRE HERO fireball_pick_choose: a selectable frame click submits the self-release once, pays its row, wears the restraint and returns to normal: "+str([found,ui.game.state.version-before.version,ui.game.state.energy,before.energy,row.get("cost",-1),ui.game.state.mana,before.mana,row.get("mana",-1),ui.keyboard_input.selection]))
  ui.game.state.combat.attack_uses.erase("fireball");ui.render();await t.frames()
  await fireball_pick(t)
- # The uses spent behind the shown view (same version): the game refuses the submit. Energy cannot
- # do it here: only the turn's first fireball costs energy (data/basic_attacks.gd::energy_cost).
- ui.game.state.combat.attack_uses["fireball"]=99
- var same=ui.game.export_snapshot()
- frame=t.restraint_frame("",String(target.id))
- var found_same=frame!=null
- if found_same: await t.click_control(frame);await t.frames()
- var rebuilt={"found":found_same,"unchanged":ui.game.export_snapshot()==same,"mode":ui._body_overlay_mode()=="restraint","picker":ui.layout.get_node_or_null("RestraintPicker")!=null,"armed":ui.keyboard_input.selection.get("type","")=="fireball"}
- ui.game.state.combat.attack_uses.erase("fireball")
- # Back to normal whatever that left: each Escape steps back one open layer (the picker, then the
- # parked fireball); with nothing open an Escape would fold the action menu or open the menu drawer.
- for i in 2:
-  if ui._body_overlay_mode()!="" or not ui.keyboard_input.selection.is_empty(): await keys.tap(t,KEY_ESCAPE)
- ui.render();await t.frames()
- await fireball_pick(t)
  ui.game.state.version+=1
  var moved=ui.game.export_snapshot()
  frame=t.restraint_frame("",String(target.id))
  var found_moved=frame!=null
  if found_moved: await t.click_control(frame);await t.frames()
  var closed={"found":found_moved,"unchanged":ui.game.export_snapshot()==moved,"mode":ui._body_overlay_mode()=="","show_body":not ui.show_body,"picker":ui.layout.get_node_or_null("RestraintPicker")==null,"browse":ui.layout.get_node_or_null("BodyOverlay")==null,"dim":ui.layout.get_node_or_null("BattleFilter")==null,"cleared":ui.keyboard_input.selection.is_empty()}
- t.check(rebuilt.values().all(func(ok):return ok) and closed.values().all(func(ok):return ok),"FIRE HERO fireball_pick_choose: a rejected submit on the same view rebuilds the picker with the fireball armed; one whose view was replaced closes the picker and the fireball, leaving no browse or dim layer: "+str({"rebuilt":rebuilt,"closed":closed}))
+ t.check(closed.values().all(func(ok):return ok),"FIRE HERO fireball_pick_choose: a rejected submit whose view was replaced closes the picker and the fireball, leaving no browse or dim layer: "+str(closed))
+ ui.restart(42);await t.frames()
+
+# A submit the game refuses on the view the picker was opened on (the fireball's uses spent behind
+# it, the version unchanged): the picker is rebuilt in the layout in the same call, still in the
+# restraint mode with the fireball armed, and nothing changes.
+static func fireball_pick_rebuild(t) -> void:
+ var ui=t.ui
+ var keys=preload("res://tests/keyboard_ui_cases.gd")
+ var targets=await fireball_fixture(t,["wrist","ankle"])
+ var target=targets[0]
+ await fireball_pick(t)
+ # The uses spent behind the shown view (same version): the game refuses the submit. Energy cannot
+ # do it here: only the turn's first fireball costs energy (data/basic_attacks.gd::energy_cost).
+ ui.game.state.combat.attack_uses["fireball"]=99
+ var same=ui.game.export_snapshot()
+ var frame=t.restraint_frame("",String(target.id))
+ var found=frame!=null
+ if found: await t.click_control(frame);await t.frames()
+ var rebuilt={"found":found,"unchanged":ui.game.export_snapshot()==same,"mode":ui._body_overlay_mode()=="restraint","picker":ui.layout.get_node_or_null("RestraintPicker")!=null,"armed":ui.keyboard_input.selection.get("type","")=="fireball"}
+ t.check(rebuilt.values().all(func(ok):return ok),"FIRE HERO fireball_pick_rebuild: a rejected submit on the same view rebuilds the picker with the fireball still armed: "+str(rebuilt))
+ ui.game.state.combat.attack_uses.erase("fireball")
+ # Back to normal: each Escape steps back one open layer (the picker, then the parked fireball);
+ # with nothing open an Escape would fold the action menu or open the menu drawer.
+ for i in 2:
+  if ui._body_overlay_mode()!="" or not ui.keyboard_input.selection.is_empty(): await keys.tap(t,KEY_ESCAPE)
  ui.restart(42);await t.frames()
 
 # The fireball on a link (a link rope with ends on two parts) beside an ordinary restraint: its
