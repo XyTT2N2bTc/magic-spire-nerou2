@@ -20,6 +20,8 @@ const CombatFeedback=preload("res://ui/combat_feedback.gd")
 const ImpactFeedback=preload("res://ui/impact_feedback.gd")
 const Queries=preload("res://ui/target_queries.gd")
 const SaveStore=preload("res://core/save_store.gd")
+# The smallest size a translated caption steps down to in a fixed battle button (Palette.fit_button).
+const BUTTON_FONT_FLOOR=7
 const UpdateStore=preload("res://update/update_store.gd")
 const UpdateCheck=preload("res://update/update_check.gd")
 const PRISON_CAPTURE_INTRO_ART={
@@ -70,7 +72,9 @@ var ENEMY_STAGE_LEFT: float:
 var ENEMY_STAGE_WIDTH: float:
  get: return battle_regions.enemy_stage_width
 const ENEMY_GROUP_WIDTH=280.0
-const ENEMY_HP_RECT=Rect2((ENEMY_GROUP_WIDTH-226.0)/2.0,461,226,22)
+# 24 is the line height of the outlined health number (_outline_bar_number); a shorter rect
+# would let the number label grow past the bar it must match.
+const ENEMY_HP_RECT=Rect2((ENEMY_GROUP_WIDTH-226.0)/2.0,460,226,24)
 const ENEMY_STATUS_RECT=Rect2(ENEMY_HP_RECT.position.x,ENEMY_HP_RECT.end.y+2,226,45)
 var HERO_STAGE_RECT: Rect2:
  get: return battle_regions.hero_stage
@@ -1086,7 +1090,8 @@ const PRESENT_ADJACENCY={
  "_refresh_notice_section":["_notice_presentation_key","_notice_key_hit","_show_term","_hide_term"],
  "_notice_presentation_key":[],
  "_notice_key_hit":[],
- "_show_term":["_ignore_mouse","_label","_hide_term"],
+ "_show_term":["_ignore_mouse","_label","_term_body","_hide_term"],
+ "_term_body":["_label"],
  "_refresh_drawer_section":["_drawer_presentation_key","_drawer_key_hit","_menu_drawer","_items_drawer"],
  "_menu_drawer":[],
  "_items_drawer":["_label","_inventory_potion_actions"],
@@ -2871,19 +2876,20 @@ func _build_resource_bar(include_tools: bool=true) -> void:
  _place(energy,Rect2(5,17,92,64),orb)
  if view.phase=="battle":
   var powers=_button("能力区 · %d" % view.powers.size(),func():_open_drawer("show_deck","powers"),Palette.color(&"accent.primary"))
-  powers.name="OpenPowers";powers.add_theme_font_size_override("font_size",15);_place(powers,Rect2(161,790,198,36))
+  powers.name="OpenPowers";powers.add_theme_font_size_override("font_size",15);_place(powers,Rect2(161,790,198,36));Palette.fit_button(powers,198,15,BUTTON_FONT_FLOOR)
  var draw_button=_button("抽牌堆  %d" % view.draw_count,func():_open_drawer("show_deck","draw"));draw_button.name="DrawPileButton"
- draw_button.icon=preload("res://assets/ui/draw-pile.svg");draw_button.add_theme_font_size_override("font_size",16);draw_button.add_theme_constant_override("h_separation",12)
- _place(draw_button,Rect2(161,835,198,42))
+ draw_button.icon=preload("res://assets/ui/draw-pile.svg");draw_button.add_theme_constant_override("h_separation",12)
+ _place(draw_button,Rect2(161,835,198,42));Palette.fit_button(draw_button,198,16,BUTTON_FONT_FLOOR)
  var discard_button=_button("弃牌堆\n%d" % view.discard_count,func():_open_drawer("show_deck","discard"));discard_button.name="DiscardPileButton"
- _place(discard_button,Rect2(1327,786,82,70))
+ _place(discard_button,Rect2(1327,786,82,70));Palette.fit_button(discard_button,82,16,BUTTON_FONT_FLOOR)
  for c in TargetQueries.facts(view,"flow"):
   var b=_button(c.label,func(): command_router.emit(String(c.payload.get("kind","")),c),Palette.color(&"accent.focus") if c.payload.kind=="end" else Palette.color(&"accent.primary"))
   _place(b,Rect2(1424,735 if c.payload.kind=="end" else 837,155,90 if c.payload.kind=="end" else 38))
   candidate_buttons[display_key(c.payload)]=b
   if c.payload.kind=="end":
-   end_button=b;b.name="EndTurnButton";b.add_theme_font_size_override("font_size",24)
+   end_button=b;b.name="EndTurnButton"
    Palette.style_button(b,Palette.color(&"accent.primary"),"primary")
+   Palette.fit_button(b,155,24,BUTTON_FONT_FLOOR)
    b.disabled=not c.valid;b.tooltip_text=c.reason
    if view.end_turn_locked:
     var seal=TextureRect.new();seal.name="EndTurnLockPattern"
@@ -2892,11 +2898,11 @@ func _build_resource_bar(include_tools: bool=true) -> void:
     seal.mouse_filter=Control.MOUSE_FILTER_IGNORE
     _place(seal,Rect2(0,0,155,90),b)
   else:
-   b.name="FlowButton_"+String(c.payload.kind)
+   b.name="FlowButton_"+String(c.payload.kind);Palette.fit_button(b,155,16,BUTTON_FONT_FLOOR)
  var surrender=TargetQueries.find(view,"surrender")
  if not surrender.is_empty():
   var button=_button("确定要投降吗" if surrender_version==view.version else "投降",func():pass,Palette.color(&"state.danger"))
-  button.name="SurrenderButton";button.add_theme_font_size_override("font_size",16)
+  button.name="SurrenderButton"
   Palette.style_button(button,Palette.color(&"state.danger"),"quiet")
   button.add_theme_color_override("font_color",Palette.color(&"state.danger"))
   button.pressed.connect(func():
@@ -2904,7 +2910,7 @@ func _build_resource_bar(include_tools: bool=true) -> void:
     surrender_version=-1;command_router.emit(String(surrender.payload.get("kind","")),surrender)
    else:
     surrender_version=view.version;button.text="确定要投降吗")
-  _place(button,Rect2(1424,833,155,44))
+  _place(button,Rect2(1424,833,155,44));Palette.fit_button(button,155,16,BUTTON_FONT_FLOOR)
  _resource_key=_resource_presentation_key()
 
 func _bottom_controls(include_tools: bool=true) -> void:
@@ -4455,7 +4461,7 @@ func _show_term(anchor: Control, entry: Dictionary) -> void:
  term_popup=_panel(Rect2(0,0,0,0));term_popup.name="TermExplanation";term_popup.z_index=260
  var column=VBoxContainer.new();column.add_theme_constant_override("separation",10);term_popup.add_child(column)
  if entry.label!="": column.add_child(_label(entry.label,19,Palette.color(&"accent.focus")))
- if entry.detail!="": column.add_child(_label(entry.detail,15,Palette.color(&"text.body")))
+ if entry.detail!="": _term_body(column,entry.detail)
  # Optional key `terms` (raw face_keywords entries, never re-derived here): one box per term,
  # each box carries exactly the same name/definition label pair the single panel uses.
  # A missing or empty list keeps the plain panel verbatim for every other caller.
@@ -4466,7 +4472,7 @@ func _show_term(anchor: Control, entry: Dictionary) -> void:
   var body=VBoxContainer.new();body.add_theme_constant_override("separation",2)
   box.add_child(body)
   body.add_child(_label(term.name,19,Palette.color(&"accent.focus")))
-  body.add_child(_label(term.detail,15,Palette.color(&"text.body")))
+  _term_body(body,term.detail)
   column.add_child(box)
   # Each box spends its own stylebox left/right margin inside the column, so a box sized by the
   # label text alone hands the labels that much less width and wraps their last characters.
@@ -4485,6 +4491,13 @@ func _show_term(anchor: Control, entry: Dictionary) -> void:
   else: _hide_term()
  term_popup.minimum_size_changed.connect(reposition)
  reposition.call()
+
+# A body label of the detail panel. It can repeat card face copy (_card_tooltip), so it draws with
+# the card face's font, which carries the private-use energy icon.
+func _term_body(parent: Node, text: String) -> void:
+ var label=_label(text,15,Palette.color(&"text.body"))
+ parent.add_child(label)
+ label.add_theme_font_override("font",CardFace.EnergyText.font_for(label.get_theme_font("font")))
 
 # The one placement of the detail panel, clamped to `bounds`. A `place` is called here and the spot
 # comes from the pure ui/battle/callout_layout.gd::detail_place (its rects are canvas rects of the
@@ -4651,7 +4664,8 @@ func _npc_speech_bubble() -> void:
 
 func _feedback_entry() -> void:
  var report_button=_button("问题与建议",feedback_report.open,Palette.color(&"accent.focus"));report_button.name="OpenFeedback"
- _place(report_button,Rect2(_shop_origin()+ShopScreen.FEEDBACK.position,ShopScreen.FEEDBACK.size) if view.phase=="shop" else Rect2(1438,82,138,34))
+ var rect=Rect2(_shop_origin()+ShopScreen.FEEDBACK.position,ShopScreen.FEEDBACK.size) if view.phase=="shop" else Rect2(1438,82,138,34)
+ _place(report_button,rect);Palette.fit_button(report_button,rect.size.x,16,BUTTON_FONT_FLOOR)
 
 # Where ui/main.gd::_service_screen put this render's shop page; its child rects are page-local.
 # Its three users run after the page is built: render() calls _service_screen in its phase dispatch,

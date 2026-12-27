@@ -50,3 +50,19 @@ static func run(t) -> void:
  t.check(t.visible_text(face).contains("抽X＋1张牌，X为受拘束的大部位数（X＝1，抽2张）。") and ui.view.body_regions.filter(func(region):return region.occupied).size()==1,"DEBUT UI two pieces in one sidebar region grant one additional draw")
  await Click.click_card(t,card.uid)
  t.check(ui.game.state.hand.size()==2 and ui.game.state.exhaust.any(func(c):return c.uid==card.uid),"DEBUT UI displayed region count matches cards drawn on click")
+ await detail_panel_energy_icon(t)
+
+# The detail panel repeats card face copy, private-use energy icon included, so its labels need the glyph too.
+static func detail_panel_energy_icon(t) -> void:
+ var ui=t.ui
+ var energy_text=preload("res://ui/card_energy_text.gd")
+ ui.restart(42);ui.game.state.relics=["kings_gift_revised"];ui.game._start_battle()
+ ui.render();await t.frames()
+ var gifts=ui.game.state.hand.filter(func(c):return c.type=="royal_gift")
+ var carrying=[]
+ if not gifts.is_empty():
+  ui.card_buttons[gifts[0].uid].grab_focus();await t.frames()
+  var panel=ui.find_child("TermExplanation",true,false)
+  if panel!=null: carrying=panel.find_children("*","Label",true,false).filter(func(label):return label.text.contains(energy_text.ICON))
+ t.check(not carrying.is_empty() and carrying.all(func(label):return label.get_theme_font("font").has_char(energy_text.ICON.unicode_at(0))),"ENERGY royal_gift detail panel draws the card face icon with a font that has its glyph")
+ ui.restart(42);await t.frames()

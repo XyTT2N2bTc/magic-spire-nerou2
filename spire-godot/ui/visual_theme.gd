@@ -724,6 +724,21 @@ static func fit_font_size(font: Font, text: String, limit: float, start: int, fl
  while font_size>floor_size and font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x>limit: font_size-=1
  return font_size
 
+# A button steps its font down until its minimum width (text, icon and margins) fits `width`, never
+# below the floor, then takes that width. Only the text part of the minimum width scales with the
+# font, so the widest text line gets what icon and margins leave of `width`.
+static func fit_button(button: Button, width: float, from: int, floor_size: int) -> void:
+ button.add_theme_font_size_override("font_size",from)
+ var font=button.get_theme_font("font")
+ var widest=""
+ var widest_width=0.0
+ for line in button.text.split("\n"):
+  var line_width=font.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,from).x
+  if line_width>widest_width: widest=line;widest_width=line_width
+ var chrome=button.get_minimum_size().x-widest_width
+ button.add_theme_font_size_override("font_size",fit_font_size(font,widest,width-chrome,from,floor_size))
+ button.size.x=width
+
 # Read-only: the active colours of tokens, in order, or [] when they equal painted (the colours
 # the caller last wrote). The one repaint check of nodes that outlive a palette switch.
 static func changed_colours(tokens: Array, painted: Array) -> Array:

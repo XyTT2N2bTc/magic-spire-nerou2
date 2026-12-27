@@ -70,7 +70,7 @@ static func run(t) -> void:
   var source=Book.card("hannya_%d" % stage)
   var full_name=Book.B.CARD_NAMES["hannya_%d" % (stage+1)]
   var reward=Book.Cards.HANNYA_REWARDS[stage]
-  t.check(source.bound.contains(full_name+"加入弃牌堆") and source.free.contains(full_name+"加入弃牌堆") and reward.bound.contains(full_name+"加入弃牌堆") and reward.free.contains(full_name+"加入弃牌堆"),"BOOK soup card and live reward descriptions use complete generated name: "+full_name)
+  t.check(source.bound.contains("「"+full_name+"」加入弃牌堆") and source.free.contains("「"+full_name+"」加入弃牌堆") and reward.bound.contains(full_name+"加入弃牌堆") and reward.free.contains(full_name+"加入弃牌堆"),"BOOK soup card and live reward descriptions use complete generated name: "+full_name)
  t.check(chain==["hannya_2","hannya_swallow","hannya_3","hannya_infusion","hannya_4","hannya_henshin","good_soup"],"BOOK soup chain shows all descendants once in generation order")
  t.check(Book.related_cards("hannya_4")==["hannya_henshin","good_soup"] and Book.related_cards("good_soup").is_empty() and Book.related_cards("strain").is_empty(),"BOOK final stage includes only its descendants and ordinary cards have none")
  chain.clear()

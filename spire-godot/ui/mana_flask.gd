@@ -44,8 +44,10 @@ static func build(ui, shop_capsule: Rect2=Rect2()) -> void:
    for state in ["normal","hover","pressed","focus","disabled"]:
     var style=button.get_theme_stylebox(state);style.content_margin_left=6;style.content_margin_right=6
    ui._place(button,Rect2(shop_capsule.size.x-(132 if op=="deposit" else 68),0,62,0),panel)
-   ShopScreen._fit_button(button,62,14,10)
+   ui.Palette.fit_button(button,62,14,10)
    # The theme sets the height; centre whatever it came to.
    button.position.y=(shop_capsule.size.y-button.size.y)/2
-  else: ui._place(button,Rect2(225,9 if op=="deposit" else 49,72,28),panel)
+  else:
+   ui._place(button,Rect2(225,9 if op=="deposit" else 49,72,28),panel)
+   ui.Palette.fit_button(button,72,13,ui.BUTTON_FONT_FLOOR)
   ui.candidate_buttons[choice.key]=button
