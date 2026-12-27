@@ -14,9 +14,6 @@ static func message(ui, key: String, fallback: String, params: Dictionary={}) ->
 static func selected_data(ui) -> Dictionary:
  return {"card_uid":ui.selected_card,"free":ui.card_faces.get(ui.selected_card,false),"version":ui.view.version} if ui.selected_card!="" else {}
 
-static func choices(ui, body: Dictionary, data: Dictionary) -> Array:
- return Queries.release_choices(ui.view,body,data,ui.view.version)
-
 static func first(offers: Array) -> Dictionary:
  return Queries.first_usable(offers)
 

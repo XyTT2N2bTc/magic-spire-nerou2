@@ -3940,7 +3940,7 @@ static func submit_full_fallback_uses_source(t) -> void:
 const ReadQueries=preload("res://ui/target_queries.gd")
 const EXTERNAL_READ_OWNERS={
  "ui/mana_flask.gd":["resources",["build"]],
- "ui/quick_release_bar.gd":["body_bar",["choices","_usable_targets","idle_candidate","_candidate_for"]],
+ "ui/quick_release_bar.gd":["body_bar",["_usable_targets","idle_candidate","_candidate_for"]],
  "ui/event_screen.gd":["page",["build","drawer"]],
  "ui/shop_screen.gd":["page",["_ready","_card_offer","_offer","services"]],
  "ui/reward_screen.gd":["page",["build","row","cards","relics","skip_button"]],
