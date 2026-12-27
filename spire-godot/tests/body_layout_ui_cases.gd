@@ -954,11 +954,12 @@ static func fireball_hero_drop(t) -> void:
  var lit=t.hero_lit()
  var refused=is_instance_valid(ui.term_popup) and ui.term_popup.has_meta("drag_reason")
  await t.mouse_button(hero,MOUSE_BUTTON_LEFT,false);await t.frames()
+ var refused_after=is_instance_valid(ui.term_popup) and ui.term_popup.has_meta("drag_reason")
  var kinds={}
  for target in ui.find_children("*","Button",true,false):
   if target.get_script()==preload("res://ui/drop_target.gd"): kinds[String(target.accepted_kind)]=true
  var receivers=ui.find_children("HeroDropTarget","",true,false).size()
- t.check(tiled and lit and not refused and ui._body_overlay_mode()=="restraint" and ui.layout.get_node_or_null("RestraintPicker")!=null and ui.game.export_snapshot()==before and receivers==1 and kinds.keys().all(func(k):return k in ["any","card"]),"FIRE HERO fireball_hero_drop: a fireball dragged onto the hero lights it with no refusal and its release enters the picker with no command; one hero receiver, DropTarget kinds any and card: "+str([tiled,lit,refused,ui._body_overlay_mode(),receivers,kinds.keys()]))
+ t.check(tiled and lit and not refused and not refused_after and ui._body_overlay_mode()=="restraint" and ui.layout.get_node_or_null("RestraintPicker")!=null and ui.game.export_snapshot()==before and receivers==1 and kinds.keys().all(func(k):return k in ["any","card"]),"FIRE HERO fireball_hero_drop: a fireball dragged onto the hero lights it with no refusal and its release enters the picker with no command; one hero receiver, DropTarget kinds any and card: "+str([tiled,lit,refused,refused_after,ui._body_overlay_mode(),receivers,kinds.keys()]))
  await keys.tap(t,KEY_ESCAPE);await keys.tap(t,KEY_ESCAPE)
  tile=t.action_button("BasicAttack_fireball","node")
  tiled=tile!=null
@@ -969,7 +970,8 @@ static func fireball_hero_drop(t) -> void:
  var blocked_lit=t.hero_lit()
  var blocked_refused=is_instance_valid(ui.term_popup) and ui.term_popup.has_meta("drag_reason")
  await t.mouse_button(hero,MOUSE_BUTTON_LEFT,false);await t.frames()
- t.check(tiled and not rows.is_empty() and blocked_lit and not blocked_refused and ui._body_overlay_mode()=="" and ui.layout.get_node_or_null("RestraintPicker")==null and ui.game.export_snapshot()==before,"FIRE HERO fireball_hero_drop: with every self-release row unusable the hero still lights, and a release on it is not taken: no picker, no refusal, nothing changes: "+str([tiled,rows.size(),blocked_lit,blocked_refused,ui._body_overlay_mode()]))
+ var blocked_refused_after=is_instance_valid(ui.term_popup) and ui.term_popup.has_meta("drag_reason")
+ t.check(tiled and not rows.is_empty() and blocked_lit and not blocked_refused and not blocked_refused_after and ui._body_overlay_mode()=="" and ui.layout.get_node_or_null("RestraintPicker")==null and ui.game.export_snapshot()==before,"FIRE HERO fireball_hero_drop: with every self-release row unusable the hero still lights, and a release on it is not taken: no picker, no refusal, nothing changes: "+str([tiled,rows.size(),blocked_lit,blocked_refused,blocked_refused_after,ui._body_overlay_mode()]))
  ui.restart(42);await t.frames()
 
 # Leaving the fireball's picker: Escape, a right click, a press outside it and the back key each
@@ -1084,10 +1086,24 @@ static func fireball_link_ends(t) -> void:
  var both=ends.size()==2 and parts[0]!=parts[1] and ends.all(func(f):return String(f.get_meta("frame_kind",""))=="open")
  var before=ui.game.export_snapshot()
  var used=int(ui.game.BasicAttacks.usage(ui.game,"fireball").used)
- if both: await t.click_control(ends[1]);await t.frames()
- var worn=ui.game.state.links.filter(func(l):return String(l.id)==id)
- var hit=both and bool(row.get("valid",false)) and ui.game.state.version==before.version+1 and not worn.is_empty() and float(worn[0].durability)<30.0 and int(ui.game.BasicAttacks.usage(ui.game,"fireball").used)==used+1 and float(ui.game.state.mana)<float(before.mana)
- t.check(hit,"FIRE LINK fireball_link_ends: both link end frames carry the slotless fireball row and are selectable; a click on one end submits once: "+str([ends.size(),parts,both,row.get("valid",false),ui.game.state.version-before.version]))
+ var clicks=[]
+ for end in (2 if both else 0):
+  # The second end starts from the amounts the first click started from, in a fresh picker.
+  if end==1:
+   for worn_link in ui.game.state.links.filter(func(l):return String(l.id)==id): worn_link.durability=30.0
+   ui.game.state.combat.attack_uses["fireball"]=used
+   ui.game.state.energy=before.energy;ui.game.state.mana=before.mana
+   ui.render();await t.frames()
+   await fireball_pick(t)
+   picker=ui.layout.get_node_or_null("RestraintPicker")
+   row=Queries.find(ui.view,"attack",{"type":"fireball","target":id})
+  var from=ui.game.export_snapshot()
+  var rested=from.energy==before.energy and is_equal_approx(float(from.mana),float(before.mana)) and int(ui.game.BasicAttacks.usage(ui.game,"fireball").used)==used and ui.game.state.links.any(func(l):return String(l.id)==id and is_equal_approx(float(l.durability),30.0))
+  var frame=(picker.find_children("RestraintFrame_*","",true,false) if picker!=null else []).filter(func(f):return String(f.get_meta("target",""))==id and String(f.get_meta("body_id",""))==parts[end])
+  if frame.size()==1: await t.click_control(frame[0]);await t.frames()
+  var worn=ui.game.state.links.filter(func(l):return String(l.id)==id)
+  clicks.append([rested,frame.size()==1,row.get("valid",false),ui.game.state.version-from.version,not worn.is_empty() and float(worn[0].durability)<30.0,int(ui.game.BasicAttacks.usage(ui.game,"fireball").used)-used,float(ui.game.state.mana)<float(before.mana)])
+ t.check(clicks==[[true,true,true,1,true,1,true],[true,true,true,1,true,1,true]],"FIRE LINK fireball_link_ends: both link end frames carry the slotless fireball row and are selectable; a click on either end submits once from the same amounts: "+str([ends.size(),parts,both,clicks]))
  ui.game.state.combat.attack_uses["fireball"]=99;ui.render();await t.frames()
  await keys.tap(t,KEY_F)
  await t.click_control(ui.layout.body.get_node("Canvas/BodyPlus"));await t.frames()
@@ -3086,7 +3102,7 @@ static func restraint_stack_count(t) -> void:
  ui.density_override=0.0;t.root.size=old_size;await t.frames(8)
  var digits=counted.has("false:12") and counted.has("true:12") and counted.has("false:long") and counted.has("true:long") and counted.keys().any(func(k):return String(k).begins_with("false:") and String(k).get_slice(":",1).is_valid_int() and int(String(k).get_slice(":",1))<10)
  t.check(faults.is_empty() and digits,"RESTRAINT STACK restraint_stack_count: each stacked frame draws a back frame of its size under it, shifted right and down with its edge showing, and a +n tag (pieces behind, tightest tier colour; one and two digits; folded and spread; desktop and touch) over the front frame's top right corner, inside the slot, clear of the name (also a two-line one) and of every leader: "+str([faults.slice(0,6),counted.keys()]))
- t.check(Picker.stack_tier_token(0)==&"restraint_pick.tier_0" and Picker.stack_tier_token(3)==&"restraint_pick.tier_3","RESTRAINT STACK restraint_stack_count: tier 0 and 3 map to their tokens")
+ t.check(range(4).all(func(tier):return Picker.stack_tier_token(tier)==StringName("restraint_pick.tier_%d" % tier)),"RESTRAINT STACK restraint_stack_count: tiers 0 to 3 map to their tokens")
  t.check(plain,"RESTRAINT STACK restraint_stack_count: nearest counterexample: a body without a stack draws no back frame and no +n tag")
 
 # Alpha of the ring colour `want` in window pixel `p` drawn over `bg`, and the off-colour residue

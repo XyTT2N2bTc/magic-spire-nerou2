@@ -322,7 +322,7 @@ static func m_donalds(t) -> void:
 
 # The flask (ui/mana_flask.gd) sits at full size inside the shop's flask payment capsule, which
 # prints its balance once: the bottle's own balance label is not built here. Both transfer buttons
-# exist, keep at least 60x31 inside the capsule and sit centred between its top and foot.
+# exist, show, keep at least 60x31 inside the capsule and sit centred between its top and foot.
 static func flask_in_capsule(ui) -> bool:
  var flask=ui.find_child("ManaFlask",true,false)
  var capsule=ui.find_child("ShopWallet_flask",true,false)
@@ -330,7 +330,7 @@ static func flask_in_capsule(ui) -> bool:
  var frame=capsule.get_global_rect()
  var room=frame.grow(0.5)
  var buttons=["FlaskDeposit","FlaskWithdraw"].map(func(name):return ui.find_child(name,true,false))
- return flask.scale==Vector2.ONE and room.encloses(flask.get_global_rect()) and ui.find_child("FlaskManaValue",true,false)==null and buttons.all(func(b):return b!=null and b.size.x>=60 and b.size.y>=31 and room.encloses(b.get_global_rect()) and absf((b.get_global_rect().position.y-frame.position.y)-(frame.end.y-b.get_global_rect().end.y))<=1.0)
+ return flask.scale==Vector2.ONE and room.encloses(flask.get_global_rect()) and ui.find_child("FlaskManaValue",true,false)==null and buttons.all(func(b):return b!=null and b.is_visible_in_tree() and b.size.x>=60 and b.size.y>=31 and room.encloses(b.get_global_rect()) and absf((b.get_global_rect().position.y-frame.position.y)-(frame.end.y-b.get_global_rect().end.y))<=1.0)
 
 # Every tool the shop stocks (data/room_services.gd::TOOLS) has hand-drawn art, drawn through the
 # one glyph entry (ui/shop_glyph.gd) the shop, inventory, rewards, status bar and relic icons share;
@@ -402,7 +402,7 @@ static func shop_page_layout(t) -> void:
   await _layout_clear(t,"payment notice "+locale)
  ui.localization.set_locale("zh_CN");ui.render();await t.frames()
  # Boundary: everything sold out, also at 1280x720 and in English, whose sold-out mark is the
- # longest price text.
+ # longest price text, and in Japanese.
  for offer in stock: offer.taken=true
  ui.render();await t.frames()
  var sold_problems=await layout_problems(t)
@@ -412,6 +412,8 @@ static func shop_page_layout(t) -> void:
  t.root.size=Vector2i(1600,900);await t.frames()
  ui.localization.set_locale("en_US");ui.render();await t.frames()
  await _layout_clear(t,"all sold out in en_US")
+ ui.localization.set_locale("ja_JP");ui.render();await t.frames()
+ await _layout_clear(t,"all sold out in ja_JP")
  ui.localization.set_locale("zh_CN");ui.render();await t.frames()
  # Sidebar: the toggle keeps the column's edge in both states; open, no half window frame, sign or shop
  # name shows beside the dock.
@@ -463,6 +465,14 @@ static func shop_spotlight(t) -> void:
  slot.grab_focus();await t.frames()
  leave_focus.grab_focus();await t.frames()
  var held=spot.modulate.a
+ # The focus rests on the slot while the pointer comes and goes.
+ await t.move_mouse(Vector2(4,896))
+ slot.grab_focus();await t.frames()
+ await t.move_mouse(slot.get_global_rect().get_center())
+ await t.move_mouse(Vector2(4,896))
+ var kept=spot.modulate.a
+ t.check(slot.has_focus() and is_equal_approx(kept,1.0),"SHOP shop_spotlight the pointer leaving a focused goods slot keeps its light at 1.0: focus=%s light=%.2f" % [str(slot.has_focus()),kept])
+ t.check(spot.is_visible_in_tree() and spot.get("texture")!=null,"SHOP shop_spotlight the spotlight art is on screen: visible=%s texture=%s" % [str(spot.is_visible_in_tree()),str(spot.get("texture"))])
  t.check(is_equal_approx(dim,0.6) and is_equal_approx(cleared,0.6) and is_equal_approx(blurred,0.6) and is_equal_approx(hovered,1.0) and is_equal_approx(focused,1.0) and is_equal_approx(held,1.0),"SHOP shop_spotlight goods spotlight reads 0.6 at rest and 1.0 under the pointer or keyboard focus: rest=%.2f hover=%.2f left=%.2f focus=%.2f blur=%.2f held=%.2f" % [dim,hovered,cleared,focused,blurred,held])
  await t.move_mouse(Vector2(4,896))
  ui.restart(42);await t.frames()
