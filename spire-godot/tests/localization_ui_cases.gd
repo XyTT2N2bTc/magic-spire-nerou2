@@ -3,6 +3,8 @@ const Navigation=preload("res://tests/interface_ui_cases.gd")
 const Settings=preload("res://ui/display_settings.gd")
 const Queries=preload("res://ui/target_queries.gd")
 const Palette=preload("res://ui/visual_theme.gd")
+const Enemies=preload("res://data/enemies.gd")
+const ShopScreen=preload("res://ui/shop_screen.gd")
 
 static func choose(t, locale: String) -> void:
  var picker=t.ui.find_child("LanguageSelection",true,false)
@@ -115,6 +117,7 @@ static func run(t) -> void:
  t.check(remains.is_empty(),"LOCALE English battle surface has no Chinese display fragments: "+str(remains.slice(0,12)))
  await t.capture("ui-english-battle.png")
  await battle_button_boxes(t)
+ await written_in_place(t)
  await translated_once(t)
  ui._set_language("zh_CN");await t.frames()
 
@@ -129,6 +132,9 @@ const BATTLE_BOXES={
 const FLASK_SIZE=Vector2(72,36)
 # The smallest readable caption size of these buttons.
 const READABLE_FONT=12
+# An enemy's name button follows its enemy: width as placed, height as it stands.
+const ENEMY_NAME_BOX=Vector2(236,40)
+const CANVAS=Rect2(0,0,1600,900)
 # Width of the flow button box of the resource bar.
 const FLOW_WIDTH=155
 # Every caption of the "flow" facts (core/game.gd::flow_facts and ::_unit_climax_end,
@@ -182,10 +188,93 @@ static func flow_button_readings(t) -> Array:
    if not row[2]: button.free()
  return out
 
+# What is wrong with one button in its place: absent, outside its box or the canvas, below the smallest
+# font it may reach, or over a button of `rects`, the ones read before it on the same screen. A box that
+# is only a size stands wherever the button does. `at` ends with the button's name and opens each fault.
+static func box_faults(at: Array, button: Button, box: Variant, floor_size: int, rects: Dictionary) -> Array:
+ if button==null or not button.is_visible_in_tree(): return [at+["missing"]]
+ var faults=[]
+ var rect=button.get_global_rect()
+ if box is Vector2: box=Rect2(rect.position,box)
+ if not box.grow(0.5).encloses(rect) or not CANVAS.encloses(rect): faults.append(at+[rect,button.text])
+ var font_size=button.get_theme_font_size("font_size")
+ if font_size<floor_size: faults.append(at+["font size",font_size])
+ for other in rects:
+  if rects[other].intersects(rect): faults.append(at+["meets",other])
+ rects[at.back()]=rect
+ return faults
+
+# The selected enemy's name button of the standing battle: the widest catalog name of each language in
+# its box, and the same words and font after English turns into Japanese on the standing button as in a
+# battle drawn in Japanese.
+static func enemy_name_faults(t) -> Array:
+ var ui=t.ui
+ var faults=[]
+ # Numbered as core/game.gd numbers a repeated type.
+ var names=Enemies.TYPES.values().map(func(spec):return spec.name+"（2）")
+ for encounter in Enemies.ENCOUNTERS.values():
+  names.append_array(encounter.members.filter(func(member):return member.has("name")).map(func(member):return member.name+"（2）"))
+ var enemy=ui.game.state.enemies.filter(func(e):return not e.gone)[0]
+ var id="EnemySelect_"+String(enemy.id)
+ ui.selected_enemy=enemy.id
+ var widths={}
+ for locale in ui.localization.LOCALES:
+  ui._set_language(locale)
+  widths[locale]=names.map(func(name):return Palette.UI_FONT.get_string_size(ui.localization.display(name),HORIZONTAL_ALIGNMENT_LEFT,-1,16).x)
+  enemy.name=names[widths[locale].find(widths[locale].max())]
+  ui.render();await t.frames()
+  var button=ui.layout.find_child(id,true,false)
+  faults.append_array(box_faults([locale,"battle",id],button,ENEMY_NAME_BOX,READABLE_FONT,{}))
+  if button!=null and button.text!="◇ "+ui.localization.display(enemy.name): faults.append([locale,"battle",id,"caption",button.text])
+ # The name that is wider in English by the most: its font has to grow back.
+ var gaps=range(names.size()).map(func(i):return widths.en_US[i]-widths.ja_JP[i])
+ enemy.name=names[gaps.find(gaps.max())]
+ ui._set_language("ja_JP");ui.render();await t.frames()
+ var drawn=ui.layout.find_child(id,true,false)
+ var expected=[drawn.text,drawn.get_theme_font_size("font_size")]
+ ui._set_language("en_US");await t.frames()
+ var standing=ui.layout.find_child(id,true,false)
+ var english=standing.get_theme_font_size("font_size")
+ # The language alone, then the refresh that keeps the button: a full render would build a new one.
+ ui.localization.set_locale("ja_JP");ui.present(["scene_instances"]);await t.frames()
+ if ui.layout.find_child(id,true,false)!=standing: faults.append(["en_US to ja_JP",id,"rebuilt"])
+ elif [standing.text,standing.get_theme_font_size("font_size")]!=expected: faults.append(["en_US to ja_JP",id,standing.text,standing.get_theme_font_size("font_size"),"instead of",expected])
+ if english==expected[1]: faults.append(["en_US to ja_JP",id,"both languages use font",english])
+ return faults
+
+# The page's own buttons in their boxes of ui/shop_screen.gd, before and after the card removal is used.
+static func shop_faults(t) -> Array:
+ var ui=t.ui
+ var faults=[]
+ var boxes={"ShopPayment_self":ShopScreen.SELF_CAPSULE,"ShopPayment_flask":ShopScreen.FLASK_PAYMENT}
+ for id in ["ShopRefresh","ShopRelease","ShopRemove","ShopInventory","ShopLeave"]: boxes[id]=ShopScreen._service_rect(boxes.size()-2)
+ await t.start_practice("Practice_shop");await t.frames()
+ var room=ui.game.room_data(ui.game.state.room)
+ var read=func(locale: String, state: String):
+  room.remove_used=state!="shop"
+  ui.render();await t.frames()
+  var origin=ui.find_child("RoomServicePanel",true,false).global_position
+  var rects={}
+  for id in boxes:
+   # Continue has its own floor in ui/shop_screen.gd::_services.
+   faults.append_array(box_faults([locale,state,id],ui.layout.find_child(id,true,false),Rect2(origin+boxes[id].position,boxes[id].size),14 if id=="ShopLeave" else READABLE_FONT,rects))
+  if ui.layout.find_child("ShopRemove",true,false).disabled!=room.remove_used: faults.append([locale,state,"ShopRemove","not in this state"])
+ for locale in ui.localization.LOCALES:
+  ui._set_language(locale)
+  for state in ["shop","shop, removal used"]: await read.call(locale,state)
+ # In memory only, a caption too wide at the first font and narrow enough at the floor. The shipped ones
+ # fit at the first font, so they cannot tell a font fitted to the Chinese source from one fitted to them.
+ var pack=ui.localization._read(Localizer.DIRECTORY+"/legacy-ja_JP.json")
+ for entry in pack.messages:
+  if entry.source=="删牌服务 · 已使用": entry.text="カード削除サービス終了済み"
+ if not ui.localization.install_legacy_translation("ja_JP",pack): faults.append(["ja_JP","longer caption","does not install"])
+ await read.call("ja_JP","shop, removal used, longer caption")
+ ui.localization.load_directory()
+ return faults
+
 static func battle_button_boxes(t) -> void:
  var ui=t.ui
  await t.start_practice("Practice_henshin");await t.frames()
- var canvas=Rect2(0,0,1600,900)
  var faults=[]
  var chinese_question=""
  for locale in ui.localization.LOCALES:
@@ -201,24 +290,67 @@ static func battle_button_boxes(t) -> void:
    var rects={}
    for id in (["OpenMap"] if state=="route" else BATTLE_BOXES.keys()+["FlaskDeposit","FlaskWithdraw"]):
     var button=ui.layout.find_child(id,true,false)
-    if button==null or not button.is_visible_in_tree():faults.append([locale,state,id,"missing"]);continue
-    var rect=button.get_global_rect()
-    var box=BATTLE_BOXES.get(id,Rect2(rect.position,FLASK_SIZE))
-    if not box.grow(0.5).encloses(rect) or not canvas.encloses(rect):faults.append([locale,state,id,rect])
-    var font_size=button.get_theme_font_size("font_size")
-    if font_size<READABLE_FONT:faults.append([locale,state,id,"font size",font_size])
+    faults.append_array(box_faults([locale,state,id],button,BATTLE_BOXES.get(id,FLASK_SIZE),READABLE_FONT,rects))
+    if button==null: continue
     if id=="DiscardPileButton" and button.text.count("\n")!=1:faults.append([locale,state,id,"not two lines",button.text])
     if id=="SurrenderButton" and state=="confirming":question=button.text
     if id=="SurrenderButton" and state=="pressed" and (button.text!=question or button.text==chinese_question):faults.append([locale,state,id,"caption",button.text])
-    for other in rects:
-     if rects[other].intersects(rect):faults.append([locale,state,id,"meets",other])
-    rects[id]=rect
   if locale=="zh_CN":chinese_question=question
  ui.show_route=false;ui.surrender_version=-1
+ faults.append_array(await enemy_name_faults(t))
+ faults.append_array(await shop_faults(t))
  for reading in await flow_button_readings(t):
   var rect=reading[3]
-  if rect==null or rect.size.x>FLOW_WIDTH+0.5 or not canvas.encloses(rect) or reading[4]<READABLE_FONT:faults.append(reading)
- t.check(faults.is_empty(),"LOCALE battle buttons stay inside their own boxes and the 1600x900 canvas, apart from each other, at a readable size, a pressed surrender button asks in the chosen language, and every flow caption fits the flow button, in zh_CN, en_US and ja_JP: "+str(faults))
+  if rect==null or rect.size.x>FLOW_WIDTH+0.5 or not CANVAS.encloses(rect) or reading[4]<READABLE_FONT:faults.append(reading)
+ t.check(faults.is_empty(),"LOCALE battle buttons, enemy names and shop buttons stay inside their own boxes and the 1600x900 canvas, apart from each other, at a readable size, a pressed surrender button asks in the chosen language, a name keeps no font of the language before, and every flow caption fits the flow button, in zh_CN, en_US and ja_JP: "+str(faults))
+
+# Texts that change on a standing page: each is read in English right after its trigger with no render in
+# between, because the walk of a render would translate what the writer left in Chinese.
+static func written_in_place(t) -> void:
+ var ui=t.ui
+ var faults=[]
+ # Each named control must stay, change its text at the trigger and show no Chinese after it.
+ var read=func(at: String, ids: Array, trigger: Callable):
+  var nodes=ids.map(func(id):return ui.find_child(id,true,false))
+  if nodes.has(null): faults.append([at,ids,"missing"]);return
+  var before=nodes.map(func(node):return shown_texts(node))
+  await trigger.call()
+  for index in nodes.size():
+   if not is_instance_valid(nodes[index]) or not nodes[index].is_inside_tree(): faults.append([at,ids[index],"rebuilt"]);continue
+   var after=shown_texts(nodes[index])
+   if after==before[index]: faults.append([at,ids[index],"unchanged"])
+   faults.append_array(after.filter(func(row):return not chinese_runs(row[2]).is_empty()).map(func(row):return [at]+row))
+ var pick=func(id: String, index: int):
+  var picker=ui.find_child(id,true,false)
+  picker.select(index);picker.item_selected.emit(index)
+ # The log entry stands outside the layout and outlives renders, so it is built anew in Chinese first.
+ ui._set_language("zh_CN");ui.restart(42);await t.frames()
+ if is_instance_valid(ui.battle_feed): ui.battle_feed.free()
+ ui.render();await t.frames()
+ await read.call("log entry after a language change",["OpenBattleLog"],ui._set_language.bind("en_US"))
+ ui._open_drawer("show_deck");await t.frames()
+ await read.call("deck filter",["DeckCount"],pick.bind("DeckCostFilter",1))
+ await t.close_information()
+ await t.start_practice("Practice_shop");await t.frames()
+ var ware=ui.find_child("ShopOffer%d" % ui.view.shop.stock.filter(func(offer):return offer.kind=="tool")[0].index,true,false)
+ await t.move_mouse(Vector2(1,1))
+ await read.call("pointer on a ware",["ShopkeeperSpeechText"],t.move_mouse.bind(ware.get_global_rect().get_center()))
+ await t.move_mouse(Vector2(1,1))
+ var settings=ui.display_settings
+ var options=["fixed_hero_portrait","chastity_locks_enabled","cursed_plate_start","cursed_plate_masochist_mode"]
+ var kept=options.map(func(key):return settings.get(key))
+ ui.selected_character="original";ui._return_home();await t.frames()
+ # A pick that brings other colours rebuilds the page; with the colours named as applied it only writes.
+ for index in [1,0]:
+  ui.applied_palette=["original","witch"][index]
+  await read.call("character %d" % index,["HomeFixedPortrait","HomeCursedPlateHint"],pick.bind("CharacterSelect",index))
+ var fixed=ui.find_child("HomeFixedPortrait",true,false)
+ for turn in 2: await read.call("fixed portrait switch",["HomeFixedPortrait"],func():fixed.button_pressed=not fixed.button_pressed)
+ for index in options.size(): settings.set(options[index],kept[index])
+ ui._open_drawer("show_encyclopedia");await t.frames()
+ await read.call("encyclopedia filter",["EncyclopediaCount"],pick.bind("EncyclopediaGrade",1))
+ await t.close_information()
+ t.check(faults.is_empty(),"LOCALE English texts written on a standing page without a render after them hold no Chinese: the log entry after a language change, the filtered counts of the deck and the encyclopedia, the shopkeeper's line for a ware under the pointer, and the home options after a character pick or a switch: "+str(faults))
 
 const Localizer=preload("res://ui/localization.gd")
 const EnergyText=preload("res://ui/card_energy_text.gd")

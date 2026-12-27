@@ -236,6 +236,7 @@ static func second_tap_executes(t) -> void:
 
 static func run(t) -> void:
  var ui=t.ui
+ var feedback_duration=ui.feedback_duration
  await second_tap_executes(t)
  await tap_slop_and_hold(t)
  await description_reading(t)
@@ -391,6 +392,8 @@ static func run(t) -> void:
  t.check(ui.game.export_snapshot()==before,"TOUCH hold term boxes change no state")
  await t.close_information()
  await noncard_drag(t)
+ # The dropdown above chose the slow enemy action speed, which every later suite of this process would wait for.
+ ui.feedback_duration=feedback_duration
 
 # Touch: with the fireball armed (F), one tap on the hero enters the restraint picker at once (no
 # detail first); a 0.4 s hold on the hero only shows the self-release detail (its name and usable
