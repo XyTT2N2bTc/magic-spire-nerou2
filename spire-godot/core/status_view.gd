@@ -86,7 +86,7 @@ static func build(g, special_regions: Array, pressure: Dictionary) -> Array:
   mark(out,"dexterity")
  for spell in s.spell_base_bonuses:
   var label=g.BasicAttacks.TYPES[spell][0].name
-  entry(out,"permanent_spell_"+spell,"benefit",label+"强化","＋%d" % s.spell_base_bonuses[spell],label+"基础伤害永久＋%d，先加基础再计算伤害倍率。" % s.spell_base_bonuses[spell],"卡牌效果","本局永久","good")
+  entry(out,"permanent_spell_"+spell,"benefit",label+"强化","＋%d" % s.spell_base_bonuses[spell],"%s基础伤害永久＋%d，先加基础再计算伤害倍率。" % [label,s.spell_base_bonuses[spell]],"卡牌效果","本局永久","good")
   mark(out,"flame",str(s.spell_base_bonuses[spell]))
  if g.Cards.weakness(g)<1.0:
   var turns=int(s.combat.drone_weakness)

@@ -154,9 +154,31 @@ static func locale_legacy_catalog_matches_current_sources(t) -> void:
   for source in REQUIRED_SOURCES:
    t.check(by_source.has(source) and str(by_source[source].get("text","")).strip_edges()!="","LOCALE "+locale+" rewritten source keeps a non-empty translation: "+source)
 
+# Domain: status rows of the shipped English and Japanese catalogs. Japanese shares the CJK block
+# with Chinese, so its leak markers are the full-width comma and glyphs only simplified Chinese uses.
+static func locale_status_rows_leave_no_chinese(t) -> void:
+ var g=preload("res://tests/witch_expansion_cases.gd").fresh()
+ g.state.spell_base_bonuses.fireball=3
+ for id in ["witch_induction_hand","witch_interrupt_hand","grace_bound"]: g.Cards.grant_buff(g,id)
+ for _i in range(2): preload("res://tests/curse_cases.gd").play(t,g,"witch_magic_circle",false)
+ var ids=["permanent_spell_fireball","power_witch_induction_hand","power_witch_interrupt_hand","power_grace_bound","power_witch_circle_bound"]
+ var rows=g.get_view().statuses.filter(func(row):return row.id in ids)
+ t.check(rows.size()==ids.size() and rows.any(func(row):return row.id=="power_witch_circle_bound" and row.detail.contains("当前共2重效果")),"LOCALE status residue sample holds the spell bonus, three witch powers and a doubly stacked power")
+ var markers={"en_US":"[，\\x{3400}-\\x{9fff}]","ja_JP":"[，计伤层缚阵备级释发时这个为术击复应对动获减张开预]"}
+ var l=Localizer.new()
+ for locale in markers:
+  var leak=RegEx.create_from_string(markers[locale]);l.set_locale(locale)
+  for row in rows:
+   for field in ["name","value","detail","source","duration"]:
+    var shown=l.display(row[field])
+    # The stack-count suffix is appended to the buff sentence and has no whole-sentence entry.
+    if row.id=="power_witch_circle_bound" and field=="detail": shown=shown.get_slice("\n",0)
+    t.check(leak.search(shown)==null,"LOCALE "+locale+" status row shows no Chinese: "+row.id+" "+field+" "+shown)
+
 static func run(t) -> void:
  enemy_profiles(t)
  locale_legacy_catalog_matches_current_sources(t)
+ locale_status_rows_leave_no_chinese(t)
  bundled_font(t)
  var l=Localizer.new()
  t.check(l.log_display("耐久12.345 → 8.00；成功率0.01%；×1.25；v0.18.3")=="耐久12.3 → 8；成功率<0.1%；×125%；v0.18.3","LOCALE old log precision is display-only and preserves dotted identifiers")

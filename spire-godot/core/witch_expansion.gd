@@ -18,7 +18,7 @@ static func register(g) -> void:
   "witch_authority_power":{"name":"窃取权柄","duration":"battle","stackable":true,"detail":"打出时获得对应牌面的效果。本回合必须获胜，否则只能投降。"}
  }
  for part in ["hand","mouth"]:
-  buffs["witch_induction_"+part]={"name":"拘束诱导·"+g.Character.NAMES[part],"duration":"next_turn_start","detail":"直到下回合开始，闪避所有%s拘束具。每次成功闪避，其他部位随机佩戴1件同等级、同紧度的拘束具。" % g.Character.NAMES[part]}
+  buffs["witch_induction_"+part]={"name":"拘束诱导·"+g.Character.NAMES[part],"duration":"next_turn_start","detail":"直到下回合开始，闪避所有%s拘束具。每次成功闪避，其他合法部位随机佩戴1件同等级、同紧度的拘束具。" % g.Character.NAMES[part]}
   buffs["witch_interrupt_"+part]={"name":"杂鱼♡～杂鱼♡～·"+g.Character.NAMES[part],"duration":"battle","attack_uses":1,"detail":"下次成功释放%s基础法术时，打断目标1次。同次释放至多打断1次。" % g.Character.NAMES[part]}
  for buff in buffs.values(): buff.witch_session=true
  rules.BUFFS.merge(buffs)

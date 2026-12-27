@@ -12,7 +12,7 @@ const SLIPPERY_DETAIL="新佩戴的拘束具和特殊装备紧度降低1档，�
 
 static var BUFFS={
  "grace_free":{"name":"恩赐解脱·自由","duration":"turn","attacks":["strike","heavy","kick"],"physical_factor_per_x":0.5,"detail":"本回合下次体术造成 X×0.5 倍伤害。"},
- "grace_bound":{"name":"恩赐解脱·拘束","duration":"battle","stack_uses":true,"extra_escape_hit":true,"detail":"下次打出拘束面的挣扎或滑脱牌，追加1段伤害。"},
+ "grace_bound":{"name":"恩赐解脱·拘束","duration":"battle","stack_uses":true,"extra_escape_hit":true,"detail":"每次打出拘束面的挣扎或滑脱牌，追加1段伤害，消耗1次。"},
  "steady_chant":{"name":"沉稳咏唱","duration":"battle","stack_uses":true,"next_magic":"guarantee","detail":"本场下1张魔法牌必定施放成功。"},
  "instant_chant":{"name":"即刻咏唱","duration":"battle","stack_uses":true,"next_magic":"free","detail":"本场下1张魔法牌的能量与魔力费用均为0。"},
  "study_free":{"name":"钻研·自由","duration":"battle","stack_uses":true,"attributes":{"strength":-1,"dexterity":-1},"spell":"fireball","base_bonus":2,"detail":"本场力量、灵巧各－1，火球术伤害＋2。"},

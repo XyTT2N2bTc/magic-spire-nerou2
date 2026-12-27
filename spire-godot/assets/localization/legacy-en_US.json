@@ -1038,6 +1038,11 @@
       "text": "{p0} Foundation Damage Permanent + {p1}"
     },
     {
+      "id": "legacy.hff50b89943774c215ecfef49",
+      "source": "%s基础伤害永久＋%d，先加基础再计算伤害倍率。",
+      "text": "{p0} base damage permanently +{p1}; the base is added before damage multipliers."
+    },
+    {
       "id": "legacy.hdc1f411e65b924f73848470e",
       "source": "%s对%s造成%s点%s伤害，剩余生命%s。",
       "text": "{p0} deals {p2} {p3} damage to {p1}; {p4} HP remains."
@@ -3225,7 +3230,7 @@
     {
       "id": "legacy.h76ddab74ff9c0f1f2e61f506",
       "source": "下次成功释放%s基础法术时，打断目标1次。同次释放至多打断1次。",
-      "text": "Your next successful {p0} basic spell release interrupts the target once. At most one interrupt per release."
+      "text": "The next time a basic spell is successfully released with the {p0}, interrupt the target once. At most one interrupt per release."
     },
     {
       "id": "legacy.h56fdda8c9399947e2ba65ef3",
@@ -3261,11 +3266,6 @@
       "id": "legacy.h391846f80af9d536ee5b25cc",
       "source": "下次手部法术释放附加一次打断。",
       "text": "Your next hand spell release also interrupts once."
-    },
-    {
-      "id": "legacy.h9a1484feb515cfe04471d02b",
-      "source": "下次打出拘束面的挣扎或滑脱牌，追加1段伤害。",
-      "text": "The next Struggle or Slip card played on its Bound face deals 1 extra hit of damage."
     },
     {
       "id": "legacy.hc55139db89d83064ea012ae1",
@@ -10273,11 +10273,6 @@
       "text": "Base 3 slots + {p0} from relics − {p1} from upper-body restrictions − {p2} from lower-body restrictions. Finger restrictions on both hands do not stack with the upper-body penalty."
     },
     {
-      "id": "legacy.hb5b33213a2e2f5c152a4340a",
-      "source": "基础伤害永久＋%d，先加基础再计算伤害倍率。",
-      "text": "Base damage permanently +{p0}; the base is added before damage multipliers."
-    },
-    {
       "id": "legacy.ha6664235a6a2fa698668c78e",
       "source": "基础动作",
       "text": "Base Actions"
@@ -10300,7 +10295,7 @@
     {
       "id": "legacy.hb81c1490c74099145945e56d",
       "source": "基础动作施法预备耗魔为0。主动释放照常耗魔。",
-      "text": "Basic spell preparation costs 0 Mana. Releasing costs Mana as usual."
+      "text": "Cast preparation for basic actions costs 0 Mana. Releasing costs Mana as usual."
     },
     {
       "id": "legacy.hb122fed135088f92c2fa01cf",
@@ -20388,6 +20383,11 @@
       "text": "Each imprisonment raises Security by 1. Continuing with your deck and relics preserves it; only a new game resets it.\n{p0}\n{p1}\n{p2}\n{p3}\nCount each ordinary restraint or active composite root once. Below the minimum, fill to it and add the extra amount; all pieces become at least tier 2. At or above the minimum, add none and tighten each by 1 tier, capped at 3. Add tier-2 special equipment only to available slots, without replacement.\nFrom level 3, a separate Restriction Collar is equipped and excluded from the count. Unlock it, then remove it with both arms free. It blocks normal henshin, but Perfect henshin can remove it directly.\nInspection replacement grades and tiers:\n{p4}\n{p5}\n{p6}\n{p7}\n{p8}\nComposite restraints become available from level 3; each whole set counts once. Level 5 uses the most restrictive ordinary cell and adds advanced tier-3 equipment. It does not end the run."
     },
     {
+      "id": "legacy.hf2aa511a7842003900962d29",
+      "source": "每次打出拘束面的挣扎或滑脱牌，追加1段伤害，消耗1次。",
+      "text": "Each Struggle or Slip card played on its Bound face deals 1 extra hit of damage and spends 1 use."
+    },
+    {
       "id": "legacy.h7eb260520fb15fb4e8d2c669",
       "source": "每次挣扎／滑脱按实际目标重新检查",
       "text": "Every time Struggle / Slip rechecks according to actual target"
@@ -23228,9 +23228,9 @@
       "text": "Until your next turn starts, Spell Preparation is spent only when you release it, and stops blocking restraints."
     },
     {
-      "id": "legacy.h6550e42ca9d9d2ee3ff96a12",
-      "source": "直到下回合开始，闪避所有%s拘束具。每次成功闪避，其他部位随机佩戴1件同等级、同紧度的拘束具。",
-      "text": "Until your next turn starts, evade all {p0} restraints. Each successful evasion equips 1 random restraint of the same grade and tightness on another part."
+      "id": "legacy.h683ec1276aba8ed1d5ec1886",
+      "source": "直到下回合开始，闪避所有%s拘束具。每次成功闪避，其他合法部位随机佩戴1件同等级、同紧度的拘束具。",
+      "text": "Until your next turn starts, evade all restraints aimed at the {p0}. Each successful evasion equips 1 random restraint of the same grade and tightness on another legal part."
     },
     {
       "id": "legacy.h20ded5d8af7b9ec62da8d6db",
@@ -30145,7 +30145,7 @@
     {
       "id": "legacy.h749d168d4c4b95a89b9c10c8",
       "source": "释放时每层额外触发1次法术效果，消耗该部位全部施法预备。失败保留。",
-      "text": "On release, each stack triggers the spell effect one extra time and consumes all preparation on that part. Kept on failure."
+      "text": "On release, each stack triggers the spell effect one extra time and consumes all cast preparation on that part. Kept on failure."
     },
     {
       "id": "legacy.h700b464906fcdbf9eb30e8e6",
