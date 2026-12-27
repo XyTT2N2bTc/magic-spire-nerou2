@@ -115,7 +115,7 @@
     {
       "id": "legacy.hf04520cf03012f4614909b58",
       "source": "\n各级升级奖励本场仅1次。低级或满级时仅生成好汤。",
-      "text": "Each upgrade reward is granted only 1 time per encounter. At a lower or maximum level, only Drink Your Fill is generated."
+      "text": "Each upgrade reward is granted only once per battle. At a lower or maximum level, only Drink Your Fill is generated."
     },
     {
       "id": "legacy.h910de80883751b694f889e10",
@@ -2875,22 +2875,22 @@
     {
       "id": "legacy.hc3b7341610130e75858bcf62",
       "source": "下1张成功打出的双面效果各异的拘束面牌，每层额外释放1次。免费复放，只作用原目标，目标失效则跳过。",
-      "text": "The next 1 Bound-face card with differing faces that you successfully play is released 1 extra time per stack. The replay is free and affects only the original target; it is skipped if the target is invalid."
+      "text": "The next Bound-face card with differing faces that you successfully play is released one extra time per stack. The replay is free and affects only the original target; it is skipped if the target is invalid."
     },
     {
       "id": "legacy.h47d99266715d98df40246797",
       "source": "下1张绳索伤害牌的绳索伤害为0，每张牌消耗1层。",
-      "text": "The next 1 rope damage card deals 0 rope damage. Each card consumes 1 stack."
+      "text": "The next rope damage card deals 0 rope damage. Each card consumes 1 stack."
     },
     {
       "id": "legacy.h7bb3ceb19c8c19e44d88534f",
       "source": "下1张装备伤害牌的全部装备伤害为0，优先于醉绳消耗。",
-      "text": "The next 1 equipment damage card deals 0 damage to all equipment, consumed before Rope Drunk."
+      "text": "The next equipment damage card deals 0 damage to all equipment, consumed before Rope Drunk."
     },
     {
       "id": "legacy.h63529af48c0649a92f7af21c",
       "source": "下1批成功受到的普通拘束多施加1件。整批闪避时保留。",
-      "text": "The next 1 batch of successful ordinary restraints applies 1 extra item. Kept if the whole batch is evaded."
+      "text": "The next batch of successful ordinary restraints applies 1 extra item. Kept if the whole batch is evaded."
     },
     {
       "id": "legacy.h14b0a484a2b19d68163be222",
@@ -3010,7 +3010,7 @@
     {
       "id": "legacy.h2dce8c0bf7415224556d5a7a",
       "source": "下一玩家回合能量减少。连续高潮会叠加。",
-      "text": "Less Energy on your next player turn. Consecutive climaxes stack."
+      "text": "You have less Energy on your next player turn. Consecutive climaxes stack this penalty."
     },
     {
       "id": "legacy.h5e474c05a9806e4ff73a52ba",
@@ -3175,7 +3175,7 @@
     {
       "id": "legacy.h58cf472e955eb343e26f057d",
       "source": "下次卡牌滑脱伤害×2。",
-      "text": "Your next card Slip damage ×2."
+      "text": "Your next card's Slip damage ×2."
     },
     {
       "id": "legacy.h6c3f3d00bf023fc2edc25aee",
@@ -3205,7 +3205,7 @@
     {
       "id": "legacy.h39b918dac06cef14e8b91ec8",
       "source": "下次对敌人造成伤害的魔法每段伤害增加对应层数，整次施放消耗全部层数。魔力松缚按原伤害生效并保留层数。施法失败或高潮时失去1层。跨战斗至多保留2层，乌龟壳提高至4层。",
-      "text": "Your next damaging spell against enemies adds these stacks to each hit and consumes all stacks for the whole cast. Magic Loosening deals its original damage and keeps the stacks. Lose 1 stack on cast failure or climax. Keep at most 2 stacks between battles, or 4 with Turtle Shell."
+      "text": "Your next damaging spell against enemies adds these stacks to each hit and consumes all stacks for the whole cast. Mana Slip deals its original damage and keeps the stacks. Lose 1 stack on cast failure or climax. Keep at most 2 stacks between battles, or 4 with Tortoise shells."
     },
     {
       "id": "legacy.h252b43d84bb8f4e2b5dcd3bf",
@@ -3230,7 +3230,7 @@
     {
       "id": "legacy.h76ddab74ff9c0f1f2e61f506",
       "source": "下次成功释放%s基础法术时，打断目标1次。同次释放至多打断1次。",
-      "text": "Your next successful {p0} basic spell release interrupts the target 1 time. At most 1 interrupt per release."
+      "text": "Your next successful {p0} basic spell release interrupts the target once. At most one interrupt per release."
     },
     {
       "id": "legacy.h56fdda8c9399947e2ba65ef3",
@@ -3285,7 +3285,7 @@
     {
       "id": "legacy.h71694b51f513a43918332dab",
       "source": "下次火球术每层免费额外施放1次，使用次数保留。只作用原目标，目标失效则跳过。每次施法各自判定成功率。",
-      "text": "Your next Fireball is cast 1 extra time for free per stack, without spending uses. It affects only the original target and is skipped if the target is invalid. Each cast rolls its own success rate."
+      "text": "Your next Fireball is cast one extra time for free per stack, without spending uses. It affects only the original target and is skipped if the target is invalid. Each cast rolls its own success rate."
     },
     {
       "id": "legacy.h1b3e3714c5071a29875d7ffc",
@@ -7645,7 +7645,7 @@
     {
       "id": "legacy.he996acd868c7cd656098dd40",
       "source": "升级进度：%d／%d次，再使用%d次升级。",
-      "text": "Upgrade progress: {p0}/{p1} plays, {p2} more plays to upgrade."
+      "text": "Upgrade progress: {p0}/{p1} plays; {p2} more plays to upgrade."
     },
     {
       "id": "legacy.hef9ef5bfa285c51be5e935d6",
@@ -8715,12 +8715,12 @@
     {
       "id": "legacy.h9f5205b2bb485510edc80b0c",
       "source": "可跨回合并延续至整备。整备结束至多保留%d层到下场。入狱清除。每次高潮后蓄力减半，剩余层数向下取整。",
-      "text": "Carries across turns into preparation. At most {p0} stacks are kept into the next encounter when preparation ends. Cleared on imprisonment. After each climax, Charge is halved, rounding the remainder down."
+      "text": "Carries across turns into preparation. At most {p0} stacks are kept into the next battle when preparation ends. Cleared on imprisonment. After each climax, Charge is halved, rounding the remainder down."
     },
     {
       "id": "legacy.hc15b1aafb59d2e9f7772da29",
       "source": "可跨回合并延续至整备。整备结束至多保留%s临时魔力到下场。入狱清除。",
-      "text": "Carries across turns into preparation. At most {p0} temporary Mana is kept into the next encounter when preparation ends. Cleared on imprisonment."
+      "text": "Carries across turns into preparation. At most {p0} temporary Mana is kept into the next battle when preparation ends. Cleared on imprisonment."
     },
     {
       "id": "legacy.h2e73cf603abc4a19d8ee4269",
@@ -8820,7 +8820,7 @@
     {
       "id": "legacy.h0efcfcffe8ddaa2334c4e4d8",
       "source": "各级升级奖励本场仅1次。低级或满级时仅生成好汤。",
-      "text": "Each upgrade reward is granted only 1 time per encounter. At a lower or maximum level, only Drink Your Fill is generated."
+      "text": "Each upgrade reward is granted only once per battle. At a lower or maximum level, only Drink Your Fill is generated."
     },
     {
       "id": "legacy.h8cfff04008375c340fe46f75",
@@ -8865,7 +8865,7 @@
     {
       "id": "legacy.hc23837da08c36adeef0c10aa",
       "source": "同一效果仅生效1次。各牌面效果可以同时生效。",
-      "text": "The same effect applies only 1 time. Effects from different card faces can be active at the same time."
+      "text": "The same effect applies only once. Effects from different card faces can be active at the same time."
     },
     {
       "id": "legacy.h6908ba53d3b0d4ffa2250f28",
@@ -9650,7 +9650,7 @@
     {
       "id": "legacy.h51fc7910a8b6d15580d42fac",
       "source": "嘴部受限时效果减半。嘴部装备等级＋紧度≤4时向上取整，＞4时向下取整。",
-      "text": "The effect is halved when the mouth is restricted. Round up when mouth grade + tightness ≤4, and round down when ＞4."
+      "text": "The effect is halved when the mouth is restricted. Round up when mouth grade + tightness ≤4, and round down above 4."
     },
     {
       "id": "legacy.h5eaa7168a9e8fda19521b928",
@@ -9885,7 +9885,7 @@
     {
       "id": "legacy.h36a3f58aa0c2eccda2086e68",
       "source": "回合结束时仍在手牌中，移入本场消耗区，优先于保留效果。",
-      "text": "If still in your hand at turn end, move it to this encounter's exhaust pile. This takes priority over Retain."
+      "text": "If still in your hand at turn end, move it to this battle's exhaust pile. This takes priority over Retain."
     },
     {
       "id": "legacy.h533564661bae5946517cdf71",
@@ -9920,7 +9920,7 @@
     {
       "id": "legacy.h7a12525e3af99299f1b7de90",
       "source": "回合结束时，若未佩戴拘束具，恢复20魔力，获得10快感。本场力量、灵巧各＋1，火球术伤害＋2。",
-      "text": "At turn end, if you wear no restraints, recover 20 Mana and gain 10 Arousal. This encounter, +1 Strength, +1 Dexterity and +2 Fireball damage."
+      "text": "At turn end, if you wear no restraints, restore 20 Mana and gain 10 Arousal. This battle, +1 Strength, +1 Dexterity and +2 Fireball damage."
     },
     {
       "id": "legacy.h69a6521603d160370bf72e70",
@@ -10505,7 +10505,7 @@
     {
       "id": "legacy.h62fa2401f7fb740e1e02e1dc",
       "source": "增益加值按当前卡牌效果计算。般若汤持续到本场整备结束。",
-      "text": "Buff bonuses follow the current card effects. Hannya Brew lasts until this encounter's preparation ends."
+      "text": "Buff bonuses follow the current card effects. Hannya Brew lasts until this battle's preparation ends."
     },
     {
       "id": "legacy.h996e8e839577903197e3b9d3",
@@ -13555,7 +13555,7 @@
     {
       "id": "legacy.h4b63055402598a8b84705b31",
       "source": "当前等级≤牌上等级时升1级（同等级也升级），至多4级。每级奖励本场只领1次。低级或满级时仅生成好汤。等级、属性及衍生牌保留至本场整备结束。复放不触发奖励，也不生成牌。",
-      "text": "If the current level is ≤ the card's level, rise 1 level (the same level also rises), up to level 4. Each level's reward is claimed only 1 time per encounter. At a lower or maximum level, only Drink Your Fill is generated. Level, attributes and generated cards last until this encounter's preparation ends. Replays grant no reward and generate no card."
+      "text": "If the current level is ≤ the card's level, rise 1 level (the same level also rises), up to level 4. Each level's reward is claimed only once per battle. At a lower or maximum level, only Drink Your Fill is generated. Level, attributes and generated cards last until this battle's preparation ends. Replays grant no reward and generate no card."
     },
     {
       "id": "legacy.h60d527c0afc4e1cb8ee637c5",
@@ -15915,7 +15915,7 @@
     {
       "id": "legacy.h8e21effadfe297b225c5248f",
       "source": "持续到本场结束。",
-      "text": "Lasts until this encounter ends."
+      "text": "Lasts until this battle ends."
     },
     {
       "id": "legacy.h0117aa5b38a96da63baab3fe",
@@ -17585,7 +17585,7 @@
     {
       "id": "legacy.hd9587099efff119adca40cd8",
       "source": "施法成功率最低75%。每次使用魔法牌，额外牵扯1次（按1能量），无论成败。唯一。",
-      "text": "Cast success is at least 75%. Each time you use a Magic card, trigger traction 1 extra time (counted as 1 Energy), whether it succeeds or fails. Unique."
+      "text": "Cast success is at least 75%. Each time you use a Magic card, trigger traction one extra time (counted as 1 Energy), whether it succeeds or fails. Unique."
     },
     {
       "id": "legacy.h5bd9ac05d2387bc94d9afd19",
@@ -18725,7 +18725,7 @@
     {
       "id": "legacy.he504e96515881735d13583a2",
       "source": "本场下1张魔法牌必定施放成功。",
-      "text": "Your 1 next Magic card this encounter is guaranteed to succeed."
+      "text": "Your next Magic card this battle is guaranteed to succeed."
     },
     {
       "id": "legacy.hb0331306859ffadeb5d98ead",
@@ -18750,12 +18750,12 @@
     {
       "id": "legacy.hf6ac3214197b264aeb6f27c3",
       "source": "本场力量、灵巧各＋2，火球术伤害－4。",
-      "text": "+2 Strength, +2 Dexterity and −4 Fireball damage this encounter."
+      "text": "+2 Strength, +2 Dexterity and −4 Fireball damage this battle."
     },
     {
       "id": "legacy.hb9cde6a41ffa65c0a3471cca",
       "source": "本场力量、灵巧各－1，火球术伤害＋2。",
-      "text": "−1 Strength, −1 Dexterity and +2 Fireball damage this encounter."
+      "text": "−1 Strength, −1 Dexterity and +2 Fireball damage this battle."
     },
     {
       "id": "legacy.h33427247f1f081de4a166b6d",
@@ -18770,12 +18770,12 @@
     {
       "id": "legacy.h6d980bc54d52aea2beaf53fa",
       "source": "本场力量－2。回合开始时获得1层滑溜。",
-      "text": "−2 Strength this encounter. At turn start, gain 1 stack of Slippery."
+      "text": "−2 Strength this battle. At turn start, gain 1 stack of Slippery."
     },
     {
       "id": "legacy.h8e2ea8405c9127bfb334b8a9",
       "source": "本场力量－2。滑脱可作用于紧度3的装备，滑脱伤害×1.5。",
-      "text": "−2 Strength this encounter. Slip can affect tightness 3 equipment and deals 1.5× damage."
+      "text": "−2 Strength this battle. Slip can affect tightness 3 equipment and deals 1.5× damage."
     },
     {
       "id": "legacy.h3bf1f718a0f0335a31a9adac",
@@ -18850,7 +18850,7 @@
     {
       "id": "legacy.h45b055bf051eeff58ee2feff",
       "source": "本场所有基础动作和火球术都无视拘束、快感与姿势限制。右键可切换所有踢击招式。使用动作仍需付费、等待冷却，并受每回合次数上限限制。",
-      "text": "This encounter, all basic actions and Fireball ignore restraint, Arousal and posture restrictions. Right-click to switch between all kicks. Actions still cost resources, wait for cooldowns and obey per-turn limits."
+      "text": "This battle, all basic actions and Fireball ignore restraint, Arousal and posture restrictions. Right-click to switch between all kicks. Actions still cost resources, wait for cooldowns and obey per-turn limits."
     },
     {
       "id": "legacy.h8484131623bceac39c206722",
@@ -18895,12 +18895,12 @@
     {
       "id": "legacy.hdc310531eec1c6f8037d311f",
       "source": "本场每成功施放1次火球术，抽1张牌。",
-      "text": "This encounter, each time you successfully cast Fireball 1 time, draw 1 card."
+      "text": "This battle, each time you successfully cast Fireball, draw 1 card."
     },
     {
       "id": "legacy.hb8da9fb6cb94c59ecd7be721",
       "source": "本场火球术伤害＋5。",
-      "text": "Fireball deals 5 more damage this encounter."
+      "text": "Fireball deals 5 more damage this battle."
     },
     {
       "id": "legacy.hee88565a4b312dd8a6fff923",
@@ -19550,12 +19550,12 @@
     {
       "id": "legacy.haa5bcfe00760c4acc65c7cac",
       "source": "正义飞踢费用＋1，打断目标1次，与坐姿踢击及并腿踢击共用3回合冷却。",
-      "text": "Justice Kick costs 1 more, interrupts the target 1 time and shares a 3-turn cooldown with Seated Kick and Closed-Leg Kick."
+      "text": "Justice Kick costs 1 more, interrupts the target once and shares a 3-turn cooldown with Seated Kick and Closed-Leg Kick."
     },
     {
       "id": "legacy.hf86632b41bddf87084322426",
       "source": "正义飞踢费用＋1，打断目标1次，与坐姿踢击及并腿踢击共用3回合冷却。般若汤-其二加入弃牌堆。",
-      "text": "Justice Kick costs 1 more, interrupts the target 1 time and shares a 3-turn cooldown with Seated Kick and Closed-Leg Kick. Add Hannya Brew · Part Two to your discard pile."
+      "text": "Justice Kick costs 1 more, interrupts the target once and shares a 3-turn cooldown with Seated Kick and Closed-Leg Kick. Add Hannya Brew · Part Two to your discard pile."
     },
     {
       "id": "legacy.h52bbc4a8b3f6dde59476a577",
@@ -19650,7 +19650,7 @@
     {
       "id": "legacy.h8429318823a896f9845b670f",
       "source": "每4回合召来1名警卫。已召来%d／%d名，战斗胜利后停止。",
-      "text": "Calls 1 guard every 4 turns. Summoned: {p0}/{p1}, stops after you win the battle."
+      "text": "Calls 1 guard every 4 turns. Summoned: {p0}/{p1}; stops after you win the battle."
     },
     {
       "id": "legacy.hc25a87b1899880db55a1d1fe",
@@ -19840,7 +19840,7 @@
     {
       "id": "legacy.h1a3e741a107246c170280321",
       "source": "每佩戴1件拘束具或性玩具，力量、灵巧各＋1。每成功打出1张其他牌的拘束面，固定获得10快感。",
-      "text": "For each restraint or sex toy worn, Strength and Dexterity +1 each. Each time you successfully play another card's bound face, gain a fixed 10 Pleasure."
+      "text": "For each restraint or sex toy worn, Strength and Dexterity +1 each. Each time you successfully play another card's Bound face, gain a fixed 10 Arousal."
     },
     {
       "id": "legacy.ha7ac37b5c2e2b98434aa1ab7",
@@ -19940,7 +19940,7 @@
     {
       "id": "legacy.h25ed4fe52ebfbc526e9fc4b4",
       "source": "每回合可反复预备。各部位每回合只能成功释放1次。",
-      "text": "You can prepare repeatedly each turn. Each part can successfully release only 1 time per turn."
+      "text": "You can prepare repeatedly each turn. Each part can successfully release only once per turn."
     },
     {
       "id": "legacy.heb4517aa4d2fb25bac9d1d6d",
@@ -19985,12 +19985,12 @@
     {
       "id": "legacy.h285f7bbac4d86501b4314d1f",
       "source": "每回合第1张魔法牌必定成功。打出当回合立即获得次数，回合开始刷新。仅主动出牌消耗次数，包括0费牌及直接生效的魔法牌。出牌与施法部位要求照常。",
-      "text": "Your 1st Magic card each turn is guaranteed to succeed. The use is granted as soon as this is played and refreshes at turn start. Only cards you play yourself spend it, including zero-cost cards and Magic cards that apply directly. Play requirements and casting-part restrictions still apply."
+      "text": "Your first Magic card each turn is guaranteed to succeed. The use is granted as soon as this is played and refreshes at turn start. Only cards you play yourself spend it, including zero-cost cards and Magic cards that apply directly. Play requirements and casting-part restrictions still apply."
     },
     {
       "id": "legacy.h2baf2b87f9b7730ffbdfe9c4",
       "source": "每回合第1张魔法牌能量费用－1，最低0。打出当回合立即获得次数，回合开始刷新。仅主动出牌消耗次数，包括0费牌与施法失败。",
-      "text": "Your 1st Magic card each turn costs 1 less Energy, to a minimum of 0. The use is granted as soon as this is played and refreshes at turn start. Only cards you play yourself spend it, including zero-cost cards and failed casts."
+      "text": "Your first Magic card each turn costs 1 less Energy, to a minimum of 0. The use is granted as soon as this is played and refreshes at turn start. Only cards you play yourself spend it, including zero-cost cards and failed casts."
     },
     {
       "id": "legacy.hf33182e815594c7668513f20",
@@ -20155,7 +20155,7 @@
     {
       "id": "legacy.hf283f6d130c45c30872bfef4",
       "source": "每层使1次主动挣扎、滑脱或体术基础伤害＋3。默认消耗全部层数。巧劲可解锁逐层消耗。跨回合保留，整备结束至多保留2层。入狱清除。",
-      "text": "Each stack adds 3 base damage to 1 active Struggle, Slip or physical attack. All stacks are spent by default. Finesse unlocks spending 1 layer at a time. Carries between turns, at most 2 stacks are kept when preparation ends. Cleared on imprisonment."
+      "text": "Each stack adds 3 base damage to 1 active Struggle, Slip or physical attack. All stacks are spent by default. Finesse unlocks spending 1 stack at a time. Carries between turns; at most 2 stacks are kept when preparation ends. Cleared on imprisonment."
     },
     {
       "id": "legacy.h778b40cde6030511b61841c5",
@@ -20180,7 +20180,7 @@
     {
       "id": "legacy.h73139bccd4f98e1016077d0b",
       "source": "每层力量、灵巧各＋1，火球术伤害＋2，持续到本场结束。",
-      "text": "Each stack grants +1 Strength, +1 Dexterity and +2 Fireball damage until this encounter ends."
+      "text": "Each stack grants +1 Strength, +1 Dexterity and +2 Fireball damage until this battle ends."
     },
     {
       "id": "legacy.hb5b309a8a09a2741a7c7fd29",
@@ -20205,7 +20205,7 @@
     {
       "id": "legacy.hb1b24c18ece26a7cd1aeeae8",
       "source": "每层对原目标免费追加1次。次数可累计，下次触发时全部使用。魔法独立判定，火球术次数保留，目标失效则跳过。",
-      "text": "Each stack adds 1 free extra activation on the original target. Stacks accumulate and are all used on the next trigger. Magic rolls separately, Fireball uses are kept, and it is skipped if the target is invalid."
+      "text": "Each stack adds one free extra activation on the original target. Stacks accumulate and are all used on the next trigger. Magic rolls separately, Fireball uses are kept, and it is skipped if the target is invalid."
     },
     {
       "id": "legacy.hb8b294893af2352fb433437f",
@@ -20215,7 +20215,7 @@
     {
       "id": "legacy.h1a031904bc49cba811ad6d80",
       "source": "每层提供5临时魔力，持有😂时提供6临时魔力，优先于自身魔力消耗。整备结束至多保留4层，持有乌龟壳时为6层。入狱时清空。",
-      "text": "Each stack grants 5 temporary Mana, or 6 temporary Mana while holding 😂. It is spent before your own Mana. At most 4 stacks are kept when preparation ends, or 6 with Turtle Shell. Cleared on entering prison."
+      "text": "Each stack grants 5 temporary Mana, or 6 temporary Mana while holding 😂. It is spent before your own Mana. At most 4 stacks are kept when preparation ends, or 6 with Tortoise shells. Cleared on entering prison."
     },
     {
       "id": "legacy.hab45762601a47a4c32b80ae0",
@@ -20245,7 +20245,7 @@
     {
       "id": "legacy.h553d2f6f5f2d7139d11fd570",
       "source": "每层闪避抵消1件拘束具。施加或重挂捕缚时附带的装备除外。本场整备结束时清除。",
-      "text": "Each stack of Evasion blocks 1 restraint. Equipment applied with starting or reapplying Capture is excluded. Cleared when this encounter's preparation ends."
+      "text": "Each stack of Evasion blocks 1 restraint. Equipment applied with starting or reapplying Capture is excluded. Cleared when this battle's preparation ends."
     },
     {
       "id": "legacy.h2ac0ef50dc18d163f2618b9b",
@@ -20335,7 +20335,7 @@
     {
       "id": "legacy.h4b6273e557c83b32a49af4db",
       "source": "每挣脱1件拘束具，抽1张牌，获得1能量。",
-      "text": "Each time you break free of 1 restraint, draw 1 card, gain 1 Energy."
+      "text": "Each time you break free of 1 restraint, draw 1 card and gain 1 Energy."
     },
     {
       "id": "legacy.h992ebfbddb5cde6a1fc6580b",
@@ -21155,7 +21155,7 @@
     {
       "id": "legacy.hc035794d10302e0ed48ed10e",
       "source": "混入本场牌堆，占用抽牌机会。效果按各自牌面说明。",
-      "text": "Mixed into this encounter's piles and takes up draws. Effects follow each card's text."
+      "text": "Mixed into this battle's piles and takes up draws. Effects follow each card's text."
     },
     {
       "id": "legacy.hdf303ff8672c917bfd1e7b25",
@@ -21605,7 +21605,7 @@
     {
       "id": "legacy.h2308f5c18a79a5d0bec5c5e0",
       "source": "火球术对全体敌人造成伤害，每次施法只判定1次成功率。",
-      "text": "Fireball damages all enemies and rolls its success rate only 1 time per cast."
+      "text": "Fireball damages all enemies and rolls its success rate only once per cast."
     },
     {
       "id": "legacy.h9d57f32f7fca6c2b2545bcfb",
@@ -21625,7 +21625,7 @@
     {
       "id": "legacy.h84c919eb316ce62e105d4b76",
       "source": "火球术施法成功率＋30%，火球术伤害＋4。",
-      "text": "Fireball gains +30% cast success and +4 Fireball damage."
+      "text": "Fireball gains +30% cast success and +4 damage."
     },
     {
       "id": "legacy.h6886a53d40a27179f803e38b",
@@ -22050,7 +22050,7 @@
     {
       "id": "legacy.hc2b009db8459349ded7fd738",
       "source": "牵扯：每次花费能量的行动完成后触发1次，花费多少能量都只触发1次。额外牵扯也会触发。",
-      "text": "Traction: triggers 1 time after each action that spends Energy, only 1 time no matter how much is spent. Extra traction also triggers it."
+      "text": "Traction: triggers once after each action that spends Energy, and only once no matter how much is spent. Extra traction also triggers it."
     },
     {
       "id": "legacy.he6995ced3730b4ea629e26be",
@@ -25070,7 +25070,7 @@
     {
       "id": "legacy.hf6d069dc9bb64c745bc707d7",
       "source": "耗魔全部由魔力预备抵扣时，抽1张牌。若施法失败，获得1能量，返还魔力为0。0费牌每回合至多以此获得2次能量。两面互斥。唯一。",
-      "text": "Draw 1 card whenever Mana Reserve pays the entire Mana cost. If the cast fails, gain 1 Energy and refund 0 Mana. Zero-cost cards can grant Energy this way at most 2 times per turn. The two faces are mutually exclusive. Unique."
+      "text": "Draw 1 card whenever Mana Reserve pays the entire Mana cost. If the cast fails, gain 1 Energy and refund 0 Mana. Zero-cost cards can grant Energy this way at most twice per turn. The two faces are mutually exclusive. Unique."
     },
     {
       "id": "legacy.hd9cda8a36548c3911c96441c",
@@ -26025,22 +26025,22 @@
     {
       "id": "legacy.hc981ee260d71146618ffaecb",
       "source": "般若汤1级：力量、灵巧各＋1。各级奖励本场仅1次。",
-      "text": "Hannya Brew level 1: +1 Strength and +1 Dexterity. Each level's reward is granted only 1 time per encounter."
+      "text": "Hannya Brew level 1: +1 Strength and +1 Dexterity. Each level's reward is granted only once per battle."
     },
     {
       "id": "legacy.h1f95853cd08f459f7145feec",
       "source": "般若汤2级：力量、灵巧各＋2。各级奖励本场仅1次。",
-      "text": "Hannya Brew level 2: +2 Strength and +2 Dexterity. Each level's reward is granted only 1 time per encounter."
+      "text": "Hannya Brew level 2: +2 Strength and +2 Dexterity. Each level's reward is granted only once per battle."
     },
     {
       "id": "legacy.h08ac0bd64c8f1ab32f076703",
       "source": "般若汤3级：力量、灵巧各＋3。各级奖励本场仅1次。",
-      "text": "Hannya Brew level 3: +3 Strength and +3 Dexterity. Each level's reward is granted only 1 time per encounter."
+      "text": "Hannya Brew level 3: +3 Strength and +3 Dexterity. Each level's reward is granted only once per battle."
     },
     {
       "id": "legacy.h4535495530db2b9d5f98432b",
       "source": "般若汤4级：力量、灵巧各＋4。各级奖励本场仅1次。",
-      "text": "Hannya Brew level 4: +4 Strength and +4 Dexterity. Each level's reward is granted only 1 time per encounter."
+      "text": "Hannya Brew level 4: +4 Strength and +4 Dexterity. Each level's reward is granted only once per battle."
     },
     {
       "id": "legacy.he621daa143dd440f9c207cac",
@@ -26065,7 +26065,7 @@
     {
       "id": "legacy.hf0cb47f7c5fde10287c5de94",
       "source": "般若汤每级升级奖励仅领取1次。",
-      "text": "Each Hannya Brew upgrade reward is claimed only 1 time."
+      "text": "Each Hannya Brew upgrade reward is claimed only once."
     },
     {
       "id": "legacy.h3ebfb1119f75bb59b1d9bc51",
@@ -26155,7 +26155,7 @@
     {
       "id": "legacy.hbbcff6a62f7bbffede3715c3",
       "source": "若上身和腿部束缚等级均≥3，施法失败时返还100%耗魔并获得1能量。0费牌每回合限2次。若当前佩戴至少10件紧度≥2的拘束具，取消次数限制。两面互斥。唯一。",
-      "text": "If upper-body and leg restraint levels are both ≥3, a failed cast refunds 100% of its Mana cost and grants 1 Energy. Zero-cost cards are limited to 2 times per turn. Wearing at least 10 restraints of tightness ≥2 removes the limit. The two faces are mutually exclusive. Unique."
+      "text": "If upper-body and leg restraint levels are both ≥3, a failed cast refunds 100% of its Mana cost and grants 1 Energy. Zero-cost cards are limited to twice per turn. Wearing at least 10 restraints of tightness ≥2 removes the limit. The two faces are mutually exclusive. Unique."
     },
     {
       "id": "legacy.hff1673ed5c971e4abacd68be",
@@ -26685,7 +26685,7 @@
     {
       "id": "legacy.hf2f3603ee0b57dc52300a3e4",
       "source": "虚无的完美henshin加入手牌。好汤喝够饮饮饮饮加入弃牌堆。",
-      "text": "Add an Ethereal Perfect Henshin to your hand. Add Drink Your Fill to your discard pile."
+      "text": "Add an Ethereal Henshin (Pristine!) to your hand. Add Drink Your Fill to your discard pile."
     },
     {
       "id": "legacy.h03a57903ec4fdd7ecfa0472b",
@@ -27365,7 +27365,7 @@
     {
       "id": "legacy.h83c1d585b3363db7719b0059",
       "source": "解除外露的锁，耐久保留。连续开锁只付费、施法1次。",
-      "text": "Unlock the exposed lock while keeping its Durability. Unlocking in succession pays and casts only 1 time."
+      "text": "Unlock the exposed lock while keeping its Durability. Unlocking in succession pays and casts only once."
     },
     {
       "id": "legacy.h3643964961802aefaf4f4069",
@@ -29575,7 +29575,7 @@
     {
       "id": "legacy.h99c43df1e05b7c87e2d5296d",
       "source": "选择另1张手牌移入本场消耗区，永久卡组保留。",
-      "text": "Choose 1 other card in your hand and move it to this encounter's exhaust pile. It remains in your permanent deck."
+      "text": "Choose 1 other card in your hand and move it to this battle's exhaust pile. It remains in your permanent deck."
     },
     {
       "id": "legacy.h60926b35589a464cdd25413c",
@@ -30175,7 +30175,7 @@
     {
       "id": "legacy.h749d168d4c4b95a89b9c10c8",
       "source": "释放时每层额外触发1次法术效果，消耗该部位全部施法预备。失败保留。",
-      "text": "On release, each stack triggers the spell effect 1 extra time and consumes all preparation on that part. Kept on failure."
+      "text": "On release, each stack triggers the spell effect one extra time and consumes all preparation on that part. Kept on failure."
     },
     {
       "id": "legacy.h700b464906fcdbf9eb30e8e6",
