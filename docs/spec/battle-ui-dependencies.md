@@ -57,7 +57,7 @@
 ## 配色令牌层
 
 颜色只经 `ui/visual_theme.gd::color`（参数为 `ui/visual_theme.gd::TOKENS` 中登记的令牌名）读取；令牌名按「部件.用途」命名，不含色名与序号。
-颜色字面量只落在 `ui/visual_theme.gd::DEFAULT_PALETTE` 与 `ui/visual_theme.gd::PALETTES` 的角色覆盖表（`original`、`witch`）里；覆盖表只写与默认表不同的令牌，`ui/visual_theme.gd::palette` 合并默认表与覆盖表（覆盖表缺项与未知角色回落默认表）。
+颜色字面量只落在 `ui/visual_theme.gd::DEFAULT_PALETTE` 与 `ui/visual_theme.gd::PALETTES` 的角色覆盖表（`original`、`witch`）里；覆盖表只写与默认表不同的令牌，`ui/visual_theme.gd::palette` 合并默认表与覆盖表（覆盖表缺项与未知角色回落默认表）。例外：`ui/display_settings.gd::ART_EDGE_FILL` 以十六进制串记录逐图采样的卡图两侧填充色，不随角色配色变；它不经 `Color(...)` 写法，故不被 `tests/architecture_cases.gd::palette_tokens_only` 命中，与图片的一致性由 `tests/interface_ui_cases.gd::card_art_edge_table` 核对。
 未登记的令牌不回落为某个默认色，而是由 `tests/architecture_cases.gd::palette_tokens_only` 判红。
 
 - 读取边：`ui/` 下的界面文件 → `ui/visual_theme.gd::color`；页面经 `const Palette=preload("res://ui/visual_theme.gd")` 读 `ui/visual_theme.gd::color`、`ui/visual_theme.gd::surface`、`ui/visual_theme.gd::window_frame`，不另设页面级颜色常量。不算颜色字面量的只有：`Color.TRANSPARENT`、`Color.WHITE`、四参数 `Color(0,0,0,0)`、RGB 全为 1 的四参数 `Color(1,1,1,a)`；三参数等其它写法都算字面量（判定只由 `tests/architecture_cases.gd::palette_exempt` 给出）。
