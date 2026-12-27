@@ -55,7 +55,7 @@
     {
       "id": "legacy.h96fc5255784376a60ea85bab",
       "source": "\n付费移动或每步赶路自动尝试滑脱，随机选择各适用位置的最外层装备，同件只处理一次。\n取命中位置的最高倍率作基础伤害，仅加常驻灵巧，再计算紧度等影响。3档及结构阻挡仍有效。触发仅限付费移动与赶路，适用位置见列表。",
-      "text": "Automatically try Slip on a paid move or every drive, randomly selecting the most suitable outer-floor equipment for each location, and processing the same item only once. The maximum multiplier for taking the hit position is used as the basis for Damage, plus a permanent presence in Dexterity, then calculates the impact of Tightness, etc. The 3-step and structural block is still valid; without Hand Dexterity, hand support, or Charge. The change of posture does not trigger and does not include this addition."
+      "text": "\nPaid moves and each travel step attempt a slip automatically, picking a random outermost item at each eligible position; each item is handled once.\nThe highest multiplier among hit positions sets base damage, adding only permanent Dexterity, then tightness and other effects. Tier 3 and structural blocks still apply. Only paid moves and travel trigger it; see the list for positions."
     },
     {
       "id": "legacy.h161434540ba3af89a682569a",
@@ -70,7 +70,7 @@
     {
       "id": "legacy.h4298140ff13e8a339bd00354",
       "source": "\n再次挣扎可直接脱下整件。",
-      "text": "Once again, Struggle can just take off the whole package."
+      "text": "\nOne more Struggle removes the whole item."
     },
     {
       "id": "legacy.h35898e535f4c7b53a9021171",
@@ -635,7 +635,7 @@
     {
       "id": "legacy.h4322bb74391c60cae4a22dfb",
       "source": " · 锁孔：无",
-      "text": "• Do not lock"
+      "text": " · No keyhole"
     },
     {
       "id": "legacy.h027b3fe93abd3a82f1740983",
@@ -695,7 +695,7 @@
     {
       "id": "legacy.h8735ef4389f29675369195bc",
       "source": "%d / 4级",
-      "text": "{p0} / Level 4"
+      "text": "Level {p0} / 4"
     },
     {
       "id": "legacy.hdcdc9131866d825d229a319e",
@@ -781,6 +781,11 @@
       "id": "legacy.h67fcfbebcf489a6c2bb278ce",
       "source": "%d格。",
       "text": "{p0}."
+    },
+    {
+      "id": "legacy.h871277e88958a4152037233b",
+      "source": "%d档",
+      "text": "Level {p0}"
     },
     {
       "id": "legacy.h1e266871fc9dc123d52db61a",
@@ -883,6 +888,16 @@
       "text": "{p0} heavy effect"
     },
     {
+      "id": "legacy.h620964cb06310ccace9cbbca",
+      "source": "%s\n\n来源：%s\n持续：%s",
+      "text": "{p0}\n\nSource: {p1}\nDuration: {p2}"
+    },
+    {
+      "id": "legacy.h6c03394067b5c76e76f42a18",
+      "source": "%s\n共%d次使用。\n%s",
+      "text": "{p0}\n{p1} uses.\n{p2}"
+    },
+    {
       "id": "legacy.h6a87eaf3c12b8ef74ad6b206",
       "source": "%s\n耐久度：%s/%s · 无紧度\n固定减伤90%% · 开锁即取下",
       "text": "{p0}\nDurability: {p1}/{p2} · No Tightness\nFixed 90% damage reduction · Removed on unlock"
@@ -936,6 +951,11 @@
       "id": "legacy.hb823a61d9a3ea7592db50c1e",
       "source": "%s · 每段%d回合",
       "text": "{p0}. Each {p1} turn"
+    },
+    {
+      "id": "legacy.h613e55284a321a0aff549738",
+      "source": "%s · 离墙%d格",
+      "text": "{p0} · {p1} tiles from wall"
     },
     {
       "id": "legacy.h465233c7f2fda7ea836483b0",
@@ -1235,7 +1255,7 @@
     {
       "id": "legacy.hb9d3be128dfbd0d0c841b797",
       "source": "0（三档免疫普通滑脱）",
-      "text": "0 (Common Slip)"
+      "text": "0 (tier 3 is immune to ordinary slipping)"
     },
     {
       "id": "legacy.h4d3d185458ccac9d2688e207",
@@ -2195,7 +2215,7 @@
     {
       "id": "legacy.h85ba3e1209814b33734a63a3",
       "source": "「{name}」套住整根肉棒，皮革固定带绕过腰臀逐条扣紧，将杯体牢牢锁在胯间。机关启动后，湿软内腔便沿着柱身持续抽送，无法靠夹腿或后退将它甩开。",
-      "text": "The {p0} put together a meat bar, and the leather belt was tied around its hips, and the cup was chained to the bottom of its hips. When the body was activated, the wet inner cavity was pumped along the pole and could not be thrown away by a leg or back."
+      "text": "“{p0}” sheathes the whole shaft; leather straps wrap the hips and buckle one by one, locking the cup at your crotch. Once it starts, the wet, soft interior keeps stroking along the shaft, and neither squeezing your legs nor backing away shakes it off."
     },
     {
       "id": "legacy.hc2822339c78b6ef692b03f12",
@@ -2270,7 +2290,7 @@
     {
       "id": "legacy.he27a8cd8f6f275e7fc17afa3",
       "source": "「用力！」和「顾涌！」的卡面基础伤害＋4。",
-      "text": "\"Hold on!\" and \"Courage!\" card base Damage +4."
+      "text": "“Strain!” and “Wriggle!” gain +4 base card damage."
     },
     {
       "id": "legacy.hfba30c838f2a5bb50ead7990",
@@ -2560,7 +2580,7 @@
     {
       "id": "legacy.hc4553f0923f259408fc4eaf8",
       "source": "一团绳",
-      "text": "A rope."
+      "text": "Rope Mass"
     },
     {
       "id": "legacy.hce203f7937c750c1f88f0b83",
@@ -2585,7 +2605,7 @@
     {
       "id": "legacy.h146f326396d9869440686f42",
       "source": "一堆绳",
-      "text": "A bunch of ropes."
+      "text": "Rope Heap"
     },
     {
       "id": "legacy.h2ce525f455a80fd8c991d074",
@@ -2680,12 +2700,12 @@
     {
       "id": "legacy.h88e1005474dfaefcc3056702",
       "source": "三档紧度阻止普通滑脱。",
-      "text": "Tightness stopped Common Slip."
+      "text": "Tightness 3 blocks ordinary slipping."
     },
     {
       "id": "legacy.h45eeb2cabc7238ab6e39b2e3",
       "source": "三档肩绳练习",
-      "text": "Third set of shoulderline exercises."
+      "text": "Tier 3 Shoulder Rope Practice"
     },
     {
       "id": "legacy.hcc7bd2d2d5e8d28a625ade1b",
@@ -2815,7 +2835,12 @@
     {
       "id": "legacy.h35b5c64da31c0e27b2b93b16",
       "source": "上身束缚等级",
-      "text": "Top-strength level."
+      "text": "Upper-Body Restraint Level"
+    },
+    {
+      "id": "legacy.h2820b7be5a63b8efd11e099f",
+      "source": "上身束缚等级 · %d / 4级",
+      "text": "Upper-Body Restraint · Level {p0} / 4"
     },
     {
       "id": "legacy.h32987df14dfddd6604693adf",
@@ -3440,12 +3465,12 @@
     {
       "id": "legacy.hdc192f8d8be22b68788c7309",
       "source": "丢弃后永久移除，资源与回合进度保持当前值。",
-      "text": "Unable to retrieve after discarding. Do not consume Energy, Mana or turn."
+      "text": "Discarding removes it permanently. Resources and turn progress are unchanged."
     },
     {
       "id": "legacy.h2ac478d833636c5755d38c77",
       "source": "丢弃将永久移除。",
-      "text": "Unable to retrieve after discarding."
+      "text": "Discarding removes it permanently."
     },
     {
       "id": "legacy.hc976c6516b984f66923a7544",
@@ -3655,7 +3680,7 @@
     {
       "id": "legacy.h822007a8e13360308db81536",
       "source": "中级裆部股绳",
-      "text": "Secondary twirl."
+      "text": "Medium Crotch Rope"
     },
     {
       "id": "legacy.h2bbe86044befda18ef6825a8",
@@ -4130,7 +4155,7 @@
     {
       "id": "legacy.h7c98d7eea01ade6de7320617",
       "source": "交叉型：需先松到一档，恢复滑脱。",
-      "text": "Cross-type: You can't use Slip, and you can't use it until you reach one."
+      "text": "Crossed type: loosen to tier 1 first to restore slipping."
     },
     {
       "id": "legacy.h0528f4caf29660b82929fd9d",
@@ -4475,7 +4500,7 @@
     {
       "id": "legacy.hd822cf5170939270c134a478",
       "source": "休息房禁止卡牌自由效果。",
-      "text": "The restroom is not allowed to have free effect for Card."
+      "text": "Card Free effects are disabled in rest rooms."
     },
     {
       "id": "legacy.hd5c10d1133c92f2d3fa37e8d",
@@ -4800,7 +4825,7 @@
     {
       "id": "legacy.h8be07d0ff776ce4626b26925",
       "source": "你刚踢开最前面的一条皮带，周围的金属扣便同时弹开。三条漂浮皮带从带群中窜出，分别卷向你的双臂、腰间与双腿。",
-      "text": "You just kicked one of the belts in the front, and the metal buttons around you were popping away at the same time. Three floating belts came out of the bands, and they rolled into your arms, between your waist and your legs."
+      "text": "You have barely kicked away the belt in front when the metal buckles around you spring open at once. Three floating belts shoot out of the swarm and coil toward your arms, waist and legs."
     },
     {
       "id": "legacy.hc3fc5745d575ca982e7036ee",
@@ -5430,7 +5455,7 @@
     {
       "id": "legacy.haf982b7dd161ff2c49c85c5e",
       "source": "佩戴中级、紧度3、无锁的手腕绳索，获得1件随机罕见遗物。",
-      "text": "Secondary, Tightness 3, unlocked wristline, obtained a random Uncommon relic."
+      "text": "Wear a medium, tightness 3, unlocked wrist rope and gain 1 random Uncommon relic."
     },
     {
       "id": "legacy.hfd1b458cb9e30885d7875ac8",
@@ -5825,7 +5850,7 @@
     {
       "id": "legacy.h793ef648ce677c7e0bc232f6",
       "source": "修女用指尖蘸过银杯，在你的小腹上画下一圈圣印。蓝白微光沿着肌肤游走，几道纠缠在身体里的旧痕随之浮现。\n\n“想去掉哪个？指给我看就好。”",
-      "text": "The nuns put his finger through the silver cup, and drew the next sacrilegious mark on your abdomen. Blue and white light swam along the skin, and several old marks entangled in the body appear. \"Whoever you want to go to? Just show me.\""
+      "text": "The nun dips a fingertip into the silver cup and draws a holy seal on your lower belly. A blue-white glimmer travels over your skin, and several old marks tangled in your body surface.\n\n“Which would you like gone? Just point it out to me.”"
     },
     {
       "id": "legacy.hd6764dc9ed44b8bc3a41dda3",
@@ -5980,7 +6005,7 @@
     {
       "id": "legacy.h4fb625e0a70544fa02c4a3fd",
       "source": "先处理全部外带，再滑脱套体；直接破坏套体会留下仍环绕身体的独立外带。",
-      "text": "All external belts are processed, followed by the Slip suite; direct destruction of the condom leaves a separate belt that still surrounds the body."
+      "text": "Remove every outer band first, then slip off the sleeve. Destroying the sleeve directly leaves separate outer bands around the body."
     },
     {
       "id": "legacy.h8ce0b3ba72c1ea5159e71077",
@@ -6278,6 +6303,11 @@
       "text": "All categories"
     },
     {
+      "id": "legacy.he0dace12c28c7a758bdcf5b1",
+      "source": "全部分类 · %d条",
+      "text": "All Categories · {p0}"
+    },
+    {
       "id": "legacy.h85e6144eec53a18fde89bd8d",
       "source": "全部品质",
       "text": "All Quality"
@@ -6300,7 +6330,7 @@
     {
       "id": "legacy.he8e6f8c80e99f3e637606564",
       "source": "全部稀有度",
-      "text": "All Rare degrees"
+      "text": "All Rarities"
     },
     {
       "id": "legacy.h267c4a7a86dd1849959b0724",
@@ -6311,6 +6341,11 @@
       "id": "legacy.h58c54dcaf1cf3bb6061a3580",
       "source": "全部费用",
       "text": "Total cost"
+    },
+    {
+      "id": "legacy.h6ad29673d3abd55fb9e51060",
+      "source": "全部部位",
+      "text": "All Parts"
     },
     {
       "id": "legacy.h7abaa441fd1bd5a8a4c5e658",
@@ -6825,7 +6860,7 @@
     {
       "id": "legacy.h8fbd298d84fe0e733f6b5558",
       "source": "分别束住手腕、口部与脚踝",
-      "text": "I'm going to give up my wrists, my mouth and my ankles."
+      "text": "Binds wrists, mouth and ankles separately"
     },
     {
       "id": "legacy.h51b363fc3f81749b3dd311b4",
@@ -7025,7 +7060,7 @@
     {
       "id": "legacy.hf6895fee569e1ba14bc86312",
       "source": "初始佩戴绳索、胶带、已锁皮带和扎带，携带小石片与锈锯条。练习采用6回合休息规则，禁用卡牌自由效果。",
-      "text": "Use six-turn rest rules to disable the free effect of Card."
+      "text": "You start wearing rope, tape, a locked belt and cable ties, carrying a small stone shard and a rusty saw blade. The practice uses 6-turn rest rules, with card Free effects disabled."
     },
     {
       "id": "legacy.h69de59116810cc7fa0405622",
@@ -7445,7 +7480,7 @@
     {
       "id": "legacy.hbe6230d4c55707064c6c6b7c",
       "source": "加伤跨战保留。",
-      "text": "I'm not going anywhere. I'm not going anywhere."
+      "text": "Bonus damage carries over between battles."
     },
     {
       "id": "legacy.hdf1c72066891dc4777178666",
@@ -7455,7 +7490,7 @@
     {
       "id": "legacy.h3786a7c739d4e0f7dec43db1",
       "source": "加入「用力！」和「顾涌！」各1张，获得随机普通、罕见遗物各1件。",
-      "text": "Add \"Hold on!\" and \"Courage!\" and get one piece of random Common and Uncommon relics."
+      "text": "Add 1 “Strain!” and 1 “Wriggle!”, and gain 1 random Common relic and 1 random Uncommon relic."
     },
     {
       "id": "legacy.h4c8c6af21b908c17212c1f78",
@@ -7530,12 +7565,12 @@
     {
       "id": "legacy.h6165a5cd43750d7c5f6fbe53",
       "source": "加强棉绳",
-      "text": "Tighten the cotton rope."
+      "text": "Reinforced Cotton Rope"
     },
     {
       "id": "legacy.hca1c0003da06022889cc6181",
       "source": "加强皮革",
-      "text": "Strengthening leather."
+      "text": "Reinforced Leather"
     },
     {
       "id": "legacy.hd1b7a76e30f5050fd8b51b2a",
@@ -7731,6 +7766,11 @@
       "id": "legacy.hb969cfc5fd3805d15274ada5",
       "source": "卡牌 type 缺失。",
       "text": "Card type does not exist."
+    },
+    {
+      "id": "legacy.hf7a8f862cc5cc9096836b1c2",
+      "source": "卡牌 · %d条",
+      "text": "Cards · {p0}"
     },
     {
       "id": "legacy.hfbb3f058a2ff13a7d6037e5b",
@@ -8093,6 +8133,11 @@
       "text": "Both palms and all fingers must be free. A casting tutorial can relax this to one hand."
     },
     {
+      "id": "legacy.hc27d09f3b02be4da79e262b4",
+      "source": "双拘束机甲练习",
+      "text": "Twin Restraint Mech Practice"
+    },
+    {
       "id": "legacy.h89a8811ab45a4c50e792ef6b",
       "source": "双拘束面需要两种挣扎、滑脱或成对自身效果。",
       "text": "A dual bound face requires two Struggle effects, two Slip effects, or a paired self-effect."
@@ -8415,7 +8460,7 @@
     {
       "id": "legacy.hf33337eaa5ecb76a475e21b0",
       "source": "口球马具更紧，需松至眼罩紧度或更低后滑脱。",
-      "text": "The mouthball's horse is tighter than this eye mask and cannot be placed under the Slip eye mask."
+      "text": "The gag harness is tighter. Loosen it to the blindfold's tightness or lower to slip out."
     },
     {
       "id": "legacy.h34040ba6faf41c294a5d5233",
@@ -8665,7 +8710,7 @@
     {
       "id": "legacy.h1c199748f340d1643ac15e95",
       "source": "可施加同类链接绳。",
-      "text": "Similar links can be imposed."
+      "text": "A link rope of the same kind can be applied."
     },
     {
       "id": "legacy.h5f2cb2e5ef7fc64100a7159d",
@@ -8721,6 +8766,11 @@
       "id": "legacy.hcb7a9c34293db2c1cad2851a",
       "source": "右侧回廊",
       "text": "Right Corridor"
+    },
+    {
+      "id": "legacy.h2506ca306b3ceb18d71fd018",
+      "source": "右前方",
+      "text": "Front Right"
     },
     {
       "id": "legacy.hf4fdd40c6b4cc1eaade0e30b",
@@ -9060,12 +9110,12 @@
     {
       "id": "legacy.h69d557cbee6a0fca75c5880c",
       "source": "吸魔绳索",
-      "text": "Suction ropes."
+      "text": "Mana-Draining Rope"
     },
     {
       "id": "legacy.ha533d78450495121ec5efa5c",
       "source": "吸魔绳索消耗%s自身魔力。",
-      "text": "Sorrow rope consumption.{p0} Self Mana I don't know."
+      "text": "The Mana-draining rope consumes {p0} of your own Mana."
     },
     {
       "id": "legacy.hc79986092bd83a9bef2e3588",
@@ -9203,6 +9253,11 @@
       "text": "Quality has three grades: Basic, Medium and Advanced. Tightness has three separate tiers.\nEyes, mouth, palms, fingers, feet and toes hold up to 2 restraints each; other ordinary positions hold 3. Only tape can be added over existing mouth equipment; tape is the outer layer when materials differ. Composite restraints follow their own structural rules."
     },
     {
+      "id": "legacy.h5f4e79cff761cc891de20f13",
+      "source": "品质：",
+      "text": "Quality: "
+    },
+    {
       "id": "legacy.he474a1bb55e196f669192e2d",
       "source": "哈唔……一动、就好热……继续……",
       "text": "Ha-ha-ha-ha-ha!"
@@ -9215,7 +9270,7 @@
     {
       "id": "legacy.ha40b23baaf43944a1c002e50",
       "source": "哈唔……一用力……下面、又麻了……给我开……！",
-      "text": "Come on, come on, come on, come on."
+      "text": "Hah... when I strain... down there goes numb again... come off...!"
     },
     {
       "id": "legacy.hb91e78c5fed8be385a159385",
@@ -9390,7 +9445,7 @@
     {
       "id": "legacy.h14839ffe39e95b79b5dee58f",
       "source": "唔……再、再用力……松开……！",
-      "text": "Let go of me!"
+      "text": "Nngh... a bit... a bit harder... come loose...!"
     },
     {
       "id": "legacy.hb44aac2738f599a309188acb",
@@ -9665,7 +9720,12 @@
     {
       "id": "legacy.hdc89201d366985303354edc6",
       "source": "嘴部施法成功率 · ",
-      "text": "Mouth, Cast Success Rate..."
+      "text": "Mouth casting success rate · "
+    },
+    {
+      "id": "legacy.hdd920b9bf4eb65eb5845e9c5",
+      "source": "嘴部施法成功率 · %s\n临时魔力优先抵扣法术和卡牌耗魔，上限无限；存瓶使用自身魔力；购物使用自身或魔瓶魔力。本场结束清空。",
+      "text": "Mouth casting success rate · {p0}\nSpells and cards spend temporary Mana first, with no cap; flask deposits use your own Mana; purchases use your own or flask Mana. Cleared when this battle ends."
     },
     {
       "id": "legacy.he5fefdb2027b929633bf1bc2",
@@ -9705,7 +9765,7 @@
     {
       "id": "legacy.he29dca2dd60b60621329a145",
       "source": "嘴部：成功率受快感和口部拘束影响。\n手部：双手的手掌、手指均须自由，成功率受快感影响。\n无：没有身体部位要求，成功率受快感影响。\n有多个可用部位时，自动选择成功率最高的一种。",
-      "text": "Mouth: Success rates are influenced by Arousal and mouth restraints. Hands: Hands and fingers must be free.The success rate is influenced by Arousal. None: No physical requirement.The success rate is influenced by Arousal. When there are more than one available part, Automatically select the one with the highest success rate."
+      "text": "Mouth: success rate depends on arousal and mouth restraints.\nHands: both palms and all fingers must be free; success rate depends on arousal.\nNone: no body part required; success rate depends on arousal.\nWith several usable parts, the one with the highest success rate is chosen."
     },
     {
       "id": "legacy.hf5fb9ac13a42262434b9f68f",
@@ -10060,7 +10120,7 @@
     {
       "id": "legacy.h4e0bdf0bad166f325c242a3b",
       "source": "在%s之间装上%s链接绳，紧度%d档。",
-      "text": "Yes.{p0} Load between them.{p1} Link rope, Tightness {p2} File."
+      "text": "A {p1} link rope is fitted between {p0}, tightness {p2}."
     },
     {
       "id": "legacy.h426e4c4bef7926beba05cf61",
@@ -10303,6 +10363,11 @@
       "text": "Basic Operations"
     },
     {
+      "id": "legacy.h5c0bcc3d2ee38026c6b84b7e",
+      "source": "基础操作 · %d条",
+      "text": "Basic Controls · {p0}"
+    },
+    {
       "id": "legacy.h82945694f3d931b1a97e00f3",
       "source": "基础数值类型有误。",
       "text": "The base value type is incorrect."
@@ -10361,6 +10426,11 @@
       "id": "legacy.he3b9545f5945264ba9e86f79",
       "source": "塔路与房间",
       "text": "Taru and the room."
+    },
+    {
+      "id": "legacy.he442c8d0cf2ef3f9abbf111c",
+      "source": "塔路与房间 · %d条",
+      "text": "Spire Route and Rooms · {p0}"
     },
     {
       "id": "legacy.h51bc6ffc3b990ffd43801e9d",
@@ -10471,6 +10541,11 @@
       "id": "legacy.h45a8ff6d4a2dbf1da1882bd0",
       "source": "增益与关键词",
       "text": "Gains and keywords"
+    },
+    {
+      "id": "legacy.h33b1d86ced65e9cb5cd46e2f",
+      "source": "增益与关键词 · %d条",
+      "text": "Buffs and Keywords · {p0}"
     },
     {
       "id": "legacy.h62fa2401f7fb740e1e02e1dc",
@@ -10915,7 +10990,7 @@
     {
       "id": "legacy.h99e1da0b3de9faaa9ce352a2",
       "source": "失去40点自身魔力，获得1件随机稀有遗物。",
-      "text": "Losing 40 points of their own Mana and obtaining a random Rare relic."
+      "text": "Lose 40 of your own Mana and gain 1 random Rare relic."
     },
     {
       "id": "legacy.hd567cc86788108dc7a55fafa",
@@ -11005,7 +11080,7 @@
     {
       "id": "legacy.hb6b67e87108a560180646935",
       "source": "头部马具更紧，需松至眼罩紧度或更低后滑脱。",
-      "text": "The head utensils are tighter than this eye mask and cannot be placed in the Slip eye mask at this time."
+      "text": "The head harness is tighter. Loosen it to the blindfold's tightness or lower to slip out."
     },
     {
       "id": "legacy.h6e291c3527ed1ab3dd0589b1",
@@ -11215,7 +11290,7 @@
     {
       "id": "legacy.haa1da2f2aa37a5c325110900",
       "source": "她将你的双腿用力并拢，把「{name}」绑上大腿逐渐收紧。两侧大腿紧紧贴合，你刚想把腿分开，拘束具便被动作拉得更紧。",
-      "text": "She puts your legs together hard, and ties \"{p0}\" to your thighs. The thighs close on both sides. You just tried to split your legs, and Restraint was pulled even harder."
+      "text": "She forces your legs together and winds “{p0}” around your thighs, tightening it bit by bit. Your thighs press flush; the moment you try to part them, the restraint is pulled tighter still."
     },
     {
       "id": "legacy.h47fa8ea2e8a667cd44c3dd8a",
@@ -11471,6 +11546,11 @@
       "id": "legacy.h824a33bea8fb59b807b8e93a",
       "source": "存档槽为空。",
       "text": "No save data found."
+    },
+    {
+      "id": "legacy.h7144c11dbdf0d90678b2b51c",
+      "source": "存档槽为空。 没有可恢复的备份。",
+      "text": "The save slot is empty. There is no backup to restore."
     },
     {
       "id": "legacy.he7e911c81bd00a684cf36b84",
@@ -12105,7 +12185,7 @@
     {
       "id": "legacy.hdd51a4eab8ddec6a57f4fc6f",
       "source": "左右肩独立处理；两条都在时需先解除一条，剩一条时套体滑脱效果减半。肩带可滑脱或切割，交叉型须先松到一档。",
-      "text": "Left-and-right shoulder treatment; both originals cannot be Slip, with one effect reduced in half. The shoulderband cannot be Struggle, and the cross-section must be loosed to a slot to Slip."
+      "text": "Left and right shoulders are handled separately. With both straps, remove one first; with one left, slipping the sleeve is half as effective. Straps can be slipped or cut; crossed straps must first be loosened to tier 1."
     },
     {
       "id": "legacy.h55f4a60680b2713060f3b1f3",
@@ -12520,7 +12600,7 @@
     {
       "id": "legacy.hb61a04cbd275387fdbbb9b92",
       "source": "已贴墙",
-      "text": "Wall pasted"
+      "text": "Against Wall"
     },
     {
       "id": "legacy.h8282b1d5549f1c9b6a8012c5",
@@ -12575,7 +12655,7 @@
     {
       "id": "legacy.h66771b9b8e6b9e5ad7fef723",
       "source": "布基胶带",
-      "text": "Bucky tape."
+      "text": "Cloth Tape"
     },
     {
       "id": "legacy.h4f9f39e41168ad666314385f",
@@ -12905,7 +12985,7 @@
     {
       "id": "legacy.h16a68626e6a0be01859aee41",
       "source": "开场佩戴高级3档负数跳蛋锁（导尿管），已经上锁并附带平板锁加固带。可安装锯条切断加固带后滑脱；也可先用术式解锁开锁，再以任意正数滑脱伤害解除整件。",
-      "text": "The opening stage was marked with a high-level 3 set of negative-numbered jumper locks (the urine catheter), which had been locked and reinforced with Plate Lock. Slip can be fitted with saw strips that are severed and reinforced; You can use it first. Spell Unlock Open the lock and give any positive number. Slip Damage Undo the whole package."
+      "text": "You start wearing an advanced tier-3 negative egg lock (urethral catheter), already locked, with a flat lock reinforcement strap. Install the saw blade, cut the strap and slip out; or unlock it with a spell first, then any positive Slip damage removes the whole item."
     },
     {
       "id": "legacy.hee7824d47427cdca372a5d3c",
@@ -13270,7 +13350,7 @@
     {
       "id": "legacy.hef53e95fed95b284b702fd5c",
       "source": "当前全身自由。",
-      "text": "There is currently no need to unload Restraint."
+      "text": "Your whole body is currently free."
     },
     {
       "id": "legacy.h87c1856b137bc8e5ec6cfa08",
@@ -13650,7 +13730,7 @@
     {
       "id": "legacy.hc382b64f3c69320d39bc87d7",
       "source": "必须先挣扎该部位紧度最高的装备。",
-      "text": "Struggle must first have the highest equipment of Place Place Place Place Place Place Tightness."
+      "text": "You must struggle against the tightest equipment on this part first."
     },
     {
       "id": "legacy.h3d0dd143c923509d1f9bcf80",
@@ -13731,6 +13811,11 @@
       "id": "legacy.h346ca936a90cb348cf223bff",
       "source": "快感与高潮",
       "text": "Arousal and orgasm"
+    },
+    {
+      "id": "legacy.hc1ef38f637a3845f04487efe",
+      "source": "快感与高潮 · %d条",
+      "text": "Arousal and Climax · {p0}"
     },
     {
       "id": "legacy.h9fa9d20c2ef4c151cd7f7eca",
@@ -14090,7 +14175,7 @@
     {
       "id": "legacy.h719b01b0ea7fbd339556260f",
       "source": "情欲绳索",
-      "text": "Love ropes."
+      "text": "Rope of Desire"
     },
     {
       "id": "legacy.ha2a4c3df860ed20fcb92d29c",
@@ -14515,7 +14600,7 @@
     {
       "id": "legacy.h1a2aec0f68c85817e8754123",
       "source": "截图附件",
-      "text": "Annex to the screenshot"
+      "text": "Screenshot Attachment"
     },
     {
       "id": "legacy.h5ac049d898a1c8ec51f29bce",
@@ -14910,7 +14995,7 @@
     {
       "id": "legacy.hb836e6bc52d4f06335eb5d15",
       "source": "手腕",
-      "text": "Wrist."
+      "text": "Wrist"
     },
     {
       "id": "legacy.hec2e9085ee5780a556e27be9",
@@ -15170,7 +15255,7 @@
     {
       "id": "legacy.h75da342c57c57db965c3c76a",
       "source": "扫过",
-      "text": "Sweeped."
+      "text": "Swept Over"
     },
     {
       "id": "legacy.h1bb2d7826731bb4459521a09",
@@ -15191,6 +15276,11 @@
       "id": "legacy.h8525ed961e3bbb941237c5b6",
       "source": "扶她出去 · ",
       "text": "Futa Off · "
+    },
+    {
+      "id": "legacy.h265c05d38f26235370bd799c",
+      "source": "扶她出去 · %s",
+      "text": "Hide Futa: {p0}"
     },
     {
       "id": "legacy.hba38f764b6768ef0edf4ea0d",
@@ -15448,6 +15538,26 @@
       "text": "Draw 2 cards, lose 20 Pleasure."
     },
     {
+      "id": "legacy.h8613ba869a2457c52bdc310e",
+      "source": "抽3张牌。",
+      "text": "Draw 3 cards."
+    },
+    {
+      "id": "legacy.h4b205afe14ee1b17b0fc49cd",
+      "source": "抽4张牌。",
+      "text": "Draw 4 cards."
+    },
+    {
+      "id": "legacy.h9377fedfce9b4dfe3c5d256f",
+      "source": "抽5张牌。",
+      "text": "Draw 5 cards."
+    },
+    {
+      "id": "legacy.h2d27914d04574f402977be10",
+      "source": "抽6张牌。",
+      "text": "Draw 6 cards."
+    },
+    {
       "id": "legacy.h5c9b6648963dde6f7a924973",
       "source": "抽X/2张牌。X为有拘束具的非性器部位数，结果向下取整。",
       "text": "Draw X/2 cards, rounded down. X counts restrained non-intimate body areas."
@@ -15621,6 +15731,11 @@
       "id": "legacy.h5e1cefda0b4f7d6c8334fb34",
       "source": "拘束具",
       "text": "Restraint"
+    },
+    {
+      "id": "legacy.h9f2db7add91d3e49d1454530",
+      "source": "拘束具 · %d条",
+      "text": "Restraints · {p0}"
     },
     {
       "id": "legacy.h1876a1ae365bee4e4933454d",
@@ -15990,7 +16105,7 @@
     {
       "id": "legacy.hffc0fa8093d39b0423a6b123",
       "source": "指尖捏住两侧乳头，将「{name}」的夹口分别扣紧。两枚震动夹咬住乳头，开关亮起后便贴着乳肉持续颤动。",
-      "text": "The fingertips gripped the nipples on both sides, and the clamps of \"{p0}\" were tied. Two vibrating clips bit the nipples, and the switch was turned on and the milk was constantly tremor."
+      "text": "Fingertips pinch both nipples and fasten a clamp of “{p0}” on each. The two vibrating clamps bite down, and once switched on they keep trembling against the flesh."
     },
     {
       "id": "legacy.h80fd765b4b1262ade03c8701",
@@ -16170,7 +16285,7 @@
     {
       "id": "legacy.h50cfea7f94241d67fcaa60c3",
       "source": "挣扎后",
-      "text": "Later of Struggle"
+      "text": "After Struggling"
     },
     {
       "id": "legacy.h8fa6c9576478fcbfdc9f5742",
@@ -16180,7 +16295,7 @@
     {
       "id": "legacy.hf5c18757b95297958744569e",
       "source": "挣扎时身体与训练垫的摩擦",
-      "text": "Struggle The friction between the body and the training pad."
+      "text": "Friction between your body and the training mat while struggling"
     },
     {
       "id": "legacy.hc73d77deed8ebfa827383f73",
@@ -16190,7 +16305,7 @@
     {
       "id": "legacy.he2170f01d043b8cb627c730b",
       "source": "挣扎：波及同位置的其他拘束具。\n滑脱：同大部位的其他位置，各选最松的可滑脱装备1件，并列随机。\n波及基础为当前卡面伤害的50%，再按各目标倍率计算。多段逐段触发，同一件每段只受一次波及，扩散仅一层。",
-      "text": "Struggle: Other Places of the Place, Restraint. Slip: One of the loosest units of Slip equipment is selected from the rest of the area. Waves and 50% of Damage, based on the current card, are calculated at multiples of each target. Multiple segments are triggered, each segment is affected only once, and they do not continue to spread."
+      "text": "Struggle: splashes to other restraints at the same spot.\nSlip: at each other position in the same body region, picks the loosest slippable item, randomly on ties.\nSplash is based on 50% of the card's current damage, then each target's multipliers. Each hit triggers separately, an item is splashed once per hit, and it spreads only one step."
     },
     {
       "id": "legacy.h6008937d26c6fd2dec0d8040",
@@ -16848,6 +16963,11 @@
       "text": "The enemy."
     },
     {
+      "id": "legacy.h5a160b5e5e2910237926b7be",
+      "source": "敌人 · %d条",
+      "text": "Enemies · {p0}"
+    },
+    {
       "id": "legacy.ha1594d245e962c5b3420bfb4",
       "source": "敌人与拘束具共用火球术次数。",
       "text": "Fireballs aimed at enemies or restraints share the same use limit."
@@ -17253,6 +17373,11 @@
       "text": "Square"
     },
     {
+      "id": "legacy.hae0bacd54db18947fb622e67",
+      "source": "方法：",
+      "text": "Methods: "
+    },
+    {
       "id": "legacy.h0e9c09c841bc4b4a0f78bc7e",
       "source": "施加",
       "text": "Imposition"
@@ -17615,7 +17740,7 @@
     {
       "id": "legacy.hcab7e5f7928fba399cda8ad8",
       "source": "无人机捕缚：固定为站姿；每累计消耗2能量，施加1件初级2档胶带并使捕缚＋10。当前累计%d/2能量。",
-      "text": "UAV catch: fixed to station position; 2 Energy per cumulative consumption, one primary 2-set tape and +10 catch. The current cumulative amount of {p0}/2 Energy."
+      "text": "Drone capture: locked standing. Every 2 Energy spent applies 1 basic tier-2 tape and Capture +10. Current total {p0}/2 Energy."
     },
     {
       "id": "legacy.hdd19e6a030f8f48fb5ac2de4",
@@ -17923,6 +18048,11 @@
       "text": "Ordinary and composite restraints tighten to at least tier 2."
     },
     {
+      "id": "legacy.hd110e53ef31f5bff5ebf6e2e",
+      "source": "普通假阳具口球",
+      "text": "Plain Dildo Gag"
+    },
+    {
       "id": "legacy.h0e4d4c234ea7047e396d8c62",
       "source": "普通单件仅有向下链接时，普通／魔法滑脱伤害×1.25；多条向下链接不重复加成。链接自身不吃此加成，任一必要端解除时一并移除。",
       "text": "An ordinary restraint with only downward links takes ×1.25 damage from normal or magic Slip; multiple downward links do not stack this bonus. The links themselves receive no bonus and are removed when either required end is released."
@@ -17943,6 +18073,11 @@
       "text": "Ordinary Counter Stock"
     },
     {
+      "id": "legacy.h706c7dfa93b24469ae01458d",
+      "source": "普通口球",
+      "text": "Plain Gag"
+    },
+    {
       "id": "legacy.h78af951acad652134c9b44b8",
       "source": "普通和魔法滑脱按位置乘以下倍率；跨位置取最高值。肩部只对肩带生效。\n",
       "text": "(a) Common and Magic Slip by position multiplied by the following multiplier; Cross-position to take the highest value.The shoulder is effective only for shoulder bands."
@@ -17950,7 +18085,7 @@
     {
       "id": "legacy.h52793aacc60224f4e5bb46d3",
       "source": "普通固定＋普通口球为初级；马具固定和假阳具口球各提升一级。整件占1个口部位置，共用耐久。\n马具款需挣扎或徒手解除；马具比眼罩更紧时，还会阻止眼罩滑脱。",
-      "text": "Common fixed + Common mouthballs are primary;The horse is fixed and the fake penis is raised to one level each.The whole piece is one mouth position. Share Durability. Slip; When the horses are tighter than the blindfolds,It will also stop the eye patch Slip."
+      "text": "Plain fastening with a plain gag is basic grade; a harness fastening and a dildo gag each raise it one grade. The whole item takes 1 mouth slot and shares durability.\nHarness types are removed by struggle or by hand; a harness tighter than the blindfold also blocks slipping the blindfold."
     },
     {
       "id": "legacy.h3b22821aec7e531d7d36ae9d",
@@ -18040,7 +18175,7 @@
     {
       "id": "legacy.hd99b59409fa6dadc8d54b774",
       "source": "普通链接只使用链接绳模板。",
-      "text": "The link to Common only uses a link line template."
+      "text": "Ordinary links use only the link rope template."
     },
     {
       "id": "legacy.h7bce62c3db46bdaf6727a76b",
@@ -18243,6 +18378,11 @@
       "text": "At most {p0}g & {p1} Energy / Second"
     },
     {
+      "id": "legacy.ha739a04018ac702bb7334af0",
+      "source": "最大耐久：",
+      "text": "Max Durability: "
+    },
+    {
       "id": "legacy.h8b4bb6d38efffd30fb604470",
       "source": "最大能量变为%d。",
       "text": "Max Energy becomes {p0}."
@@ -18355,7 +18495,7 @@
     {
       "id": "legacy.h1b6da659dd2f0af3e4d82e40",
       "source": "本体无法滑脱。",
-      "text": "The body cannot be Slip."
+      "text": "The body cannot be slipped."
     },
     {
       "id": "legacy.hd160a01620bc592ad9e76b3c",
@@ -18460,7 +18600,7 @@
     {
       "id": "legacy.h77459f0f3e0e3ddf45bc4c4f",
       "source": "本回合可存入%d次",
-      "text": "This turn can be entered into {p0} several times"
+      "text": "{p0} deposits remaining this turn"
     },
     {
       "id": "legacy.h8dc9239b71e326e0792aa0f5",
@@ -18820,7 +18960,7 @@
     {
       "id": "legacy.h8484131623bceac39c206722",
       "source": "本场所选部位滑脱伤害×%d，可滑脱紧度3档拘束具。仅生效一次。",
-      "text": "This site selects Slip Damage x {p0}.But Slip Tightness 3 Restraint. Repeat without supersing."
+      "text": "This battle, Slip damage to the chosen part ×{p0}, and tightness 3 restraints can be slipped. Applies once."
     },
     {
       "id": "legacy.hb57c11547cf0f9e1bf53de5a",
@@ -18920,7 +19060,7 @@
     {
       "id": "legacy.ha2faac3725d132501c2ed628",
       "source": "本店的删牌服务已使用。",
-      "text": "The shop's cut-off service is already in use."
+      "text": "This shop's card removal has already been used."
     },
     {
       "id": "legacy.hb2fd14a7b6c84f98a0f11ff4",
@@ -19173,6 +19313,11 @@
       "text": "Small Fry♡~ Small Fry♡~ · "
     },
     {
+      "id": "legacy.hdba9a5262c995ee100145dc4",
+      "source": "材质：",
+      "text": "Material: "
+    },
+    {
       "id": "legacy.h8b17d81cf52ef1dde10326bb",
       "source": "束缚",
       "text": "Bind"
@@ -19226,6 +19371,11 @@
       "id": "legacy.h6181ed6f97342ce219f30be4",
       "source": "来源：",
       "text": "Source:"
+    },
+    {
+      "id": "legacy.h59b4771528c6b3ec00aa35ea",
+      "source": "来源：%s\n持续：%s",
+      "text": "Source: {p0}\nDuration: {p1}"
     },
     {
       "id": "legacy.hcdc22412f97dce51c8560b23",
@@ -19885,7 +20035,7 @@
     {
       "id": "legacy.hac85b01f0a1c2b727379a11b",
       "source": "每只手的手指须自由、手腕可活动，并能触及目标。手掌可用时＋1，受限时＋0.5，双手最多＋2。\n加成用于挣扎和滑脱，先加基础值再乘倍率；解除单手包裹时仅可由另一只手辅助。\n双臂自由时可触及全身；受限时按姿态和躯干固缚缩小范围。每段伤害分别判断。",
-      "text": "Every finger of his hand must be free and able to move by his wrist.And can reach the target. When hands are available +1, When not available +0.5, Hands up to two. Add it to Struggle and Slip.(a) Base value plus multiplier; Unable to disarm parcels with the same hand. Free arms can touch the whole body; When limited, the range is reduced by attitude and torso solid. Each part of Damage is judged separately."
+      "text": "Each hand needs free fingers and a movable wrist, and must reach the target. +1 if the palm is usable, +0.5 if restricted, up to +2 for both hands.\nThe bonus applies to Struggle and Slip, added to base before multipliers; when removing a single hand wrap only the other hand can assist.\nWith both arms free you can reach the whole body; otherwise posture and torso binding narrow the range. Each hit is judged separately."
     },
     {
       "id": "legacy.h6189a52bcbf52717b719efdd",
@@ -20753,6 +20903,11 @@
       "text": "There is no Mana to deposit."
     },
     {
+      "id": "legacy.h20e59817d037c6375461cadb",
+      "source": "没有可恢复的备份。",
+      "text": "There is no backup to restore."
+    },
+    {
       "id": "legacy.hea61a6b1dc20f3c3b648002b",
       "source": "没有可执行的施加行动。",
       "text": "There is no enforceable enforcement."
@@ -21135,7 +21290,7 @@
     {
       "id": "legacy.hfa60eff03e426429f81f729a",
       "source": "清晰",
-      "text": "Clear."
+      "text": "Clear"
     },
     {
       "id": "legacy.ha5a669722a0f340beec47bff",
@@ -21295,12 +21450,12 @@
     {
       "id": "legacy.hf2a9d9cf364ad22fe9dc5043",
       "source": "滑脱前需先解除外层拘束。",
-      "text": "The outer binding has not been lifted and is not possible for Slip."
+      "text": "Remove the outer restraint before slipping."
     },
     {
       "id": "legacy.h7b090a17b22c1eeb2ffa5420",
       "source": "滑脱后",
-      "text": "Later of Slip"
+      "text": "After Slipping"
     },
     {
       "id": "legacy.hec1e56535051f7a8e7f68c8b",
@@ -22053,6 +22208,11 @@
       "text": "Special equipment"
     },
     {
+      "id": "legacy.h43231c3f010a2a7a7fc0161d",
+      "source": "特殊装备 · %d条",
+      "text": "Special Equipment · {p0}"
+    },
+    {
       "id": "legacy.hff32387cfd8d99f57aa8b7cc",
       "source": "特殊装备族条件必须有效且各自独立。",
       "text": "The special equipment community conditions must be effective and non-repeated."
@@ -22348,6 +22508,11 @@
       "text": "Environment"
     },
     {
+      "id": "legacy.hae32faed501adc81abca22a0",
+      "source": "环境 · %d条",
+      "text": "Environment · {p0}"
+    },
+    {
       "id": "legacy.h4f90c8a55645d211e1f23047",
       "source": "环境与房间",
       "text": "Environment and room"
@@ -22365,7 +22530,7 @@
     {
       "id": "legacy.hc4dee3bee43260a274584c74",
       "source": "现在离墙%d格",
-      "text": "Now get off the wall, {p0}."
+      "text": "Now {p0} tiles from the wall"
     },
     {
       "id": "legacy.h7d17b8d9cb58de7a3cb02261",
@@ -22940,7 +23105,7 @@
     {
       "id": "legacy.ha4792383e1a6b65b53980938",
       "source": "的滑脱伤害加成已使用。",
-      "text": "It's Slip Damage added to already used."
+      "text": "'s Slip damage bonus has been used."
     },
     {
       "id": "legacy.hb6ff364b736deaf7cf4e91e8",
@@ -23050,7 +23215,7 @@
     {
       "id": "legacy.hdbb9e3e7b21c80bf47514131",
       "source": "皮革眼罩练习",
-      "text": "Leather eye patch practice."
+      "text": "Leather Blindfold Practice"
     },
     {
       "id": "legacy.h4bc2c7c0fb2b48e5a5111451",
@@ -23071,6 +23236,11 @@
       "id": "legacy.h8c6cef307339b789af4623fb",
       "source": "监狱与逃离",
       "text": "Prisons and escape"
+    },
+    {
+      "id": "legacy.hb3387aff41e91df9842d3aad",
+      "source": "监狱与逃离 · %d条",
+      "text": "Prison and Escape · {p0}"
     },
     {
       "id": "legacy.h88ec99642aa34275f95e55b0",
@@ -23295,7 +23465,7 @@
     {
       "id": "legacy.h57c9383f3031b33c831221fd",
       "source": "直肩带",
-      "text": "Straight shoulder belt."
+      "text": "Straight Shoulder Strap"
     },
     {
       "id": "legacy.h97c04123efbdf8e2616126e9",
@@ -23340,12 +23510,12 @@
     {
       "id": "legacy.hbc20c00b0718c41b54b0f5f2",
       "source": "眼部仅有滑脱，口部可以挣扎与滑脱。头部胶带请用对应解除牌处理。",
-      "text": "The eye is only Slip, where the mouth can be Struggle and Slip; the tape cannot be removed quickly by hand and the existing blade cannot cut the head."
+      "text": "Eyes can only be slipped; the mouth can be struggled or slipped. Handle head tape with the matching release cards."
     },
     {
       "id": "legacy.he00ba288eda230d878cdf48c",
       "source": "眼部受限",
-      "text": "Eyes are limited."
+      "text": "Eyes Restrained"
     },
     {
       "id": "legacy.hffb4b1c04121da3fb5698999",
@@ -23400,7 +23570,7 @@
     {
       "id": "legacy.h01f45be9e9591ce76893a1d6",
       "source": "短型覆盖至手腕，长型还覆盖手掌和手指。\n肩带左右独立，在肩部解除。两条都在：套体需先解除肩带再滑脱；剩1条：滑脱伤害减半；全部解除：恢复正常。\n肩带需滑脱或切割，可使用适用工具。",
-      "text": "Short to wrist, long to palm and finger. Shoulder belts are independent and removed from the shoulder. Both are: the suite cannot be Slip; one left: Slip Damage halved; all released: normal. The shoulder belt cannot be Struggle and can be used as an appropriate tool."
+      "text": "The short type covers to the wrists; the long type also covers palms and fingers.\nLeft and right straps are independent and removed at the shoulders. With both: remove a strap before slipping the sleeve; with 1: Slip damage is halved; with none: normal.\nStraps must be slipped or cut, and suitable tools work."
     },
     {
       "id": "legacy.hf6e5511407ae47518e839dcc",
@@ -23645,7 +23815,7 @@
     {
       "id": "legacy.hb2f8e77af51be69aab531a68",
       "source": "移动消息",
-      "text": "Move Message"
+      "text": "Movement Notice"
     },
     {
       "id": "legacy.he1868d3e24d37d43bae9d609",
@@ -23800,7 +23970,7 @@
     {
       "id": "legacy.haff63fd258ed8cac4a9a77b1",
       "source": "站姿移动且双腿受限时可能摔倒；起步或到达墙边可免除。先移动、自动滑脱，再判断摔倒。\n腿部1—4级基础概率为20%／40%／50%／60%，快感和蒙眼会提高概率。1—2级摔成坐姿，3—4级摔成躺姿。\n蒙眼从坐姿站起额外消耗1能量。",
-      "text": "(a) The possibility of falling when the position moves and the legs are limited; A start-up or arrival at the wall is exempt. Move, automatically Slip, then fall.  The base probability for leg 1-4 is 20/40/50/60 per cent, and the probability is increased by Arousal and blindfolding. Level 1-2 falls into a sit-down position, 3-4 falls into a lie-down position.  Additional consumption of 1 Energy from sit-in position."
+      "text": "Moving while standing with restrained legs may make you fall; setting off or reaching a wall is exempt. Move, auto-slip, then check for a fall.\nBase chance at leg levels 1–4 is 20%/40%/50%/60%, raised by arousal and blindfolds. Levels 1–2 drop you to sitting, 3–4 to lying.\nStanding up from sitting while blindfolded costs 1 extra Energy."
     },
     {
       "id": "legacy.h30b37dcaa056b3ceed33b111",
@@ -23835,7 +24005,7 @@
     {
       "id": "legacy.h374627721a83fdfa661ee0c4",
       "source": "站起",
-      "text": "Stand up."
+      "text": "Stand"
     },
     {
       "id": "legacy.hf09c333b992f584dc690912c",
@@ -24060,7 +24230,7 @@
     {
       "id": "legacy.h536bc796f9d8e0aadae0de79",
       "source": "类型与稀有度",
-      "text": "Type versus Rare degrees"
+      "text": "Type and Rarity"
     },
     {
       "id": "legacy.ha09a26f1d15da956d429ced5",
@@ -24070,7 +24240,7 @@
     {
       "id": "legacy.hdbb91702969f58c0bed1f905",
       "source": "粗劣麻绳",
-      "text": "Nasty line."
+      "text": "Coarse Hemp Rope"
     },
     {
       "id": "legacy.h192a899620c95ac92ad8f585",
@@ -24191,6 +24361,11 @@
       "id": "legacy.h143df961383e664c6b820977",
       "source": "紧度与挣脱",
       "text": "Tightness and Breakout"
+    },
+    {
+      "id": "legacy.h5d0f9d03c087bd1603fbef89",
+      "source": "紧度与挣脱 · %d条",
+      "text": "Tightness and Escape · {p0}"
     },
     {
       "id": "legacy.h68bcbd9232f8bf54906929ac",
@@ -24675,7 +24850,7 @@
     {
       "id": "legacy.h934123e7e195eddf42d67586",
       "source": "绳艺捕缚不能直接解除。",
-      "text": "Rope fishing cannot be lifted directly."
+      "text": "Rope capture cannot be removed directly."
     },
     {
       "id": "legacy.h15d52cf21d538cf393db7590",
@@ -24715,7 +24890,7 @@
     {
       "id": "legacy.h400482f6052eb4d50d6b84fa",
       "source": "编织绳网",
-      "text": "Weave webs"
+      "text": "Weave Rope Net"
     },
     {
       "id": "legacy.h6fcdce286159667a5f02fec3",
@@ -24855,7 +25030,7 @@
     {
       "id": "legacy.h8536cb11e08798a5d3112339",
       "source": "老化薄皮革",
-      "text": "Old leather."
+      "text": "Worn Thin Leather"
     },
     {
       "id": "legacy.h5ad0c596f2dc3f506247683f",
@@ -25088,6 +25263,26 @@
       "text": "Elbow Strike and Close Strike damage ×{p0}, including Strength and Charge. At level 3 and above, both attacks are unavailable."
     },
     {
+      "id": "legacy.hefce7d6c155f21993f1b25e3",
+      "source": "肘击与近身短打伤害×%s（含力量和蓄力）。3级起无法使用这两种攻击。切换姿态减少1能量，最低0。",
+      "text": "Elbow Strike and Close Strike damage ×{p0} (including Strength and Charge). Both attacks are unavailable from level 3. Changing posture costs 1 less Energy, to a minimum of 0."
+    },
+    {
+      "id": "legacy.hf87c08dcbce44f3528be9af8",
+      "source": "肘击与近身短打伤害×%s（含力量和蓄力）。3级起无法使用这两种攻击。切换姿态双臂灵活能量减免为0。",
+      "text": "Elbow Strike and Close Strike damage ×{p0} (including Strength and Charge). Both attacks are unavailable from level 3. Arm agility reduces the posture change cost by 0 Energy."
+    },
+    {
+      "id": "legacy.hc1be78f639c174af9a3b06b3",
+      "source": "肘击与近身短打伤害×%s（含力量和蓄力）。3级起无法使用这两种攻击。魔术手生效期间，手部体术暂时忽略这些拘束限制与减益。切换姿态减少1能量，最低0。",
+      "text": "Elbow Strike and Close Strike damage ×{p0} (including Strength and Charge). Both attacks are unavailable from level 3. While Magic Hand is active, arm techniques ignore these restraint limits and penalties. Changing posture costs 1 less Energy, to a minimum of 0."
+    },
+    {
+      "id": "legacy.h895ece975be8240ac2b2ccbf",
+      "source": "肘击与近身短打伤害×%s（含力量和蓄力）。3级起无法使用这两种攻击。魔术手生效期间，手部体术暂时忽略这些拘束限制与减益。切换姿态双臂灵活能量减免为0。",
+      "text": "Elbow Strike and Close Strike damage ×{p0} (including Strength and Charge). Both attacks are unavailable from level 3. While Magic Hand is active, arm techniques ignore these restraint limits and penalties. Arm agility reduces the posture change cost by 0 Energy."
+    },
+    {
       "id": "legacy.ha1fada3e83995cf215a0ddf0",
       "source": "股绳",
       "text": "Stocklines"
@@ -25166,6 +25361,11 @@
       "id": "legacy.hf3fe9212bcf409fe8d5d528d",
       "source": "肩部拘束连接或位置有误。",
       "text": "Shoulder binding connection or location is incorrect."
+    },
+    {
+      "id": "legacy.hcd70789fd1076232a07c3f62",
+      "source": "肩部绳",
+      "text": "Shoulder Rope"
     },
     {
       "id": "legacy.h0ece6922a72763e50a2bc3fe",
@@ -25270,7 +25470,7 @@
     {
       "id": "legacy.ha036d645ee350e07ac6ba6df",
       "source": "能力区 · 本场战斗生效",
-      "text": "Zone of capability."
+      "text": "Powers · Active this battle"
     },
     {
       "id": "legacy.h44532981191225d39e79f5ca",
@@ -25645,7 +25845,12 @@
     {
       "id": "legacy.h3434e9bdad5851144459cb67",
       "source": "腿部束缚等级",
-      "text": "Leg binding level."
+      "text": "Leg Restraint Level"
+    },
+    {
+      "id": "legacy.h2641b529dfe8d698d913b1d3",
+      "source": "腿部束缚等级 · %d / 4级",
+      "text": "Leg Restraint · Level {p0} / 4"
     },
     {
       "id": "legacy.he9644e0e5e262cc87f2f843c",
@@ -25750,7 +25955,7 @@
     {
       "id": "legacy.h84201090494cd09dc77e2051",
       "source": "自由部位",
-      "text": "Freedom."
+      "text": "Free Parts"
     },
     {
       "id": "legacy.hf5c18d247cfa1103fdd279f5",
@@ -25780,7 +25985,7 @@
     {
       "id": "legacy.h3b254dfcde85cb20395fd288",
       "source": "自由面需要有效的身体区域束缚等级上限。",
-      "text": "Free face requires an effective limit on the degree of restraint of the physical area."
+      "text": "The Free face requires a valid body-region restraint level cap."
     },
     {
       "id": "legacy.h0e232014a94ed44ca116ef2a",
@@ -26715,7 +26920,7 @@
     {
       "id": "legacy.h86aa3eb51ea9938a24f29143",
       "source": "行动日志与对白",
-      "text": "Action logs and correspondence"
+      "text": "Action Log and Dialogue"
     },
     {
       "id": "legacy.hd3c17872e231809ed8b17a9e",
@@ -26996,6 +27201,11 @@
       "id": "legacy.hd476c33616c61f9114f95184",
       "source": "装备与结构",
       "text": "Equipment and structure"
+    },
+    {
+      "id": "legacy.h5e334ce047647d1ca5a14b85",
+      "source": "装备与结构 · %d条",
+      "text": "Equipment and Structure · {p0}"
     },
     {
       "id": "legacy.h985218b5b4b3c7595503b267",
@@ -27326,6 +27536,11 @@
       "id": "legacy.haf8bcc77b2e4ba0bac3df1f7",
       "source": "解除全部拘束与捕缚，清空快感。本回合快感获取量×0.5。",
       "text": "Remove all restraints and captures. Clear arousal. Arousal gain ×0.5 this turn."
+    },
+    {
+      "id": "legacy.h3425b59a5d3aaa570c321232",
+      "source": "解除全部拘束具与捕缚。",
+      "text": "Remove all restraints and capture binds."
     },
     {
       "id": "legacy.h88aefafa6cfc8cb7efc15da3",
@@ -27715,7 +27930,7 @@
     {
       "id": "legacy.haec9bf81fadc8af86aebd0d0",
       "source": "该部位自由。",
-      "text": "There is currently no equipment to be processed."
+      "text": "This part is free."
     },
     {
       "id": "legacy.h74524a52d5e16bd25799c4c8",
@@ -28145,12 +28360,12 @@
     {
       "id": "legacy.h4111f30b7da4f7d862f5f239",
       "source": "贴墙",
-      "text": "Put the wall up."
+      "text": "Against Wall"
     },
     {
       "id": "legacy.h74b792b4d75dc5093896baf1",
       "source": "贴墙后可借墙起身、安装和使用墙上工具。粗糙墙面在贴墙站姿或坐姿时，为主动挣扎和滑脱追加%s点真实伤害。",
-      "text": "The wall will be used to lift up, install and use the tools on the wall.A rough wall when it stands or sits. Add {p0} point real Damage to Struggle and Slip."
+      "text": "Against a wall you can use it to stand, and install and use wall tools. While standing or sitting against it, a rough wall adds {p0} true damage to active Struggle and Slip."
     },
     {
       "id": "legacy.hbc128d8ce051f7e033dbd557",
@@ -28160,12 +28375,12 @@
     {
       "id": "legacy.hc543d6e0f7d3e05bf084bbcb",
       "source": "贴墙坐起",
-      "text": "Sit up against the wall."
+      "text": "Sit Up Against Wall"
     },
     {
       "id": "legacy.h1286756864245398b5254722",
       "source": "贴墙站起",
-      "text": "Stand up against the wall."
+      "text": "Stand Against Wall"
     },
     {
       "id": "legacy.h157d219d2c7d09e9ccaabf0e",
@@ -28538,6 +28753,11 @@
       "text": "Body and attitude."
     },
     {
+      "id": "legacy.h7f3b1aeae9c9cf76dd908927",
+      "source": "身体与姿态 · %d条",
+      "text": "Body and Posture · {p0}"
+    },
+    {
       "id": "legacy.hcf58cb5e04de1266997a4fee",
       "source": "身体与拘束具",
       "text": "Body & Restraints"
@@ -28575,12 +28795,12 @@
     {
       "id": "legacy.he66c95037824616278808e7e",
       "source": "躯干固缚·一体式",
-      "text": "It's solid. It's one."
+      "text": "Torso Binding · Integrated"
     },
     {
       "id": "legacy.h9a6ce1d06d237fa89f784b88",
       "source": "躯干固缚·连接式",
-      "text": "The torso is solid. The connective."
+      "text": "Torso Binding · Linked"
     },
     {
       "id": "legacy.h128d8ea2ea86fb03d004aff7",
@@ -28590,12 +28810,12 @@
     {
       "id": "legacy.he3271295e9eecc3963151228",
       "source": "躯干固缚的装备等级有误。",
-      "text": "It's not right to have a solid torso grade."
+      "text": "The torso binding has an invalid equipment grade."
     },
     {
       "id": "legacy.hbc0ce4a52873f027b3312189",
       "source": "躯干固缚练习",
-      "text": "I've been working on it."
+      "text": "Torso Binding Practice"
     },
     {
       "id": "legacy.h2ceb4ded892265c4f2278be1",
@@ -28605,7 +28825,7 @@
     {
       "id": "legacy.h8c27f26a1be2f4fcca6039c7",
       "source": "躺下",
-      "text": "Lie down."
+      "text": "Lie Down"
     },
     {
       "id": "legacy.h723d0217b95222a89f08d873",
@@ -29125,7 +29345,7 @@
     {
       "id": "legacy.h9c1a834c022048ac93847b6c",
       "source": "进度为当前绳索拘束值之和。不能直接解除捕缚；拆除或松解绳索可降低进度，降至0时附魔暂停。达到100后执行收押。",
-      "text": "Progress is the sum of the current binding value of the rope. The catch cannot be released directly; the removal or decomposition of the cord can reduce the pace to zero-sum suspension."
+      "text": "Progress is the sum of the current ropes' restraint values. Capture cannot be removed directly; removing or loosening ropes lowers it, and the enchantment pauses at 0. Capture at 100 leads to imprisonment."
     },
     {
       "id": "legacy.ha5cc27dec2da34abe0b64aad",
@@ -29220,7 +29440,7 @@
     {
       "id": "legacy.h2983190d2c145e08c43d6542",
       "source": "连接绳仅可使用链接固定结构。",
-      "text": "A connection rope cannot be attached to the body stem of a single piece of Common."
+      "text": "Connecting ropes can only be used on linked fixing structures."
     },
     {
       "id": "legacy.hfb935b7f3fb04b5ef624de7b",
@@ -29843,6 +30063,11 @@
       "text": "Props & {p0} / {p1}"
     },
     {
+      "id": "legacy.h8884a66be54eb69913172013",
+      "source": "道具 · %d条",
+      "text": "Items · {p0}"
+    },
+    {
       "id": "legacy.h1fbc8c65cb5f0da5e5677136",
       "source": "道具使用",
       "text": "Use Item"
@@ -29916,6 +30141,11 @@
       "id": "legacy.hd323e65b280a6782d3debae8",
       "source": "遗物 · ",
       "text": "Remnant..."
+    },
+    {
+      "id": "legacy.h0543669da8415fbc7aad65c9",
+      "source": "遗物 · %d条",
+      "text": "Relics · {p0}"
     },
     {
       "id": "legacy.h922bcaa5948ea74cc24aeb7f",
@@ -30135,7 +30365,7 @@
     {
       "id": "legacy.h911910c47aa89d360764cadc",
       "source": "都还在。很好，接下来也别乱动❤",
-      "text": "Everything is still there. Good. Now keep still for the rest of this. ❤"
+      "text": "All still in place. Good. Keep still from here on, too ❤"
     },
     {
       "id": "legacy.ha04c80478ad4c9b0df8f0ed2",
@@ -30360,7 +30590,7 @@
     {
       "id": "legacy.h512dff2efe3a2b8b66c655e6",
       "source": "链接绳范围需要显式开关值。",
-      "text": "The range of the link must be clearly permissible or impermissible."
+      "text": "The link rope range requires an explicit on/off value."
     },
     {
       "id": "legacy.h6180059803c0a78672710787",
@@ -30406,6 +30636,11 @@
       "id": "legacy.h66d94e8e74807fee2c488c5c",
       "source": "锁内震动系数",
       "text": "Intralock vibrating factor"
+    },
+    {
+      "id": "legacy.hb9f4acd13f21715eefdc6265",
+      "source": "锁孔：无",
+      "text": "No keyhole"
     },
     {
       "id": "legacy.h2d7c16f62de284ad3e5ba1d9",
@@ -30475,7 +30710,7 @@
     {
       "id": "legacy.h655e5ffbf2bdb40a1d4e38e5",
       "source": "长型套体额外包住手掌与手指，交叉肩带左右独立耐久，需先用兼容工具松到一档才能滑脱。套体开局三档；拥有6回合、3次挂钩与两件切割工具。",
-      "text": "A long condom extra pack of hands and fingers. Durability. Slip needs to be relaxed with compatible tools first.(b) The third stage of the package; Six turns, three connections and two cutting tools."
+      "text": "The long sleeve also encases palms and fingers. The crossed straps have separate durability and must be loosened to tier 1 with a compatible tool before slipping. The sleeve starts at tier 3; you have 6 turns, 3 hook uses and two cutting tools."
     },
     {
       "id": "legacy.h27a45355a871ca414ae7079d",
@@ -30510,7 +30745,7 @@
     {
       "id": "legacy.h4a336d6540601143b4514576",
       "source": "长至脚踝单腿套",
-      "text": "Up to the ankle, one leg."
+      "text": "Ankle-Length Single Leg Sleeve"
     },
     {
       "id": "legacy.h4d56f9c93b5875c11f096f4f",
@@ -30745,7 +30980,7 @@
     {
       "id": "legacy.hd464a01db535235eb67a2839",
       "source": "限制项圈需要先开锁，再由自由双臂取下。",
-      "text": "The Restriction Collar cannot be loosened by changing durability."
+      "text": "Unlock the Restriction Collar first, then remove it with both arms free."
     },
     {
       "id": "legacy.h0e795d6c10607b7abb27bcb0",
@@ -31005,7 +31240,7 @@
     {
       "id": "legacy.hd0174675eb624a100cb535ff",
       "source": "随眼部装备变化",
-      "text": "Keep your eyes on the table."
+      "text": "Changes with eye equipment"
     },
     {
       "id": "legacy.h804122048e6d955a167042be",
@@ -31415,7 +31650,7 @@
     {
       "id": "legacy.hcc257f604daa79b4bb82d227",
       "source": "非绳艺敌人携带专属记录。",
-      "text": "Non-linear enemies carry exclusive records."
+      "text": "An enemy without rope skills carries a rope-exclusive record."
     },
     {
       "id": "legacy.h6d45cbbfa15f6b1af78221b9",
@@ -31520,7 +31755,7 @@
     {
       "id": "legacy.hcd099a17cf0bd9358d1af1b5",
       "source": "须贴墙并能触及安装处。使用自由的手指、脚趾或嘴部安装；脚趾另要求腿部束缚≤2级。\n安装1能量，取回免费，使用次数保留。每条墙缝放1件，离房前可取回。",
-      "text": "Use free fingers, toes or mouths to install; toes also require leg binding level 2. 1 Energy is installed, free of charge and is not used."
+      "text": "You must be against the wall and able to reach the mount. Install with a free finger, toe or mouth; toes also require leg restraint level 2 or lower.\nInstalling costs 1 Energy, retrieving is free, and remaining uses are kept. Each wall crack holds 1; retrieve it before leaving the room."
     },
     {
       "id": "legacy.ha5d337f9809e95463168cfdc",
@@ -31805,7 +32040,17 @@
     {
       "id": "legacy.h9726cd4b1434ca4b92ca0f21",
       "source": "马具",
-      "text": "Horses."
+      "text": "Harness"
+    },
+    {
+      "id": "legacy.h29469cb49cb5fb1180e578c6",
+      "source": "马具假阳具口球",
+      "text": "Harness Dildo Gag"
+    },
+    {
+      "id": "legacy.h69823ddc47914c3166c5b12b",
+      "source": "马具口球",
+      "text": "Harness Gag"
     },
     {
       "id": "legacy.h4c6b646dde0dee5a88774348",
@@ -31835,12 +32080,12 @@
     {
       "id": "legacy.h085730ba2640896fc7c32508",
       "source": "马眼棒的高潮滑脱规则有误。",
-      "text": "Slip 's climax is incorrect."
+      "text": "The urethral rod's climax slip rule is invalid."
     },
     {
       "id": "legacy.h6fc45a2a18179d52e9f377c9",
       "source": "马眼被指尖轻轻分开，涂过润滑的「{name}」随即缓缓送进尿道。细密颗粒贴着内壁一路没入，肉棒正面显出清楚的棒身轮廓，只有拉环留在马眼外面。",
-      "text": "The horse's eye was lightly separated from its fingertips, and the smooth \"{p0}\" was slowly sent into the urinal tract. The fine particles were stuck all the way through the inner wall, and the stick showed a clear outline of the rod on its head, and only the zipper remained outside the horse's eye."
+      "text": "Fingertips gently part the slit, and the lubricated “{p0}” is slowly fed into the urethra. Fine beads sink in along the inner wall, the rod's outline shows clearly along the front of the shaft, and only the pull ring is left outside."
     },
     {
       "id": "legacy.h7a4a56aba75211865e8e5dc1",
@@ -32050,7 +32295,7 @@
     {
       "id": "legacy.h7e7c7037ce114d7f8ceda8f5",
       "source": "高级裆部股绳",
-      "text": "High-level swirl rope."
+      "text": "Advanced Crotch Rope"
     },
     {
       "id": "legacy.h32dd2dc43c00fe4d61d7bad5",
@@ -32805,12 +33050,12 @@
     {
       "id": "legacy.h417a4d37d63a89b5416a4949",
       "source": "魔导皮革",
-      "text": "The Magic Leather."
+      "text": "Arcane Leather"
     },
     {
       "id": "legacy.h74aaed3a0b27a29bb2900c67",
       "source": "魔导纤维绳",
-      "text": "Magic-guided fibreline."
+      "text": "Arcane Fiber Rope"
     },
     {
       "id": "legacy.h7207f5cd65b28f2422586cf1",
@@ -32865,7 +33110,7 @@
     {
       "id": "legacy.h3f873c3f817511b75e9fca77",
       "source": "魔法滑脱",
-      "text": "Magic Slip."
+      "text": "Magic Slip"
     },
     {
       "id": "legacy.hfc2f50d159a899778a398208",
@@ -32965,7 +33210,7 @@
     {
       "id": "legacy.h3990b83aa833498b7f82877f",
       "source": "魔瓶魔力＋90；获得诅咒「敏感」。",
-      "text": "Flask Mana +90; get the curse \"sensitive\"."
+      "text": "Flask Mana +90; gain the curse “Sensitive”."
     },
     {
       "id": "legacy.h78f109781e1f1fb8af51e8cf",
@@ -33060,7 +33305,7 @@
     {
       "id": "legacy.h7c1dbb3e5c2e42adb9304578",
       "source": "齁唔……没、没魔力了……射空了……别、别榨……♥",
-      "text": "No, no, no, no. Mana No, no, no, no, no."
+      "text": "Nnoh... no, no more Mana... I'm spent... d-don't milk me... ♥"
     },
     {
       "id": "legacy.hc89bc5530c8c2f55b5cedf70",
@@ -33126,6 +33371,11 @@
       "id": "legacy.h0dfaf344653269a2442e5d5b",
       "source": "（中级装备）",
       "text": "(intermediate equipment)"
+    },
+    {
+      "id": "legacy.h8a090459ff657c208ad7bcbf",
+      "source": "（休息房禁止卡牌自由效果）",
+      "text": "(Card Free effects are disabled in rest rooms)"
     },
     {
       "id": "legacy.h8135efc5119749d7fa411500",
