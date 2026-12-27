@@ -76,7 +76,8 @@ func clear_children(parent: Node) -> void:
 func refresh() -> void:
  clear_children(list)
  var matching=rows.filter(func(e):return e.category==category and (group=="" or e.group==group) and (grade==0 or e.grade==grade) and (rarity=="" or e.get("rarity","")==rarity) and (query.strip_edges()=="" or (e.title+e.text+e.group+e.get("search_text","")).containsn(query.strip_edges())))
- count.text=Catalog.CATEGORIES[category]+" · %d条" % matching.size()
+ # Two pieces: the catalogs hold the count only as a text of its own.
+ host.localization.write(count,&"text",host.localization.piece(Catalog.CATEGORIES[category])+host.localization.piece(" · %d条" % matching.size()))
  for entry in matching:
   var label=entry.title+(" · "+entry.rarity_name if entry.has("rarity_name") else (" · "+Catalog.E.GRADES[entry.grade] if entry.grade>0 else ""))
   var button=host._button(label,func():selected=entry.id;show_entry(entry),Palette.color(&"accent.primary"))

@@ -143,7 +143,7 @@ func render(snapshot: Dictionary = {}) -> void
 | `notice` | `_refresh_notice_section` | `_notice_presentation_key` |
 | `drawers` | `_refresh_drawer_section`（按当前打开的抽屉重建） | `_drawer_presentation_key`（菜单面＋道具抽屉内容）；只读约定见 [界面契约](release-interface.md#行动日志) |
 | `page` | 无，始终全量 `render` | 无局部键，不进入提交脏集 |
-| `scene_instances` | `_refresh_scene_instances_section`（另经 `_enemy_row`＋`_place_enemy_row` 维护存活敌人的展示顺序与整行几何） | 无统一节键；外观由既有 arena／`equipment_portrait` 叶实例比对；状态图标条由 `_status_strip` 按 owner 键（`_status_keys`）比对；存活敌人的名条／血条／HP 文本／意图图标由 `_sync_enemy_stage` 按名复用并原地更新，图标另按 `_intent_icon_keys` 增删，按钮另按 `_enemy_select_keys`；`gone` 敌人的整槽由 `_release_enemy_stage` 释放 |
+| `scene_instances` | `_refresh_scene_instances_section`（另经 `_enemy_row`＋`_place_enemy_row` 维护存活敌人的展示顺序与整行几何） | 无统一节键；外观由既有 arena／`equipment_portrait` 叶实例比对；状态图标条由 `_status_strip` 按 owner 键（`_status_keys`）比对；存活敌人的名条／血条／HP 文本／意图图标由 `_sync_enemy_stage` 按名复用并原地更新，图标另按 `_intent_icon_keys` 增删，按钮另按 `_enemy_select_keys`（名称、选中、离场、语言；变化时重写并重新缩字）；`gone` 敌人的整槽由 `_release_enemy_stage` 释放 |
 
 基础攻击事实的 `posture_available` 由 `core/game.gd::_attack_offer_fact` 复用实际姿势判定产出，基础踢击沿用 `core/game.gd::kick_profile`；无视姿势效果仍经 `data/basic_attacks.gd::posture` 解析。`ui/main.gd::_build_action_rail` 只按该字段筛选显示与形态切换，不删除正式指令事实。字段进入 `_action_fact_slice`，随姿势或相关能力变化使行动栏缓存失效；其余禁用条件不影响形态是否显示。
 

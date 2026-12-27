@@ -1640,28 +1640,29 @@ func _enemy_hp_text(enemy: Dictionary) -> String:
  return "%s / %s" % [game.number(enemy.hp),game.number(enemy.maximum)]
 
 # The select button keeps the battle scene's construction shape when it is first built;
-# afterwards a changed name, mark or gone flag re-applies text, tone and disabled in
-# place, so a refresh never replaces the live drop receiver.
+# afterwards a changed name, mark, gone flag or language re-applies text, tone and disabled
+# in place, so a refresh never replaces the live drop receiver. Either way the font is then
+# fitted to the words shown, which is why the language is part of the key.
 func _sync_enemy_select(enemy: Dictionary, group: Control, x: float) -> void:
  var id=String(enemy.get("id",""))
  var selected=String(selected_enemy)==id
  var gone=bool(enemy.get("gone",false))
+ var key=[String(enemy.get("name","")),selected,gone,localization.locale]
  var button=group.get_node_or_null("EnemySelect_"+id) as Button
  if not is_instance_valid(button):
   button=_button(("◇ " if selected and not gone else "")+String(enemy.get("name","")),func():_select_enemy(id),Palette.color(&"accent.focus") if selected else Palette.color(&"accent.primary"),true)
   button.name="EnemySelect_"+id
   _configure_enemy_drop(button,id)
   _place(button,Rect2(x-5,418,236,37),group)
-  _enemy_select_keys[id]=[String(enemy.get("name","")),selected,gone]
-  return
- var key=[String(enemy.get("name","")),selected,gone]
- if _enemy_select_keys.get(id,[])==key and button.disabled==gone: return
+ else:
+  if _enemy_select_keys.get(id,[])==key and button.disabled==gone: return
+  var color=Palette.color(&"accent.focus") if selected else Palette.color(&"accent.primary")
+  localization.write(button,&"text",("◇ " if selected and not gone else "")+String(enemy.get("name","")))
+  button.add_theme_stylebox_override("normal",_style(Palette.color(&"enemy_select.bg"),color.darkened(0.25)))
+  button.add_theme_stylebox_override("hover",_style(Palette.color(&"enemy_select.hover_bg"),color))
+  button.disabled=gone
  _enemy_select_keys[id]=key
- var color=Palette.color(&"accent.focus") if selected else Palette.color(&"accent.primary")
- localization.write(button,&"text",("◇ " if selected and not gone else "")+String(enemy.get("name","")))
- button.add_theme_stylebox_override("normal",_style(Palette.color(&"enemy_select.bg"),color.darkened(0.25)))
- button.add_theme_stylebox_override("hover",_style(Palette.color(&"enemy_select.hover_bg"),color))
- button.disabled=gone
+ Palette.fit_button(button,236,16,BUTTON_FONT_FLOOR)
 
 # Intent icons are keyed by their own name (stable enemy id plus kind), so an unchanged
 # entry is left untouched and a changed kind or detail is the only thing that replaces
@@ -4714,7 +4715,7 @@ func _shop_chatter(pool: Array) -> void:
  var bubble=find_child("ShopkeeperSpeech",true,false)
  var body=find_child("ShopkeeperSpeechText",true,false)
  if not is_instance_valid(bubble) or not is_instance_valid(body): return
- body.text=line;bubble.show();speech_group=bubble
+ localization.write(body,&"text",line);bubble.show();speech_group=bubble
  speech_deadline=Time.get_ticks_msec()+5000
 
 # 提交后开合的唯一判定（K5 ③／F-4）：归一化段的执行与需求计算共用本实现——相位变化或过载关抽屉、

@@ -85,7 +85,7 @@ func refresh() -> void:
   return cost_filter==0 or (cost_filter<=3 and cost==cost_filter-1) or (cost_filter==4 and cost>=3 and cost<999) or (cost_filter==5 and cost==999))
  if ordering!=2:
   shown.sort_custom(comes_before)
- counter.text="%d / %d 张卡牌" % [shown.size(),cards.size()]
+ host.localization.write(counter,&"text","%d / %d 张卡牌" % [shown.size(),cards.size()])
  empty.visible=shown.is_empty()
  for card in shown:
   var button=existing.get(card.physical_uid)

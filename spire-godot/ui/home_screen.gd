@@ -64,7 +64,6 @@ func _ready() -> void:
  var fixed=ui._button("扶她出去",func():pass,Palette.color(&"accent.focus"))
  fixed.name="HomeFixedPortrait";fixed.toggle_mode=true
  fixed.button_pressed=ui.display_settings.fixed_hero_portrait
- fixed.text="扶她出去 · "+("开" if fixed.button_pressed else "关")
  fixed.tooltip_text="装备与战斗立绘固定为初始站姿。"
  var chastity=ui._button("",func():pass,Palette.color(&"accent.primary"));chastity.name="HomeChastityLocks";chastity.toggle_mode=true
  var down=ui._button("▼",func():pass,Palette.color(&"text.muted"));down.name="HomeChastityChanceDown"
@@ -84,7 +83,7 @@ func _ready() -> void:
   elite.set_pressed_no_signal(not witch and ui.elite_magical_girl_start)
   fixed.disabled=witch
   fixed.set_pressed_no_signal(witch or ui.display_settings.fixed_hero_portrait)
-  fixed.text="角色2 · 固定站立立绘" if witch else "扶她出去 · "+("开" if fixed.button_pressed else "关")
+  ui.localization.write(fixed,&"text","角色2 · 固定站立立绘" if witch else "扶她出去 · "+("开" if fixed.button_pressed else "关"))
   chastity.set_pressed_no_signal(ui.display_settings.chastity_locks_enabled)
   ui.localization.write(chastity,&"text","贞操锁池 · %s（%d%%）" % ["开" if chastity.button_pressed else "关",ui.display_settings.chastity_lock_chance])
   chastity.disabled=witch or ui.display_settings.fixed_hero_portrait
@@ -94,8 +93,7 @@ func _ready() -> void:
   custom.set_pressed_no_signal(ui.display_settings.cursed_plate_start)
   masochist.disabled=chastity.disabled or not chastity.button_pressed
   masochist.set_pressed_no_signal(ui.display_settings.cursed_plate_masochist_mode)
-  if witch: custom_hint.text="魔法少女开局选项"
-  else: ui.localization.write(custom_hint,&"text","开启贞操锁池后可选" if custom.disabled else "仅新局生效")
+  ui.localization.write(custom_hint,&"text","魔法少女开局选项" if witch else ("开启贞操锁池后可选" if custom.disabled else "仅新局生效"))
   ui.localization.write(custom,&"tooltip_text","新局以「诅咒平板锁」替换「余烬护符」，保留前三项开局选择和直接出发。")
   ui.localization.write(masochist,&"tooltip_text","诅咒平板锁的跳蛋持续生效，高潮后快感保留系数可持续增长。")
   ui.localization.write(chastity,&"tooltip_text","随机施加性玩具时选择平板锁的概率。范围5%～100%，每次调整5%；锁具位置已满时改选普通性玩具。")
@@ -103,7 +101,6 @@ func _ready() -> void:
  character.item_selected.connect(func(_index):refresh_opening_options.call())
  fixed.toggled.connect(func(enabled):
   ui.display_settings.set_fixed_hero_portrait(enabled)
-  fixed.text="扶她出去 · "+("开" if enabled else "关")
   refresh_opening_options.call()
   save_notice.text=ui.display_settings.save_error)
  chastity.toggled.connect(func(enabled):

@@ -191,10 +191,9 @@ func _services() -> void:
  refresh_button.tooltip_text=ui.detail_of(refresh) if refresh.valid else refresh.reason
  ui.candidate_buttons[refresh.key]=refresh_button
  _service_button("拘束解除",ART.release,1,_open_service.bind("release")).name="ShopRelease"
- var remove=_service_button("删牌服务 · %s魔力" % ui.game.number(ui.view.shop.remove_price),ART.remove,2,_open_service.bind("remove"));remove.name="ShopRemove"
- remove.disabled=ui.view.shop.remove_used
- if remove.disabled:
-  remove.text="删牌服务 · 已使用";Palette.fit_button(remove,SERVICE_WIDTHS[2],16,12)
+ var used=ui.view.shop.remove_used
+ var remove=_service_button("删牌服务 · 已使用" if used else "删牌服务 · %s魔力" % ui.game.number(ui.view.shop.remove_price),ART.remove,2,_open_service.bind("remove"));remove.name="ShopRemove"
+ remove.disabled=used
  _service_button("整理道具",ART.discard,3,_open_service.bind("discard")).name="ShopInventory"
  var leave=Queries.select(ui.view,"service_flow")[0]
  var button=ui._button("继续旅程 →",func():ui.command_router.emit(String(leave.payload.get("kind","")),leave),Palette.color(&"accent.primary"));button.name="ShopLeave"
@@ -224,7 +223,8 @@ func _open_service(mode: String) -> void:
  ui._open_drawer("show_shop_service")
 
 # A raised service button in bottom-row slot `slot`, its white icon tinted by accent.primary (greyed
-# when disabled); a label that does not fit steps its font down instead of widening the button.
+# when disabled); a label that does not fit steps its font down instead of widening the button. `label` is
+# the final source text: the font is fitted here, to its translation.
 func _service_button(label: String, icon: Texture2D, slot: int, fn: Callable) -> Button:
  var button=ui._button(label,fn,Palette.color(&"accent.primary"))
  var rect=_service_rect(slot)

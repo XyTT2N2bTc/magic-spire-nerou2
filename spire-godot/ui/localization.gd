@@ -335,8 +335,10 @@ func _translate_standing(control: Control, property: StringName, current: String
  var shown=display(current)
  if shown!=current: _stand(control,property,current,shown)
 
-# After a language change: writes every text that still stands as shown again from its source. A text
-# with finished words in it waits for its writer.
+# After a language change: writes every text that still stands as shown again from its source, and
+# translates a text without a record as the walk does. Chinese leaves no records, and the walk covers only
+# the layout and its drawers, so a control beside them that was built in Chinese is met here or never. A
+# text with finished words in it waits for its writer.
 func rewrite_shown(root: Node) -> void:
  for control in root.find_children("*","Control",true,false):
   for property in SHOWN:
@@ -349,6 +351,7 @@ func rewrite_shown(root: Node) -> void:
    control.set_item_text(index,display(source))
    if control.get_item_text(index)==source: records.erase(index)
    else: records[index]=[source,control.get_item_text(index)]
+  translate_control(control)
 
 func display(value: String) -> String:
  if value.contains(KEEP_OPEN): return _display_around_kept(value)
