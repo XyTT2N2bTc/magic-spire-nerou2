@@ -47,6 +47,6 @@ static func run(t) -> void:
  face=ui.card_buttons[card.uid]
  t.check(energy_text.render("消耗1点能量，每回合最多获得2次能量。")=="消耗1点能量，每回合最多获得2次能量。","ENERGY costs and trigger limits retain numbers")
  t.check(energy_text.render("Gain 2 Energy.")=="Gain " + energy_text.ICON.repeat(2) + "." and energy_text.render("エナジーを2獲得する。")==energy_text.ICON.repeat(2) + "を獲得する。","ENERGY English and Japanese gains use the same icons")
- t.check(t.visible_text(face).contains("抽2张牌") and ui.view.body_regions.filter(func(region):return region.occupied).size()==1,"DEBUT UI two pieces in one sidebar region grant one additional draw")
+ t.check(t.visible_text(face).contains("抽X＋1张牌，X为受拘束的大部位数（X＝1，抽2张）。") and ui.view.body_regions.filter(func(region):return region.occupied).size()==1,"DEBUT UI two pieces in one sidebar region grant one additional draw")
  await Click.click_card(t,card.uid)
  t.check(ui.game.state.hand.size()==2 and ui.game.state.exhaust.any(func(c):return c.uid==card.uid),"DEBUT UI displayed region count matches cards drawn on click")
