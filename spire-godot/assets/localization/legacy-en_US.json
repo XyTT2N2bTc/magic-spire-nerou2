@@ -8985,7 +8985,7 @@
     {
       "id": "legacy.hec9b28c3e58c4b9fcd155730",
       "source": "后手",
-      "text": "Backhand."
+      "text": "Second"
     },
     {
       "id": "legacy.ha20ed4d8d3d3a3e3be7089fa",
@@ -13085,7 +13085,7 @@
     {
       "id": "legacy.hc28a6e318b676d3d15acdc86",
       "source": "弃牌堆\n%d",
-      "text": "Discard Pile {p0}"
+      "text": "Discard\n{p0}"
     },
     {
       "id": "legacy.h9a0f0a69fd69cba8c962527d",
@@ -21925,7 +21925,7 @@
     {
       "id": "legacy.h1ac14c7a502cb9942ff603da",
       "source": "牢房说明",
-      "text": "Cell description"
+      "text": "Cell Guide"
     },
     {
       "id": "legacy.h866db5a039f3ab431ee0b2b4",
@@ -23445,7 +23445,7 @@
     {
       "id": "legacy.h2934e6f79834b05c1215cf1e",
       "source": "确定要投降吗",
-      "text": "Are you sure you want to surrender?"
+      "text": "Surrender?"
     },
     {
       "id": "legacy.h9ebe36f8cf23673a8933d22a",
@@ -24330,7 +24330,7 @@
     {
       "id": "legacy.h77b685b77a63d001c2ce340b",
       "source": "练习说明",
-      "text": "Practice notes"
+      "text": "Practice Guide"
     },
     {
       "id": "legacy.hdac798b4d99f30a5463c62bb",
@@ -25260,7 +25260,7 @@
     {
       "id": "legacy.h046243cad0609e932183a325",
       "source": "能力区",
-      "text": "Capability area"
+      "text": "Powers"
     },
     {
       "id": "legacy.h981fd876ba9d5ad40382c638",
@@ -28740,7 +28740,7 @@
     {
       "id": "legacy.hf8498ebeacf2e8b3f4c7a8b8",
       "source": "返回房间",
-      "text": "Go back to your room."
+      "text": "Back to Room"
     },
     {
       "id": "legacy.h708e24484d84feb03ddd2bee",
@@ -30570,7 +30570,7 @@
     {
       "id": "legacy.h7104091917c34632471042f3",
       "source": "问题与建议",
-      "text": "Issues and Suggestions"
+      "text": "Feedback"
     },
     {
       "id": "legacy.h3f9eb8581f5662c3fc4265f7",

@@ -3424,6 +3424,23 @@ LEGACY_OVERRIDES.update({
     "力量、灵巧各＋4。": "筋力、敏捷がそれぞれ＋4。",
 })
 
+# Battle screen captions: short enough for their fixed boxes at a readable size.
+LEGACY_OVERRIDES.update({
+    "弃牌堆\n%d": "捨て札\n{p0}",
+    "确定要投降吗": "降伏しますか？",
+    "牢房说明": "独房の説明",
+    "练习说明": "練習の説明",
+    "存入": "預ける",
+    "取出": "取り出す",
+    "结束回合": "ターン終了",
+    "教程书": "ガイド",
+    "先手": "先攻",
+    "后手": "後攻",
+    "距墙%d格": "壁まで{p0}マス",
+    "能力区": "パワー",
+    "能力区 · %d": "パワー · {p0}",
+})
+
 def main():
     chinese = json.loads(SOURCE.read_text(encoding="utf-8"))
     english = json.loads(ENGLISH.read_text(encoding="utf-8"))

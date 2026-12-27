@@ -1229,7 +1229,7 @@ MANUAL = {
     "本回合施法成功率固定为100%。": "Cast success rate is fixed at 100% this turn.",
     "{mana_cost}本回合施法成功率固定为100%。": "{p0}Cast success rate is fixed at 100% this turn.",
     "：施法成功率固定为100%。": ": Cast success rate is fixed at 100%.",
-    "问题与建议": "Issues and Suggestions",
+    "问题与建议": "Feedback",
     "火球术施法成功时：抽牌1。": "Whenever you successfully cast Fireball, draw 1 card.",
     "火球术施法成功率＋30%。": "Fireball cast success rate +30%.",
     "唯一": "Unique",
@@ -4139,6 +4139,17 @@ MANUAL.update({
     "力量、灵巧各＋2。": "Strength and Dexterity each +2.",
     "力量、灵巧各＋3。": "Strength and Dexterity each +3.",
     "力量、灵巧各＋4。": "Strength and Dexterity each +4.",
+})
+
+# Battle screen captions: short enough for their fixed boxes at a readable size.
+MANUAL.update({
+    "弃牌堆\n%d": "Discard\n{p0}",
+    "确定要投降吗": "Surrender?",
+    "返回房间": "Back to Room",
+    "牢房说明": "Cell Guide",
+    "练习说明": "Practice Guide",
+    "后手": "Second",
+    "能力区": "Powers",
 })
 
 def main():

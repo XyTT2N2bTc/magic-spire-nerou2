@@ -6020,7 +6020,7 @@
     {
       "id": "legacy.hb6d56b94f7bc6a6ee044acb9",
       "source": "先手",
-      "text": "手を挙げて"
+      "text": "先攻"
     },
     {
       "id": "legacy.hfe8a0580afb22395f6a474f6",
@@ -8295,7 +8295,7 @@
     {
       "id": "legacy.habb3912646e305c286ebacba",
       "source": "取出",
-      "text": "脱出する"
+      "text": "取り出す"
     },
     {
       "id": "legacy.hcd41f37c93f685d89a78a8f6",
@@ -8985,7 +8985,7 @@
     {
       "id": "legacy.hec9b28c3e58c4b9fcd155730",
       "source": "后手",
-      "text": "裏手"
+      "text": "後攻"
     },
     {
       "id": "legacy.ha20ed4d8d3d3a3e3be7089fa",
@@ -11370,7 +11370,7 @@
     {
       "id": "legacy.hc77eea6fd18684bc8daebf7d",
       "source": "存入",
-      "text": "アクセス"
+      "text": "預ける"
     },
     {
       "id": "legacy.hb3ba205b9180c30c6298196b",
@@ -13085,7 +13085,7 @@
     {
       "id": "legacy.hc28a6e318b676d3d15acdc86",
       "source": "弃牌堆\n%d",
-      "text": "捨て札の山\n{p0}"
+      "text": "捨て札\n{p0}"
     },
     {
       "id": "legacy.h9a0f0a69fd69cba8c962527d",
@@ -17125,7 +17125,7 @@
     {
       "id": "legacy.hb727e448fc8f629b3b7d7ba8",
       "source": "教程书",
-      "text": "教科書"
+      "text": "ガイド"
     },
     {
       "id": "legacy.hc4cc15cc7e330f9250e6daae",
@@ -21925,7 +21925,7 @@
     {
       "id": "legacy.h1ac14c7a502cb9942ff603da",
       "source": "牢房说明",
-      "text": "独房 説明"
+      "text": "独房の説明"
     },
     {
       "id": "legacy.h866db5a039f3ab431ee0b2b4",
@@ -23445,7 +23445,7 @@
     {
       "id": "legacy.h2934e6f79834b05c1215cf1e",
       "source": "确定要投降吗",
-      "text": "降伏は決まってるのか?"
+      "text": "降伏しますか？"
     },
     {
       "id": "legacy.h9ebe36f8cf23673a8933d22a",
@@ -24330,7 +24330,7 @@
     {
       "id": "legacy.h77b685b77a63d001c2ce340b",
       "source": "练习说明",
-      "text": "練習説明"
+      "text": "練習の説明"
     },
     {
       "id": "legacy.hdac798b4d99f30a5463c62bb",
@@ -24400,7 +24400,7 @@
     {
       "id": "legacy.h975778d99095a3b00298645d",
       "source": "结束回合",
-      "text": "ターンの終わり"
+      "text": "ターン終了"
     },
     {
       "id": "legacy.h9bfef4207b0a56ca26e5c133",
@@ -25260,12 +25260,12 @@
     {
       "id": "legacy.h046243cad0609e932183a325",
       "source": "能力区",
-      "text": "能力区"
+      "text": "パワー"
     },
     {
       "id": "legacy.h981fd876ba9d5ad40382c638",
       "source": "能力区 · %d",
-      "text": "能力区 · {p0}"
+      "text": "パワー · {p0}"
     },
     {
       "id": "legacy.ha036d645ee350e07ac6ba6df",
@@ -28330,7 +28330,7 @@
     {
       "id": "legacy.hbac0e0afc25505c30fcb29d0",
       "source": "距墙%d格",
-      "text": "{p0}平方メートル"
+      "text": "壁まで{p0}マス"
     },
     {
       "id": "legacy.hf61ddc1103d34ef235446066",
