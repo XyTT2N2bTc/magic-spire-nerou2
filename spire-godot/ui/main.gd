@@ -70,7 +70,9 @@ var ENEMY_STAGE_LEFT: float:
 var ENEMY_STAGE_WIDTH: float:
  get: return battle_regions.enemy_stage_width
 const ENEMY_GROUP_WIDTH=280.0
-const ENEMY_HP_RECT=Rect2((ENEMY_GROUP_WIDTH-226.0)/2.0,461,226,22)
+# 24 is the line height of the outlined health number (_outline_bar_number); a shorter rect
+# would let the number label grow past the bar it must match.
+const ENEMY_HP_RECT=Rect2((ENEMY_GROUP_WIDTH-226.0)/2.0,460,226,24)
 const ENEMY_STATUS_RECT=Rect2(ENEMY_HP_RECT.position.x,ENEMY_HP_RECT.end.y+2,226,45)
 var HERO_STAGE_RECT: Rect2:
  get: return battle_regions.hero_stage
