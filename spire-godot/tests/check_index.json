@@ -576,7 +576,7 @@
     },
     "spire-godot/tests/localization_ui_cases.gd": {
       "owner": "ui:localization",
-      "signals": 5
+      "signals": 7
     },
     "spire-godot/tests/lucidity_necklace_cases.gd": {
       "owner": "rule:relics",
@@ -991,7 +991,7 @@
       "signals": 2
     }
   },
-  "digest": "6054f4971391636a9ca8e8674cc702abbd697d4477c02742841235797898c71f",
+  "digest": "845650d5eecf4b944223c945d2ebbc5ee4bce51d3436153bbb8052fa08d82ea7",
   "domain_words": {
     "ANTI": [
       "rule:anti_mage_drone",
@@ -2110,7 +2110,7 @@
       ]
     }
   },
-  "generated_from": "df33168093bc534779c90ad308da80e22bd125f8d0e64a0ff8962ca3a89ca985",
+  "generated_from": "9c637f0a009d936e5523b5675f1aaa242022c77cc817ec8a6c50a7cccbd1bcdb",
   "registries": {
     "rule": [
       "drone_operator",
@@ -2240,7 +2240,7 @@
     "rule_suites": 60,
     "source_files": 165,
     "sources_with_edges": 162,
-    "suite_edges": 653,
+    "suite_edges": 655,
     "suites_with_edges": 108,
     "ui_suites": 51,
     "widen": 1
@@ -4054,7 +4054,13 @@
       "spire-godot/core/game.gd": [
         "symbol"
       ],
+      "spire-godot/ui/card_energy_text.gd": [
+        "preload"
+      ],
       "spire-godot/ui/display_settings.gd": [
+        "preload"
+      ],
+      "spire-godot/ui/localization.gd": [
         "preload"
       ],
       "spire-godot/ui/main.gd": [
