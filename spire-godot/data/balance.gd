@@ -171,8 +171,8 @@ static func card_info(type: String, mana: Variant=null, base: Variant=null, inli
   for side in ["bound","free"]:
    var face=spec.self_faces[side]
    if face.has("body_draw_divisor"):
-    values[side+"_body_draw"]=("X＋1" if face.get("region_draw",false) else "X/%d" % face.body_draw_divisor) if body_count==null else str(rules.body_draw_amount(face,body_count))
-    values[side+"_body_preview"]="" if body_count==null else "（X＝%d）" % int(body_count)
+    values[side+"_body_draw"]="X＋1" if face.get("region_draw",false) else "X/%d" % face.body_draw_divisor
+    values[side+"_body_preview"]="" if body_count==null else "（X＝%d，抽%d张）" % [int(body_count),rules.body_draw_amount(face,body_count)]
    if face.has("worn_resource"):
     values[side+"_worn_gain"]=("佩戴件数" if face.worn_resource.divisor==1 else "⌊佩戴件数÷%d⌋" % face.worn_resource.divisor) if worn_count==null else str(rules.worn_gain(face,int(worn_count)))
     values[side+"_worn_divisor"]=str(face.worn_resource.divisor)

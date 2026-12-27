@@ -36,7 +36,7 @@ static func _summary(g, type: String, value: int, damage: float) -> String:
     "draw": return "抽%d张牌。" % value
     "reserve_mana": return "魔力预备%d。" % value
     "sure_cast": return "本场下次施法成功率100%。"
-    "slip_boost": return "本场所选部位滑脱伤害×%d，可滑脱紧度3档拘束具，仅生效1次。" % value
+    "slip_boost": return "本场所选部位滑脱伤害×%d，可滑脱紧度3档拘束具。同一部位不叠加。" % value
  return ""
 
 static func note(g, type: String) -> String:
