@@ -1920,10 +1920,7 @@ func _action_line(id: String, text: String, fs: int, color: Color) -> Label:
  return label
 
 func _fit_action_line(label: Label, width: float, preferred: int) -> void:
- var font=label.get_theme_font("font")
- var fs=preferred
- while fs>11 and font.get_string_size(label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x>width:fs-=1
- label.add_theme_font_size_override("font_size",fs)
+ label.add_theme_font_size_override("font_size",Palette.fit_font_size(label.get_theme_font("font"),label.text,width,preferred,11))
 
 func _attack_tile_labels(btn: Button, c: Dictionary, bounds: Vector2, summary: String, tags: String, accent: Color) -> void:
  # Icon tile: glyph on the left, energy corner badge, body-part corner badges, then three

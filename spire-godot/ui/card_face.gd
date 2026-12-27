@@ -417,9 +417,7 @@ func _write_mana(node: Control, entry: Array, unit: float, compact: bool) -> boo
  var shown=_display(entry[1])
  if String(label.text)!=shown: label.text=shown;changed=true
  if label.get_theme_color("font_color")!=Palette.color(&"card.mana_label"): label.add_theme_color_override("font_color",Palette.color(&"card.mana_label"));changed=true
- var font=label.get_theme_font("font")
- var font_size=roundi((15 if compact else 15.5)*unit)
- while font_size>roundi(13*unit) and font.get_string_size(label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x>49*unit: font_size-=1
+ var font_size=Palette.fit_font_size(label.get_theme_font("font"),label.text,49*unit,roundi((15 if compact else 15.5)*unit),roundi(13*unit))
  if label.get_theme_font_size("font_size")!=font_size: label.add_theme_font_size_override("font_size",font_size);changed=true
  var badge_size=Vector2(32,21)*unit
  if node.custom_minimum_size!=badge_size: node.custom_minimum_size=badge_size;changed=true
@@ -542,8 +540,7 @@ func _layout_header() -> void:
  title.add_theme_constant_override("line_spacing",roundi(-3*unit))
  var title_height=32*unit
  var font=title.get_theme_font("font")
- var font_size=roundi(15*unit)
- while font_size>floori(10*unit) and font.get_string_size(title.text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x>width: font_size-=1
+ var font_size=Palette.fit_font_size(font,title.text,width,roundi(15*unit),floori(10*unit))
  if font.get_string_size(title.text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x>width:
   title.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
  title.add_theme_font_size_override("font_size",font_size)
@@ -581,8 +578,7 @@ func _layout_art() -> void:
    stack_rows=beside_mana<minimum_size or (mana.get_child_count()>1 and compact_width>beside_mana)
    if not stack_rows: available=beside_mana
   available=maxf(1,available)
-  while type_size>minimum_size and font.get_string_size(category.text,HORIZONTAL_ALIGNMENT_LEFT,-1,type_size).x>available:
-   type_size-=1
+  type_size=Palette.fit_font_size(font,category.text,available,type_size,minimum_size)
   category.add_theme_font_size_override("font_size",type_size)
   category.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
   category.size=Vector2(available,0)

@@ -716,6 +716,14 @@ static func palette(character_id: StringName) -> Dictionary:
 static func color(token: StringName) -> Color:
  return _active[token]
 
+# Steps the font size down from `start` while `text` is wider than `limit` on `font`, never below
+# `floor_size`; returns the size reached. The one shrink loop of the text fitters; each caller applies
+# the size and its own wrap and box rules.
+static func fit_font_size(font: Font, text: String, limit: float, start: int, floor_size: int) -> int:
+ var font_size=start
+ while font_size>floor_size and font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x>limit: font_size-=1
+ return font_size
+
 # Read-only: the active colours of tokens, in order, or [] when they equal painted (the colours
 # the caller last wrote). The one repaint check of nodes that outlive a palette switch.
 static func changed_colours(tokens: Array, painted: Array) -> Array:

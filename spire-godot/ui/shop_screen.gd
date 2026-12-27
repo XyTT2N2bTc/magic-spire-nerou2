@@ -365,9 +365,7 @@ static func _round_style(bg: Color, border: Color, width: int, radius: int=22) -
 # A one-line label in `box` steps its font down until the text's width fits, never below the floor,
 # then stops wrapping and takes the box back (see _put).
 static func _fit_line(label: Label, box: Vector2, from: int, floor_size: int) -> void:
- var font=label.get_theme_font("font")
- var font_size=from
- while font_size>floor_size and font.get_string_size(label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x>box.x: font_size-=1
+ var font_size=Palette.fit_font_size(label.get_theme_font("font"),label.text,box.x,from,floor_size)
  label.add_theme_font_size_override("font_size",font_size)
  label.autowrap_mode=TextServer.AUTOWRAP_OFF
  label.size=box
