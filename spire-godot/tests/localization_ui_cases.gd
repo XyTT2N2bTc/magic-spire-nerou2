@@ -305,10 +305,16 @@ static func battle_button_boxes(t) -> void:
  t.check(faults.is_empty(),"LOCALE battle buttons, enemy names and shop buttons stay inside their own boxes and the 1600x900 canvas, apart from each other, at a readable size, a pressed surrender button asks in the chosen language, a name keeps no font of the language before, and every flow caption fits the flow button, in zh_CN, en_US and ja_JP: "+str(faults))
 
 # Texts that change on a standing page: each is read in English right after its trigger with no render in
-# between, because the walk of a render would translate what the writer left in Chinese.
+# between, because the walk of a render would translate what the writer left in Chinese. The player's own
+# words are the reverse case: no writer may translate them.
 static func written_in_place(t) -> void:
  var ui=t.ui
  var faults=[]
+ # Texts of a node that has just been built: some, and none in Chinese.
+ var fresh=func(at: String, node: Node):
+  var rows=[] if node==null else shown_texts(node)
+  if rows.is_empty(): faults.append([at,"missing"])
+  faults.append_array(rows.filter(func(row):return not chinese_runs(row[2]).is_empty()).map(func(row):return [at]+row))
  # Each named control must stay, change its text at the trigger and show no Chinese after it.
  var read=func(at: String, ids: Array, trigger: Callable):
   var nodes=ids.map(func(id):return ui.find_child(id,true,false))
@@ -320,14 +326,33 @@ static func written_in_place(t) -> void:
    var after=shown_texts(nodes[index])
    if after==before[index]: faults.append([at,ids[index],"unchanged"])
    faults.append_array(after.filter(func(row):return not chinese_runs(row[2]).is_empty()).map(func(row):return [at]+row))
+   # A list filled again keeps no record of the entries before.
+   var records=nodes[index].get_meta(Localizer.SHOWN_ITEMS,{})
+   for entry in records:
+    if entry>=nodes[index].item_count or nodes[index].get_item_text(entry)!=records[entry][1]: faults.append([at,ids[index],"old record",entry,records[entry]])
  var pick=func(id: String, index: int):
   var picker=ui.find_child(id,true,false)
   picker.select(index);picker.item_selected.emit(index)
+ var press=func(id: String): ui.find_child(id,true,false).pressed.emit()
  # The log entry stands outside the layout and outlives renders, so it is built anew in Chinese first.
  ui._set_language("zh_CN");ui.restart(42);await t.frames()
  if is_instance_valid(ui.battle_feed): ui.battle_feed.free()
  ui.render();await t.frames()
  await read.call("log entry after a language change",["OpenBattleLog"],ui._set_language.bind("en_US"))
+ await t.lift(t.action_button("BasicAttack_strike","node").get_global_rect().get_center())
+ fresh.call("drag preview",ui.find_child("ActionDragPreview",true,false))
+ var spot=t.blank_stage_point()
+ await t.move_mouse(spot,true);await t.mouse_button(spot,MOUSE_BUTTON_LEFT,false)
+ # A step that slips the belt off; the panel is built after the last render of the action.
+ ui.game.state.wall="normal";ui.game.state.wall_distance=4
+ ui.game._install_template("belt","thigh",1,10,false,"fixture",1,0,0,"thigh_root")
+ ui.render();await t.frames()
+ t.action_button("WallMove_toward","node");await Navigation.press(t,"WallMove_toward")
+ fresh.call("player action",ui.find_child("PlayerActionFeedback",true,false))
+ # Beside the layout, where no walk follows the setup.
+ var browser=preload("res://ui/deck_browser.gd").new();ui.add_child(browser);browser.setup(ui,[])
+ for id in ["DeckCostFilter","DeckTypeFilter","DeckRarityFilter","DeckSort"]: fresh.call("deck lists",browser.find_child(id,true,false))
+ browser.free()
  ui._open_drawer("show_deck");await t.frames()
  await read.call("deck filter",["DeckCount"],pick.bind("DeckCostFilter",1))
  await t.close_information()
@@ -337,20 +362,46 @@ static func written_in_place(t) -> void:
  await read.call("pointer on a ware",["ShopkeeperSpeechText"],t.move_mouse.bind(ware.get_global_rect().get_center()))
  await t.move_mouse(Vector2(1,1))
  var settings=ui.display_settings
- var options=["fixed_hero_portrait","chastity_locks_enabled","cursed_plate_start","cursed_plate_masochist_mode"]
+ var options=["fixed_hero_portrait","chastity_locks_enabled","cursed_plate_start","cursed_plate_masochist_mode","art_choices","path","persistence_enabled"]
  var kept=options.map(func(key):return settings.get(key))
+ settings.art_choices=settings.art_choices.duplicate(true)
+ # Every save of these preferences fails: the folder does not exist.
+ settings.path="res://build/no-such-folder/settings.cfg"
  ui.selected_character="original";ui._return_home();await t.frames()
  # A pick that brings other colours rebuilds the page; with the colours named as applied it only writes.
  for index in [1,0]:
   ui.applied_palette=["original","witch"][index]
   await read.call("character %d" % index,["HomeFixedPortrait","HomeCursedPlateHint"],pick.bind("CharacterSelect",index))
  var fixed=ui.find_child("HomeFixedPortrait",true,false)
- for turn in 2: await read.call("fixed portrait switch",["HomeFixedPortrait"],func():fixed.button_pressed=not fixed.button_pressed)
- for index in options.size(): settings.set(options[index],kept[index])
+ for turn in 2:
+  settings.persistence_enabled=turn==0
+  await read.call("fixed portrait switch, save %s" % ("fails" if turn==0 else "off"),["HomeFixedPortrait","HomeSettingsSaveNotice"] if turn==0 else ["HomeFixedPortrait"],func():fixed.button_pressed=not fixed.button_pressed)
  ui._open_drawer("show_encyclopedia");await t.frames()
  await read.call("encyclopedia filter",["EncyclopediaCount"],pick.bind("EncyclopediaGrade",1))
+ # From the longer list of rarities to the shorter one of grades, and back into a list of its own.
+ for category in ["relics","equipment","enemies"]:
+  await read.call("encyclopedia "+category,["EncyclopediaGroup","EncyclopediaCount"]+(["EncyclopediaGrade"] if category!="enemies" else []),press.bind("EncyclopediaCategory_"+category))
+ press.call("EncyclopediaEntry_rope")
+ for fails in [true,false]:
+  settings.persistence_enabled=fails
+  await read.call("artwork choice, save %s" % ("fails" if fails else "off"),["EncyclopediaArtNote"],pick.bind("EncyclopediaArtStyle",0))
+ for index in options.size(): settings.set(options[index],kept[index])
  await t.close_information()
- t.check(faults.is_empty(),"LOCALE English texts written on a standing page without a render after them hold no Chinese: the log entry after a language change, the filtered counts of the deck and the encyclopedia, the shopkeeper's line for a ware under the pointer, and the home options after a character pick or a switch: "+str(faults))
+ ui._open_tutorial();await t.frames()
+ await read.call("tutorial category",["TutorialResultCount"],press.bind("TutorialCategory_body"))
+ await t.close_information()
+ var report=ui.feedback_report
+ var title="拘束解除后口部仍显示受限";var words="点击结束回合，手腕与口部都是自由。\n重开后恢复。"
+ for locale in ["en_US","ja_JP"]:
+  ui._set_language(locale)
+  report.clear_draft();report.draft.title=title;report.draft.description=words
+  report.open();report.review();await t.frames()
+  var texts=shown_texts(ui.drawer_layer).map(func(row):return row[2])
+  for expected in [ui.localization.display("Bug反馈")+" · "+title,words]:
+   if expected not in texts: faults.append([locale,"feedback confirmation","not as typed",expected,texts])
+  await t.close_information()
+ report.clear_draft()
+ t.check(faults.is_empty(),"LOCALE English texts written on a standing page without a render after them hold no Chinese: the log entry after a language change, the drag preview of an action, the panel of a player's action, the counts of the deck, the encyclopedia and the tutorial, the filter lists of the deck and the encyclopedia with no record of an earlier list, the shopkeeper's line for a ware under the pointer, the home options after a character pick or a switch, the notes of a failed save and of missing artwork; the feedback confirmation shows the player's title and text as typed in English and Japanese: "+str(faults))
 
 const Localizer=preload("res://ui/localization.gd")
 const EnergyText=preload("res://ui/card_energy_text.gd")

@@ -73,9 +73,24 @@ static func run(t) -> void:
  await Navigation.press(t,"OpenStatus")
  t.check((await inspect(t,"temporary_mana")).contains("整备结束至多保留20临时魔力"),"TEMP UI selected status explains independent point balance and lifetime")
  t.check(ui.find_child("Status_charge",true,false)!=null and ui.find_child("Status_temporary_mana",true,false)!=null,"STATUS stacked buffs appear using current projection")
- var grid=ui.find_child("StatusGrid",true,false)
- var scroll=grid.get_parent().get_parent()
- t.check(grid.get_children().all(func(tile):return scroll.get_global_rect().encloses(tile.get_global_rect())),"STATUS single-row overview keeps the entire card and value visible")
+ var card_faults=[]
+ # Every status in its rows, then the single row the page was left on.
+ for filter in ["all","benefit"]:
+  await Navigation.press(t,"StatusFilter_"+filter)
+  for locale in ui.localization.LOCALES:
+   ui._set_language(locale);await t.frames()
+   var grid=ui.find_child("StatusGrid",true,false)
+   var scroll=grid.get_parent().get_parent()
+   var levels=["Status_arms","Status_legs"]
+   if filter=="all" and levels.any(func(id):return grid.get_node_or_null(id)==null): card_faults.append([locale,"restraint levels missing"])
+   for tile in grid.get_children():
+    if not scroll.get_global_rect().encloses(tile.get_global_rect()): card_faults.append([locale,tile.name,"cut off"])
+    # In English only the two restraint levels: other titles there still take two lines.
+    if locale=="en_US" and String(tile.name) not in levels: continue
+    var captions=tile.get_children().filter(func(child):return child is Label)
+    if captions[0].get_line_count()!=1 or captions[0].get_rect().intersects(captions[1].get_rect()): card_faults.append([locale,tile.name,captions[0].text,captions[0].get_line_count(),captions[0].get_rect(),captions[1].get_rect()])
+  ui._set_language("zh_CN");await t.frames()
+ t.check(card_faults.is_empty(),"STATUS overview keeps every entire card visible, its title on one line above its value, in zh_CN and ja_JP, and the two restraint levels in en_US as well: "+str(card_faults))
  await t.capture("ui-status-icons-overview.png")
  await Navigation.press(t,"OpenItems")
  t.check(ui.show_items and not ui.show_pressure,"STATUS uses existing mutually exclusive panel navigation")

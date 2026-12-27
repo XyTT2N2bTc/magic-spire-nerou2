@@ -423,7 +423,7 @@ static func legacy_contract(t) -> void:
   {"id":"legacy.start","source":"开始","text":"Begin"},
   {"id":"legacy.end","source":"结束","text":"End"}]}
  t.check(l.install_legacy_translation("en_US",document) and l.display("第12回合：行动")=="Turn 12: Action","LOCALE compatibility templates localize nested display values without changing their source data")
- t.check(l.display("开始 / 结束")=="Begin / End","LOCALE compatibility fragments translate old UI concatenation without changing its source value")
+ t.check(l.display("开始 / 结束")=="Begin / End" and l.display(l.keep("行动")+"开始"+Localizer.KEEP_OPEN+"结束")=="行动Begin"+Localizer.KEEP_OPEN+"End","LOCALE compatibility fragments translate old UI concatenation without changing its source value, around finished words and past an opening mark that is never closed")
  for bad in [null,{}, {"schema_version":1,"locale":"en_US","messages":[{"id":"legacy.turn","source":"第%d回合","text":"Turn"}]}, {"schema_version":1,"locale":"en_US","messages":[{"id":"legacy.same","source":"甲","text":"A"},{"id":"legacy.same","source":"乙","text":"B"}]}]:
   t.check(not l.install_legacy_translation("en_US",bad) and l.display("第3回合：等待")=="Turn 3: 等待","LOCALE invalid compatibility catalog is rejected atomically")
  document.messages.append({"id":"legacy.symbols","source":"%s / %s","text":"UNRELATED {p0} and {p1}"})
