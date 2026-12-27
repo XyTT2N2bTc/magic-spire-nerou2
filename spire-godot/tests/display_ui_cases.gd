@@ -381,7 +381,7 @@ static func sidebar_refresh(t) -> void:
  ui.game.add_fixture("upper_arm",4,10);ui.render();await t.frames(5)
  t.check(ui.body_buttons.region_upper==header and ui.body_buttons.wrist==header,"DISPLAY equipment changes keep the + entry and its index")
  ui.selected_slot="wrist";ui.show_body=true;ui.render(ui.view);await t.frames(3)
- t.check(ui.body_buttons.wrist.name=="BodySlot_wrist" and ui.body_buttons.wrist.get_theme_stylebox("hover").border_color==ui.CYAN,"DISPLAY inspection focus refreshes body selection styles")
+ t.check(ui.body_buttons.wrist.name=="BodySlot_wrist" and ui.body_buttons.wrist.get_theme_stylebox("hover").border_color==ui.Palette.color(&"accent.focus"),"DISPLAY inspection focus refreshes body selection styles")
  ui.show_body=false;ui.render(ui.view);await t.frames(3)
  var full=panel.size.y
  panel.size.y=300;await t.frames(5)
@@ -2470,6 +2470,10 @@ static func battle_metrics_geometry(t) -> void:
  ui.get_viewport().size_changed.emit();await t.frames()
  t.check(int(ui.battle_metrics_recomputes)==int(counter)+1,"METRICS a viewport size change recomputes the region table exactly once")
 
+# Stack shot body: eyes and palm fold to "+1", thigh to the most a slot holds; the 0.2 pieces clear
+# in one press (glow).
+const STACK_SHOT_PIECES={"eyes":[3,9],"mouth":[0.2],"upper_arm":[1,7,9,9],"forearm":[0.2,5,5],"wrist":[1,9,9],"palm":[4,8],"thigh":[1,2,3,6,8,9],"calf":[0.2,3,5],"ankle":[2,5,5],"foot":[6,9]}
+
 # Arc template picker shots, each reached through real input (card click, pointer hover, touch
 # hold); taken only when named (or "*"). Dense: ten parts with one to six pieces (folded, "+n" in
 # three tier colours). Spread (1920x1080 only): a slip card cannot reach the two wrist
@@ -2515,6 +2519,49 @@ static func restraint_arc_shots(t, tag: String, coarse: bool) -> void:
    await t.move_mouse(picker.find_child("RestraintFrame_"+id,true,false).get_global_rect().get_center());await t.frames(10)
    await t.capture(spread_expand)
   await Layout.arc_close(t)
+ # Stack shots (named only; 1920x1080 and 2400x1080, each character): folded parts from "+1" up to
+ # the largest "+n" a slot holds, glowing, selectable and gray frames, a crotch-wrist rope with its
+ # gray crotch end. "-focus" (first character, 1920x1080) then tabs the keyboard focus onto the
+ # frame right under a stacked frame on the same side, so its ring sits next to that "+n".
+ var focus="ui-v2-"+tag+"-restraint-stack-focus.png"
+ for who in [ui.selected_character,"witch"]:
+  var stack="ui-v2-"+tag+"-restraint-stack-"+String(who)+".png"
+  var take_focus=who!="witch" and tag=="1920x1080" and wanted.call(focus)
+  if tag=="1280x720" or not (wanted.call(stack) or take_focus): continue
+  var character=ui.selected_character
+  ui.selected_character=who
+  var card=await Layout.arc_fixture(t,STACK_SHOT_PIECES)
+  var crotch=ui.game._install_special("crotch_rope_low","special_3_a")
+  var wrist=ui.game.state.equipment.filter(func(e):return String(e.slot)=="wrist")
+  if not crotch.is_empty() and not wrist.is_empty(): ui.game._install_link(crotch.id,wrist[0].id,8,"fixture")
+  ui.render();await t.frames()
+  var picker=await Layout.arc_open(t,card)
+  await t.move_mouse(Vector2(t.root.size)-Vector2(12,12));await t.frames(10)
+  var seen={"kinds":{},"counts":[],"link":false}
+  if picker!=null:
+   for f in picker.find_children("RestraintFrame_*","",true,false): seen.kinds[String(f.get_meta("frame_kind",""))]=true
+   for id in picker._layout.stacks: seen.counts.append(picker._layout.stacks[id].size())
+   seen.link=not picker._layout.links.is_empty()
+  seen.counts.sort()
+  t.check(picker!=null and seen.counts.has(1) and seen.counts.size()>1 and seen.kinds.has("open") and seen.kinds.size()>1 and seen.link,"VIEWPORTS "+tag+" the "+String(who)+" stack shot has +1 and a larger +n, selectable and gray frames and a link: "+str(seen))
+  if wanted.call(stack): await t.capture(stack)
+  if picker!=null and take_focus:
+   # The unstacked frame nearest below any stacked frame on its side.
+   var below="";var nearest=INF
+   for id in picker._layout.stacks:
+    var top: Rect2=picker._layout.outer[id]
+    for other in picker._layout.drawn:
+     if picker._layout.stacks.has(other) or picker._layout.side[other]!=picker._layout.side[id]: continue
+     var gap=Rect2(picker._layout.drawn[other]).position.y-top.end.y
+     if gap>=0.0 and gap<nearest: below=other;nearest=gap
+   var bound=picker.focus_order().size()+1
+   while below!="" and picker.focus_id!=below and bound>0:
+    await keys.tap(t,KEY_TAB);bound-=1
+   await t.frames(10)
+   t.check(below!="" and picker.focus_id==below,"VIEWPORTS "+tag+" keyboard focus reaches the frame right under a stacked frame: "+below)
+   await t.capture(focus)
+  await Layout.arc_close(t)
+  ui.selected_character=character
  await Layout.menu_fixture(t,["wrist","ankle"])
 
 # docs/record/proposals/battle-rewrite-v2.md §11.2: the nine reference screenshots (three viewports x
@@ -2536,6 +2583,16 @@ static func battle_three_viewports(t) -> void:
   t.check(t.root.size==size and String(ui.view.phase)=="battle" and ui.battle_regions==want,"VIEWPORTS "+tag+" battle page uses the region table of its size and density (coarse="+str(entry[1])+")")
   await t.move_mouse(Vector2(4,4));await t.frames(30)
   await t.capture("ui-v2-"+tag+"-idle.png")
+  # The witch idle page in the same viewport (named or all shots): a witch run under its palette,
+  # then back to the previous character before the open and target shots.
+  if "ui-v2-"+tag+"-idle-witch.png" in t.screenshots or "*" in t.screenshots:
+   var idle_character=ui.selected_character
+   ui.selected_character="witch";ui.restart(42);await t.frames(8)
+   await t.move_mouse(Vector2(4,4));await t.frames(30)
+   t.check(String(ui.view.get("character_id",""))=="witch" and ui.applied_palette=="witch","VIEWPORTS "+tag+" the witch idle page renders under the witch palette")
+   await t.capture("ui-v2-"+tag+"-idle-witch.png")
+   ui.selected_character=idle_character;ui.restart(42);await t.frames(8)
+   await t.move_mouse(Vector2(4,4));await t.frames(30)
   t.action_button("BasicActionRail","node");await t.frames(30)
   t.check(ui.action_menu_open,"VIEWPORTS "+tag+" a real click opens the action entry")
   await t.capture("ui-v2-"+tag+"-open.png")
@@ -2585,6 +2642,24 @@ static func battle_three_viewports(t) -> void:
    t.check(t.root.gui_is_dragging(),"VIEWPORTS "+tag+" the body card drag is held for the shot")
    await t.capture("ui-v2-"+tag+"-body-drag.png")
    await t.move_mouse(Vector2(800,30),true);await t.mouse_button(Vector2(800,30),MOUSE_BUTTON_LEFT,false);await t.frames()
+  # Fireball shots (named only): armed with F, the hero is lit as a fireball target; at 1920x1080
+  # also the picker entered from the hero (both judged by body_layout_ui_cases.gd::fireball_hero_pick).
+  if "ui-v2-"+tag+"-fireball-self.png" in t.screenshots or "*" in t.screenshots:
+   var keys=preload("res://tests/keyboard_ui_cases.gd")
+   await preload("res://tests/body_layout_ui_cases.gd").fireball_fixture(t,["wrist","ankle"])
+   # Composition only: the flame flourish's gain line (its action callout and its battle feed row)
+   # fades before the shot, waited for at most 8 s.
+   var deadline=Time.get_ticks_msec()+8000
+   while Time.get_ticks_msec()<deadline and (ui.find_child("PlayerActionFeedback",true,false)!=null or (is_instance_valid(ui.battle_feed) and not (ui.battle_feed.rows.is_empty() and ui.battle_feed.pending.is_empty()))): await t.frames(1)
+   await keys.tap(t,KEY_F);await t.move_mouse(Vector2(4,4));await t.frames(30)
+   t.check(ui.keyboard_input.selection.get("type","")=="fireball" and t.hero_lit(),"VIEWPORTS "+tag+" the armed fireball lights the hero")
+   await t.capture("ui-v2-"+tag+"-fireball-self.png")
+   if tag=="1920x1080":
+    await t.click_control(t.hero_target());await t.move_mouse(Vector2(1580,880));await t.frames(30)
+    t.check(ui._body_overlay_mode()=="restraint","VIEWPORTS "+tag+" a hero click enters the fireball's restraint picker")
+    await t.capture("ui-v2-"+tag+"-fireball-pick.png")
+    await keys.tap(t,KEY_ESCAPE)
+   await keys.tap(t,KEY_ESCAPE)
  ui.density_override=0.0
  t.root.size=old_size;await t.frames(8)
 
@@ -2603,16 +2678,19 @@ static func hook_menu_shot(t) -> void:
 # switch; repeated renders of one run switch once, and an unknown character reads the default table.
 static func palette_single_switch(t) -> void:
  var ui=t.ui;var Palette=preload("res://ui/visual_theme.gd")
+ var reads=func(id: StringName) -> bool:
+  var table=Palette.palette(id)
+  return Palette.TOKENS.all(func(k):return Palette.color(k)==table[k])
  ui.restart(42);await t.frames(4)
- t.check(ui.applied_palette=="original" and Palette.color(&"accent.primary")==Color("c9ad79"),"PALETTE a run of the original character renders its palette and accent.primary keeps the pre-token gold: "+str(ui.applied_palette))
+ t.check(ui.applied_palette=="original" and reads.call(&"original") and Palette.color(&"accent.primary")!=Palette.DEFAULT_PALETTE[&"accent.primary"],"PALETTE a run of the original character renders the original table, whose accent differs from the default: "+str(ui.applied_palette))
  ui.applied_palette=""
  var before=int(ui.palette_switches)
  for n in range(10): ui.render(ui.view)
  t.check(int(ui.palette_switches)==before+1 and ui.applied_palette=="original","PALETTE ten renders of one run switch the palette exactly once: "+str(int(ui.palette_switches)-before))
- t.check(Palette.palette(&"nobody")==Palette.palette(&"default") and Palette.palette(&"witch")==Palette.palette(&"default"),"PALETTE an unknown character falls back to the default table and witch has no overrides yet")
  # Every phase switch (restart, home pick, new run, load) switches exactly once when the character
- # changes and not at all when it stays. Both character tables equal the default today, so no switch
- # may rebuild the theme or the page (boundary: equal merged table).
+ # changes and not at all when it stays. A switch between the two characters changes the merged
+ # table and rebuilds the theme; a switch between two ids that both fall back to the default table
+ # rebuilds neither the theme nor the page (boundary: equal merged table).
  var theme=ui.theme
  var switches=func():return int(ui.palette_switches)-before
  ui.restart(42);await t.frames(4)
@@ -2622,26 +2700,61 @@ static func palette_single_switch(t) -> void:
  var pick=ui.find_child("CharacterSelect",true,false)
  t.check(pick!=null and switches.call()==1,"PALETTE returning home with the same character does not switch")
  if pick==null: return
+ # Home preview: picking a character repaints the home page under its table at once.
  pick.select(1);pick.item_selected.emit(1);await t.frames()
- t.check(switches.call()==2 and ui.applied_palette=="witch" and ui.theme==theme,"PALETTE picking witch on home switches once without rebuilding the theme: "+str(switches.call())+" "+ui.applied_palette)
+ var title=ui.find_child("HomeTitle",true,false)
+ t.check(switches.call()==2 and ui.applied_palette=="witch" and ui.theme!=theme and reads.call(&"witch") and title!=null and title.get_theme_color("font_color")==Palette.palette(&"witch")[&"accent.primary"],"PALETTE picking witch on home switches once, rebuilds the theme and previews the witch table on the home page: "+str(switches.call())+" "+ui.applied_palette)
+ # The switch re-renders the home page, so the picker is a new node.
+ theme=ui.theme
+ pick=ui.find_child("CharacterSelect",true,false)
+ t.check(pick!=null,"PALETTE the home page rebuilt by the switch still offers the character picker")
+ if pick==null: return
  pick.item_selected.emit(1);await t.frames()
  ui.restart(42);await t.frames(4)
- t.check(String(ui.view.character_id)=="witch" and switches.call()==2,"PALETTE re-picking witch and starting a witch run do not switch again: "+str(switches.call()))
+ t.check(String(ui.view.character_id)=="witch" and switches.call()==2 and ui.theme==theme,"PALETTE re-picking witch and starting a witch run do not switch again: "+str(switches.call()))
+ var store=ui.SaveStore.new("res://build/palette-saves-"+str(Time.get_ticks_usec()))
+ var written=store.write_game(ui.game)
  ui._resume_snapshot(original_run);await t.frames(4)
- t.check(String(ui.view.character_id)=="original" and ui.applied_palette=="original" and switches.call()==3,"PALETTE loading an original run from a witch run switches once: "+str(switches.call()))
+ t.check(String(ui.view.character_id)=="original" and ui.applied_palette=="original" and switches.call()==3 and reads.call(&"original"),"PALETTE loading an original run from a witch run switches once: "+str(switches.call()))
  ui._resume_snapshot(original_run);await t.frames(4)
  ui._quick_sl();await t.frames(4)
  t.check(switches.call()==3,"PALETTE loading again and quick restart with the same character do not switch: "+str(switches.call()))
+ # A witch save read back from disk through the continue path renders under the witch table.
+ var saves=ui.saves;ui.saves=store
+ ui._continue_save(String(written.get("slot","")));await t.frames(4)
+ ui.saves=saves
+ var end_turn=ui.find_child("EndTurnButton",true,false)
+ t.check(bool(written.get("ok",false)) and String(ui.view.character_id)=="witch" and ui.applied_palette=="witch" and switches.call()==4 and reads.call(&"witch") and end_turn!=null and end_turn.get_theme_stylebox("normal").bg_color==Palette.palette(&"witch")[&"accent.primary"].darkened(0.15),"PALETTE continuing a witch save from disk switches once and builds the battle page under the witch table: "+str(written)+" "+str(switches.call()))
+ for file in [store.path(String(written.get("slot",""))),store.path(String(written.get("slot","")))+".bak",store.directory]: DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
+ # Back on home the picked character still previews: picking the original character repaints the
+ # home page under the original table.
+ ui._return_home();await t.frames(4)
+ pick=ui.find_child("CharacterSelect",true,false)
+ t.check(pick!=null and switches.call()==4,"PALETTE returning home from the witch save keeps the witch pick")
+ if pick==null: return
+ pick.select(0);pick.item_selected.emit(0);await t.frames()
+ title=ui.find_child("HomeTitle",true,false)
+ t.check(switches.call()==5 and ui.applied_palette=="original" and reads.call(&"original") and title!=null and title.get_theme_color("font_color")==Palette.palette(&"original")[&"accent.primary"],"PALETTE picking the original character on home previews the original table: "+str(switches.call())+" "+ui.applied_palette)
+ theme=ui.theme
  ui.selected_character="witch"
  ui.restart(42);await t.frames(4)
- t.check(ui.applied_palette=="witch" and switches.call()==4 and ui.theme==theme,"PALETTE a new run with another character switches once: "+str(switches.call()))
+ t.check(ui.applied_palette=="witch" and switches.call()==6 and ui.theme!=theme,"PALETTE a new run with another character switches once and rebuilds the theme: "+str(switches.call()))
  # The rail exists only while the action menu is open; restart closes it, so open it first.
  ui._set_action_menu(true);await t.frames()
+ # Called without a redraw: a redraw renders the current view, whose character (witch) is switched
+ # back at once. In the product only render() and the home pick call the switch, each with the id
+ # render chooses, so a redraw never meets a foreign id.
+ theme=ui.theme
+ ui._apply_character_palette("nobody",false);await t.frames()
+ t.check(ui.applied_palette=="nobody" and switches.call()==7 and ui.theme!=theme and Palette.TOKENS.all(func(k):return Palette.color(k)==Palette.DEFAULT_PALETTE[k]),"PALETTE an unregistered character id switches to the default table and rebuilds the theme: "+ui.applied_palette)
+ theme=ui.theme
  var rail=ui.find_child("BasicActionRail",true,false)
- ui._apply_character_palette("nobody");await t.frames()
- t.check(ui.applied_palette=="nobody" and switches.call()==5 and Palette.TOKENS.all(func(k):return Palette.color(k)==Palette.DEFAULT_PALETTE[k]),"PALETTE an unregistered character id switches to the default table: "+ui.applied_palette)
- t.check(rail!=null and ui.theme==theme and is_instance_valid(rail) and ui.find_child("BasicActionRail",true,false)==rail,"PALETTE a switch whose merged table is unchanged rebuilds neither the theme nor the page")
+ ui._apply_character_palette("stranger");await t.frames()
+ t.check(ui.applied_palette=="stranger" and switches.call()==8 and rail!=null and ui.theme==theme and is_instance_valid(rail) and ui.find_child("BasicActionRail",true,false)==rail,"PALETTE a switch whose merged table is unchanged rebuilds neither the theme nor the page")
  ui._set_action_menu(false);await t.frames()
+ # The fallback ids above left the active table out of step with the view (witch); the first density
+ # pass keeps the region table and does not render, so render once to put the view's table back.
+ ui.render(ui.view);await t.frames()
  # Colours do not depend on density: desktop and coarse density read the same value for every token.
  var by_density=[]
  for dp in [0.0,BattleMetrics.dp_per_logical(1080,405)]:
@@ -2661,6 +2774,8 @@ static func palette_override_reaches_built_colours(t) -> void:
  var ui=t.ui;var Palette=preload("res://ui/visual_theme.gd")
  var CardFace=preload("res://ui/card_face.gd");var ActionIcons=preload("res://ui/battle/action_icons.gd")
  ui.restart(42);await t.frames(4)
+ # The run renders its character's table; every comparison is against that baseline.
+ var baseline=Palette.palette(StringName(ui.applied_palette))
  var status_icon=preload("res://ui/status_icon.gd").new()
  status_icon.status={"icon":"info","tone":"","badge":""}
  ui.add_child(status_icon);await t.frames()
@@ -2705,8 +2820,8 @@ static func palette_override_reaches_built_colours(t) -> void:
  for token in [badge_token,&"header.divider"]:
   if not token in tokens: tokens.append(token)
  for index in range(tokens.size()): override[tokens[index]]=Color(0.01*(index+1),0.2,0.3,1.0)
- t.check(read_built.call()==built_from.call(Palette.DEFAULT_PALETTE),"PALETTE before the switch the built hand face and header read the default table: "+str(read_built.call()))
- t.check(override.keys().all(func(k):return override[k]!=Palette.DEFAULT_PALETTE[k]),"PALETTE the injected table differs from the default on every probed token")
+ t.check(read_built.call()==built_from.call(baseline),"PALETTE before the switch the built hand face and header read the character's table: "+str(read_built.call()))
+ t.check(override.keys().all(func(k):return override[k]!=baseline[k]),"PALETTE the injected table differs from the character's table on every probed token")
  var saved=Palette._active
  Palette._active=saved.merged(override,true)
  ui.render(ui.view);await t.frames()
@@ -2718,14 +2833,14 @@ static func palette_override_reaches_built_colours(t) -> void:
  Palette._active=saved
  ui.render(ui.view);await t.frames()
  var restored=read.call()
- t.check(restored.keys().all(func(k):return restored[k]==Palette.DEFAULT_PALETTE[k]),"PALETTE under the default table every built colour keeps its default value: "+str(restored))
- t.check(read_built.call()==built_from.call(Palette.DEFAULT_PALETTE),"PALETTE restoring the default table returns the built hand face and the header to default colours: "+str(read_built.call()))
+ t.check(restored.keys().all(func(k):return restored[k]==baseline[k]),"PALETTE under the character's table every built colour keeps its value: "+str(restored))
+ t.check(read_built.call()==built_from.call(baseline),"PALETTE restoring the character's table returns the built hand face and the header to its colours: "+str(read_built.call()))
  # The hand-written token lists of the three long-lived nodes must cover every colour they read,
  # directly or through ui._button, Palette.style_button and the surface helpers. For every token of
  # the default table, inject one distinct colour, refresh the live nodes through their real update
  # points, and compare them with nodes freshly built by the same constructors under that table: a
  # token missing from a list leaves the live node on its old colour. Each injection starts from
- # live nodes repainted under the default table, so a repaint triggered by the previous token
+ # live nodes repainted under the character's table, so a repaint triggered by the previous token
  # reverting cannot pick up the next token and hide its absence from a list.
  var colours_of=func(top: Node) -> Dictionary:
   var out={}
@@ -2760,8 +2875,8 @@ static func palette_override_reaches_built_colours(t) -> void:
  var fresh_default=fresh_of.call()
  var stale=[];var sensed={}
  for token in Palette.DEFAULT_PALETTE:
-  var probe=Palette.DEFAULT_PALETTE[token].inverted();probe.a=1.0
-  if probe.is_equal_approx(Palette.DEFAULT_PALETTE[token]): probe=Color(0.123,0.456,0.789,1.0)
+  var probe=baseline[token].inverted();probe.a=1.0
+  if probe.is_equal_approx(baseline[token]): probe=Color(0.123,0.456,0.789,1.0)
   Palette._active=saved
   refresh_live.call()
   Palette._active=saved.merged({token:probe},true)
@@ -2821,6 +2936,273 @@ static func palette_override_repaints_surviving_backdrop(t) -> void:
  var restored_draws=await poke.call()
  t.check(restored_draws>=1 and backdrop.painted==default_colours,"DISPLAY palette repaint: restoring the table repaints the backdrop with the default colours")
  backdrop.draw.disconnect(count)
+
+# WCAG 2 relative luminance of an opaque colour.
+static func relative_luminance(c: Color) -> float:
+ var ch=[c.r,c.g,c.b].map(func(v):return v/12.92 if v<=0.04045 else pow((v+0.055)/1.055,2.4))
+ return 0.2126*ch[0]+0.7152*ch[1]+0.0722*ch[2]
+
+# WCAG 2 contrast of two opaque colours.
+static func contrast_ratio(a: Color, b: Color) -> float:
+ var la: float=relative_luminance(a);var lb: float=relative_luminance(b)
+ return (maxf(la,lb)+0.05)/(minf(la,lb)+0.05)
+
+# Rendered-pixel reading of one bar number over its bar's fill (the fill stylebox colour, drawn from the
+# left over value/max of the width; 3 px kept clear of each rounded end). Every digit whose advance box
+# lies wholly over the fill is read from the frame inside the fill rect: share = the brightest stroke
+# pixel (a pixel lighter than the fill) as a share of text.body's relative luminance, and ringed = along
+# every row and column, each stroke run reaches a dark pixel (darker than the fill, contrast >= 3.0
+# against it) before any fill pixel. Returns [[character, share, ringed], ...].
+static func bar_number_digits(image: Image, label: Label, bar: ProgressBar, body: Color) -> Array:
+ var fill: Color=bar.get_theme_stylebox("fill").bg_color
+ var fill_l=relative_luminance(fill);var body_l=relative_luminance(body)
+ var to_px: Transform2D=label.get_viewport().get_final_transform()*label.get_global_transform_with_canvas()
+ var bar_px: Transform2D=bar.get_viewport().get_final_transform()*bar.get_global_transform_with_canvas()
+ var ratio=clampf((bar.value-bar.min_value)/maxf(0.001,bar.max_value-bar.min_value),0.0,1.0)
+ var fill_a: Vector2=bar_px*Vector2(3.0,0.0);var fill_b: Vector2=bar_px*Vector2(bar.size.x*ratio-3.0,bar.size.y)
+ var top=int(ceilf(maxf(fill_a.y,(to_px*Vector2.ZERO).y)));var bottom=int(floorf(minf(fill_b.y,(to_px*Vector2(0.0,label.size.y)).y)))-1
+ var left=int(ceilf(fill_a.x));var right=int(floorf(fill_b.x))-1
+ top=maxi(top,0);bottom=mini(bottom,image.get_height()-1);left=maxi(left,0);right=mini(right,image.get_width()-1)
+ var kind=func(x: int, y: int) -> int:
+  var c=image.get_pixel(x,y)
+  if absf(c.r-fill.r)<=0.06 and absf(c.g-fill.g)<=0.06 and absf(c.b-fill.b)<=0.06: return 0
+  var l=relative_luminance(c)
+  if l>fill_l+0.03: return 1
+  if l<fill_l and contrast_ratio(c,fill)>=3.0: return 2
+  return 3
+ # From a stroke pixel, walk one way: a dark pixel or another stroke ends the path cleanly, a fill
+ # pixel first means the stroke touches the fill without a dark edge; leaving the fill rect is clean.
+ var walk=func(x: int, y: int, dx: int, dy: int) -> bool:
+  x+=dx;y+=dy
+  while x>=left and x<=right and y>=top and y<=bottom:
+   var k: int=kind.call(x,y)
+   if k==2 or k==1: return true
+   if k==0: return false
+   x+=dx;y+=dy
+  return true
+ var font: Font=label.get_theme_font("font");var size=label.get_theme_font_size("font_size")
+ var text: String=label.text
+ var start=floorf((label.size.x-font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x)/2.0)
+ var out=[]
+ for i in range(text.length()):
+  if not text[i] in "0123456789": continue
+  var x0=int(ceilf((to_px*Vector2(start+font.get_string_size(text.left(i),HORIZONTAL_ALIGNMENT_LEFT,-1,size).x,0.0)).x))
+  var x1=int(floorf((to_px*Vector2(start+font.get_string_size(text.left(i+1),HORIZONTAL_ALIGNMENT_LEFT,-1,size).x,0.0)).x))-1
+  if x0<left or x1>right or top>bottom: continue
+  var brightest=0.0;var ringed=true
+  for y in range(top,bottom+1):
+   for x in range(x0,x1+1):
+    if kind.call(x,y)!=1: continue
+    brightest=maxf(brightest,relative_luminance(image.get_pixel(x,y)))
+    if x==x0 or kind.call(x-1,y)!=1: ringed=ringed and walk.call(x,y,-1,0)
+    if x==x1 or kind.call(x+1,y)!=1: ringed=ringed and walk.call(x,y,1,0)
+    if y==top or kind.call(x,y-1)!=1: ringed=ringed and walk.call(x,y,0,-1)
+    if y==bottom or kind.call(x,y+1)!=1: ringed=ringed and walk.call(x,y,0,1)
+  out.append([text[i],snappedf(brightest/body_l,0.001),ringed])
+ return out
+
+# [pair, floor, foreground, background] of one merged table, derived the way the drawing code
+# derives them: primary button backgrounds are accent.primary.darkened (ui/visual_theme.gd::
+# button_style), the dimmed backdrop is surface.bg under filter.dim, and the picker ring's opaque
+# edge, its leader and the focused leader are accent.primary at their alphas (1, LEADER_ALPHA,
+# LEADER_ALPHA_FOCUS) over that backdrop, and a bar number (text.body) is read against its outline
+# (resource_bar.number_shadow). Text floors 4.5, shape 3.0. Picker frames
+# (ui/battle/durability_stroke.gd, restraint_picker.gd::_dress_stack): the name (text.body, a gray
+# frame's text.muted on restraint_pick.blocked_frame) and "+n" (restraint_pick.tier_* on its tag
+# restraint_pick.count_bg) take the text floor; the durability colours, the edge and the focus ring
+# the shape floor on the frame (the edge on the back frame too), and so does a gray frame's edge
+# restraint_pick.blocked_edge on its fill, on its back fill restraint_pick.blocked_back and on the
+# dimmed backdrop; the back frame against the front frame and the dimmed backdrop, the tag against the
+# frame, a gray frame against an open one and a gray back frame against its front take the surface
+# floor 1.25. A token missing from the table is reported by name.
+# Rings and leaders over the portrait are left out: at LEADER_ALPHA no single colour reaches 3.0 over
+# both the dimmed backdrop and the light skin and clothing, so their floor waits for the ruling on an
+# outline under the ring.
+static func contrast_pairs(table: Dictionary) -> Array:
+ var Picker=preload("res://ui/battle/restraint_picker.gd")
+ var primary: Color=table[&"accent.primary"]
+ var dimmed: Color=table[&"surface.bg"].blend(table[&"filter.dim"])
+ var pairs=[]
+ for row in [["text.body","surface.bg"],["text.body","surface.panel"],["text.muted","surface.panel"],["text.muted","surface.bg"],["accent.primary","surface.panel"],["accent.primary","surface.bg"],["accent.focus","surface.panel"],["text.body","surface.raised"],["text.body","surface.pressed"],["text.body","surface.hud"],["text.muted","surface.hud"],["text.on_accent","accent.primary"],["button.disabled_text","surface.disabled"],["button.disabled_text","surface.panel"],["state.danger","surface.panel"],["state.danger","surface.bg"],["text.body","surface.input"],["restraint_pick.tier_3","restraint_pick.count_bg"],["restraint_pick.tier_2","restraint_pick.count_bg"],["restraint_pick.tier_1","restraint_pick.count_bg"],["restraint_pick.tier_0","restraint_pick.count_bg"],["text.body","restraint_pick.frame"],["text.body","resource_bar.number_shadow"]]:
+  pairs.append([row[0]+"/"+row[1],4.5,table.get(StringName(row[0])),table.get(StringName(row[1]))])
+ pairs.append(["text.muted/restraint_pick.blocked_frame",4.5,table[&"text.muted"],table.get(&"restraint_pick.blocked_frame")])
+ for amount in [0.15,0.02,0.3]: pairs.append(["text.on_accent/accent.primary.darkened(%s)" % amount,4.5,table[&"text.on_accent"],primary.darkened(amount)])
+ for row in [["line.border","surface.bg"],["line.border","surface.panel"],["accent.focus","surface.bg"],["restraint_pick.edge","restraint_pick.frame"],["restraint_pick.edge","restraint_pick.back"],["restraint_pick.durability_low","restraint_pick.frame"],["restraint_pick.durability_mid","restraint_pick.frame"],["restraint_pick.durability_high","restraint_pick.frame"],["accent.focus","restraint_pick.frame"],["restraint_pick.blocked_edge","restraint_pick.blocked_frame"],["restraint_pick.blocked_edge","restraint_pick.blocked_back"]]:
+  pairs.append([row[0]+"/"+row[1],3.0,table.get(StringName(row[0])),table.get(StringName(row[1]))])
+ for token in ["accent.focus","restraint_pick.edge","restraint_pick.blocked_edge"]: pairs.append([token+"/dimmed backdrop",3.0,table.get(StringName(token)),dimmed])
+ for row in [["restraint_pick.back","restraint_pick.frame"],["restraint_pick.count_bg","restraint_pick.frame"],["restraint_pick.frame","restraint_pick.blocked_frame"],["restraint_pick.blocked_back","restraint_pick.blocked_frame"]]:
+  pairs.append([row[0]+"/"+row[1],1.25,table.get(StringName(row[0])),table.get(StringName(row[1]))])
+ pairs.append(["restraint_pick.back/dimmed backdrop",1.25,table.get(&"restraint_pick.back"),dimmed])
+ for row in [["ring edge",1.0],["leader",Picker.LEADER_ALPHA],["focused leader",Picker.LEADER_ALPHA_FOCUS]]:
+  pairs.append([String(row[0])+"/dimmed backdrop",3.0,dimmed.blend(Color(primary,float(row[1]))),dimmed])
+ return pairs
+
+# The pairs of one merged table under their floor, as "pair ratio<floor".
+static func contrast_failures(table: Dictionary) -> Array:
+ var out=[]
+ for pair in contrast_pairs(table):
+  if pair[2]==null or pair[3]==null: out.append("%s missing" % pair[0]);continue
+  var ratio=contrast_ratio(pair[2],pair[3])
+  if ratio<float(pair[1]): out.append("%s %.2f<%.1f" % [pair[0],ratio,pair[1]])
+ return out
+
+# docs/record/proposals/battle-rewrite-v2.md §10.5: both characters' merged tables meet the contrast
+# floors, recomputed from ui/visual_theme.gd::PALETTES. Nearest counterexample: the muted text darkened
+# step by step on the panel is reported on the first step under 4.5 and not on the step before it.
+# Boundary: a token missing from a character's override table reads the default table, and an
+# unregistered character reads the default table whole. On the live pages, the numbers of the mana,
+# pleasure, capture and enemy-health bars sit over both the fill and the empty track, so each one keeps
+# its text.body colour and carries a full outline in resource_bar.number_shadow (the floor above)
+# instead of a one-sided shadow.
+static func palette_contrast_floors(t) -> void:
+ var Palette=preload("res://ui/visual_theme.gd")
+ for id in [&"original",&"witch"]:
+  var failures=contrast_failures(Palette.palette(id))
+  t.check(failures.is_empty(),"PALETTE CONTRAST "+String(id)+" meets every text and shape floor: "+str(failures))
+ var table=Palette.palette(&"witch")
+ var muted: Color=table[&"text.muted"]
+ var last_pass=muted;var first_fail=muted
+ for step in range(1,201):
+  first_fail=muted.darkened(step*0.005)
+  if contrast_ratio(first_fail,table[&"surface.panel"])<4.5: break
+  last_pass=first_fail
+ var at_floor=contrast_failures(table.merged({&"text.muted":last_pass},true))
+ var under=contrast_failures(table.merged({&"text.muted":first_fail},true))
+ t.check(contrast_ratio(last_pass,table[&"surface.panel"])>=4.5 and at_floor.is_empty() and under.any(func(f):return String(f).begins_with("text.muted/surface.panel ")),"PALETTE CONTRAST a muted text just under 4.5 on the panel is reported while the step before it is not: "+str(under)+" "+str(at_floor))
+ for id in [&"original",&"witch"]:
+  var merged=Palette.palette(id);var override: Dictionary=Palette.PALETTES.get(id,{})
+  t.check(override.size()<Palette.TOKENS.size() and Palette.TOKENS.all(func(k):return merged[k]==(override[k] if override.has(k) else Palette.DEFAULT_PALETTE[k])),"PALETTE CONTRAST "+String(id)+" reads its override where written and the default table for every missing token")
+ t.check(Palette.palette(&"nobody")==Palette.DEFAULT_PALETTE,"PALETTE CONTRAST an unregistered character reads the default table")
+ # Both pages that build bar numbers: the battle page (portrait column and enemy stage) and the map
+ # page (resource frame), with pleasure above 0 and a capture bind so every bar is built.
+ var ui=t.ui
+ for id in ["original","witch"]:
+  ui.selected_character=id;ui.restart(42);await t.frames(4)
+  var enemy=ui.game.state.enemies[0]
+  ui.game.state.pressure=40
+  ui.game.state.guard_bind={"progress":50.0,"sources":{"guard":{"enemy":enemy.id,"energy":0}}}
+  var outline: Color=Palette.color(&"resource_bar.number_shadow");var body: Color=Palette.color(&"text.body")
+  var rows=[]
+  var collect=func(names: Array) -> void:
+   for name in names:
+    var label=ui.find_child(name,true,false)
+    rows.append([name,label!=null and label.get_theme_constant("outline_size")>0 and label.get_theme_color("font_outline_color")==outline and label.get_theme_color("font_color")==body and not label.has_theme_color_override("font_shadow_color")])
+  ui.show_route=false;ui.render();await t.frames(4)
+  collect.call(["HeroManaValue","HeroOverloadValue","HeroGuardBindValue","EnemyHpValue_"+String(enemy.id)])
+  ui.show_route=true;ui.render();await t.frames(4)
+  collect.call(["MainManaValue","MainOverloadValue","MainGuardBindValue"])
+  ui.show_route=false
+  t.check(rows.size()==7 and rows.all(func(row):return row[1]),"PALETTE CONTRAST palette_contrast_floors "+id+": the mana, pleasure, capture and enemy-health bar numbers keep text.body and carry a full resource_bar.number_shadow outline, no shadow: "+str(rows))
+ # Rendered pixels (bar_number_digits) at 1280x720 and 1920x1080 for both characters: mana, pleasure,
+ # the capture bind and the first enemy's health at 55% (the other enemies full), so the leading digits
+ # of every kind sit over its fill and the rest straddle its edge. Each digit over a fill reaches 0.9
+ # of text.body's luminance at its brightest stroke pixel (a thin stroke blended into its outline reads
+ # grey) and keeps a full dark edge against the fill.
+ var old_size=t.root.size
+ for size in [Vector2i(1280,720),Vector2i(1920,1080)]:
+  t.root.size=size;ui.get_viewport().size_changed.emit();await t.frames(8)
+  for id in ["original","witch"]:
+   ui.selected_character=id;ui.restart(42);await t.frames(4)
+   var g=ui.game;var enemy=g.state.enemies[0]
+   g.state.mana=floorf(float(g.state.mana_max)*0.55)
+   enemy.hp=ceilf(float(enemy.max_hp)*0.55)
+   g.state.pressure=floori(float(ui.view.pressure.maximum)*0.55)
+   g.state.guard_bind={"progress":55.0,"sources":{"guard":{"enemy":enemy.id,"energy":0}}}
+   ui.show_route=false;ui.render();await t.frames(8)
+   await t.move_mouse(Vector2(4,4));await t.frames(8)
+   var image=t.root.get_texture().get_image()
+   var body: Color=Palette.color(&"text.body")
+   var pairs=[["HeroMana","HeroManaValue"],["HeroOverload","HeroOverloadValue"],["HeroGuardBind","HeroGuardBindValue"]]
+   for shown in ui.view.enemies: pairs.append(["EnemyHp_"+String(shown.id),"EnemyHpValue_"+String(shown.id)])
+   var faults=[]
+   for pair in pairs:
+    var bar=ui.find_child(pair[0],true,false);var label=ui.find_child(pair[1],true,false)
+    var digits: Array=bar_number_digits(image,label,bar,body) if bar is ProgressBar and label is Label else []
+    if digits.is_empty() or not digits.all(func(d):return d[1]>=0.9 and d[2]): faults.append([pair[1],digits])
+   t.check(ui.applied_palette==id and faults.is_empty(),"PALETTE CONTRAST palette_contrast_floors "+id+" "+str(size)+": every digit over a bar fill reaches 0.9 of text.body at its brightest stroke and keeps a full dark edge (>= 3.0 against the fill): "+str(faults))
+ t.root.size=old_size;ui.get_viewport().size_changed.emit();await t.frames(8)
+ ui.selected_character="original";ui.restart(42);await t.frames()
+
+# Mana displays read resource.mana under both character tables, never the focus colour: the
+# portrait-column meter (HeroMana) and the flask value (FlaskManaValue) on the battle page, and the
+# resource-frame meter and its caption (MainMana, MainManaCaption) on a page without the battle
+# scene. Nearest counterexample: under a distinct injected resource.mana all four repaint to it after
+# a full render, while a distinct injected accent.focus reaches none of them. Shop prices that quote a
+# mana amount (ui/shop_screen.gd) read resource.mana too when payable: the card, tool and relic prices,
+# the remove-service note and its per-card price; nearest counterexamples on the same offers: a
+# sold-out tool and a sold-out card keep text.muted and, with no mana left, an unpayable relic and an
+# unpayable card keep state.danger (cards and other offers share one price colour rule).
+static func mana_reads_resource_colour(t) -> void:
+ var ui=t.ui;var Palette=preload("res://ui/visual_theme.gd");var Queries=preload("res://ui/target_queries.gd")
+ # The price colour of one stock offer: the card's ShopPrice<index>; a tool or relic price is the
+ # only label in its button's price slot (ui/shop_screen.gd::_offer places it at y 68).
+ var price_of=func(offer: Dictionary) -> Color:
+  var label=null
+  if offer.kind=="card": label=ui.find_child("ShopPrice%d" % offer.index,true,false)
+  else:
+   var button=ui.find_child("ShopOffer%d" % offer.index,true,false)
+   if button!=null:
+    for node in button.get_children():
+     if node is Label and node.position.y==68.0: label=node
+  return label.get_theme_color("font_color") if label!=null else Color(0,0,0,0)
+ var shop_prices=func() -> Array:
+  var g=ui.game
+  g.state.room=g.state.rooms.filter(func(room):return room.kind=="shop")[0].id
+  g.Services.start(g);ui.shop_payment="self"
+  g.state.mana=500.0;g.state.flask_mana=500.0;ui.render();await t.frames(4)
+  var stock: Array=ui.view.shop.stock
+  var tool=stock.filter(func(o):return o.kind=="tool")[0]
+  var cards=stock.filter(func(o):return o.kind=="card")
+  var relic=stock.filter(func(o):return o.kind=="relic" and o.get("required_payment","")=="")[0]
+  var payable={"card":price_of.call(cards[0]),"tool":price_of.call(tool),"relic":price_of.call(relic)}
+  ui.shop_service_mode="remove";ui._open_drawer("show_shop_service");await t.frames(4)
+  var drawer=ui.find_child("InformationDrawer",true,false)
+  var notes=drawer.get_child(0).get_children().filter(func(n):return n is Label and n.name!="ShopServicePaymentNotice") if drawer!=null else []
+  payable["remove note"]=notes[0].get_theme_color("font_color") if notes.size()==1 else Color(0,0,0,0)
+  var removal=Queries.select(ui.view,"service_remove")
+  var face=ui.candidate_buttons.get(removal[0].key) if not removal.is_empty() else null
+  var labels=face.get_parent().get_children().filter(func(n):return n is Label) if is_instance_valid(face) else []
+  payable["remove price"]=labels[0].get_theme_color("font_color") if not labels.is_empty() else Color(0,0,0,0)
+  ui._close_drawers();ui._refresh_drawers();await t.frames()
+  g.room_data(g.state.room).stock[tool.index].taken=true
+  g.room_data(g.state.room).stock[cards[0].index].taken=true
+  g.state.mana=0.0;g.state.flask_mana=0.0;ui.render();await t.frames(4)
+  var after=func(offer: Dictionary) -> Color: return price_of.call(ui.view.shop.stock.filter(func(o):return o.index==offer.index)[0])
+  return [payable,after.call(tool),after.call(relic),after.call(cards[0]),after.call(cards[1]) if cards.size()>1 else Color(0,0,0,0)]
+ var shown=func() -> Dictionary:
+  var out={}
+  for id in ["HeroMana","MainMana"]:
+   var bar=ui.find_child(id,true,false)
+   if bar!=null: out[id]=bar.get_theme_stylebox("fill").bg_color
+  for id in ["FlaskManaValue","MainManaCaption"]:
+   var label=ui.find_child(id,true,false)
+   if label!=null: out[id]=label.get_theme_color("font_color")
+  return out
+ var both_pages=func() -> Dictionary:
+  ui.show_route=false;ui.render(ui.view);await t.frames(4)
+  var out: Dictionary=shown.call()
+  ui.show_route=true;ui.render(ui.view);await t.frames(4)
+  out.merge(shown.call(),false)
+  ui.show_route=false;ui.render(ui.view);await t.frames(4)
+  return out
+ for id in ["original","witch"]:
+  ui.selected_character=id;ui.restart(42);await t.frames(4)
+  var colours: Dictionary=await both_pages.call()
+  var mana=Palette.color(&"resource.mana");var focus=Palette.color(&"accent.focus")
+  t.check(ui.applied_palette==id and colours.size()==4 and colours.values().all(func(c):return c==mana) and mana!=focus,"MANA COLOUR "+id+": the mana meters, caption and flask value read resource.mana, not accent.focus: "+str(colours))
+  var shop: Array=await shop_prices.call()
+  t.check(shop[0].size()==5 and shop[0].values().all(func(c):return c==mana) and shop[1]==Palette.color(&"text.muted") and shop[2]==Palette.color(&"state.danger") and shop[3]==Palette.color(&"text.muted") and shop[4]==Palette.color(&"state.danger"),"MANA COLOUR mana_reads_resource_colour "+id+": payable card, tool and relic prices and the remove-service note and price read resource.mana; a sold-out tool and card read text.muted and an unpayable relic and card state.danger: "+str(shop))
+  ui.selected_character=id;ui.restart(42);await t.frames(4)
+ var saved: Dictionary=Palette._active
+ var probe=Color(0.11,0.22,0.33,1.0)
+ Palette._active=saved.merged({&"resource.mana":probe},true)
+ var followed: Dictionary=await both_pages.call()
+ Palette._active=saved.merged({&"accent.focus":probe},true)
+ var ignored: Dictionary=await both_pages.call()
+ Palette._active=saved
+ ui.render(ui.view);await t.frames(4)
+ t.check(followed.size()==4 and followed.values().all(func(c):return c==probe) and ignored.size()==4 and ignored.values().all(func(c):return c!=probe),"MANA COLOUR an injected resource.mana reaches all four mana displays and an injected accent.focus reaches none: "+str(followed)+" "+str(ignored))
+ ui.selected_character="original";ui.restart(42);await t.frames()
 
 static func battle_metrics_v2_conflicts(regions: Dictionary, distance: int, has_wall: bool) -> Array:
  var out=[]
@@ -4136,6 +4518,8 @@ static func run(t) -> void:
  await palette_single_switch(t)
  await palette_override_reaches_built_colours(t)
  await palette_override_repaints_surviving_backdrop(t)
+ await palette_contrast_floors(t)
+ await mana_reads_resource_colour(t)
  await battle_info_budget(t)
  await portrait_refresh(t)
  var backdrop=ui.find_child("MoonlitGallery",true,false)

@@ -1463,7 +1463,7 @@ func _battle_scene() -> void:
  # does not touch the art; the bottom stops short of the hero mana bar (y 520, from y 502).
  var hero_target=_actor_drop_area(HERO_STAGE_RECT.grow_individual(-38,24,-38,12))
  hero_target.name="HeroDropTarget"
- # A posture lands on the hero itself (_hero_owns_drag); any other drag (a card, the hook button)
+ # A posture or a fireball lands on the hero itself (_hero_owns_drag); any other drag (a card, the hook button)
  # is released through the drag's battlefield receiver, so the portrait is battlefield for it and
  # shows no rejection; a drag with none (an enemy-only card) is cancelled there as on blank stage.
  hero_target.accepted_kind="any"
@@ -1530,7 +1530,7 @@ func _sync_hero_stage_meters() -> void:
  var pleasure_shown=view.pressure.value>0
  for node in [pleasure_caption,_stage_control("HeroOverload"),_stage_control("HeroOverloadValue")]:
   if is_instance_valid(node): node.visible=pleasure_shown;node.z_index=row_z
- _sync_stage_meter("HeroMana",Rect2(meter_x,520,160,13),view.mana,view.mana_max,Palette.color(&"accent.focus"))
+ _sync_stage_meter("HeroMana",Rect2(meter_x,520,160,13),view.mana,view.mana_max,Palette.color(&"resource.mana"))
  var mana_bar=_stage_control("HeroMana")
  if is_instance_valid(mana_bar):
   mana_bar.mouse_filter=Control.MOUSE_FILTER_STOP;mana_bar.tooltip_text="嘴部施法成功率 · "+view.casting.percent+"\n临时魔力优先抵扣法术和卡牌耗魔，上限无限；存瓶使用自身魔力；购物使用自身或魔瓶魔力。本场结束清空。"
@@ -1626,8 +1626,7 @@ func _sync_enemy_stage(enemy: Dictionary, group: Control) -> void:
   text.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
   text.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
   text.mouse_filter=Control.MOUSE_FILTER_IGNORE;text.z_index=1
-  text.add_theme_color_override("font_outline_color",Palette.color(&"enemy_stage.text_outline"))
-  text.add_theme_constant_override("outline_size",3)
+  _outline_bar_number(text)
   _place(text,ENEMY_HP_RECT,group)
  else:
   text.text=_enemy_hp_text(enemy)
@@ -2847,7 +2846,7 @@ func _build_resource_bar(include_tools: bool=true) -> void:
    _place(divider,Rect2(160,781,199,1))
   var meters=[
    {"id":"MainOverload","label":"快感","value":view.pressure.value,"maximum":view.pressure.maximum,"color":Palette.color(&"resource.pleasure")},
-   {"id":"MainMana","label":"魔力","value":view.mana,"maximum":view.mana_max,"color":Palette.color(&"accent.focus")}]
+   {"id":"MainMana","label":"魔力","value":view.mana,"maximum":view.mana_max,"color":Palette.color(&"resource.mana")}]
   if not view.guard_bind.is_empty():
    meters.append({"id":"MainGuardBind","label":"捕缚","value":view.guard_bind.value,"maximum":view.guard_bind.maximum,"color":Palette.color(&"state.danger")})
   var row_height=resource_back.size.y/meters.size()
@@ -2932,9 +2931,29 @@ func _resource_meter(id: String, rect: Rect2, value: float, maximum: float, colo
  number_label.name=id+"Value";number_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
  number_label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
  number_label.autowrap_mode=TextServer.AUTOWRAP_OFF;number_label.mouse_filter=Control.MOUSE_FILTER_IGNORE
- number_label.add_theme_color_override("font_shadow_color",Palette.color(&"resource_bar.number_shadow"))
- number_label.add_theme_constant_override("shadow_offset_x",1);number_label.add_theme_constant_override("shadow_offset_y",1)
+ _outline_bar_number(number_label)
  _place(number_label,Rect2(rect.position+Vector2(0,(rect.size.y-22)/2),Vector2(rect.size.x,22)))
+
+static var _bar_number_font: FontVariation
+
+# A bar number (mana, pleasure and capture meters, enemy health) sits over both the fill and the empty
+# track, so it keeps its text colour and carries one full dark outline instead of a one-sided shadow.
+# Its strokes are emboldened: a thin stroke is mostly antialiased edge, and blended into the dark
+# outline it reads grey over a light fill; the bolder stroke keeps centre pixels at the text colour.
+# The outline is wide because only part of outline_size lands outside the stroke; a narrow one leaves
+# an antialiased rim that is no darker than the fill.
+# The font is 2 px above the label size so the bolder digit still has bright centre pixels at 1280x720.
+# The variation is shared and every override is set once when the label is built; a refresh only
+# rewrites the text.
+func _outline_bar_number(label: Label) -> void:
+ if _bar_number_font==null:
+  _bar_number_font=FontVariation.new()
+  _bar_number_font.base_font=Palette.UI_FONT
+  _bar_number_font.variation_embolden=1.8
+ label.add_theme_font_override("font",_bar_number_font)
+ label.add_theme_font_size_override("font_size",label.get_theme_font_size("font_size")+2)
+ label.add_theme_color_override("font_outline_color",Palette.color(&"resource_bar.number_shadow"))
+ label.add_theme_constant_override("outline_size",7)
 
 func _wall_controls() -> void:
  if not action_menu_open: return
@@ -2974,15 +2993,28 @@ func _body_drawer() -> void:
  if _body_overlay_mode() in ["browse","card"] or (view.pending_retain and not _selecting_hand()): _body_details()
 
 # Overlay mode is derived, never stored: pick (a non-card source such as the hook picks a part),
-# card (a body/equipment-target card is selected) or browse (inspection). "" means closed. A drag
+# restraint (the selected card or the parked fireball aims at restraints), card (a
+# body/equipment-target card is selected) or browse (inspection). "" means closed. A drag
 # never opens it.
 func _body_overlay_mode() -> String:
  if _selecting_hand() or not is_instance_valid(layout): return ""
  if player_pick: return "pick"
  if not show_body: return ""
- if selected_card=="": return "browse"
- # A source that aims at restraints opens the restraint picker instead of the part menu.
- return "restraint" if not _restraint_offers(_restraint_source()).is_empty() else "card"
+ # A parked fireball (ui/main.gd::_fireball_parked) is checked before browsing; once its view
+ # version is gone the layer is closed, not browsed (the selection clears with it).
+ if selected_card!="":
+  # A source that aims at restraints opens the restraint picker instead of the part menu.
+  return "restraint" if not _restraint_offers(_restraint_source()).is_empty() else "card"
+ if not _fireball_parked(): return "browse"
+ var source=_restraint_source()
+ if source.is_empty(): return ""
+ return "restraint" if not _restraint_offers(source).is_empty() else "browse"
+
+# Whether a fireball is parked on the keyboard selection (ui/keyboard_input.gd::fireball_source),
+# whatever its view version. The one predicate over that state: ui/main.gd::_restraint_source is
+# the only reader that also needs the version (a stale one names no source).
+func _fireball_parked() -> bool:
+ return is_instance_valid(keyboard_input) and not keyboard_input.fireball_source().is_empty()
 
 # The region tab on show: the inspected body's region, else the newest hinted region, else the
 # first region.
@@ -3029,16 +3061,21 @@ func _body_overlay_sync(usable=null) -> void:
   # The frames keep clear of the mixed targets raised in place for this choice.
   var avoid=_restraint_avoid_rects(raised)
   picker.configure(self,{
-   "key":[source.card_uid,bool(source.free),localization.locale,battle_regions.get("hit",56),battle_regions.get("coarse",false),RestraintPicker.presentation_key(frames),avoid],
+   "key":[String(source.get("card_uid",source.get("action_type",""))),bool(source.get("free",false)),localization.locale,battle_regions.get("hit",56),battle_regions.get("coarse",false),RestraintPicker.presentation_key(frames),avoid],
    "frames":frames,"avoid":avoid,"focus":restraint_focus,"region_names":regions,"focus_changed":func(id):_set_restraint_focus(id),
    "reduced_motion":display_settings.reduced_card_motion,
    "card_size":card_buttons[selected_card].size if card_buttons.has(selected_card) else Vector2(170,230),
-   "refusals_fn":func():return game.target_refusals("card",{"uid":String(source.card_uid),"free":bool(source.free),"ends":true}),
+   "refusals_fn":func():return game.target_refusals("card",{"uid":String(source.card_uid),"free":bool(source.free),"ends":true}) if source.has("card_uid") else game.target_refusals("attack",{"type":String(source.action_type),"form":int(source.form)}),
    "end_key":game.Cards.link_end_key,
    "choose":func(row):_restraint_choose(row),
    "dismiss":func():_dismiss_top_layer(),
    "touch_hold":func():return is_instance_valid(touch_input) and touch_input.held,
    "card_fn":func(parent,rect):
+    # A fireball source shows its action tile's icon where the played card stands.
+    if source.has("action_type"):
+     var glyph=ActionMenu.icon(String(source.action_type),rect,false)
+     glyph.name="RestraintPickFace";parent.add_child(glyph)
+     return glyph
     if hand.is_empty(): return null
     var face=_display_card(hand[0].type,parent,Callable(),"restraint_"+hand[0].uid,rect.size,String(hand[0].get("physical_uid","")))
     face.name="RestraintPickFace";face.position=rect.position;face.size=rect.size
@@ -3172,9 +3209,10 @@ const RESTRAINT_MIXED_NODES={"guard_bind":["HeroGuardBindCaption","HeroGuardBind
 
 # Mixed targets of a picker source: stable target ids among TargetQueries.MIXED_TARGETS it has a
 # usable card row on (the capture bar; an unusable row stays under the dim layer), plus the cell door when the door receiver's own entry
-# (_door_candidate, through _restraint_door) gives a usable row. Empty source -> none.
+# (_door_candidate, through _restraint_door) gives a usable row. Empty source -> none; a fireball
+# source (no card_uid) has no row on the capture bar or the cell door -> none.
 func _restraint_mixed_targets(source: Dictionary) -> Array:
- if source.is_empty(): return []
+ if source.is_empty() or not source.has("card_uid"): return []
  var out=[]
  for c in TargetQueries.select(view,"card",{"uid":String(source.card_uid),"free":bool(source.free)}):
   var target=String(c.payload.get("target",""))
@@ -3188,9 +3226,13 @@ func _restraint_door(source: Dictionary) -> Dictionary:
  if source.is_empty(): return {}
  return _door_candidate({"version":int(source.version),"free":bool(source.free),"card_uid":String(source.card_uid)})
 
-# The restraint picker source, derived from existing fields only: the selected card's current face.
+# The restraint picker source, derived from existing fields only: the selected card's current face,
+# else the parked fireball (ui/keyboard_input.gd::fireball_source) while its version is current.
 func _restraint_source() -> Dictionary:
- if selected_card=="" or not view.get("hand",[]).any(func(c):return c.uid==selected_card): return {}
+ if selected_card=="":
+  var parked=keyboard_input.fireball_source() if is_instance_valid(keyboard_input) else {}
+  return parked if not parked.is_empty() and int(parked.version)==int(view.version) else {}
+ if not view.get("hand",[]).any(func(c):return c.uid==selected_card): return {}
  return {"card_uid":selected_card,"free":bool(card_faces.get(selected_card,false)),"version":int(view.version)}
 
 # The only ui/main.gd caller of TargetQueries.release_offers: rows of the restraints the source
@@ -3212,14 +3254,15 @@ func _restraint_offers(source: Dictionary) -> Array:
 # One frame per restraint on the body (equipment_entries over body_groups, first holding part
 # wins), each with the source's offer row or {} when the source cannot aim at it. A link
 # (TargetQueries.link_ids) gets one frame per end instead (one per body group holding it, id
-# TargetQueries.link_frame_id, named restraint · part, `link` = its id) carrying the row of that
-# end's slot (TargetQueries.release_frame_id; every card row carries a slot).
+# TargetQueries.link_frame_id, named restraint · part, `link` = its id) carrying the row
+# TargetQueries.release_frame_id gives that end (a card row's slot picks one end; a fireball row,
+# without a slot, is carried by every end).
 # Composites and every other restraint keep one frame.
 # Order: body groups in view order; inside a group its restraint frames follow the one restraint
 # order (ui/quick_release_bar.gd::_ordered_equipment over release_standing of the source's rows),
 # then that group's link end frames in equipment_entries order (links stay outside the ranking).
-# Each frame also carries `grade` (big: its row is valid and release_preview.after is 0; normal:
-# other valid rows; small: blocked or refused), `tier` (the entry's tightness tier) and `host`.
+# Each frame also carries `grade` (clears: its row is valid and release_preview.after is 0; open:
+# other valid rows; blocked: an invalid row or none), `tier` (the entry's tightness tier) and `host`.
 # `host` is the only reader of the entries' cover_ids: a piece that is covered (cover_ids not
 # empty), that this source cannot use now (no row or an invalid one) and whose cover has a frame
 # on the same part stacks behind the outermost such cover: take the highest-layer cover among the
@@ -3232,8 +3275,12 @@ func _restraint_frames(source: Dictionary) -> Array:
  var links=TargetQueries.link_ids(view)
  var rows=_restraint_offers(source)
  var standing=quick.release_standing(rows)
- var offers={}
+ var offers={};var link_rows={}
  for c in rows:
+  var aim=String(c.payload.get("target",""))
+  if links.has(aim):
+   if not link_rows.has(aim): link_rows[aim]=[]
+   link_rows[aim].append(c);continue
   var key=TargetQueries.release_frame_id(view,c.payload,links)
   if not offers.has(key) or (bool(c.valid) and not bool(offers[key].valid)): offers[key]=c
  var frames=[];var seen={}
@@ -3249,8 +3296,10 @@ func _restraint_frames(source: Dictionary) -> Array:
    var e=entries[id].equipment
    var name=String(e.name)+"·"+String(body.name) if link else String(e.name)
    var row: Dictionary=offers.get(key,{})
-   var grade="small"
-   if not row.is_empty() and bool(row.valid): grade="big" if float(row.get("release_preview",{}).get("after",-1.0))==0.0 else "normal"
+   for c in link_rows.get(target,[]):
+    if TargetQueries.release_frame_id(view,c.payload,links,String(body.id))==key and (row.is_empty() or (bool(c.valid) and not bool(row.valid))): row=c
+   var grade="blocked"
+   if not row.is_empty() and bool(row.valid): grade="clears" if float(row.get("release_preview",{}).get("after",-1.0))==0.0 else "open"
    var frame={"id":key,"target":target,"link":target if link else "","part":String(body.id),"slots":body.get("slots",[String(body.id)]),"region":BodyOverlay.region_for(view,String(body.id)),"name":name,"durability":e.get("durability",0),"maximum":e.get("maximum",0),"row":row,"grade":grade,"tier":int(e.get("tier",0)),"host":""}
    if link: ends.append(frame)
    else:
@@ -3287,21 +3336,31 @@ func _restraint_frames(source: Dictionary) -> Array:
 # once the submit landed, stays as RestraintPickerLeaving while the chosen stroke runs back to the
 # new value (ui/battle/restraint_picker.gd::leave, at most LEAVE_SECONDS); reduced motion or a
 # rejected submit frees it at once, and a rejected submit (the mode still restraint: a landed
-# submit clears the chosen card) rebuilds the picker in the layout through _body_overlay_sync in the same call, so the
+# submit clears the chosen card and show_body) rebuilds the picker in the layout through _body_overlay_sync in the same call, so the
 # dim layer never shows alone.
 func _restraint_choose(row: Dictionary) -> void:
  var picker=layout.get_node_or_null("RestraintPicker") if is_instance_valid(layout) else null
  var version=int(view.version)
+ var fireball=_restraint_source().has("action_type")
  if picker!=null:
   var place=picker.get_global_transform()
   picker.name="RestraintPickerLeaving";layout.remove_child(picker);add_child(picker)
   picker.position=place.origin;picker.scale=place.get_scale()
  command_router.emit(String(row.payload.get("kind","")),row,version)
+ # A landed submit closed the layer; a fireball source's parked selection goes with it.
+ if fireball and not show_body and is_instance_valid(keyboard_input): keyboard_input.clear()
  if picker==null: return
  # Rejected: a landed submit clears the chosen card, so the mode still being restraint means the
  # router or the game refused it (a stale view may still have been replaced, version and all).
  if _body_overlay_mode()=="restraint":
   picker.queue_free();_body_overlay_sync();return
+ # Rejected with the view replaced under a fireball source: its parked version is gone (a rejection
+ # that kept the view keeps the mode restraint and rebuilds above). The picker goes and the stale
+ # selection is left to ui/keyboard_input.gd::_process, which clears it in the same frame, before
+ # the draw; the submit's own present already closed the dim layer (the mode is no longer
+ # restraint), so nothing of this layer stays on its own.
+ if fireball and show_body:
+  picker.queue_free();return
  if int(view.version)==version or display_settings.reduced_card_motion:
   picker.queue_free();return
  var value=[0,0]
@@ -3316,22 +3375,30 @@ func _set_restraint_focus(id: String) -> void:
  restraint_focus=id
 
 # The only entry of the restraint picker (click fallback, quick-release region, keyboard select,
-# drag release through _activate_card). A source aiming at no restraint (_restraint_offers empty)
-# writes nothing and returns false; otherwise it writes the chosen card and show_body, clears the
-# chosen candidate, sends no command and returns true. `focus` pre-focuses a restraint; without it
-# the parked quick-release region's restraint is focused (quick_release_source, whatever the input:
-# click, keyboard or drag release), else a single selectable restraint.
+# drag release through _activate_card; a fireball source {action_type, form, version}: its hero
+# target, its hero drop, its equipment-detail spell row, its tile on a page without the hero).
+# A source aiming at no restraint (_restraint_offers empty) writes nothing and returns false;
+# otherwise it writes the chosen card (a fireball source stays parked instead) and show_body,
+# clears the chosen candidate, sends no command and returns true. `focus` pre-focuses a frame;
+# without it a card source focuses the parked quick-release region's restraint
+# (quick_release_source, whatever the input: click, keyboard or drag release), else a single
+# selectable restraint is focused (a link: the frame TargetQueries.release_frame_id gives).
 func _open_restraint_pick(source: Dictionary, focus: String="") -> bool:
  var offers=_restraint_offers(source)
  if offers.is_empty(): return false
- if focus=="" and quick_release_open and quick_release_region!="":
+ var card=source.has("card_uid")
+ if focus=="" and card and quick_release_open and quick_release_region!="":
   focus=String(quick_release_source({"uid":String(source.card_uid),"free":bool(source.free)},int(source.version)).get("focus",""))
  if focus=="":
   var usable=offers.filter(func(c):return bool(c.valid))
   if usable.size()==1: focus=TargetQueries.release_frame_id(view,usable[0].payload,TargetQueries.link_ids(view))
- if is_instance_valid(keyboard_input): keyboard_input.clear()
+ # A card source drops the keyboard choice; a fireball source stays parked on it (the picker's
+ # source is derived from that selection, ui/keyboard_input.gd::park_attack).
+ if is_instance_valid(keyboard_input):
+  keyboard_input.clear()
+  if not card: keyboard_input.park_attack(String(source.action_type))
  player_pick=false
- selected_card=String(source.card_uid);selected_candidate="";show_body=true;_set_restraint_focus(focus)
+ selected_card=String(source.get("card_uid",""));selected_candidate="";show_body=true;_set_restraint_focus(focus)
  show_route=false;show_log=false;show_deck=false
  render(view)
  return true
@@ -3353,24 +3420,32 @@ func _register_body_buttons() -> void:
  if overlay!=null: body_buttons.merge(overlay.button_index(),true)
 
 # The only close path of the body overlay (close, cancel, Esc/back, portrait toggle, drawers):
-# clears the inspection, the chosen card and a free-face pick. Callers refresh or render.
+# clears the inspection, the chosen card and a free-face pick, and a fireball that entered on a
+# page without the hero. Callers refresh or render.
 # Returns false (and changes nothing) when no inspection, card choice or pick was open, so a
 # card selected for a non-body target survives.
 func _close_body_overlay() -> bool:
  if not (show_body or player_pick): return false
  show_body=false;selected_card="";selected_candidate="";_set_restraint_focus("");_clear_player_picker()
+ # Without the hero there is no parked state to return to.
+ if not actor_targets.has("hero") and _fireball_parked(): keyboard_input.clear()
  return true
 
 # The single dismiss entry shared by Esc (keyboard_input.gd::cancel) and the Android back key
 # (_notification): closes the topmost visible layer only, in layer order: an open drawer, then
-# the body overlay, then the expanded action menu. Returns false when none is open, so each
+# the body overlay (a parked fireball's picker re-lights its targets), then a parked fireball,
+# then the expanded action menu. Returns false when none is open, so each
 # caller keeps its own fallback (cancel chain, menu drawer). Popups and modals are handled by
 # the callers before this, since Esc navigates them instead of dismissing.
 func _dismiss_top_layer() -> bool:
  if DRAWERS.any(func(field):return bool(get(field))):
   _close_drawers();_refresh_drawers();return true
  if _close_body_overlay():
-  render(view);return true
+  render(view)
+  if is_instance_valid(keyboard_input) and not _restraint_source().is_empty(): keyboard_input.refresh_choices()
+  return true
+ if _fireball_parked():
+  keyboard_input.clear();return true
  if action_menu_open:
   _set_action_menu(false);return true
  return false
@@ -3711,6 +3786,18 @@ func _equipment_actions(details: VBoxContainer, e: Dictionary) -> void:
  for c in TargetQueries.select(view,"attack",{"target":e.id}):
   _action_row(details,c)
   candidate_buttons[TargetQueries.fact_key(c)].name="EquipmentSpell_"+e.id
+  # The fireball reaches restraints only through the picker: the row opens it pre-focused on this
+  # piece (a link: the end on the inspected part) and sends no command itself. Only this host's
+  # own press handler is replaced (other listeners, such as the click sound, stay).
+  var spell: Button=candidate_buttons[TargetQueries.fact_key(c)]
+  for link in spell.pressed.get_connections():
+   if link.callable.get_object()==self: spell.pressed.disconnect(link.callable)
+  var source={"action_type":String(c.payload.type),"form":int(attack_forms.get(String(c.payload.type),0)),"version":int(view.version)}
+  var inspected=_body_at(selected_slot);var end=""
+  for body in inspected.get("members",[inspected]):
+   if end=="" and TargetQueries.equipment_entries(body).has(e.id): end=String(body.id)
+  var focus=TargetQueries.release_frame_id(view,{"target":e.id},TargetQueries.link_ids(view),end)
+  spell.pressed.connect(func():_open_restraint_pick(source,focus))
  for c in TargetQueries.select(view,"manual",{"target":e.id}):
   if not c.valid: details.add_child(_label(c.reason,13,Palette.color(&"state.danger")))
   elif c.payload.after!=0.0: _action_row(details,c)
@@ -5065,30 +5152,39 @@ func _self_action(data: Dictionary) -> Dictionary:
   if display_key(f.payload)==key: return f
  return {}
 
-# A drag the hero receiver resolves itself (a posture: it has no battlefield receiver); any other
+# A drag the hero receiver resolves itself, by data shape only (a posture, or a fireball whose
+# self-release enters the restraint picker: neither has a battlefield receiver); any other
 # drag over the portrait, a card included, goes to the drag's battlefield receiver
 # (DragTargets.stage_receiver / release_on_stage), the one a blank-stage release uses.
 func _hero_owns_drag(data: Dictionary) -> bool:
- return data.has("self_action_key")
+ return data.has("self_action_key") or String(data.get("action_type",""))=="fireball"
 
 func _can_drop_on_player(data: Dictionary) -> bool:
  if data.get("version",-1)!=view.version: return false
  if not _hero_owns_drag(data): return DragTargets.stage_receiver(self,data)!=null
+ # A fireball lands when at least one of its self-release rows is usable.
+ if data.has("action_type"): return _restraint_offers(data).any(func(c):return bool(c.valid))
  var c=_self_action(data)
  return not c.is_empty() and String(c.payload.get("kind",""))=="posture" and c.valid
 
-# Posture hover over the hero: its rejection, or none when usable.
+# Posture hover over the hero: its rejection, or none when usable. A fireball shows none: each
+# piece's reason shows on its frame in the picker.
 func _player_drag_preview(data: Dictionary) -> void:
  if active_drag.is_empty(): _clear_drop_targets()
  if data.get("version",-1)!=view.version:
   _drag_rejection(actor_targets.hero,"行动已失效，请重新选择。")
   return
+ if data.has("action_type"):
+  _drag_rejection(actor_targets.hero,"");return
  var c=_self_action(data)
  _drag_rejection(actor_targets.hero,"行动已失效，请重新选择。" if c.is_empty() else ("" if c.valid else c.reason))
 
-# Hero stage target of a posture (self_action_key): submits its row.
+# Hero stage target of a posture (self_action_key): submits its row. A fireball enters the
+# restraint picker (no command).
 func _receive_player_drop(data: Dictionary) -> void:
  if not _can_drop_on_player(data): return
+ if data.has("action_type"):
+  _open_restraint_pick(data);return
  var row=_self_action(data)
  if not row.is_empty(): command_router.emit(String(row.payload.get("kind","")),row,int(data.version))
 

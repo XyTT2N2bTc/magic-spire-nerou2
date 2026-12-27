@@ -240,6 +240,7 @@ static func run(t) -> void:
  await description_reading(t)
  await full_hand_flip(t)
  await touch_body_card_menu(t)
+ await fireball_hero_touch(t)
  ui.restart(42);await t.frames();ui.game._discard_end()
  ui.game.state.wall="normal";ui.game.state.wall_distance=0
  var target=ui.game.add_fixture("ankle",400.0,1000.0)
@@ -389,6 +390,27 @@ static func run(t) -> void:
  t.check(ui.game.export_snapshot()==before,"TOUCH hold term boxes change no state")
  await t.close_information()
  await noncard_drag(t)
+
+# Touch: with the fireball armed (F), one tap on the hero enters the restraint picker at once (no
+# detail first); a 0.4 s hold on the hero only shows the self-release detail (its name and usable
+# piece count), with no picker.
+static func fireball_hero_touch(t) -> void:
+ var ui=t.ui
+ await preload("res://tests/body_layout_ui_cases.gd").fireball_fixture(t,["wrist","ankle"])
+ var before=ui.game.export_snapshot()
+ await Keys.tap(t,KEY_F)
+ var hero=t.hero_point()
+ await tap_at(t,hero)
+ var entered=ui._body_overlay_mode()=="restraint" and ui.game.export_snapshot()==before
+ await Keys.tap(t,KEY_ESCAPE);await Keys.tap(t,KEY_ESCAPE)
+ await Keys.tap(t,KEY_F)
+ await hold(t,hero)
+ var shown=t.visible_text(ui.term_popup) if is_instance_valid(ui.term_popup) else ""
+ var held_mode=ui._body_overlay_mode()
+ await finger(t,hero,false)
+ t.check(entered and shown.contains("火球术 · 自解") and shown.contains("2件") and held_mode=="" and ui._body_overlay_mode()=="" and ui.game.export_snapshot()==before,"TOUCH fireball_hero_touch: a tap on the armed hero enters the picker at once; a hold only shows the self-release detail: "+str([entered,shown,held_mode,ui._body_overlay_mode()]))
+ if not ui.keyboard_input.selection.is_empty(): await Keys.tap(t,KEY_ESCAPE)
+ ui.restart(42);await t.frames()
 
 # Touch in the body menu (2400x1080 coarse): the first tap on a body card only shows its details;
 # the second tap opens the menu; holding a part 0.4 s only shows its details and never arms it;

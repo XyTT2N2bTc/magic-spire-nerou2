@@ -92,7 +92,7 @@ func _card_offer(offer: Dictionary, rect: Rect2) -> void:
  if not offer.taken: ui.candidate_buttons[candidate.key]=button
  if not offer.taken: _connect_chatter(button,candidate)
  button.modulate=Palette.color(&"shop.disabled_tint") if button.disabled else Color.WHITE
- var price=ui._label("售罄" if offer.taken else "%s 魔力" % ui.game.number(offer.price),18,Palette.color(&"accent.primary"))
+ var price=ui._label("售罄" if offer.taken else "%s 魔力" % ui.game.number(offer.price),18,_price_colour(offer.taken,candidate))
  price.name="ShopPrice%d" % offer.index;price.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
  price.autowrap_mode=TextServer.AUTOWRAP_OFF
  ui._place(price,Rect2(0,card_size.y+10,rect.size.x,26),box)
@@ -100,6 +100,12 @@ func _card_offer(offer: Dictionary, rect: Rect2) -> void:
   var reason=ui._label(candidate.reason,12,Palette.color(&"state.danger"))
   reason.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
   ui._place(reason,Rect2(0,card_size.y+37,rect.size.x,20),box)
+
+# One price colour for every stock offer (cards in _card_offer, tools and relics in _offer): sold out
+# reads text.muted, an offer that cannot be taken reads state.danger, a payable one resource.mana.
+static func _price_colour(taken: bool, candidate: Dictionary) -> Color:
+ if taken: return Palette.color(&"text.muted")
+ return Palette.color(&"resource.mana") if candidate.get("valid",false) else Palette.color(&"state.danger")
 
 func _offer(offer: Dictionary, rect: Rect2) -> void:
  var candidate=Queries.find(ui.view,"service",{"op":"take","index":offer.index,"payment":ui.shop_payment})
@@ -124,7 +130,7 @@ func _offer(offer: Dictionary, rect: Rect2) -> void:
   ui._place(rarity,Rect2(80,48,rect.size.x-90,18),button)
  ui._place(glyph,Rect2(8,22,64,64),button)
  var currency="魔瓶魔力" if offer.get("required_payment","")=="flask" else "魔力"
- var price=ui._label("售罄" if offer.taken else "%s %s" % [ui.game.number(offer.price),currency],17,Palette.color(&"text.muted") if offer.taken else (Palette.color(&"accent.focus") if candidate.valid else Palette.color(&"state.danger")))
+ var price=ui._label("售罄" if offer.taken else "%s %s" % [ui.game.number(offer.price),currency],17,_price_colour(offer.taken,candidate))
  ui._place(price,Rect2(80,68,rect.size.x-90,25),button)
  if not offer.taken and not candidate.valid and candidate.get("reason_scope","")!="payment":
   var reason=ui._label(candidate.reason,10,Palette.color(&"state.danger"));reason.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
@@ -153,7 +159,7 @@ static func services(ui, parent: VBoxContainer) -> void:
  if ui.shop_service_mode=="discard": offers=Queries.select(ui.view,"item",{"kind":"item_discard"})
  if ui.shop_service_mode=="release":
   parent.add_child(ui._label("选择一件交给店主。开锁与复合处理会在价格中列明。",16,Palette.color(&"accent.focus")))
- elif ui.shop_service_mode=="remove": parent.add_child(ui._label("永久移除一张牌，本店仅一次。本次%s魔力。" % ui.game.number(ui.view.shop.remove_price),16,Palette.color(&"accent.focus")))
+ elif ui.shop_service_mode=="remove": parent.add_child(ui._label("永久移除一张牌，本店仅一次。本次%s魔力。" % ui.game.number(ui.view.shop.remove_price),16,Palette.color(&"resource.mana")))
  var scroll=ui._scroll(parent)
  if offers.is_empty():
   scroll.add_child(ui._label({"release":"当前全身自由。","remove":"本店的删牌服务已使用。","discard":"道具栏为空。"}[ui.shop_service_mode],18,Palette.color(&"text.muted")));return
@@ -169,7 +175,7 @@ static func services(ui, parent: VBoxContainer) -> void:
    var face=ui._display_card(entry.type,box,func():ui.command_router.emit(String(c.payload.get("kind","")),c),"remove_"+entry.uid,Vector2(226,290),entry.uid,true,source)
    face.disabled=not c.valid;ui.candidate_buttons[c.key]=face
    face.mouse_entered.connect(func():ui._shop_chatter(_chatter_pool(ui,c)))
-   box.add_child(ui._label(ui.game.number(c.mana)+("魔瓶魔力" if ui.shop_payment=="flask" else "魔力"),16,Palette.color(&"accent.primary")))
+   box.add_child(ui._label(ui.game.number(c.mana)+("魔瓶魔力" if ui.shop_payment=="flask" else "魔力"),16,Palette.color(&"resource.mana")))
    if not c.valid and c.get("reason_scope","")!="payment": box.add_child(ui._label(c.reason,13,Palette.color(&"state.danger")))
   return
  for c in offers:

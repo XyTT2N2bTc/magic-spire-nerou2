@@ -138,8 +138,8 @@
     },
     "target_queries_stay_stateless": {
       "file": "ui/target_queries.gd",
-      "find": "const RELEASE_MODES=[\"strain\",\"slip\",\"magic_slip\",\"lower\",\"unlock\"]",
-      "replace": "const RELEASE_MODES=[\"strain\",\"slip\",\"magic_slip\",\"lower\",\"unlock\"]\n\n# mutation probe: a query that takes the game\nstatic func _mutation_probe_stateless(game) -> String:\n return game.state.phase",
+      "find": "const RELEASE_MODES=[\"tool\",\"strain\",\"slip\",\"magic_slip\",\"lower\",\"unlock\"]",
+      "replace": "const RELEASE_MODES=[\"tool\",\"strain\",\"slip\",\"magic_slip\",\"lower\",\"unlock\"]\n\n# mutation probe: a query that takes the game\nstatic func _mutation_probe_stateless(game) -> String:\n return game.state.phase",
       "suite": "architecture"
     },
     "ui_never_reads_game_state": {
@@ -1689,6 +1689,62 @@
       "suite": "body_layout",
       "execution": "ui"
     },
+    "fireball_hero_pick": {
+      "file": "ui/keyboard_input.gd",
+      "find": "  host._open_restraint_pick(fireball_source());return\n",
+      "replace": "  return\n",
+      "suite": "body_layout",
+      "execution": "ui"
+    },
+    "fireball_hero_drop": {
+      "file": "ui/main.gd",
+      "find": " if data.has(\"action_type\"):\n  _open_restraint_pick(data);return\n",
+      "replace": " if data.has(\"action_type\"):\n  return\n",
+      "suite": "body_layout",
+      "execution": "ui"
+    },
+    "fireball_pick_exit": {
+      "file": "ui/main.gd",
+      "find": "  if is_instance_valid(keyboard_input) and not _restraint_source().is_empty(): keyboard_input.refresh_choices()\n",
+      "replace": "  pass\n",
+      "suite": "body_layout",
+      "execution": "ui"
+    },
+    "fireball_pick_choose": {
+      "file": "ui/keyboard_input.gd",
+      "find": " if fire_open and host._close_body_overlay(): host._body_overlay_sync()\n",
+      "replace": " pass\n",
+      "suite": "body_layout",
+      "execution": "ui"
+    },
+    "fireball_pick_rebuild": {
+      "file": "ui/main.gd",
+      "find": " if fireball and not show_body and is_instance_valid(keyboard_input): keyboard_input.clear()\n",
+      "replace": " if fireball and is_instance_valid(keyboard_input): keyboard_input.clear()\n",
+      "suite": "body_layout",
+      "execution": "ui"
+    },
+    "fireball_link_ends": {
+      "file": "ui/target_queries.gd",
+      "find": " if body_id!=\"\": return link_frame_id(target,body_id)\n",
+      "replace": " pass\n",
+      "suite": "body_layout",
+      "execution": "ui"
+    },
+    "fireball_hero_keys": {
+      "file": "ui/keyboard_input.gd",
+      "find": "\"name\":loc.display(\"自身\")+\" · \"+count,",
+      "replace": "\"name\":String(first.label),",
+      "suite": "keyboard",
+      "execution": "ui"
+    },
+    "fireball_hero_touch": {
+      "file": "ui/keyboard_input.gd",
+      "find": "   host._show_term(hero,{\"label\":own[0].label,\"detail\":own[0].detail})\n",
+      "replace": "   pass\n",
+      "suite": "touch",
+      "execution": "ui"
+    },
     "magic_hand": {
       "file": "ui/main.gd",
       "find": "  command_router.emit(String(rows[0].payload.get(\"kind\",\"\")),rows[0],int(data.get(\"version\",view.version)))\n  return\n",
@@ -1768,15 +1824,22 @@
     },
     "restraint_frame_grade": {
       "file": "ui/main.gd",
-      "find": "grade=\"big\" if float(row.get(\"release_preview\",{}).get(\"after\",-1.0))==0.0 else \"normal\"",
-      "replace": "grade=\"normal\"",
+      "find": "grade=\"clears\" if float(row.get(\"release_preview\",{}).get(\"after\",-1.0))==0.0 else \"open\"",
+      "replace": "grade=\"open\"",
       "suite": "body_layout",
       "execution": "ui"
     },
     "restraint_stack_count": {
-      "file": "ui/battle/callout_layout.gd",
-      "find": "  elif spread:\n",
-      "replace": "  elif false:\n",
+      "file": "ui/battle/restraint_picker.gd",
+      "find": " return Rect2(Vector2(front.end.x-line*COUNT_INSET-size.x,front.position.y+line*COUNT_INSET),size)\n",
+      "replace": " return Rect2(Vector2(front.end.x-line*COUNT_INSET-size.x,front.end.y-line*COUNT_INSET-size.y),size)\n",
+      "suite": "body_layout",
+      "execution": "ui"
+    },
+    "restraint_ring_gradient": {
+      "file": "ui/battle/restraint_picker.gd",
+      "find": "  colors.append_array([clear,color,color,clear])\n",
+      "replace": "  colors.append_array([clear,color,color,color])\n",
       "suite": "body_layout",
       "execution": "ui"
     },
@@ -1817,8 +1880,8 @@
     },
     "restraint_name_wrap": {
       "file": "ui/battle/restraint_picker.gd",
-      "find": " if need>label.size.y: label.add_theme_constant_override(&\"line_spacing\",spacing-ceili(need-label.size.y))",
-      "replace": " if false: label.add_theme_constant_override(&\"line_spacing\",spacing-ceili(need-label.size.y))",
+      "find": " if clear.has_area(): inset=maxf(inset,drawn.end.x-clear.position.x+_line*COUNT_GAP)\n",
+      "replace": " if false: inset=maxf(inset,drawn.end.x-clear.position.x+_line*COUNT_GAP)\n",
       "suite": "body_layout",
       "execution": "ui"
     },
@@ -1869,6 +1932,20 @@
       "find": " if dst[4]<dst[3]:",
       "replace": " if true:",
       "suite": "encyclopedia",
+      "execution": "ui"
+    },
+    "mana_reads_resource_colour": {
+      "file": "ui/shop_screen.gd",
+      "find": " return Palette.color(&\"resource.mana\") if candidate.get(\"valid\",false) else",
+      "replace": " return Palette.color(&\"accent.focus\") if candidate.get(\"valid\",false) else",
+      "suite": "display",
+      "execution": "ui"
+    },
+    "palette_contrast_floors": {
+      "file": "ui/main.gd",
+      "find": " label.add_theme_constant_override(\"outline_size\",7)",
+      "replace": " label.add_theme_constant_override(\"outline_size\",0)",
+      "suite": "display",
       "execution": "ui"
     }
   }

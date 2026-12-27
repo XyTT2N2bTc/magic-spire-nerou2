@@ -188,13 +188,20 @@ static func link_ids(view: Dictionary) -> Dictionary:
 static func link_frame_id(target: String, body_id: String) -> String:
  return target+"__"+body_id
 
-# The picker frame id a release row lands on: its target, or for a link (`links`, link_ids) the end
-# on the body group holding the row's slot. Its callers pass card rows only (the picker's source is
-# a hand card), whose payload always carries `slot` (core/game.gd::COMMAND_KEYS card).
-static func release_frame_id(view: Dictionary, payload: Dictionary, links: Dictionary) -> String:
+# The picker frame id a release row lands on, the only frame attribution: its target, or for a
+# link (`links`, link_ids) the end on the body group holding the row's slot (a card row always
+# carries `slot`, core/game.gd::COMMAND_KEYS card). A row without a slot (a fireball self-release)
+# acts on the whole link, so every end carries it: it lands on the end `body_id` names, or without
+# one on the first end in view.body_groups order (the picker's frame order).
+static func release_frame_id(view: Dictionary, payload: Dictionary, links: Dictionary, body_id: String="") -> String:
  var target=String(payload.get("target",""))
  if not links.has(target): return target
- return link_frame_id(target,String(body_at(view,String(payload.get("slot",""))).id))
+ var slot=String(payload.get("slot",""))
+ if slot!="": return link_frame_id(target,String(body_at(view,slot).id))
+ if body_id!="": return link_frame_id(target,body_id)
+ for body in view.get("body_groups",[]):
+  if equipment_entries(body).has(target): return link_frame_id(target,String(body.id))
+ return target
 
 # Filter of already-read rows: a card row whose mode is a release mode, or a fireball self-release
 # row (attack, fireball, no enemy), whose target is a restraint id (restraint_ids; a tool row aimed
@@ -236,7 +243,8 @@ static func release_choices(view: Dictionary, body: Dictionary, data: Dictionary
  return body_cards(view,body,data.card_uid).filter(func(c):
   return c.payload.get("mode","") in RELEASE_MODES and c.payload.free==data.get("free",false) and body.targets.has(c.payload.target))
 
+# Quick release takes card sources only (release_choices needs `card_uid`): a fireball source gives
+# no offer, so the tile stays unusable. A fireball's self-release enters the restraint picker
+# instead (ui/main.gd::_open_restraint_pick), the one path for it.
 static func release_candidate(view: Dictionary, body: Dictionary, target: String, data: Dictionary, version: int) -> Dictionary:
- if data.get("action_type","")=="fireball" and data.get("version",-1)==version:
-  return first_usable(select(view,"attack",{"type":"fireball","target":target}))
  return first_usable(release_choices(view,body,data,version).filter(func(c):return c.payload.target==target))

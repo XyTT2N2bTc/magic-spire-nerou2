@@ -141,13 +141,44 @@ func select_attack(type: String) -> void:
  var button=host.find_child("BasicAttack_"+type,true,false)
  if button==null or not button.is_visible_in_tree(): return
  clear();host.selected_card="";host.show_body=false;host._clear_player_picker()
- selection={"kind":"attack","type":type,"version":host.view.version}
+ park_attack(type)
+ # A page without the hero has nothing to park the fireball on: it enters its picker at once.
+ if type=="fireball" and not host.actor_targets.has("hero") and host._open_restraint_pick(fireball_source()): return
  refresh_choices()
+
+# The only writer of an attack selection (keyboard arming, and a fireball source entering the
+# restraint picker through ui/main.gd::_open_restraint_pick, which stays parked on it). The caller
+# clears first, while the layer state the old selection held is still its own.
+func park_attack(type: String) -> void:
+ selection={"kind":"attack","type":type,"version":host.view.version}
+
+# The parked fireball as a picker source ({action_type, form, version}, the selection_data shape,
+# whatever its version), or {} when no fireball is parked.
+func fireball_source() -> Dictionary:
+ if selection.get("kind","")!="attack" or selection.get("type","")!="fireball": return {}
+ return selection_data()
+
+# The hero target of a parked fireball: its usable self-release rows (`own`) counted, with the
+# first row's label and brief for the detail.
+func hero_choice(own: Array) -> Dictionary:
+ var loc=host.localization
+ var count=loc.display("可用")+" "+loc.display("%d件" % own.size())
+ var first: Dictionary=own[0]
+ return {"hero":true,"payload":{"target":"hero"},"label":String(first.label),"name":loc.display("自身")+" · "+count,"detail":loc.display(String(first.get("brief","")))+" · "+loc.display(String(first.get("brief_tags","")))+"\n"+count}
 
 func refresh_choices() -> void:
  if selection.is_empty(): return
  var matches=Queries.select(host.view,"card",{"uid":selection.uid,"free":host.card_faces.get(selection.uid,false)}) if selection.kind=="card" else Queries.select(host.view,"attack",{"type":selection.type,"form":host.attack_forms.get(selection.type,0)})
  choices=host.DragTargets.choices(host,selection_data())
+ # A parked fireball's self-release rows become one target, the hero, after the enemies
+ # (TargetQueries.release_offers_from over the usable rows already read): the picker then
+ # chooses the piece, so no restraint is a target of its own here.
+ if not fireball_source().is_empty():
+  var own=Queries.release_offers_from(choices,Queries.restraint_ids(host.view),Queries.link_ids(host.view))
+  var aimed={}
+  for c in own: aimed[String(c.payload.target)]=true
+  choices=choices.filter(func(c):return not aimed.has(String(c.payload.get("target",""))))
+  if not own.is_empty() and host.actor_targets.has("hero"): choices.append(hero_choice(own))
  choice_index=0
  host.selected_candidate=""
  if choices.is_empty():
@@ -188,6 +219,7 @@ func menu_part(c: Dictionary) -> String:
  return ""
 
 func target_name(c: Dictionary) -> String:
+ if c.get("hero",false): return String(c.name)
  if c.payload.has("enemy") or c.payload.get("mode","")=="enemy":
   var actor_id=c.payload.get("enemy",c.payload.get("target",""))
   for enemy in host.view.enemies:
@@ -218,6 +250,17 @@ func draw_targets() -> void:
   if not actor.has_meta("keyboard_receive"):
    actor.set_meta("keyboard_receive",true)
    actor.pressed.connect(func():mouse_target(id))
+ # The hero target's detail (hover, a touch hold): the self-release brief and the usable count.
+ var hero=host.actor_targets.get("hero")
+ if hero!=null and not hero.has_meta("keyboard_hero_term"):
+  hero.set_meta("keyboard_hero_term",true)
+  hero.mouse_entered.connect(func():
+   var own=choices.filter(func(choice):return choice.get("hero",false))
+   if selection.is_empty() or own.is_empty(): return
+   host._show_term(hero,{"label":own[0].label,"detail":own[0].detail})
+   if is_instance_valid(host.term_popup): host.term_popup.set_meta("fireball_hero",true))
+  hero.mouse_exited.connect(func():
+   if host.term_anchor==hero and is_instance_valid(host.term_popup) and host.term_popup.has_meta("fireball_hero"): host._hide_term())
  var card_button=host.card_buttons.get(selection.get("uid",""))
  if card_button!=null: card_button.mouse_entered.emit()
 
@@ -239,6 +282,9 @@ func confirm() -> void:
  if not selection.is_empty() and selection.kind=="card" and host._body_overlay_mode()=="" and not blocked() and body_card(selection.uid):
   var uid=String(selection.uid);clear();select_card(uid);return
  if selection.is_empty() or choices.is_empty() or blocked(): return
+ # The hero target of a parked fireball enters its restraint picker (no command; it stays parked).
+ if choices[choice_index].get("hero",false):
+  host._open_restraint_pick(fireball_source());return
  if selection.kind=="card" and host.selected_candidate!="":
   var index=_index_of_selected()
   if index<0: return
@@ -311,6 +357,9 @@ func restraint_picker() -> Control:
 
 func cancel() -> void:
  end_hold={}
+ # A parked fireball steps back one layer per press through the shared dismiss entry: its picker
+ # first (the fireball stays parked), then the fireball itself (ui/main.gd::_dismiss_top_layer).
+ if not fireball_source().is_empty() and host._dismiss_top_layer(): return
  # The body overlay closes first (selection, pick or inspection), before menus open.
  if not selection.is_empty() or host.selected_card!="" or host.player_pick:
   clear();host._close_body_overlay();host.selected_card="";host.selected_candidate="";host._clear_drop_targets();host.render(host.view);return
@@ -333,9 +382,22 @@ func clear(release_keys: bool=false,keep_selection: bool=false) -> void:
  if release_keys: held_keys.clear()
  if keep_selection:
   end_hold={};return
+ # The layer a parked fireball opened leaves with it (Esc on a page without the hero, a stale
+ # view, a drawer, another choice): no browse or dim layer stays open on its own.
+ var fire_open=host.show_body and host.selected_card=="" and not fireball_source().is_empty()
  if not selection.is_empty() and host.active_drag.is_empty(): host.DragTargets.clear(host)
  selection={};choices=[];end_hold={}
  if is_instance_valid(target_panel): target_panel.hide();target_panel.queue_free()
+ if fire_open and host._close_body_overlay(): host._body_overlay_sync()
+
+# A press on blank stage (no button under the pointer, read as ui/battle/action_menu.gd reads it),
+# left or right, while a fireball is parked without its picker: the same as Esc (cancel).
+func _input(event: InputEvent) -> void:
+ if not (event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]): return
+ if fireball_source().is_empty() or restraint_picker()!=null or blocked(): return
+ var hovered=get_viewport().gui_get_hovered_control()
+ while hovered!=null and not hovered is BaseButton: hovered=hovered.get_parent() as Control
+ if hovered==null: cancel()
 
 func _process(delta: float) -> void:
  if not selection.is_empty():
