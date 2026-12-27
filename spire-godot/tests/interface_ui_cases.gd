@@ -1096,11 +1096,12 @@ static func card_art_edge_table(t, images) -> void:
  var exact=images.keys().filter(func(path):return images[path].get_width()*3==images[path].get_height()*4)
  t.check(wrong.is_empty() and not expected.is_empty() and not exact.is_empty() and exact.all(func(path):return not rows.has(path)),"CARD ART card_art_edge_table: the fill table equals the side band medians recomputed from every opaque image, fades stay within a quarter of the picture, and no transparent or exact 4:3 image is listed: images=%d opaque=%d exact=%d rows=%d %s" % [images.size(),expected.size(),exact.size(),rows.size(),str(wrong.slice(0,6))])
 
-# Drawing on real hand-size faces (ui/card_face.gd::art_fill_mesh): a side in one colour and a side graded from
-# top to bottom each show their colour in the band, and over the picture the fill blends into the image by the
-# fade opacity: the side colour at the picture edge, the plain image from the fade width on (checked against a
-# twin face showing the same pixels through a texture without a row). Nearest counter-example: a transparent
-# illustration leaves the bare art well, pixel for pixel equal to a face whose picture is cleared.
+# Drawing on real hand-size faces (ui/card_face.gd::art_fill_mesh): on each uncovered side a side in one colour
+# and a side graded from top to bottom show that side's colour in its band, and over the picture the fill blends
+# into the image by that side's fade opacity: the side colour at the picture edge, the plain image from the fade
+# width on (checked against a twin face showing the same pixels through a texture without a row). Nearest
+# counter-example: a fill drawn on one side only leaves the other band showing the bare art well, and a
+# transparent illustration leaves the bare art well, pixel for pixel equal to a face whose picture is cleared.
 static func card_art_edge_fill(t, images) -> void:
  var ui=t.ui
  var face_script=preload("res://ui/card_face.gd")
@@ -1146,29 +1147,38 @@ static func card_art_edge_fill(t, images) -> void:
   var source=picture.texture.get_size()
   var drawn=source*minf(picture.size.x/source.x,picture.size.y/source.y)
   var gap=(picture.size.x-drawn.x)/2
-  var width=float(row[0].fade)*drawn.x
   var to_screen=face.get_global_transform_with_canvas()
   var to_face=to_screen.affine_inverse()
   var origin=to_screen*picture.position
   var shift=roundi((faces[pair[1]].get_global_transform_with_canvas()*Vector2.ZERO).x-(to_screen*Vector2.ZERO).x)
-  var edge=0;var past=0;var misses=[]
-  for y in range(ceili(origin.y)+1,floori(origin.y+picture.size.y)-1,3):
-   for x in range(floori(origin.x),ceili(origin.x+gap+width)+4):
-    var local=to_face*Vector2(x+0.5,y+0.5)-picture.position
-    if local.x<0.5: continue
-    var depth=local.x-gap
-    var colour=side_colour(row[0].colors,local.y,picture.size.y)
-    var alpha=fade_alpha(depth,width,steps)
-    var under=shot.get_pixel(x+shift,y)
-    var want=under.lerp(colour,alpha) if depth>=0 else colour
-    var seen=shot.get_pixel(x,y)
-    if not same_colour(seen,want): misses.append([y,x,snappedf(depth,0.01),snappedf(alpha,0.001),seen.to_html(false),want.to_html(false),under.to_html(false)])
-    elif depth>=0 and depth<1: edge+=1
-    elif depth>width+1: past+=1
-    if same_colour(seen,want) and depth>=0 and far_apart(want,under): blended+=1
   var graded=row[0].colors.size()==1 or not same_colour(side_colour(row[0].colors,drawn.y*0.2,drawn.y),side_colour(row[0].colors,drawn.y*0.8,drawn.y))
-  report.append([picture.texture.resource_path,gap,width,edge,past,graded,misses.slice(0,4)])
-  ok=ok and misses.is_empty() and edge>0 and past>0 and graded
+  var painted=graded
+  # Both uncovered sides carry a fill, so both are walked: side 0 counts in from the window's left edge, side 1
+  # from its right, each with that side's own table colours and fade width. A face that fills one side only
+  # leaves the other side's band on the bare art well and fails there.
+  for side in [0,1]:
+   var width=float(row[side].fade)*drawn.x
+   var start_x=floori(origin.x) if side==0 else ceili(origin.x+picture.size.x-gap-width)-4
+   var stop_x=ceili(origin.x+gap+width)+4 if side==0 else floori(origin.x+picture.size.x)
+   var edge=0;var past=0;var misses=[]
+   for y in range(ceili(origin.y)+1,floori(origin.y+picture.size.y)-1,3):
+    for x in range(start_x,stop_x):
+     var local=to_face*Vector2(x+0.5,y+0.5)-picture.position
+     if side==0 and local.x<0.5: continue
+     if side==1 and picture.size.x-local.x<0.5: continue
+     var depth=local.x-gap if side==0 else picture.size.x-gap-local.x
+     var colour=side_colour(row[side].colors,local.y,picture.size.y)
+     var alpha=fade_alpha(depth,width,steps)
+     var under=shot.get_pixel(x+shift,y)
+     var want=under.lerp(colour,alpha) if depth>=0 else colour
+     var seen=shot.get_pixel(x,y)
+     if not same_colour(seen,want): misses.append([side,y,x,snappedf(depth,0.01),snappedf(alpha,0.001),seen.to_html(false),want.to_html(false),under.to_html(false)])
+     elif depth>=0 and depth<1: edge+=1
+     elif depth>width+1: past+=1
+     if same_colour(seen,want) and depth>=0 and far_apart(want,under): blended+=1
+   report.append([picture.texture.resource_path,side,gap,width,edge,past,misses.slice(0,4)])
+   painted=painted and misses.is_empty() and edge>0 and past>0
+  ok=ok and painted
  if ok:
   var clear=faces[4].get_node("CardIllustration")
   var clear_rect=clear.get_rect()
@@ -1183,7 +1193,7 @@ static func card_art_edge_fill(t, images) -> void:
    report.append(["clear",fraction,shown.to_html(false),well.to_html(false)])
    ok=ok and shown==well and not same_colour(shown,flat_colour)
  layer.free()
- t.check(ok and blended>0,"CARD ART card_art_edge_fill: on hand-size faces a one-colour and a graded side fill their band, fade from the side colour at the picture edge into the plain image by the fade width, and a transparent illustration shows the bare art well: steps=%d blended=%d %s" % [steps,blended,str(report)])
+ t.check(ok and blended>0,"CARD ART card_art_edge_fill: on hand-size faces both uncovered sides fill their band (one colour and graded), each fades from its own side colour at the picture edge into the plain image by its own fade width, and a transparent illustration shows the bare art well: steps=%d blended=%d %s" % [steps,blended,str(report)])
 
 # Self-filled card art: an image that brings its own opaque board or background (its outer one-pixel ring at
 # least half opaque) and has no edge fill row fills the 4:3 window itself, so it is exactly 4:3 with all four
