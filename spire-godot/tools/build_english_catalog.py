@@ -4064,10 +4064,6 @@ MANUAL.update({
     "两面合计打出7／14／21／28／35次后永久进化。本局跨战斗保留，每段分别结算，1张牌只累计1次。": "Evolves permanently after playing either face 7/14/21/28/35 times in total. Kept across battles this run, each hit resolves separately, and 1 card counts only once.",
     "同次释放最多打断1次，施法预备保留此效果。": "Interrupts at most 1 time per release; Spell Preparation keeps this effect.",
     "两面效果可共存，同面仅生效1次。无其他合法位置时，只闪避。": "Both faces can coexist, the same face applies only once. With no other legal spot, only evade.",
-})
-
-# Corrected card face sentences and keyword tag names.
-MANUAL.update({
     "获得1能量。抽X＋1张牌，X为受拘束的大部位数（X＝%d，抽%d张）。": "Gain 1 Energy. Draw X+1 cards, X is the number of restrained major body regions (X = {p0}, draw {p1}).",
     "抽X/2张牌（向下取整），X为有拘束具的非性器部位数（X＝%d，抽%d张）。": "Draw X/2 cards (rounded down), X is the number of non-intimate body parts with restraints (X = {p0}, draw {p1}).",
     "本场所选部位滑脱伤害×%d，可滑脱紧度3档拘束具。同一部位不叠加。": "This battle, Slip damage on the chosen part ×{p0}, and it can Slip tightness 3 restraints. Does not stack on the same part.",
@@ -4075,6 +4071,10 @@ MANUAL.update({
     "直到下回合开始，闪避所有嘴部拘束具。每次成功闪避，其他部位随机佩戴1件同等级、同紧度的拘束具。": "Until your next turn starts, evade all mouth restraints. Each time you successfully evade, equip 1 random restraint of the same grade and tightness on another body part.",
     "直到下回合开始，闪避所有手部拘束具。每次成功闪避，其他部位随机佩戴1件同等级、同紧度的拘束具。": "Until your next turn starts, evade all hand restraints. Each time you successfully evade, equip 1 random restraint of the same grade and tightness on another body part.",
     "拘束面取用所需魔瓶魔力，恢复至自身魔力上限。": "The Bound face withdraws only the Flask Mana needed to restore your own mana, up to your mana maximum.",
+})
+
+# Keyword tag names shown on card faces.
+MANUAL.update({
     "消耗": "Exhaust",
     "虚无": "Ethereal",
     "固有": "Innate",
