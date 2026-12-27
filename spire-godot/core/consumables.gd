@@ -20,6 +20,10 @@ static func description(g, type: String) -> String:
 static func outside_battle(g, type: String) -> bool:
  return Tools.TYPES.get(type,{}).get("unrestricted_outside_battle",false) and g.state.phase not in ["battle","cleared","prison_end"]
 
+# The 定咒 sentence has one owner: the consumable text and the active status entry must not drift apart.
+static func sure_cast_text() -> String:
+ return "下次合法施法成功率固定为100%，费用照常。"
+
 static func effect_description(type: String, value: int, assisted: bool=false, noncombat: bool=false, reserve_value: int=preload("res://data/card_rules.gd").RESERVE_MANA_VALUE) -> String:
  var spec=Tools.TYPES[type]
  var text=""
@@ -27,19 +31,19 @@ static func effect_description(type: String, value: int, assisted: bool=false, n
   "mana": text="恢复%d魔力，至多恢复至上限。" % value
   "energy": text="本回合获得%d能量。" % value
   "charge": text="获得%d层蓄力。" % value
-  "draw": text="抽%d张牌，最多抽到%d张手牌。" % [value,preload("res://data/balance.gd").HAND_LIMIT]
-  "reserve_mana": text="获得%d点临时魔力，优先抵扣法术和卡牌耗魔。" % (value*reserve_value)
-  "sure_cast": text="本场战斗下一次合法施法成功率100%，费用照常。"
-  "slip_boost": text="选择一个部位，组内全部位置可滑脱3级紧度的拘束具，滑脱最终伤害×%d。本场战斗或整备结束时失效，同源仅生效一次。" % value
+  "draw": text="抽%d张牌，至多抽到%d张手牌。" % [value,preload("res://data/balance.gd").HAND_LIMIT]
+  "reserve_mana": text="获得%d临时魔力，优先抵扣法术和卡牌耗魔。" % (value*reserve_value)
+  "sure_cast": text=sure_cast_text()
+  "slip_boost": text="选择1个部位，组内全部位置可滑脱紧度3档的拘束具，滑脱最终伤害×%d。本场战斗或整备结束时失效。同一部位不叠加。" % value
  if spec.get("unrestricted_use",false):
   text+="无视身体和姿势限制。"
  elif noncombat:
   text+="战斗与探索之外，无视身体和姿势限制。"
  elif spec.category=="potion":
-  if spec.get("unrestricted_outside_battle",false): text+="战斗与探索之外，无视身体和姿势限制；战斗中："
-  text+="触手朋友协助饮用，无视身体和姿势限制。" if assisted else "上肢拘束分值小于1可站着喝，0.5也可；达到1时须坐下或躺下。坐躺时无需手指握持。"
+  if spec.get("unrestricted_outside_battle",false): text+="战斗与探索之外，无视身体和姿势限制。战斗中："
+  text+="触手朋友协助饮用，无视身体和姿势限制。" if assisted else "上肢拘束分值小于1可站着喝，0.5也可。达到1时须坐下或躺下。坐躺时无需手指握持。"
  else: text+="触手朋友协助展开，无需手指或脚趾自由。" if assisted else "手指或脚趾任一部位自由即可使用。"
- if spec.category=="potion": text+="嘴部受限时效果减半；整数按嘴部装备等级＋紧度≤4向上取整，>4向下取整。" if spec.get("mouth_reduction",true) else "口部受限时仍保留完整效果。"
+ if spec.category=="potion": text+="嘴部受限时效果减半。嘴部装备等级＋紧度≤4时向上取整，＞4时向下取整。" if spec.get("mouth_reduction",true) else "口部受限时仍保留完整效果。"
  return text+("使用1次后消失" if spec.uses==1 else "每瓶可用%d次，每次消耗1次" % spec.uses)+"，能量与魔力费用为0。"
 
 static func scroll_reason(g) -> String:

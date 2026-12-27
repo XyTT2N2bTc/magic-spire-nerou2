@@ -131,7 +131,7 @@ static func lifetime(t) -> void:
  var status=view.statuses.filter(func(row):return row.id=="charge")[0]
  var mana_status=view.statuses.filter(func(row):return row.id=="temporary_mana")[0]
  var relic=view.relics.filter(func(row):return row.id=="turtle_shell")[0]
- t.check(status.duration.contains("最多保留4层") and mana_status.duration.contains("最多保留30点") and relic.current.contains("4层") and relic.current.contains("30点") and relic.detail.contains("蓄力＋2层") and relic.detail.contains("临时魔力＋10点"),"SHELL status and relic descriptions cover both exact carried pools")
+ t.check(status.duration.contains("至多保留4层") and mana_status.duration.contains("至多保留30临时魔力") and relic.current.contains("4层") and relic.current.contains("30点") and relic.detail.contains("蓄力＋2层") and relic.detail.contains("临时魔力＋10点"),"SHELL status and relic descriptions cover both exact carried pools")
  g._finish_battle()
  t.check(g.state.charge==5 and g.state.temporary_mana==30,"SHELL battle-earned and preparation-earned balances both survive repeatedly")
  var restored=preload("res://tests/persistence_cases.gd").roundtrip(t,g,"both retained pools with turtle shell")

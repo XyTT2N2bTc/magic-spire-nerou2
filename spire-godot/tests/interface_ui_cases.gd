@@ -271,7 +271,7 @@ const TERM_PINS={
  "mana_search":{"bound":[{"name":"检索","detail":"优先从抽牌堆抽取指定类型的牌，再从弃牌堆补足。"}],
   "free":[{"name":"检索","detail":"优先从抽牌堆抽取指定类型的牌，再从弃牌堆补足。"},{"name":"束缚等级","detail":"上身或腿部综合受限程度（0—4级）。各部位的使用条件另行判断。"}]},
  "witch_escape_practice":{"bound":[{"name":"挣扎","detail":"受力量、蓄力和挣扎倍率影响。卡牌以卡面伤害的50%波及同位置其他拘束具，各自计算倍率。"}],
-  "free":[{"name":"滑脱","detail":"受灵巧、蓄力和滑脱倍率影响；三档免疫。卡牌波及同大部位其他位置：各选最松的可滑脱装备1件，并列随机；基础为卡面伤害的50%，各自计算倍率。"}]}}
+  "free":[{"name":"滑脱","detail":"受灵巧、蓄力和滑脱倍率影响。三档免疫。卡牌波及同大部位其他位置：各选最松的可滑脱装备1件，并列随机。基础为卡面伤害的50%，各自计算倍率。"}]}}
 
 # One box per term, each box a name label plus a definition label, in face-metadata order.
 static func pinned_terms(type: String, side: String) -> Array:

@@ -279,9 +279,10 @@ static func stack_shorthand_needs_term(t) -> void:
  var siphon=g.B.card_info("siphon_strength")[1]
  t.check("charge" not in g.B.keyword_ids("siphon_strength",false) and siphon.contains("每张获得1层蓄力") and not siphon.contains("蓄力1"),"CARD TEXT stack_shorthand_needs_term: a per-card reward the face has no term for stays in full")
 
-# Retired face wording (docs/guide/action-copy-guide.md「卡牌正文写法」): no printed face of either
-# character's cards (encyclopedia entry cards and their related cards, each face the card shows)
-# keeps a retired form. Tag sentences such as 保留2 and 消耗2 are neither draws nor gains.
+# Retired card wording (docs/guide/action-copy-guide.md「卡牌正文写法」): no printed face of either
+# character's cards (encyclopedia entry cards and their related cards, each face the card shows),
+# no buff explanation in Rules.BUFFS and no glossary explanation in CardText.TERMS keeps a retired
+# form. Tag sentences such as 保留2 and 消耗2 are neither draws nor gains.
 # Only the forms the guide lists as judged are matched; its other reverse examples cannot be told
 # from legitimate copy and stay writing examples (same section of that guide).
 const RETIRED_WORDING={"抽牌N":"抽牌[0-9XN]","抽取N":"抽取[0-9]","能量＋N":"能量[＋+][0-9]","恢复N能量":"恢复[0-9]+能量","获得N点":"获得[0-9]+点","；":"；","换行":"\\n","下一次／下一张":"下一[次张]","接下来":"接下来","最低为":"最低为","你":"你","火球":"火球(?!术)","随后":"随后","汉字数字计数":"(?<![同唯统])[一两二三四五六七八九十](?:次|张|件|段|层|个|把)"}
@@ -308,3 +309,12 @@ static func faces_avoid_retired_wording(t) -> void:
   for side in (["bound"] if bool(card.single_face) else ["bound","free"]):
    var forms=retired_forms(card[side])
    t.check(forms.is_empty(),"CARD TEXT faces_avoid_retired_wording: %s %s keeps %s: %s" % [type,side,"、".join(forms),card[side]])
+ # Witch entries are merged into the same static table by Game.new, so one scan covers both roles.
+ var buffs: Dictionary=g.Cards.Rules.BUFFS
+ var terms: Dictionary=preload("res://data/card_text.gd").TERMS
+ t.check(buffs.has("grace_free") and buffs.has("witch_accumulation") and buffs.has("witch_circle_free") and terms.has("slip"),"CARD TEXT faces_avoid_retired_wording: buff tables of both characters and the glossary are scanned: %d buffs, %d terms" % [buffs.size(),terms.size()])
+ for table in [["buff",buffs],["term",terms]]:
+  for id in table[1]:
+   var detail=String(table[1][id].get("detail",""))
+   var forms=retired_forms(detail)
+   t.check(forms.is_empty(),"CARD TEXT faces_avoid_retired_wording: %s %s keeps %s: %s" % [table[0],id,"、".join(forms),detail])

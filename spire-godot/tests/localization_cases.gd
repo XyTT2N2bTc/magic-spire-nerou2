@@ -154,9 +154,31 @@ static func locale_legacy_catalog_matches_current_sources(t) -> void:
   for source in REQUIRED_SOURCES:
    t.check(by_source.has(source) and str(by_source[source].get("text","")).strip_edges()!="","LOCALE "+locale+" rewritten source keeps a non-empty translation: "+source)
 
+# Domain: status rows of the shipped English and Japanese catalogs. Japanese shares the CJK block
+# with Chinese, so its leak markers are the full-width comma and glyphs only simplified Chinese uses.
+static func locale_status_rows_leave_no_chinese(t) -> void:
+ var g=preload("res://tests/witch_expansion_cases.gd").fresh()
+ g.state.spell_base_bonuses.fireball=3
+ for id in ["witch_induction_hand","witch_interrupt_hand","grace_bound"]: g.Cards.grant_buff(g,id)
+ for _i in range(2): preload("res://tests/curse_cases.gd").play(t,g,"witch_magic_circle",false)
+ var ids=["permanent_spell_fireball","power_witch_induction_hand","power_witch_interrupt_hand","power_grace_bound","power_witch_circle_bound"]
+ var rows=g.get_view().statuses.filter(func(row):return row.id in ids)
+ t.check(rows.size()==ids.size() and rows.any(func(row):return row.id=="power_witch_circle_bound" and row.detail.contains("当前共2重效果")),"LOCALE status residue sample holds the spell bonus, three witch powers and a doubly stacked power")
+ var markers={"en_US":"[，\\x{3400}-\\x{9fff}]","ja_JP":"[，计伤层缚阵备级释发时这个为术击复应对动获减张开预]"}
+ var l=Localizer.new()
+ for locale in markers:
+  var leak=RegEx.create_from_string(markers[locale]);l.set_locale(locale)
+  for row in rows:
+   for field in ["name","value","detail","source","duration"]:
+    var shown=l.display(row[field])
+    # The stack-count suffix is appended to the buff sentence and has no whole-sentence entry.
+    if row.id=="power_witch_circle_bound" and field=="detail": shown=shown.get_slice("\n",0)
+    t.check(leak.search(shown)==null,"LOCALE "+locale+" status row shows no Chinese: "+row.id+" "+field+" "+shown)
+
 static func run(t) -> void:
  enemy_profiles(t)
  locale_legacy_catalog_matches_current_sources(t)
+ locale_status_rows_leave_no_chinese(t)
  bundled_font(t)
  var l=Localizer.new()
  t.check(l.log_display("耐久12.345 → 8.00；成功率0.01%；×1.25；v0.18.3")=="耐久12.3 → 8；成功率<0.1%；×125%；v0.18.3","LOCALE old log precision is display-only and preserves dotted identifiers")
@@ -216,10 +238,10 @@ static func run(t) -> void:
  t.check(l.display("蓄力")=="Charge" and l.display("蓄力2")=="Charge 2","LOCALE legacy bridge translates exact and formatted presentation text")
  t.check(l.display("主体")=="Main piece" and l.display("手胸  2  ›")=="Arms & Chest  2  ›","LOCALE release region count and special equipment role translate without changing numbers")
  t.check(l.display("中级马眼全包榨精杯")=="Medium Urethral Full-Cover Milking Cup" and l.display("中级榨精杯固定带")=="Medium Milking Cup Fixing Strap" and l.display("固定带只能随对应主体自动附加。")=="A fixing strap can only be attached automatically with its matching main piece." and l.display("固定带只能借助已安装且能够接触该部位的切割类道具处理。")=="A fixing strap can only be handled with an installed cutting tool that can reach the body part.","LOCALE medium urethral full cup and its fixing-band rules have English compatibility copy")
- t.check(l.display("援军")=="Reinforcements" and l.display("3回合后抵达")=="Arrives in 3 turns" and not l.display("每4回合召来1名警卫。已召来1 / 3名；战斗胜利后停止。").contains("警卫"),"LOCALE reinforcement timer and shared limit translate")
+ t.check(l.display("援军")=="Reinforcements" and l.display("3回合后抵达")=="Arrives in 3 turns" and not l.display("每4回合召来1名警卫。已召来1／3名，战斗胜利后停止。").contains("警卫"),"LOCALE reinforcement timer and shared limit translate")
  t.check(l.display("每佩戴2件拘束具，本回合获得1点力量，向下取整。")=="For every 2 restraints worn, gain 1 Strength this turn, rounded down.","LOCALE changed card text translates divisor and incomplete groups in static previews")
  t.check(l.display("每佩戴3件拘束具，恢复1点魔力。\n当前：恢复4魔力。")=="For every 3 restraints worn, restore 1 Mana.\nCurrent: restore 4 Mana.","LOCALE changed card text preserves the actual multiline resource preview")
- t.check(l.display("肘击与近身短打伤害×0.8（含力量和蓄力）；三级起无法使用这两种攻击。")=="Elbow Strike and Close Strike damage x0.8, including Strength and Charge. Both attacks are unavailable at level 3 or higher.","LOCALE physical damage copy includes strength and charge in body restriction multiplier")
+ t.check(l.display("肘击与近身短打伤害×0.8（含力量和蓄力）。3级起无法使用这两种攻击。")=="Elbow Strike and Close Strike damage ×0.8, including Strength and Charge. At level 3 and above, both attacks are unavailable.","LOCALE physical damage copy includes strength and charge in body restriction multiplier")
  t.check(l.display("每佩戴1件拘束具，恢复2点魔力。\n当前：恢复6魔力。")=="For every 1 restraints worn, restore 2 Mana.\nCurrent: restore 6 Mana." and l.display("每佩戴1件拘束具，恢复2魔力，至多恢复至上限。")=="For every 1 restraints worn, restore 2 Mana, up to the maximum.","LOCALE confluence doubled mana rule and preview preserve actual values")
  t.check(l.display("无人机操作员")=="Drone Operator" and l.display("胶带齐射 · 3件胶带，捕缚＋10 · 追加2件玩具")=="Tape Volley · 3 tapes, +10 Capture · Add 2 toys","LOCALE repaired drone name and upgraded volley translate as complete messages")
  equipment_card_previews(t,l,[
@@ -267,21 +289,21 @@ static func run(t) -> void:
  t.check(l.display("大魔棒")=="巨大魔法棒" and l.display("大魔棒：消耗4点，恢复12魔力。").contains("4") and l.display("大魔棒：消耗4点，恢复12魔力。").contains("12"),"LOCALE Japanese large wand name and resource result keep their meaning")
  t.check(l.display("每个整备回合结束时，恢复1魔力。").contains("準備ターンの終了時") and l.display("每个整备回合结束时，恢复1魔力。").contains("回復"),"LOCALE Japanese preparation-turn recovery keeps both timing and action")
  t.check(l.display("移动 · 第%d回合" % 7)=="移動・第7ターン" and l.display("第%d回合：%s。" % [7,"A"])=="第7ターン：A。" and l.display("第%d回合：%s，视线受阻，无法观察敌人意图。" % [7,"A"])=="第7ターン：A。視界が遮られ、敵の行動予告を確認できない。","LOCALE Japanese dynamic turn labels keep their runtime value and order")
- t.check(l.display("进度归零解除；达到100后下一敌方回合收押").contains("次の敵ターン") and not l.display("进度归零解除；达到100后下一敌方回合收押").contains("100年"),"LOCALE Japanese capture threshold uses the next enemy turn, not a calendar year")
+ t.check(l.display("进度归零时解除，达到100后下一敌方回合收押").contains("次の敵ターン") and not l.display("进度归零时解除，达到100后下一敌方回合收押").contains("100年"),"LOCALE Japanese capture threshold uses the next enemy turn, not a calendar year")
  var delayed_pressure=l.display("失去20快感，下回合获得40快感。")
  t.check(delayed_pressure.contains("20") and delayed_pressure.contains("失") and delayed_pressure.contains("40") and delayed_pressure.contains("次のターン"),"LOCALE Japanese delayed pressure rule keeps both immediate loss and next-turn gain")
- t.check(l.display("快感跨战保留；可通过深呼吸降低")=="快感は戦闘をまたいで保持され、深呼吸で減少させられる","LOCALE Japanese pleasure summary preserves both cross-battle retention and deep-breath reduction")
+ t.check(l.display("快感跨战保留。可通过深呼吸降低")=="快感は戦闘をまたいで保持される。深呼吸で減らせる","LOCALE Japanese pleasure summary preserves both cross-battle retention and deep-breath reduction")
  var pleasure_rule=l.display("快感达到%s：损失%s魔力，结束当前行动，下回合能量－%d。快感跨战保留，能量惩罚在场次结束时清空。滑精时免除高潮的即时魔力损失，后续两回合开始时各损失%s魔力。\n深呼吸：每回合最多2次，%d能量，基础快感－%s，下回合能量＋%d。嘴部拘束的等级＋紧度总值为2／3／4／5／6时，快感降低量衰减20%%／40%%／60%%／80%%／100%%；多件取最高总值。高级、紧度3档时无法使用。成功使用仍获得完整的下回合能量。" % [100,20,1,10,1,15,1])
  t.check(pleasure_rule.contains("戦闘をまたいで保持") and pleasure_rule.contains("エネルギーペナルティは持ち越さない") and pleasure_rule.contains("深呼吸") and pleasure_rule.contains("減衰"),"LOCALE Japanese pleasure rules preserve cross-battle state, energy scope and deep-breath scaling")
- var temporary_payment=l.display("耗魔全部由魔力预备抵扣时，抽1张牌。若施法失败，获得1能量，返还魔力为0。0费牌每回合最多以此获得2次能量。两面互斥。唯一。")
+ var temporary_payment=l.display("耗魔全部由魔力预备抵扣时，抽1张牌。若施法失败，获得1能量，返还魔力为0。0费牌每回合至多以此获得2次能量。两面互斥。唯一。")
  t.check(temporary_payment.contains("魔力準備") and temporary_payment.contains("返還は0") and temporary_payment.contains("エネルギーを1") and temporary_payment.contains("最大2回") and temporary_payment.contains("排他的"),"LOCALE Japanese temporary-mana rule preserves payment, failure, energy, quota and exclusivity")
  var formation_refresh=l.display("两面可同时生效。打出当回合立即获得次数，下回合刷新。0费牌也消耗次数。严密度仅在打出布阵时检查。")
  t.check(formation_refresh.contains("同時") and formation_refresh.contains("直ちに") and formation_refresh.contains("次のターンに更新") and formation_refresh.contains("コスト0") and formation_refresh.contains("布陣"),"LOCALE Japanese formation rule preserves immediate uses, refresh timing, zero-cost consumption and check timing")
  var ritual_growth=l.display("首回合启动仪式，之后每回合施加数量持续增长，尽快击破法阵。")
  t.check(ritual_growth.contains("第1ターン") and ritual_growth.contains("毎ターン") and ritual_growth.contains("増加") and ritual_growth.contains("魔法陣を破壊"),"LOCALE Japanese ritual rule preserves start, growth and destruction objective")
- var echo_fireball=l.display("下一次火球术每层免费额外施放一次，使用次数保留；只作用原目标，目标失效则跳过。每次施法各自判定成功率。")
+ var echo_fireball=l.display("下次火球术每层免费额外施放1次，使用次数保留。只作用原目标，目标失效则跳过。每次施法各自判定成功率。")
  t.check(echo_fireball.contains("1層につき1回") and echo_fireball.contains("使用回数を消費しない") and echo_fireball.contains("元の対象") and echo_fireball.contains("スキップ") and echo_fireball.contains("各発動ごと"),"LOCALE Japanese echo fireball rule preserves free casts, original target, invalid-target skip and independent checks")
- var card_chain=l.display("每成功打出另一张牌，本回合施法成功率额外＋8%。回合开始清零。唯一。")
+ var card_chain=l.display("每成功打出1张其他牌，本回合施法成功率额外＋8%。回合开始清零。唯一。")
  t.check(card_chain.contains("1枚使用するたび") and card_chain.contains("＋8") and card_chain.contains("ターン開始時に0") and card_chain.contains("唯一"),"LOCALE Japanese card-chain rule preserves per-card accumulation and turn reset")
  t.check(l.display("分裂时的生命记录有误")=="分裂時のHP記録が不正","LOCALE Japanese split-state error cannot become a divorce message")
  t.check(l.display("唯一。")=="唯一。" and l.display("电量剩余%d回合。" % 4)=="バッテリー残量：あと4ターン。","LOCALE Japanese short keyword and battery countdown remain complete phrases")
@@ -289,7 +311,7 @@ static func run(t) -> void:
  var rope_snake=l.display("生命：%s\n行动：缠身→随机收紧或甩缚，循环；两种招式各50%%。\n缠身：紧缠＋1层。每个玩家回合结束，每层施加1件初级2档绳索类拘束具。\n收紧：加固1件绳索类拘束具至3档。甩缚：施加2件初级2档绳索类拘束具，含链接绳。\n特殊：预告收紧时没有目标则改为甩缚；预告后失去目标则不生效。打断不停止紧缠，击败该绳蛇才停止。" % 80)
  t.check(rope_snake.contains("中断されても緊縛は停止せず") and rope_snake.contains("倒した時だけ停止") and not rope_snake.contains("Haunt"),"LOCALE Japanese rope-snake rule preserves the interruption exception")
  t.check(l.display("传送符仅限一至四级牢房的可行动回合使用。").begins_with("転送符") and not l.display("传送符仅限一至四级牢房的可行动回合使用。").contains("送信機"),"LOCALE Japanese teleport talisman cannot become a communication device")
- var proficiency=l.display("施法成功率最低75%；每次使用魔法牌，额外牵扯1次（按1能量），无论成败。唯一。")
+ var proficiency=l.display("施法成功率最低75%。每次使用魔法牌，额外牵扯1次（按1能量），无论成败。唯一。")
  t.check(proficiency.contains("最低75%") and proficiency.contains("牽引") and proficiency.contains("エネルギー1として判定") and proficiency.ends_with("唯一。"),"LOCALE Japanese proficiency rule preserves threshold, pull trigger, energy basis and uniqueness")
  var enemy_sequence=l.display("行动：①初级2档拘束具×2；②无力化1回合；③中级2档拘束具×1，准备就绪＋1；④优先施加中级马具口球或眼罩，无位置时改为其他普通拘束具。\n后续：重复①③④两轮，第11次行动收押。\n无力化：禁用体术，火球与卡牌魔法不受影响。\n准备就绪：每成功施加或替换1件消耗1层，使该件直接达到3档；失败保留。③先用旧层数，再获得新层数。\n范围：普通拘束具与链接绳，不施加复合拘束具；初级不含口球。出手时选择装备和位置，满位时可替换。")
  t.check(enemy_sequence.contains("第11行動で収監") and enemy_sequence.contains("体術を使用できない") and enemy_sequence.contains("ファイアボールとカード魔法には影響しない"),"LOCALE Japanese enemy sequence preserves the eleventh-action arrest and physical-skill-only disable")
@@ -299,13 +321,13 @@ static func run(t) -> void:
  t.check(membership.contains("自身の魔力のみ") and membership.contains("半額") and membership.contains("カード削除") and membership.contains("拘束解除"),"LOCALE Japanese membership card preserves its payment restriction and half-price services")
  var capture_rules=l.display("被捕缚时无法移动，先解除捕缚。挣扎／滑脱牌可直接削减进度；除眼罩、口球外没有其他拘束具时伤害翻倍，环境加成为0。上身受限至少按1级计算。同种捕缚仅生效一次；新种类增加其初始值的一半。降至0全部解除，达到100后下一敌方回合执行收押。\n降紧每层固定削减8点捕缚，使用固定数值，蓄力保留。")
  t.check(capture_rules.contains("カードで進度を減らし") and capture_rules.contains("別種追加は初期進度の半分") and capture_rules.contains("固定8減少"),"LOCALE Japanese capture glossary preserves direct reduction, added half progress and fixed loosening value")
- var binding_echo=l.display("下一张成功打出的双面效果各异的拘束面牌，每层额外释放一次。免费复放，只作用原目标，目标失效则跳过。")
+ var binding_echo=l.display("下1张成功打出的双面效果各异的拘束面牌，每层额外释放1次。免费复放，只作用原目标，目标失效则跳过。")
  t.check(binding_echo.contains("1層につき1回追加発動") and binding_echo.contains("無料") and binding_echo.contains("元の対象") and binding_echo.contains("無効ならスキップ"),"LOCALE Japanese binding echo preserves per-layer replay, cost, target and invalid-target skip")
  var damage_cap=l.display("每回合受到的最终伤害合计最多%s点，多次攻击、多段及玩偶转移伤害共用额度；下一回合恢复。\n伤害严格超过屏障剩余额度时，玩偶普通反击容量上限－1，最低1，持续本场战斗；多段及群攻每次攻击只扣一次。额度耗尽后继续攻击仍可触发。" % 12)
  t.check(damage_cap.contains("最大12") and damage_cap.contains("同じ上限枠を共有") and damage_cap.contains("上限－1（最低1）") and damage_cap.contains("ちょうど使い切った攻撃では発動しない"),"LOCALE Japanese barrier rule preserves the shared cap and counter-capacity decrement boundary")
  var wand_points=l.display(preload("res://data/relics.gd").TYPES.great_wand.detail)
  t.check(wand_points.contains("自分で") and wand_points.contains("15ポイントで自動交換") and wand_points.contains("次の戦闘に持ち越す") and wand_points.contains("全ポイント"),"LOCALE Japanese large-wand points preserve the cap, automatic exchange and carry-over rules")
- var free_hand_arts=l.display("接下来2次手部体术按自由态发动，忽略拘束限制与减益；包括肘击、近身短打及其连击。每次完整攻击消耗1次，姿势、费用与次数限制照常。每次使用增加2次，剩余次数可累计。")
+ var free_hand_arts=l.display("下2次手部体术按自由态发动，忽略拘束限制与减益。包括肘击、近身短打及其连击。每次完整攻击消耗1次，姿势、费用与次数限制照常。每次使用增加2次，剩余次数可累计。")
  t.check(free_hand_arts.contains("手部体術") and free_hand_arts.contains("攻撃全体につき使用回数を1消費") and free_hand_arts.contains("残り回数は累積"),"LOCALE Japanese free-hand effect preserves martial arts, per-complete-attack use and stacked remainder")
  t.check(l.text("ui.flask.withdraw_uses","取 {dots}",{"dots":"..."})=="取り出す ..." and l.text("ui.flask.deposit_uses","存 {dots}",{"dots":"..."})=="預ける ...","LOCALE Japanese flask actions keep deposit and withdrawal verbs")
  t.check(l.display("恢复12魔力。").contains("回復") and l.display("支付12魔力。").contains("支払") and l.display("返还12魔力").contains("返還"),"LOCALE Japanese mana logs keep restore, pay and refund actions distinct")

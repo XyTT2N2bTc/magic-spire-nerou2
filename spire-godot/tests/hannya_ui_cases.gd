@@ -35,7 +35,7 @@ static func run(t) -> void:
  t.check(gift.size()==1 and t.visible_text(ui.card_buttons[gift[0].uid]).contains("虚无") and ui.game.live_card_text("hannya_swallow").face_costs.free=="0","HANNYA UI second stage visibly adds zero-cost ethereal gift")
  var lower=Give.give(ui.game,"hannya_1");ui.render();await t.frames()
  var lower_text=t.visible_text(ui.card_buttons[lower.uid])
- t.check(lower_text.contains("仅将一张") and lower_text.contains("好汤喝够") and not lower_text.contains("力量＋1"),"HANNYA UI physical lower-stage card shows actual soup-only outcome")
+ t.check(lower_text.contains("仅将1张") and lower_text.contains("好汤喝够") and not lower_text.contains("力量＋1") and not lower_text.contains("力量、灵巧各＋1"),"HANNYA UI physical lower-stage card shows actual soup-only outcome")
  t.check(not ui.card_buttons[lower.uid].get_node("CardMana").visible,"HANNYA UI lower-level soup-only play does not promise a mana gain")
  var infused=Give.give(ui.game,"hannya_infusion");ui.render();await t.frames()
  for free in [false,true]:

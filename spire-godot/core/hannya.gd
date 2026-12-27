@@ -29,16 +29,16 @@ static func next_level(g, stage: int) -> int:
 
 static func detail(g, stage: int, free: bool) -> String:
  var next=next_level(g,stage)
- if next==0: return "当前般若汤%d级：本次仅将一张「好汤喝够饮饮饮饮」加入弃牌堆。" % level(g)
+ if next==0: return "当前般若汤%d级：本次仅将1张「好汤喝够饮饮饮饮」加入弃牌堆。" % level(g)
  var reward=g.Cards.Rules.HANNYA_REWARDS[next]
- return "般若汤%d → %d级：力量＋1、灵巧＋1，恢复5魔力。%s" % [level(g),next,reward["free" if free else "bound"]]
+ return "般若汤%d → %d级：力量、灵巧各＋1，恢复5魔力。%s" % [level(g),next,reward["free" if free else "bound"]]
 
 static func status_detail(g) -> String:
  var current=level(g)
- var text="力量＋%d，灵巧＋%d。" % [current,current]
+ var text="力量、灵巧各＋%d。" % current
  for id in ["hannya_short_strike","hannya_justice"]:
   if id in g.state.card_buffs: text+="\n"+g.Cards.Rules.BUFFS[id].detail
- return text+"\n各级升级奖励本场仅一次；低级或满级时仅生成好汤。"
+ return text+"\n各级升级奖励本场仅1次。低级或满级时仅生成好汤。"
 
 static func heavy_bonus(g, type: String, form: int) -> int:
  return (2 if form==0 else 1) if type=="heavy" and "hannya_short_strike" in g.state.card_buffs else 0
@@ -55,7 +55,7 @@ static func give(g, type: String, hand: bool, messages: Array) -> void:
 static func resolve(g, p: Dictionary) -> void:
  # Repeating an effect is not another physical card play.
  if p.get("replay",false):
-  g._emit("event","般若汤每级升级奖励仅领取一次。",{"card":p.type,"replay":true})
+  g._emit("event","般若汤每级升级奖励仅领取1次。",{"card":p.type,"replay":true})
   return
  var old=level(g)
  var next=next_level(g,g.Cards.Rules.SPECS[p.type].hannya_stage)
@@ -68,14 +68,14 @@ static func resolve(g, p: Dictionary) -> void:
    if g.Cards.Rules.BUFFS[id].has("hannya_level"): g.state.card_buffs.erase(id)
   g.Cards.grant_buff(g,"hannya_level_%d" % next)
   g.set_own_mana(minf(g.state.mana_max,g.state.mana+g.Cards.Rules.HANNYA_MANA_GAIN))
-  messages.append("般若汤升至%d级，力量＋1、灵巧＋1，恢复%s魔力" % [next,g.number(g.state.mana-mana_before)])
+  messages.append("般若汤升至%d级，力量、灵巧各＋1，恢复%s魔力" % [next,g.number(g.state.mana-mana_before)])
   var reward=g.Cards.Rules.HANNYA_REWARDS[next]
   if next==1:
    var id="hannya_short_strike" if p.free else "hannya_justice"
    g.Cards.grant_buff(g,id);messages.append(g.Cards.Rules.BUFFS[id].detail.trim_suffix("。"))
   if reward.has("hand"): give(g,reward.hand,true,messages)
   give(g,reward.discard,false,messages)
- g._emit("event","打出「%s」。%s。" % [g.B.CARD_NAMES[p.type],"；".join(messages)],{"card":p.type,"free":p.free,"hannya_before":old,"hannya_after":level(g),"mana_gain":g.state.mana-mana_before})
+ g._emit("event","打出「%s」。%s。" % [g.B.CARD_NAMES[p.type],"。".join(messages)],{"card":p.type,"free":p.free,"hannya_before":old,"hannya_after":level(g),"mana_gain":g.state.mana-mana_before})
 
 static func prepare_innate(g) -> int:
  if not g.state.combat.active or g.state.combat.turn!=1: return 0
