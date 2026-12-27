@@ -6645,7 +6645,7 @@
     {
       "id": "legacy.h708d12aaa06d1d77b63f113a",
       "source": "出发  ›",
-      "text": "Let's go!"
+      "text": "Set Out  ›"
     },
     {
       "id": "legacy.h4f01ce470d63ae6f0e4bd8ca",
@@ -16465,12 +16465,12 @@
     {
       "id": "legacy.h0945caab31d3371df922a85b",
       "source": "提前离开休息房",
-      "text": "Early departure from the restroom"
+      "text": "Leave Rest Early"
     },
     {
       "id": "legacy.ha3d415b83ee91d8df21d5781",
       "source": "提前结束整备",
-      "text": "Early completion of set-up"
+      "text": "End Prep Early"
     },
     {
       "id": "legacy.h72b3a1406d86d2ed4e7d1bbc",
@@ -17180,7 +17180,7 @@
     {
       "id": "legacy.h754ba675a00b5cfe2ffef14c",
       "source": "整理完成，离开房间",
-      "text": "Clean it up. Get out of the room."
+      "text": "Done · Leave Room"
     },
     {
       "id": "legacy.ha0d9bbf3a9b7a652538191b1",
@@ -23255,7 +23255,7 @@
     {
       "id": "legacy.h8e472e51d810e9638ca46016",
       "source": "直接出发",
-      "text": "Go straight ahead."
+      "text": "Skip and Go"
     },
     {
       "id": "legacy.h2263cfd6b4d36f330cd5469f",
@@ -24460,7 +24460,7 @@
     {
       "id": "legacy.h3f1dfb171a1c8b5aa17dc162",
       "source": "继续 · 高潮后缓一缓",
-      "text": "Continue · Recover after climax"
+      "text": "Catch Your Breath"
     },
     {
       "id": "legacy.h5b4dab6e52f4c244e87812ed",

@@ -1,6 +1,8 @@
 extends RefCounted
 const Navigation=preload("res://tests/interface_ui_cases.gd")
 const Settings=preload("res://ui/display_settings.gd")
+const Queries=preload("res://ui/target_queries.gd")
+const Palette=preload("res://ui/visual_theme.gd")
 
 static func choose(t, locale: String) -> void:
  var picker=t.ui.find_child("LanguageSelection",true,false)
@@ -126,6 +128,54 @@ const BATTLE_BOXES={
 const FLASK_SIZE=Vector2(72,36)
 # The smallest readable caption size of these buttons.
 const READABLE_FONT=12
+# Width of the flow button box of the resource bar.
+const FLOW_WIDTH=155
+# Every caption of the "flow" facts (core/game.gd::flow_facts and ::_unit_climax_end,
+# core/departure.gd), with a state that produces it. `standing`: the resource bar
+# (ui/main.gd::_build_resource_bar) shows its flow button in that state. The other states draw the fact
+# elsewhere, so their caption is measured on a button built with the same style and fit call.
+const FLOW_CAPTIONS=[
+ ["battle","结束回合",true],
+ ["climax","继续 · 高潮后缓一缓",true],
+ ["prepare","提前结束整备",true],
+ ["rest","提前离开休息房",true],
+ ["pack","整理完成，离开房间",false],
+ ["opening","直接出发",false],
+ ["opening_done","出发  ›",false]]
+
+# One reading per flow caption and language: [locale, state, source, rect, font size, shown text];
+# the last three are null when the state does not offer the caption or its standing button is absent.
+static func flow_button_readings(t) -> Array:
+ var ui=t.ui
+ var out=[]
+ for row in FLOW_CAPTIONS:
+  var state=row[0]
+  ui.restart(42);await t.frames()
+  match state:
+   "battle": ui.game._start_battle()
+   "climax": ui.game.state.phase="prepare";ui.game.state.prepare_left=3;ui.game.state.overloaded=true
+   "prepare": ui.game.state.phase="prepare";ui.game.state.prepare_left=3
+   "rest": ui.game.state.phase="rest";ui.game.state.rest_left=3
+   "pack": ui.game.state.phase="pack"
+   "opening_done": ui.render();await t.frames();await t.click("departure",{"op":"choose","option":"wrist"})
+  for locale in ui.localization.LOCALES:
+   ui._set_language(locale);ui.render();await t.frames()
+   var reading=[locale,state,row[1],null,null,null]
+   out.append(reading)
+   var facts=Queries.facts(ui.view,"flow").filter(func(c):return c.label==row[1])
+   if facts.is_empty(): continue
+   var button
+   if row[2]:
+    var kind=String(facts[0].payload.kind)
+    button=ui.layout.find_child("EndTurnButton" if kind=="end" else "FlowButton_"+kind,true,false)
+   else:
+    button=ui._button(facts[0].label,func():pass)
+    ui._place(button,Rect2(1424,837,FLOW_WIDTH,38));Palette.fit_button(button,FLOW_WIDTH,16,ui.BUTTON_FONT_FLOOR)
+    await t.frames()
+   if button==null or not button.is_visible_in_tree(): continue
+   reading[3]=button.get_global_rect();reading[4]=button.get_theme_font_size("font_size");reading[5]=button.text
+   if not row[2]: button.free()
+ return out
 
 static func battle_button_boxes(t) -> void:
  var ui=t.ui
@@ -160,4 +210,7 @@ static func battle_button_boxes(t) -> void:
     rects[id]=rect
   if locale=="zh_CN":chinese_question=question
  ui.show_route=false;ui.surrender_version=-1
- t.check(faults.is_empty(),"LOCALE battle buttons stay inside their own boxes and the 1600x900 canvas, apart from each other, at a readable size, and a pressed surrender button asks in the chosen language, in zh_CN, en_US and ja_JP: "+str(faults))
+ for reading in await flow_button_readings(t):
+  var rect=reading[3]
+  if rect==null or rect.size.x>FLOW_WIDTH+0.5 or not canvas.encloses(rect) or reading[4]<READABLE_FONT:faults.append(reading)
+ t.check(faults.is_empty(),"LOCALE battle buttons stay inside their own boxes and the 1600x900 canvas, apart from each other, at a readable size, a pressed surrender button asks in the chosen language, and every flow caption fits the flow button, in zh_CN, en_US and ja_JP: "+str(faults))

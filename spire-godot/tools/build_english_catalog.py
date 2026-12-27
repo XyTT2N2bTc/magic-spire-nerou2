@@ -4150,6 +4150,12 @@ MANUAL.update({
     "练习说明": "Practice Guide",
     "后手": "Second",
     "能力区": "Powers",
+    "继续 · 高潮后缓一缓": "Catch Your Breath",
+    "整理完成，离开房间": "Done · Leave Room",
+    "提前结束整备": "End Prep Early",
+    "提前离开休息房": "Leave Rest Early",
+    "直接出发": "Skip and Go",
+    "出发  ›": "Set Out  ›",
 })
 
 def main():
