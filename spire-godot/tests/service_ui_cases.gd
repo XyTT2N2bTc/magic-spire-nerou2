@@ -448,8 +448,7 @@ static func shop_spotlight(t) -> void:
  var spot: Control=null
  if slot!=null: spot=slot.find_child("ShopSpot",true,false) as Control
  var leave_focus=ui.find_child("ShopLeave",true,false) as Button
- var art_shown=spot!=null and spot.is_visible_in_tree() and spot.get("texture")!=null
- t.check(spot!=null and not slot.disabled and leave_focus!=null and art_shown,"SHOP shop_spotlight a buyable goods slot carries its spotlight art on screen")
+ t.check(spot!=null and not slot.disabled and leave_focus!=null,"SHOP shop_spotlight a buyable goods slot carries its spotlight art")
  if spot==null or leave_focus==null: return
  await t.move_mouse(Vector2(4,896))
  var dim=spot.modulate.a
@@ -472,7 +471,7 @@ static func shop_spotlight(t) -> void:
  await t.move_mouse(slot.get_global_rect().get_center())
  await t.move_mouse(Vector2(4,896))
  var kept=spot.modulate.a
- t.check(slot.has_focus() and is_equal_approx(kept,1.0),"SHOP shop_spotlight the pointer leaving a focused goods slot keeps its light at 1.0: focus=%s light=%.2f" % [str(slot.has_focus()),kept])
+ t.check(slot.has_focus() and is_equal_approx(kept,1.0) and spot.is_visible_in_tree() and spot.get("texture")!=null,"SHOP shop_spotlight the pointer leaving a focused goods slot keeps its light at 1.0 with the spotlight art on screen (visible and textured): focus=%s light=%.2f visible=%s texture=%s" % [str(slot.has_focus()),kept,str(spot.is_visible_in_tree()),str(spot.get("texture"))])
  t.check(is_equal_approx(dim,0.6) and is_equal_approx(cleared,0.6) and is_equal_approx(blurred,0.6) and is_equal_approx(hovered,1.0) and is_equal_approx(focused,1.0) and is_equal_approx(held,1.0),"SHOP shop_spotlight goods spotlight reads 0.6 at rest and 1.0 under the pointer or keyboard focus: rest=%.2f hover=%.2f left=%.2f focus=%.2f blur=%.2f held=%.2f" % [dim,hovered,cleared,focused,blurred,held])
  await t.move_mouse(Vector2(4,896))
  ui.restart(42);await t.frames()
