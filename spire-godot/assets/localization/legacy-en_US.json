@@ -8323,11 +8323,6 @@
       "text": "Unselect"
     },
     {
-      "id": "legacy.h176701a4c227f88588332c79",
-      "source": "取用所需魔瓶魔力，恢复至自身魔力上限。",
-      "text": "Withdraw only the Flask Mana needed to restore your own mana, up to your mana maximum."
-    },
-    {
       "id": "legacy.hb9bef45c39d8fb02efec293d",
       "source": "受",
       "text": "Affected"
@@ -10025,7 +10020,7 @@
     {
       "id": "legacy.h79ccba4482c352a92ccdd51d",
       "source": "固有",
-      "text": "Inherent"
+      "text": "Innate"
     },
     {
       "id": "legacy.h78a7e11ecce1d2eeccfb4f08",
@@ -15403,11 +15398,6 @@
       "text": "Draw {p0} cards (X = {p1}). X counts restrained non-intimate body areas; round down."
     },
     {
-      "id": "legacy.h81c91584770a7d4df4cb59e8",
-      "source": "抽%d张牌（向下取整），X为有拘束具的非性器部位数（X＝%d）。",
-      "text": "Draw {p0} cards (rounded down), X is the number of non-intimate body parts with restraints (X = {p1})."
-    },
-    {
       "id": "legacy.hfb76c423cbc8bb0fcdae2658",
       "source": "抽%d张牌，最多抽到%d张手牌。",
       "text": "Draw a card from {p0}, up to {p1}, Hand."
@@ -15451,6 +15441,11 @@
       "id": "legacy.hb300a149fc079a762383088f",
       "source": "抽X/2张牌（向下取整），X为有拘束具的非性器部位数。",
       "text": "Draw X/2 cards (rounded down), X is the number of non-intimate body parts with restraints."
+    },
+    {
+      "id": "legacy.hc81160636a5fec2efc586ec5",
+      "source": "抽X/2张牌（向下取整），X为有拘束具的非性器部位数（X＝%d，抽%d张）。",
+      "text": "Draw X/2 cards (rounded down), X is the number of non-intimate body parts with restraints (X = {p0}, draw {p1})."
     },
     {
       "id": "legacy.hd8756e4f17f9a3f786d90625",
@@ -15746,6 +15741,11 @@
       "id": "legacy.h500841499c07740efb3eb528",
       "source": "拘束诱导：闪避了原定拘束。",
       "text": "Binding Lure: evaded the incoming restraint."
+    },
+    {
+      "id": "legacy.ha33ee91b35ee4132002be91a",
+      "source": "拘束面取用所需魔瓶魔力，恢复至自身魔力上限。",
+      "text": "The Bound face withdraws only the Flask Mana needed to restore your own mana, up to your mana maximum."
     },
     {
       "id": "legacy.h6a5cb35025a7eaf9b7869e93",
@@ -18818,14 +18818,14 @@
       "text": "This site selects Slip Damage x {p0}.But Slip Tightness 3 Restraint. Repeat without supersing."
     },
     {
-      "id": "legacy.h54e04e684e573a391768c8d4",
-      "source": "本场所选部位滑脱伤害×%d，可滑脱紧度3档拘束具，仅生效1次。",
-      "text": "This battle, Slip damage on the chosen part ×{p0}, and it can Slip tightness 3 restraints. Applies only once."
+      "id": "legacy.hb57c11547cf0f9e1bf53de5a",
+      "source": "本场所选部位滑脱伤害×%d，可滑脱紧度3档拘束具。同一部位不叠加。",
+      "text": "This battle, Slip damage on the chosen part ×{p0}, and it can Slip tightness 3 restraints. Does not stack on the same part."
     },
     {
-      "id": "legacy.h563302b3f30e922988715530",
-      "source": "本场所选部位滑脱伤害×2，可滑脱紧度3档拘束具，仅生效1次。",
-      "text": "This battle, Slip damage on the chosen part ×2, and it can Slip tightness 3 restraints. Applies only once."
+      "id": "legacy.h3cb6b2fadff257d2aefbb915",
+      "source": "本场所选部位滑脱伤害×2，可滑脱紧度3档拘束具。同一部位不叠加。",
+      "text": "This battle, Slip damage on the chosen part ×2, and it can Slip tightness 3 restraints. Does not stack on the same part."
     },
     {
       "id": "legacy.h93331e6a64662a9f7bdf5b5d",
@@ -20905,7 +20905,7 @@
     {
       "id": "legacy.h0214e71438a47cd0d459b3a0",
       "source": "消耗",
-      "text": "Consumption"
+      "text": "Exhaust"
     },
     {
       "id": "legacy.h008b7968cf15b7ba3d9c7d34",
@@ -23223,9 +23223,9 @@
       "text": "Until your next turn starts, evade all mouth restraints. Each successful evasion equips one random restraint of the same grade and tightness on another body part."
     },
     {
-      "id": "legacy.h7109b9fa46307f860ad99799",
-      "source": "直到下回合开始，闪避所有嘴部拘束具。每成功闪避1件，其他部位随机佩戴1件同等级、同紧度的拘束具。",
-      "text": "Until your next turn starts, evade all mouth restraints. For each one evaded, equip 1 random restraint of the same grade and tightness on another body part."
+      "id": "legacy.h3ba1262ca432e9733ac79e6d",
+      "source": "直到下回合开始，闪避所有嘴部拘束具。每次成功闪避，其他部位随机佩戴1件同等级、同紧度的拘束具。",
+      "text": "Until your next turn starts, evade all mouth restraints. Each time you successfully evade, equip 1 random restraint of the same grade and tightness on another body part."
     },
     {
       "id": "legacy.ha0697f3ddd6a809b8ae40b48",
@@ -23233,9 +23233,9 @@
       "text": "Until your next turn starts, evade all hand-region restraints. Each successful evasion equips one random restraint of the same grade and tightness on another body part."
     },
     {
-      "id": "legacy.hf25d46f0b2d3985bc71d462f",
-      "source": "直到下回合开始，闪避所有手部拘束具。每成功闪避1件，其他部位随机佩戴1件同等级、同紧度的拘束具。",
-      "text": "Until your next turn starts, evade all hand restraints. For each one evaded, equip 1 random restraint of the same grade and tightness on another body part."
+      "id": "legacy.h9f4f362898fbcb4a3db6a615",
+      "source": "直到下回合开始，闪避所有手部拘束具。每次成功闪避，其他部位随机佩戴1件同等级、同紧度的拘束具。",
+      "text": "Until your next turn starts, evade all hand restraints. Each time you successfully evade, equip 1 random restraint of the same grade and tightness on another body part."
     },
     {
       "id": "legacy.h8e472e51d810e9638ca46016",
@@ -26353,14 +26353,14 @@
       "text": "Gain 1 Energy."
     },
     {
-      "id": "legacy.haae69cf49a68e00ef5844c59",
-      "source": "获得1能量。抽%d张牌，X为受拘束的大部位数（X＝%d）。",
-      "text": "Gain 1 Energy. Draw {p0} cards, X is the number of restrained major body regions (X = {p1})."
-    },
-    {
       "id": "legacy.h69ab548b845932396a065a5d",
       "source": "获得1能量。抽X＋1张牌，X为受拘束的大部位数。",
       "text": "Gain 1 Energy. Draw X+1 cards, X is the number of restrained major body regions."
+    },
+    {
+      "id": "legacy.h659f96d4e2185057b6dcfebf",
+      "source": "获得1能量。抽X＋1张牌，X为受拘束的大部位数（X＝%d，抽%d张）。",
+      "text": "Gain 1 Energy. Draw X+1 cards, X is the number of restrained major body regions (X = {p0}, draw {p1})."
     },
     {
       "id": "legacy.h3788b61254279a0e17dd9497",
@@ -26640,7 +26640,7 @@
     {
       "id": "legacy.h135fd7b0a158389599ddb7a6",
       "source": "虚无",
-      "text": "Nothing."
+      "text": "Ethereal"
     },
     {
       "id": "legacy.h677ca89071cc86ada94b8fba",

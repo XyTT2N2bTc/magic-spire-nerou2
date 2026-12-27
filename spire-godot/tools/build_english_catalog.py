@@ -2351,7 +2351,6 @@ MANUAL.update({
     "口球准备两回合后附着中级3档并离场；需要空闲口部。": "After preparing for two turns, attach a medium tier-3 gag and leave. Existing mouth equipment is not replaced.",
     "口球和马具是一件装备。马具比眼罩更紧时阻止眼罩滑脱。口球解除仅限挣扎或徒手；徒手需要锁已打开且手部条件满足。滑脱牌可用于眼罩。": "The gag and harness form one restraint. A tighter harness blocks blindfold slipping. Remove the gag only by struggle or by hand; manual removal requires an open lock and usable hands. Slip cards target the blindfold.",
     "口球马具更紧，需松至眼罩紧度或更低后滑脱。": "The mouthball's horse is tighter than this eye mask and cannot be placed under the Slip eye mask.",
-    "取用所需魔瓶魔力，恢复至自身魔力上限。": "Withdraw only the Flask Mana needed to restore your own mana, up to your mana maximum.",
     "请沿地图连线前往相邻的上一层。": "It is only possible to connect along the map to the adjacent upper layer, without jumping or turning back.",
     "可叠加，属性加成与快感增长均叠加。复合拘束具整件计1件，仅计普通与复合主体。": "Supersedes, with properties added to the growth of Arousal. Combine Restraint in one piece, with no connection ropes and components.",
     "可重复收藏的特殊遗物需使用空效果列表。": "Special relics that can be duplicated are not subject to collateral effects.",
@@ -3931,7 +3930,6 @@ MANUAL.update({
     "每佩戴%d件拘束具或性玩具，力量＋1，持续到下回合结束。\n当前：力量＋%s。": "For every {p0} restraints or sex toys worn, Strength +1 until the end of next turn.\nCurrent: Strength +{p1}.",
     "每佩戴%d件拘束具或性玩具，蓄力1。": "For every {p0} restraints or sex toys worn, Charge 1.",
     "每佩戴%d件拘束具或性玩具，蓄力1。\n当前：获得%s层蓄力。": "For every {p0} restraints or sex toys worn, Charge 1.\nCurrent: gain {p1} Charge.",
-    "抽%d张牌（向下取整），X为有拘束具的非性器部位数（X＝%d）。": "Draw {p0} cards (rounded down), X is the number of non-intimate body parts with restraints (X = {p1}).",
     "抽X/2张牌（向下取整），X为有拘束具的非性器部位数。": "Draw X/2 cards (rounded down), X is the number of non-intimate body parts with restraints.",
     "非性器部位随机佩戴1件紧度2的中级拘束具，抽3张牌。": "Equip 1 random intermediate restraint at tightness 2 on a non-intimate body part, draw 3 cards.",
     "滑脱%d×%d。消耗%d张手牌。": "Slip {p0} × {p1}. Exhaust {p2} card in hand.",
@@ -3987,8 +3985,6 @@ MANUAL.update({
     "下X次挣扎或滑脱各追加1段伤害。": "Your next X Struggles or Slips each deal 1 extra hit.",
     "本回合下次体术造成X×0.5倍伤害。": "This turn, your next physical attack deals X×0.5 times damage.",
     "闪避2。": "Evasion 2.",
-    "本场所选部位滑脱伤害×%d，可滑脱紧度3档拘束具，仅生效1次。": "This battle, Slip damage on the chosen part ×{p0}, and it can Slip tightness 3 restraints. Applies only once.",
-    "本场所选部位滑脱伤害×2，可滑脱紧度3档拘束具，仅生效1次。": "This battle, Slip damage on the chosen part ×2, and it can Slip tightness 3 restraints. Applies only once.",
     "本回合每次体术前，消耗5魔力并获得1层蓄力。": "This turn, before each physical attack, spend 5 Mana and gain 1 Charge.",
     "蓄力1。本场每成功打出1张技能牌，消耗5魔力，蓄力1。": "Charge 1. This battle, each time you successfully play 1 Skill card, spend 5 Mana, Charge 1.",
     "蓄力1。本场体术改为全体伤害、威力减半，每次额外消耗10魔力。": "Charge 1. This battle, physical attacks hit all targets at half power and each costs 10 extra Mana.",
@@ -4016,7 +4012,6 @@ MANUAL.update({
     "随机收紧拘束具共2X档，锁保持原状，然后恢复15X魔力。需要足够空间。": "Randomly tighten restraints by 2X tiers in total, locks unchanged, then restore 15X Mana. Requires enough room.",
     "腿部随机佩戴2件拘束具，每件品质＋紧度＝2X，然后恢复15X魔力。需要足够空间。": "Equip 2 random leg restraints, each with quality + tightness = 2X, then restore 15X Mana. Requires enough room.",
     "在手牌中时，快感增长×%s。": "While in hand, Pleasure gain ×{p0}.",
-    "获得1能量。抽%d张牌，X为受拘束的大部位数（X＝%d）。": "Gain 1 Energy. Draw {p0} cards, X is the number of restrained major body regions (X = {p1}).",
     "获得1能量。抽X＋1张牌，X为受拘束的大部位数。": "Gain 1 Energy. Draw X+1 cards, X is the number of restrained major body regions.",
     "获得2能量，抽3张牌。": "Gain 2 Energy, draw 3 cards.",
     "所有敌人及自身所有拘束具、特殊装备获得4层脆弱。": "All enemies and all your restraints and special equipment gain 4 Vulnerable.",
@@ -4030,8 +4025,6 @@ MANUAL.update({
     "每成功施放1次火球术，抽1张牌。": "Each time you successfully cast Fireball once, draw 1 card.",
     "每有1点魔力，造成的伤害提高1%，临时魔力也计入。": "Deal 1% more damage per 1 Mana, temporary Mana included.",
     "回合开始时，魔力预备2。": "At the start of turn, Mana Reserve 2.",
-    "直到下回合开始，闪避所有嘴部拘束具。每成功闪避1件，其他部位随机佩戴1件同等级、同紧度的拘束具。": "Until your next turn starts, evade all mouth restraints. For each one evaded, equip 1 random restraint of the same grade and tightness on another body part.",
-    "直到下回合开始，闪避所有手部拘束具。每成功闪避1件，其他部位随机佩戴1件同等级、同紧度的拘束具。": "Until your next turn starts, evade all hand restraints. For each one evaded, equip 1 random restraint of the same grade and tightness on another body part.",
     "每获得30快感，获得1层精神集中。": "For every 30 Pleasure gained, gain 1 Mental Focus.",
     "本回合与下回合获得的快感减半，「命运同担」仍按原值平分。1张「敏感」加入弃牌堆。": "Pleasure gained this turn and next turn is halved; \"Shared Fate\" still splits the original value. Add 1 \"Sensitive\" to your discard pile.",
     "下回合获得的快感减半，「命运同担」仍按原值平分。": "Pleasure gained next turn is halved; \"Shared Fate\" still splits the original value.",
@@ -4071,6 +4064,20 @@ MANUAL.update({
     "两面合计打出7／14／21／28／35次后永久进化。本局跨战斗保留，每段分别结算，1张牌只累计1次。": "Evolves permanently after playing either face 7/14/21/28/35 times in total. Kept across battles this run, each hit resolves separately, and 1 card counts only once.",
     "同次释放最多打断1次，施法预备保留此效果。": "Interrupts at most 1 time per release; Spell Preparation keeps this effect.",
     "两面效果可共存，同面仅生效1次。无其他合法位置时，只闪避。": "Both faces can coexist, the same face applies only once. With no other legal spot, only evade.",
+})
+
+# Corrected card face sentences and keyword tag names.
+MANUAL.update({
+    "获得1能量。抽X＋1张牌，X为受拘束的大部位数（X＝%d，抽%d张）。": "Gain 1 Energy. Draw X+1 cards, X is the number of restrained major body regions (X = {p0}, draw {p1}).",
+    "抽X/2张牌（向下取整），X为有拘束具的非性器部位数（X＝%d，抽%d张）。": "Draw X/2 cards (rounded down), X is the number of non-intimate body parts with restraints (X = {p0}, draw {p1}).",
+    "本场所选部位滑脱伤害×%d，可滑脱紧度3档拘束具。同一部位不叠加。": "This battle, Slip damage on the chosen part ×{p0}, and it can Slip tightness 3 restraints. Does not stack on the same part.",
+    "本场所选部位滑脱伤害×2，可滑脱紧度3档拘束具。同一部位不叠加。": "This battle, Slip damage on the chosen part ×2, and it can Slip tightness 3 restraints. Does not stack on the same part.",
+    "直到下回合开始，闪避所有嘴部拘束具。每次成功闪避，其他部位随机佩戴1件同等级、同紧度的拘束具。": "Until your next turn starts, evade all mouth restraints. Each time you successfully evade, equip 1 random restraint of the same grade and tightness on another body part.",
+    "直到下回合开始，闪避所有手部拘束具。每次成功闪避，其他部位随机佩戴1件同等级、同紧度的拘束具。": "Until your next turn starts, evade all hand restraints. Each time you successfully evade, equip 1 random restraint of the same grade and tightness on another body part.",
+    "拘束面取用所需魔瓶魔力，恢复至自身魔力上限。": "The Bound face withdraws only the Flask Mana needed to restore your own mana, up to your mana maximum.",
+    "消耗": "Exhaust",
+    "虚无": "Ethereal",
+    "固有": "Innate",
 })
 
 def main():
