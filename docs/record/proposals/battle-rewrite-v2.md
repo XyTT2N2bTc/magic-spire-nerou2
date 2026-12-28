@@ -1,6 +1,6 @@
 # 战斗界面第二版方案：按人的草图改版——立绘列与人像并存、顶栏图标、行动树、快捷键与逐角色换色
 
-状态：**未落地**（规划者契约：方案、切片、Gherkin、验收流程与依赖草案；不代表当前界面契约）。
+状态：**部分落地**（规划者契约：方案、切片、Gherkin、验收流程与依赖草案；不代表当前界面契约）。
 日期：2026-12-10（同日按人的草图与逐条裁定修订两次：第二次写入修订稿待裁项的裁定与晚到裁定）。标记：`needs-human-review`（新增 `ui/battle/` 模块与依赖边；
 键位文件读取规则变化属持久化迁移；第 12 节仍有待裁项）。
 域：`spire-godot/ui/` 战斗页表现层（`ui/main.gd` 战斗相关节、`ui/battle/`、`ui/shell/`、`ui/mana_flask.gd`、`ui/quick_release_bar.gd`、
@@ -26,7 +26,7 @@
   规则内核、`data/`、存档语义与指令路由不改，只消费现有查询与提交入口（`ui/command_router.gd::emit`、`ui/target_queries.gd`、`ui/main.gd::_submit`）；
   实现中发现必须动这些时，先列给人。
 - 第一版方案 `docs/record/proposals/battle-rewrite.md` 已落地区划令牌、身体折叠与详情层、行动菜单、手牌扇形；其中「舞台、顶栏与坞」一片未实现，由本方案取代。
-- 人已批准的新增持久化面：行动树「一次展开两圈」设置键；快捷键键位（钉住的类与逐叶键位）；「减弱卡牌动效」改名「减弱动效」（玩家可见文案变化）。
+- 人已批准的新增持久化面：行动树「默认展开行动」设置键；快捷键键位（钉住的类与逐叶键位）；「减弱卡牌动效」改名「减弱动效」（玩家可见文案变化）。
   其余仍不在授权内：改 `core/`、`content/`、`data/` 语义；新运行时依赖；新增 `GameView` 字段；数值与玩法。
 
 ## 1. 目标与非目标
@@ -203,7 +203,7 @@
 | 导航件 `nav` | 地图、卡组、设置、道具图标、「+」、牌堆、魔瓶块、我方状态球、行动圆钮、行动树的类节点 | 单击执行；悬停显示 | 点按即执行（打开抽屉、面板或展开下一层，不是游戏行动）；类节点点按同时显示其定位提示 |
 | 操作件 `action` | 手牌、行动树的叶、结束回合、投降、魔瓶面板的存入／取出 | 单击执行；悬停显示 | **首次点按显示详情并选中，再点同一项执行** |
 
-- 选目标态里的合法目标（敌人、挣扎牌、身体部位）是确认步骤：触屏点合法目标一下就提交（人已裁定）。
+- 触屏点合法目标一次即确认。敌人、可选束具框等最终落点直接提交。挣扎牌是来源，火球自解的人像是选件入口，二者均须再确认具体束具。
 - 拖牌期间不显示信息件详情；拖牌本身就是执行，触屏拖牌照旧。
 
 ### 4.2 触屏时序（`ui/touch_input.gd` 内唯一分类）
@@ -245,7 +245,7 @@
 - **方案**：人像中心 x＝`hero_x0`＋`wall_step`·min(`wall_position.distance`, 4)（桌面 560／30，粗粒度 560／36），墙在 d＝−1 处画一条竖墙；
   人像脚下画 5 个地面格，当前格高亮。`wall` 为 `none` 时不画墙与格，人像在 d＝2 处。
   遗物「视为贴墙」不改变物理距离：人像按 `distance` 放，详情写「视为贴墙」。
-- 位置只在视图版本变化且距墙值变化时重算（区划缓存派生，不进点击路径）；向墙移动后人像当帧到新位置，减弱动效关闭时可加 120 毫秒平移。
+- 位置只在视图版本变化且距墙值变化时重算（区划缓存派生，不进点击路径）；向墙移动后人像当帧到新位置，减弱动效关闭时可按第 7.4 节 `SHORT` 缓入缓出平移。
 - 人像详情（悬停／触屏点按）：姿势、墙面名与距墙全文（原 `wall_text`）。
 
 ### 5.3 能力球
@@ -279,7 +279,7 @@
 
 - 能量：圆章 `energy`；详情写上限与每回合恢复规则（原 `tooltip_text` 文案改走 `_show_term`）。
 - 魔力与魔瓶：`mana` 块上方是当前魔力数值，下方竖瓶液面高度＝当前魔力 ÷ 魔力上限（临时魔力画在液面上方一截浅色）；
-  液面变化走 `ui/resource_feedback.gd` 既有的资源反馈时机做 120 毫秒补间（减弱动效时当帧到位）。
+  液面变化走 `ui/resource_feedback.gd` 既有的资源反馈时机，按第 7.4 节 `SHORT` 缓入缓出补间（减弱动效时当帧到位）。
   点按瓶身打开存取面板：`FlaskDeposit`、`FlaskWithdraw`、次数点阵与魔瓶余额沿用 `ui/mana_flask.gd` 的控件与候选；点面板外只收起面板。
 - 牌堆：带内左下、右下，图标＋张数；点按打开对应抽屉（A／D 键照旧）。
 - **手牌持握**（参考真实扑克牌，可以重叠遮挡）：`ui/battle/hand_fan.gd::slots` 的参数改法——
@@ -305,106 +305,125 @@
 
 ### 7.1 常态
 
-- 行动圆钮 `ActionMenuButton`（节点名沿用，测试与键位角标不改定位）在 `action_orb`，图标取 `ui/battle/action_icons.gd::TEXTURES` 的 `menu`，无字。
+2026-12-28 以 `3acaa7bd` 核对。片二已有 `ui/battle/battle_metrics.gd::regions`，片三已有详情与触屏分类，片十已有设置，片十五已有脱缚选择。片五至七的战斗区、顶栏、底部仍用旧布局。片八直接用已有区划，不等这三片。片九只补行动选目标的显示，片十一才接钉住与叶键。
 
-### 7.2 类与叶（依据现有候选；外圈每种形态一叶）
+- `ui/main.gd::_action_rail_phase` 仍管战斗、整备、休息、监狱。用一个 `ActionMenuButton`，从旧 `action_menu_button` 移到 `action_orb`，取 `ui/battle/action_icons.gd::TEXTURES` 的 `menu`，只画图标。命中直径至少 `hit`，超出原矩形时向画布内让位，避开现有结束回合与投降按钮。开合不改快照。
+- `AttackActions` 留作宿主。替换 `BasicActionRail` 与 `ActionRailToggle`，同步撤下独立 `PostureChoices`。保留攻击拖到敌人、姿态拖到人像、火球拖到人像的既有落点与版本检查。拖动时让出落点，原生拖动结束前保留源控件。
 
-| 里圈类（预设角） | 外圈叶（每种形态一叶；节点名） | 候选来源 | 点叶后 |
-| --- | --- | --- | --- |
-| 攻击（−45°，朝敌人） | 肘击、肘击·连击；近身短打、近身短打·连击；腿部动作的各形态（正义飞踢、横扫、站着踢或坐着踢、连续踢，自由时另有变体）`BasicAttack_<type>_<form>` | `TargetQueries.facts(view,"attack")` 中 `kind=attack`，形态来自 `data/basic_attacks.gd::forms`，当前姿势不允许的形态不出现 | 停放，选敌人；横扫等全体攻击点任一合法敌人即提交 |
-| 施法（−135°） | 原角色：火球术；小魔女：手、嘴、腿、精神各部位的各形态 `BasicAttack_witch_<部位>_<form>` | 同上，类型 fireball 或 `witch_action` | 停放，选敌人；探索相位的火球术进入详情层选装备（沿用 `ui/keyboard_input.gd::select_attack` 路径） |
-| 挣脱（135°） | 头颈、手胸、性器、臀腿 `QuickRelease_<区域>` | `ui/quick_release_bar.gd::ORDER` 与其现有候选 | 停放该区域，再点挣扎牌 |
-| 自身（45°） | 相邻姿态 `Posture_<姿势>[_wall]`、向墙移动 `WallMove_toward`、深呼吸 `DeepBreath` | `facts(view,"posture")` 的 `adjacent`；`facts(view,"wall_move")` 的 `direction=toward`；`facts(view,"pressure")` 的 `kind=calm` | **直接执行**：收起树、经 `command_router.emit` 提交、回到常态，不进停放态 |
+### 7.2 类与叶（每种形态一叶）
 
-- 所有不需要选目标的行动都归「自身」类，点叶即执行。
-- **类节点的提示写明该类的定位**（人原话：新手手动打开二级菜单一点点看，「类的tooltip上记得写定位」）：悬停类节点（触屏点按类节点）时经 `_show_term` 显示，
-  标题是类名，正文是一句定位；不可用时再加一行正式原因。文案走本地化键 `ui.battle.tree.category.<类>.role`，中文草案如下
-  （按 `docs/guide/action-copy-guide.md`「前端文字表达」：正面表达、只写定位、不写操作教程；英文与日文按 `docs/guide/localization.md` 的流程另译，需人审）：
+行只由主界面从 `ui/target_queries.gd::facts` 交入。`core/game.gd::attack_point_walk` 已按敌人枚举原角色的 `data/basic_attacks.gd::forms` 或小魔女的 `core/witch_character.gd::attack_offer_fact`。界面不调这些生产者。按 `payload.kind=attack`、`posture_available`（缺省真）收集，跨目标按 `(type,form)` 合并，保留组内原行。以当前敌人行作预览，另有可用目标时可选。全组无效仍展示正式原因。形态缺席才不画，不能沿用仅取 `selected_enemy` 和当前形态的过滤。节点对照 `ui/key_bindings.gd::LEAVES`，不以键表枚举候选。
 
-| 类 | 键 | 定位文案草案 |
+| 里圈类与预设角 | 外圈节点与来源 | 执行 |
 | --- | --- | --- |
-| 攻击 | `ui.battle.tree.category.attack.role` | 用肘、拳、腿直接伤害敌人；外圈每片是一种形态。 |
-| 施法（原角色） | `ui.battle.tree.category.cast.role` | 消耗魔力施放火球术，结果按施法成功率判定。 |
-| 施法（小魔女） | `ui.battle.tree.category.cast.role_witch` | 用手、嘴、腿或精神施放魔法；外圈按部位与形态排开。 |
-| 挣脱 | `ui.battle.tree.category.release.role` | 选一个身体区域，再打出挣扎牌对付那里的拘束具。 |
-| 自身 | `ui.battle.tree.category.self.role` | 调整姿势、移向墙边或深呼吸，作用于自己，选定即生效。 |
+| 攻击 −45° | 原角色 `strike`、`kick`、`heavy` 的 `BasicAttack_<type>_<form>`。肘击、近身短打各至多两形态，腿部含自由变体至多八形态 | 按第 7.5 节选敌，横扫任选合法敌人一次 |
+| 施法 −135° | 原角色 `BasicAttack_fireball_0` 合并对敌与自解行。小魔女 `witch_action` 的 `BasicAttack_witch_<part>_<form>`，`hand/mouth/legs/mind` 各有预备 0 与释放 1，按推荐项此类只放四个释放叶 | 火球可选敌或己方人像。魔女释放选敌，嘴部全体仍只确认一次。预备见下文 |
+| 挣脱 135° | `ui/quick_release_bar.gd::ORDER` 的 `QuickRelease_region_head`、`QuickRelease_region_upper`、`QuickRelease_region_intimate`、`QuickRelease_region_lower` | 区域只给初始焦点，见第 7.2.2 节 |
+| 自身 45° | `posture` 组 `payload.adjacent` → `Posture_<dest>[_wall]`，`wall_move` 组 `direction=toward` → `WallMove_toward`，`pressure` 组 `kind=calm` → `DeepBreath`，以及无需选目标的行动 | 收树，按原行和版本经 `ui/command_router.gd::emit` 提交一次，不停放 |
 
-  草案中「火球术消耗魔力」对应 `data/basic_attacks.gd::fireball_mana`，「按施法成功率判定」对应同文件的「施法成功才消耗次数」说明；
-  文案定稿前由实现者再对照现有行动说明，不一致时以现有说明为准。
+小魔女预备的 `charge_action` 行也带 `enemy`，`core/witch_character.gd::execute` 成功时只加预备层即返回。预备是否需要玩家选敌待第 12 节裁定。以下按推荐项把预备归自身，沿用当前敌人的真实预备行直接提交，节点名仍按部位与形态。释放才归施法。不得删除指令的敌人字段或自行合成一行。`Posture_sit_wall`（躺姿贴墙坐起）有候选，`LEAVES` 尚无此键，照样显示，键表缺口留片十一。
+
+- `ui/battle/detail_hint.gd::attach` 接圆钮和类为 `nav`、叶为 `action`，经 `ui/main.gd::_show_term` 展示。桌面悬停或聚焦、触屏点类显示一句定位，叶详情保留费用、效果、次数、风险与禁用原因。桌面单击叶，触屏首次点叶只显示并选中，再点同叶执行，合法目标单点确认。新键与文案草案如下，三语按 `docs/guide/localization.md` 核对。
+
+| 类 | 拟增键 | 定位文案草案 |
+| --- | --- | --- |
+| 攻击 | `ui.battle.tree.category.attack.role` | 用肘击、踢击或近身短打伤害敌人。 |
+| 施法（原角色） | `ui.battle.tree.category.cast.role` | 用火球术攻击敌人，习得自解后也能烧开束具。 |
+| 施法（小魔女） | `ui.battle.tree.category.cast.role_witch` | 释放手、嘴、腿或精神法术。 |
+| 挣脱 | `ui.battle.tree.category.release.role` | 选定身体区域，使用挣扎牌时优先定位该处的束具。 |
+| 自身 | `ui.battle.tree.category.self.role` | 调整姿势、向墙移动或深呼吸。 |
+| 自身（小魔女） | `ui.battle.tree.category.self.role_witch` | 预备法术、调整姿势、向墙移动或深呼吸。 |
 
 ### 7.2.1 记住上次展开的类（同场显示态）
 
-人原话「你的第一条其实很好，可以保留」，条件如下：
+- 设置「默认展开行动」关时，首次只出里圈。手动展开一类替换原外圈，同场再开自动接上该类。再点该类只收外圈并清记忆，收整树保留记忆。自动展开不写记忆。缺类时只出里圈，单叶仍先出类，全灰仍可展开看原因。换场、重开、读档清空，探索不跨场记忆。
+- 设置开时同一次操作先里后外，全部有叶的类一起展开，不读写记忆。自动与手动共用外圈段。
+- 点有效形态叶先写 `attack_forms`，不扣费、不推进随机，停放后不切形态。失去姿势资格回到首个可显示形态，魔女释放提交成功后归零。写入口见第 9.2 节。
 
-- 同一场战斗内，再次打开行动树时，自动展开上次**手动**展开过的那一类的外圈；其余类仍收起。
-- 第一次展开仍由玩家手动完成（场内首次打开树只出里圈），与「新手手动打开二级菜单」不冲突。
-- 显示态，不持久化：字段 `ui/main.gd::action_tree_remembered`（类键或空），唯一写入 `ui/main.gd::_set_action_tree_category`——玩家点类展开外圈时写入该类，
-  点已展开的类把它收起时清空；自动展开本身不写入。
-- 换场或重开时清空：`ui/main.gd::_reset_interface`（开局、读档、重开）与 `ui/main.gd::render` 中相位离开 `battle` 时各清一次（两处都是复位，不是第二个写入语义）。
-- 设置「一次展开两圈」打开时本条不起作用（一次已展开全部外圈），字段也不读。
-- 动画：记住的外圈接在里圈段之后播放外圈段，与「一次展开两圈」的第二段同一条路径，只是只展开一类。
-- 只有一叶的类（原角色的施法）仍先出里圈节点，点它再出一叶（保持「点类出外圈」的一致手势）。
-- 类为空（如小魔女无「攻击」）时不出现该里圈节点；类里全部不可用时节点变暗仍出现，叶逐个显示正式原因。
-- 形态由叶直接给出：点某叶即把 `ui/main.gd::attack_forms` 中该类型写为该形态（唯一写入 `ui/main.gd::_set_attack_form`，收口现有 `_build_action_rail` 内右键切换与 `ui/keyboard_input.gd::flip` 两处写入），
-  零费用、不推进随机；停放节点上不再切换形态。
-- 叶数（单类最多）：攻击 2＋2＋腿部（同一姿势下通常 3，自由时更多，上限按 `forms` 返回数）；施法（小魔女）4 部位×形态数；挣脱 4；自身最多 4（坐姿时站起、躺下，加贴墙站起或向墙移动之一，再加深呼吸）。
+### 7.2.2 挣脱只用一个选件界面
 
-### 7.3 布局（`ui/battle/radial_layout.gd`，纯函数）
+基线 `ui/quick_release_bar.gd::activate` 会开关装备详情，`select(ui, region, false)` 只选区，不会写 `quick_release_open`。`ui/command_routes.gd::assemble` 的 `_card_intent` 已把已选区的点牌改道到选择界面。但 `ui/quick_release_bar.gd::build` 仍把拖到旧格的牌经 `receive_card` 直接送 `emit_deferred`。`tests/ui_smoke.gd::settle_picker` 在界面没开时直接返回，单看最终扣费发现不了绕行。
 
-`layout(center, categories, expanded, both_rings, tokens, bounds) -> {inner, outer, links, center, overflow}`：
+以下按第 12 节推荐项写验收，待裁部分不得提前接线。
 
-1. 里圈节点按预设角放在半径 `r1`（攻击 −45°、施法 −135°、挣脱 135°、自身 45°；缺类时其余不移位）。
-2. **只展开一类**（默认）：该类叶以类角为中线，在半径 `r2` 上按角步距 `(hit + gap_m) ÷ r2` 对称排开，不受扇区限制。
-3. **一次展开两圈**（设置打开）：各类按叶数加权分 360°（首类扇区中线保持其预设角），叶在本扇区内以步距 `min(扇区角 ÷ 叶数, (hit + gap_m) ÷ r2)` 排开。
-4. 不重叠：同圈相邻中心距 ≥ `hit + gap_m`；放不下时外圈改为两层交错（第二层半径 `r2 + 0.9·hit`），返回 `overflow=true`。
-5. 越界：整树外接圆超出 `tree_bounds` 时平移中心到界内。
-6. 连线：直线，圆边到圆边（中心→里圈、里圈→其叶），桌面 3、粗粒度 5，强调色；节点空心圆，视觉直径 0.84·`hit`，命中区直径 `hit`。
+1. 执行区域叶，收树，沿用 `select(ui, region, false)` 记区域与当前部位，同时由原 `toggle` 改成显式设置区域提示是否有效。无牌时不造来源，不打开空界面，不选件、不提交。四区的当前装备、耐久、原因供查看，复用 `_selection` 和 `_ordered_equipment`，只在请求详情或确定焦点时读取，不在开合、动画或每次提交扫描装备。
+2. 点牌走 `ui/main.gd::_activate_card` → 原路由 → `quick_release_source`，键盘 `ui/keyboard_input.gd::select_card` 和战场松牌也汇入 `ui/main.gd::_open_restraint_pick`。由 `_restraint_offers` 取当前来源的 `release_offers`，`candidate` 只定位，连接件按 `ui/target_queries.gd::release_frame_id` 区分端。无匹配焦点沿用唯一可选框预聚焦，否则不强选。无束具行返回原牌流程，不改面、不扣费。
+3. `_body_overlay_mode` 派生 `restraint`，`_body_overlay_sync` 交 `_restraint_frames` 给 `ui/battle/restraint_picker.gd::configure`。区域不裁剪全身候选。唯一一件也须确认。点可选框、摊开的可选卡或键盘确认只经 `_press` → `choose` → `ui/main.gd::_restraint_choose` → 原路由一次。灰框只给原因，旧版本拒绝，取消无消耗。捕缚和牢门仍是原混合目标，不能拿来绕过束具选件。
 
-### 7.4 展开流程与动画（每段 ≤ 120 毫秒）
+### 7.3 布局（拟增 `ui/battle/radial_layout.gd`，纯函数）
 
-| 段 | 触发 | 内容 | 时长 |
+`layout(center, categories, expanded, both_rings, tokens, bounds)` 只读几何与有序叶键，返回 `inner/outer/links/center/overflow`，半径取 `tree_radii`。里圈按第 7.2 节预设角，缺类不移位。单类以类角为中线对称展开。全开按各类叶数分扇区，类内次序不变。直线连圆边，宽桌面 3、粗粒度 5，颜色用 `accent.primary`，视觉直径 `0.84·hit`，圆形命中直径 `hit`。
+
+最小中心距 `d=hit+gap_m`。按弦长取最小角步 `2 asin(d/(2r))`，全开核对首尾，所有命中圆在 `tree_bounds` 内。原弧长步距会令弦长不足。放不下先在界内增大半径并平移中心，再用横向拉长的外圈（两侧半圆、上下直线，按周长均分并复核弦长），返回 `overflow=true`。粗粒度 `hit=112` 时原半径 290 容不下原角色最多 21 叶。用宽 1240、高 792 的界内半径 320、两圆心相距 440 的轮廓，周长约 2891，21 等份的最短弦约 137，大于 124。验收还查与里圈、圆钮的距离，不能缩命中区或丢叶。
+
+### 7.4 展开流程与动画
+
+拟增 `ui/battle/battle_motion.gd` 作纯数值表。以下为建议初值（毫秒，写入时换为秒）。只在表内声明一次，呈现者与检查引用常量名。短移 `SHORT=150`、展开 `EXPAND=200`、淡出 `FADE=110`。同值用别名，总长由分段推导。缓出取三次 `1−(1−t)³`，缓入取二次 `t²`，缓入缓出取 `t²(3−2t)`，`t` 截到 0…1。长移慢起慢停，短移快出慢停，退场比展开短。
+
+| 段 | 相对点圆钮的起止 | 常量与曲线 | 内容与理由 |
 | --- | --- | --- | --- |
-| 移动 | 点圆钮 | 圆钮从 `action_orb` 移到 `tree_center`，原位留虚线空圈 | 100 毫秒，ease-out cubic |
-| 里圈 | 移动结束 | 里圈节点从中心径向飞到 `r1`，连线随之伸长 | 90 毫秒，ease-out quad |
-| 外圈 | 点某一类（默认）；或里圈段结束后自动接续（「一次展开两圈」打开时展开全部类；否则本场记住的类，第 7.2.1 节） | 该类（或全部类）的叶从各自类节点飞到 `r2` | 90 毫秒，ease-out quad |
+| 移动 | 0–200 | `TREE_MOVE=EXPAND`，缓入缓出 | 从 `action_orb` 到布局中心，原位留虚线圈，让视线跟上长位移 |
+| 里圈 | 200–350 | `TREE_INNER=SHORT`，缓出 | 圆钮落稳即从中心展开，连线同步延伸，先看清类 |
+| 外圈 | 自动 350–500，手动点类 0–150 | `TREE_OUTER=SHORT`，缓出 | 叶从所属类出发，同圈并行，记忆与全部展开不逐叶累加 |
+| 收起 | 触发后 0–110 | `TREE_CLOSE=FADE`，缓入 | 逻辑当帧关闭、圆钮立即归位。只淡出旧节点与线的画面，避免硬切和长距离倒飞。换类同时展开新外圈 |
 
-- 点另一类：当前外圈当帧收起，新类外圈播放外圈段；再点已展开的类收起其外圈。
-- **动画期间不锁输入**（人已采纳）：动画进行中的任何点击、点按或按键，先把全部进行中的段跳到终态（`ui/battle/action_tree.gd::_finish`，
-  `phase` 当帧到 `open`），再按终态布局判定这次输入命中了什么。点圆钮或按 Esc 即收起；按叶快捷键即执行该叶（第 8 节）。
-- 收起不做动画：树当帧隐藏，圆钮当帧回原位。
-- **人工动态模糊**（`ui/battle/motion_trail.gd`）：每个运动节点带 3 个预建残影（透明度 0.35／0.20／0.10，按缓动函数在 t−8、t−16、t−24 毫秒处解析求位置）；
-  沿速度方向拉伸 `1 + 0.35·|v|/v_max`、垂直方向按面积守恒收缩，到位恢复。不用着色器（每节点 `ShaderMaterial` 会打断 gl_compatibility 的画布批处理；屏幕纹理模糊每帧多一次后台缓冲拷贝）。
-  节点池在首次展开时建好；动画由一个 `Tween` 驱动，空闲时无 `_process`。
-- **减弱动效**：设置名由「减弱卡牌动效」改为「减弱动效」（键 `display/reduced_card_motion` 不改名，免迁移），同时控制行动树的移动与展开动画、滤镜展开、魔瓶液面与人像平移；
-  开启时直接到终态、无残影。
+- 点空白、再点圆钮收整树，点已展开单类只收其外圈。进入目标、提交、换场或重建时直接清旧画面，免遮挡下一步。收尾画面不接指针、焦点和回调，至多一份。
+- **不锁输入**。开树就排好最终命中区。任何后续输入先经拟增 `ui/battle/action_tree.gd` 的 `_finish` 当帧走完本次所有预定段（含记忆或全开外圈），清拖尾与淡出，再按终态分派一次，不能让触屏桥先记下旧控件。触发本次动画的同一手势只计一次。减弱动效开时含中途开启均当帧到位，无残影、无收尾，关回不重播。沿用 `display/reduced_card_motion`。
+- `ui/battle/motion_trail.gd` 拟按曲线在 t−8、t−16、t−24 毫秒采样三份预建残影，透明度 0.35／0.20／0.10，沿速度方向拉伸 `1 + 0.35·速率/峰值速率`，垂直等面积收缩，到位复原。节点池随行键更新，一个 Tween 推进，空闲不逐帧运行，不用着色器。
 
-### 7.5 点需要目标的叶之后：选目标态
+#### 7.4.1 脱缚选择的进退与摊开（片十五后续）
 
-- **树与圆钮**：当帧隐藏树；圆钮当帧回到 `action_orb`；选中的叶当帧出现在停放处 `park`（双圈，视觉直径＝`hit`）。
-- **停放处**：战斗区顶部居中偏上，不挡敌我（桌面中心 (980, 152)，粗粒度 (880, 165)；物理坐标 1920×1080 为 (1176, 182)，1280×720 为 (784, 122)，2400×1080 为 (1296, 198)）。
-- **滤镜**：覆盖立绘列以外的全部区域（`filter`），55% 黑色半透明层，从战斗区中心向外展开 90 毫秒（矩形以中心为轴缩放 0→1，无着色器）；
-  合法目标、停放节点与行动圆钮抬到滤镜之上，合法目标加可选目标描边色（第 10 节）。合法目标与高亮沿用 `ui/drag_targets.gd::begin`／`highlight`，滤镜不重新判定目标。
-- 选目标的输入沿用现有通道：攻击与施法叶＝`ui/keyboard_input.gd::select_attack(type)`；点敌人经 `ui/keyboard_input.gd::mouse_target`；确认键经 `ui/keyboard_input.gd::confirm`；
-  挣脱叶＝`ui/quick_release_bar.gd::select(ui, region, false)`，滤镜下高亮可对该区当前装备使用的手牌，点牌经 `ui/command_routes.gd::assemble` 既有挣脱改道提交；
-  停放挣脱叶时左右箭头与 ←／→ 切换该区装备（沿用 `ui/quick_release_bar.gd::cycle`）。
-- 提交成功即回到常态：滤镜撤去、停放节点消失、选择被既有提交清理清空。
-- **取消路径**（只改显示态，快照不变）：
+参考 [Carbon](https://www.carbondesignsystem.com/building-blocks/foundations/motion/overview) 的短移与展开分档、[Material UI](https://mui.com/material-ui/customization/transitions/) 的进退曲线、[Thumbprint](https://thumbprint.design/guidelines/motion) 的时长档及 [Atlassian](https://atlassian.design/foundations/motion/applying-motion) 的短退出原则（2026-12-28）。以下为本项目提案，手感待试玩。
 
-| 输入 | 效果 |
+基线 `_place_stroke` 直接写真实耐久比例，`ui/battle/durability_stroke.gd::_draw` 随框绘出整段，没有独立的进场耐久动画。匀速的是 `_reveal` 按折线长度展开引线、`_dim` 增加压暗和 `leave` 的默认线性回退。`_apply_motion` 的卡已三次缓出。对僵硬感的估计权重（人审假设，未实测）如下。
+
+| 因素 | 估计 | 依据 |
+| --- | --- | --- |
+| 匀速 | 30% | 三处速度在端点突变，尤其引线硬停 |
+| 无淡出 | 25% | `_set_expanded` 拆层、`leave` 到点释放，画面整块消失 |
+| 衔接 | 20% | 框在引线只走 1/3 时就弹出，回退末帧紧接消失 |
+| 过冲 | 15% | `_back_out` 系数 1.70158，峰值约 110%，短时间内明显反弹 |
+| 逐张间隔 | 10% | 4 ms 小于 60 Hz 一帧，且共用终点，后卡越来越快 |
+
+每侧第 `i` 行（从 0 起）延迟 `s=ENTER_ROW_DELAY·i/max(k−1,1)`，`k` 为该侧显示行数。下表每组从打开、摊开、收拢或成功提交分别计时，终点后无附加等待。新增常量与从 `ui/battle/restraint_picker.gd` 迁出的常量同放第 7.4 节数值表。
+
+| 动作 | 旧值 ms | 新常量与起止 ms | 缓动与理由 |
+| --- | --- | --- | --- |
+| 逐行、引线 | 总错开 60，引线 90 | `ENTER_ROW_DELAY=80`，`ENTER_LEADER=SHORT`，s 至 s+150 | 缓出，从靶环沿折线先引导视线 |
+| 框弹出 | 延迟 30，历时 110 | `ENTER_POP_AFTER=60`，`ENTER_POP=EXPAND`，s+60 至 s+260 | 引线约走完 78% 时起弹，沿用 `_back_out`，`POP_BACK=0.8`，峰值约 102.34%，轻落定 |
+| 耐久描线 | 随框，无独立时段 | `STROKE_AFTER=100`，`STROKE_SECONDS=160`，s+100 至 s+260 | 从框底中点顺时针缓出，与框同停。仅裁绘制进度，真实比例、颜色和无上限时不画的语义不变 |
+| 压暗淡入 | 80 | `DIM_FADE=SHORT`，0–150 | 缓入缓出至 `EXPAND_DIM_ALPHA`，防止一闪压黑 |
+| 摊开 | 120 内共终点，逐张 4 | `SLIDE_SECONDS=EXPAND`，`SLIDE_CARD_DELAY=20`，`SLIDE_SPAN=60`。第 i 张从 `a=min(i·SLIDE_CARD_DELAY,SLIDE_SPAN)` 到 a+200 | 三次缓出，每张等时，后续成组，长叠层也在 260 内结束 |
+| 收拢 | 当帧拆层 | `FOLD_SECONDS=SHORT`，0–150 | 逻辑立即收起，只让旧画面同时缓入退回宿主，避免倒序等候 |
+| 选中描线回退 | 120 | `LEAVE_STROKE=SHORT`，0–150 | 缓出到提交后比例，已解除退到零，先让人看清变动 |
+| 离场淡出 | 无 | `LEAVE_FADE_AFTER=FADE`，`LEAVE_FADE=FADE`，110–220 | 旧框、引线、立绘与牌缓入缓出至透明，与回退交叠 40，末帧释放 |
+| 压暗淡出 | 随层移除 | `DIM_OUT=SHORT`，收拢 0–150，提交从 `LEAVE_SECONDS−DIM_OUT` 到终点（70–220） | 覆盖层压暗与旧画面一起退，缓入缓出。提交时合成透明度只算一次，底层 `BattleFilter` 仍当帧撤下 |
+
+- `ui/battle/callout_layout.gd::sizes` 给出单侧无避让容量 `floor((900−2·gap_l+gap_s)/(max(hit,SLOT_H)+gap_s))`。桌面 56 为 11 行、粗粒度 102 为 7 行（112 也为 7），避让只减容量。两侧并行，最大总长 `ENTER_SECONDS=ENTER_ROW_DELAY+max(ENTER_LEADER,ENTER_POP_AFTER+ENTER_POP,STROKE_AFTER+STROKE_SECONDS)`，即 340 ms，单行 260。`LEAVE_SECONDS=max(LEAVE_STROKE,LEAVE_FADE_AFTER+LEAVE_FADE)` 为 220 ms。
+- **动画附加等待 0 ms**。基线 `_build` 把按钮放在最终槽位，`_apply_motion` 只动 `RestraintFrameArt`，`_press` 直接调 `choose`。`_restraint_choose` 先提交再调 `leave`，离场禁用全体子控件鼠标与焦点，`_input` 遇非回声按键、鼠标或触屏按下即杀 Tween 并释放，不吞这次输入。进场与摊开已有终位命中，尚未统一跳完画面。修订后在判定新输入前也结清相应段，不能等待 Tween。外点只收层，`_swallow_frame` 防同帧多指穿透，下一帧可操作。这是防误触，不能用延长动画扩大吞键窗口。
+- `configure` 重建沿用进场钟，值变只更新该框。`_process` 只按 delta 更新画面，不查候选、不排版、不建拆控件。收拢由 `_set_expanded` 当帧撤销命中并由原入口恢复宿主焦点，遗留画面不叫 `RestraintExpand`，重开、换宿主、重建、输入或减弱动效立即清掉。拒绝提交走原恢复路径，不播离场。减弱时首帧到位，无浮动、脉动、流光或残留。
+
+### 7.5 目标选择：片八可独立合入
+
+**片八复用现有选择。** 适配 `ui/keyboard_input.gd::select_attack`，把「找到可见 `BasicAttack_<type>`」守卫换为当前相位、版本、形态叶与可用行校验，空目标原因锚点也要改。旧 `ui/main.gd::_basic_action_tile` 在战斗直接打当前敌人，树叶不能接这个回调。先校验并记形态、收树，再经同一入口 `park_attack` → `refresh_choices` → `draw_targets`。`ui/drag_targets.gd::choices` 给有效行，`KeyboardTargets` 与 `highlight` 给目标反馈。点敌人经 `mouse_target` → `confirm` → `command_router.emit`，Tab 循环、Enter 确认。原角色攻击、魔女释放均走此路，目标按稳定 ID 区分，过期清选择，不自动打首敌。
+
+- 原角色火球同入口，`refresh_choices` 经 `release_offers_from` 把可用自解行并为一个 `hero_choice`。有己方人像时与合法敌人一起高亮，点人像经 `confirm` → `_open_restraint_pick(fireball_source())`，不扣费。没有人像且有自解行时直接进选择界面。非战斗保留 `ui/quick_release_bar.gd::first` 取行与原锁定、无目标原因。火球来源无手牌，`_body_overlay_sync` 仍画 `RestraintPickFace`。
+- 挣脱用第 7.2.2 节，不走攻击选择。无目标的自身叶按第 7.2 节立即提交。片八不画新的停放图标和行动滤镜。
+
+**片九只换呈现。** 战斗中树当帧让位，圆钮回 `action_orb`，所选行动停在 `park`（战斗区顶部居中偏上，双圈，直径 `hit`）。以此替代行动的 `KeyboardTargets` 外观，保留同一组选择和确认。原 `ui/battle/battle_filter.gd::configure` 与 `ui/main.gd::_battle_filter_sync` 已服务脱缚选择。扩展同一实例，行动时按 `filter` 覆盖立绘列外区域，黑色 55%，`FILTER_OPEN=SHORT`，从触发起 0–150 ms 由中心向外缓出，减弱时当帧完整。只缩放画面，合法目标、停放节点和圆钮抬到其上，命中沿用 `holes`。高亮由 `draw_targets` 调 `highlight`，`begin` 只管拖动。火球转自解时立即切回原全画布压暗与混合目标避让，禁止两层相叠。
+
+| 输入 | 响应 |
 | --- | --- |
-| Esc | `ui/keyboard_input.gd::cancel` 先清选择 → 回到常态 |
-| 安卓返回键 | `ui/main.gd::_notification` → `ui/main.gd::_dismiss_top_layer`（层序：抽屉／模态 → 详情层 → 选目标态 → 展开的行动树） |
-| 点滤镜上的空白 | 回到常态 |
-| 再点停放节点 | 回到常态 |
-| 点行动圆钮（原位） | 取消选择并重新展开树（里圈） |
-| 点一张手牌 | 取消行动选择、改为选中该牌（既有 `select_card` 清理） |
-| 开始拖牌、视图版本变化、打开抽屉或详情层 | 回到常态 |
+| 合法敌人或可选框 | 触屏也只需点一次，经原路由提交，成功清选择 |
+| Esc、安卓返回 | `ui/keyboard_input.gd::cancel` 或 `ui/main.gd::_notification` 汇入第 9.3 节的退层顺序 |
+| 点行动滤镜空白、再点停放节点（片九） | 取消，不提交。火球原有右键空白取消保留 |
+| 点圆钮 | 清选择，再按当前设置与同场记忆开树 |
+| 改选牌、拖牌、版本变化、开抽屉或详情 | 清旧选择和高亮，改选按原入口处理。火球主动进入自解保留来源，返回恢复目标 |
 
 ### 7.6 键盘
 
-- 树展开时：←／→ 在同一圈内移动焦点；↓ 从里圈进入该类（并展开其外圈），↑ 回到里圈；Tab／Shift+Tab 按角度遍历可见节点；Enter／Space 等同点按；Esc 收起。
-- 选目标态：Tab／Shift+Tab 循环合法目标，Enter 确认。
-- 页键、钉住与叶键见第 8 节；原 R 键对基础动作的形态切换随「每形态一叶」取消（R 仍翻面手牌）。
+- 树展开时 ←／→ 同圈移动，↓ 展开并进入类，↑ 回里圈，Tab／Shift+Tab 按角度遍历可见节点，Enter／Space 等同点击。Esc 每次退一层。选择期间沿用目标导航，脱缚选择优先 `cycle` 与 `confirm`。
+- 片八保留 `ui/key_bindings.gd::match_key` 的 `PAGE_TYPES` 与自定义绑定。`ui/keyboard_input.gd::handle` 仍识别旧页键，原行动页选对应动作，当前手动展开挣脱类时按 `SLOT_ACTIONS` 对应四区，自动全开不冒充挣脱页。`refresh_hints` 不再查旧格的 `Title`。`flip` 保留手牌翻面，取消行动右键换形态。片十一才接第 8 节的钉住、逐叶键与对应角标，安卓不接。
 
 ## 8. 快捷键与设置键（人已确认；只在桌面）
 
@@ -441,7 +460,7 @@
 
 - 现有 `ACTIONS` 没有任何 Ctrl／Alt 组合键（`ui/` 中不读 `KEY_MASK_CTRL`／`KEY_MASK_ALT`），新默认值与现有单键互不冲突。
 - 键值沿用现有格式：`int` 键码按位或修饰键掩码（与 `ui/keyboard_input.gd::handle` 的 `base|get_modifiers_mask()` 一致）；`ui/key_bindings.gd::match_key` 全等匹配，组合键与单键互不干扰。
-- 页与叶的对应只由一份声明派生：`ui/key_bindings.gd::LEAVES`（叶条目键名 → 叶标识）与 `ui/keyboard_input.gd::page_leaf(slot)`（当前页 → 第 slot 片叶；默认页按上表四种攻击形态 0）。
+- 页与叶的对应只由一份声明派生：`ui/key_bindings.gd::LEAVES`（叶条目键名 → 叶标识）与 片十一拟增的 `ui/keyboard_input.gd::page_leaf(slot)`（当前页 → 第 slot 片叶；默认页按上表四种攻击形态 0）。
 - 触发入口唯一：页键与叶键都只经新 `ui/keyboard_input.gd::trigger_leaf(leaf_id)`，它查当前树行，需要目标的叶走第 7.5 节停放，自身叶直接提交。
 - 原 `ui/keyboard_input.gd::refresh_hints` 中把 `strike`／`heavy`／`kick`／`fireball` 指向 `BasicAttack_*` 节点的表改为按 `page_leaf` 求叶节点。
 
@@ -469,57 +488,46 @@
   3. 有任一非法条目仍整表丢弃（保持「不取半张表」）；`pinned_category` 不在四个类键内时读为空。
   旧目录导入 `ui/key_bindings.gd::import_from` 走同一读取函数。
 - `ui/display_settings.gd::_read_settings` 对 `action_tree_both_rings` 只接受布尔，其它值保持默认（与 `reduced_card_motion` 同款）。
-- 设置页：「一次展开两圈」复选框与「减弱动效」并列（`ui/main.gd` 设置抽屉中 `ReducedCardMotion` 旁新增 `ActionTreeBothRings`）；这两项安卓也显示。
+- 设置页：「默认展开行动」复选框与「减弱动效」并列（`ui/main.gd` 设置抽屉中 `ReducedCardMotion` 旁已有 `ActionTreeBothRings`）；这两项安卓也显示。
 
 ## 9. 层级、状态与写入面
 
 ### 9.1 层级（自下而上）
 
-1. 背景 `MoonlitGallery`
-2. 立绘列（立绘、「+」、快感／捕缚行）、顶栏、遗物、战斗区（人像、地面格、能力球、敌人、状态行）、能量、魔瓶块、牌堆、右列
-3. 手牌（静止）
-4. 即时记录（不拦截输入）、台词气泡
-5. 详情层 `overlay`（不盖立绘列）
-6. 滤镜（选目标态）；合法目标、停放节点、行动圆钮抬到其上
-7. 行动树层（展开态；立绘列以外的透明输入层，点空白收起）
-8. 悬停放大的手牌、拖牌幽灵
-9. 详情气泡 `TermExplanation`
-10. 抽屉与模态（按兄弟顺序置顶）
-
-详情层、行动树、选目标态三者互斥：打开其中一个先收起另外两个。
+1. `ui/shell/game_layout.tscn` 的 `MoonlitGallery`、战斗布局、静止手牌、即时记录与气泡。片五至七完成前沿用现有位置。
+2. 身体详情 `BodyOverlay`、行动树 `AttackActions`、行动选目标三种前景只激活一种。树层在立绘列外，空白关闭不穿透，开始拖牌让出战场。行动选目标从片八的 `KeyboardTargets` 过渡到片九的行动滤镜。
+3. 脱缚选择优先。`BattleFilter` 在 `RestraintPicker` 下，混合目标经 `_battle_filter_sync` 抬起开孔。被压住的行动宿主经 `_battle_filter_place` 降层并停收输入。火球可保留逻辑选择，隐藏行动目标层。`RestraintPickerLeaving` 只画不接输入。
+4. 抬起的手牌与拖动图像、`TermExplanation`、抽屉与模态依次在上。
 
 ### 9.2 状态字段与唯一写入函数
 
-显示态（不进 GameState、不入存档，`ui/main.gd::_reset_interface` 清零）：
+未注明文件的字段与函数属 `ui/main.gd`。拟新增项只在实现片引入。显示态不进游戏快照。
 
-| 字段 | 含义 | 唯一写入 |
-| --- | --- | --- |
-| `ui/main.gd::action_menu_open` | 行动树开合 | `ui/main.gd::_set_action_menu`（复位例外 `_reset_interface`） |
-| `ui/main.gd::action_tree_category` | 已展开外圈的类（空＝只有里圈） | `ui/main.gd::_set_action_tree_category` |
-| `ui/main.gd::action_tree_remembered` | 本场上次手动展开的类（第 7.2.1 节） | `ui/main.gd::_set_action_tree_category`（复位例外 `_reset_interface` 与 `render` 中离开战斗相位） |
-| `ui/touch_input.gd::armed` | 触屏首次点按选中的操作件（第 4.2 节） | `ui/touch_input.gd::arm`／`disarm` |
-| `ui/battle/action_tree.gd::phase` | 动画段（`moving`／`inner`／`outer`／`open`） | `ui/battle/action_tree.gd::_advance`（呈现者内部） |
-| `ui/keyboard_input.gd::selection` | 停放的攻击或施法 | `select_attack`／`clear`（既有） |
-| `ui/main.gd::quick_release_open`、`quick_release_region` | 停放的挣脱区域 | `ui/quick_release_bar.gd::toggle`、`ui/quick_release_bar.gd::select` |
-| `ui/main.gd::attack_forms` | 各类型当前形态 | `ui/main.gd::_set_attack_form`（新，收口两处） |
-| 滤镜与停放节点 | 选目标态显示 | 只由 `ui/main.gd::_battle_filter_sync` 按派生条件开合，不另存字段 |
-| `ui/visual_theme.gd::_active`（静态） | 当前配色令牌表与其角色键 | `ui/visual_theme.gd::use_palette`，只由 `ui/main.gd::_apply_character_palette` 调用（第 10.3 节） |
+| 字段 | 写入口与失效 |
+| --- | --- |
+| `action_menu_open` | `_set_action_menu`，重开由 `_reset_interface` 复位 |
+| 拟增 `action_tree_category`、`action_tree_remembered` | 拟增 `_set_action_tree_category` 管当前外圈与本场记忆。整树收起清当前类。`render` 离开战斗、`_reset_interface` 经此入口清两者 |
+| `ui/touch_input.gd` 的 `armed`、`armed_context` | `arm`／`disarm`，换类、回收叶、选择改变或版本变化即失效，防池化控件沿用旧选择 |
+| 拟增 `ui/battle/action_tree.gd` 的 `phase` | 拟增 `_advance` 管 `moving/inner/outer/open/closed`，`_finish` 也经它跳段。淡出只留画面，逻辑已关闭 |
+| `ui/keyboard_input.gd::selection` | 攻击与火球只经 `park_attack` 武装，牌经 `select_card`，`clear` 清除。版本变化或拖动等沿用 `_process` 失效 |
+| `quick_release_open`、`quick_release_region` | 依第 12 节裁定改 `ui/quick_release_bar.gd::toggle` 管提示有效性，`select` 管区域。`_reset_interface` 与 `ui/first_turn_presenter.gd` 的复位一并核对。与展开哪个类分离 |
+| `restraint_focus`、`ui/battle/restraint_picker.gd::expanded` | `_set_restraint_focus` 与 `_set_expanded` 各管一项，关层失效 |
+| `attack_forms` | 拟增 `_set_attack_form` 收口点叶、`_build_action_rail` 的姿势回落、`_submit` 的魔女释放复位与 `ui/first_turn_presenter.gd::_step` 的接管选形态，`_reset_interface` 清表。`flip` 原来只转发右键 |
+| 压暗层与停放图标 | `_battle_filter_sync` 由选择派生，切模式恢复旧层次与鼠标行为，不另存开关 |
+| `ui/visual_theme.gd::_active` | `_apply_character_palette` 调 `ui/visual_theme.gd::use_palette`，树只消费令牌 |
 
-持久化（第 8.3 节）：`ui/key_bindings.gd::bindings`、`pinned_category` 只经 `ui/key_bindings.gd::assign`／`pin`／`defaults` 改、`save` 写盘；
-`ui/display_settings.gd::action_tree_both_rings` 只经设置抽屉的复选框改、`save` 写盘。
+片十已有 `ui/key_bindings.gd` 的 `bindings`、`pinned_category`、`defaults`、`assign`、`clear`、`_read_bindings` 与 `save`，未有 `pin`。`_options_drawer` 读写 `ui/display_settings.gd` 的 `action_tree_both_rings` 与 `reduced_card_motion` 并调 `save`。片八不加持久化键。
 
 ### 9.3 与现有入口的关系
 
-| 现有入口 | 处理 |
+| 入口 | 处理 |
 | --- | --- |
-| `ui/main.gd::_dismiss_top_layer` | 保留为唯一收起入口；层序：抽屉／模态 → 详情层 → 选目标态 → 展开的外圈 → 展开的行动树 |
-| `ui/main.gd::_set_action_menu` | 保留；改为开合树并触发移动与里圈段 |
-| `ui/main.gd::_open_body_overlay`／`_close_body_overlay`／`_body_overlay_sync` | 保留；入口改为「+」；`overlay` 区划改为不盖立绘列 |
-| `ui/main.gd::_build_action_rail` | 保留节构建器之名，改为产出树的行数据交给 `ui/battle/action_tree.gd` |
-| `ui/main.gd::_refresh_posture_section`、`_posture_controls`、`_wall_controls` | 保留 `posture` 节与例程名，改为产出「自身」类的叶行 |
-| `ui/main.gd::_menu_drawer` | 增加教程、本局回顾、问题与建议三行；原存档、快速SL、种子、日志、重开、设置、返回主页照旧；`_drawer_key_hit` 的期望节点表同批更新 |
-| `ui/main.gd::_show_term` | 唯一详情入口；守卫按 `detail_kind` 放行触屏点按 |
-| `ui/main.gd::_speech_bubble`、`_npc_speech_bubble` | 改为锚在说话者头顶 |
+| `_dismiss_top_layer` | 沿用模态优先、抽屉 → 身体或脱缚选择 → 行动选择 → 单独展开的一类外圈 → 整树，每次只退一级。全开直接收树。有人像的火球第一次退自解并恢复高亮，第二次退火球。无人像直接进自解时一次退出 |
+| `_open_body_overlay`／`_close_body_overlay`／`_body_overlay_sync` | 已有浏览、选位、选牌与脱缚选择，`_body_overlay_area` 改用正常关闭面板时的矩形，不再为旧行留空。`_body_overlay_sync` 的火球图标须在移除 `ActionMenu.icon` 前移交 `ui/battle/action_icons.gd` |
+| `_build_action_rail`、`_action_presentation_key`、`_action_key_hit` | `actions` 节提供攻、施、挣脱、深呼吸，核对宿主与叶集。键含语言、相位、角色、预览敌人、各目标行展示差异、形态、开合、类别、两圈设置和区划。全身装备不得进键，版本变化更新载荷和选择 |
+| `_refresh_posture_section`、`_posture_controls`、`_wall_controls` | `posture` 节按 `_posture_presentation_key`、`_posture_key_hit` 增量交付姿态与墙行，`_unload_posture_section` 只撤该组，淘汰 `_posture_layout` 旧面板几何。两节共享一棵树，任一组变动只更新该组，叶集或几何变化才重排 |
+| `_show_term` | 已经 `ui/touch_input.gd::allows_detail` 放行，复用 `attach` |
+| `_menu_drawer`、`_drawer_key_hit`、`_speech_bubble`、`_npc_speech_bubble` | 函数仍在。迁菜单与重定位气泡留片六、五 |
 
 ## 10. 界面换色：配色令牌层
 
@@ -682,6 +690,8 @@ flowchart LR
   S3 --> S4
   S3 --> S5
   S3 --> S7
+  S3 --> S8
+  S15[片十五 脱缚选择] --> Motion[脱缚选择动效] --> S8
   S10 --> S8
   S8 --> S9[片九 选目标态]
   S8 --> S11[片十一 页键钉住与叶快捷键]
@@ -697,7 +707,7 @@ flowchart LR
 - 片零是首个实现片：其余改产品代码的切片都在片零合入后开始，新写代码只用令牌，不写颜色字面量（片零的检查判红）。
 - 片一只改测试，可与片零并行。
 - 片零之后：片二、三、十、十四互不相交，可并行；片十二等人定色后再开始。
-- 片二与片三之后，片四、五、六、七、八文件面按函数分开（同改 `ui/main.gd` 时只改各自列出的函数）可并行；
+- 片八另依赖片十、片十五及其动效表。与片五至七共用 `ui/main.gd`，按函数交接，片七的 `refresh_hints` 与片八串行；
   片九与片十一都在片八之后，二者同改 `ui/keyboard_input.gd` 的不同函数，可并行但合入时按并集合并后重跑 `-Suite architecture`。
 
 #### 片零：配色令牌层（首片）
@@ -906,67 +916,99 @@ flowchart LR
     那么 结束回合键显示「结束回合」与「第n回合」，英文显示「End Turn」与序数「Nth Turn」
 ```
 
-#### 片八：环形行动树（依赖片二、十）
+#### 片八：环形行动树（含片十五动效前置）
 
-- 域：新增 `ui/battle/action_tree.gd`（圆钮、两圈节点、连线、分段动画、节点池、焦点导航）、`ui/battle/radial_layout.gd`（纯函数）、`ui/battle/motion_trail.gd`；删除 `ui/battle/action_menu.gd`；
-  `ui/main.gd::_build_action_rail`、`_set_action_menu`、新 `_set_action_tree_category`、新 `_set_attack_form`、`_action_presentation_key`、`_action_key_hit`、`_basic_action_tile` 及文字助手、
-  `_posture_controls`、`_wall_controls`、`_posture_layout`、`_posture_presentation_key`、`_posture_key_hit`；`ui/battle/action_icons.gd::TEXTURES`（类图标、魔女部位）；
-  `ui/quick_release_bar.gd::build`（产出挣脱叶行）；`ui/keyboard_input.gd::handle` 的树焦点导航与 `flip` 去掉形态切换；设置抽屉「减弱动效」改名。
-- 依赖表：上列文件；`tests/basic_attack_ui_cases.gd`、`tests/keyboard_ui_cases.gd`、`tests/wall_ui_cases.gd`、`tests/action_copy_ui_cases.gd`、`tests/display_ui_cases.gd`、`tests/ui_smoke.gd`（`action_button`、`drag_control_to` 先经真实输入展开树与类）、`tests/architecture_cases.gd`；
-  `docs/spec/release-interface.md`、`docs/spec/response-pipeline.md`（节键 `actions`／`posture` 与「减弱动效」范围）、`docs/design/input-controls.md`；本地化表中 `ui.settings.reduced_card_motion` 的三语文本。
-- 不得：新增或删除候选；隐藏不可用的行动；树开合改变快照。
-- 门禁：`& tools/check.ps1 -Suite runner,architecture -UI -UISuite all`；`& tools/check-docs.ps1`。
+仅规划，`needs-human-review`。新增依赖边和手感须经协调者记录切分与方案审阅，挣脱与预备接线先定第 12 节。共用片零、二、三、十、十五的现有接口。先合手牌悬停修复，核对 `ui/main.gd::_card` 的调用契约后做动效，再接树。悬停的 `ui/card_interaction.gd`、`ui/card_face.gd`、`ui/departure_screen.gd`、`ui/reward_screen.gd` 不在本批写面。动效不改 `_card`，树与悬停同文件不同函数。动效和树都动 `tests/body_layout_ui_cases.gd`、判据表、派生文件和契约，串行重生。片九与片十一后接。
+
+| 子片与前置 | 允许改动（含对应判据） | 单独可验结果 |
+| --- | --- | --- |
+| 甲一，片十五后 | 拟增 `ui/battle/battle_motion.gd`，`ui/battle/restraint_picker.gd` 的 `configure`、`_build`、`_place_stroke`、`_update_values`、`_process`、`_apply_motion`、`_back_out`、`_reveal`、`_draw_rings`、`_dim`、`_input`，`ui/battle/durability_stroke.gd` 的 `_draw`，`tests/body_layout_ui_cases.gd` | 进场、摊开与压暗按第 7.4.1 节走完，重建不重播，终位直接可点 |
+| 甲二，甲一后 | 同一数值表与选择器的 `_set_expanded`、`_pointer_close`、`_input`、`_apply_motion`、`_dim`、`leave` 和 `configure`，同一测试文件。`ui/main.gd::_restraint_choose` 只作调用核对 | 收拢与提交独立淡退，任何下一次输入不等动画 |
+| 八一，甲二后 | 拟增 `ui/battle/radial_layout.gd`，`tests/display_ui_cases.gd` | 只交纯布局，旧菜单仍可操作。量测两档及容量边界 |
+| 八二，八一后 | `ui/main.gd` 与 `ui/first_turn_presenter.gd::_step` 的形态写入、`ui/main.gd::_build_action_rail`、`_body_overlay_sync`，`ui/battle/action_icons.gd`、`ui/battle/action_menu.gd` 的图标工厂，`ui/keyboard_input.gd` 的 `select_attack`、`refresh_choices`，`tests/basic_attack_ui_cases.gd`、`tests/keyboard_ui_cases.gd`、`tests/body_layout_ui_cases.gd` | 先从旧节点名解耦选择，迁出 `ActionMenu.icon` 工厂，保留旧入口行为，验证敌人、火球自解和魔女形态 |
+| 八三，八二与裁定后 | 下列接线清单。一次替换整套菜单，不并存两套入口 | 静态树可用，攻击、施法、挣脱、自身全通，无需片九 |
+| 八四，八三后 | `ui/battle/action_tree.gd`、拟增 `ui/battle/motion_trail.gd`、数值表、`ui/main.gd` 输入与退层、`ui/keyboard_input.gd`、`ui/touch_input.gd`，`tests/basic_attack_ui_cases.gd`、`tests/touch_ui_cases.gd`、`tests/keyboard_ui_cases.gd` | 动效与打断完整，关闭动效与静态树行为一致 |
+
+八三接线清单：
+
+- 新 `ui/battle/action_tree.gd` 只收行、几何、颜色和回调。删 `ui/battle/action_menu.gd` 及配套 UID。`ui/main.gd` 限第 9 节树、姿态、目标和复位入口、`_open_restraint_pick` 消费区域提示、`_select_enemy`、`_bottom_controls`、第 11.1 节旧格助手及 `PRESENT_ADJACENCY`。`ui/battle/action_icons.gd` 以现有纹理与程序绘制区分类和部位。`ui/quick_release_bar.gd` 把 `build` 改为供行，`select` 仅预选时去掉全页 `render`，收树与选区只更新相关节，`refresh` 不再写旧格子，`ui/drag_targets.gd` 同步旧格刷新调用。`ui/first_turn_presenter.gd::advance` 同步复位。`candidate_buttons` 仍按显示键注册到叶，组内多行可共用叶，收起时移除注册，不以隐藏节点触发。
+- `ui/keyboard_input.gd`、`ui/touch_input.gd` 只接第 7 节输入、退层与详情。按 `docs/guide/localization.md` 维护 `assets/localization/zh_CN.json`、`assets/localization/en_US.json`、`assets/localization/ja_JP.json` 及 `tools/build_japanese_catalog.py` 对应语义键。设置名已落地。不得改规则、指令路由、存档、键表或悬停文件。
+- `tests/ui_smoke.gd` 的 `action_button`、`drag_control_to` 先真实点入口和类，`tests/recipe_driver.gd` 按形态选叶，`tests/display_ui_cases.gd::battle_three_viewports` 改展开与目标到达方式。旧节点、换形态、先点叶再点目标的断言只准改 `tests/` 下这些 `*_ui_cases.gd` 的对应场景，原费用、失败、回滚与无穿透证据保留：
+  `basic_attack`、`keyboard`、`wall`、`action_copy`、`body_layout`、`target_sidebar`、`touch`、`display`、`interface`、`witch_character`、`witch_revision`、`card_power`、`enemy`、`equipment`、`guard`、`event`、`impact_feedback`、`localization`、`normal_play`、`prison`、`status`、`trader`、`endless_war_goddess`、`kip_up`、`card_interaction`。
+
+每子片另限受影响的 `tests/architecture_cases.gd`、`tests/mutations.json`、`tests/check_index_edges.gd`、`docs/spec/release-interface.md`、`docs/spec/battle-ui-dependencies.md`、`docs/spec/response-pipeline.md` 与 `docs/design/input-controls.md`，只在实现时同步。生成的 `.gd.uid` 随对应脚本。门禁按第 11.2 节共同约定逐片执行：
+
+- 在 `spire-godot/` 用 `& $env:GODOT_BIN --headless --path . --script res://tools/build_state_readers.gd -- --write` 重生 `tests/state_readers.json`、`& tools/check-index.ps1 -Write` 重生 `tests/check_index.json`。`& tools/check.ps1 -Suite runner,architecture -UI -UISuite all`（八三加入 `localization`），`& tools/check-docs.ps1`，`git diff --check`。八三另跑 `& tools/check.ps1 -Suite recipe -TimeoutSeconds 1800` 覆盖实际变更的路线助手。按变更逐一串行 `& tools/check-mutation.ps1 -Check <判据名>`，必须命中对应失败且原字节恢复。
+- 清洁核对 `slice_dependency_directions`、`battle_presenters_never_write_host_fields`（八三同步换掉检查与突变的旧文件锚点）、`action_menu_open_single_writer`、`dismiss_top_layer_callers`、`SECTION_BODIES` 与邻接表。加固档次待协调者指定，域为原角色／小魔女 × 桌面鼠标键盘／触屏 × 减弱开关，树另交叉默认展开开关，覆盖三视口和四相位可达分支。每子片在真实界面按下列步骤与第 14 节操作，观察版本、费用、目标、节点与时序，截图和审查按共同约定，缺项不算通过。
+- 甲一把 `tests/body_layout_ui_cases.gd::restraint_motion` 的 `ENTER_LIMIT=0.2`、`SLIDE_LIMIT=0.12` 与旧断言消息换成 `ENTER_SECONDS`、`SLIDE_SECONDS+SLIDE_SPAN`，`motion_settled` 增查描线与压暗。甲二把 `restraint_pick_settle` 的 `LEAVE_LIMIT_MS=120` 改取 `LEAVE_SECONDS` 换算毫秒，保留两最长帧容差。两处都要查过程与终点，独立核对总长分解、起止顺序及归一化中点，不能仅放宽上限。
+- `tests/mutations.json` 的 `restraint_pick_settle` 旧锚是 `const LEAVE_SECONDS=0.12` 改 0.9，迁为只拉长实际离场 Tween、保持预算常量不动。`restraint_motion` 原锚是去掉 `id==expanded` 静止保护，保留该负例，补匀速、无淡出与超长段负例。复核 `restraint_expand_overlay` 的停留区与 `restraint_close_swallow` 的同帧保护。`restraint_durability_stroke` 保留原比例、起点与颜色检查。
+- `docs/spec/release-interface.md`「界面状态」在甲一替换「入场不超过 0.2 秒」「选项卡滑出不超过 0.12 秒，压暗 0.08 秒内淡入」「只改框的画面子节点」；甲二区分「收起当帧完成」的逻辑和画面，改「选定后的演出」旧 0.12 秒及常量归属。同步 `docs/spec/response-pipeline.md` 的 `body_details` 逐帧边界和离场上限、`docs/spec/battle-ui-dependencies.md` 的绘制边。八三改「行动菜单」「快捷目标循环、详情联动与探索火球术」「输入域」，消除点牌直接提交的旧说法。
 
 ```gherkin
-功能: 默认只展开里圈
-  场景: 点圆钮（正例）
-    当 真实点击行动圆钮
-    那么 依次经过 moving、inner 到 open，只有里圈节点可见，每段不超过 120 毫秒，快照不变
-  场景: 点类（正例）
-    当 再点「攻击」
-    那么 只出现攻击的外圈，每种形态一叶，节点不重叠、不越出 tree_bounds
-  场景: 一次展开两圈（边界）
-    假如 设置「一次展开两圈」打开
-    当 点圆钮
-    那么 同一次点击里先展开里圈、再展开全部外圈
-  场景: 动画中点击（最近反例）
-    当 外圈段进行中点击「肘击」叶的终态位置
-    那么 动画当帧跳到终态，肘击进入选目标态；点击尚未到位时的中途位置以终态布局判定
+功能: 脱缚选择可连续操作
+  场景: 甲一 首次、重建和叠层
+    假如 两侧有单行、满行或需分页的框，含灰框和多件叠层
+    当 点束具目标牌，中途刷新，再悬停或长按叠框
+    那么 逐行引线、框、描线依次启动且同钟不重播，末行在 ENTER_SECONDS 内落稳
+    而且 压暗在 DIM_FADE 内到位，末卡在 SLIDE_SECONDS 加 SLIDE_SPAN 内落稳，宿主不动
+    当 另轮在进场或滑动中点终位
+    那么 灰框只显原因，可用框版本只增一，减弱时首帧落稳且无浮动
 
-功能: 类的定位与记忆
-  场景: 类的定位提示
-    当 悬停「挣脱」类节点（触屏：点按）
-    那么 详情显示 ui.battle.tree.category.release.role 的文本
-  场景: 同场记住上次展开的类（正例）
-    当 点圆钮、点「攻击」、收起，再点圆钮
-    那么 里圈段后自动展开攻击外圈，其余类收起
-  场景: 首次与换场（最近反例）
-    假如 新的一场战斗开始
-    当 点圆钮
-    那么 只有里圈；action_tree_remembered 为空
-  场景: 一次展开两圈时不起作用（边界）
-    假如 记住了「攻击」且「一次展开两圈」打开
-    当 点圆钮
-    那么 展开全部外圈，记忆字段不被读取或改写
+  场景: 甲二 收拢、提交与打断
+    假如 打开叠层
+    当 点外并同帧落第二指，再重新打开
+    那么 只收层，焦点回宿主，收尾不接输入，重新打开只见一层
+    当 点可用卡后分别等待、立即按键、点击或触屏按下
+    那么 等待时先回退再交叠淡出，到 LEAVE_SECONDS 已清除，打断时下层收到该输入一次
+    而且 旧版本拒绝无消费，减弱时成功也当帧移除，两者均不留遮罩
 
-功能: 自身与形态
-  场景: 自身类直接执行
-    当 展开「自身」后点深呼吸
-    那么 提交一次，树收起，不出现滤镜与停放节点
-  场景: 形态叶
-    当 展开「攻击」后点「肘击·连击」
-    那么 attack_forms 中 strike 为 1，进入选目标态；费用与随机不变
-  场景: 减弱动效
-    假如 开启「减弱动效」
-    那么 点圆钮当帧为 open，无残影节点；设置名显示为「减弱动效」
+功能: 环形行动树
+  场景: 八一 布局容量
+    假如 两角色分别取缺类、单叶、全部形态和最大命中区
+    当 输入单类与全开布局
+    那么 连线归属正确，逐对中心距含首尾达标，命中圆均在 tree_bounds 内
+
+  场景: 八二 现有目标通道
+    假如 旧菜单仍在，场上有两个敌人
+    当 页键选肘击后点第二敌，另轮选火球点人像，再取消
+    那么 前者只打第二敌一次，后者只进选择界面并恢复火球，探索无人像时一步退出
+    而且 魔女释放成功后形态复位，姿势切换后无失效形态，手牌仍能翻面
+
+  场景: 八三 类、记忆和输入
+    假如 新战斗且默认展开关闭
+    当 点圆钮，悬停或点类，手动展开自身，收整树后再开
+    那么 首开只有里圈，类提示写定位，再开只自动展开自身，开合不改快照
+    当 再点该类收外圈或换场再开
+    那么 只有里圈，开启默认展开则一次全开且不读写记忆，重启保留开关不保留类
+    而且 原角色单叶施法仍经类展开，小魔女不出现空攻击类，全灰类可看原因
+    而且 触屏首次点叶仅出详情，换类后再点不执行旧叶，再点同一有效叶只执行一次
+
+  场景: 八三 无片九也能完成行动（预备按第 12 节推荐项）
+    假如 原角色有肘击两形态，小魔女有预备和释放行
+    当 各自点连击叶或释放叶，再点合法敌人
+    那么 先只记录形态和目标选择，肘击连击的 strike 为 1，费用和随机未变，再按正确版本提交一次
+    而且 旧版本或不可用叶零提交，保留拒绝原因，拖攻击到敌人仍只结算一次
+    当 另轮点深呼吸、姿态或魔女预备
+    那么 各自收树立即提交一次，不出目标条，拖动姿态到人像仍可用
+
+  场景: 八三 挣脱按第 12 节推荐项
+    假如 手胸和另一处都有装备
+    当 点手胸叶再用挣扎牌，另轮键盘选牌或拖到战场
+    那么 先断言选择器已打开并预聚焦，费用与快照不变，再点另一可选框只对该件结算一次
+    而且 唯一件仍待确认，连接件按端，灰框与取消不花费，空区不伪造目标
+
+  场景: 八四 动效
+    假如 分别用首次、记忆和全开进入
+    当 依次观察 TREE_MOVE、TREE_INNER、按需 TREE_OUTER，收树观察 TREE_CLOSE
+    那么 顺序与第 7.4 节一致，拖尾到位清除，淡出时圆钮已能重开
+    当 另轮各段中途点击终位、中途画面位置或按 Esc
+    那么 先结清全部预定段，只按终位处理一次，减弱时无等待或拖尾
 ```
 
 #### 片九：选目标态（依赖片八）
 
-- 域：新增 `ui/battle/battle_filter.gd`（压暗层、从中心展开、抬层）；`ui/main.gd::_battle_filter_sync`（新）、`_dismiss_top_layer`、`_notification`；
-  `ui/keyboard_input.gd::select_attack`、`mouse_target`、`cancel`；`ui/quick_release_bar.gd::select`、`toggle`；`ui/drag_targets.gd::highlight`（抬层标记）。
-- 依赖表：上列文件；`tests/keyboard_ui_cases.gd`、`tests/target_sidebar_ui_cases.gd`、`tests/basic_attack_ui_cases.gd`、`tests/touch_ui_cases.gd`、`tests/display_ui_cases.gd`；
-  `docs/spec/release-interface.md`、`docs/spec/battle-ui-dependencies.md`、`docs/design/input-controls.md`。
+- 域：扩展 `ui/battle/battle_filter.gd`、`ui/main.gd::_battle_filter_sync`（已有）、`_dismiss_top_layer`、`_notification`，`ui/keyboard_input.gd::draw_targets`、`cancel`，`ui/drag_targets.gd::highlight` 的显示衔接及数值表的 `FILTER_OPEN`。选择与提交沿用片八。
+- 依赖表：上列文件与 `tests/keyboard_ui_cases.gd`、`tests/target_sidebar_ui_cases.gd`、`tests/basic_attack_ui_cases.gd`、`tests/touch_ui_cases.gd`、`tests/display_ui_cases.gd`、`tests/body_layout_ui_cases.gd`、`tests/architecture_cases.gd`，同步 `docs/spec/release-interface.md`、`docs/spec/battle-ui-dependencies.md`、`docs/design/input-controls.md`。
 - 门禁：`& tools/check.ps1 -Suite runner,architecture -UI -UISuite all`；`& tools/check-docs.ps1`。
 
 ```gherkin
@@ -980,13 +1022,15 @@ flowchart LR
     当 停放后依次试 Esc、返回键、点滤镜空白、再点停放节点
     那么 每次都回到常态，快照不变，不发指令
   场景: 滤镜展开（边界）
-    那么 滤镜从中心展开不超过 90 毫秒；减弱动效时当帧完整
+    那么 滤镜从中心展开用 FILTER_OPEN，动画中输入先跳终态；减弱动效时当帧完整
   场景: 触屏点目标一下即提交
     当 触屏下停放肘击后轻点敌人 2 一次
     那么 提交一次，不先显示详情
-  场景: 挣脱
-    当 点挣脱的手胸叶，再点一张挣扎牌
-    那么 对手胸当前装备提交一次，回到常态
+  场景: 火球自解与挣脱
+    当 停放火球后点己方人像，再返回
+    那么 同一滤镜改为脱缚选择模式，返回时恢复原目标，高亮和输入均无残留
+    当 改走挣脱叶和挣扎牌
+    那么 只出现脱缚选择界面，确认一件才提交
   场景: 版本变化
     假如 停放期间视图版本变化
     那么 回到常态
@@ -995,7 +1039,7 @@ flowchart LR
 #### 片十：设置键与键位表（持久化面；片零之后可与片二、三、十四并行）
 
 - 域：`ui/key_bindings.gd`（`ACTIONS` 中 `strike`／`kick`／`heavy`／`fireball` 改名 `page_1`…`page_4` 并新增第 8.1 节 `leaf_*` 条目、`LEAVES`、`_read_bindings` 迁移规则、未绑定、
-  `pin`／`pinned_category`、`version`、键位页「清除」按钮）；`ui/keyboard_input.gd::refresh_hints` 中旧键名表；`ui/display_settings.gd`（`action_tree_both_rings` 读写）；
+  `pinned_category`、`VERSION`、键位页「清除」按钮）；`ui/keyboard_input.gd::refresh_hints` 中旧键名表；`ui/display_settings.gd`（`action_tree_both_rings` 读写）；
   `ui/main.gd` 设置抽屉 `ActionTreeBothRings` 复选框。
 - 依赖表：上列文件；`tests/keyboard_ui_cases.gd`、`tests/display_ui_cases.gd`（设置项）、`tests/home_persistence_ui_cases.gd`、`tests/persistence_cases.gd`（旧目录导入）；`docs/design/input-controls.md`、`docs/spec/save-fixed-points.md`（「旧目录导入」键位一句）。
 - 不得：改动现有条目的默认键（四个页键默认仍是 Z、X、V、F）；改 `display/reduced_card_motion` 键名。
@@ -1014,14 +1058,14 @@ flowchart LR
     假如 文件中某条目含 Esc
     那么 整表丢弃，全部取默认，pinned_category 为空
   场景: 设置键
-    当 勾选「一次展开两圈」后重启
+    当 勾选「默认展开行动」后重启
     那么 读回为真；文件中该键为非布尔时读回为假
 ```
 
 #### 片十一：页键钉住与叶快捷键（依赖片八、十；只在桌面）
 
-- 域：`ui/keyboard_input.gd::trigger_leaf`（新，唯一触发入口）、`ui/keyboard_input.gd::page_leaf`（新）、`ui/keyboard_input.gd::handle` 的 `page_*` 与 `leaf_*` 分支；
-  `ui/battle/action_tree.gd` 的右键钉住（安卓不连线）、图钉与键名角标。
+- 域：`ui/keyboard_input.gd::trigger_leaf`（新，键盘转入片八同一叶回调）、`ui/keyboard_input.gd::page_leaf`（新）、`ui/keyboard_input.gd::handle` 的 `page_*` 与 `leaf_*` 分支；
+  `ui/key_bindings.gd` 拟增 `pin`，`ui/battle/action_tree.gd` 的右键钉住（安卓不连线）、图钉与键名角标。
 - 依赖表：上列文件；`tests/keyboard_ui_cases.gd`、`tests/basic_attack_ui_cases.gd`、`tests/touch_ui_cases.gd`（安卓分支）；`docs/design/input-controls.md`。
 - 门禁：`& tools/check.ps1 -Suite runner,architecture -UI -UISuite all`；`& tools/check-docs.ps1`。
 
@@ -1108,7 +1152,7 @@ flowchart LR
 测试经隐藏控件 `pressed.emit()` 通过、树或选目标态开合改变快照、键位文件读取让旧文件的自定义键丢失。
 
 加固输入域（供协调者选档后展开）：角色 {原角色, 小魔女}；相位 {battle, prepare, rest, prison}；姿势 {站, 坐, 躺, 墙边坐}；距墙 {0, 1, 4, 7, 无墙}；
-叶可用性 {全可用, 能量不足, 部位被缚, 次数用尽}；令牌 {桌面, 粗粒度}；输入 {鼠标, 键盘, 触屏首次点按, 触屏再点, 长按}；动效 {常规, 减弱}；一次展开两圈 {关, 开}；
+叶可用性 {全可用, 能量不足, 部位被缚, 次数用尽}；令牌 {桌面, 粗粒度}；输入 {鼠标, 键盘, 触屏首次点按, 触屏再点, 长按}；动效 {常规, 减弱}；默认展开行动 {关, 开}；
 记住的类 {空, 有}；钉住的类 {空, attack, cast, release, self}；键位文件 {无, 旧版, 新版, 非法}；敌人数 {1, 2, 3}；能力数 {0, 3, 9}；捕缚 {无, 有}；语言 {简体中文, English, 日本語}。
 
 ### 11.3 契约改写清单
@@ -1118,10 +1162,10 @@ flowchart LR
 | `docs/spec/release-interface.md`「场景结构」立绘坞与左栏三框几何 | 改为立绘列、顶栏、底部与区划 v2 | 片四、六、七 |
 | 同上「界面状态」详情层打开方式 | 改为「+」；停留目标改为「+」 | 片四 |
 | 同上「身体入口、区域与详情卡」「耐久条与严密度显示」 | 删四区角标常驻文字；详情层不盖立绘列 | 片四 |
-| 同上「行动菜单（行动页／挣脱页）」整段 | 取代为行动圆钮、环形树与选目标态 | 片八、九 |
+| 同上「行动菜单（行动页／挣脱页）」及「快捷目标循环、详情联动与探索火球术」相关句 | 行动圆钮、环形树与选目标态，保留无关道具与探索规则 | 片八、九 |
 | 同上「捕缚条接收拖牌」 | 改为立绘列捕缚行＋详情层捕缚行 | 片四 |
 | 同上「输入域」 | 改为第 4、7.6、8 节 | 片三、八、十一 |
-| `docs/spec/response-pipeline.md` 节键表 `actions`、`posture`、`resources`、`body_bar`；「减弱卡牌动效」段 | 键内容随树与底部改写；改名「减弱动效」并写入新覆盖范围 | 片四、七、八 |
+| `docs/spec/response-pipeline.md` 节键表 `actions`、`posture`、`resources`、`body_bar` 与 `body_details` | 键内容随树与底部改写，写明减弱动效覆盖范围 | 片四、七、八 |
 | `docs/spec/battle-ui-dependencies.md` | 第 11.4 节条目 | 片二至十三 |
 | `docs/design/input-controls.md` 第 2、5 节 | 圆钮、触屏首次点按与再点、页键与钉住、叶键、角标、安卓隐藏快捷键界面、减弱动效 | 片三、七、八、十、十一 |
 | `docs/spec/battle-ui-dependencies.md` 配色读取与写入面 | 新增配色令牌层的读取边与唯一写入 `use_palette` | 片零 |
@@ -1134,28 +1178,30 @@ flowchart LR
 
 | 文件 | 改动 |
 | --- | --- |
-| `ui/battle/action_menu.gd` | 删除行（片八） |
-| `ui/battle/action_tree.gd` | 新增：行动树呈现者；只调用 `ui/main.gd` 交来的 `on_leaf`、`on_category`、`on_pin`、`dismiss` 回调 |
+| `ui/battle/action_menu.gd` | 删除行（片八）。`icon` 工厂移至 `ui/battle/action_icons.gd`，火球图标沿用既有主界面到图标的边 |
+| `ui/battle/action_tree.gd` | 新增：行动树呈现者；只调用 `ui/main.gd` 交来的 `on_leaf`、`on_category`、`dismiss` 回调，`on_pin` 留片十一 |
 | `ui/battle/radial_layout.gd` | 新增：纯静态布局函数 |
 | `ui/battle/motion_trail.gd` | 新增：残影与拉伸，只绘制 |
-| `ui/battle/battle_filter.gd` | 新增：压暗层、展开与抬层 |
-| `ui/battle/detail_hint.gd` | 新增：详情连线助手 |
+| `ui/battle/battle_filter.gd` | 片十五已有，片九扩展行动模式与抬层 |
+| `ui/battle/battle_motion.gd` | 新增纯数值表，不读控件、View 或规则 |
+| `ui/battle/detail_hint.gd` | 已有，树复用详情连线 |
 | `ui/battle/nav_icons.gd` | 新增：地图、卡组、设置矢量图标，只绘制 |
 | `ui/battle/power_orbs.gd` | 新增：能力球呈现者；行由 `ui/main.gd` 交入 |
 | `ui/battle/wall_marker.gd` | 新增：墙与地面格，只绘制 |
-| `ui/battle/battle_metrics.gd` | 区划键换为第 3.2 节；新增 `hero_rect` |
+| `ui/battle/battle_metrics.gd` | 片二已有第 3.2 节树区划和 `hero_rect`，旧键待消费者退出再删 |
 | `ui/battle/hand_fan.gd` | 第 6 节持握参数（含 `REST_SCALE`、`SINK_MAX`） |
-| `ui/visual_theme.gd` | 新增配色令牌层：`TOKENS`、`PALETTES`、`palette`、`color`、`use_palette`（片零） |
+| `ui/visual_theme.gd` | 已有配色令牌层：`TOKENS`、`PALETTES`、`palette`、`color`、`use_palette`（片零） |
 
 「允许的依赖边」新增：
 
 | 从 | 到 | 说明 |
 | --- | --- | --- |
-| `ui/main.gd` | `ui/battle/action_tree.gd`、`ui/battle/battle_filter.gd`、`ui/battle/detail_hint.gd`、`ui/battle/power_orbs.gd`、`ui/battle/wall_marker.gd` | 节构建器调用呈现者（替换到 `ui/battle/action_menu.gd` 的边） |
-| `ui/battle/action_tree.gd` | `ui/battle/radial_layout.gd`、`ui/battle/motion_trail.gd`、`ui/battle/action_icons.gd`、`ui/visual_theme.gd` | 布局、动画、图标、配色 |
+| `ui/main.gd` | `ui/battle/action_tree.gd`、`ui/battle/power_orbs.gd`、`ui/battle/wall_marker.gd` | 树替换到 `ui/battle/action_menu.gd` 的边，滤镜和详情边已在 |
+| `ui/battle/action_tree.gd` | `ui/battle/radial_layout.gd`、`ui/battle/motion_trail.gd`、`ui/battle/action_icons.gd`、`ui/battle/detail_hint.gd`、`ui/visual_theme.gd` | 布局、动画、图标、详情、配色 |
+| `ui/battle/restraint_picker.gd`、`ui/battle/action_tree.gd`、`ui/battle/battle_filter.gd` | `ui/battle/battle_motion.gd` | 甲、片八、片九各自引入，供绘制计时 |
 | `ui/shell/body_sidebar.gd`、`ui/shell/header.gd`、`ui/mana_flask.gd` | `ui/battle/detail_hint.gd` | 常驻控件挂详情 |
 | `ui/shell/header.gd` | `ui/battle/nav_icons.gd` | 导航图标 |
-| `ui/battle/battle_filter.gd`、`ui/battle/power_orbs.gd`、`ui/battle/wall_marker.gd`、`ui/battle/nav_icons.gd` | `ui/visual_theme.gd` | 配色 |
+| `ui/battle/power_orbs.gd`、`ui/battle/wall_marker.gd`、`ui/battle/nav_icons.gd` | `ui/visual_theme.gd` | 配色 |
 | `ui/home_screen.gd` | `ui/visual_theme.gd` | 角色配色预览（只读令牌；预览经 `ui/main.gd::_apply_character_palette`） |
 | `ui/` 下全部绘制代码 | `ui/visual_theme.gd::color` | 取色只经令牌（第 10.4 节） |
 
@@ -1176,6 +1222,9 @@ flowchart LR
 | 1 | 角色主题色与逐角色色值（人原话「先搁置，反正变量化」；另一位作者提出深紫与浅蓝） | A 采用深紫与浅蓝，并定哪个角色用哪个；B 人另指定主题色；C 两名角色共用一套调亮后的配色 | **继续搁置到片十二开工前**：令牌层（片零）不依赖色值；定色后只改 `PALETTES` 覆盖表并按第 10.5 节下限复算 | 片十二 |
 | 2 | 小魔女的默认页（小魔女没有四种攻击，Z／X／V／F 在默认页无叶可指） | A 小魔女的默认页＝施法类前四叶；B 默认页为空，需右键钉住后页键才生效 | **A**：页键开箱即用，与原角色的默认页同为「最常用的四片叶」；只是 `page_leaf` 的默认页按角色取，不加新键 | 片十一 |
 | 3 | 类节点定位文案（第 7.2 节草案） | A 按草案定稿；B 人改写后定稿 | **A** 作起点，但须人审一次：这是新手展开二级菜单时读的第一句话 | 片八 |
+| 4 | 挣脱叶执行后是否开详情，区域保留多久 | A 只预选区域，下一次进入选择界面即消费提示，取消、改选或版本变化也清掉。B 沿用原格开详情，关详情仍保留区域到主动取消或换场 | **A** 少一次关层，避免下一张牌意外沿用上次区域。两案都须在脱缚选择里确认具体件 | 八三 |
+| 5 | 旧格的循环装备与拖牌落格如何迁移 | A 撤下格内箭头、右键循环和直接落格，拖到战场照常开选择界面。B 保留区域浏览与拖到叶预聚焦，只作提示，松手仍进选择界面 | **A** 消除两处挑件与右键冲突。B 需另定拖动时树的保留和触屏浏览手势。均不允许落格直接扣费 | 八三 |
+| 6 | 小魔女预备的敌人字段是否需要玩家确认 | A 沿用当前敌人行，在自身类直接预备。B 保留施法类预备叶，经现有选择确认敌人行 | **A** 预备只影响自身层数，保留原指令形状可省去无作用的点敌步骤。释放仍按目标选择 | 八三 |
 
 ## 13. 示意图
 
@@ -1201,11 +1250,11 @@ flowchart LR
 3. ★ 操作件：触屏首次点按结束回合只出详情；隔几秒再点同一处才结束回合；首次点按后点别处再点结束回合仍只出详情；长按 0.4 秒只出详情。
 4. ★ 行动树：点圆钮，目视移动与里圈两段且有拖尾，只有里圈；悬停（触屏点按）各类节点，提示写明该类的定位；点「攻击」出外圈，每种形态一叶；点「自身」改出自身外圈。
    收起后再点圆钮：自动展开「自身」外圈（同场记忆）；打完这一场进入下一场，再点圆钮只有里圈。动画进行中点击，动画当帧到终态并按终态响应。
-5. 设置打开「一次展开两圈」，再点圆钮：同一次点击里先里圈后外圈全部出现；重启后设置仍在。
-6. ★ 选目标：点肘击叶，确认无树动画、滤镜从中心展开且不盖立绘列、肘击停在战斗区顶部居中偏上、圆钮已回原位；点敌人，核对能量与敌人生命变化后回到常态。
+5. 设置打开「默认展开行动」，再点圆钮：同一次点击里先里圈后外圈全部出现；重启后设置仍在。
+6. ★ 选目标：片八点肘击叶或小魔女释放叶，从目标条选第二敌，核对一次提交。片九点肘击叶，确认无树动画、滤镜从中心展开且不盖立绘列、肘击停在战斗区顶部居中偏上、圆钮已回原位；点敌人，核对能量与敌人生命变化后回到常态。
 7. ★ 取消：再次进入选目标态，依次用 Esc（触屏用返回键）、点空白、再点停放节点取消，每次确认回到常态且无变化。
 8. ★ 自身：点「自身」→ 深呼吸，确认直接提交、无滤镜。
-9. ★ 挣脱：点挣脱的手胸叶，再点一张挣扎牌，确认对手胸装备生效。
+9. ★ 挣脱：按第 12 节推荐项，点手胸叶，再用挣扎牌，先查手胸框聚焦且未扣费，再点该框核对结算。改点另一件、点灰框与取消各试一次。
 10. ★ 距墙：向墙移动，确认人像向墙平移、地面格高亮随之变化；人像详情写距墙全文。
 11. ★ 手牌：静止手牌下缘没入画布底边；悬停（触屏首次点按）一张时整张抬起完整可见，指针停在原处不闪动；两张重叠处点到的是右边那张。
     ★ 魔瓶：确认魔力数值在瓶上方、液面随魔力变化；点瓶身存入、取出各一次；点面板外只收起面板。
@@ -1223,9 +1272,9 @@ flowchart LR
 
 ## 15. 复杂度标记与假设（交协调者）
 
-标记 `needs-human-review`：新增 `ui/battle/` 下九个文件与依赖边；配色令牌层改动 `ui/` 下 39 个文件的取色方式（片零、片十四）；
+标记 `needs-human-review`：新增 `ui/battle/` 文件与依赖边；配色令牌层改动 `ui/` 下 39 个文件的取色方式（片零、片十四）；
 键位文件读取规则变化与四个键名改名（持久化迁移）；手感（动画、滤镜、第二次点按、手牌没入）无法只靠 Gherkin 覆盖，靠逐片截图人审与验收流程；
-第 12 节 3 个待裁项中第 2 项决定片十一的 `page_leaf` 默认页，第 1 项决定片十二能否开工。
+第 12 节第 4、5 项影响片八挣脱接线，第 6 项影响预备叶归属，第 2 项决定片十一的 `page_leaf` 默认页，第 1 项决定片十二能否开工。
 
 假设（可能爆雷）：
 
