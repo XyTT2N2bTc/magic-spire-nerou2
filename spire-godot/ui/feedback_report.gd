@@ -156,10 +156,13 @@ func build(column: VBoxContainer) -> void:
  if confirming:
   form.add_child(host._label("确认这次反馈",18,Palette.color(&"accent.primary")))
   var preview=host._scroll(form)
-  # The player's own words stand as typed; only the kind before them is translated.
+  # The player's own words stand as typed; only the kind before them is translated. They are written past
+  # the Android wording that _label puts in.
   var l10n=host.localization
-  preview.add_child(host._label(l10n.piece("Bug反馈" if draft.kind=="bug" else "修改建议")+" · "+l10n.keep(draft.title),22,Palette.color(&"accent.focus")))
-  preview.add_child(host._label(l10n.keep(draft.description),17))
+  var typed_title=host._label("",22,Palette.color(&"accent.focus"));preview.add_child(typed_title)
+  l10n.write(typed_title,&"text",l10n.piece("Bug反馈" if draft.kind=="bug" else "修改建议")+" · "+l10n.keep(draft.title))
+  var typed_words=host._label("",17);preview.add_child(typed_words)
+  l10n.write(typed_words,&"text",l10n.keep(draft.description))
   preview.add_child(HSeparator.new())
   var context=draft.context
   preview.add_child(host._label("版本%s · %s · %s · 第%s回合\n%s · %s · 种子%s" % [context.version,context.platform,context.floor,str(context.round),context.scene,context.phase,str(context.seed)],14,Palette.color(&"text.muted")))

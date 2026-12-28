@@ -125,7 +125,8 @@ static func play_player(ui, before: Dictionary, payload: Dictionary) -> void:
    if log.data.has("exploration_move") or log.data.has("exploration_fall"): text+=log.text+"\n"
   if changes.is_empty() and text=="": return
  for change in changes:
-  text+=change.name+" · "+change.position+"\n"+change.text+"\n"
+  # The change is a sentence of its own: its translation matches it whole, never inside these lines.
+  text+=change.name+" · "+change.position+"\n"+ui.localization.piece(change.text)+"\n"
   if ui.body_buttons.has(change.slot):
    var button=ui.body_buttons[change.slot]
    button.modulate=Palette.color(&"combat_fx.player_flash")

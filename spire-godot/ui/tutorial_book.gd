@@ -45,8 +45,9 @@ func refresh() -> void:
   var title=host._label(row.title,20,Palette.color(&"accent.primary"));results.add_child(title)
   if category=="": results.add_child(host._label(Book.CATEGORIES[row.category],12,Palette.color(&"accent.focus")))
   var body=host._label(row.text,16,Palette.color(&"text.body"))
-  # This introduction explicitly teaches both platforms; preserve their names.
-  if row.id in ["basics0","basics1"]: body.text=row.text
+  # This introduction names the keys of both platforms, so it is written again, past the Android wording
+  # that _label puts in.
+  if row.id in ["basics0","basics1"]: host.localization.write(body,&"text",row.text)
   results.add_child(body)
   results.add_child(HSeparator.new())
  host.localization.write(caption,&"text",("全部分类" if category=="" else Book.CATEGORIES[category])+" · %d条" % count)
