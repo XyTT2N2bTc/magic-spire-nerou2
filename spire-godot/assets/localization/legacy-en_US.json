@@ -1033,6 +1033,11 @@
       "text": "The remaining number of {p0}s: {p1} ⁇ {p2}."
     },
     {
+      "id": "legacy.h91f0e3364649ddb41921d402",
+      "source": "%s卡%d选1",
+      "text": "Choose 1 of {p1} {p0} cards"
+    },
+    {
       "id": "legacy.ha64979b04917e141b3999b29",
       "source": "%s可解除的装备已解除，魔力已补满，快感降低%s，姿势变为站立。",
       "text": "{p0} Eligible equipment was removed, Mana refilled and Arousal reduced by {p1}. You are standing."
@@ -5850,7 +5855,7 @@
     {
       "id": "legacy.h793ef648ce677c7e0bc232f6",
       "source": "修女用指尖蘸过银杯，在你的小腹上画下一圈圣印。蓝白微光沿着肌肤游走，几道纠缠在身体里的旧痕随之浮现。\n\n“想去掉哪个？指给我看就好。”",
-      "text": "The nun dips a fingertip into the silver cup and draws a holy seal on your lower belly. A blue-white glimmer travels over your skin, and several old marks tangled in your body surface.\n\n“Which would you like gone? Just point it out to me.”"
+      "text": "The nun dips a fingertip into the silver cup and draws a holy seal on your lower belly. A blue-white glimmer travels over your skin, and several old marks tangled inside your body surface into view.\n\n“Which would you like gone? Just point it out to me.”"
     },
     {
       "id": "legacy.hd6764dc9ed44b8bc3a41dda3",
@@ -7075,7 +7080,7 @@
     {
       "id": "legacy.hec05e4ba81e52dd64e7792e8",
       "source": "初始遗物交换",
-      "text": "Initial remnant exchange"
+      "text": "Relic Swap"
     },
     {
       "id": "legacy.heb433bb1632a48e270ff91e9",
@@ -8470,7 +8475,7 @@
     {
       "id": "legacy.h0f593b4c2fabf0d7f6a04bb5",
       "source": "口部与咏唱",
-      "text": "Mouth and singing."
+      "text": "Mouth & Casting"
     },
     {
       "id": "legacy.hf4a5f07c69af1f3747d5b27a",
@@ -11415,7 +11420,7 @@
     {
       "id": "legacy.hcf261188274b897c68315896",
       "source": "姿态与行动",
-      "text": "Postures and actions"
+      "text": "Posture"
     },
     {
       "id": "legacy.h4294fa82758d7a26b9917866",
@@ -25105,12 +25110,17 @@
     {
       "id": "legacy.hf58a49373ddea3e5ab6e91ac",
       "source": "耐久度：%s → %s",
-      "text": "Durability degrees: {p0} ⁇ {p1}"
+      "text": "Durability: {p0} → {p1}"
+    },
+    {
+      "id": "legacy.h78d88b9863bb285a6afeeb59",
+      "source": "耐久度：%s → %s / %s · 降至%d档",
+      "text": "Durability: {p0} → {p1} / {p2} · Tightness down to {p3}"
     },
     {
       "id": "legacy.h7107ed4162775e08e100a4fd",
       "source": "耐久度：%s → %s / %s%s",
-      "text": "Durability degrees: {p0} ⁇ {p1} / {p2}{p3}"
+      "text": "Durability: {p0} → {p1} / {p2}{p3}"
     },
     {
       "id": "legacy.hb04880a74f6fe5580b3db399",
@@ -27075,7 +27085,7 @@
     {
       "id": "legacy.h064045ce34ef2949c1f12ff0",
       "source": "补充  ›",
-      "text": "Supplementary"
+      "text": "Refill"
     },
     {
       "id": "legacy.h38276975e0a273ece06db222",
@@ -31275,7 +31285,7 @@
     {
       "id": "legacy.h26643ede710d64f228bcd0f9",
       "source": "随身容量",
-      "text": "Carrying capacity"
+      "text": "Capacity"
     },
     {
       "id": "legacy.hbcc6f1253c66c1294c8c59ad",

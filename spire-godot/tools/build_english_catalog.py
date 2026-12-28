@@ -1731,7 +1731,7 @@ MANUAL.update({
     "贴墙后可借墙起身、安装和使用墙上工具。粗糙墙面在贴墙站姿或坐姿时，为主动挣扎和滑脱追加%s点真实伤害。": "Against a wall you can use it to stand, and install and use wall tools. While standing or sitting against it, a rough wall adds {p0} true damage to active Struggle and Slip.",
     "进度为当前绳索拘束值之和。不能直接解除捕缚；拆除或松解绳索可降低进度，降至0时附魔暂停。达到100后执行收押。": "Progress is the sum of the current ropes' restraint values. Capture cannot be removed directly; removing or loosening ropes lowers it, and the enchantment pauses at 0. Capture at 100 leads to imprisonment.",
     "长型套体额外包住手掌与手指，交叉肩带左右独立耐久，需先用兼容工具松到一档才能滑脱。套体开局三档；拥有6回合、3次挂钩与两件切割工具。": "The long sleeve also encases palms and fingers. The crossed straps have separate durability and must be loosened to tier 1 with a compatible tool before slipping. The sleeve starts at tier 3; you have 6 turns, 3 hook uses and two cutting tools.",
-    "修女用指尖蘸过银杯，在你的小腹上画下一圈圣印。蓝白微光沿着肌肤游走，几道纠缠在身体里的旧痕随之浮现。\n\n“想去掉哪个？指给我看就好。”": "The nun dips a fingertip into the silver cup and draws a holy seal on your lower belly. A blue-white glimmer travels over your skin, and several old marks tangled in your body surface.\n\n“Which would you like gone? Just point it out to me.”",
+    "修女用指尖蘸过银杯，在你的小腹上画下一圈圣印。蓝白微光沿着肌肤游走，几道纠缠在身体里的旧痕随之浮现。\n\n“想去掉哪个？指给我看就好。”": "The nun dips a fingertip into the silver cup and draws a holy seal on your lower belly. A blue-white glimmer travels over your skin, and several old marks tangled inside your body surface into view.\n\n“Which would you like gone? Just point it out to me.”",
     "马眼被指尖轻轻分开，涂过润滑的「{name}」随即缓缓送进尿道。细密颗粒贴着内壁一路没入，肉棒正面显出清楚的棒身轮廓，只有拉环留在马眼外面。": "Fingertips gently part the slit, and the lubricated “{p0}” is slowly fed into the urethra. Fine beads sink in along the inner wall, the rod's outline shows clearly along the front of the shaft, and only the pull ring is left outside.",
     "「{name}」套住整根肉棒，皮革固定带绕过腰臀逐条扣紧，将杯体牢牢锁在胯间。机关启动后，湿软内腔便沿着柱身持续抽送，无法靠夹腿或后退将它甩开。": "“{p0}” sheathes the whole shaft; leather straps wrap the hips and buckle one by one, locking the cup at your crotch. Once it starts, the wet, soft interior keeps stroking along the shaft, and neither squeezing your legs nor backing away shakes it off.",
     "开场佩戴高级3档负数跳蛋锁（导尿管），已经上锁并附带平板锁加固带。可安装锯条切断加固带后滑脱；也可先用术式解锁开锁，再以任意正数滑脱伤害解除整件。": "You start wearing an advanced tier-3 negative egg lock (urethral catheter), already locked, with a flat lock reinforcement strap. Install the saw blade, cut the strap and slip out; or unlock it with a spell first, then any positive Slip damage removes the whole item.",
@@ -4304,6 +4304,19 @@ MANUAL.update({
     "提前离开休息房": "Leave Rest Early",
     "直接出发": "Skip and Go",
     "出发  ›": "Set Out  ›",
+    "口部与咏唱": "Mouth & Casting",
+    "姿态与行动": "Posture",
+    "随身容量": "Capacity",
+    "初始遗物交换": "Relic Swap",
+    "补充  ›": "Refill",
+    "%s卡%d选1": "Choose 1 of {p1} {p0} cards",
+})
+
+# Lines of a restraint that lost durability, one sentence each.
+MANUAL.update({
+    "耐久度：%s → %s": "Durability: {p0} → {p1}",
+    "耐久度：%s → %s / %s%s": "Durability: {p0} → {p1} / {p2}{p3}",
+    "耐久度：%s → %s / %s · 降至%d档": "Durability: {p0} → {p1} / {p2} · Tightness down to {p3}",
 })
 
 def main():
