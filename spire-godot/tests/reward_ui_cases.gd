@@ -581,6 +581,7 @@ static func oune_hand(t) -> void:
 static func rest_reward_layout(t) -> void:
  var ui=t.ui
  var Pointer=preload("res://tests/target_sidebar_ui_cases.gd")
+ var Localized=preload("res://tests/localization_ui_cases.gd")
  for kind in ["rest_rare","rest_card","rest_flask","rest_begin"]:
   ui.restart(42);ui.game.state.room="rest";ui.game._start_rest();ui.render();await t.frames()
   var before=ui.game.export_snapshot()
@@ -589,7 +590,18 @@ static func rest_reward_layout(t) -> void:
   t.check(controls[1].position.y-controls[0].position.y==controls[2].position.y-controls[1].position.y and controls.all(func(button):return ui.get_viewport_rect().encloses(button.get_global_rect())),"REST UI rows have equal spacing and stay on screen")
   t.check(ui.find_child("RewardSkip_card_uncommon",true,false)==null and ui.find_child("RewardSkip_card_rare",true,false)==null and ui.find_child("RewardExtra_rest_rare",true,false)==null and ui.find_child("RewardExtra_rest_flask",true,false)==null and ui.find_child("RewardContinue",true,false).text.contains("开始休息"),"REST UI has one clear skip footer without old detached actions")
   t.check(controls.all(func(button):return t.visible_text(button).contains("花费3回合")) and ui.game.state==before,"REST UI costs are visible without changing frozen choices or resources")
-  if kind=="rest_rare": await t.capture("ui-rest-rewards.png")
+  if kind=="rest_rare":
+   await t.capture("ui-rest-rewards.png")
+   var row_faults=[]
+   for locale in ui.localization.LOCALES:
+    ui._set_language(locale);await t.frames()
+    for entry in ui.view.battle_rewards:
+     # Name, note under it, action at the right end.
+     var captions=ui.find_child("Reward_%s_%s" % [entry.category,entry.id],true,false).get_children().filter(func(child):return child is Label)
+     if captions[2].get_line_count()!=1: row_faults.append([locale,entry.id,"action",captions[2].text,captions[2].get_line_count()])
+     if locale!="zh_CN" and Localized.left_in_chinese(captions[0].text,locale): row_faults.append([locale,entry.id,"name",captions[0].text])
+   ui._set_language("zh_CN");await t.frames()
+   t.check(row_faults.is_empty() and ui.view.battle_rewards.size()==4 and ui.game.state==before,"REST UI the action of each of the four rows fits on one line in zh_CN, en_US and ja_JP, and no row name is left in Chinese in English or Japanese: "+str(row_faults))
   if kind=="rest_card":
    await Pointer.press(t,ui.find_child("Reward_card_uncommon",true,false))
    var cards=Queries.select(ui.view,"rest_service").filter(func(c):return c.payload.kind=="rest_card")

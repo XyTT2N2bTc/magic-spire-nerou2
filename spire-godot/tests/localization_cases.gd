@@ -1,5 +1,7 @@
 extends RefCounted
 const Localizer=preload("res://ui/localization.gd")
+# Glyphs Japanese orthography never writes; characters both languages share stay out of the class.
+const SIMPLIFIED="[这们应时对实际选择预认识记录设计证词译读书见规视钥锁钢链针铁铐绳缚绑纸织结线细组经续缩紧终统丝网练级约红纹纯纤绝继缝缠编缓缘车轻转载较辅输边达迁迟适递逻遗释钟钱铜银铺销错锯键锻镇镜长门闪闭间闻阅队阳阴阵阶陆险隐难雾页顶项顺须顾顿领颈频题颜额风饭饮饰马驱验骑鱼鸟齿龙贝贞负财责贤败账货质贪贫购贯贱贴贵贷费贺贼资赏赐赔赚赛赞赠赢赶趋软辆辈办农违鉴为术击复动获减张开伤层备]"
 
 static func equipment_card_previews(t, l, expected: Array) -> void:
  var balance=preload("res://data/balance.gd")
@@ -119,8 +121,7 @@ static func locale_legacy_catalog_matches_current_sources(t) -> void:
   var semantic_mismatch=false
   var localized_residue=false
   var missing_literal_number=false
-  # Glyphs Japanese orthography never writes; characters both languages share stay out of the class.
-  var simplified=RegEx.create_from_string("[这们应时对实际选择预认识记录设计证词译读书见规视钥锁钢链针铁铐绳缚绑纸织结线细组经续缩紧终统丝网练级约红纹纯纤绝继缝缠编缓缘车轻转载较辅输边达迁迟适递逻遗释钟钱铜银铺销错锯键锻镇镜长门闪闭间闻阅队阳阴阵阶陆险隐难雾页顶项顺须顾顿领颈频题颜额风饭饮饰马驱验骑鱼鸟齿龙贝贞负财责贤败账货质贪贫购贯贱贴贵贷费贺贼资赏赐赔赚赛赞赠赢赶趋软辆辈办农违鉴]")
+  var simplified=RegEx.create_from_string(SIMPLIFIED)
   for message in parsed.get("messages",[]):
    by_source[message.get("source","")]=message
    if locale=="ja_JP":

@@ -11,6 +11,18 @@ static func run(t) -> void:
  var fourth=ui.find_child("DepartureOption_3",true,false).get_global_rect()
  var fifth=ui.find_child("DepartureOption_4",true,false).get_global_rect()
  t.check(is_equal_approx(fourth.position.x,fifth.position.x) and fifth.position.y>fourth.end.y and fifth.end.y<ui.find_child("DepartureContinue",true,false).get_global_rect().position.y,"OPENING UI fifth swap sits below fourth without overlapping continue")
+ var title_faults=[]
+ for locale in ui.localization.LOCALES:
+  ui._set_language(locale);await t.frames()
+  for index in 5:
+   var captions=ui.find_child("DepartureOption_%d" % index,true,false).get_children().filter(func(child):return child is Label)
+   # The first four options have their number in a label of its own before the title.
+   var at=0 if index==4 else 1
+   # A wrapping label keeps the height of its first narrow layout, so the lines tell where the title ends.
+   var ends=captions[at].position.y+captions[at].get_line_count()*captions[at].get_line_height()
+   if ends>captions[at+1].position.y: title_faults.append([locale,index,captions[at].text,"lines",captions[at].get_line_count(),"ends at",ends,"text from",captions[at+1].position.y])
+ ui._set_language("zh_CN");await t.frames()
+ t.check(title_faults.is_empty(),"OPENING UI titles of the five options stay clear of the text under them in zh_CN, en_US and ja_JP: "+str(title_faults))
  t.check(ui.view.reward_panel.entries[3].detail.contains("Boss") and ui.view.reward_panel.entries[3].label=="初始遗物交换","OPENING UI fourth slot always describes starter exchange")
  await t.capture("ui-departure.png")
  await Click.press(t,"OpenMap")

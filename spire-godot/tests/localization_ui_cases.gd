@@ -5,6 +5,7 @@ const Queries=preload("res://ui/target_queries.gd")
 const Palette=preload("res://ui/visual_theme.gd")
 const Enemies=preload("res://data/enemies.gd")
 const ShopScreen=preload("res://ui/shop_screen.gd")
+const Catalogs=preload("res://tests/localization_cases.gd")
 
 static func choose(t, locale: String) -> void:
  var picker=t.ui.find_child("LanguageSelection",true,false)
@@ -24,6 +25,11 @@ static func check_font(t) -> void:
 static func chinese_runs(text: String) -> Array:
  var regex=RegEx.new();regex.compile(r"[\x{3400}-\x{9fff}]+")
  return regex.search_all(text).map(func(hit):return hit.get_string())
+
+# Whether a translated text still holds Chinese. Japanese shares most characters, so there only the glyphs
+# it never writes tell.
+static func left_in_chinese(text: String, locale: String) -> bool:
+ return RegEx.create_from_string(Catalogs.SIMPLIFIED).search(text)!=null if locale=="ja_JP" else not chinese_runs(text).is_empty()
 
 static func run(t) -> void:
  var ui=t.ui
@@ -304,9 +310,10 @@ static func battle_button_boxes(t) -> void:
   if rect==null or rect.size.x>FLOW_WIDTH+0.5 or not CANVAS.encloses(rect) or reading[4]<READABLE_FONT:faults.append(reading)
  t.check(faults.is_empty(),"LOCALE battle buttons, enemy names and shop buttons stay inside their own boxes and the 1600x900 canvas, apart from each other, at a readable size, a pressed surrender button asks in the chosen language, a name keeps no font of the language before, and every flow caption fits the flow button, in zh_CN, en_US and ja_JP: "+str(faults))
 
-# Texts that change on a standing page: each is read in English right after its trigger with no render in
-# between, because the walk of a render would translate what the writer left in Chinese. The player's own
-# words are the reverse case: no writer may translate them.
+# Texts that change on a standing page: each is read in English, those of the player's action and the
+# tutorial in Japanese as well, right after its trigger with no render in between, because the walk of a
+# render would translate what the writer left in Chinese. The player's own words are the reverse case: no
+# writer may translate them.
 static func written_in_place(t) -> void:
  var ui=t.ui
  var faults=[]
@@ -314,7 +321,7 @@ static func written_in_place(t) -> void:
  var fresh=func(at: String, node: Node):
   var rows=[] if node==null else shown_texts(node)
   if rows.is_empty(): faults.append([at,"missing"])
-  faults.append_array(rows.filter(func(row):return not chinese_runs(row[2]).is_empty()).map(func(row):return [at]+row))
+  faults.append_array(rows.filter(func(row):return left_in_chinese(row[2],ui.localization.locale)).map(func(row):return [at,ui.localization.locale]+row))
  # Each named control must stay, change its text at the trigger and show no Chinese after it.
  var read=func(at: String, ids: Array, trigger: Callable):
   var nodes=ids.map(func(id):return ui.find_child(id,true,false))
@@ -325,7 +332,7 @@ static func written_in_place(t) -> void:
    if not is_instance_valid(nodes[index]) or not nodes[index].is_inside_tree(): faults.append([at,ids[index],"rebuilt"]);continue
    var after=shown_texts(nodes[index])
    if after==before[index]: faults.append([at,ids[index],"unchanged"])
-   faults.append_array(after.filter(func(row):return not chinese_runs(row[2]).is_empty()).map(func(row):return [at]+row))
+   faults.append_array(after.filter(func(row):return left_in_chinese(row[2],ui.localization.locale)).map(func(row):return [at,ui.localization.locale]+row))
    # A list filled again keeps no record of the entries before.
    var records=nodes[index].get_meta(Localizer.SHOWN_ITEMS,{})
    for entry in records:
@@ -343,12 +350,32 @@ static func written_in_place(t) -> void:
  fresh.call("drag preview",ui.find_child("ActionDragPreview",true,false))
  var spot=t.blank_stage_point()
  await t.move_mouse(spot,true);await t.mouse_button(spot,MOUSE_BUTTON_LEFT,false)
- # A step that slips the belt off; the panel is built after the last render of the action.
- ui.game.state.wall="normal";ui.game.state.wall_distance=4
- ui.game._install_template("belt","thigh",1,10,false,"fixture",1,0,0,"thigh_root")
- ui.render();await t.frames()
- t.action_button("WallMove_toward","node");await Navigation.press(t,"WallMove_toward")
- fresh.call("player action",ui.find_child("PlayerActionFeedback",true,false))
+ # A step that slips the belt off, a step that wears it down, and a card that takes a tier as well; the
+ # panel is built after the last render of the action.
+ for locale in ["en_US","ja_JP"]:
+  ui._set_language(locale)
+  for action in ["step, off","step, worn","card, worn"]:
+   ui.restart(42);await t.frames()
+   if action=="card, worn":
+    var target=ui.game.add_fixture("ankle",9)
+    ui.render();await t.frames()
+    var uid=ui.view.hand.filter(func(c):return c.type=="slip")[0].uid
+    if ui.card_faces.get(uid,false): await t.flip(uid)
+    await t.play_body_card(uid,"ankle",Queries.select(ui.view,"card",{"uid":uid,"target":target.id})[0].key)
+   else:
+    ui.game.state.wall="normal";ui.game.state.wall_distance=4
+    ui.game._install_template("belt","thigh",1 if action=="step, off" else 6,10,false,"fixture",1,0,0,"thigh_root")
+    ui.render();await t.frames()
+    t.action_button("WallMove_toward","node");await Navigation.press(t,"WallMove_toward")
+   var panel=ui.find_child("PlayerActionFeedback",true,false)
+   fresh.call("player action, "+action,panel)
+   if panel==null or action=="step, off": continue
+   # One sentence with both amounts, and the tier where it fell. Taken word by word it keeps the 度 of
+   # 耐久度, a character Japanese writes as well.
+   var sentence=RegEx.create_from_string(r"\n\D+[\d.]+ → [\d.]+"+(r" / [\d.]+ · \D+\d\D*$" if action=="card, worn" else "$"))
+   for row in shown_texts(panel):
+    if row[2].contains("度") or sentence.search(row[2].strip_edges())==null: faults.append(["player action, "+action,locale,"durability"]+row)
+ ui._set_language("en_US");await t.frames()
  # Beside the layout, where no walk follows the setup.
  var browser=preload("res://ui/deck_browser.gd").new();ui.add_child(browser);browser.setup(ui,[])
  for id in ["DeckCostFilter","DeckTypeFilter","DeckRarityFilter","DeckSort"]: fresh.call("deck lists",browser.find_child(id,true,false))
@@ -387,9 +414,13 @@ static func written_in_place(t) -> void:
   await read.call("artwork choice, save %s" % ("fails" if fails else "off"),["EncyclopediaArtNote"],pick.bind("EncyclopediaArtStyle",0))
  for index in options.size(): settings.set(options[index],kept[index])
  await t.close_information()
- ui._open_tutorial();await t.frames()
- await read.call("tutorial category",["TutorialResultCount"],press.bind("TutorialCategory_body"))
- await t.close_information()
+ for locale in ["en_US","ja_JP"]:
+  ui._set_language(locale);ui._open_tutorial();await t.frames()
+  await read.call("tutorial category",["TutorialResultCount"],press.bind("TutorialCategory_body"))
+  # The introduction names the keys of both platforms, so it is written past the wording of one platform.
+  press.call("TutorialCategory_basics")
+  fresh.call("tutorial basics",ui.find_child("TutorialResults",true,false))
+  await t.close_information()
  var report=ui.feedback_report
  var title="拘束解除后口部仍显示受限";var words="点击结束回合，手腕与口部都是自由。\n重开后恢复。"
  for locale in ["en_US","ja_JP"]:
@@ -401,7 +432,7 @@ static func written_in_place(t) -> void:
    if expected not in texts: faults.append([locale,"feedback confirmation","not as typed",expected,texts])
   await t.close_information()
  report.clear_draft()
- t.check(faults.is_empty(),"LOCALE English texts written on a standing page without a render after them hold no Chinese: the log entry after a language change, the drag preview of an action, the panel of a player's action, the counts of the deck, the encyclopedia and the tutorial, the filter lists of the deck and the encyclopedia with no record of an earlier list, the shopkeeper's line for a ware under the pointer, the home options after a character pick or a switch, the notes of a failed save and of missing artwork; the feedback confirmation shows the player's title and text as typed in English and Japanese: "+str(faults))
+ t.check(faults.is_empty(),"LOCALE English texts written on a standing page without a render after them hold no Chinese: the log entry after a language change, the drag preview of an action, the panel of a player's action with its durability line in one sentence and the basics of the tutorial after a change of category (both in Japanese as well), the counts of the deck, the encyclopedia and the tutorial, the filter lists of the deck and the encyclopedia with no record of an earlier list, the shopkeeper's line for a ware under the pointer, the home options after a character pick or a switch, the notes of a failed save and of missing artwork; the feedback confirmation shows the player's title and text as typed in English and Japanese: "+str(faults))
 
 const Localizer=preload("res://ui/localization.gd")
 const EnergyText=preload("res://ui/card_energy_text.gd")
