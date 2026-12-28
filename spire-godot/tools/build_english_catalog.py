@@ -4310,6 +4310,8 @@ MANUAL.update({
     "初始遗物交换": "Relic Swap",
     "补充  ›": "Refill",
     "%s卡%d选1": "Choose 1 of {p1} {p0} cards",
+    "预备能量": "Next Energy",
+    "临时魔力": "Temp Mana",
 })
 
 # Lines of a restraint that lost durability, one sentence each.
@@ -4317,6 +4319,16 @@ MANUAL.update({
     "耐久度：%s → %s": "Durability: {p0} → {p1}",
     "耐久度：%s → %s / %s%s": "Durability: {p0} → {p1} / {p2}{p3}",
     "耐久度：%s → %s / %s · 降至%d档": "Durability: {p0} → {p1} / {p2} · Tightness down to {p3}",
+})
+
+# A switch and the name of what it switches, as an action and as the log line it leaves.
+MANUAL.update({
+    "开启%s": "Enable {p0}",
+    "关闭%s": "Disable {p0}",
+    "开启%s。": "Enabled {p0}.",
+    "关闭%s。": "Disabled {p0}.",
+    "需要更多休息回合": "Not enough rest turns",
+    "卡牌、攻击、道具和换姿态等行动都可以拖动。\n电脑按住左键拖动，手机按住后直接滑动；拖到目标上松开即可使用。攻击拖向敌人，自用或换姿态拖向人物。": "Cards, attacks, items and posture changes can all be dragged.\nOn a computer, hold the left button and drag; on a phone, press and slide. Release over the target to use it. Drag attacks onto an enemy, and self-use actions or posture changes onto the character.",
 })
 
 def main():

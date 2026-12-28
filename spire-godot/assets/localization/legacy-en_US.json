@@ -3725,7 +3725,7 @@
     {
       "id": "legacy.h4b24c065494e8c8628cf05ce",
       "source": "临时魔力",
-      "text": "Temporary Mana"
+      "text": "Temp Mana"
     },
     {
       "id": "legacy.h6749ab4ff8276715dfbfc8fc",
@@ -6433,6 +6433,16 @@
       "text": "Close x"
     },
     {
+      "id": "legacy.h8fe638803a398aba10de1dd6",
+      "source": "关闭%s",
+      "text": "Disable {p0}"
+    },
+    {
+      "id": "legacy.h6ee9d25673da7966067fdbfd",
+      "source": "关闭%s。",
+      "text": "Disabled {p0}."
+    },
+    {
       "id": "legacy.h181e5689256dff7f0c81f4b9",
       "source": "关闭%s。不消耗能量或魔力。",
       "text": "Disable {p0}. Costs no energy or mana."
@@ -7780,7 +7790,7 @@
     {
       "id": "legacy.hfbb3f058a2ff13a7d6037e5b",
       "source": "卡牌、攻击、道具和换姿态等行动都可以拖动。\n电脑按住左键拖动，手机按住后直接滑动；拖到目标上松开即可使用。攻击拖向敌人，自用或换姿态拖向人物。",
-      "text": "The actions of Card, assault, props and a change of posture can be delayed.The computer held on to the left.(b) The cell phone is pressed and the cell phone slides directly; Drag to target to untie it.The attack dragged the enemy. Self-utilizing or changing postures drags people to characters."
+      "text": "Cards, attacks, items and posture changes can all be dragged.\nOn a computer, hold the left button and drag; on a phone, press and slide. Release over the target to use it. Drag attacks onto an enemy, and self-use actions or posture changes onto the character."
     },
     {
       "id": "legacy.h76761d3c18ad3744d5092a22",
@@ -12956,6 +12966,16 @@
       "id": "legacy.h8da97ddda990e7c4a3388944",
       "source": "开启",
       "text": "Enable "
+    },
+    {
+      "id": "legacy.hfaad2e65134bedd5cb81f73a",
+      "source": "开启%s",
+      "text": "Enable {p0}"
+    },
+    {
+      "id": "legacy.hf6808699403bcb9349709a68",
+      "source": "开启%s。",
+      "text": "Enabled {p0}."
     },
     {
       "id": "legacy.hdf9a1afdbb76cb200cd78340",
@@ -31538,6 +31558,11 @@
       "text": "Requires effects objects and ops."
     },
     {
+      "id": "legacy.h941da5f1080be0e779d32fb2",
+      "source": "需要更多休息回合",
+      "text": "Not enough rest turns"
+    },
+    {
       "id": "legacy.h7e5133a3d4e784a042efaeb4",
       "source": "需要更多休息回合。",
       "text": "Not enough rest turns."
@@ -31825,7 +31850,7 @@
     {
       "id": "legacy.h73af5a53604500697f3c4c92",
       "source": "预备能量",
-      "text": "Stand by, Energy."
+      "text": "Next Energy"
     },
     {
       "id": "legacy.h531db31687060acfb51a1bd6",
