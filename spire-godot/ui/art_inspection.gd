@@ -19,8 +19,9 @@ func _ready() -> void:
  add_child(shade);shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
  shade.pressed.connect(dismiss)
  scroller=ScrollContainer.new();scroller.name="ArtInspectionScroll";add_child(scroller)
+ # The event carries its place in the scroller; a touch leaves the OS cursor where it was.
  scroller.gui_input.connect(func(event):
-  if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and not event.pressed and not picture.get_global_rect().has_point(get_global_mouse_position()):
+  if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and not event.pressed and not picture.get_global_rect().has_point(scroller.get_global_transform()*event.position):
    scroller.accept_event();dismiss())
  canvas=Control.new();canvas.mouse_filter=Control.MOUSE_FILTER_IGNORE;scroller.add_child(canvas)
  picture=TextureRect.new();picture.name="ArtInspectionImage";picture.texture=texture
