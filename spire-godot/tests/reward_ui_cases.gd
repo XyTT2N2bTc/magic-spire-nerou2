@@ -620,6 +620,17 @@ static func rest_reward_layout(t) -> void:
  for id in ["Reward_card_uncommon","Reward_card_rare","Reward_item_flask"]:
   var button=ui.find_child(id,true,false)
   t.check(button.disabled and t.visible_text(button).contains("需要更多休息回合"),"REST UI insufficient time disables option with visible reason: "+id)
+ # Read as whole sentences: a half translated Japanese one has no glyph that only Chinese writes.
+ var reasons={"en_US":"Not enough rest turns.","ja_JP":"残りの休息ターンが足りない。"}
+ var reason_faults=[]
+ for locale in reasons:
+  ui._set_language(locale);await t.frames()
+  for id in ["Reward_card_uncommon","Reward_card_rare","Reward_item_flask"]:
+   # Name, reason under it, action at the right end.
+   var reason=ui.find_child(id,true,false).get_children().filter(func(child):return child is Label)[1]
+   if reason.text!=reasons[locale] or reason.get_line_count()!=1: reason_faults.append([locale,id,reason.text,reason.get_line_count()])
+ ui._set_language("zh_CN");await t.frames()
+ t.check(reason_faults.is_empty(),"REST UI insufficient time gives its reason in one whole sentence without Chinese in en_US and ja_JP: "+str(reason_faults))
  await Pointer.press(t,ui.find_child("RewardContinue",true,false))
  t.check(ui.game.state.phase=="rest" and ui.game.state.rest_left==2,"REST UI insufficient-time screen still permits free skip")
 

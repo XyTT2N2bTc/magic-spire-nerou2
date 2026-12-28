@@ -1,7 +1,5 @@
 extends RefCounted
 const Navigation=preload("res://tests/interface_ui_cases.gd")
-# The cards whose English title still takes two lines: "Temporary Mana" is the term of the rules texts too.
-const TWO_LINE_TITLES=["Status_temporary_mana","Status_next_energy"]
 
 static func pleasure_extractor(t) -> void:
  var ui=t.ui
@@ -87,11 +85,10 @@ static func run(t) -> void:
    if filter=="all" and levels.any(func(id):return grid.get_node_or_null(id)==null): card_faults.append([locale,"restraint levels missing"])
    for tile in grid.get_children():
     if not scroll.get_global_rect().encloses(tile.get_global_rect()): card_faults.append([locale,tile.name,"cut off"])
-    if locale=="en_US" and String(tile.name) in TWO_LINE_TITLES: continue
     var captions=tile.get_children().filter(func(child):return child is Label)
     if captions[0].get_line_count()!=1 or captions[0].get_rect().intersects(captions[1].get_rect()): card_faults.append([locale,tile.name,captions[0].text,captions[0].get_line_count(),captions[0].get_rect(),captions[1].get_rect()])
   ui._set_language("zh_CN");await t.frames()
- t.check(card_faults.is_empty(),"STATUS overview keeps every entire card visible and its title on one line above its value, in zh_CN, en_US and ja_JP, apart from the two known English titles: "+str(card_faults))
+ t.check(card_faults.is_empty(),"STATUS overview keeps every entire card visible and its title on one line above its value, in zh_CN, en_US and ja_JP: "+str(card_faults))
  await t.capture("ui-status-icons-overview.png")
  await Navigation.press(t,"OpenItems")
  t.check(ui.show_items and not ui.show_pressure,"STATUS uses existing mutually exclusive panel navigation")

@@ -102,6 +102,26 @@ static func inspect_card_art(t) -> void:
  await Pointer.press(t,face);await t.frames()
  await t.move_mouse(Vector2(10,450));await t.mouse_button(Vector2(10,450),MOUSE_BUTTON_LEFT,true);await t.mouse_button(Vector2(10,450),MOUSE_BUTTON_LEFT,false);await t.frames()
  t.check(ui.modal_region()==null and ui.show_encyclopedia and ui.game.export_snapshot()==before,"ART INSPECT backdrop consumes dismissal without click-through")
+ # The release itself decides, not the OS cursor. That cursor rests in one place, so a rule that reads it
+ # answers both releases of a picture alike and fails one of them wherever it rests. At one-to-one the
+ # first picture is taller than the area and stands scrolled, the second is smaller.
+ settings.set_art_style("cards","boar_emperor_blaze","formal")
+ var releases=[]
+ for type in ["boar_emperor_blaze","infusion"]:
+  book.show_entry(book.rows.filter(func(row):return row.category=="cards" and row.id==type)[0]);await t.frames()
+  face=ui.find_child("DisplayCard_encyclopedia_"+type,true,false)
+  for on_picture in [true,false]:
+   await Pointer.press(t,face);await Pointer.press(t,ui.find_child("ArtInspectionZoom",true,false));await t.frames()
+   var inner=ui.find_child("ArtInspectionScroll",true,false)
+   inner.scroll_vertical=300;await t.frames()
+   var dark=inner.get_global_rect().position+Vector2(12,12)
+   var target=inner.get_global_rect().get_center() if on_picture else dark
+   var scrolled=inner.scroll_vertical
+   await t.move_mouse(dark);await t.mouse_button(dark,MOUSE_BUTTON_LEFT,true)
+   await t.move_mouse(target,true);await t.mouse_button(target,MOUSE_BUTTON_LEFT,false);await t.frames()
+   releases.append([type,scrolled,"picture" if on_picture else "dark","closed" if ui.modal_region()==null else "open"])
+   if ui.modal_region()!=null: ui.modal_region().dismiss();await t.frames()
+ t.check(releases==[["boar_emperor_blaze",300,"picture","open"],["boar_emperor_blaze",300,"dark","closed"],["infusion",0,"picture","open"],["infusion",0,"dark","closed"]],"ART INSPECT at one-to-one, scrolled or not, a release on the dark area closes the art and a release on the picture keeps it, wherever the OS cursor rests: "+str(releases))
  await Pointer.press(t,face);await t.frames()
  ui._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST);await t.frames()
  t.check(ui.modal_region()==null and ui.show_encyclopedia,"ART INSPECT Android back dismisses only the inspection")
