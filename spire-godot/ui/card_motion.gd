@@ -86,8 +86,9 @@ func enqueue(events: Array, before: Dictionary) -> void:
    tween.tween_property(ghost,"self_modulate",Color.WHITE,0.08)
   tween.set_parallel(true)
   tween.tween_property(ghost,"position",end-ghost.pivot_offset,0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-  tween.tween_property(ghost,"scale",Vector2.ONE*(1.0 if draws else 0.18),0.42)
-  tween.tween_property(ghost,"rotation",after.get(event.uid,{}).get("rotation",0.0) if draws else -0.22,0.42)
+  # Size and tilt follow the same curve as the place, so the card arrives as one piece.
+  tween.tween_property(ghost,"scale",Vector2.ONE*(1.0 if draws else 0.18),0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+  tween.tween_property(ghost,"rotation",after.get(event.uid,{}).get("rotation",0.0) if draws else -0.22,0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
   if "exhaust" in event.kind:
    tween.tween_property(ghost,"modulate",Palette.color(&"card_motion.burn_out"),0.42)
   elif not draws: tween.tween_property(ghost,"modulate:a",0.0,0.12).set_delay(0.32)

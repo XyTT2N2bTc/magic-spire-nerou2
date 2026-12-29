@@ -1,6 +1,7 @@
 extends Button
 
 const Palette=preload("res://ui/visual_theme.gd")
+const Motion=preload("res://ui/battle/battle_motion.gd")
 const WIDTH_TO_HEIGHT=5.0/8.0
 
 static func dimensions(height: float) -> Vector2:
@@ -165,7 +166,7 @@ var _press_active=false
 # (ui/main.gd::_hand_place_row) assigns HOVER_ZOOM; press feedback multiplies it.
 const HOVER_ZOOM=1.35
 const HOVER_LIFT=44.0
-const HOVER_SECONDS=0.13
+const HOVER_SECONDS=Motion.SHORT
 var hover_zoom=1.0
 var _zoomed=false
 var art_bottom=174.0
@@ -817,21 +818,22 @@ func _press(down: bool) -> void:
  _press_active=down
  _scale_to(PRESS_SECONDS if down else 0.0)
 
-# Presentation scale = hover zoom x press feedback; the only writer of this face's scale.
-# seconds <= 0 or reduced card motion lands at once.
+# Presentation scale = hover zoom x press feedback; the only writer of this face's scale, easing out
+# from the scale it finds. seconds <= 0 or reduced card motion lands at once.
 func _scale_to(seconds: float) -> void:
  if is_instance_valid(press_tween): press_tween.kill()
  var target=Vector2.ONE*((hover_zoom if _zoomed else 1.0)*(PRESS_SCALE if _press_active else 1.0))
  if seconds<=0.0 or _reduced_motion():
   scale=target;return
  press_tween=create_tween()
- press_tween.tween_property(self,"scale",target,seconds)
+ press_tween.tween_property(self,"scale",target,seconds).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 func _reduced_motion() -> bool:
  return art_settings!=null and "reduced_card_motion" in art_settings and bool(art_settings.reduced_card_motion)
 
 # The only hover entry (mouse, and touch through touch_input's synthetic motion): lift, zoom,
-# untilt and raise the face; neighbours never move and nothing is submitted.
+# untilt and raise the face; neighbours never move and nothing is submitted. Each call drops the
+# motion before it and eases out from where the face is, so a quick sweep neither jumps nor queues.
 func _hover(raised: bool) -> void:
  if not lift_on_hover: return
  # A drag rebound already heads home; the mouse exit that follows the drop must not cut it short.
@@ -846,7 +848,7 @@ func _hover(raised: bool) -> void:
  _scale_to(HOVER_SECONDS)
  if _reduced_motion():
   position=target;rotation=angle;return
- tween=create_tween().set_parallel(true)
+ tween=create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
  tween.tween_property(self,"position",target,HOVER_SECONDS)
  tween.tween_property(self,"rotation",angle,HOVER_SECONDS)
 
