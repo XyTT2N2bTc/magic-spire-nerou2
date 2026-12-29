@@ -50,29 +50,16 @@ const Stroke=preload("res://ui/battle/durability_stroke.gd")
 const DetailHint=preload("res://ui/battle/detail_hint.gd")
 const EquipmentPortrait=preload("res://ui/equipment_portrait.gd")
 const BodyOverlay=preload("res://ui/battle/body_overlay.gd")
+const Motion=preload("res://ui/battle/battle_motion.gd")
 
 # Longest stay after a submit (the chosen stroke runs back to its new value, then the picker goes).
 const LEAVE_SECONDS=0.12
-# Motion lengths (seconds) and offsets (pixels), all here. Entrance: same-side row i of k waits
-# ENTER_ROW_DELAY*i/(k-1); its leader draws out from the ring over ENTER_LEADER; its frame pops
-# from the leader join ENTER_POP_AFTER after the leader starts, over ENTER_POP (overshooting
-# scale); the last row ends at ENTER_SECONDS.
-const ENTER_SECONDS=0.2
-const ENTER_ROW_DELAY=0.06
-const ENTER_LEADER=0.09
-const ENTER_POP_AFTER=0.03
-const ENTER_POP=0.11
 # Hover or focus: the lit rings' radii x (1 + PULSE_DEPTH*sin(t/PULSE_TIME)); FLOW_DOTS dots run
 # along the lit leader once per FLOW_PERIOD.
 const PULSE_DEPTH=0.12
 const PULSE_TIME=0.18
 const FLOW_DOTS=3
 const FLOW_PERIOD=0.5
-# Overlay: cards slide out from behind the shown frame (ease out), card i starting
-# SLIDE_CARD_DELAY*i later and all ending at SLIDE_SECONDS; the dim fades in over DIM_FADE.
-const SLIDE_SECONDS=0.12
-const SLIDE_CARD_DELAY=0.004
-const DIM_FADE=0.08
 # Floating: each shown frame's art drifts FLOAT_X / FLOAT_Y at a frequency in FLOAT_HZ, phases
 # fixed by row and side; the open overlay's frame and cards stay still.
 const FLOAT_X=1.5
@@ -162,6 +149,7 @@ func configure(ui, data: Dictionary) -> void:
   # Re-indexed first: no later step (closing the overlay fires its cards' exit callbacks) can then
   # read the new frames through the old index.
   _index_frames()
+  var host=expanded;var slide=_slide_from
   _set_expanded("")
   _refusals=data.refusals_fn.call()
   if not _built:
@@ -171,9 +159,11 @@ func configure(ui, data: Dictionary) -> void:
   # Stored after the build: paging can land on another page than the one asked for (a first opening
   # asks for ""), and the next sync of the same content must match the page shown.
   _key=_layout_key()
-  # A rebuild re-applies the focus as a move, so a focused stack reopens its overlay.
+  # A rebuild re-applies the focus as a move, so a focused stack reopens its overlay, its slide going
+  # on where it was.
   if _host_of.has(focus_id) or _layout.get("stacks",{}).has(focus_id):
    var kept=focus_id;focus_id="";_set_focus(kept,false)
+   if host!="" and expanded==host: _slide_from=slide
  else:
   _update_values()
  if focus_id=="" or not _has(focus_id): _set_focus(String(data.get("focus","")),false)
@@ -281,7 +271,7 @@ func _build(ui) -> void:
   ids.sort_custom(func(a,b):return _layout.frames[a].position.y<_layout.frames[b].position.y)
   var s=1.0 if side=="right" else 0.0
   for i in ids.size():
-   _delay[ids[i]]=ENTER_ROW_DELAY*float(i)/float(maxi(ids.size()-1,1))
+   _delay[ids[i]]=Motion.ENTER_ROW_DELAY*float(i)/float(maxi(ids.size()-1,1))
    _wave[ids[i]]=[TAU*lerpf(FLOAT_HZ[0],FLOAT_HZ[1],fposmod(i*0.37+s*0.5,1.0)),TAU*lerpf(FLOAT_HZ[0],FLOAT_HZ[1],fposmod(i*0.61+s*0.25+0.3,1.0)),float(i)*1.3+s*2.1,float(i)*0.7+s*0.9]
  var rings=Control.new();rings.name="RestraintRings";rings.mouse_filter=Control.MOUSE_FILTER_IGNORE
  rings.size=Layout.CANVAS;add_child(rings)
@@ -359,7 +349,8 @@ static func _stroke(button: Control) -> Control:
  return button.get_node("RestraintFrameArt/DurabilityStroke")
 
 # The one placement of a stroke: the drawn rect relative to its slot, the glow of a clears frame
-# and the durability share. Build and value redraw both come here.
+# and the durability share. Build and value redraw both come here; how much of that share shows during
+# the entrance is written by _apply_motion alone.
 static func _place_stroke(stroke: Control, f: Dictionary, slot: Rect2, drawn: Rect2) -> void:
  stroke.position=drawn.position-slot.position;stroke.size=drawn.size
  stroke.glow=String(f.get("grade",""))=="clears"
@@ -638,8 +629,8 @@ func _set_expanded(id: String) -> void:
   drawn.position-=origin
   var card=_frame_button(piece,Rect2(slot.position-origin,slot.size),drawn,drawn,String(_layout.side[expanded]),"RestraintCard_")
   parent.add_child(card)
-  # Slides from behind the shown frame: the art starts at the frame's centre.
-  card.set_meta("slide_from",Rect2(_layout.frames[expanded]).get_center()-slot.get_center())
+  # Slides from behind the shown frame: the art starts exactly under its front frame (one drawn size).
+  card.set_meta("slide_from",Rect2(_layout.drawn[expanded]).get_center()-slot.get_center())
   _cards[piece]=card
  _apply_focus()
  _apply_motion()
@@ -791,22 +782,24 @@ func _process(delta: float) -> void:
  if not _motion or _leaving!=null: set_process(false);return
  _clock+=delta
  _apply_motion()
- var entering=_enter_from>=0.0 and _clock-_enter_from<=ENTER_SECONDS+delta
+ var entering=_enter_from>=0.0 and _clock-_enter_from<=Motion.ENTER_SECONDS+delta
  var lit=focus_id!="" or hover_id!=""
  if entering or (expanded=="" and lit):
   get_node("RestraintRings").queue_redraw()
  if expanded!="": get_node("RestraintExpand").queue_redraw()
 
-# Writes every art child for the current clock: entrance scale, float offset (not on the open
-# overlay's frame), card slide. At rest (reduced motion, or after the entrance and slide) every
-# scale is 1 and every offset 0 except the float.
+# Writes every art child for the current clock: entrance scale and stroke, float offset (not on the
+# frame of an open overlay), card slide. At rest (reduced motion, or after the entrance and
+# slide) every scale is 1, every stroke whole and every offset 0 except the float.
 func _apply_motion() -> void:
  var enter=_clock-_enter_from if _enter_from>=0.0 else INF
  for id in _frames:
   var art: Control=_frames[id].get_node("RestraintFrameArt")
-  var pop=clampf((enter-float(_delay.get(id,0.0))-ENTER_POP_AFTER)/ENTER_POP,0.0,1.0)
-  var grow=_back_out(pop)
+  var own=enter-float(_delay.get(id,0.0))
+  var grow=Motion.back_out((own-Motion.ENTER_POP_AFTER)/Motion.ENTER_POP)
   art.scale=Vector2(grow,grow)
+  var stroke=_stroke(_frames[id]);var share=Motion.ease_out((own-Motion.STROKE_AFTER)/Motion.STROKE_SECONDS)
+  if stroke.reveal!=share: stroke.reveal=share;stroke.queue_redraw()
   var wave: Array=_wave.get(id,[])
   if not _motion or id==expanded or wave.is_empty(): art.position=Vector2.ZERO
   else: art.position=Vector2(FLOAT_X*sin(wave[0]*_clock+wave[2]),FLOAT_Y*sin(wave[1]*_clock+wave[3]))
@@ -815,25 +808,18 @@ func _apply_motion() -> void:
  var stacked: Array=_layout.stacks[expanded]
  for i in stacked.size():
   var card: Control=_cards[stacked[i]]
-  var start=SLIDE_CARD_DELAY*float(i)
-  var p=clampf((slide-start)/maxf(SLIDE_SECONDS-start,0.001),0.0,1.0)
-  card.get_node("RestraintFrameArt").position=Vector2(card.get_meta("slide_from",Vector2.ZERO))*pow(1.0-p,3.0)
-
-# Overshooting ease (0 -> 1, a little past 1 on the way, exactly 1 at the end).
-static func _back_out(p: float) -> float:
- if p>=1.0: return 1.0
- var c=1.70158
- return 1.0+(c+1.0)*pow(p-1.0,3.0)+c*pow(p-1.0,2.0)
+  var start=minf(Motion.SLIDE_CARD_DELAY*float(i),Motion.SLIDE_SPAN)
+  card.get_node("RestraintFrameArt").position=Vector2(card.get_meta("slide_from",Vector2.ZERO))*(1.0-Motion.ease_out((slide-start)/Motion.SLIDE_SECONDS))
 
 # Drawn share of a frame's leader during the entrance (1 at rest).
 func _reveal(id) -> float:
  if _enter_from<0.0: return 1.0
- return clampf((_clock-_enter_from-float(_delay.get(id,0.0)))/ENTER_LEADER,0.0,1.0)
+ return Motion.ease_out((_clock-_enter_from-float(_delay.get(id,0.0)))/Motion.ENTER_LEADER)
 
 # Overlay dim strength (1 at rest).
 func _dim() -> float:
  if _slide_from<0.0: return 1.0
- return clampf((_clock-_slide_from)/DIM_FADE,0.0,1.0)
+ return Motion.ease_out((_clock-_slide_from)/Motion.DIM_FADE)
 
 # The first `share` of a polyline by length (its last point is where that share ends).
 static func _leader_part(points: PackedVector2Array, share: float) -> PackedVector2Array:

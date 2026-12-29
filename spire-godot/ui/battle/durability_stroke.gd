@@ -6,7 +6,7 @@ extends Control
 # the line low -> mid -> high (restraint_pick.durability_*). A maximum of zero or less draws no
 # stroke. A gray frame fills and edges in the neutral gray set (frame_colours) and multiplies only
 # its stroke by drag.blocked_tint; the focused frame adds an accent.focus outline. The owner sets
-# the fields and calls queue_redraw only when its value key changes.
+# the fields and calls queue_redraw only when its value key or the part on show changes.
 
 const Palette=preload("res://ui/visual_theme.gd")
 
@@ -17,6 +17,9 @@ const GLOW_ALPHA=0.55
 const CORNER_STEPS=6
 
 var ratio=-1.0
+# Part of that stroke on show, 0..1 along its length (the entrance draws it out); it only cuts the
+# drawing, the ratio, its colours and "no maximum, no stroke" stay as they are.
+var reveal=1.0
 var line_width=2.0
 var radius=12.0
 var blocked=false
@@ -104,7 +107,7 @@ func _draw() -> void:
   style.shadow_color=Color(accent.r,accent.g,accent.b,GLOW_ALPHA);style.shadow_size=roundi(line_width*4.0)
  draw_style_box(style,rect)
  var inner=rect.grow(-line_width/2.0)
- var stroke=path(inner,ratio,maxf(0.0,radius-line_width/2.0))
+ var stroke=path(inner,ratio*reveal,maxf(0.0,radius-line_width/2.0))
  if stroke.points.size()>=2:
   var colors=PackedColorArray()
   for u in stroke.params: colors.append(color_at(u)*tint)
