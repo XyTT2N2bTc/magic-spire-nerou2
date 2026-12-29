@@ -43,7 +43,12 @@ static func run(t) -> void:
   var seen=await preload("res://tests/card_interaction_ui_cases.gd").page_hover(t,faces[0],frame)
   t.check(seen.values().all(func(held):return held),"OPENING UI a hovered card stays in place, whole inside the scroll frame and the only copy of itself, with its detail panel beside it: "+str(seen))
   await t.capture("ui-departure-card-hover.png")
- t.check(await t.click("departure",{"op":"card"}) and ui.game.state.departure.stage=="done" and ui.view.reward_panel.destination.contains("变化为"),"OPENING UI card click performs actual transformation and shows result")
+ # The card face itself is what a player clicks: the fact's registered button is the face
+ # ui/departure_screen.gd::build made, so click it with a real pointer instead of its signal.
+ var card_choice=ui.view.display_facts.filter(func(c):return c.payload.kind=="departure" and c.payload.op=="card" and c.valid)[0]
+ var card_version=ui.view.version
+ await t.click_control(ui.candidate_buttons[ui.display_key(card_choice.payload)])
+ t.check(ui.game.state.departure.stage=="done" and ui.view.reward_panel.destination.contains("变化为") and ui.view.version==card_version+1,"OPENING UI a real pointer click on the departure card face performs the transformation once and shows its result: "+str([ui.game.state.departure.stage,ui.view.version-card_version]))
  t.check(await t.click("departure",{"op":"finish"}) and ui.view.phase=="map","OPENING UI result confirmation leaves opening")
  ui.game=Cases.fixture("wrist");ui._reset_interface(ui.game.get_view());ui.render();await t.frames()
  t.check(await t.click("departure",{"op":"choose","option":"wrist"}) and ui.game.state.equipment.size()==1 and ui.view.reward_panel.destination.contains("中级、紧度3、无锁"),"OPENING UI wrist option installs medium unlocked tier-three rope")
