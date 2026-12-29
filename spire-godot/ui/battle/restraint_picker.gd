@@ -29,13 +29,17 @@ extends Control
 # Every pointer close goes through _pointer_close.
 # Opening and closing never call configure, layout or the refusal reader and never move a frame.
 #
-# Motion (constants below; off with reduced motion, handed in by the same sync): every frame and
-# card draws inside its art child `RestraintFrameArt` (back frame, stroke, name, "+n"); motion only moves
-# or scales that child and draws the leader layer partly, so click rects are final from the first
-# frame and input is never held. _process alone advances it, its clock summing `delta` only; it
-# never reads facts, calls layout or the refusal reader, or builds or frees nodes. The entrance
-# plays once, on the first build after opening; a rebuild during it keeps its clock (nothing
-# replays or cuts short), a later one lands at once.
+# Motion (lengths and curves in ui/battle/battle_motion.gd; off with reduced motion, handed in by the
+# same sync): every frame and card draws inside its art child `RestraintFrameArt` (back frame, stroke,
+# name, "+n"); motion only moves or scales that child, draws the stroke and the leader layer partly and
+# fades whole pictures, so click rects are final from the first frame and input is never held: a press
+# first lands whatever is under way (_settle), then is judged once on that picture.
+# Coming in (entrance, slide) runs on _process alone, its clock summing `delta` only; it never reads
+# facts, calls layout or the refusal reader, or builds or frees nodes. The entrance plays once, on the
+# first build after opening; a rebuild during it or during a slide keeps its clock (nothing replays or
+# cuts short), a later one lands at once.
+# Going out is only drawn, already closed to input: a closed overlay folding back (_start_fold) and
+# the leave (leave), each on a tween of its own that frees it at the end.
 #
 # Reuse and invalidation (docs/spec/response-pipeline.md, section body_details): the layout key
 # (source, locale, hit, coarse, the region page the last build landed on, frame set in order with
@@ -52,8 +56,6 @@ const EquipmentPortrait=preload("res://ui/equipment_portrait.gd")
 const BodyOverlay=preload("res://ui/battle/body_overlay.gd")
 const Motion=preload("res://ui/battle/battle_motion.gd")
 
-# Longest stay after a submit (the chosen stroke runs back to its new value, then the picker goes).
-const LEAVE_SECONDS=0.12
 # Hover or focus: the lit rings' radii x (1 + PULSE_DEPTH*sin(t/PULSE_TIME)); FLOW_DOTS dots run
 # along the lit leader once per FLOW_PERIOD.
 const PULSE_DEPTH=0.12
@@ -100,11 +102,18 @@ var focus_id=""
 # The frame chosen by the last selectable press (read by leave for the stroke that runs back);
 # "" until then.
 var chosen=""
+# The leave after a submit: its tween, and how far it has run in seconds (-1 before it).
 var _leaving: Tween=null
+var _leave_at=-1.0
 var hover_id=""
 var page=""
 # The shown frame whose overlay is open, or "".
 var expanded=""
+# The picture of the last closed overlay while it folds back (see _start_fold), its tween and the
+# frame it folds into; null, null and "" when none.
+var _fold: Control=null
+var _folding: Tween=null
+var _fold_host=""
 # Process frame of the last press outside the stay area that closed the overlay, -1 none (see the
 # end of _input).
 var _swallow_frame=-1
@@ -141,7 +150,7 @@ var _wave: Dictionary={}
 func configure(ui, data: Dictionary) -> void:
  _data=data;_ui=ui
  _motion=not bool(data.get("reduced_motion",false))
- if not _motion: _enter_from=-1.0;_slide_from=-1.0
+ if not _motion: _end_fold();_enter_from=-1.0;_slide_from=-1.0
  set_process(_motion and _leaving==null)
  position=Vector2.ZERO;size=Layout.CANVAS
  mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -149,8 +158,9 @@ func configure(ui, data: Dictionary) -> void:
   # Re-indexed first: no later step (closing the overlay fires its cards' exit callbacks) can then
   # read the new frames through the old index.
   _index_frames()
+  _end_fold()
   var host=expanded;var slide=_slide_from
-  _set_expanded("")
+  _set_expanded("",false)
   _refusals=data.refusals_fn.call()
   if not _built:
    _built=true
@@ -572,27 +582,27 @@ func _apply_focus() -> void:
 
 # The one writer of `expanded`: opening builds RestraintExpand over every frame, ring and leader
 # (the canvas dims, the shown frame is lifted above it in place with its ring and leader deepened,
-# one card per stacked piece at the layout's expand rects); closing frees it and puts the frame
-# back. Neither calls configure, layout or the refusal reader, nor moves any frame.
-func _set_expanded(id: String) -> void:
+# one card per stacked piece at the layout's expand rects); closing frees it at once, leaving at most
+# its picture to fold back (not with `fold` false, a rebuild), and puts the frame back. Neither calls
+# configure, layout or the refusal reader, nor moves any frame.
+func _set_expanded(id: String, fold: bool=true) -> void:
  if id==expanded: return
+ _end_fold()
+ var next=id if _layout.get("stacks",{}).has(id) else ""
  var old=get_node_or_null("RestraintExpand")
  if old!=null:
+  if fold and _motion and next=="": _start_fold()
   remove_child(old);old.queue_free()
- if _frames.has(expanded):
-  move_child(_frames[expanded],int(_frames[expanded].get_meta("index",_frames[expanded].get_index())))
+ if _fold==null: _lower(expanded)
  _cards.clear()
- expanded=id if _layout.get("stacks",{}).has(id) else ""
+ expanded=next
  _slide_from=_clock if _motion and expanded!="" else -1.0
  if expanded=="": _apply_motion();return
  var geometry: Dictionary=_layout.expand[expanded]
  var layer=Control.new();layer.name="RestraintExpand";layer.size=Layout.CANVAS
  layer.mouse_filter=Control.MOUSE_FILTER_STOP
- var dim=Palette.color(&"filter.dim")
- var lit=[expanded]
- layer.draw.connect(func():
-  layer.draw_rect(Rect2(Vector2.ZERO,Layout.CANVAS),Color(dim.r,dim.g,dim.b,EXPAND_DIM_ALPHA*_dim()))
-  _draw_rings(layer,lit,true))
+ var lit=expanded
+ layer.draw.connect(func():_draw_shade(layer,lit,_dim()))
  # A press on the layer itself (in the stay area, off the cards and the shown frame; _input takes
  # one outside it) only closes (no submit, no exit), deferred: the close frees this layer.
  layer.gui_input.connect(func(event):
@@ -635,16 +645,83 @@ func _set_expanded(id: String) -> void:
  _apply_focus()
  _apply_motion()
 
+# Puts a lifted frame back at its place in the order; nothing for "".
+func _lower(id: String) -> void:
+ if _frames.has(id): move_child(_frames[id],int(_frames[id].get_meta("index",_frames[id].get_index())))
+
+# What an overlay draws under its cards for the frame `host`: the canvas dim at `strength` and the
+# frame's ring and leader, deepened.
+func _draw_shade(layer: Control, host: String, strength: float) -> void:
+ var dim=Palette.color(&"filter.dim")
+ layer.draw_rect(Rect2(Vector2.ZERO,Layout.CANVAS),Color(dim.r,dim.g,dim.b,EXPAND_DIM_ALPHA*strength))
+ _draw_rings(layer,[host],true)
+
+# The open overlay's picture as it closes (called by _set_expanded while the overlay still stands): from
+# wherever they are the cards slide back under the host frame, which stays lifted until the end, and
+# the dim fades. Only the cards' art children are kept, moved out of their buttons, so the picture
+# takes no pointer, focus or callback. At most one; _end_fold alone removes it, at the end or as
+# soon as anything opens, is pressed, is rebuilt or turns motion off.
+func _start_fold() -> void:
+ _fold_host=expanded
+ var host=expanded;var strength=_dim()
+ var geometry: Dictionary=_layout.expand[host]
+ # A scrolled overlay shows its cards through a window; the fold keeps it.
+ var window=Rect2(geometry.view) if bool(geometry.scroll) else Rect2(Vector2.ZERO,Layout.CANVAS)
+ _fold=Control.new();_fold.name="RestraintFold"
+ var shade=Control.new();shade.name="Shade";shade.size=Layout.CANVAS
+ shade.draw.connect(func():_draw_shade(shade,host,strength))
+ var pile=Control.new();pile.name="Pile";pile.position=window.position;pile.size=window.size
+ pile.clip_contents=bool(geometry.scroll)
+ for part in [_fold,shade,pile]: part.mouse_filter=Control.MOUSE_FILTER_IGNORE
+ _fold.add_child(shade);_fold.add_child(pile)
+ var under=Rect2(_layout.drawn[host]).get_center()-window.position
+ for id in _cards:
+  var card: Control=_cards[id]
+  var art: Control=card.get_node("RestraintFrameArt")
+  var at=(get_global_transform().affine_inverse()*card.get_global_transform()).origin-window.position
+  art.set_meta("fold",[at+art.position,under-card.size/2.0])
+  card.remove_child(art);pile.add_child(art)
+ add_child(_fold);move_child(_fold,_frames[host].get_index())
+ _fold_step(0.0)
+ var length=maxf(Motion.FOLD_SECONDS,Motion.DIM_OUT)
+ _folding=create_tween()
+ _folding.tween_method(_fold_step,0.0,length,length)
+ _folding.tween_callback(_end_fold)
+
+# The fold `at` seconds in.
+func _fold_step(at: float) -> void:
+ _fold.get_node("Shade").modulate.a=1.0-Motion.ease_out(at/Motion.DIM_OUT)
+ for art in _fold.get_node("Pile").get_children():
+  var way: Array=art.get_meta("fold")
+  art.position=Vector2(way[0]).lerp(way[1],Motion.ease_out(at/Motion.FOLD_SECONDS))
+
+func _end_fold() -> void:
+ if _fold==null: return
+ var host=_fold_host
+ _folding.kill();_folding=null;_fold_host=""
+ remove_child(_fold);_fold.queue_free();_fold=null
+ _lower(host)
+
+# Lands whatever is under way at its end state: the entrance, the slide and the fold.
+func _settle() -> void:
+ _end_fold()
+ if _enter_from<0.0 and _slide_from<0.0: return
+ _enter_from=-1.0;_slide_from=-1.0
+ _apply_motion()
+ get_node("RestraintRings").queue_redraw()
+ if expanded!="": get_node("RestraintExpand").queue_redraw()
+
 # The stay area of an open overlay is its shown slot and its cards, gap_s apart, so a pointer moving
 # between them never closes it.
 func _input(event: InputEvent) -> void:
- # Leaving (see leave): the node opens or closes no overlay and handles no event; a key, mouse
- # button or touch press (not an echo) ends the leave at once and still reaches whatever lies
- # under it, so input is never locked.
+ # Any key, mouse button or touch press (not an echo) first ends the motion under way, then goes on
+ # to whatever it is meant for, so input never waits for a picture. Leaving (see leave), the node
+ # ends with it: it opens or closes no overlay and handles no event itself.
+ var pressed=event.is_pressed() and not event.is_echo() and (event is InputEventKey or event is InputEventMouseButton or event is InputEventScreenTouch)
  if _leaving!=null:
-  if event.is_pressed() and not event.is_echo() and (event is InputEventKey or event is InputEventMouseButton or event is InputEventScreenTouch):
-   _leaving.kill();queue_free()
+  if pressed: _leaving.kill();queue_free()
   return
+ if pressed: _settle()
  # One stay-area hit test for a mouse move (touch opens by a hold, not a move) and a press: outside
  # it the open overlay closes, and a press that closed it does nothing else (also off the canvas).
  # A mouse move that leaves no overlay open then opens the overlay of the stacked frame under it.
@@ -754,27 +831,32 @@ func _fade_ring(layer: CanvasItem, indices: PackedInt32Array, center: Vector2, e
 
 # Leaving after a submit (ui/main.gd::_restraint_choose renamed this node and moved it out of the
 # battle layout): every control of this node stops taking the pointer and focus, an open overlay
-# included, which stays drawn so the chosen card's stroke can still run back. The chosen stroke
-# tweens from its old ratio to `value` ([durability, maximum]) within LEAVE_SECONDS, then the node
-# frees itself; a press meanwhile ends it early (see _input).
+# included, which stays drawn so the chosen card's stroke can still run back. The chosen stroke runs
+# from its old ratio to `value` ([durability, maximum]), then the whole picture fades and the node
+# frees itself at LEAVE_SECONDS; a press meanwhile ends it early (see _input).
 func leave(value: Array) -> void:
  # Motion stops at its end state (floating stays where it is).
- _enter_from=-1.0;_slide_from=-1.0;_apply_motion();set_process(false)
+ _settle();set_process(false)
  for node in find_children("*","Control",true,false):
   node.mouse_filter=Control.MOUSE_FILTER_IGNORE;node.focus_mode=Control.FOCUS_NONE
- var target=Stroke.ratio_of(float(value[0]),float(value[1]))
  var node=_node(chosen)
  var stroke=_stroke(node) if node!=null else null
- _leaving=create_tween()
  # The frame may be freed before the leave ends (the picker rebuilt or reset): the step holds the
  # stroke's instance id, not the node (a freed captured node errors on every call), and skips it.
- var stroke_id=stroke.get_instance_id() if stroke!=null else 0
- var step=func(r):
-  var live=instance_from_id(stroke_id)
-  if live!=null: live.ratio=r;live.queue_redraw()
- if stroke!=null: _leaving.tween_method(step,stroke.ratio,maxf(target,0.0),LEAVE_SECONDS)
- else: _leaving.tween_interval(LEAVE_SECONDS)
+ var step=_leave_step.bind(stroke.get_instance_id() if stroke!=null else 0,stroke.ratio if stroke!=null else 0.0,maxf(Stroke.ratio_of(float(value[0]),float(value[1])),0.0))
+ _leaving=create_tween()
+ _leaving.tween_method(step,0.0,Motion.LEAVE_SECONDS,Motion.LEAVE_SECONDS)
  _leaving.tween_callback(queue_free)
+
+# The leave `at` seconds in: the chosen stroke between its ratios `from` and `to`, the fade of the
+# whole node, and an open overlay's dim (see _dim).
+func _leave_step(at: float, stroke_id: int, from: float, to: float) -> void:
+ _leave_at=at
+ modulate.a=1.0-Motion.ease_out((at-Motion.LEAVE_FADE_AFTER)/Motion.LEAVE_FADE)
+ var stroke=instance_from_id(stroke_id) if stroke_id!=0 else null
+ if stroke!=null: stroke.ratio=lerpf(from,to,Motion.ease_out(at/Motion.LEAVE_STROKE));stroke.queue_redraw()
+ var layer=get_node_or_null("RestraintExpand")
+ if layer!=null: layer.queue_redraw()
 
 # One motion step: the clock advances by `delta` only; the art children take their place and at
 # most the top leader layer redraws (two while an entrance runs under an open overlay).
@@ -789,7 +871,7 @@ func _process(delta: float) -> void:
  if expanded!="": get_node("RestraintExpand").queue_redraw()
 
 # Writes every art child for the current clock: entrance scale and stroke, float offset (not on the
-# frame of an open overlay), card slide. At rest (reduced motion, or after the entrance and
+# frame of an open or folding overlay), card slide. At rest (reduced motion, or after the entrance and
 # slide) every scale is 1, every stroke whole and every offset 0 except the float.
 func _apply_motion() -> void:
  var enter=_clock-_enter_from if _enter_from>=0.0 else INF
@@ -801,7 +883,7 @@ func _apply_motion() -> void:
   var stroke=_stroke(_frames[id]);var share=Motion.ease_out((own-Motion.STROKE_AFTER)/Motion.STROKE_SECONDS)
   if stroke.reveal!=share: stroke.reveal=share;stroke.queue_redraw()
   var wave: Array=_wave.get(id,[])
-  if not _motion or id==expanded or wave.is_empty(): art.position=Vector2.ZERO
+  if not _motion or id==expanded or id==_fold_host or wave.is_empty(): art.position=Vector2.ZERO
   else: art.position=Vector2(FLOAT_X*sin(wave[0]*_clock+wave[2]),FLOAT_Y*sin(wave[1]*_clock+wave[3]))
  if expanded=="" or not _layout.get("stacks",{}).has(expanded): return
  var slide=_clock-_slide_from if _slide_from>=0.0 else INF
@@ -816,8 +898,12 @@ func _reveal(id) -> float:
  if _enter_from<0.0: return 1.0
  return Motion.ease_out((_clock-_enter_from-float(_delay.get(id,0.0)))/Motion.ENTER_LEADER)
 
-# Overlay dim strength (1 at rest).
+# Overlay dim strength (1 at rest). Leaving, the node's own fade already covers the dim, so it is
+# divided out: on screen the dim goes by its own curve alone, never by the product of the two.
 func _dim() -> float:
+ if _leave_at>=0.0:
+  if modulate.a<=0.0: return 0.0
+  return (1.0-Motion.ease_out((_leave_at-(Motion.LEAVE_SECONDS-Motion.DIM_OUT))/Motion.DIM_OUT))/modulate.a
  if _slide_from<0.0: return 1.0
  return Motion.ease_out((_clock-_slide_from)/Motion.DIM_FADE)
 

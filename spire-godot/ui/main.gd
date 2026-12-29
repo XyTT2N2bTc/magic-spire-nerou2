@@ -3342,7 +3342,8 @@ func _restraint_frames(source: Dictionary) -> Array:
 
 # A selectable frame's submit: the picker leaves the layout first (a submit may rebuild it) and,
 # once the submit landed, stays as RestraintPickerLeaving while the chosen stroke runs back to the
-# new value (ui/battle/restraint_picker.gd::leave, at most LEAVE_SECONDS); reduced motion or a
+# new value and the picture fades (ui/battle/restraint_picker.gd::leave, for
+# ui/battle/battle_motion.gd::LEAVE_SECONDS, closed to input throughout); reduced motion or a
 # rejected submit frees it at once, and a rejected submit (the mode still restraint: a landed
 # submit clears the chosen card and show_body) rebuilds the picker in the layout through _body_overlay_sync in the same call, so the
 # dim layer never shows alone.
