@@ -2189,13 +2189,12 @@ func _card(card: Dictionary, rect: Rect2, fn: Callable, rotation_value: float=0,
   var ghost=_card(hover_entry.call(),Rect2(Vector2.ZERO,CardFace.dimensions(height)),func():pass,0,owner,false,false,false)
   _ignore_mouse(ghost)
   return ghost
- if lift:
-  button.inspect_requested=func(raised):
-   if raised and not button.description_expanded: _card_interaction().inspect(button)
-   elif is_instance_valid(card_interaction): card_interaction.close_inspection(button)
  if hand_interaction and not card.uid.begins_with("reward_") and not card.get("unplayable",false):
   if not card.get("chained",false): button.drag_payload={"card_uid":card.uid,"free":button.free_face,"version":view.version}
   button.drag_began.connect(func(_data): selected_card=""; selected_candidate=""; _clear_drop_targets(); _clear_player_picker())
+  # The drag layer follows the pointer by its own _input: created at the first drag it would aim at the
+  # canvas origin until the next motion, so the hover that comes before every drag creates it.
+  button.mouse_entered.connect(_card_interaction)
  button.flip_requested.connect(func():
   if hand_interaction and _selecting_hand(): return
   if card.get("single_face",false): return
@@ -2251,14 +2250,10 @@ func _card(card: Dictionary, rect: Rect2, fn: Callable, rotation_value: float=0,
  if merged.is_empty(): _refresh_card_face(button,card)
  button.mouse_entered.connect(func():_card_tooltip(button,hover_entry.call()))
  button.description_changed.connect(func(expanded):
-  if expanded:
-   if is_instance_valid(card_interaction): card_interaction.close_inspection(button)
-   _hide_term()
+  if expanded: _hide_term()
   elif touch_input.finger<0 and button.is_visible_in_tree():
    var hovered=get_viewport().gui_get_hovered_control()
-   if hovered==button or (hovered!=null and button.is_ancestor_of(hovered)):
-    if button.lift_on_hover: _card_interaction().inspect(button)
-    _card_tooltip(button,hover_entry.call()))
+   if hovered==button or (hovered!=null and button.is_ancestor_of(hovered)): _card_tooltip(button,hover_entry.call()))
  button.mouse_exited.connect(_hide_term)
  button.focus_entered.connect(func():_card_tooltip(button,hover_entry.call()))
  button.focus_exited.connect(_hide_term)
@@ -2346,9 +2341,14 @@ func _card_tooltip(button: Button, card: Dictionary) -> void:
  # (docs/spec/card-terms.md「接口」); the summary keeps the selected body route and live success chance.
  var terms=card.face_keywords[side]
  if lines.is_empty() and terms.is_empty(): _hide_term();return
- var anchor=button
- if is_instance_valid(card_interaction) and card_interaction.inspected==button and is_instance_valid(card_interaction.preview): anchor=card_interaction.preview
- _show_term(anchor,{"label":card.name+("" if card.single_face else (" · "+card.face_names[side])),"detail":"\n".join(lines),"terms":terms})
+ _show_term(button,{"label":card.name+("" if card.single_face else (" · "+card.face_names[side])),"detail":"\n".join(lines),"terms":terms})
+ # _show_term places the panel off the face as it is now, but a hand face has only begun to rise. Placing
+ # it once more after each of those placements keeps it off everything the face will cover.
+ if button.lift_on_hover and term_anchor==button and is_instance_valid(term_popup):
+  var clear_face=func():
+   if is_instance_valid(button): _position_term.call_deferred(button.shown_rect())
+  term_popup.minimum_size_changed.connect(clear_face)
+  clear_face.call()
 
 func _remove_local_panel(node_name: String) -> void:
  var panel=layout.get_node_or_null(node_name)

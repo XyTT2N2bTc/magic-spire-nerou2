@@ -23,7 +23,7 @@ static func build(ui) -> void:
    var entry=panel.entries[i];var choice=Queries.fact_by_key(ui.view,entry.action_key)
    var card=preload("res://data/encyclopedia.gd").card(entry.type)
    card.uid=entry.uid if entry.uid!="" else "departure_"+entry.type
-   var button=ui._card(card,Rect2((i%5)*242,floori(i/5.0)*352,224,330),func():ui.command_router.emit(String(choice.payload.get("kind","")),choice),0,contents,false,true)
+   var button=ui._card(card,Rect2((i%5)*242,floori(i/5.0)*352,224,330),func():ui.command_router.emit(String(choice.payload.get("kind","")),choice),0,contents,false,false)
    button.disabled=not entry.valid;button.name="DepartureCard_"+str(i)
    ui.candidate_buttons[choice.key]=button
   return

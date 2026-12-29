@@ -109,7 +109,7 @@ static func cards(ui, root: Control) -> void:
   var choice=choices[i]
   var card=preload("res://data/encyclopedia.gd").card(choice.payload.get("type",entry.symbol))
   card.uid="reward_"+card.type
-  var button=ui._card(card,Rect2(left+i*(width+gap),295,width,324),func():ui.command_router.emit(String(choice.payload.get("kind","")),choice),0,root,false,true)
+  var button=ui._card(card,Rect2(left+i*(width+gap),295,width,324),func():ui.command_router.emit(String(choice.payload.get("kind","")),choice),0,root,false,false)
   button.name="RewardChoice_"+card.type
   button.disabled=not choice.valid
   ui.candidate_buttons[choice.key]=button

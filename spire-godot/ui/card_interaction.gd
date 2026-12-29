@@ -3,8 +3,6 @@ const Palette=preload("res://ui/visual_theme.gd")
 
 # Read-only card presentation. Native receivers remain the only drop authority.
 var host
-var inspected: Control
-var preview: Control
 var flips: Dictionary={}
 var drag: Dictionary={}
 var origin=Vector2.ZERO
@@ -31,25 +29,8 @@ func align_layout() -> void:
 func reduced() -> bool:
  return host.display_settings.reduced_card_motion
 
-func inspect(card: Control) -> void:
- if not drag.is_empty() or host._takeover_locked() or not card.is_visible_in_tree(): return
- close_inspection()
- inspected=card;align_layout()
- preview=card.preview_factory.call(self,336.0)
- preview.name="CardInspectionPreview"
- var bounds=get_global_transform().affine_inverse()*card.get_global_rect()
- preview.position=Vector2(clampf(bounds.get_center().x-preview.size.x/2,320,1350-preview.size.x),maxf(128,bounds.position.y-preview.size.y-16))
- preview.modulate=Color.WHITE
- set_process(true)
-
-func close_inspection(card: Control=null) -> void:
- if card!=null and card!=inspected: return
- if is_instance_valid(preview): preview.hide();preview.queue_free()
- preview=null;inspected=null
-
 func capture_flip(card: Control) -> Control:
  stop_flip(card)
- close_inspection(card)
  host._hide_term()
  if reduced(): return null
  align_layout()
@@ -113,7 +94,6 @@ func _input(event: InputEvent) -> void:
  if event is InputEventMouseMotion: pointer=event.position
 
 func clear() -> void:
- close_inspection()
  for card in flips.keys(): stop_flip(card)
  var source=drag_source
  if is_instance_valid(source): source.modulate.a=drag_alpha
@@ -147,9 +127,6 @@ func _process(delta: float) -> void:
  align_layout()
  for card in flips.keys():
   if not is_instance_valid(card) or not card.is_inside_tree() or not card.is_visible_in_tree(): stop_flip(card)
- if is_instance_valid(inspected):
-  if not inspected.is_inside_tree() or not inspected.is_visible_in_tree(): close_inspection()
- elif preview!=null: close_inspection()
  if not drag.is_empty():
   if host.view.version!=drag.version or not get_viewport().gui_is_dragging():
    clear();return
@@ -162,7 +139,7 @@ func _process(delta: float) -> void:
     break
    target=target.get_parent()
   queue_redraw()
- if drag.is_empty() and flips.is_empty() and preview==null: set_process(false)
+ if drag.is_empty() and flips.is_empty(): set_process(false)
 
 func _draw() -> void:
  if drag.is_empty(): return

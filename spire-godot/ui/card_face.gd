@@ -154,7 +154,6 @@ var face_name="拘束"
 var localization=null
 var lift_on_hover=true
 var preview_factory: Callable
-var inspect_requested: Callable
 var drag_grab=Vector2.ZERO
 var drag_grabbed=false
 # Press feedback is presentation only: it scales this face, never submits or reads game state.
@@ -838,10 +837,9 @@ func _hover(raised: bool) -> void:
  # A drag rebound already heads home; the mouse exit that follows the drop must not cut it short.
  if not raised and is_instance_valid(tween) and tween.is_running() and tween.has_meta("rebound"): return
  if raised and description_expanded: return
- if inspect_requested.is_valid(): inspect_requested.call(raised)
  _zoomed=raised
  if is_instance_valid(tween): tween.kill()
- var target=home+Vector2(0,-HOVER_LIFT if raised else 0.0)
+ var target=_raised_position() if raised else home
  var angle=0.0 if raised else resting_angle
  # Raised cards draw above the action panel (190) and the body overlay (170), below drawers.
  z_index=200 if raised else (20 if chosen else 0)
@@ -851,6 +849,19 @@ func _hover(raised: bool) -> void:
  tween=create_tween().set_parallel(true)
  tween.tween_property(self,"position",target,HOVER_SECONDS)
  tween.tween_property(self,"rotation",angle,HOVER_SECONDS)
+
+func _raised_position() -> Vector2:
+ return home+Vector2(0,-HOVER_LIFT)
+
+# The canvas rect this face covers, tilt included, until its hover motion has landed. While it is raised
+# the landed pose is joined in: the detail panel is placed when the lift and the zoom have only begun.
+func shown_rect() -> Rect2:
+ var face=Rect2(Vector2.ZERO,size)
+ var covered=get_global_transform()*face
+ if not _zoomed: return covered
+ var parent=get_global_transform()*get_transform().affine_inverse()
+ var landed=Transform2D(0.0,Vector2.ONE*hover_zoom,0.0,_raised_position()+pivot_offset)*Transform2D(0.0,-pivot_offset)
+ return covered.merge(parent*landed*face)
 
 # The title bar bottom as _draw lays it: the picture slot top and the end of the title metalwork row.
 func _title_bottom() -> float:
