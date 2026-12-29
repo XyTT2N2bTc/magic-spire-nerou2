@@ -2341,6 +2341,8 @@ func _card_tooltip(button: Button, card: Dictionary) -> void:
  # (docs/spec/card-terms.md「接口」); the summary keeps the selected body route and live success chance.
  var terms=card.face_keywords[side]
  if lines.is_empty() and terms.is_empty(): _hide_term();return
+ # A finger opens the panel of a card by holding it; a tap only raises and selects a hand card.
+ if touch_input.finger>=0 and not held_details: return
  _show_term(button,{"label":card.name+("" if card.single_face else (" · "+card.face_names[side])),"detail":"\n".join(lines),"terms":terms})
  # _show_term places the panel off the face as it is now, but a hand face has only begun to rise. Placing
  # it once more after each of those placements keeps it off everything the face will cover.
