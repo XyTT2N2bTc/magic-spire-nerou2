@@ -855,8 +855,10 @@ func _hover(raised: bool) -> void:
 func _raised_position() -> Vector2:
  return home+Vector2(0,-HOVER_LIFT)
 
-# The canvas rect this face covers, tilt included, until its hover motion has landed. While it is raised
-# the landed pose is joined in: the detail panel is placed when the lift and the zoom have only begun.
+# The canvas rect this face covers with its tilt: the pose it draws now, joined with the pose its
+# hover motion lands on while it is raised. Invariant: a raised face's rect always holds both poses,
+# from the first frame of the lift to its end. Reason: the detail panel is placed from it in the
+# frame the hover begins (ui/main.gd::_card_tooltip), when the lift and the zoom have only begun.
 func shown_rect() -> Rect2:
  var face=Rect2(Vector2.ZERO,size)
  var covered=get_global_transform()*face

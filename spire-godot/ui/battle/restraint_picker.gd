@@ -136,12 +136,15 @@ var _index: Dictionary={}
 var _open_parts: Dictionary={}
 var _line=2.0
 var _ui=null
-# Motion state: on unless reduced motion; the clock (sum of process deltas); the clock at the
-# entrance start and at the overlay opening (-1 none: at rest); per shown frame its entrance delay
-# and float wave [x rate, y rate, x phase, y phase].
+# Motion state: on unless reduced motion; the clock (sum of process deltas, 0 at the build); whether
+# the entrance is under way (the first build starts it, later rebuilds keep it); the overlay opening's
+# clock (-1 none: at rest); per shown frame its entrance delay and float wave [x rate, y rate, x phase,
+# y phase]. The entrance, the slide and the float run on the one process clock; the fold and the leave
+# have a tween each (their own lifetime: a fold can outlive a rebuild, a leave outlives the node's
+# place in the layout).
 var _motion=true
 var _clock=0.0
-var _enter_from=-1.0
+var _entering=false
 var _built=false
 var _slide_from=-1.0
 var _delay: Dictionary={}
@@ -150,7 +153,7 @@ var _wave: Dictionary={}
 func configure(ui, data: Dictionary) -> void:
  _data=data;_ui=ui
  _motion=not bool(data.get("reduced_motion",false))
- if not _motion: _end_fold();_enter_from=-1.0;_slide_from=-1.0
+ if not _motion: _end_fold();_entering=false;_slide_from=-1.0
  set_process(_motion and _leaving==null)
  position=Vector2.ZERO;size=Layout.CANVAS
  mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -164,7 +167,7 @@ func configure(ui, data: Dictionary) -> void:
   _refusals=data.refusals_fn.call()
   if not _built:
    _built=true
-   if _motion: _enter_from=_clock
+   if _motion: _entering=true
   _build(ui)
   # Stored after the build: paging can land on another page than the one asked for (a first opening
   # asks for ""), and the next sync of the same content must match the page shown.
@@ -705,8 +708,8 @@ func _end_fold() -> void:
 # Lands whatever is under way at its end state: the entrance, the slide and the fold.
 func _settle() -> void:
  _end_fold()
- if _enter_from<0.0 and _slide_from<0.0: return
- _enter_from=-1.0;_slide_from=-1.0
+ if not _entering and _slide_from<0.0: return
+ _entering=false;_slide_from=-1.0
  _apply_motion()
  get_node("RestraintRings").queue_redraw()
  if expanded!="": get_node("RestraintExpand").queue_redraw()
@@ -864,7 +867,7 @@ func _process(delta: float) -> void:
  if not _motion or _leaving!=null: set_process(false);return
  _clock+=delta
  _apply_motion()
- var entering=_enter_from>=0.0 and _clock-_enter_from<=Motion.ENTER_SECONDS+delta
+ var entering=_entering and _clock<=Motion.ENTER_SECONDS+delta
  var lit=focus_id!="" or hover_id!=""
  if entering or (expanded=="" and lit):
   get_node("RestraintRings").queue_redraw()
@@ -874,10 +877,9 @@ func _process(delta: float) -> void:
 # frame of an open or folding overlay), card slide. At rest (reduced motion, or after the entrance and
 # slide) every scale is 1, every stroke whole and every offset 0 except the float.
 func _apply_motion() -> void:
- var enter=_clock-_enter_from if _enter_from>=0.0 else INF
  for id in _frames:
   var art: Control=_frames[id].get_node("RestraintFrameArt")
-  var own=enter-float(_delay.get(id,0.0))
+  var own=_enter_own(id)
   var grow=Motion.back_out((own-Motion.ENTER_POP_AFTER)/Motion.ENTER_POP)
   art.scale=Vector2(grow,grow)
   var stroke=_stroke(_frames[id]);var share=Motion.ease_out((own-Motion.STROKE_AFTER)/Motion.STROKE_SECONDS)
@@ -886,17 +888,26 @@ func _apply_motion() -> void:
   if not _motion or id==expanded or id==_fold_host or wave.is_empty(): art.position=Vector2.ZERO
   else: art.position=Vector2(FLOAT_X*sin(wave[0]*_clock+wave[2]),FLOAT_Y*sin(wave[1]*_clock+wave[3]))
  if expanded=="" or not _layout.get("stacks",{}).has(expanded): return
- var slide=_clock-_slide_from if _slide_from>=0.0 else INF
+ var slide=_slide_elapsed()
  var stacked: Array=_layout.stacks[expanded]
  for i in stacked.size():
   var card: Control=_cards[stacked[i]]
   var start=minf(Motion.SLIDE_CARD_DELAY*float(i),Motion.SLIDE_SPAN)
   card.get_node("RestraintFrameArt").position=Vector2(card.get_meta("slide_from",Vector2.ZERO))*(1.0-Motion.ease_out((slide-start)/Motion.SLIDE_SECONDS))
 
+# Seconds into the frame `id`'s entrance (INF once it has been settled, or never ran): the one
+# reading of the entrance clock, taken by the frame art and its leader alike.
+func _enter_own(id) -> float:
+ return _clock-float(_delay.get(id,0.0)) if _entering else INF
+
+# Seconds since the overlay opened (INF when none is open): the one reading of the slide clock.
+func _slide_elapsed() -> float:
+ return _clock-_slide_from if _slide_from>=0.0 else INF
+
 # Drawn share of a frame's leader during the entrance (1 at rest).
 func _reveal(id) -> float:
- if _enter_from<0.0: return 1.0
- return Motion.ease_out((_clock-_enter_from-float(_delay.get(id,0.0)))/Motion.ENTER_LEADER)
+ if not _entering: return 1.0
+ return Motion.ease_out(_enter_own(id)/Motion.ENTER_LEADER)
 
 # Overlay dim strength (1 at rest). Leaving, the node's own fade already covers the dim, so it is
 # divided out: on screen the dim goes by its own curve alone, never by the product of the two.
@@ -905,7 +916,7 @@ func _dim() -> float:
   if modulate.a<=0.0: return 0.0
   return (1.0-Motion.ease_out((_leave_at-(Motion.LEAVE_SECONDS-Motion.DIM_OUT))/Motion.DIM_OUT))/modulate.a
  if _slide_from<0.0: return 1.0
- return Motion.ease_out((_clock-_slide_from)/Motion.DIM_FADE)
+ return Motion.ease_out(_slide_elapsed()/Motion.DIM_FADE)
 
 # The first `share` of a polyline by length (its last point is where that share ends).
 static func _leader_part(points: PackedVector2Array, share: float) -> PackedVector2Array:

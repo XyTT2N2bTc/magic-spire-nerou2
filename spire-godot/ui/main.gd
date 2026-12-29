@@ -2343,14 +2343,11 @@ func _card_tooltip(button: Button, card: Dictionary) -> void:
  if lines.is_empty() and terms.is_empty(): _hide_term();return
  # A finger opens the panel of a card by holding it; a tap only raises and selects a hand card.
  if touch_input.finger>=0 and not held_details: return
- _show_term(button,{"label":card.name+("" if card.single_face else (" · "+card.face_names[side])),"detail":"\n".join(lines),"terms":terms})
- # _show_term places the panel off the face as it is now, but a hand face has only begun to rise. Placing
- # it once more after each of those placements keeps it off everything the face will cover.
- if button.lift_on_hover and term_anchor==button and is_instance_valid(term_popup):
-  var clear_face=func():
-   if is_instance_valid(button): _position_term.call_deferred(button.shown_rect())
-  term_popup.minimum_size_changed.connect(clear_face)
-  clear_face.call()
+ var entry={"label":card.name+("" if card.single_face else (" · "+card.face_names[side])),"detail":"\n".join(lines),"terms":terms}
+ # A hand face is still rising when its panel opens: it hands in the rect it covers now and once
+ # raised (ui/card_face.gd::shown_rect), and the one placement keeps the panel off it throughout.
+ if button.lift_on_hover: entry.anchor_rect=button.shown_rect()
+ _show_term(button,entry)
 
 func _remove_local_panel(node_name: String) -> void:
  var panel=layout.get_node_or_null(node_name)
@@ -4492,8 +4489,14 @@ func _show_term(anchor: Control, entry: Dictionary) -> void:
  # unread to the deferred placement (now, past the input that opened the panel, and on every size
  # change), which reads it. Every other caller has none and keeps the plain placement.
  var place: Callable=entry.get("place",Callable())
+ # Optional key `anchor_rect` (a canvas rect): the rect the panel goes beside, instead of the
+ # anchor's own. A hand card hands in ui/card_face.gd::shown_rect, the union of where its face is and
+ # where its hover motion lands, so this one placement keeps the panel off the face through the
+ # rise. The anchor stays the owner (term_anchor) and every caller without the key keeps the plain
+ # placement verbatim.
+ var beside: Rect2=entry.get("anchor_rect",Rect2())
  var reposition=func():
-  if is_instance_valid(anchor): _position_term.call_deferred(anchor.get_global_rect(),place)
+  if is_instance_valid(anchor): _position_term.call_deferred(beside if beside.has_area() else anchor.get_global_rect(),place)
   else: _hide_term()
  term_popup.minimum_size_changed.connect(reposition)
  reposition.call()
@@ -4509,8 +4512,8 @@ func _term_body(parent: Node, text: String) -> void:
 # comes from the pure ui/battle/callout_layout.gd::detail_place (its rects are canvas rects of the
 # picker's layout, which sits at the battle layout's origin, the space the anchor is moved into; why
 # it is read here and how the spot is chosen: docs/spec/release-interface.md「脱缚选择界面」).
-# Without one the panel goes `gap` right of the anchor (past the drop panel when the anchor is in
-# it; left when it overflows), as it always has.
+# Without one the panel goes `gap` right of the anchor rect handed in (past the drop panel when the
+# anchor is in it; left when it overflows), as it always has.
 func _position_term(anchor: Rect2, place: Callable=Callable()) -> void:
  if not is_instance_valid(term_popup): return
  anchor=layout.get_global_transform().affine_inverse()*anchor
