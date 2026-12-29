@@ -321,7 +321,9 @@ static func battle_loot(t) -> void:
    choice_face=face;choice_terms=terms;break
  t.check(choice_face!=null,"LOOT UI at least one real reward choice carries face terms: "+str(ui.game.state.reward_options))
  if choice_face==null: return
- await t.move_mouse(choice_face.get_global_rect().get_center());await t.frames()
+ var seen=await preload("res://tests/card_interaction_ui_cases.gd").page_hover(t,choice_face,Rect2(Vector2.ZERO,Vector2(t.root.size)))
+ t.check(seen.values().all(func(held):return held),"LOOT UI a hovered reward card stays in place, whole on screen and the only copy of itself, with its detail panel beside it: "+str(seen))
+ await t.capture("ui-reward-card-hover.png")
  var choice_popup=ui.find_child("TermExplanation",true,false)
  t.check(choice_popup!=null and preload("res://tests/interface_ui_cases.gd").term_boxes(choice_popup)==choice_terms,"LOOT UI reward choice hover boxes equal the hovered face terms: "+str(preload("res://tests/interface_ui_cases.gd").term_boxes(choice_popup)))
  var choice_rect=choice_popup.get_global_rect() if choice_popup!=null else Rect2()

@@ -2,6 +2,31 @@ extends RefCounted
 const Give=preload("res://tests/curse_cases.gd")
 const Touch=preload("res://tests/touch_ui_cases.gd")
 const Feedback=preload("res://ui/combat_feedback.gd")
+const CardFace=preload("res://ui/card_face.gd")
+
+# Every face on screen that shows the same card as `face`, itself included; a face hidden behind its
+# drag or flip copy (alpha 0) does not show.
+static func copies(t, face) -> Array:
+ return t.ui.find_children("*","Button",true,false).filter(func(node):return node.get_script()==CardFace and node.symbol==face.symbol and node.is_visible_in_tree() and node.modulate.a>0)
+
+# The canvas rect a control covers, tilt and zoom included.
+static func covered(control: Control) -> Rect2:
+ return control.get_global_transform_with_canvas()*Rect2(Vector2.ZERO,control.size)
+
+# Whether the open detail panel explains `face`, shows whole on screen and leaves the face uncovered.
+static func panel_clear(t, face) -> bool:
+ var popup=t.ui.find_child("TermExplanation",true,false)
+ if popup==null or not popup.is_visible_in_tree() or t.ui.term_anchor!=face: return false
+ return Rect2(Vector2.ZERO,Vector2(t.root.size)).encloses(covered(popup)) and not covered(popup).intersects(covered(face))
+
+# What a real hover does to a card of a page (departure, rewards), read once any hover motion would have
+# landed. `frame` is the part of the screen the page shows its cards in.
+static func page_hover(t, face, frame: Rect2) -> Dictionary:
+ await t.move_mouse(Vector2(20,880));await t.frames()
+ var rest=covered(face);var shown=copies(t,face)
+ await t.move_mouse(face.get_global_transform_with_canvas()*Vector2(80,75))
+ await t.create_timer(0.2).timeout;await t.frames()
+ return {"still":covered(face)==rest,"whole":frame.grow(0.5).encloses(covered(face)),"single":face in shown and copies(t,face)==shown,"panel":panel_clear(t,face)}
 
 static func setup(t, type: String) -> String:
  var ui=t.ui
@@ -28,13 +53,15 @@ static func refreshed_preview(t) -> void:
  var before=ui.game.export_snapshot()
  ui.present(["hand"],ui.game.get_view());await t.frames()
  t.check(ui.card_buttons[uid].get_instance_id()==initial_id,"CARD PREVIEW incremental update retains the interactive card")
- await t.move_mouse(t.card_point(uid));await t.frames()
+ await start(t,uid)
  var current=button.find_child("CardAvailability",true,false)
- var preview=ui.find_child("CardInspectionPreview",true,false)
+ var preview=ui.find_child("CardDragPreview",true,false)
  var shown=preview.find_child("CardAvailability",true,false) if preview!=null else null
  t.check(current!=null and not current.text.is_empty(),"CARD PREVIEW zero energy provides a changed availability value")
- t.check(current!=null and shown!=null and shown.text==current.text,"CARD PREVIEW reused card inspection reads current availability rather than its mount snapshot")
- t.check(ui.game.export_snapshot()==before,"CARD PREVIEW refreshed inspection preserves state and RNG")
+ t.check(current!=null and shown!=null and shown.text==current.text,"CARD PREVIEW the drag copy of a reused card reads current availability rather than its mount snapshot")
+ var back=Vector2(820,790)
+ await t.move_mouse(back,true);await t.mouse_button(back,MOUSE_BUTTON_LEFT,false)
+ t.check(ui.game.export_snapshot()==before,"CARD PREVIEW refreshed drag copy preserves state and RNG")
 
 static func full_escape(t) -> void:
  var ui=t.ui
@@ -58,10 +85,10 @@ static func run(t) -> void:
  var ui=t.ui
  var uid=await setup(t,"strain")
  var before=ui.game.export_snapshot()
- await t.move_mouse(t.card_point(uid));await t.frames()
- var preview=ui.find_child("CardInspectionPreview",true,false)
- t.check(preview!=null and preview.size.y>ui.card_buttons[uid].size.y and preview.get_node("CardCost").text==ui.card_buttons[uid].get_node("CardCost").text,"CARD PREVIEW enlarged card preserves actual face cost")
- t.check(ui.game.export_snapshot()==before,"CARD PREVIEW hover never pays, changes RNG or writes state")
+ await t.move_mouse(t.card_point(uid));await t.create_timer(0.2).timeout;await t.frames()
+ var hovered=ui.card_buttons[uid]
+ t.check(hovered.scale.x>1 and copies(t,hovered)==[hovered],"CARD HOVER the raised hand card is the only copy of itself on screen: "+str(copies(t,hovered)))
+ t.check(ui.game.export_snapshot()==before,"CARD HOVER never pays, changes RNG or writes state")
  await t.capture("ui-card-inspection.png")
  await t.flip(uid)
  t.check(ui.card_faces[uid] and ui.game.export_snapshot()==before,"CARD FLIP native right click updates face without a command")
@@ -80,7 +107,7 @@ static func run(t) -> void:
  var drag_preview=ui.find_child("CardDragPreview",true,false)
  t.check(drag_preview!=null and (drag_preview.get_child(0).get_global_transform()*Vector2(80,75)).distance_to(t.mouse_position)<2,"CARD DRAG keeps the original grabbed point under the cursor: offset="+str(drag_preview.get_child(0).position)+" transform="+str(drag_preview.get_child(0).get_global_transform())+" pointer="+str(t.mouse_position))
  t.check(ui.find_child("SelfCardPlayArea",true,false)==null and ui.find_child("CardCastZone",true,false)==null and ui.find_child("BodyCardPlayArea",true,false)!=null,"CARD DRAG equipment-targeted card gets the body-card battlefield receiver, not the self-play surface: "+str([ui.find_child("CardCastZone",true,false)!=null,ui.find_child("BodyCardPlayArea",true,false)!=null]))
- t.check(ui.card_buttons[uid].modulate.a==0 and ui.find_child("CardInspectionPreview",true,false)==null and ui.find_child("CardFlipOld",true,false)==null,"CARD DRAG hides the source and every inspection or flip duplicate")
+ t.check(ui.card_buttons[uid].modulate.a==0 and copies(t,ui.card_buttons[uid])==[drag_preview.get_child(0)] and ui.find_child("CardFlipOld",true,false)==null,"CARD DRAG hides the source and every other copy of the card")
  await t.move_mouse(ui.body_buttons.ankle.get_global_rect().get_center(),true)
  t.check(ui.card_interaction.endpoint.distance_to(ui.body_buttons.ankle.get_global_rect().get_center())<100,"CARD AIM tracks synthesized pointer position rather than the OS cursor")
  # A body card drag lists no target cells: its receiver is the blank battlefield (BodyCardPlayArea),
@@ -97,8 +124,12 @@ static func run(t) -> void:
  # Counterexample: a card aimed at an enemy still draws the aim arc.
  uid=await setup(t,"pocket_knife")
  ui.game.state.equipment.clear();ui.game.add_fixture("palm",10);ui.render();await t.frames()
+ await t.move_mouse(Vector2(1100,90))
+ # As at the first drag of a session, when no earlier flip or drag has left the drag layer behind.
+ if is_instance_valid(ui.card_interaction): ui.card_interaction.free()
  await start(t,uid)
  t.check(ui.card_interaction.targeting,"CARD DRAG an enemy-target card draws the aim arc")
+ t.check(ui.card_interaction.pointer.distance_to(t.mouse_position)<1,"CARD AIM the first drag of a session aims from the pointer at once: "+str(ui.card_interaction.pointer))
  cancel_point=t.card_point(uid)+Vector2(160,0)
  await t.move_mouse(cancel_point,true);await t.mouse_button(cancel_point,MOUSE_BUTTON_LEFT,false)
  uid=await setup(t,"panic")
@@ -139,6 +170,7 @@ static func run(t) -> void:
  await drag_lifecycle(t)
  await rebound_and_press(t)
  await hover_zoom(t)
+ await hover_panel(t)
  await self_release(t)
  await damage_records(t)
  await equipment_hits(t)
@@ -186,6 +218,31 @@ static func rebound_and_press(t) -> void:
  await t.mouse_button(Vector2(1520,840),MOUSE_BUTTON_LEFT,false)
  var zoom=preload("res://ui/card_face.gd").HOVER_ZOOM
  t.check(is_equal_approx(pressed,zoom*0.96) and unchanged and is_equal_approx(released,1.0) and is_equal_approx(dragging,1.0) and is_equal_approx(unplayable,zoom),"CARD PRESS a draggable card shrinks to 0.96 of its hover zoom while held and recovers on release or drag; an unplayable card stays put; no command is sent: "+str([pressed,released,dragging,unplayable]))
+
+# docs/spec/release-interface.md「卡面尺寸与图鉴预览」: the detail panel of a hand card. Both ends and an
+# overlapped card of a full hand by real hover, while the card is still rising and once it has risen;
+# boundary: the tilted end cards at rest under keyboard focus.
+static func hover_panel(t) -> void:
+ var ui=t.ui
+ await setup(t,"strain")
+ while ui.game.state.hand.size()<10: Give.give(ui.game,"strain")
+ ui.render();await t.frames()
+ var away=Vector2(1100,90)
+ var faults=[]
+ for index in [0,3,9]:
+  await t.move_mouse(away);await t.create_timer(0.2).timeout;await t.frames()
+  var uid=String(ui._hand_layout[index]);var card=ui.card_buttons[uid]
+  await t.move_mouse(t.card_point(uid))
+  var rising=panel_clear(t,card)
+  await t.create_timer(0.2).timeout;await t.frames()
+  if not rising or not panel_clear(t,card) or not card.scale.x>1: faults.append([index,rising,panel_clear(t,card),card.scale.x,covered(card)])
+ await t.move_mouse(away);await t.create_timer(0.2).timeout;await t.frames()
+ for index in [0,9]:
+  var card=ui.card_buttons[String(ui._hand_layout[index])]
+  card.grab_focus();await t.frames()
+  if not panel_clear(t,card) or is_zero_approx(card.rotation): faults.append([index,"focus",card.rotation,covered(card)])
+  card.release_focus()
+ t.check(faults.is_empty(),"CARD HOVER the detail panel stands beside its hand card, on screen and never over it, while the card rises, once it has risen and under focus at rest: "+str(faults))
 
 static func self_release(t) -> void:
  var ui=t.ui

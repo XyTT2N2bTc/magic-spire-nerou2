@@ -99,7 +99,7 @@ static func description_reading(t) -> void:
  snapshot=ui.game.export_snapshot()
  point=area.get_global_rect().get_center()
  await tap_at(t,point);await t.frames(4)
- t.check(face.description_expanded and (not is_instance_valid(ui.card_interaction) or not is_instance_valid(ui.card_interaction.preview)) and ui.game.export_snapshot()==snapshot,"CARD READ hand text tap opens inline without playing or duplicating the card")
+ t.check(face.description_expanded and preload("res://tests/card_interaction_ui_cases.gd").copies(t,face)==[face] and ui.game.export_snapshot()==snapshot,"CARD READ hand text tap opens inline without playing or duplicating the card")
 
 static func tap_slop_and_hold(t) -> void:
  var ui=t.ui

@@ -35,6 +35,14 @@ static func run(t) -> void:
  ui.game=Cases.fixture("transform");ui._reset_interface(ui.game.get_view());ui.render();await t.frames()
  t.check(await t.click("departure",{"op":"choose","option":"transform"}) and ui.find_child("DepartureCards",true,false)!=null and ui.find_child("DepartureContinue",true,false)==null,"OPENING UI transform opens card picker with no skip")
  await t.capture("ui-departure-cards.png")
+ var frame=ui.find_child("DepartureCards",true,false).get_global_rect()
+ # A first-row card with rule terms, so that the hover has something to explain.
+ var faces=ui.find_children("DepartureCard_?","Button",true,false).slice(0,5).filter(func(face):return not ui.game.B.card_metadata(face.symbol).face_keywords["bound"].is_empty())
+ t.check(not faces.is_empty(),"OPENING UI the first row of the card picker offers a card with rule terms")
+ if not faces.is_empty():
+  var seen=await preload("res://tests/card_interaction_ui_cases.gd").page_hover(t,faces[0],frame)
+  t.check(seen.values().all(func(held):return held),"OPENING UI a hovered card stays in place, whole inside the scroll frame and the only copy of itself, with its detail panel beside it: "+str(seen))
+  await t.capture("ui-departure-card-hover.png")
  t.check(await t.click("departure",{"op":"card"}) and ui.game.state.departure.stage=="done" and ui.view.reward_panel.destination.contains("变化为"),"OPENING UI card click performs actual transformation and shows result")
  t.check(await t.click("departure",{"op":"finish"}) and ui.view.phase=="map","OPENING UI result confirmation leaves opening")
  ui.game=Cases.fixture("wrist");ui._reset_interface(ui.game.get_view());ui.render();await t.frames()
