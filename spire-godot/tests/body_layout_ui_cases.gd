@@ -3673,20 +3673,27 @@ static func restraint_motion(t) -> void:
   if picker==null: faults.append("no picker coarse=%s" % coarse);continue
   var started=not motion_settled(picker)
   var alive=0.0;var longest=0.0;var frame=0
-  var enter_from=float(picker._enter_from)
+  var kept=true
   # Rebuilds during the entrance: a forced one, then a raised door rect handed in twice (the
-  # second sync finds the same key); the entrance keeps its clock through all of them.
+  # second sync finds the same key); the entrance keeps its clock through all of them, so the forced
+  # rebuild of the same layout draws its leaders where they were and none of them settles it.
   var door=[Rect2(803,280,735,42)]
   while not motion_settled(picker) and alive<1.0:
    await t.root.get_tree().process_frame
    var delta=ui.get_process_delta_time();alive+=delta;longest=maxf(longest,delta);frame+=1
-   if frame==2: picker._key=[];ui._body_overlay_sync()
+   if frame==2:
+    var shares={}
+    for id in picker._delay: shares[id]=picker._reveal(id)
+    picker._key=[];ui._body_overlay_sync()
+    for id in shares:
+     if not is_equal_approx(picker._reveal(id),shares[id]): kept=false
    if frame==3 or frame==4:
     var shifted: Dictionary=picker._data.duplicate();shifted.avoid=door;shifted.key=shifted.key+door
     picker.configure(ui,shifted)
+   if frame>=2 and frame<=4 and alive<Motion.ENTER_SECONDS and not picker._entering: kept=false
   if not started or alive>Motion.ENTER_SECONDS+2.0*longest: faults.append("enter coarse=%s %s" % [coarse,str([started,alive,longest])])
   var landed=picker._frames.keys().all(func(id):return picker._frames[id].position==Rect2(picker._layout.frames[id]).position and picker._frames[id].get_node("RestraintFrameArt").scale==Vector2.ONE)
-  if float(picker._enter_from)!=enter_from or not landed or frame<4: faults.append("enter rebuilds coarse=%s %s" % [coarse,str([enter_from,picker._enter_from,landed,frame])])
+  if not kept or not landed or frame<4: faults.append("enter rebuilds coarse=%s %s" % [coarse,str([kept,landed,frame])])
   # A rebuild after the entrance lands at once.
   picker._key=[];ui._body_overlay_sync()
   if not motion_settled(picker): faults.append("rebuild replays coarse=%s" % coarse)
@@ -3873,13 +3880,10 @@ static func restraint_motion(t) -> void:
 # most of its way at half its length, the frame waits for it and overshoots a little, the stroke
 # starts after the frame and lands with it. Slide: card i starts SLIDE_CARD_DELAY later than the one
 # before, at most SLIDE_SPAN after the first, all equally long; a rebuild mid-slide keeps its clock.
-# Fold: closed at once and drawn by nothing that takes input, the cards end under their host while
-# the dim fades. A press, reopening, or reduced motion turned on ends whatever is under way.
-# Returns the faults.
+# The fold is its own helper (motion_fold_steps). Returns the faults.
 static func motion_steps(t) -> Array:
  var ui=t.ui
  var faults=[]
- var corner=Vector2(t.root.size)-Vector2(12,12)
  var card=await arc_fixture(t,ARC_FOLDED)
  # The keyboard steps below need the opening takeover lock gone.
  var waited=Time.get_ticks_msec()
@@ -3909,7 +3913,7 @@ static func motion_steps(t) -> Array:
  stops.sort_custom(func(a,b):return a[0]<b[0])
  for stop in stops:
   if stop==stops[-1] and motion_settled(picker): faults.append("steps: settled before the last row")
-  picker._process(maxf(0.0,stop[0]-(picker._clock-picker._enter_from)))
+  picker._process(maxf(0.0,stop[0]-picker._clock))
   if not moments[stop[2]][1].call(read.call(stop[1])): faults.append("steps: %s at %.3f %s" % [stop[2],stop[0],str(read.call(stop[1]))])
  if not motion_settled(picker): faults.append("steps: not settled at ENTER_SECONDS")
  # Slide, on the frame with the longest stack.
@@ -3935,34 +3939,8 @@ static func motion_steps(t) -> Array:
  for name in slides:
   picker._process(maxf(0.0,slides[name][0]-(picker._clock-picker._slide_from)))
   if not slides[name][1].call(): faults.append("steps: slide %s %s" % [name,str([way.call(0),way.call(1),way.call(last),picker._dim()])])
- # Fold: the pointer leaves the open overlay.
- motion_point(t,corner)
- var fold=picker.get_node_or_null("RestraintFold")
- if picker.expanded!="" or fold==null or picker.get_node_or_null("RestraintExpand")!=null: return faults+["steps: no fold "+str([picker.expanded,fold!=null])]
- var parts=[fold]+fold.find_children("*","Control",true,false)
- var closed=parts.all(func(c):return c.mouse_filter==Control.MOUSE_FILTER_IGNORE and not c is BaseButton) and picker.get_child(picker.get_child_count()-1)==picker._frames[host]
- # Farthest card art from the centre of the host's front frame, and the strength of the dim.
- var spread=func():return fold.get_node("Pile").get_children().map(func(a):return (fold.get_node("Pile").position+a.position+a.size/2.0).distance_to(center)).max()
- var from=spread.call();var shade=fold.get_node("Shade")
- var folding: Tween=picker._folding;folding.pause()
- var fades=[shade.modulate.a]
- folding.custom_step(Motion.FOLD_SECONDS/2.0)
- var half=spread.call()/from;fades.append(shade.modulate.a)
- folding.custom_step(Motion.FOLD_SECONDS/2.0-0.002)
- var near=spread.call();fades.append(shade.modulate.a)
- folding.custom_step(0.01)
- if not closed or from<=100.0 or half>=1.0-EASED_HALF or half<=0.0 or near>=1.0 or fades[0]!=1.0 or fades[1]>=1.0-EASED_HALF or fades[1]<=0.0 or fades[2]>=0.01 or picker.get_node_or_null("RestraintFold")!=null or not motion_settled(picker): faults.append("steps: fold "+str([closed,from,half,near,fades]))
- # A second fold ends at once under each: the overlay opening again, a press, reduced motion.
- for way_out in ["reopen","press","reduced"]:
-  motion_point(t,at_host);motion_point(t,corner)
-  var folds=picker.get_node_or_null("RestraintFold")!=null
-  match way_out:
-   "reopen": motion_point(t,at_host)
-   "press": motion_key(t,KEY_SHIFT)
-   "reduced": ui.display_settings.reduced_card_motion=true;ui._body_overlay_sync()
-  if not folds or picker.get_node_or_null("RestraintFold")!=null or picker.expanded!=(host if way_out=="reopen" else ""): faults.append("steps: fold then %s %s" % [way_out,str([folds,picker.expanded])])
-  ui.display_settings.reduced_card_motion=false;ui._body_overlay_sync();picker.set_process(false)
-  motion_point(t,corner)
+ # Fold: the pointer leaves the open overlay (its own helper below).
+ faults.append_array(motion_fold_steps(t,picker,host,center))
  # A rebuild mid-slide of an overlay the keyboard focus holds open keeps the slide where it was; a
  # press then lands it.
  var guard=ui.game.state.equipment.size()+1
@@ -3983,6 +3961,43 @@ static func motion_steps(t) -> Array:
  motion_key(t,KEY_SHIFT)
  if not entering or not motion_settled(picker) or ui.game.state.version!=version: faults.append("steps: press mid-entrance "+str([entering,ui.game.state.version-version]))
  await arc_close(t)
+ return faults
+
+# Fold: closed at once and drawn by nothing that takes input, the cards end under their host while
+# the dim fades. A press, reopening, or reduced motion turned on ends whatever is under way.
+# Returns the faults.
+static func motion_fold_steps(t, picker, host: String, center: Vector2) -> Array:
+ var ui=t.ui
+ var faults=[]
+ var corner=Vector2(t.root.size)-Vector2(12,12)
+ motion_point(t,corner)
+ var fold=picker.get_node_or_null("RestraintFold")
+ if picker.expanded!="" or fold==null or picker.get_node_or_null("RestraintExpand")!=null: return ["steps: no fold "+str([picker.expanded,fold!=null])]
+ var parts=[fold]+fold.find_children("*","Control",true,false)
+ var closed=parts.all(func(c):return c.mouse_filter==Control.MOUSE_FILTER_IGNORE and not c is BaseButton) and picker.get_child(picker.get_child_count()-1)==picker._frames[host]
+ # Farthest card art from the centre of the host's front frame, and the strength of the dim.
+ var spread=func():return fold.get_node("Pile").get_children().map(func(a):return (fold.get_node("Pile").position+a.position+a.size/2.0).distance_to(center)).max()
+ var from=spread.call();var shade=fold.get_node("Shade")
+ var folding: Tween=picker._folding;folding.pause()
+ var fades=[shade.modulate.a]
+ folding.custom_step(Motion.FOLD_SECONDS/2.0)
+ var half=spread.call()/from;fades.append(shade.modulate.a)
+ folding.custom_step(Motion.FOLD_SECONDS/2.0-0.002)
+ var near=spread.call();fades.append(shade.modulate.a)
+ folding.custom_step(0.01)
+ if not closed or from<=100.0 or half>=1.0-EASED_HALF or half<=0.0 or near>=1.0 or fades[0]!=1.0 or fades[1]>=1.0-EASED_HALF or fades[1]<=0.0 or fades[2]>=0.01 or picker.get_node_or_null("RestraintFold")!=null or not motion_settled(picker): faults.append("steps: fold "+str([closed,from,half,near,fades]))
+ # A second fold ends at once under each: the overlay opening again, a press, reduced motion.
+ var at_host: Vector2=picker._frames[host].get_global_rect().get_center()
+ for way_out in ["reopen","press","reduced"]:
+  motion_point(t,at_host);motion_point(t,corner)
+  var folds=picker.get_node_or_null("RestraintFold")!=null
+  match way_out:
+   "reopen": motion_point(t,at_host)
+   "press": motion_key(t,KEY_SHIFT)
+   "reduced": ui.display_settings.reduced_card_motion=true;ui._body_overlay_sync()
+  if not folds or picker.get_node_or_null("RestraintFold")!=null or picker.expanded!=(host if way_out=="reopen" else ""): faults.append("steps: fold then %s %s" % [way_out,str([folds,picker.expanded])])
+  ui.display_settings.reduced_card_motion=false;ui._body_overlay_sync();picker.set_process(false)
+  motion_point(t,corner)
  return faults
 
 # Opens the picker by a card click pushed without waiting, so the entrance is observed from its start.
