@@ -171,6 +171,7 @@ static func run(t) -> void:
  await rebound_and_press(t)
  await hover_zoom(t)
  await hover_panel(t)
+ await transfer_ghosts(t)
  await self_release(t)
  await damage_records(t)
  await equipment_hits(t)
@@ -218,6 +219,41 @@ static func rebound_and_press(t) -> void:
  await t.mouse_button(Vector2(1520,840),MOUSE_BUTTON_LEFT,false)
  var zoom=preload("res://ui/card_face.gd").HOVER_ZOOM
  t.check(is_equal_approx(pressed,zoom*0.96) and unchanged and is_equal_approx(released,1.0) and is_equal_approx(dragging,1.0) and is_equal_approx(unplayable,zoom),"CARD PRESS a draggable card shrinks to 0.96 of its hover zoom while held and recovers on release or drag; an unplayable card stays put; no command is sent: "+str([pressed,released,dragging,unplayable]))
+
+# Runs a hand card's live hover tweens `seconds` further without waiting for a frame.
+static func hover_step(card, seconds: float) -> void:
+ for motion in [card.tween,card.press_tween]:
+  if is_instance_valid(motion) and motion.is_valid(): motion.custom_step(seconds)
+
+# A card on its way to or from the hand, dealt by a real restart and played by a real click: its size and
+# tilt keep pace with its place along the same eased-out curve. The first ghost's own tween is stepped
+# by hand within the frame that started it; its journey is the stretch in which the size changes.
+static func transfer_ghosts(t) -> void:
+ var ui=t.ui
+ var faults=[]
+ for way in ["draw","play"]:
+  if way=="draw": ui.restart(42)
+  else:
+   var uid=await setup(t,"panic")
+   await t.move_mouse(t.card_point(uid))
+   preload("res://tests/body_layout_ui_cases.gd").motion_click(t,t.card_point(uid))
+  var ghosts=ui.card_motion.get_children().filter(func(node):return node.name.begins_with("CardMotion_"+way) and not node.is_queued_for_deletion()) if is_instance_valid(ui.card_motion) else []
+  if ghosts.is_empty() or ui.card_motion.running.is_empty(): faults.append(way+": no ghost");continue
+  var ghost=ghosts[0];var journey: Tween=ui.card_motion.running[0]
+  var seen=[[ghost.position,ghost.scale.x,ghost.rotation]]
+  for step in 200:
+   if ghost.is_queued_for_deletion(): break
+   journey.custom_step(0.01)
+   var now=[ghost.position,ghost.scale.x,ghost.rotation]
+   if is_equal_approx(now[1],seen[0][1]): seen=[now]
+   else: seen.append(now)
+  var middle=seen[seen.size()/2];var goal=seen[-1]
+  if seen.size()<20 or not ghost.is_queued_for_deletion() or goal[2]==seen[0][2]: faults.append([way,"journey",seen.size(),goal]);continue
+  var place=seen[0][0].distance_to(middle[0])/seen[0][0].distance_to(goal[0])
+  var others=[1,2].map(func(i):return (middle[i]-seen[0][i])/(goal[i]-seen[0][i]))
+  if place<=0.8 or others.any(func(share):return absf(share-place)>0.02): faults.append([way,place,others])
+  await t.frames()
+ t.check(faults.is_empty(),"CARD FX transfer_ghosts: a dealt and a played card grow or shrink and turn at the pace they travel, past 0.8 of the way at half the journey: "+str(faults))
 
 # docs/spec/release-interface.md「卡面尺寸与图鉴预览」: the detail panel of a hand card. Both ends and an
 # overlapped card of a full hand by real hover, while the card is still rising and once it has risen;
@@ -347,7 +383,10 @@ static func failed_cast(t) -> void:
 # docs/spec/release-interface.md「卡面尺寸与图鉴预览」: hover zoom. Mouse hover on an overlapped
 # card (positive), finger hold (positive: 0.4 s details, no submit), drag start cancels the zoom
 # (boundary), reduced card motion lands in the same frame; neighbours never move and no command
-# is sent.
+# is sent. Stepped by hand within one frame (no clock), the lift, the turn and the zoom are most of
+# their way at half of HOVER_SECONDS (they ease out; an even pace reads one half), and a quick sweep
+# over four cards takes each from where it is: nothing jumps, and one HOVER_SECONDS after the last
+# move only the last card is raised.
 static func hover_zoom(t) -> void:
  var ui=t.ui
  await setup(t,"strain")
@@ -366,6 +405,27 @@ static func hover_zoom(t) -> void:
  var right=ui.card_buttons[String(order[4])].position
  var before=ui.game.export_snapshot()
  t.check(right.x-card.position.x<card.size.x,"CARD ZOOM the fourth card is overlapped by its neighbour")
+ var Layout=preload("res://tests/body_layout_ui_cases.gd")
+ # How far a face is raised, by place, tilt and size: 0 at rest, 1 raised.
+ var raised=func(face):return [face.position.distance_to(face.home)/CardFace.HOVER_LIFT,1.0-face.rotation/face.resting_angle,(face.scale.x-1.0)/(CardFace.HOVER_ZOOM-1.0)]
+ Layout.motion_point(t,t.card_point(uid))
+ var path=[raised.call(card)]
+ for part in 2:
+  hover_step(card,CardFace.HOVER_SECONDS/2.0);path.append(raised.call(card))
+ t.check(path[0].all(func(p):return is_zero_approx(p)) and path[1].all(func(p):return p>0.8 and p<1.0) and path[2].all(func(p):return is_equal_approx(p,1.0)),"CARD ZOOM hover_zoom: the lift, the turn and the zoom start fast and slow to a stop, each past 0.8 of its way at half of HOVER_SECONDS: "+str(path))
+ var faces=order.map(func(id):return ui.card_buttons[String(id)])
+ var jumps=[]
+ for index in range(4,7):
+  var was=faces.map(func(face):return [face.position,face.rotation,face.scale])
+  Layout.motion_point(t,t.card_point(String(order[index])))
+  if faces.map(func(face):return [face.position,face.rotation,face.scale])!=was or not faces[index]._zoomed: jumps.append(index)
+  for face in faces: hover_step(face,CardFace.HOVER_SECONDS/3.0)
+ var midway=raised.call(faces[5])
+ for face in faces: hover_step(face,CardFace.HOVER_SECONDS)
+ var ends=faces.map(func(face):return face._zoomed and is_equal_approx(face.scale.x,CardFace.HOVER_ZOOM) if face==faces[6] else face.position==face.home and is_equal_approx(face.scale.x,1.0) and is_equal_approx(face.rotation,face.resting_angle))
+ t.check(jumps.is_empty() and midway[0]>0.0 and midway[0]<1.0 and not ends.has(false),"CARD ZOOM hover_zoom: a quick sweep takes every card on from where it is, and only the last one stays raised: "+str([jumps,midway,ends]))
+ await t.move_mouse(Vector2(1100,90))
+ await t.create_timer(0.2).timeout;await t.frames()
  await t.move_mouse(t.card_point(uid))
  await t.create_timer(0.2).timeout;await t.frames()
  var top=true

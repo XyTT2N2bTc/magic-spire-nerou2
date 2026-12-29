@@ -2,6 +2,7 @@ extends RefCounted
 const Pointer=preload("res://tests/target_sidebar_ui_cases.gd")
 const Queries=preload("res://ui/target_queries.gd")
 const BattleMetrics=preload("res://ui/battle/battle_metrics.gd")
+const Motion=preload("res://ui/battle/battle_motion.gd")
 
 static func run(t) -> void:
  var display=preload("res://tests/display_ui_cases.gd")
@@ -1910,19 +1911,22 @@ static func restraint_link_ring(t, picker) -> void:
  var shared=per_part.values().any(func(n):return n>=2)
  t.check(ring_ok and shared and lay.rings.size()==distinct.size(),"RESTRAINT LINK restraint_link_ring: frames on one part share one ring: rings=%d parts=%d per_part=%s" % [lay.rings.size(),distinct.size(),str(per_part)])
 
-# Settling a selectable frame: one submit through the router, the chosen frame's stroke runs back
-# to the new value while the picker stays at most 0.12 s (input not locked: a press meanwhile ends
-# it at once; so do a touch press, taken by the touch bridge whose click on the lift reaches the
-# control under it, a right press, Enter and Escape, each still arriving once), then it closes.
-# Boundary: with reduced motion it closes in the same frame. After a submit from an overlay card
-# the leaving picker keeps its overlay as it was and takes no pointer: a press outside reaches the
-# control under it and ends the leave.
+# Settling a selectable frame: one submit through the router, in the same call as the click and before
+# any motion; the chosen frame's stroke runs back to the new value, then the picture fades, and the
+# picker is gone within LEAVE_SECONDS (input not locked: a press meanwhile ends it at once; so do a
+# touch press, taken by the touch bridge whose click on the lift reaches the control under it, a
+# right press, Enter and Escape, each still arriving once). Stepped by hand, both parts are most of
+# their way at half their length. Boundary: with reduced motion it closes in the same frame. After a
+# submit from an overlay card the leaving picker keeps its overlay as it was, its dim going by its
+# own curve only, and takes no pointer: a press outside reaches the control under it and ends the
+# leave.
 static func restraint_pick_settle(t) -> void:
  var ui=t.ui
  var curse=preload("res://tests/curse_ui_cases.gd")
- # Literal bound on purpose: the leave lasts at most 0.12 s by design; reading the picker's own
- # constant here would let a lengthened leave pass unnoticed.
- const LEAVE_LIMIT_MS=120
+ # The budget is the table's, the time is the node's: a tween running longer than the table says is
+ # red. The table itself is the longer of its two parts, stated here once more.
+ var limit_ms=Motion.LEAVE_SECONDS*1000.0
+ t.check(is_equal_approx(Motion.LEAVE_SECONDS,maxf(Motion.LEAVE_STROKE,Motion.LEAVE_FADE_AFTER+Motion.LEAVE_FADE)) and Motion.LEAVE_FADE_AFTER<Motion.LEAVE_STROKE and Motion.DIM_OUT<=Motion.LEAVE_SECONDS,"RESTRAINT SETTLE restraint_pick_settle: the leave is as long as its parts, the fade overlapping the end of the stroke run: "+str([Motion.LEAVE_SECONDS,Motion.LEAVE_STROKE,Motion.LEAVE_FADE_AFTER,Motion.LEAVE_FADE,Motion.DIM_OUT]))
  # The release is pushed without the helper's settle wait (which outlasts the leave), so the
  # leaving picker is observed in the same frame as the submit: the one returned, or null.
  var submit_now=func(point: Vector2):
@@ -1940,7 +1944,9 @@ static func restraint_pick_settle(t) -> void:
  # Other input while leaving, by name: [running before it, ended right after it, arrived once with
  # nothing more submitted].
  var inputs={}
- for motion in ["full","reduced","pressed","touch","right","enter","escape"]:
+ # The leave stepped by hand, by moment: whether the reading there is right, then the reading.
+ var steps={}
+ for motion in ["full","stepped","reduced","pressed","touch","right","enter","escape"]:
   ui.display_settings.reduced_card_motion=motion=="reduced"
   var card=await menu_fixture(t,["wrist","ankle"])
   var ankle=ui.game.state.equipment.filter(func(e):return e.slot=="ankle")[0]
@@ -1964,7 +1970,26 @@ static func restraint_pick_settle(t) -> void:
   var seen_leaving=leaving!=null
   var elapsed=-1
   var step_ms=0
-  if motion=="pressed" and leaving!=null:
+  if motion=="stepped" and leaving!=null:
+   # Same frame as the submit, on the leave's own tween: no wall clock.
+   var going: Tween=leaving._leaving
+   var stroke=leaving.get_node("RestraintFrame_"+ankle.id+"/RestraintFrameArt/DurabilityStroke")
+   var left: Dictionary=ui.game._equipment(ankle.id)
+   var goal=float(left.durability)/float(left.maximum) if not left.is_empty() else 0.0
+   var back=func():return (old_ratio-stroke.ratio)/(old_ratio-goal) if old_ratio>goal else -1.0
+   going.pause()
+   steps.start=[old_ratio>goal and back.call()==0.0 and leaving.modulate.a==1.0,old_ratio,goal]
+   going.custom_step(Motion.LEAVE_STROKE/2.0)
+   steps.stroke_half=[back.call()>EASED_HALF and back.call()<1.0 and leaving.modulate.a==1.0,back.call(),leaving.modulate.a]
+   going.custom_step(Motion.LEAVE_STROKE-going.get_total_elapsed_time())
+   steps.stroke_end=[is_equal_approx(back.call(),1.0) and leaving.modulate.a<1.0,back.call(),leaving.modulate.a]
+   going.custom_step(Motion.LEAVE_FADE_AFTER+Motion.LEAVE_FADE/2.0-going.get_total_elapsed_time())
+   steps.fade_half=[leaving.modulate.a<1.0-EASED_HALF and leaving.modulate.a>0.0,leaving.modulate.a]
+   going.custom_step(Motion.LEAVE_SECONDS-0.002-going.get_total_elapsed_time())
+   steps.last=[not leaving.is_queued_for_deletion() and leaving.modulate.a<0.01,leaving.modulate.a]
+   going.custom_step(0.01)
+   steps.gone=[leaving.is_queued_for_deletion()]
+  elif motion=="pressed" and leaving!=null:
    # Pressed in the submit's frame, not waited for, so the leave cannot have ended by itself:
    # running before the press, gone or queued for deletion right after it (no wall clock).
    var running=is_instance_valid(leaving) and not leaving.is_queued_for_deletion()
@@ -2029,14 +2054,16 @@ static func restraint_pick_settle(t) -> void:
   results[motion]=[submitted,seen_leaving,stroke_ratio<=old_ratio,elapsed,is_instance_valid(leaving),step_ms]
   await t.frames()
  ui.display_settings.reduced_card_motion=reduced
- t.check(results.full[0] and results.full[1] and results.full[2] and not results.full[4] and results.full[3]<=LEAVE_LIMIT_MS+2*results.full[5],"RESTRAINT SETTLE restraint_pick_settle: a frame click submits once; the picker stays at most 0.12 s with the stroke running back, then closes: "+str(results.full))
+ t.check(results.full[0] and results.full[1] and results.full[2] and not results.full[4] and results.full[3]<=limit_ms+2*results.full[5],"RESTRAINT SETTLE restraint_pick_settle: a frame click submits once; the picker stays at most LEAVE_SECONDS with the stroke running back, then closes: "+str(results.full))
+ t.check(results.stepped[0] and steps.size()==6 and steps.values().all(func(s):return s[0]),"RESTRAINT SETTLE restraint_pick_settle: the leave runs the stroke back first and fades the picture after it, each most of its way at half its length, and is gone at its end: "+str(steps))
  t.check(results.reduced[0] and not results.reduced[1],"RESTRAINT SETTLE restraint_pick_settle: reduced motion closes the picker in the same frame: "+str(results.reduced))
  t.check(results.pressed[0] and results.pressed[1] and cut==[true,true] and not results.pressed[4],"RESTRAINT SETTLE restraint_pick_settle: a press while leaving ends it at once: "+str(results.pressed+[cut]))
  t.check(inputs.size()==4 and inputs.values().all(func(r):return r==[true,true,true]),"RESTRAINT SETTLE restraint_pick_settle: while leaving, a touch press (the touch bridge takes it and its tap runs the control under it), a right press, Enter or Escape ends the leave at once and arrives once, submitting nothing more: "+str(inputs))
  # Leaving after a submit from an overlay card: the leaving node changes no overlay and takes no
- # pointer. A move onto another stacked frame keeps the overlay as it was; a press outside the
- # stay area reaches the control under it (a real control of the battle layout) and ends the leave
- # at once.
+ # pointer. A move onto another stacked frame keeps the overlay as it was; its dim on screen (the
+ # overlay's own times the node's fade) is whole until the last DIM_OUT and then eases out by that
+ # curve alone; a press outside the stay area reaches the control under it (a real control of the
+ # battle layout) and ends the leave at once.
  ui.display_settings.reduced_card_motion=false
  var start_size=t.root.size
  await arc_viewport(t,false)
@@ -2060,7 +2087,7 @@ static func restraint_pick_settle(t) -> void:
    lleaving=submit_now.call(point)
   var lsubmitted=ui.game.state.version==lbefore.version+1
   var seen=lleaving!=null
-  var kept=false;var got=[0];var ended=false;var target_ok=false
+  var kept=false;var got=[0];var ended=false;var target_ok=false;var dims=[]
   if seen:
    var target: Control=ui.find_child("DrawPileButton",true,false)
    var tpoint=target.get_global_rect().get_center() if target!=null else Vector2.ZERO
@@ -2071,15 +2098,19 @@ static func restraint_pick_settle(t) -> void:
    # Kept as it was: still the host's overlay with every card ignoring the pointer (closing it,
    # opening another or a card that takes the pointer all fail).
    kept=is_instance_valid(lleaving) and String(lleaving.expanded)==host and lleaving.find_children("RestraintCard_*","",true,false).all(func(c):return c.mouse_filter==Control.MOUSE_FILTER_IGNORE)
+   for at in [Motion.LEAVE_SECONDS-Motion.DIM_OUT,Motion.LEAVE_SECONDS-Motion.DIM_OUT/2.0]:
+    lleaving._leaving.custom_step(at-lleaving._leaving.get_total_elapsed_time())
+    dims.append(lleaving._dim()*lleaving.modulate.a)
    press_now.call(tpoint)
    ended=not is_instance_valid(lleaving) or lleaving.is_queued_for_deletion()
    await t.root.get_tree().process_frame
    # Release off the control so the press never becomes a click.
    await t.mouse_button(Vector2(t.root.size)-Vector2(4,4),MOUSE_BUTTON_LEFT,false)
-  overlay=[lsubmitted,seen,target_ok,kept,got[0],ended]
+  overlay=[lsubmitted,seen,target_ok,kept,got[0],ended,dims]
  ui.density_override=0.0;t.root.size=start_size;await t.frames(8)
  ui.display_settings.reduced_card_motion=reduced
- t.check(overlay.size()==6 and overlay[0] and overlay[1] and overlay[2] and overlay[3] and overlay[4]==1 and overlay[5],"RESTRAINT SETTLE restraint_pick_settle: after an overlay card submit the leaving picker keeps its overlay as it was on a move, and a press outside the stay area reaches the control under it and ends the leave at once: "+str(overlay))
+ t.check(overlay.size()==7 and overlay[0] and overlay[1] and overlay[2] and overlay[3] and overlay[4]==1 and overlay[5],"RESTRAINT SETTLE restraint_pick_settle: after an overlay card submit the leaving picker keeps its overlay as it was on a move, and a press outside the stay area reaches the control under it and ends the leave at once: "+str(overlay))
+ t.check(overlay.size()==7 and overlay[6].size()==2 and is_equal_approx(overlay[6][0],1.0) and overlay[6][1]<1.0-EASED_HALF and overlay[6][1]>0.1,"RESTRAINT SETTLE restraint_pick_settle: the dim of a leaving overlay is whole until its last DIM_OUT, then eases out by its own curve, not multiplied by the fade: "+str(overlay))
 
 # The other character (real input): the witch's picker draws her sidebar portrait, with wrist and
 # ankle restraints the rings sit on that portrait's anchors for those parts, and a click on a
@@ -3610,20 +3641,24 @@ static func restraint_close_swallow(t) -> void:
  ui.density_override=0.0;t.root.size=start_size;await t.frames(8)
  t.check(faults.is_empty(),"RESTRAINT EXPAND restraint_close_swallow: a press outside the stay area only closes the overlay, and a second click or finger in the same frame acts on nothing; one frame later a click submits once; a right release or a finger lift in that frame still ends its press: "+str(faults))
 
-# Motion: the entrance reaches its end state within 0.2 s and the overlay cards slide in within
-# 0.12 s (literal bounds, not the picker's constants), counted in process time (the sum of frame
+# Halfway through its length a part that eases out is past this share of its way (the cubic reads
+# 0.875; an even pace, one half).
+const EASED_HALF=0.8
+
+# Motion: the entrance reaches its end state within ENTER_SECONDS and the overlay cards slide in within
+# SLIDE_SECONDS+SLIDE_SPAN (ui/battle/battle_motion.gd), counted in process time (the sum of frame
 # deltas, the clock the motion runs on) give or take two of the longest frames (the frame it starts
 # in, and the frame the check resumes in before the picker steps), so a busy machine only widens
-# the bound by its own frames; a rebuild during the entrance neither replays nor cuts it,
-# one after it lands at once. A click during the entrance or the slide submits once at the final
-# rects. Floating keeps every click rect and the layout leaders, moves each frame's art at most
-# 3 px, reads no facts (the refusal reader, the view and the layout key stay untouched) and adds no
-# node; the open overlay's frame and cards stay still. Reduced motion: the first frame is the end
-# state, the overlay opens in the same frame, nothing moves for 60 frames and _process is off.
+# the bound by its own frames; the order of the parts, how far each is at half its length and where
+# it lands are read on injected steps (motion_steps). A rebuild during the entrance neither replays
+# nor cuts it, one after it lands at once. A click during the entrance or the slide submits once at
+# the final rects. Floating keeps every click rect and the layout leaders, moves each frame's art at
+# most 3 px, reads no facts (the refusal reader, the view and the layout key stay untouched) and adds
+# no node; the open overlay's frame and cards stay still. Reduced motion: the first frame is the end
+# state, the overlay opens and closes in the same frame with nothing left over, nothing moves for 60
+# frames and _process is off.
 static func restraint_motion(t) -> void:
  var ui=t.ui
- const ENTER_LIMIT=0.2
- const SLIDE_LIMIT=0.12
  const FLOAT_LIMIT=3.0
  var pieces=ARC_FOLDED
  var reduced=ui.display_settings.reduced_card_motion
@@ -3649,7 +3684,7 @@ static func restraint_motion(t) -> void:
    if frame==3 or frame==4:
     var shifted: Dictionary=picker._data.duplicate();shifted.avoid=door;shifted.key=shifted.key+door
     picker.configure(ui,shifted)
-  if not started or alive>ENTER_LIMIT+2.0*longest: faults.append("enter coarse=%s %s" % [coarse,str([started,alive,longest])])
+  if not started or alive>Motion.ENTER_SECONDS+2.0*longest: faults.append("enter coarse=%s %s" % [coarse,str([started,alive,longest])])
   var landed=picker._frames.keys().all(func(id):return picker._frames[id].position==Rect2(picker._layout.frames[id]).position and picker._frames[id].get_node("RestraintFrameArt").scale==Vector2.ONE)
   if float(picker._enter_from)!=enter_from or not landed or frame<4: faults.append("enter rebuilds coarse=%s %s" % [coarse,str([enter_from,picker._enter_from,landed,frame])])
   # A rebuild after the entrance lands at once.
@@ -3756,6 +3791,7 @@ static func restraint_motion(t) -> void:
  # Slide (mouse): opened by a pointer move, measured to the end state; a card click mid-slide
  # submits once; the open overlay's frame and cards do not float.
  await arc_viewport(t,false)
+ faults.append_array(await motion_steps(t))
  for click in [false,true]:
   var card=await arc_fixture(t,pieces)
   var picker=await arc_open(t,card)
@@ -3795,7 +3831,7 @@ static func restraint_motion(t) -> void:
   while not motion_settled(picker) and alive<1.0:
    await t.root.get_tree().process_frame
    var delta=ui.get_process_delta_time();alive+=delta;longest=maxf(longest,delta)
-  if not sliding or cards.is_empty() or alive>SLIDE_LIMIT+2.0*longest: faults.append("slide "+str([sliding,cards.size(),alive,longest]))
+  if not sliding or cards.is_empty() or alive>Motion.SLIDE_SECONDS+Motion.SLIDE_SPAN+2.0*longest: faults.append("slide "+str([sliding,cards.size(),alive,longest]))
   var still=true
   for i in 30:
    await t.root.get_tree().process_frame
@@ -3823,10 +3859,131 @@ static func restraint_motion(t) -> void:
    await t.root.get_tree().process_frame
    for f in arts: still=still and is_instance_valid(f) and [f.position,f.scale]==arts[f]
   if not first or not still or picker.is_processing(): faults.append("reduced coarse=%s %s" % [coarse,str([first,still,picker.is_processing()])])
+  if not coarse:
+   var opened=picker.expanded!=""
+   motion_point(t,Vector2(t.root.size)-Vector2(12,12))
+   if not opened or picker.expanded!="" or picker.get_node_or_null("RestraintFold")!=null or not motion_settled(picker): faults.append("reduced close "+str([opened,picker.expanded,picker.get_node_or_null("RestraintFold")!=null]))
   await arc_close(t)
  ui.display_settings.reduced_card_motion=reduced
  ui.density_override=0.0;t.root.size=start_size;await t.frames(8)
- t.check(faults.is_empty(),"RESTRAINT MOTION restraint_motion: entrance within 0.2 s and slide within 0.12 s, clicks during them submit once, floating moves only the art, reduced motion is still: "+str(faults.slice(0,4)))
+ t.check(faults.is_empty(),"RESTRAINT MOTION restraint_motion: entrance within ENTER_SECONDS and slide within SLIDE_SECONDS+SLIDE_SPAN, each part easing out in its order, a closed overlay folding back closed to input, clicks during them submit once, floating moves only the art, reduced motion is still: "+str(faults.slice(0,4)))
+
+# The picker's motion on injected steps, all pushed within one frame (its own clock and tweens are
+# stepped by hand, no wall clock). Entrance, on the first and the last row of a side: the leader is
+# most of its way at half its length, the frame waits for it and overshoots a little, the stroke
+# starts after the frame and lands with it. Slide: card i starts SLIDE_CARD_DELAY later than the one
+# before, at most SLIDE_SPAN after the first, all equally long; a rebuild mid-slide keeps its clock.
+# Fold: closed at once and drawn by nothing that takes input, the cards end under their host while
+# the dim fades. A press, reopening, or reduced motion turned on ends whatever is under way.
+# Returns the faults.
+static func motion_steps(t) -> Array:
+ var ui=t.ui
+ var faults=[]
+ var corner=Vector2(t.root.size)-Vector2(12,12)
+ var card=await arc_fixture(t,ARC_FOLDED)
+ # The keyboard steps below need the opening takeover lock gone.
+ var waited=Time.get_ticks_msec()
+ while ui._takeover_locked() and Time.get_ticks_msec()-waited<2000: await t.frames()
+ var picker=await motion_open(t,card)
+ if picker==null or picker._layout.stacks.is_empty(): return ["steps: no picker"]
+ picker.set_process(false)
+ # Each frame's reading: [leader share, frame scale, stroke share].
+ var read=func(id):return [picker._reveal(id),picker._frames[id].get_node("RestraintFrameArt").scale.x,picker._stroke(picker._frames[id]).reveal]
+ var rows=picker._delay.keys()
+ rows.sort_custom(func(a,b):return picker._delay[a]<picker._delay[b])
+ var ends=maxf(Motion.ENTER_LEADER,maxf(Motion.ENTER_POP_AFTER+Motion.ENTER_POP,Motion.STROKE_AFTER+Motion.STROKE_SECONDS))
+ if picker._delay[rows[0]]!=0.0 or not is_equal_approx(picker._delay[rows[-1]],Motion.ENTER_ROW_DELAY) or not is_equal_approx(Motion.ENTER_SECONDS,Motion.ENTER_ROW_DELAY+ends): faults.append("steps: rows "+str([picker._delay,Motion.ENTER_SECONDS]))
+ # Moments from a row's start, each with what must hold there.
+ var moments={
+  "frame waits":[Motion.ENTER_POP_AFTER-0.001,func(r):return r[0]>0.0 and is_zero_approx(r[1]) and r[2]==0.0],
+  "leader half":[Motion.ENTER_LEADER/2.0,func(r):return r[0]>EASED_HALF and r[0]<1.0],
+  "stroke waits":[Motion.STROKE_AFTER-0.001,func(r):return r[1]>0.0 and r[2]==0.0],
+  "leader lands":[Motion.ENTER_LEADER,func(r):return is_equal_approx(r[0],1.0) and r[1]<1.0],
+  "frame half":[Motion.ENTER_POP_AFTER+Motion.ENTER_POP/2.0,func(r):return r[1]>EASED_HALF and r[1]<1.0],
+  "stroke half":[Motion.STROKE_AFTER+Motion.STROKE_SECONDS/2.0,func(r):return r[2]>EASED_HALF and r[2]<1.0],
+  "frame past":[Motion.ENTER_POP_AFTER+Motion.ENTER_POP*0.7,func(r):return r[1]>1.01 and r[1]<1.04],
+  "row lands":[ends,func(r):return is_equal_approx(r[0],1.0) and is_equal_approx(r[1],1.0) and is_equal_approx(r[2],1.0)]}
+ var stops=[]
+ for id in [rows[0],rows[-1]]:
+  for name in moments: stops.append([float(picker._delay[id])+moments[name][0],id,name])
+ stops.sort_custom(func(a,b):return a[0]<b[0])
+ for stop in stops:
+  if stop==stops[-1] and motion_settled(picker): faults.append("steps: settled before the last row")
+  picker._process(maxf(0.0,stop[0]-(picker._clock-picker._enter_from)))
+  if not moments[stop[2]][1].call(read.call(stop[1])): faults.append("steps: %s at %.3f %s" % [stop[2],stop[0],str(read.call(stop[1]))])
+ if not motion_settled(picker): faults.append("steps: not settled at ENTER_SECONDS")
+ # Slide, on the frame with the longest stack.
+ var host=""
+ for id in picker._layout.stacks:
+  if host=="" or picker._layout.stacks[id].size()>picker._layout.stacks[host].size(): host=String(id)
+ var at_host: Vector2=picker._frames[host].get_global_rect().get_center()
+ motion_point(t,at_host)
+ var stacked: Array=picker._layout.stacks[host]
+ var center: Vector2=Rect2(picker._layout.drawn[host]).get_center()
+ # Share of card i's way from under the front frame of its host to its slot.
+ var way=func(i):return 1.0-picker._cards[stacked[i]].get_node("RestraintFrameArt").position.length()/(center-Rect2(picker._layout.expand[host].cards[i]).get_center()).length()
+ var last=stacked.size()-1
+ var slides={
+  "second waits":[Motion.SLIDE_CARD_DELAY-0.001,func():return way.call(0)>0.0 and is_zero_approx(way.call(1))],
+  "last waits":[Motion.SLIDE_SPAN-0.001,func():return is_zero_approx(way.call(last))],
+  "dim half":[Motion.DIM_FADE/2.0,func():return picker._dim()>EASED_HALF and picker._dim()<1.0],
+  "first half":[Motion.SLIDE_SECONDS/2.0,func():return way.call(0)>EASED_HALF and way.call(0)<1.0],
+  "last half":[Motion.SLIDE_SPAN+Motion.SLIDE_SECONDS/2.0,func():return way.call(last)>EASED_HALF and way.call(last)<1.0 and picker._dim()==1.0],
+  "first lands":[Motion.SLIDE_SECONDS,func():return is_equal_approx(way.call(0),1.0) and way.call(last)<1.0 and not motion_settled(picker)],
+  "last lands":[Motion.SLIDE_SECONDS+Motion.SLIDE_SPAN,func():return motion_settled(picker)]}
+ if picker.expanded!=host or float(last)*Motion.SLIDE_CARD_DELAY<=Motion.SLIDE_SPAN: return faults+["steps: no long overlay "+str([picker.expanded,host,last])]
+ for name in slides:
+  picker._process(maxf(0.0,slides[name][0]-(picker._clock-picker._slide_from)))
+  if not slides[name][1].call(): faults.append("steps: slide %s %s" % [name,str([way.call(0),way.call(1),way.call(last),picker._dim()])])
+ # Fold: the pointer leaves the open overlay.
+ motion_point(t,corner)
+ var fold=picker.get_node_or_null("RestraintFold")
+ if picker.expanded!="" or fold==null or picker.get_node_or_null("RestraintExpand")!=null: return faults+["steps: no fold "+str([picker.expanded,fold!=null])]
+ var parts=[fold]+fold.find_children("*","Control",true,false)
+ var closed=parts.all(func(c):return c.mouse_filter==Control.MOUSE_FILTER_IGNORE and not c is BaseButton) and picker.get_child(picker.get_child_count()-1)==picker._frames[host]
+ # Farthest card art from the centre of the host's front frame, and the strength of the dim.
+ var spread=func():return fold.get_node("Pile").get_children().map(func(a):return (fold.get_node("Pile").position+a.position+a.size/2.0).distance_to(center)).max()
+ var from=spread.call();var shade=fold.get_node("Shade")
+ var folding: Tween=picker._folding;folding.pause()
+ var fades=[shade.modulate.a]
+ folding.custom_step(Motion.FOLD_SECONDS/2.0)
+ var half=spread.call()/from;fades.append(shade.modulate.a)
+ folding.custom_step(Motion.FOLD_SECONDS/2.0-0.002)
+ var near=spread.call();fades.append(shade.modulate.a)
+ folding.custom_step(0.01)
+ if not closed or from<=100.0 or half>=1.0-EASED_HALF or half<=0.0 or near>=1.0 or fades[0]!=1.0 or fades[1]>=1.0-EASED_HALF or fades[1]<=0.0 or fades[2]>=0.01 or picker.get_node_or_null("RestraintFold")!=null or not motion_settled(picker): faults.append("steps: fold "+str([closed,from,half,near,fades]))
+ # A second fold ends at once under each: the overlay opening again, a press, reduced motion.
+ for way_out in ["reopen","press","reduced"]:
+  motion_point(t,at_host);motion_point(t,corner)
+  var folds=picker.get_node_or_null("RestraintFold")!=null
+  match way_out:
+   "reopen": motion_point(t,at_host)
+   "press": motion_key(t,KEY_SHIFT)
+   "reduced": ui.display_settings.reduced_card_motion=true;ui._body_overlay_sync()
+  if not folds or picker.get_node_or_null("RestraintFold")!=null or picker.expanded!=(host if way_out=="reopen" else ""): faults.append("steps: fold then %s %s" % [way_out,str([folds,picker.expanded])])
+  ui.display_settings.reduced_card_motion=false;ui._body_overlay_sync();picker.set_process(false)
+  motion_point(t,corner)
+ # A rebuild mid-slide of an overlay the keyboard focus holds open keeps the slide where it was; a
+ # press then lands it.
+ var guard=ui.game.state.equipment.size()+1
+ while String(picker.focus_id)!=host and guard>0:
+  motion_key(t,KEY_TAB);guard-=1
+ picker._process(Motion.SLIDE_SECONDS/4.0)
+ var slide_from=float(picker._slide_from)
+ picker._key=[];ui._body_overlay_sync();picker.set_process(false)
+ var kept=picker.expanded==host and picker._slide_from==slide_from and not motion_settled(picker)
+ motion_key(t,KEY_SHIFT)
+ if not kept or picker.expanded!=host or not motion_settled(picker): faults.append("steps: rebuild or press mid-slide "+str([kept,picker.expanded,slide_from,picker._slide_from]))
+ await arc_close(t)
+ # A press mid-entrance lands it at once and sends nothing by itself.
+ card=await arc_fixture(t,ARC_FOLDED)
+ picker=await motion_open(t,card)
+ var version=ui.game.state.version
+ var entering=picker!=null and not motion_settled(picker)
+ motion_key(t,KEY_SHIFT)
+ if not entering or not motion_settled(picker) or ui.game.state.version!=version: faults.append("steps: press mid-entrance "+str([entering,ui.game.state.version-version]))
+ await arc_close(t)
+ return faults
 
 # Opens the picker by a card click pushed without waiting, so the entrance is observed from its start.
 static func motion_open(t, card: Dictionary):
@@ -3866,17 +4023,17 @@ static func motion_rest(t, picker) -> void:
  while is_instance_valid(picker) and not motion_settled(picker) and alive<1.0:
   await t.root.get_tree().process_frame;alive+=t.ui.get_process_delta_time()
 
-# Every frame and card art at rest (scale 1 at its slot; floating aside) with leaders fully drawn
-# and the overlay dim at full strength: the motion's end state.
+# Every frame and card art at rest (scale 1 at its slot; floating aside) with leaders and strokes fully
+# drawn, the overlay dim at full strength and no closed overlay still folding: the motion's end state.
 static func motion_settled(picker) -> bool:
  if not is_instance_valid(picker) or not picker.has_method("_apply_motion"): return false
  for id in picker._frames:
-  if is_instance_valid(picker._frames[id]) and picker._frames[id].get_node("RestraintFrameArt").scale!=Vector2.ONE: return false
+  if is_instance_valid(picker._frames[id]) and (picker._frames[id].get_node("RestraintFrameArt").scale!=Vector2.ONE or picker._stroke(picker._frames[id]).reveal<1.0): return false
  for id in picker._cards:
   if is_instance_valid(picker._cards[id]) and picker._cards[id].get_node("RestraintFrameArt").position!=Vector2.ZERO: return false
  for id in picker._layout.get("leaders",{}):
   if picker._reveal(id)<1.0: return false
- return picker.expanded=="" or picker._dim()>=1.0
+ return picker.get_node_or_null("RestraintFold")==null and (picker.expanded=="" or picker._dim()>=1.0)
 
 # A real right click (press and release) on `control`.
 static func right_click(t, control: Control) -> void:

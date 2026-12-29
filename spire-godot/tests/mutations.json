@@ -1866,16 +1866,23 @@
     },
     "restraint_pick_settle": {
       "file": "ui/battle/restraint_picker.gd",
-      "find": "const LEAVE_SECONDS=0.12\n",
-      "replace": "const LEAVE_SECONDS=0.9\n",
+      "find": " _leaving.tween_method(step,0.0,Motion.LEAVE_SECONDS,Motion.LEAVE_SECONDS)\n",
+      "replace": " _leaving.tween_method(step,0.0,Motion.LEAVE_SECONDS,0.9)\n",
       "suite": "body_layout",
       "execution": "ui"
     },
     "restraint_motion": {
       "file": "ui/battle/restraint_picker.gd",
-      "find": "  if not _motion or id==expanded or wave.is_empty(): art.position=Vector2.ZERO",
-      "replace": "  if not _motion or wave.is_empty(): art.position=Vector2.ZERO",
+      "find": "  if not _motion or id==expanded or id==_fold_host or wave.is_empty(): art.position=Vector2.ZERO",
+      "replace": "  if not _motion or id==_fold_host or wave.is_empty(): art.position=Vector2.ZERO",
       "suite": "body_layout",
+      "execution": "ui"
+    },
+    "hover_zoom": {
+      "file": "ui/card_face.gd",
+      "find": " tween=create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)\n",
+      "replace": " tween=create_tween().set_parallel(true)\n",
+      "suite": "card_interaction",
       "execution": "ui"
     },
     "restraint_name_wrap": {
