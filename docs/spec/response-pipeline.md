@@ -60,7 +60,7 @@
 | `keyboard_input.handle(event) -> bool` | 返回是否已处理；内部可能调 `host._submit`／`host._activate_card` | `main._input` 与 PopupMenu 桥 | host 成员名与语义在本管线内冻结（`view`／`actions`／`card_buttons`／`card_faces`／`attack_forms`／`_submit`／`_activate_card`／`render`／`_show_term`／`_hide_term`／`_panel`／`_label`／`_button`／`_open_drawer`／`_close_drawers`／`DRAWERS`／`modal_region`／`quick_release_*`）；android 直接返回 false；不新增 `dispatch` |
 | `keyboard_input.refresh_hints()` | 幂等重建按钮角标 | `render` 与 `present` 局部末尾（均 `call_deferred`） | 只读 view 与 settings；无游戏副作用 |
 | `touch_input` | 把触摸合成鼠标事件推入 viewport（含 PopupMenu 独立视口桥） | 引擎输入；`_ready` 由 main 挂载 | 不直接调提交／规则；长按阈值与取消路径不提交；UI 侧不得假设存在触摸专用入口 |
-| `card_interaction.inspect`／`capture_flip`／`flip`／`begin_drag`／`clear` | 既有卡面工厂与控件、当前拖放载荷；逐帧瞄准只消费 `DropTarget` 原生接受结果 | 卡面回调、`DragTargets`；提交前与重开清理 | 无规则、资格或提交写入；幽灵节点忽略鼠标；失效与手势契约见 `docs/design/input-controls.md` |
+| `card_interaction.capture_flip`／`flip`／`begin_drag`／`clear` | 既有卡面工厂与控件、当前拖放载荷；逐帧瞄准只消费 `DropTarget` 原生接受结果 | 卡面回调、`DragTargets`；提交前与重开清理 | 无规则、资格或提交写入；幽灵节点忽略鼠标；失效与手势契约见 `docs/design/input-controls.md` |
 | `card_motion.positions(ui)`／`enqueue(events, before)` | 抓取当前手牌按钮位置／角度／牌面；core 的 `card_feedback` 事件＋提交前快照 | `_submit`：`positions` 在 `dispatch` 前，`enqueue` 在 ok 分支且展示更新之后 | 只读；不改状态；不推进随机；幽灵卡不持有牌、不挡输入；`pending_draws` 隐藏新抽牌按钮的规则必须被手牌节尊重 |
 | `resource_feedback.enqueue(events, point, instant_fields)` | core 的 `resource_feedback` 事件＋锚点 | `_submit` ok 分支 | 只消费已提交差值；`show_home` 时自毁 |
 | `combat_feedback.play(ui, before, payload)` | 提交前 View＋已提交 payload | `_submit` ok 分支 | 敌人伤害与连续解除逐击读已提交日志的 `damage`／`follow_through_hit`，装备汇总仍读耐久差分；不预测、不改伤害／意图／资源／时机 |
@@ -72,7 +72,7 @@
 ```mermaid
 flowchart LR
   Input[鼠标／触屏／键盘] --> Face[CardFace 与原生拖放]
-  Face --> Preview[CardInteraction：预览／翻面／瞄准]
+  Face --> Preview[CardInteraction：翻面／瞄准]
   Face --> Router[CommandRouter 原有提交入口]
   Router --> Dispatch[Game.dispatch]
   Dispatch --> View[提交后 View 与反馈结果]
