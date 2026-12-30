@@ -311,8 +311,8 @@
     },
     "section_read_sets_are_pinned": {
       "file": "tests/architecture_cases.gd",
-      "find": " \"target_drag\":{\"adj\":[],\"extra\":[\"_begin_target_drag\",{\"file\":\"ui/drag_targets.gd\",\"function\":\"focus_bodies\"}]},",
-      "replace": " \"target_drag\":{\"adj\":[],\"extra\":[{\"file\":\"ui/drag_targets.gd\",\"function\":\"focus_bodies\"}]},",
+      "find": " \"target_drag\":{\"adj\":[],\"extra\":[\"_begin_target_drag\",{\"file\":\"ui/drag_targets.gd\",\"function\":\"focus_bodies\"},{\"file\":\"ui/keyboard_input.gd\",\"function\":\"select_attack\"}]},",
+      "replace": " \"target_drag\":{\"adj\":[],\"extra\":[{\"file\":\"ui/drag_targets.gd\",\"function\":\"focus_bodies\"},{\"file\":\"ui/keyboard_input.gd\",\"function\":\"select_attack\"}]},",
       "suite": "architecture"
     },
     "prison_page_row_order_is_pinned": {
@@ -361,8 +361,8 @@
     },
     "bound_click_focus_owner": {
       "file": "tests/architecture_cases.gd",
-      "find": " \"target_drag\":{\"adj\":[],\"extra\":[\"_begin_target_drag\",{\"file\":\"ui/drag_targets.gd\",\"function\":\"focus_bodies\"}]},",
-      "replace": " \"target_drag\":{\"adj\":[],\"extra\":[\"_begin_target_drag\"]},",
+      "find": " \"target_drag\":{\"adj\":[],\"extra\":[\"_begin_target_drag\",{\"file\":\"ui/drag_targets.gd\",\"function\":\"focus_bodies\"},{\"file\":\"ui/keyboard_input.gd\",\"function\":\"select_attack\"}]},",
+      "replace": " \"target_drag\":{\"adj\":[],\"extra\":[\"_begin_target_drag\",{\"file\":\"ui/keyboard_input.gd\",\"function\":\"select_attack\"}]},",
       "suite": "display",
       "execution": "ui"
     },
