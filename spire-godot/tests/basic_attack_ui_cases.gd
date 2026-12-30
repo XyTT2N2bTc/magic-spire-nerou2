@@ -201,8 +201,16 @@ static func action_menu(t) -> void:
  t.action_button("DeepBreath","node");await t.frames()
  var blank=t.blank_stage_point("CardCastZone")
  var other=String(ui.selected_enemy)
- await t.move_mouse(blank);await t.mouse_button(blank,MOUSE_BUTTON_LEFT,true);await t.mouse_button(blank,MOUSE_BUTTON_LEFT,false)
- t.check(not ui.action_menu_open and ui.selected_enemy==other and ui.game.export_snapshot()==frozen,"ACTION TREE a blank press folds the tree and goes no further")
+ await t.move_mouse(blank)
+ # The fold swallows the press: the control under the pointer must never receive it.
+ var receiver=t.root.gui_get_hovered_control()
+ var reached=[]
+ var spy=func(event: InputEvent):
+  if event is InputEventMouseButton and event.pressed: reached.append(event)
+ if receiver!=null: receiver.gui_input.connect(spy)
+ await t.mouse_button(blank,MOUSE_BUTTON_LEFT,true);await t.mouse_button(blank,MOUSE_BUTTON_LEFT,false)
+ if receiver!=null: receiver.gui_input.disconnect(spy)
+ t.check(receiver!=null and reached.is_empty() and not ui.action_menu_open and ui.selected_enemy==other and ui.game.export_snapshot()==frozen,"ACTION TREE a blank press folds the tree and goes no further: the pressed control received "+str(reached.size())+" press(es)")
  t.action_button("DeepBreath","node")
  var uid=ui.view.hand[0].uid
  await t.lift(t.card_point(uid));await t.frames()
@@ -224,6 +232,12 @@ static func action_menu(t) -> void:
  lie_icon.free()
  var orb_icon=ui.find_child("ActionMenuButton",true,false).get_node_or_null("ActionIcon")
  t.check(orb_icon!=null and orb_icon.kind=="menu" and orb_icon.texture!=null and orb_icon.mouse_filter==Control.MOUSE_FILTER_IGNORE,"ACTION TREE the orb shows the menu icon, which never takes the click")
+ # The battle "+" of the body dock opens the same layer without the keyboard's own fold: the render showing the layer folds the tree.
+ if not ui.action_menu_open: t.tap(ui.find_child("ActionMenuButton",true,false))
+ await t.frames()
+ var open_before=ui.action_menu_open
+ t.tap(ui.find_child("BodyPlus",true,false));await t.frames()
+ t.check(open_before and ui.show_body and not ui.action_menu_open and bare.call(),"ACTION TREE opening the body layer from the battle plus button folds the tree: open_before="+str(open_before)+" show_body="+str(ui.show_body)+" action_menu_open="+str(ui.action_menu_open))
  ui.restart(42);await t.frames()
 
 # What the tree remembers: a category the player unfolds comes back by itself at the next opening of
