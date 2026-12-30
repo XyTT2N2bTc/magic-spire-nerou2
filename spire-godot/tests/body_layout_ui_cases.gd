@@ -3074,8 +3074,8 @@ static func restraint_stack_count(t) -> void:
  var Picker=preload("res://ui/battle/restraint_picker.gd")
  var old_size=t.root.size
  var reduced=ui.display_settings.reduced_card_motion
- # The pointer rests in the corner and no details panel is left over the frames: a card dealt under the
- # resting system pointer opens its own, wherever that pointer happens to be.
+ # The pointer rests in the corner and no details panel is left over the frames: the played card stands
+ # in the picker's top left corner and opens its own when the system pointer happens to rest on it.
  var park=func():
   await t.move_mouse(Vector2(t.root.size)-Vector2(12,12));ui._hide_term();await t.frames(2)
  # Still frames: two captures of one frame must differ only by "+n".
