@@ -2098,7 +2098,7 @@
     "action_tree_change": {
       "file": "ui/battle/action_tree.gd",
       "find": " fade.mouse_behavior_recursive=Control.MOUSE_BEHAVIOR_DISABLED;fade.focus_behavior_recursive=Control.FOCUS_BEHAVIOR_DISABLED\n",
-      "replace": "",
+      "replace": " fade.mouse_filter=Control.MOUSE_FILTER_IGNORE;fade.focus_behavior_recursive=Control.FOCUS_BEHAVIOR_DISABLED\n",
       "suite": "basic_attacks",
       "execution": "ui"
     },
