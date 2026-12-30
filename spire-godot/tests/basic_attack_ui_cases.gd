@@ -482,7 +482,8 @@ static func action_tree_change(t) -> void:
  var frozen=ui.game.export_snapshot()
  t.tap(orb.call())
  var tree=ui._action_tree()
- var pictures=func() -> Array: return tree.get_children().filter(func(child):return String(child.name).begins_with("ActionTreeFade"))
+ # A second picture added under the same name is renamed by the engine, so match on the name, not on it whole.
+ var pictures=func() -> Array: return tree.get_children().filter(func(child):return String(child.name).contains("ActionTreeFade"))
  var ring=func() -> bool: return ([tree.ORB]+tree._inner).all(func(id):return tree.node(id).offset_transform_position==Vector2.ZERO and tree.node(id).modulate.a==1.0)
  # The leaves on show, all this share of the way from their category.
  var out=func(share: float) -> bool: return not tree._outer.is_empty() and tree._outer.all(func(id):return (spot(tree.node(id))+tree.node(id).offset_transform_position).is_equal_approx(spot(tree.node(tree._data[id].parent)).lerp(spot(tree.node(id)),share)))
