@@ -1960,17 +1960,17 @@ func _register_action_leaves(tree: Control) -> void:
  for leaf in tree.leaves():
   for c in leaf.rows: candidate_buttons[display_key(c.payload)]=tree.node(leaf.id)
 
-# A leaf press always folds the tree first. An attack or a spell records its form and is parked for a
-# target (keyboard_input.gd::select_attack, no command); a leaf on oneself submits its own row once, at
-# the version the tree stood for.
+# A leaf press folds the tree first. An attack or a spell records its form and is parked for a target
+# (keyboard_input.gd::select_attack, no command); a leaf on oneself submits its own row once, at the
+# version the tree stood for. A leaf of any other version than the page's does nothing at all: the tree
+# stays, no command is sent.
 func _press_action_leaf(leaf: Dictionary, version: int) -> void:
  var row: Dictionary=leaf.row
- if row.is_empty(): return
+ if row.is_empty() or version!=int(view.version): return
  if String(leaf.category)=="self":
   _set_action_menu(false)
   command_router.emit(String(row.payload.get("kind","")),row,version)
   return
- if version!=int(view.version): return
  _set_attack_form(String(row.payload.type),int(row.payload.form))
  _set_action_menu(false)
  keyboard_input.select_attack(String(row.payload.type))
