@@ -503,6 +503,16 @@ static func action_tree_change(t) -> void:
   t.check(half==[true,true,true] and is_zero_approx(fade.modulate.a) and tree._tween!=null,"ACTION TREE action_tree_change: the old leaves are gone from sight before the new ones arrive: "+str(half))
   run_to(tree,Motion.TREE_OUTER+0.01)
   t.check(landed(tree) and fade.is_queued_for_deletion(),"ACTION TREE action_tree_change: the picture leaves with the end of the motion")
+ # A change asked for without a press (a render, a deferred fold reaches the same entries): the motion
+ # under way is landed first, so the picture of what this change took off the page is the only one.
+ t.tap(tree.node("ActionCategory_self"));hold(tree)
+ ui._press_action_category("attack")
+ hold(tree)
+ var left=tree._outer.map(func(id):return spot(tree.node(id)))
+ ui._press_action_category("self")
+ hold(tree)
+ var only=pictures.call()
+ t.check(only.size()==1 and only[0].get_children().map(spot)==left and left.size()>1 and tree._outer.all(func(id):return tree._data[id].parent=="ActionCategory_self"),"ACTION TREE action_tree_change: a change asked for without a press lands the motion under way first, so one picture holds the leaves just left: "+str([only.size(),only.map(func(frame):return frame.get_child_count()),left.size()]))
  t.tap(tree.node("ActionCategory_self"));hold(tree)
  t.check(tree._outer.is_empty() and pictures.call().size()==1 and ring.call(),"ACTION TREE action_tree_change: a category pressed again folds its leaves only")
  # The whole tree, folded by the orb.
