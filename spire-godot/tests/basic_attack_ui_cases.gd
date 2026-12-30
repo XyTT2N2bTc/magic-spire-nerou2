@@ -3,6 +3,7 @@ const Queries=preload("res://ui/target_queries.gd")
 const BattleMetrics=preload("res://ui/battle/battle_metrics.gd")
 const Pointer=preload("res://tests/target_sidebar_ui_cases.gd")
 const Motion=preload("res://ui/battle/battle_motion.gd")
+const Navigation=preload("res://tests/interface_ui_cases.gd")
 
 static func run(t) -> void:
  await action_menu(t)
@@ -623,15 +624,25 @@ static func action_tree_interrupt(t) -> void:
  ui.display_settings.reduced_card_motion=still;ui.selected_character=character
  ui.restart(42);await t.frames()
 
-# The reduced-motion preference: opening, changing the category and folding stand at their end in the
-# frame of the press, with no trail and no fading picture. Turned on in the middle of a motion it lands at
-# the next step; turned off again it plays nothing until the next opening.
+# The reduced-motion preference, turned on at the settings page's own toggle: opening, changing the
+# category and folding stand at their end in the frame of the press, with no trail and no fading picture.
+# Turned on in the middle of a motion it lands at the next step; turned off again it plays nothing until
+# the next opening.
 static func action_tree_still(t) -> void:
  var ui=t.ui
  var still=ui.display_settings.reduced_card_motion
  ui.restart(42);await t.frames()
  var orb=func(): return ui.find_child("ActionMenuButton",true,false)
- ui.display_settings.reduced_card_motion=true
+ # Turned on where the player turns it on: the settings page's own toggle, pressed as it stands on the
+ # page, and the page closed again before the orb. The field the tree reads is written by that press.
+ ui.display_settings.reduced_card_motion=false
+ await t.open_menu()
+ await Navigation.press(t,"OpenOptions")
+ await Navigation.press(t,"ReducedCardMotion")
+ var turned_on=ui.display_settings.reduced_card_motion
+ await t.close_information()
+ await t.frames()
+ t.check(turned_on and ui.display_settings.reduced_card_motion and not ui.show_options and not ui.action_menu_open,"ACTION TREE action_tree_still: the settings page toggle turns reduced motion on and the closed page leaves the folded tree: "+str([turned_on,ui.display_settings.reduced_card_motion,ui.show_options,ui.action_menu_open]))
  var steps=[]
  for both in [false,true]:
   ui.display_settings.action_tree_both_rings=both
