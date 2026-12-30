@@ -137,9 +137,30 @@ func body_card(uid: String) -> bool:
  var data={"card_uid":uid,"free":host.card_faces.get(uid,false),"version":host.view.version}
  return host.DragTargets.overlay_region(host,host.DragTargets.choices(host,data))!=""
 
+# Rows of an attack type in its current form that the posture allows, usable or not and whoever
+# they aim at: the projection says what can be armed, never a control found on the page.
+func attack_rows(type: String) -> Array:
+ return Queries.select(host.view,"attack",{"kind":"attack","type":type,"form":host.attack_forms.get(type,0)}).filter(func(c):return c.get("posture_available",true))
+
+# Whether an attack type can be armed: the actions page of an action phase, with rows of its current
+# form in this view. Outside battle the original's fireball is armed without a row too, only to say
+# why it cannot be used, so it needs a place to say it.
+func can_arm(type: String) -> bool:
+ if host.show_route or host.quick_release_open or not host._action_rail_phase(): return false
+ if not attack_rows(type).is_empty(): return true
+ return type=="fireball" and host.view.phase!="battle" and host.view.character_id!="witch" and attack_anchor([])!=null
+
+# Where the reason of an attack without a target shows: the control registered for one of its rows
+# (host.candidate_buttons, by display key), else the action menu entry; null on a page with neither.
+func attack_anchor(rows: Array) -> Control:
+ for c in rows:
+  var tile=host.candidate_buttons.get(Queries.fact_key(c))
+  if is_instance_valid(tile) and tile.is_visible_in_tree(): return tile
+ var entry=host.find_child("ActionMenuButton",true,false)
+ return entry if entry!=null and entry.is_visible_in_tree() else null
+
 func select_attack(type: String) -> void:
- var button=host.find_child("BasicAttack_"+type,true,false)
- if button==null or not button.is_visible_in_tree(): return
+ if not can_arm(type): return
  clear();host.selected_card="";host.show_body=false;host._clear_player_picker()
  park_attack(type)
  # A page without the hero has nothing to park the fireball on: it enters its picker at once.
@@ -168,7 +189,10 @@ func hero_choice(own: Array) -> Dictionary:
 
 func refresh_choices() -> void:
  if selection.is_empty(): return
- var matches=Queries.select(host.view,"card",{"uid":selection.uid,"free":host.card_faces.get(selection.uid,false)}) if selection.kind=="card" else Queries.select(host.view,"attack",{"type":selection.type,"form":host.attack_forms.get(selection.type,0)})
+ # A choice made on an older view is dropped, never aimed at the rows of the new one.
+ if selection.version!=host.view.version:
+  clear();return
+ var matches=Queries.select(host.view,"card",{"uid":selection.uid,"free":host.card_faces.get(selection.uid,false)}) if selection.kind=="card" else attack_rows(selection.type)
  choices=host.DragTargets.choices(host,selection_data())
  # A parked fireball's self-release rows become one target, the hero, after the enemies
  # (TargetQueries.release_offers_from over the usable rows already read): the picker then
@@ -182,7 +206,7 @@ func refresh_choices() -> void:
  choice_index=0
  host.selected_candidate=""
  if choices.is_empty():
-  var anchor=host.card_buttons.get(selection.get("uid",""),host.find_child("BasicAttack_"+selection.get("type",""),true,false))
+  var anchor=host.card_buttons.get(selection.uid) if selection.kind=="card" else attack_anchor(matches)
   if anchor!=null: host._show_term(anchor,{"label":"","detail":matches[0].reason if not matches.is_empty() else "请在可行动阶段使用。"})
  draw_targets()
 
