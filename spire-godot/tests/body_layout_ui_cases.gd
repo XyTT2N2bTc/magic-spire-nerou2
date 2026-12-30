@@ -3074,6 +3074,10 @@ static func restraint_stack_count(t) -> void:
  var Picker=preload("res://ui/battle/restraint_picker.gd")
  var old_size=t.root.size
  var reduced=ui.display_settings.reduced_card_motion
+ # The pointer rests in the corner and no details panel is left over the frames: a card dealt under the
+ # resting system pointer opens its own, wherever that pointer happens to be.
+ var park=func():
+  await t.move_mouse(Vector2(t.root.size)-Vector2(12,12));ui._hide_term();await t.frames(2)
  # Still frames: two captures of one frame must differ only by "+n".
  ui.display_settings.reduced_card_motion=true
  var dust=ui.layout.find_child("AmbientDust",true,false)
@@ -3086,7 +3090,7 @@ static func restraint_stack_count(t) -> void:
   await arc_viewport(t,coarse,Vector2i(1920,1080))
   var card=await arc_fixture(t,ARC_FOLDED)
   var picker=await arc_open(t,card)
-  await t.move_mouse(Vector2(t.root.size)-Vector2(12,12));await t.frames(2)
+  await park.call()
   if picker==null: faults.append("no picker");continue
   var nodes=picker.find_children("RestraintFrame_*","",true,false)
   for node in nodes:
@@ -3118,7 +3122,7 @@ static func restraint_stack_count(t) -> void:
  await arc_viewport(t,false)
  var card=await arc_fixture(t,{"wrist":[6,7,8],"thigh":[5]},{"wrist":[0,1,2]},0)
  var picker=await arc_open(t,card)
- await t.move_mouse(Vector2(t.root.size)-Vector2(12,12));await t.frames(2)
+ await park.call()
  var hosts: Array=picker._layout.stacks.keys() if picker!=null else []
  if hosts.size()!=1: faults.append("spread hosts "+str(hosts))
  else:
