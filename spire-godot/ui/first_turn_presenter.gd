@@ -196,7 +196,7 @@ func _step(c: Dictionary, token: int, version: int) -> void:
  # Choose the displayed face/form before locating the same formal command on screen.
  if p.has("uid") and p.has("free"): host.card_faces[p.uid]=p.free
  if p.kind=="attack":
-  host.attack_forms[p.type]=p.form
+  host._set_attack_form(p.type,p.form)
   if p.get("enemy","")!="": host.selected_enemy=p.enemy
  host.render(host.view)
  await get_tree().process_frame

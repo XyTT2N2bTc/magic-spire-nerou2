@@ -1,7 +1,7 @@
 extends Control
 const Palette=preload("res://ui/visual_theme.gd")
-# Action tile glyph: action type -> drawn icon. No rule reads, no View, no callbacks;
-# the action menu sets `kind` and `dimmed` and the glyph only draws (docs/spec/battle-ui-dependencies.md).
+# Action tile glyph: action type -> drawn icon. No rule reads, no View, no callbacks; `icon` is the
+# only factory, ui/main.gd places what it returns and the glyph only draws (docs/spec/battle-ui-dependencies.md).
 # TEXTURES is the single kind -> image table; a kind without an entry, or whose image fails to
 # load, falls back to the placeholder drawing below, so a tile is never empty.
 # "menu" is the action menu entry (ui/main.gd::_build_action_rail), not an action type, so
@@ -40,6 +40,13 @@ static func kind_for(action_type: String, witch_action: bool) -> String:
  if witch_action: return "witch"
  if action_type in ["strike","heavy","kick","fireball","calm","sit","stand","lie","wall"]: return action_type
  return "ring"
+
+# A glyph of one kind filling `rect` in its parent, greyed for an unusable row. The caller adds it.
+static func icon(for_kind: String, rect: Rect2, greyed: bool) -> Control:
+ var glyph=new()
+ glyph.name="ActionIcon";glyph.kind=for_kind;glyph.dimmed=greyed
+ glyph.position=rect.position;glyph.size=rect.size
+ return glyph
 
 # Missing path or failed load -> null, which selects the placeholder drawing.
 static func load_texture(path: String) -> Texture2D:

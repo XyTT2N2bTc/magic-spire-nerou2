@@ -1745,6 +1745,13 @@ func _fixed_actions() -> void:
  if view.phase=="prison": _prison_controls()
  _build_action_rail()
 
+# The only writer of one attack form (the form an attack type shows and submits; display state: no
+# command, no snapshot, no save). Writers: the posture fallback and the right-click cycle of
+# _build_action_rail, the witch release reset of _submit and ui/first_turn_presenter.gd::_step.
+# A new run clears the whole table in _reset_interface. Draws nothing: each caller owns its redraw.
+func _set_attack_form(type: String, form: int) -> void:
+ attack_forms[type]=form
+
 # The only writer of action_menu_open. Opening, closing and paging are display state: no
 # command, no snapshot or save change. Rebuilds only the actions and posture sections.
 func _set_action_menu(open: bool) -> void:
@@ -1814,7 +1821,7 @@ func _build_action_rail() -> void:
   # Icon plus label: the glyph comes from the shared icon table and ignores the mouse, so the
   # whole button stays the hit target.
   var glyph_side=entry.size.y-16.0
-  entry.add_child(ActionMenu.icon("menu",Rect2(8,8,glyph_side,glyph_side),false))
+  entry.add_child(ActionIcons.icon("menu",Rect2(8,8,glyph_side,glyph_side),false))
   if not action_menu_open:
    _action_key=_action_presentation_key()
    return
@@ -1832,7 +1839,7 @@ func _build_action_rail() -> void:
   var attack_choices=TargetQueries.facts(view,"attack").filter(func(c):return String(c.payload.get("kind",""))=="attack" and String(c.payload.get("enemy",""))==selected_enemy and c.get("posture_available",true))
   for type in attack_forms.keys():
    var forms=attack_choices.filter(func(c):return c.payload.type==type).map(func(c):return c.payload.form)
-   if not forms.is_empty() and attack_forms[type] not in forms: attack_forms[type]=forms[0]
+   if not forms.is_empty() and attack_forms[type] not in forms: _set_attack_form(type,forms[0])
   var offers=attack_choices.filter(func(c):return c.payload.form==attack_forms.get(c.payload.type,0))
   if view.phase!="battle":
    var spells=TargetQueries.facts(view,"attack").filter(func(c):return String(c.payload.get("kind",""))=="attack" and String(c.payload.get("type",""))=="fireball" and String(c.payload.get("enemy",""))=="")
@@ -1859,7 +1866,7 @@ func _build_action_rail() -> void:
    empty_tile.name="BasicAttack_fireball";empty_tile.disabled=true;localization.write(empty_tile,&"tooltip_text",reason)
    empty_tile.clip_contents=true
    _place(empty_tile,rect,container)
-   empty_tile.add_child(ActionMenu.icon("fireball",Rect2(4,(rect.size.y-36)/2.0,36,36),true))
+   empty_tile.add_child(ActionIcons.icon("fireball",Rect2(4,(rect.size.y-36)/2.0,36,36),true))
    var title=_action_line("BasicAttackTitle","火球术",14,Palette.color(&"text.muted"))
    _place(title,Rect2(44,2,rect.size.x-48,20),empty_tile)
    var explanation=_action_line("BasicAttackDetail_fireball",reason,11,Palette.color(&"state.danger"))
@@ -1882,7 +1889,7 @@ func _build_action_rail() -> void:
      btn.gui_input.connect(func(event):
       if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_RIGHT and event.pressed:
        var forms=alternatives.map(func(choice):return choice.payload.form)
-       attack_forms[c.payload.type]=forms[(forms.find(c.payload.form)+1)%forms.size()]
+       _set_attack_form(c.payload.type,forms[(forms.find(c.payload.form)+1)%forms.size()])
        btn.accept_event();render(view))
    else: btn.name="DeepBreath"
  _action_key=_action_presentation_key()
@@ -1931,7 +1938,7 @@ func _attack_tile_labels(btn: Button, c: Dictionary, bounds: Vector2, summary: S
  # full explanation through _show_term.
  var witch=c.payload.get("witch_action",false)
  var kind=ActionIcons.kind_for(String(c.payload.get("type","")) if c.payload.kind=="attack" else "calm",witch)
- btn.add_child(ActionMenu.icon(kind,Rect2(4,maxf(22,(bounds.y-36)/2.0+6),36,36),not c.valid))
+ btn.add_child(ActionIcons.icon(kind,Rect2(4,maxf(22,(bounds.y-36)/2.0+6),36,36),not c.valid))
  var badge=TextureRect.new();badge.name="BasicActionEnergy"
  badge.texture=preload("res://assets/ui/energy-medallion.svg")
  badge.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;badge.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -1942,7 +1949,7 @@ func _attack_tile_labels(btn: Button, c: Dictionary, bounds: Vector2, summary: S
  energy.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
  _place(energy,Rect2(Vector2.ZERO,badge.size),badge)
  if not c.valid:
-  var lock=ActionMenu.icon("lock",Rect2(26,maxf(22,(bounds.y-36)/2.0+6)+20,16,16),false);lock.name="ActionLocked";btn.add_child(lock)
+  var lock=ActionIcons.icon("lock",Rect2(26,maxf(22,(bounds.y-36)/2.0+6)+20,16,16),false);lock.name="ActionLocked";btn.add_child(lock)
 
  var parts=Game.BasicAttacks.PHYSICAL_PARTS.get(c.payload.get("type",""),[])
  var metadata=[]
@@ -2102,7 +2109,7 @@ func _posture_controls() -> void:
   btn.disabled=not c.valid;btn.tooltip_text=detail_of(c) if c.valid else c.reason
   var cell=ActionMenu.posture_rect(placement.panel,placement.first+i)
   _place(btn,Rect2(cell.position-first.position,cell.size),container)
-  btn.add_child(ActionMenu.icon(ActionIcons.kind_for(String(c.payload.dest),false),Rect2(4,(cell.size.y-36)/2.0,36,36),not c.valid))
+  btn.add_child(ActionIcons.icon(ActionIcons.kind_for(String(c.payload.dest),false),Rect2(4,(cell.size.y-36)/2.0,36,36),not c.valid))
   candidate_buttons[display_key(c.payload)]=btn
  _posture_key=_posture_presentation_key()
 
@@ -2981,7 +2988,7 @@ func _wall_controls() -> void:
   btn.add_theme_stylebox_override(state_name,style)
  var cell=ActionMenu.posture_rect(placement.panel,0)
  _place(btn,cell)
- btn.add_child(ActionMenu.icon("wall",Rect2(4,(cell.size.y-36)/2.0,36,36),not c.valid))
+ btn.add_child(ActionIcons.icon("wall",Rect2(4,(cell.size.y-36)/2.0,36,36),not c.valid))
  candidate_buttons[display_key(c.payload)]=btn
 
 func _body_at(slot: String) -> Dictionary:
@@ -3078,7 +3085,7 @@ func _body_overlay_sync(usable=null) -> void:
    "card_fn":func(parent,rect):
     # A fireball source shows its action tile's icon where the played card stands.
     if source.has("action_type"):
-     var glyph=ActionMenu.icon(String(source.action_type),rect,false)
+     var glyph=ActionIcons.icon(String(source.action_type),rect,false)
      glyph.name="RestraintPickFace";parent.add_child(glyph)
      return glyph
     if hand.is_empty(): return null
@@ -4818,7 +4825,7 @@ func _submit(cmd: Dictionary, takeover: bool=false) -> void:
  notice="" if result.ok else result.error
  if result.ok:
   preload("res://ui/shell/body_sidebar.gd").expand_applied(self,previous,updated)
-  if payload.get("witch_action",false) and not payload.get("charge_action",false): attack_forms[payload.get("type","")]=0
+  if payload.get("witch_action",false) and not payload.get("charge_action",false): _set_attack_form(String(payload.get("type","")),0)
   # docs/save-fixed-points.md「接口」：只有提交结果带非空 checkpoint 才写盘；
   # 不比较内容、不读快照，其余提交一律不写。
   if String(result.get("checkpoint",""))!="": _save_progress()

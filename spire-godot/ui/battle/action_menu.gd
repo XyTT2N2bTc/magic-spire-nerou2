@@ -4,7 +4,6 @@ const Palette=preload("res://ui/visual_theme.gd")
 # Owns only geometry and the collapse gestures; ui/main.gd owns the open flag, builds the tiles
 # and hands in the only callback this node may call (`dismiss`). No preload of core, no View,
 # no command_router: tiles submit through the callbacks ui/main.gd attached to them.
-const Icons=preload("res://ui/battle/action_icons.gd")
 const ROW_GAP=8.0
 const MAX_TILE=170.0
 const POSTURE_TILE=200.0
@@ -57,13 +56,6 @@ func setup(panel: Rect2, entry_button: Control, on_dismiss: Callable, release_pa
  fold_on_card_drag=not release_page
  entry=entry_button;dismiss=on_dismiss
  position=row_rect(panel,0).position;size=row_rect(panel,0).size
-
-# A glyph for a tile; `kind` comes from Icons.kind_for.
-static func icon(kind: String, rect: Rect2, dimmed: bool) -> Control:
- var glyph=Icons.new()
- glyph.name="ActionIcon";glyph.kind=kind;glyph.dimmed=dimmed
- glyph.position=rect.position;glyph.size=rect.size
- return glyph
 
 func _ready() -> void:
  mouse_filter=Control.MOUSE_FILTER_IGNORE
