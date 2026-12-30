@@ -228,9 +228,6 @@ static func release_offers_from(rows: Array, ids: Dictionary, links: Dictionary=
    out[seen[key]]=c
  return out
 
-static func equipment_choices(view: Dictionary, data: Dictionary, version: int, body: Dictionary) -> Array:
- return equipment_choices_from(drag_facts(view,data,version),body)
-
 # Part ownership of preselected non-card drop-family rows (one drag_facts result): rows on the
 # body's equipment, first row per physical target. Callers that cover many parts read the rows
 # once and call this per part, so a sync never rescans the fact table per part.

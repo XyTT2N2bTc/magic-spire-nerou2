@@ -136,8 +136,8 @@ func body_card(uid: String) -> bool:
 func attack_rows(type: String) -> Array:
  return Queries.select(host.view,"attack",{"kind":"attack","type":type,"form":host.attack_forms.get(type,0)}).filter(func(c):return c.get("posture_available",true))
 
-# Whether an attack type can be armed: an action phase with rows of its current form in this view. Outside battle the original's fireball is armed without a row too, only to say
-# why it cannot be used, so it needs a place to say it.
+# Whether an attack type can be armed: an action phase with rows of its current form in this view.
+# Outside battle the original's fireball also counts without a row, so its reason has an anchor.
 func can_arm(type: String) -> bool:
  if host.show_route or not host._action_rail_phase(): return false
  if not attack_rows(type).is_empty(): return true
