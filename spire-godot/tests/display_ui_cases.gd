@@ -2390,13 +2390,13 @@ static func action_tree_radial_layout(t) -> void:
   var tokens=BattleMetrics.tokens(BattleMetrics.dp_per_logical(1080,dpi))
   var regions=BattleMetrics.regions(Vector2(1600,900),tokens)
   var hit=float(tokens.hit);var gap=float(tokens.gap_m);var orb=maxf(regions.action_orb.size.x,hit)
-  t.check(hit=={92:56.0,405:102.0,500:112.0}[dpi],"TREE LAYOUT fixture: dpi %d gives the desktop, the coarse and the largest hit area: %s" % [dpi,str(hit)])
+  t.check(hit=={92:56.0,405:102.0,500:112.0}[dpi],"ACTION TREE action_tree_radial_layout fixture: dpi %d gives the desktop, the coarse and the largest hit area: %s" % [dpi,str(hit)])
   tokens.merge({"tree_radii":regions.tree_radii,"orb":regions.action_orb.size.x})
   var bounds: Rect2=regions.tree_bounds
   for case in cases:
    var before=[case[1].duplicate(true),tokens.duplicate(true)]
    var out=RadialLayout.layout(regions.tree_center,case[1],case[2],case[3],tokens,bounds)
-   var tag="TREE LAYOUT hit=%d %s: " % [int(hit),case[0]]
+   var tag="ACTION TREE action_tree_radial_layout hit=%d %s: " % [int(hit),case[0]]
    var single=not case[3]
    var full=case[0]=="original all"
    t.check(before==[case[1],tokens],tag+"the inputs stay as given")
