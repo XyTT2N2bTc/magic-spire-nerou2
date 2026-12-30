@@ -93,14 +93,8 @@ func handle(event: InputEvent) -> bool:
   var index=int(action.trim_prefix("card_"))-1
   if index<host.view.hand.size(): select_card(host.view.hand[index].uid)
  elif action in ["strike","heavy","kick","fireball"]:
-  # A collapsed action menu opens on its current page first; the key then acts on that page.
-  if not host.show_route and host._action_rail_phase(): host._set_action_menu(true)
-  var quick=preload("res://ui/quick_release_bar.gd")
-  var region=quick.ORDER[quick.SLOT_ACTIONS.find(action)]
-  var button=host.find_child("QuickRelease_"+region,true,false)
-  if host.quick_release_open and button!=null and button.is_visible_in_tree() and not host.show_route:
-   quick.activate(host,region)
-  else:select_attack(action)
+  # A page key arms its attack directly: the action tree stays folded, an open one folds.
+  select_attack(action)
  elif action=="flip": flip()
  elif action=="confirm": confirm()
  elif action in ["next","previous"]: cycle(-1 if action=="previous" else 1)
@@ -142,16 +136,15 @@ func body_card(uid: String) -> bool:
 func attack_rows(type: String) -> Array:
  return Queries.select(host.view,"attack",{"kind":"attack","type":type,"form":host.attack_forms.get(type,0)}).filter(func(c):return c.get("posture_available",true))
 
-# Whether an attack type can be armed: the actions page of an action phase, with rows of its current
-# form in this view. Outside battle the original's fireball is armed without a row too, only to say
+# Whether an attack type can be armed: an action phase with rows of its current form in this view. Outside battle the original's fireball is armed without a row too, only to say
 # why it cannot be used, so it needs a place to say it.
 func can_arm(type: String) -> bool:
- if host.show_route or host.quick_release_open or not host._action_rail_phase(): return false
+ if host.show_route or not host._action_rail_phase(): return false
  if not attack_rows(type).is_empty(): return true
  return type=="fireball" and host.view.phase!="battle" and host.view.character_id!="witch" and attack_anchor([])!=null
 
 # Where the reason of an attack without a target shows: the control registered for one of its rows
-# (host.candidate_buttons, by display key), else the action menu entry; null on a page with neither.
+# (host.candidate_buttons, by display key), else the orb of the action tree; null on a page with neither.
 func attack_anchor(rows: Array) -> Control:
  for c in rows:
   var tile=host.candidate_buttons.get(Queries.fact_key(c))
@@ -159,9 +152,14 @@ func attack_anchor(rows: Array) -> Control:
  var entry=host.find_child("ActionMenuButton",true,false)
  return entry if entry!=null and entry.is_visible_in_tree() else null
 
+# The one way an attack or a spell is armed: a page key, a leaf of the action tree. The target choice
+# is the only foreground then: the tree folds and an open body layer leaves the page.
 func select_attack(type: String) -> void:
  if not can_arm(type): return
+ var layered=host.show_body or host.player_pick
  clear();host.selected_card="";host.show_body=false;host._clear_player_picker()
+ host._set_action_menu(false)
+ if layered: host.render(host.view)
  park_attack(type)
  # A page without the hero has nothing to park the fireball on: it enters its picker at once.
  if type=="fireball" and not host.actor_targets.has("hero") and host._open_restraint_pick(fireball_source()): return
@@ -319,7 +317,8 @@ func confirm() -> void:
 func flip() -> void:
  var button: Control
  if not selection.is_empty():
-  button=host.card_buttons.get(selection.uid) if selection.kind=="card" else host.find_child("BasicAttack_"+selection.type,true,false)
+  # Only a hand card has a second face; an attack form is its own leaf of the action tree.
+  if selection.kind=="card": button=host.card_buttons.get(selection.uid)
  elif host.selected_card!="": button=host.card_buttons.get(host.selected_card)
  else:
   button=get_viewport().gui_get_hovered_control()
@@ -368,9 +367,8 @@ func collect_focus(node: Node, controls: Array) -> void:
   if child is Control and child.name!="DismissDrawer" and child.is_visible_in_tree() and child.focus_mode!=Control.FOCUS_NONE and (not child is BaseButton or not child.disabled): controls.append(child)
   collect_focus(child,controls)
 
-# ←/→ cycle restraints of the quick-release region, or of the region the body overlay browses.
+# ←/→ cycle the restraints of the region the body overlay browses.
 func cycle_region() -> String:
- if host.quick_release_open and host.quick_release_region!="": return host.quick_release_region
  if host._body_overlay_mode()=="browse": return host._body_overlay_region()
  return ""
 
@@ -387,7 +385,7 @@ func cancel() -> void:
  # The body overlay closes first (selection, pick or inspection), before menus open.
  if not selection.is_empty() or host.selected_card!="" or host.player_pick:
   clear();host._close_body_overlay();host.selected_card="";host.selected_candidate="";host._clear_drop_targets();host.render(host.view);return
- # Drawer, body overlay, expanded action menu: the layer order shared with the Android back key.
+ # Drawer, body overlay, action tree: the layer order shared with the Android back key.
  if host._dismiss_top_layer(): return
  if host.show_reward_cards or host.show_reward_relics: host.show_reward_cards=false;host.show_reward_relics=false;host.render(host.view);return
  if host.show_route:
@@ -414,11 +412,12 @@ func clear(release_keys: bool=false,keep_selection: bool=false) -> void:
  if is_instance_valid(target_panel): target_panel.hide();target_panel.queue_free()
  if fire_open and host._close_body_overlay(): host._body_overlay_sync()
 
-# A press on blank stage (no button under the pointer, read as ui/battle/action_menu.gd reads it),
-# left or right, while a fireball is parked without its picker: the same as Esc (cancel).
+# A press on blank stage (no button under the pointer, read as ui/battle/action_tree.gd reads it),
+# left or right, while an attack is parked without a restraint picker: the same as Esc (cancel). The
+# action tree arms attacks by pointer, so the pointer can also take one back.
 func _input(event: InputEvent) -> void:
  if not (event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]): return
- if fireball_source().is_empty() or restraint_picker()!=null or blocked(): return
+ if selection.get("kind","")!="attack" or restraint_picker()!=null or blocked(): return
  var hovered=get_viewport().gui_get_hovered_control()
  while hovered!=null and not hovered is BaseButton: hovered=hovered.get_parent() as Control
  if hovered==null: cancel()
@@ -444,18 +443,9 @@ func _notification(what: int) -> void:
 func refresh_hints() -> void:
  if OS.has_feature("android"): return
  var nodes={"draw":"DrawPileButton","discard":"DiscardPileButton","deck":"OpenDeck","powers":"OpenPowers","items":"OpenItems","status":"OpenStatus","map":"OpenMap"}
- for page in settings.PAGE_TYPES: nodes[page]="BasicAttack_"+settings.PAGE_TYPES[page]
  for id in nodes:
   var button=host.find_child(nodes[id],true,false)
   if button!=null: hint(button,settings.caption(id))
- var quick=preload("res://ui/quick_release_bar.gd")
- for i in range(quick.ORDER.size()):
-  var button=host.find_child("QuickRelease_"+quick.ORDER[i],true,false)
-  if button==null:continue
-  hint(button,settings.caption(settings.PAGE_TYPES.find_key(quick.SLOT_ACTIONS[i])))
-  var label=button.get_node("KeyboardHint")
-  label.position=Vector2(button.size.x-quick.ARROW_WIDTH-4-label.get_minimum_size().x,0)
-  button.get_node("Title").size.x=maxf(0,label.position.x-button.get_node("Title").position.x-4)
  if is_instance_valid(host.end_button): hint(host.end_button,settings.caption("end"))
  for index in range(host.view.hand.size()):
   var button=host.card_buttons.get(host.view.hand[index].uid)

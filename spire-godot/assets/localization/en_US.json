@@ -80,6 +80,50 @@
       "source": "默认展开行动",
       "text": "Expand Actions by Default"
     },
+    "ui.battle.tree.category.attack.name": {
+      "source": "攻击",
+      "text": "Attack"
+    },
+    "ui.battle.tree.category.cast.name": {
+      "source": "施法",
+      "text": "Cast"
+    },
+    "ui.battle.tree.category.release.name": {
+      "source": "解下",
+      "text": "Release"
+    },
+    "ui.battle.tree.category.self.name": {
+      "source": "自身",
+      "text": "Self"
+    },
+    "ui.battle.tree.category.attack.role": {
+      "source": "用肘击、踢击或近身短打伤害敌人。",
+      "text": "Damage enemies with elbow strikes, kicks, or close-range blows."
+    },
+    "ui.battle.tree.category.cast.role": {
+      "source": "用火球术攻击敌人，习得自解后也能烧开束具。",
+      "text": "Attack enemies with Fireball. Once Fire Self-Release is learned, it can also burn off restraints."
+    },
+    "ui.battle.tree.category.cast.role_witch": {
+      "source": "释放手、嘴、腿或精神法术。",
+      "text": "Cast hand, mouth, leg, or mind spells."
+    },
+    "ui.battle.tree.category.release.role": {
+      "source": "徒手解下够得着、没上锁的束具，每次消耗1点能量；手臂受限时只松一档。",
+      "text": "Remove reachable, unlocked restraints by hand for 1 Energy each. With restricted arms, loosens only one tier."
+    },
+    "ui.battle.tree.category.self.role": {
+      "source": "调整姿势、向墙移动或深呼吸。",
+      "text": "Change posture, move toward the wall, or take a deep breath."
+    },
+    "ui.battle.tree.category.self.role_witch": {
+      "source": "调整姿势、向墙移动、深呼吸或预备法术。",
+      "text": "Change posture, move toward the wall, take a deep breath, or prepare a spell."
+    },
+    "ui.battle.tree.category.release.empty": {
+      "source": "没有拘束具",
+      "text": "No restraints"
+    },
     "ui.art.inspect.fit": {
       "source": "适应屏幕",
       "text": "Fit to screen"
@@ -120,14 +164,6 @@
       "source": "取 {dots}",
       "text": "Withdraw {dots}"
     },
-    "ui.quick_release.previous": {
-      "source": "上一个拘束具（←）",
-      "text": "Previous restraint (Left)"
-    },
-    "ui.quick_release.next": {
-      "source": "下一个拘束具（→）",
-      "text": "Next restraint (Right)"
-    },
     "ui.quick_release.fire_locked": {
       "source": "需要炫火自解。",
       "text": "Requires Fire Self-Release."
@@ -135,38 +171,6 @@
     "ui.quick_release.fire_empty": {
       "source": "当前可用目标为0。",
       "text": "Available targets: 0."
-    },
-    "ui.quick_release.empty": {
-      "source": "自由",
-      "text": "No restraints"
-    },
-    "ui.quick_release.durability": {
-      "source": "耐久 {current}/{maximum} · 紧度{tier}",
-      "text": "Durability {current}/{maximum} · Tightness {tier}"
-    },
-    "ui.quick_release.help": {
-      "source": "先选部位再点牌，或直接拖牌；右键切小部位，左右箭头切换拘束具。",
-      "text": "Select a body part, then click or drag a card. Right-click cycles subparts; Left/Right cycles restraints."
-    },
-    "ui.quick_release.wrong_card": {
-      "source": "请选择适用于当前拘束具的卡牌",
-      "text": "Choose a card suitable for the selected restraint"
-    },
-    "ui.quick_release.tools": {
-      "source": "道具使用",
-      "text": "Use items"
-    },
-    "ui.quick_release.to_actions": {
-      "source": "切换至动作栏",
-      "text": "Switch to actions"
-    },
-    "ui.quick_release.to_release": {
-      "source": "切换至快捷挣脱栏",
-      "text": "Switch to quick escape"
-    },
-    "ui.quick_release.exploration": {
-      "source": "快捷挣脱",
-      "text": "Quick Release"
     },
     "ui.home.character.original": {
       "source": "魔法少女(futa)",

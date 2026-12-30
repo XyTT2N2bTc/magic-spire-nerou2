@@ -4,8 +4,9 @@ const Palette=preload("res://ui/visual_theme.gd")
 # only factory, ui/main.gd places what it returns and the glyph only draws (docs/spec/battle-ui-dependencies.md).
 # TEXTURES is the single kind -> image table; a kind without an entry, or whose image fails to
 # load, falls back to the placeholder drawing below, so a tile is never empty.
-# "menu" is the action menu entry (ui/main.gd::_build_action_rail), not an action type, so
-# kind_for never returns it. Unknown kinds draw a neutral ring.
+# "menu" is the orb of the action tree and "attack", "cast", "release", "self" are its categories
+# (ui/battle/action_tree.gd); they are no action types, so kind_for never returns them. A witch action
+# shows the part it casts with. Unknown kinds draw a neutral ring.
 
 const TEXTURES={
  "strike":"res://assets/ui/icons/icon-elbow.png",
@@ -17,6 +18,9 @@ const TEXTURES={
  "stand":"res://assets/ui/icons/icon-stand.png",
  "wall":"res://assets/ui/icons/icon-wall-move.png",
  "witch":"res://assets/ui/icons/icon-witch-action.png",
+ "witch_hand":"res://assets/ui/action-arms.svg",
+ "witch_mouth":"res://assets/ui/action-mouth.svg",
+ "witch_legs":"res://assets/ui/action-legs.svg",
  "menu":"res://assets/ui/icons/icon-actions-menu.png"}
 # Read from the active palette on every access so a character switch reaches live icons.
 static var dimmed_tint: Color:
@@ -37,7 +41,7 @@ var ink: Color:
  get: return Palette.color(&"action_icon.ink")
 
 static func kind_for(action_type: String, witch_action: bool) -> String:
- if witch_action: return "witch"
+ if witch_action: return action_type if action_type.begins_with("witch_") else "witch"
  if action_type in ["strike","heavy","kick","fireball","calm","sit","stand","lie","wall"]: return action_type
  return "ring"
 
@@ -99,9 +103,23 @@ func _draw() -> void:
   "lock":
    draw_arc(p.call(0.5,0.42),s*0.2,PI,TAU,10,Palette.color(&"state.danger"),w)
    draw_rect(Rect2(p.call(0.24,0.42),Vector2(0.52,0.42)*s),Palette.color(&"state.danger"))
+  "attack":
+   draw_line(p.call(0.2,0.2),p.call(0.8,0.8),color,w*1.4)
+   draw_line(p.call(0.8,0.2),p.call(0.2,0.8),color,w*1.4)
+   for x in [0.2,0.8]: draw_line(p.call(x-0.1,0.66),p.call(x+0.1,0.66),color,w)
+  "release":
+   draw_arc(p.call(0.62,0.34),s*0.17,PI,TAU+PI*0.1,10,color,w)
+   draw_line(p.call(0.45,0.34),p.call(0.45,0.48),color,w)
+   draw_rect(Rect2(p.call(0.2,0.48),Vector2(0.5,0.36)*s),color,false,w)
+  "self":
+   draw_circle(p.call(0.5,0.28),s*0.14,color)
+   draw_arc(p.call(0.5,0.86),s*0.3,PI,TAU,14,color,w*1.4)
+  "witch_mind":
+   draw_arc(p.call(0.5,0.5),s*0.3,0,TAU,20,color,w)
+   draw_arc(p.call(0.5,0.5),s*0.13,PI*0.2,PI*1.8,14,color,w)
   "menu":
    for i in 3: draw_line(p.call(0.24,0.3+i*0.2),p.call(0.76,0.3+i*0.2),color,w)
-  "witch":
+  "witch","cast":
    var star=PackedVector2Array()
    for i in 10:
     var radius=0.4 if i%2==0 else 0.17

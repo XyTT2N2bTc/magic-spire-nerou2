@@ -80,6 +80,50 @@
       "text": "默认展开行动",
       "context": "显示偏好：打开行动菜单时同时展开全部类别的行动"
     },
+    "ui.battle.tree.category.attack.name": {
+      "text": "攻击",
+      "context": "行动轮盘类别名"
+    },
+    "ui.battle.tree.category.cast.name": {
+      "text": "施法",
+      "context": "行动轮盘类别名"
+    },
+    "ui.battle.tree.category.release.name": {
+      "text": "解下",
+      "context": "行动轮盘类别名，徒手解下束具"
+    },
+    "ui.battle.tree.category.self.name": {
+      "text": "自身",
+      "context": "行动轮盘类别名"
+    },
+    "ui.battle.tree.category.attack.role": {
+      "text": "用肘击、踢击或近身短打伤害敌人。",
+      "context": "行动轮盘类别的作用说明"
+    },
+    "ui.battle.tree.category.cast.role": {
+      "text": "用火球术攻击敌人，习得自解后也能烧开束具。",
+      "context": "行动轮盘类别的作用说明"
+    },
+    "ui.battle.tree.category.cast.role_witch": {
+      "text": "释放手、嘴、腿或精神法术。",
+      "context": "行动轮盘类别的作用说明，小魔女"
+    },
+    "ui.battle.tree.category.release.role": {
+      "text": "徒手解下够得着、没上锁的束具，每次消耗1点能量；手臂受限时只松一档。",
+      "context": "行动轮盘类别的作用说明"
+    },
+    "ui.battle.tree.category.self.role": {
+      "text": "调整姿势、向墙移动或深呼吸。",
+      "context": "行动轮盘类别的作用说明"
+    },
+    "ui.battle.tree.category.self.role_witch": {
+      "text": "调整姿势、向墙移动、深呼吸或预备法术。",
+      "context": "行动轮盘类别的作用说明，小魔女"
+    },
+    "ui.battle.tree.category.release.empty": {
+      "text": "没有拘束具",
+      "context": "解下类别不可用的原因"
+    },
     "ui.art.inspect.fit": {
       "text": "适应屏幕",
       "context": "原图检视缩放切换"
@@ -120,14 +164,6 @@
       "text": "取 {dots}",
       "context": "魔瓶战斗存取独立剩余次数"
     },
-    "ui.quick_release.previous": {
-      "text": "上一个拘束具（←）",
-      "context": "快捷栏目标循环和探索火球术入口"
-    },
-    "ui.quick_release.next": {
-      "text": "下一个拘束具（→）",
-      "context": "快捷栏目标循环和探索火球术入口"
-    },
     "ui.quick_release.fire_locked": {
       "text": "需要炫火自解。",
       "context": "快捷栏目标循环和探索火球术入口"
@@ -135,38 +171,6 @@
     "ui.quick_release.fire_empty": {
       "text": "当前可用目标为0。",
       "context": "快捷栏目标循环和探索火球术入口"
-    },
-    "ui.quick_release.empty": {
-      "text": "自由",
-      "context": "动作横栏切换及快捷部位使用；显示原候选"
-    },
-    "ui.quick_release.durability": {
-      "text": "耐久 {current}/{maximum} · 紧度{tier}",
-      "context": "动作横栏切换及快捷部位使用；显示原候选"
-    },
-    "ui.quick_release.help": {
-      "text": "先选部位再点牌，或直接拖牌；右键切小部位，左右箭头切换拘束具。",
-      "context": "动作横栏切换及快捷部位使用；显示原候选"
-    },
-    "ui.quick_release.wrong_card": {
-      "text": "请选择适用于当前拘束具的卡牌",
-      "context": "动作横栏切换及快捷部位使用；显示原候选"
-    },
-    "ui.quick_release.tools": {
-      "text": "道具使用",
-      "context": "动作横栏切换及快捷部位使用；显示原候选"
-    },
-    "ui.quick_release.to_actions": {
-      "text": "切换至动作栏",
-      "context": "动作横栏切换及快捷部位使用；显示原候选"
-    },
-    "ui.quick_release.to_release": {
-      "text": "切换至快捷挣脱栏",
-      "context": "动作横栏切换及快捷部位使用；显示原候选"
-    },
-    "ui.quick_release.exploration": {
-      "text": "快捷挣脱",
-      "context": "动作横栏切换及快捷部位使用；显示原候选"
     },
     "ui.home.character.original": {
       "text": "魔法少女(futa)",

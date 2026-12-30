@@ -34,17 +34,10 @@ static func tokens(dp: float) -> Dictionary:
 # widens the enemy stage.
 static func regions(canvas: Vector2, tokens: Dictionary) -> Dictionary:
  var width=clampf(canvas.x,CANVAS_MIN_WIDTH,CANVAS_MAX_WIDTH)
- # Action menu: two rows (actions at the bottom, posture and wall above), each one hit target
- # plus gaps high, with its bottom edge 4 above the hand row (the top edge of hand_band) and its left edge
- # clear of the 375-wide left column (body, resources); the entry button
- # sits in the right dock column.
  var hit=float(tokens.get("hit",56))
- var row=hit+16.0
  var wide=width-CANVAS_MIN_WIDTH
  var coarse=bool(tokens.get("coarse",false))
  var out={
-  "action_panel":Rect2(384,626.0-2.0*row,width-600.0,2.0*row),
-  "action_menu_button":Rect2(width-270.0,629,249,hit),
   "canvas":Vector2(width,CANVAS_HEIGHT),
   "hero_stage":Rect2(442.1,170.5,295.8,331.5),
   "hero_status":Rect2(386,196,52,306),
@@ -54,17 +47,13 @@ static func regions(canvas: Vector2, tokens: Dictionary) -> Dictionary:
   # height is the card plus the deepest arc drop, so a ten-card fan ends at the canvas bottom.
   "hand_band":Rect2(398.0,630.0,904.0,270.0),
   "hand_card_height":252.0,
-  # Body entry dock (left column below the header) and the two body detail overlay rects.
-  # overlay: menu folded; full width from the header down to y=546, above hand_band (630).
-  # overlay_beside_actions: menu expanded; same rect with its bottom edge at the action_panel
-  # top (482 at hit 56), so the two never intersect. ui/main.gd::_body_overlay_area picks one.
-  # Layer order (ui/main.gd z_index): overlay 170 (detail columns 180) < action panel 190 <
-  # raised hand card 200 < drawers and modals; the order only governs drawing, the disjoint
-  # rects keep every action tile clickable.
+  # Body entry dock (left column below the header) and the body detail overlay: full width from the
+  # header down to y=546, above hand_band (630). The action tree is folded while the overlay shows.
+  # Layer order (ui/main.gd z_index): overlay 170 (detail columns 180) < action tree 190 <
+  # raised hand card 200 < drawers and modals.
   "side_dock":Rect2(0,64,260,531),
   "overlay":Rect2(0,64,width,482),
-  "overlay_beside_actions":Rect2(0,64,width,626.0-2.0*row-64.0),
-  # Shared hit token: action tiles (row=hit+16) and overlay tabs/parts read the same value.
+  # Shared hit token: action tree nodes and overlay tabs/parts read the same value.
   "hit":hit,
   "coarse":coarse,
   # Layout v2 keys shared by both density columns.

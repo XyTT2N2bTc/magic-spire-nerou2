@@ -177,7 +177,7 @@ func advance() -> void:
  var token=generation;var version=host.view.version;var c=control.candidate
  if intro_key!=turn_key:
   intro_key=turn_key
-  host._close_drawers();host._clear_player_picker();host.selected_card="";host.quick_release_open=false
+  host._close_drawers();host._close_body_overlay();host._clear_player_picker();host.selected_card=""
   if is_instance_valid(host.keyboard_input): host.keyboard_input.clear()
   if is_instance_valid(host.touch_input): host.touch_input.cancel();host.touch_input.dismiss_popup()
   host.render(host.view)

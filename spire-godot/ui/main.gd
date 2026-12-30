@@ -51,7 +51,7 @@ const GOLD=Palette.GOLD
 const CYAN=Palette.CYAN
 const RED=Palette.RED
 const BattleMetrics=preload("res://ui/battle/battle_metrics.gd")
-const ActionMenu=preload("res://ui/battle/action_menu.gd")
+const ActionTree=preload("res://ui/battle/action_tree.gd")
 const ActionIcons=preload("res://ui/battle/action_icons.gd")
 const BodyOverlay=preload("res://ui/battle/body_overlay.gd")
 const HandFan=preload("res://ui/battle/hand_fan.gd")
@@ -124,13 +124,17 @@ var layout: Control
 var drawer_layer: Control
 var drawer_base_buttons={}
 var building_drawer=false
-var quick_release_open=false
-# Action menu open flag: display state only (never saved, never in GameState); the only
-# writer is _set_action_menu, cleared on restart. The page stays quick_release_open.
+# Action tree state: display state only (never saved, never in GameState). The open flag is written
+# only by _set_action_menu; the category whose leaves are out and the one this scene remembers are
+# written only by _set_action_tree_category ("" = none).
 var action_menu_open=false
-var quick_release_region=""
-var quick_release_parts: Dictionary={}
-var quick_release_targets: Dictionary={}
+var action_tree_category=""
+var action_tree_remembered=""
+# View version a bare-hand release was opened at, -1 while no bare-hand pick is open. Display state;
+# its only writer is _set_manual_pick_version.
+var manual_pick_version=-1
+# The restraint the body details unfold while it is browsed with the arrow keys ("" = none). Its only
+# writer is ui/quick_release_bar.gd::select.
 var quick_release_inspected=""
 var selected_card=""
 var selected_slot="wrist"
@@ -232,6 +236,7 @@ func _process(_delta: float) -> void:
  if speech_deadline>0 and Time.get_ticks_msec()>=speech_deadline: _dismiss_speech()
  _refresh_seed_chip()
  _queue_takeover_step()
+ _expire_manual_pick()
 
 func _takeover_locked() -> bool:
  return not show_home and view.get("first_turn_control",{}).get("locked",false)
@@ -727,11 +732,14 @@ func _bar(value: float, maximum: float, color: Color) -> ProgressBar:
  return b
 
 func render(snapshot: Dictionary={}) -> void:
- # The old controls still reference the previous View here. Rebuild the quick bar
- # after replacing the View instead of querying old targets against a new game.
- DragTargets.clear(self,false)
+ DragTargets.clear(self)
  _hide_term()
+ var left_phase=String(view.get("phase",""))
  view=game.get_view() if snapshot.is_empty() else snapshot
+ # The action tree belongs to one scene: another phase folds it and forgets the category.
+ if String(view.phase)!=left_phase:
+  _set_action_menu(false)
+  _set_action_tree_category("","")
  _apply_character_palette(selected_character if show_home else String(view.get("character_id","original")),false)
  if view.phase!="captured": capture_intro_acknowledged=false
  CombatFeedback.sync_feed(self)
@@ -812,6 +820,7 @@ func render(snapshot: Dictionary={}) -> void:
  if player_pick: _player_picker()
  if selected_card!="" and not _selecting_hand(): DragTargets.focus_bodies(self,{"card_uid":selected_card,"free":card_faces.get(selected_card,false),"version":view.version})
  _refresh_drawers()
+ _raise_action_tree()
  if view.phase=="shop" and not show_route: ShopScreen.payment_overlay(self)
  if notice!="" and actor_targets.has("hero"):
   _refresh_notice_section()
@@ -968,11 +977,11 @@ const PHASE_OPEN_DEMAND={
 # _drawer_presentation_key (hit early-return, miss unload shells then rebuild
 # then save) then rebuilds the open drawer through _menu_drawer / _items_drawer.
 # _present_needs_full_render probes GameHeader existence for header,
-# view.pressure.overloaded only for ["hand"], non-battle / quick_release_open /
+# view.pressure.overloaded only for ["hand"], non-battle /
 # _selecting_hand / card_chain / reward_panel.active only for ["actions"],
 # non-battle / show_route only for ["posture"] and ["resources"],
 # not show_log / show_home only for ["show_log"], _selecting_hand /
-# closed details / quick_release_open / non-battle / pending_retain only for
+# closed details / non-battle / pending_retain only for
 # ["body_details"], not _selecting_hand only for ["pickers"], empty speech /
 # show_home / show_route / non-battle / takeover lock / suppressed hero id /
 # nonempty npc_speech only for ["speech"], empty notice / missing or
@@ -984,7 +993,7 @@ const PHASE_OPEN_DEMAND={
 # `layout.hero_portrait`, `configure_enemy` and `EquipmentPortrait.configure` are external
 # boundary leaves; registered local helpers expand their direct calls to
 # other table symbols, including shared hand primitives. `render` re-enters shared sections.
-# present does not call _bottom_controls, _wall_controls, _posture_controls,
+# present does not call _bottom_controls, _posture_controls,
 # mana_flask.build, _refresh_drawers, _open_drawer, _close_drawers,
 # _drawer_shell, _body_drawer, _refresh_body_details, _equipment_tile,
 # _action_row, _card_target, release_details,
@@ -1039,15 +1048,17 @@ const PRESENT_ADJACENCY={
  "_sync_card_faces":[],
  "_sync_drag_versions":[],
  "_hand_presentation_key":["_hand_card_key","_body_overlay_mode"],
- "_build_action_rail":["_action_presentation_key","_action_key_hit","render","_label","_place"],
- "_action_presentation_key":[],
+ "_build_action_rail":["_action_presentation_key","_action_key_hit","_attack_rows","_action_leaves","_refresh_posture_section","_place"],
+ "_action_presentation_key":["_attack_rows"],
+ "_attack_rows":[],
+ "_action_leaves":["_attack_rows"],
  "_action_key_hit":[],
- "_refresh_posture_section":["_posture_presentation_key","_posture_key_hit","_unload_posture_section","_wall_controls","_posture_controls"],
- "_wall_controls":["_place","display_key"],
- "_posture_controls":["_posture_presentation_key","_place","display_key"],
+ "_refresh_posture_section":["_posture_presentation_key","_posture_key_hit","_posture_controls"],
+ "_posture_controls":["_posture_presentation_key","_posture_leaves","_wall_leaves"],
+ "_posture_leaves":["display_key"],
+ "_wall_leaves":[],
  "_posture_presentation_key":[],
  "_posture_key_hit":["display_key"],
- "_unload_posture_section":[],
  "_refresh_resource_section":["_resource_presentation_key","_resource_key_hit","_unload_resource_section","_build_resource_bar","_sync_hero_stage_meters"],
  "_build_resource_bar":["_resource_presentation_key","_guard_bind_drop_target","_resource_meter","_label","_place","display_key"],
  "_resource_presentation_key":[],
@@ -1127,7 +1138,7 @@ func present(dirty: Array=["*"], snapshot: Dictionary={}) -> void:
  if _present_needs_full_render(dirty,next):
   render(next)
   return
- DragTargets.clear(self,false)
+ DragTargets.clear(self)
  if dirty.size()!=1 or String(dirty[0])!="notice":
   _hide_term()
  if not snapshot.is_empty(): view=snapshot
@@ -1162,6 +1173,7 @@ func present(dirty: Array=["*"], snapshot: Dictionary={}) -> void:
    _refresh_scene_instances_section()
   elif section=="body_bar":
    layout.body_sidebar(self)
+ _raise_action_tree()
  _sync_drag_versions()
  layout.end_frame()
  if is_instance_valid(keyboard_input): keyboard_input.refresh_hints.call_deferred()
@@ -1180,7 +1192,7 @@ func _present_needs_full_render(dirty: Array, source: Dictionary={}) -> bool:
   if section=="header":
    if not is_instance_valid(layout.get_node_or_null("GameHeader")): return true
   if section=="actions":
-   if String(next.phase)!="battle" or quick_release_open or _selecting_hand() or not next.card_chain.is_empty() or bool(next.reward_panel.active): return true
+   if String(next.phase)!="battle" or _selecting_hand() or not next.card_chain.is_empty() or bool(next.reward_panel.active): return true
   if section=="posture":
    if String(next.phase)!="battle" or show_route: return true
   if section=="resources":
@@ -1188,7 +1200,7 @@ func _present_needs_full_render(dirty: Array, source: Dictionary={}) -> bool:
   if section=="show_log":
    if not show_log or show_home: return true
   if section=="body_details":
-   if _selecting_hand() or not show_body or player_pick or quick_release_open or String(next.phase)!="battle" or bool(next.pending_retain): return true
+   if _selecting_hand() or not show_body or player_pick or String(next.phase)!="battle" or bool(next.pending_retain): return true
   if section=="pickers":
    if not _selecting_hand(): return true
   if section=="speech":
@@ -1737,61 +1749,78 @@ func _select_enemy(enemy_id: String) -> void:
   if bool(enemy.get("gone",false)): continue
   var group=layout.enemies.get(String(enemy.get("id","")))
   if is_instance_valid(group): _sync_enemy_select(enemy,group,(ENEMY_GROUP_WIDTH-226.0)/2.0)
- _remove_local_panel("AttackActions")
- if view.phase=="battle" and view.card_chain.is_empty(): _fixed_actions()
+ if view.phase=="battle" and view.card_chain.is_empty(): _build_action_rail()
 
 func _fixed_actions() -> void:
  if view.phase=="rest": _rest_controls()
  if view.phase=="prison": _prison_controls()
  _build_action_rail()
 
-# The only writer of one attack form (the form an attack type shows and submits; display state: no
-# command, no snapshot, no save). Writers: the posture fallback and the right-click cycle of
-# _build_action_rail, the witch release reset of _submit and ui/first_turn_presenter.gd::_step.
-# A new run clears the whole table in _reset_interface. Draws nothing: each caller owns its redraw.
+# The only writer of one attack form (the form an attack type is armed with; display state: no
+# command, no snapshot, no save). Writers: a pressed attack leaf (_press_action_leaf), the posture
+# fallback of _build_action_rail, the witch release reset of _submit and
+# ui/first_turn_presenter.gd::_step. A new run clears the whole table in _reset_interface. Draws
+# nothing: each caller owns its redraw.
 func _set_attack_form(type: String, form: int) -> void:
  attack_forms[type]=form
 
-# The only writer of action_menu_open. Opening, closing and paging are display state: no
-# command, no snapshot or save change. Rebuilds only the actions and posture sections.
+# The only writer of the category on show and of the one the scene remembers. Opening the tree by
+# itself, folding it and the bare-hand release never change the memory; a category pressed by the
+# player does. Leaving a scene (render) and a new run (_reset_interface) clear both.
+func _set_action_tree_category(shown: String, remembered: String) -> void:
+ action_tree_category=shown
+ action_tree_remembered=remembered
+
+# The only writer of action_menu_open. Opening and folding are display state: no command, no snapshot
+# or save change. The tree, the body layers and a target choice are one foreground: opening the tree
+# drops the other two first (a chosen card or an open layer needs a full render to leave the page).
+# Otherwise only the actions and posture sections are rebuilt.
 func _set_action_menu(open: bool) -> void:
  if action_menu_open==open: return
+ var layered=open and (show_body or player_pick or selected_card!="")
+ if open and is_instance_valid(keyboard_input): keyboard_input.clear()
  action_menu_open=open
+ _set_action_tree_category(action_tree_remembered if open and not display_settings.action_tree_both_rings else "",action_tree_remembered)
  _hide_term()
  if not is_instance_valid(layout) or view.is_empty(): return
- if view.phase=="battle" and (not view.card_chain.is_empty() or view.reward_panel.active or _selecting_hand()): return
- # The overlay rect follows the menu (_body_overlay_area): an open overlay re-renders through the
- # overlay's own path. Only an overlay already on the page is re-laid out; inside render the page
- # rebuilds it anyway.
- var overlay_mode=_body_overlay_mode() if layout.get_node_or_null("BodyOverlay")!=null else ""
- if overlay_mode in ["browse","card","pick"]:
+ if layered:
+  _close_body_overlay();selected_card="";selected_candidate="";_clear_drop_targets()
   render(view);return
+ if view.phase=="battle" and (not view.card_chain.is_empty() or view.reward_panel.active or _selecting_hand()): return
  _build_action_rail()
- if not show_route and view.phase in ["battle","prepare","rest","prison"]: _refresh_posture_section()
+ if not show_route and _action_rail_phase(): _refresh_posture_section()
  if is_instance_valid(keyboard_input): keyboard_input.refresh_hints.call_deferred()
 
 var _action_key=[]
 
-# Draw order of the expanded action panel: above the body overlay (170, detail columns 180),
-# below a raised hand card (card_face.gd::_hover, 200) and the drawers (228+).
+# Draw order of the action tree: above the body overlay (170, detail columns 180), below a raised
+# hand card (card_face.gd::_hover, 200) and the drawers (228+).
 const ACTION_PANEL_Z=190
+# Right edge of the open tree: clear of the end-turn and surrender buttons (_build_resource_bar).
+const ACTION_TREE_RIGHT=1412.0
 
-# The only phase condition for the action menu: _build_action_rail builds it only here and the
-# keyboard shortcuts only expand it here, so the open flag is never set where no panel exists.
+# The only phase condition for the action tree: _build_action_rail builds it only here, so the open
+# flag is never set where no tree exists.
 func _action_rail_phase() -> bool:
  return view.phase in ["battle","prepare","rest","prison"]
 
+# The tree on the page, or null.
+func _action_tree() -> Control:
+ return layout.get_node_or_null("AttackActions/ActionTree") if is_instance_valid(layout) else null
+
 func _action_presentation_key() -> Array:
- var attacks=[]
- for c in TargetQueries.facts(view,"attack"):
-  if String(c.payload.get("kind",""))!="attack": continue
-  if String(c.payload.get("enemy",""))!=String(selected_enemy): continue
-  attacks.append(_action_fact_slice(c))
+ var attacks=[];var own=[]
+ for c in _attack_rows():
+  if String(c.payload.get("enemy",""))=="": own.append(c)
+  else: attacks.append(_action_fact_slice(c))
+ # The fireball's self-release rows count one per restraint; its leaf only shows the usable one.
+ var spell=TargetQueries.first_usable(own)
+ if not spell.is_empty(): attacks.append(_action_fact_slice(spell))
  var calms=[]
  for c in TargetQueries.facts(view,"pressure"):
   if String(c.payload.get("kind",""))!="calm": continue
   calms.append(_action_fact_slice(c))
- return [localization.locale,String(view.phase),String(selected_enemy),attack_forms.duplicate(true),bool(quick_release_open),bool(action_menu_open),battle_regions.get("action_panel"),battle_regions.get("action_menu_button"),attacks,calms]
+ return [localization.locale,String(view.phase),String(view.get("character_id","")),String(selected_enemy),attack_forms.duplicate(true),bool(action_menu_open),action_tree_category,bool(display_settings.action_tree_both_rings),_has_restraints(),bool(view.get("equipment_fireball_unlocked",false)),battle_regions.get("action_orb"),battle_regions.get("tree_bounds"),battle_regions.get("tree_center"),battle_regions.get("tree_radii"),battle_regions.get("hit"),attacks,calms]
 
 func _action_fact_slice(c: Dictionary) -> Array:
  var casting=c.get("casting",{})
@@ -1804,224 +1833,165 @@ func _action_key_hit(key) -> bool:
  return rails.size()==1 and rails[0].is_inside_tree()
 
 func _build_action_rail() -> void:
- # Choosing a card collapses the menu; the writer rebuilds this section itself.
- if action_menu_open and selected_card!="":
+ # A chosen card or an open body layer folds the tree; the writer rebuilds this section itself.
+ if action_menu_open and (selected_card!="" or show_body or player_pick):
   _set_action_menu(false)
   return
  if _action_key_hit(_action_presentation_key()):
   return
- _remove_local_panel("AttackActions")
- if _action_rail_phase():
+ if not _action_rail_phase():
+  _remove_local_panel("AttackActions")
+  _action_key=_action_presentation_key()
+  return
+ var rows=_attack_rows()
+ for type in attack_forms.keys():
+  var forms=rows.filter(func(c):return c.payload.type==type).map(func(c):return c.payload.form)
+  if not forms.is_empty() and attack_forms[type] not in forms: _set_attack_form(type,forms[0])
+ var tree=_action_tree()
+ var fresh=tree==null
+ if fresh:
+  _remove_local_panel("AttackActions")
   var container=Control.new();container.name="AttackActions";container.mouse_filter=Control.MOUSE_FILTER_IGNORE;_battle_filter_place(container,ACTION_PANEL_Z)
   _place(container,Rect2(0,0,1600,900))
-  var entry=_button("行动",func():_set_action_menu(not action_menu_open),Palette.color(&"accent.primary"))
-  entry.name="ActionMenuButton";entry.toggle_mode=false
-  entry.add_theme_font_size_override("font_size",16)
-  _place(entry,battle_regions.action_menu_button,container)
-  # Icon plus label: the glyph comes from the shared icon table and ignores the mouse, so the
-  # whole button stays the hit target.
-  var glyph_side=entry.size.y-16.0
-  entry.add_child(ActionIcons.icon("menu",Rect2(8,8,glyph_side,glyph_side),false))
-  if not action_menu_open:
-   _action_key=_action_presentation_key()
-   return
-  var panel_rect: Rect2=battle_regions.action_panel
-  var rail=ActionMenu.new();rail.setup(panel_rect,entry,func():_set_action_menu(false),quick_release_open)
-  container.add_child(rail)
-  var switcher=_button("⇄",func():preload("res://ui/quick_release_bar.gd").toggle(self),Palette.color(&"accent.focus"))
-  switcher.name="ActionRailToggle"
-  localization.write(switcher,&"tooltip_text",preload("res://ui/quick_release_bar.gd").message(self,"to_actions","切换至动作栏") if quick_release_open else preload("res://ui/quick_release_bar.gd").message(self,"to_release","切换至快捷挣脱栏"))
-  _place(switcher,ActionMenu.toggle_rect(panel_rect),container)
-  if quick_release_open:
-   preload("res://ui/quick_release_bar.gd").build(self,container,ActionMenu.release_rects(panel_rect,4))
-   _action_key=_action_presentation_key()
-   return
-  var attack_choices=TargetQueries.facts(view,"attack").filter(func(c):return String(c.payload.get("kind",""))=="attack" and String(c.payload.get("enemy",""))==selected_enemy and c.get("posture_available",true))
-  for type in attack_forms.keys():
-   var forms=attack_choices.filter(func(c):return c.payload.type==type).map(func(c):return c.payload.form)
-   if not forms.is_empty() and attack_forms[type] not in forms: _set_attack_form(type,forms[0])
-  var offers=attack_choices.filter(func(c):return c.payload.form==attack_forms.get(c.payload.type,0))
-  if view.phase!="battle":
-   var spells=TargetQueries.facts(view,"attack").filter(func(c):return String(c.payload.get("kind",""))=="attack" and String(c.payload.get("type",""))=="fireball" and String(c.payload.get("enemy",""))=="")
-   var spell=preload("res://ui/quick_release_bar.gd").first(spells)
-   offers=[] if spell.is_empty() else [spell]
-  var heavy_index=-1;var kick_index=-1
-  for i in range(offers.size()):
-   if offers[i].payload.type=="heavy": heavy_index=i
-   elif offers[i].payload.type=="kick": kick_index=i
-  if heavy_index>=0 and kick_index>=0:
-   var heavy=offers[heavy_index]
-   offers[heavy_index]=offers[kick_index];offers[kick_index]=heavy
-  offers.append_array(TargetQueries.facts(view,"pressure").filter(func(c):return String(c.payload.get("kind",""))=="calm"))
-  var empty_fire=view.phase!="battle" and view.character_id!="witch" and not offers.any(func(c):return c.payload.kind=="attack")
-  var cells=offers.size()+(1 if empty_fire else 0)
-  if view.phase!="battle":
-   var caption=_label(preload("res://ui/quick_release_bar.gd").message(self,"exploration","快捷挣脱"),15,Palette.color(&"text.muted"))
-   caption.name="ActionMenuCaption"
-   _place(caption,Rect2(panel_rect.position.x+ActionMenu.ROW_GAP,panel_rect.position.y-30,400,26),container)
-  if empty_fire:
-   var reason=preload("res://ui/quick_release_bar.gd").message(self,"fire_locked","需要炫火自解。") if not view.equipment_fireball_unlocked else preload("res://ui/quick_release_bar.gd").message(self,"fire_empty","当前可用目标为0。")
-   var rect=ActionMenu.action_rect(panel_rect,0,cells)
-   var empty_tile=_button("",func():pass,Palette.color(&"accent.focus"))
-   empty_tile.name="BasicAttack_fireball";empty_tile.disabled=true;localization.write(empty_tile,&"tooltip_text",reason)
-   empty_tile.clip_contents=true
-   _place(empty_tile,rect,container)
-   empty_tile.add_child(ActionIcons.icon("fireball",Rect2(4,(rect.size.y-36)/2.0,36,36),true))
-   var title=_action_line("BasicAttackTitle","火球术",14,Palette.color(&"text.muted"))
-   _place(title,Rect2(44,2,rect.size.x-48,20),empty_tile)
-   var explanation=_action_line("BasicAttackDetail_fireball",reason,11,Palette.color(&"state.danger"))
-   _place(explanation,Rect2(44,22,rect.size.x-48,rect.size.y-24),empty_tile)
-   explanation.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;explanation.max_lines_visible=2
-  for i in range(offers.size()):
-   var c=offers[i]
-   var attack=c.payload.kind=="attack"
-   var alternatives=attack_choices.filter(func(o):return o.payload.type==c.payload.type) if attack else []
-   var summary=c.get("brief","")
-   if not c.has("brief"): summary=detail_of(c).trim_suffix("。")
-   var tags=c.get("brief_tags","")
-   if c.has("casting"): tags+=(" · " if tags!="" else "")+c.casting.percent
-   var btn=_basic_action_tile(c,ActionMenu.action_rect(panel_rect,i+(1 if empty_fire else 0),cells),container,summary,tags,alternatives.size()>1)
-   if attack:
-    btn.name="BasicAttack_"+c.payload.type
-    btn.drag_payload={"action_type":c.payload.type,"form":c.payload.form,"version":view.version}
-    btn.drag_label=c.label
-    if alternatives.size()>1:
-     btn.gui_input.connect(func(event):
-      if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_RIGHT and event.pressed:
-       var forms=alternatives.map(func(choice):return choice.payload.form)
-       _set_attack_form(c.payload.type,forms[(forms.find(c.payload.form)+1)%forms.size()])
-       btn.accept_event();render(view))
-   else: btn.name="DeepBreath"
+  tree=ActionTree.new()
+  tree.on_leaf=_press_action_leaf;tree.on_category=_press_action_category
+  tree.on_orb=func():_set_action_menu(not action_menu_open)
+  tree.dismiss=func():_set_action_menu(false)
+  tree.blocked=func():return is_instance_valid(keyboard_input) and keyboard_input.blocked()
+  tree.label=_label
+  _place(tree,Rect2(0,0,1600,900),container)
+ tree.version=int(view.version)
+ tree.configure(_action_tree_spec(),_action_leaves() if action_menu_open else [])
+ _register_action_leaves(tree)
+ _raise_action_tree()
  _action_key=_action_presentation_key()
+ # The posture section owns its leaves; a tree built anew has none of them yet.
+ if fresh and action_menu_open: _refresh_posture_section()
 
-# Action tiles share the display facts, tooltips and drag receiver.
-func _basic_action_tile(c: Dictionary, rect: Rect2, parent: Control, summary: String, tags: String, can_flip: bool) -> Button:
- var accent=Palette.color(&"accent.focus") if c.payload.kind=="calm" or c.has("casting") else Palette.color(&"accent.primary")
- var btn=_button("",func():
-  if view.phase!="battle" and c.payload.kind=="attack": keyboard_input.select_attack(c.payload.type)
-  else: command_router.emit(String(c.payload.get("kind","")),c),accent,c.payload.kind=="attack")
- btn.disabled=not c.valid;btn.clip_contents=true
- _place(btn,rect,parent);candidate_buttons[display_key(c.payload)]=btn
- _attack_tile_labels(btn,c,rect.size,summary,tags,accent)
- var tooltip="部位："+c.body_part+"\n消耗%d能量。\n" % c.cost+("当前施法成功率："+c.casting.percent+"\n" if c.has("casting") else "")+detail_of(c)
- if c.has("casting"): tooltip+="\n失败返还50%自身耗魔，向下取整；临时魔力返还0，能量照扣。"+("蓄力保留，精神集中失去1层。" if c.payload.get("witch_action",false) else "火球术次数保留。")
- if not c.valid: tooltip+="\n"+c.reason
- if c.risk!="": tooltip+="\n"+c.risk
- if can_flip: tooltip+="\n右键切换招式"
- # The tile row may trim the resource line to its width; the detail (hover, focus and the
- # touch long-press, which emits mouse_entered) always carries the untrimmed line.
- var resources=localization.standing(btn.get_node("BasicAttackMeta"),&"text")
- if resources!="": tooltip+="\n"+resources
- var entry={"label":c.label,"detail":tooltip}
- btn.mouse_entered.connect(func():_show_term(btn,entry));btn.mouse_exited.connect(_hide_term)
- btn.focus_entered.connect(func():_show_term(btn,entry));btn.focus_exited.connect(_hide_term)
- return btn
+# Mouse picking follows sibling order, not z: while it is open the tree stands after every stage
+# control and the hand, under an open drawer. Called whenever the tree or a sibling was added.
+func _raise_action_tree() -> void:
+ var container=layout.get_node_or_null("AttackActions")
+ if container==null or not action_menu_open: return
+ var covered=DRAWERS.any(func(field):return bool(get(field))) and is_instance_valid(drawer_layer) and drawer_layer.get_parent()==layout
+ var top=drawer_layer.get_index() if covered else layout.get_child_count()
+ layout.move_child(container,top-1 if container.get_index()<top else top)
 
-const ACTION_PART_ICONS={
- "arms":preload("res://assets/ui/action-arms.svg"),
- "legs":preload("res://assets/ui/action-legs.svg"),
- "mouth":preload("res://assets/ui/action-mouth.svg")}
+# Geometry and words of the tree. The closed orb keeps the region's place and grows to the hit token
+# towards the canvas, so it never reaches the turn buttons under it.
+func _action_tree_spec() -> Dictionary:
+ var hit=float(battle_regions.hit)
+ var coarse=bool(battle_regions.coarse)
+ var orb: Rect2=battle_regions.action_orb
+ var side=maxf(orb.size.x,hit)
+ orb=Rect2(orb.end-Vector2(side,side),Vector2(side,side))
+ var bounds: Rect2=battle_regions.tree_bounds
+ bounds.size.x=minf(bounds.end.x,ACTION_TREE_RIGHT)-bounds.position.x
+ var witch=String(view.get("character_id",""))=="witch"
+ return {"open":action_menu_open,"expanded":action_tree_category,"both_rings":display_settings.action_tree_both_rings,
+  "tokens":{"hit":hit,"gap_m":12.0 if coarse else 8.0,"coarse":coarse,"tree_radii":battle_regions.tree_radii},
+  "center":battle_regions.tree_center,"bounds":bounds,"orb":orb,"orb_entry":func():return {"label":"行动","detail":""},
+  "categories":[
+   {"id":"attack","icon":"attack","text":_kept("ui.battle.tree.category.attack.name","攻击"),"role":_kept("ui.battle.tree.category.attack.role","用肘击、踢击或近身短打伤害敌人。")},
+   {"id":"cast","icon":"cast","text":_kept("ui.battle.tree.category.cast.name","施法"),"role":_kept("ui.battle.tree.category.cast.role_witch","释放手、嘴、腿或精神法术。") if witch else _kept("ui.battle.tree.category.cast.role","用火球术攻击敌人，习得自解后也能烧开束具。")},
+   {"id":"release","icon":"release","text":_kept("ui.battle.tree.category.release.name","解下"),"role":_release_role(),"usable":_has_restraints(),"reason":_kept("ui.battle.tree.category.release.empty","没有拘束具")},
+   {"id":"self","icon":"self","text":_kept("ui.battle.tree.category.self.name","自身"),"role":_kept("ui.battle.tree.category.self.role_witch","调整姿势、向墙移动、深呼吸或预备法术。") if witch else _kept("ui.battle.tree.category.self.role","调整姿势、向墙移动或深呼吸。")}]}
 
-func _action_line(id: String, text: String, fs: int, color: Color) -> Label:
- var label=_label(text,fs,color)
- label.name=id;label.autowrap_mode=TextServer.AUTOWRAP_OFF;label.clip_text=true
- label.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
- label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
- return label
+func _release_role() -> String:
+ return _kept("ui.battle.tree.category.release.role","徒手解下够得着、没上锁的束具，每次消耗1点能量；手臂受限时只松一档。")
 
-func _fit_action_line(label: Label, width: float, preferred: int) -> void:
- label.add_theme_font_size_override("font_size",Palette.fit_font_size(label.get_theme_font("font"),label.text,width,preferred,11))
+# Attack rows the tree shows, whoever they aim at: every row the posture allows, and outside battle
+# only the fireball's self-release rows.
+func _attack_rows() -> Array:
+ return TargetQueries.facts(view,"attack").filter(func(c):
+  if String(c.payload.get("kind",""))!="attack" or not c.get("posture_available",true): return false
+  return view.phase=="battle" or (String(c.payload.get("type",""))=="fireball" and String(c.payload.get("enemy",""))==""))
 
-func _attack_tile_labels(btn: Button, c: Dictionary, bounds: Vector2, summary: String, tags: String, accent: Color) -> void:
- # Icon tile: glyph on the left, energy corner badge, body-part corner badges, then three
- # one-line rows (name, effect or formal reason, resources). Hover/focus/long-press keep the
- # full explanation through _show_term.
- var witch=c.payload.get("witch_action",false)
- var kind=ActionIcons.kind_for(String(c.payload.get("type","")) if c.payload.kind=="attack" else "calm",witch)
- btn.add_child(ActionIcons.icon(kind,Rect2(4,maxf(22,(bounds.y-36)/2.0+6),36,36),not c.valid))
- var badge=TextureRect.new();badge.name="BasicActionEnergy"
- badge.texture=preload("res://assets/ui/energy-medallion.svg")
- badge.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;badge.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
- badge.mouse_filter=Control.MOUSE_FILTER_IGNORE
- badge.modulate=Color.WHITE if c.valid else Palette.color(&"attack_tile.invalid_badge")
- _place(badge,Rect2(1,1,22,22),btn)
- var energy=_action_line("EnergyCost",str(c.cost),13,Palette.color(&"text.body") if c.valid else Palette.color(&"text.muted"))
- energy.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
- _place(energy,Rect2(Vector2.ZERO,badge.size),badge)
- if not c.valid:
-  var lock=ActionIcons.icon("lock",Rect2(26,maxf(22,(bounds.y-36)/2.0+6)+20,16,16),false);lock.name="ActionLocked";btn.add_child(lock)
+# Clockwise order of the attack types inside their category.
+const ACTION_TYPE_ORDER=["strike","kick","heavy","fireball","witch_hand","witch_mouth","witch_legs","witch_mind"]
 
- var parts=Game.BasicAttacks.PHYSICAL_PARTS.get(c.payload.get("type",""),[])
- var metadata=[]
- var casting=c.get("casting",{})
- if witch:
-  metadata.append("%d能量" % c.cost)
- elif c.payload.kind=="calm" or casting.get("source_part",casting.get("part",""))=="mouth":
-  parts=["mouth"]
- elif parts.is_empty() and c.body_part!="":
-  metadata.append(c.body_part)
- var icons_x=bounds.x-4-parts.size()*20
- for i in range(parts.size()):
-  var icon=TextureRect.new();icon.name="BodyIcon_"+parts[i];icon.texture=ACTION_PART_ICONS[parts[i]]
-  icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-  icon.mouse_filter=Control.MOUSE_FILTER_IGNORE;icon.modulate=Color.WHITE if c.valid else Palette.color(&"attack_tile.invalid_icon")
-  _place(icon,Rect2(icons_x+i*20,2,18,18),btn)
+# Leaves the actions section owns (ui/battle/action_tree.gd's leaf shape plus `row`, the row a press
+# acts on, and `rows`, every row the leaf stands for). One leaf per attack type and form: the selected
+# enemy's row is shown, and the leaf is usable when any target is valid. A witch preparation is a leaf
+# of the self category with the selected enemy's own row.
+func _action_leaves() -> Array:
+ var groups={}
+ for c in _attack_rows():
+  var id="BasicAttack_%s_%d" % [c.payload.type,c.payload.form]
+  if not groups.has(id): groups[id]=[]
+  groups[id].append(c)
+ var out=[]
+ for id in groups:
+  var rows: Array=groups[id]
+  var own=rows.filter(func(c):return String(c.payload.get("enemy",""))==selected_enemy)
+  var c: Dictionary=own[0] if view.phase=="battle" and not own.is_empty() else TargetQueries.first_usable(rows)
+  var prepare=bool(c.payload.get("charge_action",false))
+  if prepare: rows=[c]
+  var usable=rows.any(func(r):return r.valid)
+  rows=rows.filter(func(r):return String(r.payload.get("enemy",""))!="") if view.phase=="battle" else [c]
+  var category="self" if prepare else ("cast" if String(c.payload.type)=="fireball" or c.payload.get("witch_action",false) else "attack")
+  out.append({"id":id,"category":category,"icon":ActionIcons.kind_for(String(c.payload.type),bool(c.payload.get("witch_action",false))),"text":c.label,"cost":c.cost,"usable":usable,"entry":func():return _action_entry(c),"payload":{} if prepare else {"action_type":c.payload.type,"form":c.payload.form,"version":view.version},"drag_label":c.label,"row":c,"rows":rows})
+ out.sort_custom(func(a,b):
+  var ka=[ACTION_TYPE_ORDER.find(String(a.row.payload.type)),int(a.row.payload.form)];var kb=[ACTION_TYPE_ORDER.find(String(b.row.payload.type)),int(b.row.payload.form)]
+  return ka[0]<kb[0] if ka[0]!=kb[0] else ka[1]<kb[1])
+ for c in TargetQueries.facts(view,"pressure"):
+  if String(c.payload.get("kind",""))=="calm": out.push_front({"id":"DeepBreath","category":"self","icon":"calm","text":c.label,"cost":c.cost,"usable":c.valid,"entry":func():return _action_entry(c),"payload":{},"row":c,"rows":[c]})
+ # Outside battle the original's fireball keeps its place without a row, to say what it is missing.
+ if view.phase!="battle" and view.character_id!="witch" and groups.is_empty():
+  var quick=preload("res://ui/quick_release_bar.gd")
+  var reason=quick.message(self,"fire_locked","需要炫火自解。") if not view.equipment_fireball_unlocked else quick.message(self,"fire_empty","当前可用目标为0。")
+  out.append({"id":"BasicAttack_fireball_0","category":"cast","icon":"fireball","text":"火球术","cost":null,"usable":false,"entry":func():return {"label":"火球术","detail":reason},"payload":{},"row":{},"rows":[]})
+ return out
 
- var detail_name="BasicAttackDetail_"+c.payload.type if c.payload.kind=="attack" else "DeepBreathDetail"
- var ink=Palette.color(&"text.body") if c.valid else Palette.color(&"text.muted")
- if c.mana>0:metadata.append("%s魔力" % game.number(c.mana))
- if tags!="":metadata.append(tags)
- var text_x=44.0
- var text_w=maxf(1.0,bounds.x-text_x-4)
- var row_h=minf(20.0,(bounds.y-4)/3.0)
- # The name row starts right of the energy corner and runs above the glyph to the part badges.
- # 13 keeps the line height inside the 20 px row so the name never grows into the effect row.
- var title=_action_line("BasicAttackTitle",c.label,13,ink)
- _place(title,Rect2(26,2,maxf(1.0,icons_x-28),row_h),btn)
- var secondary=_action_line("BasicAttackMeta","",11,accent if c.valid else Palette.color(&"text.muted"))
- localization.write(secondary,&"text","  ".join(metadata.map(func(fragment):return localization.keep(localization.display(fragment).replace(" · ","  ")))))
- # The bottom-right corner stays clear for the keyboard hint (keyboard_input.hint).
- var hint_w=22.0
- if c.valid:
-  var value=_action_line(detail_name,summary,13,ink)
-  _place(value,Rect2(text_x,2+row_h,text_w,row_h),btn)
-  _place(secondary,Rect2(text_x,2+2*row_h,maxf(1.0,text_w-hint_w),row_h),btn)
-  _fit_action_line(value,text_w,13)
- else:
-  # Unavailable: effect and resources share the middle row, the formal reason sits last.
-  var value=_action_line("BasicAttackDamage",summary,11,ink)
-  _place(value,Rect2(text_x,2+row_h,text_w/2.0,row_h),btn)
-  _place(secondary,Rect2(text_x+text_w/2.0,2+row_h,text_w/2.0,row_h),btn)
-  secondary.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
-  _fit_action_line(value,value.size.x,11)
-  var reason=_action_line(detail_name,_basic_action_reason(c),11,Palette.color(&"state.danger"))
-  _place(reason,Rect2(text_x,2+2*row_h,maxf(1.0,text_w-hint_w),row_h),btn)
- _fit_action_line(title,title.size.x,13)
- _fit_action_line(secondary,secondary.size.x,11)
+# candidate_buttons entries of the tree: every row a leaf on show stands for, by display key; a folded
+# leaf has none. The release trigger is no piece's submit button, so it is never registered.
+func _register_action_leaves(tree: Control) -> void:
+ for key in candidate_buttons.keys():
+  var button=candidate_buttons[key]
+  if not is_instance_valid(button) or button.is_queued_for_deletion() or tree.is_ancestor_of(button): candidate_buttons.erase(key)
+ for leaf in tree.leaves():
+  for c in leaf.rows: candidate_buttons[display_key(c.payload)]=tree.node(leaf.id)
 
-# Short display copy only; eligibility and full hover text stay with the candidate.
-func _basic_action_reason(c: Dictionary) -> String:
- var short={
-  "需要双臂束缚≤2级："+c.label+"。":"双臂受限达到三级",
-  "近身短打需要双腿活动自由。":"需要双腿活动自由",
-  "正义飞踢需要双腿活动自由。":"需要双腿活动自由",
-  "站着踢需要双腿活动自由。":"需要双腿活动自由",
-  "坐着踢需要腿部束缚≤3级。":"腿部严密度达到4级",
-  "横扫需要双腿独立活动。":"需要双腿独立活动",
-  "无力化：本回合体术暂停。":"无力化：体术暂停",
-  "本回合"+c.label+"次数已用完。":"本回合次数已用完",
-  c.label+"需要站姿。":"需要站姿",
- }
- return short.get(c.reason,c.reason.trim_suffix("。"))
+# A leaf press always folds the tree first. An attack or a spell records its form and is parked for a
+# target (keyboard_input.gd::select_attack, no command); a leaf on oneself submits its own row once, at
+# the version the tree stood for.
+func _press_action_leaf(leaf: Dictionary, version: int) -> void:
+ var row: Dictionary=leaf.row
+ if row.is_empty(): return
+ if String(leaf.category)=="self":
+  _set_action_menu(false)
+  command_router.emit(String(row.payload.get("kind","")),row,version)
+  return
+ if version!=int(view.version): return
+ _set_attack_form(String(row.payload.type),int(row.payload.form))
+ _set_action_menu(false)
+ keyboard_input.select_attack(String(row.payload.type))
 
-# Posture and wall tiles live on the action menu's second row: the wall move takes cell 0
-# when offered, posture choices follow in candidate order. Nothing is built while collapsed.
-func _posture_layout() -> Dictionary:
- var with_move=view.phase=="battle" and not TargetQueries.facts(view,"wall_move").filter(func(c):return String(c.payload.get("direction",""))=="toward").is_empty()
- # The posture row starts right of the hero stage so the hero's meters and drop targets stay reachable.
- var panel: Rect2=battle_regions.action_panel
- var left=maxf(panel.position.x,battle_regions.hero_stage.end.x)
- return {"panel":Rect2(left,panel.position.y,panel.end.x-left,panel.size.y),"with_move":with_move,"first":1 if with_move else 0}
+# A category press unfolds its leaves in place of the ones out and remembers it; pressed again it
+# folds them and forgets. With both rings always out there is nothing to unfold. The release category
+# is a trigger: it opens the bare-hand restraint picker and leaves the memory alone.
+func _press_action_category(id: String) -> void:
+ if id==ActionTree.RadialLayout.LEAFLESS:
+  _open_restraint_pick({"kind":"manual","version":int(view.version)});return
+ if display_settings.action_tree_both_rings: return
+ var next="" if action_tree_category==id else id
+ _set_action_tree_category(next,next)
+ _build_action_rail()
+
+# Details of an action row: part, price, chance, effect, what a failed cast gives back, the reason it
+# is unavailable, its risk and its mana and tags.
+func _action_entry(c: Dictionary) -> Dictionary:
+ var text="部位："+c.body_part+"\n消耗%d能量。\n" % c.cost+("当前施法成功率："+c.casting.percent+"\n" if c.has("casting") else "")+detail_of(c)
+ if c.has("casting"): text+="\n失败返还50%自身耗魔，向下取整；临时魔力返还0，能量照扣。"+("蓄力保留，精神集中失去1层。" if c.payload.get("witch_action",false) else "火球术次数保留。")
+ if not c.valid: text+="\n"+c.reason
+ if c.risk!="": text+="\n"+c.risk
+ var resources=[]
+ if c.mana>0: resources.append("%s魔力" % game.number(c.mana))
+ var tags=String(c.get("brief_tags",""))
+ if c.has("casting"): tags+=(" · " if tags!="" else "")+c.casting.percent
+ if tags!="": resources.append(tags)
+ if not resources.is_empty(): text+="\n"+"  ".join(resources.map(func(fragment):return localization.keep(localization.display(fragment).replace(" · ","  "))))
+ return {"label":c.label,"detail":text}
 
 var _posture_key=[]
 
@@ -2034,84 +2004,54 @@ func _posture_presentation_key() -> Array:
  for c in TargetQueries.facts(view,"wall_move"):
   if String(c.payload.get("direction",""))!="toward": continue
   toward.append([TargetQueries.fact_key(c),bool(c.valid),String(c.reason),c.cost,c.payload.distance])
- return [String(view.posture),bool(view.guard_bind.is_empty()),bool(action_menu_open),battle_regions.get("action_panel"),postures,toward]
+ return [String(view.posture),bool(view.guard_bind.is_empty()),bool(action_menu_open),postures,toward]
 
 func _posture_key_hit(key) -> bool:
  if _posture_key!=key: return false
- if not is_instance_valid(layout): return false
- var adjacent=TargetQueries.facts(view,"posture").filter(func(c):return c.payload.adjacent) if action_menu_open else []
- var toward=TargetQueries.facts(view,"wall_move").filter(func(c):return String(c.payload.get("direction",""))=="toward") if action_menu_open else []
- var choices=layout.find_children("PostureChoices","",true,false)
- if adjacent.is_empty():
-  if not choices.is_empty(): return false
- else:
-  if choices.size()!=1 or not choices[0].is_inside_tree(): return false
- var walls=layout.find_children("WallMove_toward","",true,false)
- if toward.is_empty():
-  if not walls.is_empty(): return false
- else:
-  if walls.size()!=1 or not walls[0].is_inside_tree(): return false
- for c in adjacent:
-  var node_name="Posture_"+String(c.payload.dest)+("_wall" if c.payload.wall else "")
-  var nodes=layout.find_children(node_name,"",true,false)
-  if nodes.size()!=1 or not nodes[0].is_inside_tree(): return false
-  if candidate_buttons.get(display_key(c.payload))!=nodes[0]: return false
- for c in toward:
-  if candidate_buttons.get(display_key(c.payload))!=walls[0]: return false
+ var tree=_action_tree()
+ # Without a tree on the page there is no place for the leaves; the tree asks for them when built.
+ if tree==null: return true
+ if not tree.holds("posture"): return false
+ for leaf in tree.leaves("posture"):
+  var button=tree.node(leaf.id)
+  if button==null or not button.is_inside_tree(): return false
+  for c in leaf.rows:
+   if candidate_buttons.get(display_key(c.payload))!=button: return false
  return true
-
-func _unload_posture_section() -> void:
- if not is_instance_valid(layout): return
- _remove_local_panel("PostureChoices")
- var wall=layout.get_node_or_null("WallMove_toward")
- if wall==null: return
- for key in candidate_buttons.keys():
-  if candidate_buttons[key]==wall: candidate_buttons.erase(key)
- _remove_local_panel("WallMove_toward")
 
 func _refresh_posture_section() -> void:
  var key=_posture_presentation_key()
  if _posture_key_hit(key):
   return
- _unload_posture_section()
- _wall_controls()
  _posture_controls()
 
+# Hands the posture and wall leaves to the tree, which replaces only this group.
 func _posture_controls() -> void:
- var choices=TargetQueries.facts(view,"posture").filter(func(c):return c.payload.adjacent)
- if choices.is_empty() or not action_menu_open:
-  _posture_key=_posture_presentation_key()
-  return
- var placement=_posture_layout()
- var first=ActionMenu.posture_rect(placement.panel,placement.first)
- var last=ActionMenu.posture_rect(placement.panel,placement.first+choices.size()-1)
- var container=Panel.new();container.name="PostureChoices";container.mouse_filter=Control.MOUSE_FILTER_IGNORE;_battle_filter_place(container,ACTION_PANEL_Z)
- container.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
- _place(container,Rect2(first.position,last.end-first.position))
- for i in range(choices.size()):
-  var c=choices[i]
-  var name_text=c.label if c.payload.wall else {"stand":"站起","sit":"坐下" if view.posture=="stand" else "坐起","lie":"躺下"}[c.payload.dest]
-  var text=name_text+" · "+str(c.cost)+"能量"
-  if not c.valid: text+="\n"+c.reason
-  elif c.payload.wall: text+="\n少耗1能量"
-  var btn=_button(text,func():command_router.emit(String(c.payload.get("kind","")),c),Palette.color(&"accent.focus") if c.payload.wall else Palette.color(&"accent.primary"),true)
-  btn.name="Posture_"+c.payload.dest+("_wall" if c.payload.wall else "")
-  # 拖放身份＝显示键（形状）；R5 域的行身份键仍可用（过渡）。
-  btn.drag_payload={"self_action_key":display_key(c.payload),"version":view.version}
-  btn.drag_label=c.label
-  btn.add_theme_font_size_override("font_size",12)
-  btn.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-  btn.clip_contents=true
-  for state_name in ["normal","hover","pressed","focus","disabled"]:
-   var style=btn.get_theme_stylebox(state_name).duplicate()
-   style.content_margin_top=2;style.content_margin_bottom=2;style.content_margin_left=44
-   btn.add_theme_stylebox_override(state_name,style)
-  btn.disabled=not c.valid;btn.tooltip_text=detail_of(c) if c.valid else c.reason
-  var cell=ActionMenu.posture_rect(placement.panel,placement.first+i)
-  _place(btn,Rect2(cell.position-first.position,cell.size),container)
-  btn.add_child(ActionIcons.icon(ActionIcons.kind_for(String(c.payload.dest),false),Rect2(4,(cell.size.y-36)/2.0,36,36),not c.valid))
-  candidate_buttons[display_key(c.payload)]=btn
+ var tree=_action_tree()
+ if tree!=null:
+  tree.set_group("posture",_posture_leaves()+_wall_leaves() if action_menu_open else [])
+  _register_action_leaves(tree)
  _posture_key=_posture_presentation_key()
+
+# Adjacent posture rows in candidate order; a leaf can also be dragged onto the hero.
+func _posture_leaves() -> Array:
+ var out=[]
+ for c in TargetQueries.facts(view,"posture"):
+  if not c.payload.adjacent: continue
+  var name_text=c.label if c.payload.wall else {"stand":"站起","sit":"坐下" if view.posture=="stand" else "坐起","lie":"躺下"}[c.payload.dest]
+  out.append({"id":"Posture_"+String(c.payload.dest)+("_wall" if c.payload.wall else ""),"category":"self","icon":ActionIcons.kind_for(String(c.payload.dest),false),"text":name_text,"cost":c.cost,"usable":c.valid,
+   "entry":func():return {"label":name_text,"detail":"消耗%d能量。\n" % c.cost+(detail_of(c) if c.valid else c.reason)+("\n少耗1能量" if c.valid and c.payload.wall else "")},
+   # 拖放身份＝显示键（形状）；R5 域的行身份键仍可用（过渡）。
+   "payload":{"self_action_key":display_key(c.payload),"version":view.version},"drag_label":c.label,"row":c,"rows":[c]})
+ return out
+
+func _wall_leaves() -> Array:
+ var out=[]
+ for c in TargetQueries.facts(view,"wall_move"):
+  if String(c.payload.get("direction",""))!="toward" or not out.is_empty(): continue
+  var title="向墙移动 · %d格 / %d能量" % [c.payload.distance,c.cost] if c.payload.distance>0 else "向墙移动 · 距墙0格"
+  out.append({"id":"WallMove_toward","category":"self","icon":"wall","text":"向墙移动","cost":c.cost,"usable":c.valid,"entry":func():return {"label":title,"detail":detail_of(c) if c.valid else c.reason},"payload":{},"row":c,"rows":[c]})
+ return out
 
 # 显示边界的唯一卡面取用点（docs/ondemand-copy.md「显示侧取用 helper」）：命中投影即用，未命中经「只读入口」的 Game.live_card_text 补算并记录。
 func card_entry(type: String, uid: String="") -> Dictionary:
@@ -2708,6 +2648,9 @@ func _sync_drag_versions() -> void:
   if not (payload is Dictionary) or payload.is_empty(): continue
   payload["version"]=view.version
   button.set("drag_payload",payload)
+ # The action tree's rows stand for this View too: a changed row rebuilt its leaf already.
+ var tree=_action_tree()
+ if tree!=null: tree.version=int(view.version)
 
 # 手牌行的唯一例程（`present` 局部路径与 `render` 全量路径共用）。固定顺序：
 # 拦截（行键＋纯数据 diff）→ 逐卡值更新 → 成员增删（先删后增）→ 重排（几何/顺序未变则零调用）。
@@ -2924,9 +2867,7 @@ func _build_resource_bar(include_tools: bool=true) -> void:
 
 func _bottom_controls(include_tools: bool=true) -> void:
  _build_resource_bar(include_tools)
- if not show_route and view.phase in ["battle","prepare","rest","prison"]:
-  _wall_controls()
-  _posture_controls()
+ if not show_route and _action_rail_phase(): _refresh_posture_section()
 
 func _meter_value_text(id: String, value: float, maximum: float) -> String:
  var text="%s/%s" % [game.number(value),game.number(maximum)]
@@ -2967,30 +2908,6 @@ func _outline_bar_number(label: Label) -> void:
  label.add_theme_color_override("font_outline_color",Palette.color(&"resource_bar.number_shadow"))
  label.add_theme_constant_override("outline_size",7)
 
-func _wall_controls() -> void:
- if not action_menu_open: return
- var choices=TargetQueries.facts(view,"wall_move").filter(func(action):return String(action.payload.get("direction",""))=="toward")
- if choices.is_empty(): return
- var c=choices[0]
- var text="向墙移动 · %d格 / %d能量" % [c.payload.distance,c.cost] if c.payload.distance>0 else "向墙移动 · 距墙0格"
- var placement=_posture_layout()
- if not c.valid and (c.payload.distance>0 or not view.guard_bind.is_empty()):
-  text+="\n"+c.reason
- var btn=_button(text,func():command_router.emit(String(c.payload.get("kind","")),c),Palette.color(&"accent.primary"))
- btn.name="WallMove_toward";btn.disabled=not c.valid;_battle_filter_place(btn,ACTION_PANEL_Z)
- btn.add_theme_font_size_override("font_size",12)
- btn.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
- btn.clip_contents=true
- btn.tooltip_text=detail_of(c) if c.valid else c.reason
- for state_name in ["normal","hover","pressed","focus","disabled"]:
-  var style=btn.get_theme_stylebox(state_name).duplicate()
-  style.content_margin_top=2;style.content_margin_bottom=2;style.content_margin_left=44
-  btn.add_theme_stylebox_override(state_name,style)
- var cell=ActionMenu.posture_rect(placement.panel,0)
- _place(btn,cell)
- btn.add_child(ActionIcons.icon("wall",Rect2(4,(cell.size.y-36)/2.0,36,36),not c.valid))
- candidate_buttons[display_key(c.payload)]=btn
-
 func _body_at(slot: String) -> Dictionary:
  return TargetQueries.body_at(view,slot)
 
@@ -3005,7 +2922,8 @@ func _body_drawer() -> void:
  if _body_overlay_mode() in ["browse","card"] or (view.pending_retain and not _selecting_hand()): _body_details()
 
 # Overlay mode is derived, never stored: pick (a non-card source such as the hook picks a part),
-# restraint (the selected card or the parked fireball aims at restraints), card (a
+# restraint (the selected card or the parked fireball aims at restraints, or a bare-hand release is
+# open while anything is worn), card (a
 # body/equipment-target card is selected) or browse (inspection). "" means closed. A drag
 # never opens it.
 func _body_overlay_mode() -> String:
@@ -3017,6 +2935,9 @@ func _body_overlay_mode() -> String:
  if selected_card!="":
   # A source that aims at restraints opens the restraint picker instead of the part menu.
   return "restraint" if not _restraint_offers(_restraint_source()).is_empty() else "card"
+ # A bare-hand release shows every piece, usable or not, so its rows do not decide the mode; once its
+ # version is gone the layer is closed, never browsed (_expire_manual_pick then drops it).
+ if manual_pick_version>=0: return "restraint" if not _restraint_source().is_empty() and _has_restraints() else ""
  if not _fireball_parked(): return "browse"
  var source=_restraint_source()
  if source.is_empty(): return ""
@@ -3027,6 +2948,25 @@ func _body_overlay_mode() -> String:
 # the only reader that also needs the version (a stale one names no source).
 func _fireball_parked() -> bool:
  return is_instance_valid(keyboard_input) and not keyboard_input.fireball_source().is_empty()
+
+# Whether anything is worn at all: equipment, link ropes, collars and special pieces alike. Reads the
+# fixed list of body groups only.
+func _has_restraints() -> bool:
+ return view.get("body_groups",[]).any(func(body):return not body.get("targets",{}).is_empty())
+
+# The only writer of manual_pick_version (-1 = no bare-hand pick).
+func _set_manual_pick_version(version: int) -> void:
+ manual_pick_version=version
+
+# Runs once per frame while a bare-hand pick is recorded: another source, another version or phase, or
+# a closed layer ends it, so no later browse ever starts from it. A layer it still held closes with it,
+# before the frame is drawn.
+func _expire_manual_pick() -> void:
+ if manual_pick_version<0 or view.is_empty(): return
+ var current=manual_pick_version==int(view.version) and _action_rail_phase()
+ if current and show_body and selected_card=="": return
+ if show_body and selected_card=="" and _close_body_overlay(): _body_overlay_sync()
+ _set_manual_pick_version(-1)
 
 # The region tab on show: the inspected body's region, else the newest hinted region, else the
 # first region.
@@ -3070,28 +3010,33 @@ func _body_overlay_sync(usable=null) -> void:
   var hand=view.hand.filter(func(c):return c.uid==selected_card)
   var regions={}
   for region in view.body_regions: regions[region.id]=region.name
+  var manual=String(source.get("kind",""))=="manual"
   # The frames keep clear of the mixed targets raised in place for this choice.
   var avoid=_restraint_avoid_rects(raised)
   picker.configure(self,{
-   "key":[String(source.get("card_uid",source.get("action_type",""))),bool(source.get("free",false)),localization.locale,battle_regions.get("hit",56),battle_regions.get("coarse",false),RestraintPicker.presentation_key(frames),avoid],
+   "key":[_restraint_source_id(source),bool(source.get("free",false)),localization.locale,battle_regions.get("hit",56),battle_regions.get("coarse",false),RestraintPicker.presentation_key(frames),avoid],
    "frames":frames,"avoid":avoid,"focus":restraint_focus,"region_names":regions,"focus_changed":func(id):_set_restraint_focus(id),
    "reduced_motion":display_settings.reduced_card_motion,
    "card_size":card_buttons[selected_card].size if card_buttons.has(selected_card) else Vector2(170,230),
-   "refusals_fn":func():return game.target_refusals("card",{"uid":String(source.card_uid),"free":bool(source.free),"ends":true}) if source.has("card_uid") else game.target_refusals("attack",{"type":String(source.action_type),"form":int(source.form)}),
+   "refusals_fn":func():return _manual_refusals(frames) if manual else (game.target_refusals("card",{"uid":String(source.card_uid),"free":bool(source.free),"ends":true}) if source.has("card_uid") else game.target_refusals("attack",{"type":String(source.action_type),"form":int(source.form)})),
    "end_key":game.Cards.link_end_key,
-   "choose":func(row):_restraint_choose(row),
+   "choose":func(row):_restraint_choose(row,picker,int(source.version)),
    "dismiss":func():_dismiss_top_layer(),
    "touch_hold":func():return is_instance_valid(touch_input) and touch_input.held,
    "card_fn":func(parent,rect):
-    # A fireball source shows its action tile's icon where the played card stands.
-    if source.has("action_type"):
-     var glyph=ActionIcons.icon(String(source.action_type),rect,false)
+    # A fireball or a bare-hand source shows its action icon where the played card stands.
+    if manual or source.has("action_type"):
+     var glyph=ActionIcons.icon("release" if manual else String(source.action_type),rect,false)
      glyph.name="RestraintPickFace";parent.add_child(glyph)
      return glyph
     if hand.is_empty(): return null
     var face=_display_card(hand[0].type,parent,Callable(),"restraint_"+hand[0].uid,rect.size,String(hand[0].get("physical_uid","")))
     face.name="RestraintPickFace";face.position=rect.position;face.size=rect.size
     return face})
+  # What the bare-hand release does stays readable on its icon, the way back.
+  var way_back=picker.get_node_or_null("RestraintPickCard")
+  if manual and way_back!=null and DetailHint.kind(way_back)==&"":
+   DetailHint.attach(way_back,func():return {"label":_kept("ui.battle.tree.category.release.name","解下"),"detail":_release_role()},&"nav")
   _register_body_buttons()
   return
  if mode!="":
@@ -3112,6 +3057,18 @@ func _body_overlay_sync(usable=null) -> void:
     var focused=overlay.find_child("PlayerPart_"+String(only[0]),true,false)
     if focused!=null: focused.grab_focus()
  _register_body_buttons()
+
+# Identity of a picker source: a card uid, an attack type, "manual" or "" without a source.
+func _restraint_source_id(source: Dictionary) -> String:
+ return String(source.get("card_uid",source.get("action_type",source.get("kind",""))))
+
+# Reasons of the frames a bare hand has no row on, by target id. The core only explains cards and
+# attacks, so these take its general no-route line; no rule is guessed here.
+func _manual_refusals(frames: Array) -> Dictionary:
+ var out={}
+ for frame in frames:
+  if frame.row.is_empty(): out[String(frame.target)]={"code":"no_route","reason":game.CopyRouter.text(game,{"kind":"game.target_refusal","args":{"code":"no_route"},"fallback":""})}
+ return out
 
 # The only open/close entry of the battle dim layer (ui/battle/battle_filter.gd): on while the
 # restraint picker shows, below it; a press on it dismisses through _dismiss_top_layer.
@@ -3196,9 +3153,8 @@ const BATTLE_FILTER_TOP_Z=200
 
 # The one z writer for a control that may sit under the dim layer: with the layer off it takes its
 # own idle z; with the layer on it is recorded and drawn just below the layer with mouse input
-# disabled for its whole subtree. Builders of such controls (the action area, the posture choices,
-# the wall move) call this instead of setting z, so a section rebuilt while the picker is open
-# stays under the layer.
+# disabled for its whole subtree. The builder of such a control (the action area) calls this instead
+# of setting z, so a section rebuilt while the picker is open stays under the layer.
 func _battle_filter_place(node: CanvasItem, idle_z: int) -> void:
  var filter=layout.get_node_or_null("BattleFilter") if is_instance_valid(layout) else null
  if filter==null:
@@ -3221,8 +3177,8 @@ const RESTRAINT_MIXED_NODES={"guard_bind":["HeroGuardBindCaption","HeroGuardBind
 
 # Mixed targets of a picker source: stable target ids among TargetQueries.MIXED_TARGETS it has a
 # usable card row on (the capture bar; an unusable row stays under the dim layer), plus the cell door when the door receiver's own entry
-# (_door_candidate, through _restraint_door) gives a usable row. Empty source -> none; a fireball
-# source (no card_uid) has no row on the capture bar or the cell door -> none.
+# (_door_candidate, through _restraint_door) gives a usable row. Empty source -> none; a fireball or
+# bare-hand source (no card_uid) has no row on the capture bar or the cell door -> none.
 func _restraint_mixed_targets(source: Dictionary) -> Array:
  if source.is_empty() or not source.has("card_uid"): return []
  var out=[]
@@ -3239,8 +3195,11 @@ func _restraint_door(source: Dictionary) -> Dictionary:
  return _door_candidate({"version":int(source.version),"free":bool(source.free),"card_uid":String(source.card_uid)})
 
 # The restraint picker source, derived from existing fields only: the selected card's current face,
-# else the parked fireball (ui/keyboard_input.gd::fireball_source) while its version is current.
+# else an open bare-hand release, else the parked fireball (ui/keyboard_input.gd::fireball_source); the
+# last two only while their version is current. The three never overlap (_open_restraint_pick).
 func _restraint_source() -> Dictionary:
+ if selected_card=="" and manual_pick_version>=0:
+  return {"kind":"manual","version":manual_pick_version} if manual_pick_version==int(view.version) else {}
  if selected_card=="":
   var parked=keyboard_input.fireball_source() if is_instance_valid(keyboard_input) else {}
   return parked if not parked.is_empty() and int(parked.version)==int(view.version) else {}
@@ -3267,13 +3226,13 @@ func _restraint_offers(source: Dictionary) -> Array:
 # wins), each with the source's offer row or {} when the source cannot aim at it. A link
 # (TargetQueries.link_ids) gets one frame per end instead (one per body group holding it, id
 # TargetQueries.link_frame_id, named restraint · part, `link` = its id) carrying the row
-# TargetQueries.release_frame_id gives that end (a card row's slot picks one end; a fireball row,
-# without a slot, is carried by every end).
+# TargetQueries.release_frame_id gives that end (a card row's slot picks one end; a fireball or
+# bare-hand row, without a slot, is carried by every end).
 # Composites and every other restraint keep one frame.
 # Order: body groups in view order; inside a group its restraint frames follow the one restraint
 # order (ui/quick_release_bar.gd::_ordered_equipment over release_standing of the source's rows),
 # then that group's link end frames in equipment_entries order (links stay outside the ranking).
-# Each frame also carries `grade` (clears: its row is valid and release_preview.after is 0; open:
+# Each frame also carries `grade` (clears: its row is valid and leaves nothing, ui/quick_release_bar.gd::release_after; open:
 # other valid rows; blocked: an invalid row or none), `tier` (the entry's tightness tier) and `host`.
 # `host` is the only reader of the entries' cover_ids: a piece that is covered (cover_ids not
 # empty), that this source cannot use now (no row or an invalid one) and whose cover has a frame
@@ -3311,7 +3270,7 @@ func _restraint_frames(source: Dictionary) -> Array:
    for c in link_rows.get(target,[]):
     if TargetQueries.release_frame_id(view,c.payload,links,String(body.id))==key and (row.is_empty() or (bool(c.valid) and not bool(row.valid))): row=c
    var grade="blocked"
-   if not row.is_empty() and bool(row.valid): grade="clears" if float(row.get("release_preview",{}).get("after",-1.0))==0.0 else "open"
+   if not row.is_empty() and bool(row.valid): grade="clears" if quick.release_after(row)==0.0 else "open"
    var frame={"id":key,"target":target,"link":target if link else "","part":String(body.id),"slots":body.get("slots",[String(body.id)]),"region":BodyOverlay.region_for(view,String(body.id)),"name":name,"durability":e.get("durability",0),"maximum":e.get("maximum",0),"row":row,"grade":grade,"tier":int(e.get("tier",0)),"host":""}
    if link: ends.append(frame)
    else:
@@ -3350,19 +3309,19 @@ func _restraint_frames(source: Dictionary) -> Array:
 # ui/battle/battle_motion.gd::LEAVE_SECONDS, closed to input throughout); reduced motion or a
 # rejected submit frees it at once, and a rejected submit (the mode still restraint: a landed
 # submit clears the chosen card and show_body) rebuilds the picker in the layout through _body_overlay_sync in the same call, so the
-# dim layer never shows alone.
-func _restraint_choose(row: Dictionary) -> void:
- var picker=layout.get_node_or_null("RestraintPicker") if is_instance_valid(layout) else null
+# dim layer never shows alone. `picker` and `opened` are the picker the press came from and the version
+# its source was read at: a press from another picker or an older view is dropped, never re-aimed.
+func _restraint_choose(row: Dictionary, picker: Control, opened: int) -> void:
+ if not is_instance_valid(picker) or not is_instance_valid(layout) or picker!=layout.get_node_or_null("RestraintPicker") or opened!=int(view.version): return
  var version=int(view.version)
  var fireball=_restraint_source().has("action_type")
- if picker!=null:
-  var place=picker.get_global_transform()
-  picker.name="RestraintPickerLeaving";layout.remove_child(picker);add_child(picker)
-  picker.position=place.origin;picker.scale=place.get_scale()
+ var manual=manual_pick_version>=0
+ var place=picker.get_global_transform()
+ picker.name="RestraintPickerLeaving";layout.remove_child(picker);add_child(picker)
+ picker.position=place.origin;picker.scale=place.get_scale()
  command_router.emit(String(row.payload.get("kind","")),row,version)
  # A landed submit closed the layer; a fireball source's parked selection goes with it.
  if fireball and not show_body and is_instance_valid(keyboard_input): keyboard_input.clear()
- if picker==null: return
  # Rejected: a landed submit clears the chosen card, so the mode still being restraint means the
  # router or the game refused it (a stale view may still have been replaced, version and all).
  if _body_overlay_mode()=="restraint":
@@ -3371,8 +3330,9 @@ func _restraint_choose(row: Dictionary) -> void:
  # that kept the view keeps the mode restraint and rebuilds above). The picker goes and the stale
  # selection is left to ui/keyboard_input.gd::_process, which clears it in the same frame, before
  # the draw; the submit's own present already closed the dim layer (the mode is no longer
- # restraint), so nothing of this layer stays on its own.
- if fireball and show_body:
+ # restraint), so nothing of this layer stays on its own. A bare-hand source ends the same way
+ # (_expire_manual_pick): only a landed submit clears show_body.
+ if (fireball or manual) and show_body:
   picker.queue_free();return
  if int(view.version)==version or display_settings.reduced_card_motion:
   picker.queue_free();return
@@ -3387,21 +3347,24 @@ func _restraint_choose(row: Dictionary) -> void:
 func _set_restraint_focus(id: String) -> void:
  restraint_focus=id
 
-# The only entry of the restraint picker (click fallback, quick-release region, keyboard select,
-# drag release through _activate_card; a fireball source {action_type, form, version}: its hero
-# target, its hero drop, its equipment-detail spell row, its tile on a page without the hero).
-# A source aiming at no restraint (_restraint_offers empty) writes nothing and returns false;
-# otherwise it writes the chosen card (a fireball source stays parked instead) and show_body,
-# clears the chosen candidate, sends no command and returns true. `focus` pre-focuses a frame;
-# without it a card source focuses the parked quick-release region's restraint
-# (quick_release_source, whatever the input: click, keyboard or drag release), else a single
-# selectable restraint is focused (a link: the frame TargetQueries.release_frame_id gives).
+# The only entry of the restraint picker (click fallback, keyboard select, drag release through
+# _activate_card; a fireball source {action_type, form, version}: its hero target, its hero drop, its
+# equipment-detail spell row, its leaf on a page without the hero; a bare-hand source
+# {kind:"manual", version}: the release node of the action tree).
+# A card or fireball source aiming at no restraint (_restraint_offers empty) writes nothing and
+# returns false. A bare-hand source needs an action phase, the current version and anything worn: rows
+# do not decide, since the picker also answers why a piece cannot be released.
+# Otherwise it writes the source (the chosen card, the parked fireball or the version of the bare-hand
+# pick, never two of them) and show_body, folds the action tree, clears the chosen candidate, sends no
+# command and returns true. `focus` pre-focuses a frame; without it a single selectable restraint is
+# focused (a link: the frame TargetQueries.release_frame_id gives).
 func _open_restraint_pick(source: Dictionary, focus: String="") -> bool:
+ var manual=String(source.get("kind",""))=="manual"
  var offers=_restraint_offers(source)
- if offers.is_empty(): return false
+ if manual:
+  if not _action_rail_phase() or int(source.version)!=int(view.version) or not _has_restraints(): return false
+ elif offers.is_empty(): return false
  var card=source.has("card_uid")
- if focus=="" and card and quick_release_open and quick_release_region!="":
-  focus=String(quick_release_source({"uid":String(source.card_uid),"free":bool(source.free)},int(source.version)).get("focus",""))
  if focus=="":
   var usable=offers.filter(func(c):return bool(c.valid))
   if usable.size()==1: focus=TargetQueries.release_frame_id(view,usable[0].payload,TargetQueries.link_ids(view))
@@ -3409,19 +3372,20 @@ func _open_restraint_pick(source: Dictionary, focus: String="") -> bool:
  # source is derived from that selection, ui/keyboard_input.gd::park_attack).
  if is_instance_valid(keyboard_input):
   keyboard_input.clear()
-  if not card: keyboard_input.park_attack(String(source.action_type))
+  if not card and not manual: keyboard_input.park_attack(String(source.action_type))
+ _set_action_menu(false)
+ _set_manual_pick_version(int(source.version) if manual else -1)
  player_pick=false
  selected_card=String(source.get("card_uid",""));selected_candidate="";show_body=true;_set_restraint_focus(focus)
  show_route=false;show_log=false;show_deck=false
  render(view)
  return true
 
-# The overlay rect on show: the expanded action panel takes the rows below the overlay
-# (battle_metrics.gd::regions overlay_beside_actions), otherwise the full overlay rect. The layer
-# starts right of the portrait column, which it never covers.
+# The overlay rect on show: battle_metrics.gd::regions overlay, starting right of the portrait column,
+# which the layer never covers. The action tree is folded while the layer shows.
 # Read by _body_overlay_sync and by the detail columns placed inside the overlay.
 func _body_overlay_area() -> Rect2:
- var area: Rect2=battle_regions.overlay_beside_actions if action_menu_open and _action_rail_phase() else battle_regions.overlay
+ var area: Rect2=battle_regions.overlay
  var left=maxf(area.position.x,battle_regions.portrait_column.end.x)
  return Rect2(left,area.position.y,maxf(0.0,area.end.x-left),area.size.y)
 
@@ -3433,21 +3397,25 @@ func _register_body_buttons() -> void:
  if overlay!=null: body_buttons.merge(overlay.button_index(),true)
 
 # The only close path of the body overlay (close, cancel, Esc/back, portrait toggle, drawers):
-# clears the inspection, the chosen card and a free-face pick, and a fireball that entered on a
+# clears the inspection and the browsed piece, the chosen card, a bare-hand release and a free-face
+# pick, and a fireball that entered on a
 # page without the hero. Callers refresh or render.
 # Returns false (and changes nothing) when no inspection, card choice or pick was open, so a
 # card selected for a non-body target survives.
 func _close_body_overlay() -> bool:
  if not (show_body or player_pick): return false
  show_body=false;selected_card="";selected_candidate="";_set_restraint_focus("");_clear_player_picker()
+ _set_manual_pick_version(-1)
+ preload("res://ui/quick_release_bar.gd").select(self,"")
  # Without the hero there is no parked state to return to.
  if not actor_targets.has("hero") and _fireball_parked(): keyboard_input.clear()
  return true
 
 # The single dismiss entry shared by Esc (keyboard_input.gd::cancel) and the Android back key
 # (_notification): closes the topmost visible layer only, in layer order: an open drawer, then
-# the body overlay (a parked fireball's picker re-lights its targets), then a parked fireball,
-# then the expanded action menu. Returns false when none is open, so each
+# the body overlay (a parked fireball's picker re-lights its targets), then a parked attack, then the
+# unfolded category of the action tree (as a second press on it would), then the tree itself; with
+# both rings always out the tree folds at once. Returns false when none is open, so each
 # caller keeps its own fallback (cancel chain, menu drawer). Popups and modals are handled by
 # the callers before this, since Esc navigates them instead of dismissing.
 func _dismiss_top_layer() -> bool:
@@ -3457,10 +3425,13 @@ func _dismiss_top_layer() -> bool:
   render(view)
   if is_instance_valid(keyboard_input) and not _restraint_source().is_empty(): keyboard_input.refresh_choices()
   return true
- if _fireball_parked():
+ if is_instance_valid(keyboard_input) and keyboard_input.selection.get("kind","")=="attack":
   keyboard_input.clear();return true
  if action_menu_open:
-  _set_action_menu(false);return true
+  var tree=_action_tree()
+  if action_tree_category!="" and tree!=null and not tree.leaves().is_empty(): _press_action_category(action_tree_category)
+  else: _set_action_menu(false)
+  return true
  return false
 
 # Dock portrait: opens the overlay on the default region, or closes it when already open.
@@ -3478,7 +3449,7 @@ func _toggle_body_overlay() -> void:
 func _open_body_overlay(region_id: String) -> void:
  # Browsing always starts at the region; a selected card keeps its chosen part in that region.
  if selected_card=="" or _body_region_for(selected_slot)!=region_id: selected_slot=region_id
- selected_candidate="";player_pick=false;show_body=true
+ selected_candidate="";player_pick=false;show_body=true;_set_manual_pick_version(-1)
  expanded_body_regions.erase(region_id)
  render(view)
 
@@ -3598,8 +3569,10 @@ func _body_details_presentation_key(usable=null) -> Array:
  for uid in card_faces:
   faces[String(uid)]=bool(card_faces[uid])
  var candidates=[]
+ var mode=_body_overlay_mode()
  var body=_body_at(selected_slot)
- var members=body.get("members",[body])
+ # The picker replaces the detail column: its frames carry the rows, so no piece is queried here.
+ var members=[] if mode=="restraint" and manual_pick_version>=0 else body.get("members",[body])
  var shown={}
  for member in members:
   var entries=_body_equipment_entries(member)
@@ -3617,16 +3590,16 @@ func _body_details_presentation_key(usable=null) -> Array:
    candidates.append(_body_details_candidate_slice(c))
   var single=_single_body_card_action(selected_slot,selected_card)
   if not single.is_empty(): candidates.append(_body_details_candidate_slice(single))
- var mode=_body_overlay_mode()
  if mode!="pick": usable={}
  elif not usable is Dictionary: usable=_pick_usable_parts()
  var overlay=[]
  if mode=="restraint":
   # The picker's layout key plus every frame's value key (durability, grade, tier); refusals stay inside it.
-  var frames=_restraint_frames(_restraint_source())
-  overlay=[RestraintPicker.presentation_key(frames),frames.map(func(f):return RestraintPicker.value_key(f)),restraint_focus,localization.locale]
+  var source=_restraint_source()
+  var frames=_restraint_frames(source)
+  overlay=[_restraint_source_id(source),RestraintPicker.presentation_key(frames),frames.map(func(f):return RestraintPicker.value_key(f)),restraint_focus,localization.locale]
  elif mode!="": overlay=BodyOverlay.presentation_key(self,mode=="pick",_body_overlay_region(),_body_overlay_area(),usable)
- return [String(selected_slot),String(selected_card),String(selected_candidate),bool(show_body),bool(view.pending_retain),bool(quick_release_open),bool(view.guard_bind.is_empty()),faces,candidates,mode,overlay,battle_regions.get("overlay",Rect2())]
+ return [String(selected_slot),String(selected_card),String(selected_candidate),bool(show_body),bool(view.pending_retain),quick_release_inspected,bool(view.guard_bind.is_empty()),faces,candidates,mode,overlay,battle_regions.get("overlay",Rect2())]
 
 func _body_details_live_count(root: Node, node_name: String) -> int:
  var n=0
@@ -3712,7 +3685,7 @@ func _body_details(usable=null) -> void:
    var grid=_equipment_grid(content)
    for id in fresh:
     var entry=all_entries[id];shown[id]=true
-    _equipment_tile(grid,entry.equipment,"、".join(entry.locations),(entries.size()==1 and members.size()==1) or (quick_release_open and id==quick_release_inspected))
+    _equipment_tile(grid,entry.equipment,"、".join(entry.locations),(entries.size()==1 and members.size()==1) or id==quick_release_inspected)
   if not free_names.is_empty(): content.add_child(_label("自由："+"、".join(free_names),12,Palette.color(&"text.muted")))
   if view.phase=="rest": content.add_child(_label("休息房只能使用卡牌拘束效果。",13,Palette.color(&"accent.focus")))
  if browsing:
@@ -4832,6 +4805,8 @@ func _submit(cmd: Dictionary, takeover: bool=false) -> void:
   if kind=="demo_continue": _reset_interface(updated)
   player_pick=false
   selected_card=""; selected_candidate=""; show_body=false
+  _set_manual_pick_version(-1)
+  preload("res://ui/quick_release_bar.gd").select(self,"")
   show_route=false
   # 归一化段（K5 ③）：开合决策经 _submit_opens——与 _present_demand 共用的同一实现。
   var opens=_submit_opens(result,previous)
@@ -4946,8 +4921,8 @@ func _reset_interface(initial: Dictionary) -> void:
  seed_text=str(initial.initial_seed)
  status_filter="all"
  selected_card=""; selected_candidate=""; selected_slot=initial.practice_focus if initial.practice else "wrist"; selected_enemy=""
- quick_release_open=false;quick_release_region="";quick_release_parts.clear();quick_release_targets.clear();quick_release_inspected=""
- action_menu_open=false
+ preload("res://ui/quick_release_bar.gd").select(self,"")
+ action_menu_open=false;_set_action_tree_category("","");_set_manual_pick_version(-1)
  notice=""; show_body=false;expanded_body_regions.clear(); show_route=false;prison_detail=""
  card_faces.clear()
  card_draw_serials.clear()
@@ -5276,17 +5251,9 @@ func free_card_source(source: Dictionary, expected_version: int) -> Dictionary:
  render(view)
  return {}
 
-# Quick-release intent: a card aiming at restraints (_restraint_offers non-empty) enters the
-# restraint picker focused on the parked region's current restraint ({source, focus}); {} when
-# the card aims at no restraint, so the intent chain continues.
-func quick_release_source(source: Dictionary, expected_version: int) -> Dictionary:
- var data={"card_uid":String(source.get("uid","")),"free":bool(source.get("free",false)),"version":expected_version}
- if _restraint_offers(data).is_empty(): return {}
- var quick=preload("res://ui/quick_release_bar.gd").candidate(self,quick_release_region,data)
- return {"source":data,"focus":TargetQueries.release_frame_id(view,quick.payload,TargetQueries.link_ids(view)) if not quick.is_empty() else ""}
-
 # 手牌选择器（原提交前改道链的本地选中态部分，R2 起由分类子路由调用）：只切换界面状态，不提交。
 func open_hand_selection(payload: Dictionary, expected_version: int) -> void:
+ _set_action_menu(false)
  player_pick_data={"card_uid":String(payload.get("uid","")),"free":bool(payload.get("free",false)),"version":expected_version,"hand_selection":true,"target":String(payload.get("target","")),"slot":String(payload.get("slot",""))}
  if is_instance_valid(keyboard_input): keyboard_input.clear()
  selected_card=String(payload.get("uid",""));selected_candidate="";show_body=false;player_pick=true
@@ -5543,7 +5510,9 @@ func _options_drawer() -> void:
   if is_instance_valid(card_interaction): card_interaction.clear())
  var rings=CheckButton.new();rings.name="ActionTreeBothRings"
  localization.write(rings,&"text",_kept("ui.settings.action_tree_both_rings","默认展开行动"));rings.button_pressed=display_settings.action_tree_both_rings
- rings.toggled.connect(func(enabled):display_settings.action_tree_both_rings=enabled;display_settings.save())
+ rings.toggled.connect(func(enabled):
+  display_settings.action_tree_both_rings=enabled;display_settings.save()
+  if action_menu_open: _build_action_rail())
  # The two motion preferences share one row so the tab keeps its height; a long translation is
  # trimmed with an ellipsis and stays readable in the tooltip.
  var motion_row=HBoxContainer.new();motion_row.name="MotionPreferences"

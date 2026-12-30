@@ -35,7 +35,8 @@ var press_version=-1
 var tap_threshold=MOVE_THRESHOLD
 # The action control a touch tap or hold selected; a later tap on it executes. Display state
 # only: never stored in GameState, saves or snapshots. Only `arm` and `disarm` write it and
-# `armed_context`, so a changed view, drawer, action menu or target state retires it.
+# `armed_context`, so a changed view, drawer, action tree (open, category on show) or target state
+# retires it.
 var armed: WeakRef
 var armed_context=[]
 
@@ -60,7 +61,7 @@ func detail_target(control: Control) -> Control:
  return control
 
 func _context() -> Array:
- return [host.view.get("version",-1),host.DRAWERS.any(func(field):return bool(host.get(field))),host.action_menu_open,host.selected_card,host.player_pick,host.show_body]
+ return [host.view.get("version",-1),host.DRAWERS.any(func(field):return bool(host.get(field))),host.action_menu_open,host.action_tree_category,host.selected_card,host.player_pick,host.show_body]
 
 func arm(control: Control) -> void:
  armed=weakref(control);armed_context=_context()

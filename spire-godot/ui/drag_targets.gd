@@ -24,7 +24,7 @@ static func intent(c: Dictionary, version: int) -> Dictionary:
   if c.payload.has(key): data[key]=c.payload[key]
  return data
 
-static func clear(ui, refresh_quick: bool=true) -> void:
+static func clear(ui) -> void:
  if is_instance_valid(ui.card_interaction): ui.card_interaction.clear()
  for entry in ui.drag_hints:
   if is_instance_valid(entry): entry.hide();entry.queue_free()
@@ -43,8 +43,6 @@ static func clear(ui, refresh_quick: bool=true) -> void:
    actor.remove_meta("idle_modulate")
    actor.remove_meta("idle_normal");actor.remove_meta("idle_hover")
  ui.active_drag={}
- if refresh_quick:
-  preload("res://ui/quick_release_bar.gd").refresh(ui,preload("res://ui/quick_release_bar.gd").selected_data(ui))
 
 static func begin(ui, data: Dictionary) -> void:
  clear(ui);ui._clear_drop_targets();ui._hide_term()
@@ -126,8 +124,7 @@ static func begin(ui, data: Dictionary) -> void:
 
 # Blank-battlefield receiver of a drag that picks no target while dragged (a body card, the hook
 # button): the stage rectangle, placed under every receiver this drag declared (door, hand,
-# capture rows), the actors and the action panel's release tiles (z PLAY_AREA_Z below
-# ui/main.gd::ACTION_PANEL_Z, first in tree order), which keep their own drops; the hand, portrait
+# capture rows) and the actors (first in tree order), which keep their own drops; the hand, portrait
 # column and header stay cancel space.
 const PLAY_AREA_Z=100
 static func play_area(ui, name: String, data: Dictionary, on_receive: Callable) -> void:
@@ -200,7 +197,6 @@ static func _region_of(ui, c: Dictionary) -> String:
  return ""
 
 static func focus_bodies(ui, data: Dictionary) -> void:
- preload("res://ui/quick_release_bar.gd").refresh(ui,data)
  var available=choices(ui,data)
  # Several bodies can share one control (the closed overlay maps every region and part to the
  # portrait column "+"): a shared control is usable when any of its bodies is.

@@ -241,14 +241,3 @@ static func equipment_choices_from(rows: Array, body: Dictionary) -> Array:
   if target in seen or not body.targets.has(target):continue
   seen.append(target);out.append(c)
  return out
-
-static func release_choices(view: Dictionary, body: Dictionary, data: Dictionary, version: int) -> Array:
- if not data.has("card_uid") or data.get("version",-1)!=version:return []
- return body_cards(view,body,data.card_uid).filter(func(c):
-  return c.payload.get("mode","") in RELEASE_MODES and c.payload.free==data.get("free",false) and body.targets.has(c.payload.target))
-
-# Quick release takes card sources only (release_choices needs `card_uid`): a fireball source gives
-# no offer, so the tile stays unusable. A fireball's self-release enters the restraint picker
-# instead (ui/main.gd::_open_restraint_pick), the one path for it.
-static func release_candidate(view: Dictionary, body: Dictionary, target: String, data: Dictionary, version: int) -> Dictionary:
- return first_usable(release_choices(view,body,data,version).filter(func(c):return c.payload.target==target))
