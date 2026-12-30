@@ -44,7 +44,7 @@
     },
     "spire-godot/tests/basic_attack_ui_cases.gd": {
       "owner": "ui:basic_attacks",
-      "signals": 6
+      "signals": 7
     },
     "spire-godot/tests/battle_reward_cases.gd": {
       "owner": "rule:rewards",
@@ -120,7 +120,7 @@
     },
     "spire-godot/tests/card_power_ui_cases.gd": {
       "owner": "ui:card_power",
-      "signals": 5
+      "signals": 4
     },
     "spire-godot/tests/card_splash_cases.gd": {
       "owner": "rule:card_splash",
@@ -528,7 +528,7 @@
     },
     "spire-godot/tests/keyboard_ui_cases.gd": {
       "owner": "ui:keyboard",
-      "signals": 9
+      "signals": 8
     },
     "spire-godot/tests/kip_up_cases.gd": {
       "owner": "rule:card_expansion",
@@ -860,7 +860,7 @@
     },
     "spire-godot/tests/status_ui_cases.gd": {
       "owner": "ui:status",
-      "signals": 4
+      "signals": 5
     },
     "spire-godot/tests/sundial_cases.gd": {
       "owner": "rule:relics",
@@ -892,7 +892,7 @@
     },
     "spire-godot/tests/target_sidebar_ui_cases.gd": {
       "owner": "ui:targeting",
-      "signals": 5
+      "signals": 4
     },
     "spire-godot/tests/temporary_mana_cases.gd": {
       "owner": "rule:casting",
@@ -991,7 +991,7 @@
       "signals": 2
     }
   },
-  "digest": "00e5c865dcdacd0ff617aa34434814730c8b4207877bdbe842b8e5bbd63013ed",
+  "digest": "d9b0b0c38eb482799d3b817dcfdb359beed9a71acbce101daa1e769d8daa8628",
   "domain_words": {
     "ANTI": [
       "rule:anti_mage_drone",
@@ -1036,6 +1036,7 @@
       "rule:card_power",
       "rule:casting",
       "rule:rewards",
+      "ui:basic_attacks",
       "ui:card_interaction",
       "ui:casting",
       "ui:encyclopedia",
@@ -1368,6 +1369,7 @@
         "rule:casting",
         "rule:rewards",
         "rule:status",
+        "ui:basic_attacks",
         "ui:card_interaction",
         "ui:card_power",
         "ui:casting",
@@ -1810,6 +1812,7 @@
         "CARD"
       ],
       "suites": [
+        "ui:basic_attacks",
         "ui:card_interaction",
         "ui:casting",
         "ui:encyclopedia",
@@ -2110,7 +2113,7 @@
       ]
     }
   },
-  "generated_from": "0e34d8a33b2e1017f9dbf1adfa4cb4242bf7aac0365b9f951f46a830da6ad3d7",
+  "generated_from": "a6322c92a36c9e38a1e4511746e02fb00f58308fa14e7b23fac2fe0e1d45bb76",
   "registries": {
     "rule": [
       "drone_operator",
@@ -3171,6 +3174,9 @@
       ]
     },
     "ui:basic_attacks": {
+      "spire-godot/core/card_effects.gd": [
+        "domain"
+      ],
       "spire-godot/core/game.gd": [
         "symbol"
       ],
@@ -3179,6 +3185,12 @@
       ],
       "spire-godot/ui/battle/battle_metrics.gd": [
         "preload"
+      ],
+      "spire-godot/ui/card_face.gd": [
+        "preload"
+      ],
+      "spire-godot/ui/card_interaction.gd": [
+        "domain"
       ],
       "spire-godot/ui/main.gd": [
         "symbol_ui"
@@ -3209,7 +3221,7 @@
       "spire-godot/data/equipment_catalog.gd": [
         "domain"
       ],
-      "spire-godot/ui/battle/action_menu.gd": [
+      "spire-godot/ui/battle/action_tree.gd": [
         "symbol_ui"
       ],
       "spire-godot/ui/battle/battle_filter.gd": [
@@ -3347,9 +3359,6 @@
       ],
       "spire-godot/ui/main.gd": [
         "symbol_ui"
-      ],
-      "spire-godot/ui/quick_release_bar.gd": [
-        "preload"
       ],
       "spire-godot/ui/target_queries.gd": [
         "preload"
@@ -3556,7 +3565,7 @@
       "spire-godot/ui/art_inspection.gd": [
         "domain"
       ],
-      "spire-godot/ui/battle/action_menu.gd": [
+      "spire-godot/ui/battle/action_tree.gd": [
         "symbol_ui"
       ],
       "spire-godot/ui/card_face.gd": [
@@ -4031,7 +4040,7 @@
       "spire-godot/core/game.gd": [
         "symbol"
       ],
-      "spire-godot/ui/battle/action_menu.gd": [
+      "spire-godot/ui/battle/action_tree.gd": [
         "symbol_ui"
       ],
       "spire-godot/ui/key_bindings.gd": [
@@ -4042,9 +4051,6 @@
       ],
       "spire-godot/ui/main.gd": [
         "symbol_ui"
-      ],
-      "spire-godot/ui/quick_release_bar.gd": [
-        "preload"
       ],
       "spire-godot/ui/route_map.gd": [
         "symbol_ui"
@@ -4364,9 +4370,6 @@
       "spire-godot/ui/main.gd": [
         "symbol_ui"
       ],
-      "spire-godot/ui/quick_release_bar.gd": [
-        "preload"
-      ],
       "spire-godot/ui/target_queries.gd": [
         "preload"
       ]
@@ -4395,7 +4398,7 @@
       "spire-godot/core/game.gd": [
         "symbol"
       ],
-      "spire-godot/ui/battle/action_menu.gd": [
+      "spire-godot/ui/battle/action_tree.gd": [
         "symbol_ui"
       ],
       "spire-godot/ui/battle/battle_metrics.gd": [
