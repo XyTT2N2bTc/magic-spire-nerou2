@@ -4,6 +4,8 @@ const RadialLayout=preload("res://ui/battle/radial_layout.gd")
 const ActionIcons=preload("res://ui/battle/action_icons.gd")
 const DetailHint=preload("res://ui/battle/detail_hint.gd")
 const DropTarget=preload("res://ui/drop_target.gd")
+const Motion=preload("res://ui/battle/battle_motion.gd")
+const MotionTrail=preload("res://ui/battle/motion_trail.gd")
 # Radial action tree presenter (docs/spec/release-interface.md「行动轮盘」): the orb, the category ring,
 # the leaf ring and the links between them. ui/main.gd owns every state field and every row; it hands in
 # geometry, words, leaves and callbacks, and this node only places, draws and reports presses. No View,
@@ -12,6 +14,10 @@ const DropTarget=preload("res://ui/drop_target.gd")
 # Leaves come in groups, one per page section that owns them (`configure` takes the "actions" group,
 # `set_group` any other), so a section replaces its own leaves only. A control is rebuilt only when what
 # it shows changed; its details and its drag payload are read from the newest leaf every time.
+#
+# Every control stands at its final place from the frame it exists; opening, unfolding and folding only
+# move the drawing (`play`), so the pointer, the focus and the details never wait for the picture. Any
+# later input lands the whole motion first (_finish) and is then judged on the landed tree.
 #
 # leaf: id (node name), category (key of radial_layout.gd::ANGLES), icon (action_icons.gd kind), text,
 # cost (null = no badge), usable, entry (Callable -> {label, detail}), payload (drag data, {} = no drag),
@@ -25,14 +31,20 @@ const GROUPS=["posture","actions"]
 const NAME_TOP=0.60
 const NAME_HEIGHT=0.24
 const FONT_FLOOR=12
+# Dashes of the ring left at the orb's closed place while it travels.
+const HOME_DASHES=12
+# Segments of a motion and their lengths; the numbers are battle_motion.gd's.
+const SEGMENTS={"orb":Motion.TREE_MOVE,"inner":Motion.TREE_INNER,"outer":Motion.TREE_OUTER}
 
-# on_leaf(leaf, version), on_category(id), on_orb(), dismiss(), blocked() -> bool (a modal, a drawer or
-# a takeover owns the input), label(text, size, colour) -> Label.
+# on_leaf(leaf, version), on_category(id), on_orb(), dismiss(fade), blocked() -> bool (a modal, a drawer
+# or a takeover owns the input), reduced() -> bool (the reduced-motion preference, read at every step so
+# turning it on lands a motion under way), label(text, size, colour) -> Label.
 var on_leaf: Callable
 var on_category: Callable
 var on_orb: Callable
 var dismiss: Callable
 var blocked: Callable
+var reduced: Callable
 var label: Callable
 # The View version the leaves stand for; ui/main.gd moves it with every View it shows.
 var version=-1
@@ -47,11 +59,22 @@ var _outer: Array=[]
 var _links: Control
 var _link_rows: Array=[]
 var _yielding=false
+# The motion under way: the one tween, the seconds it has run, the start of each segment it has (a
+# segment it lacks stands at its end) and the fading picture of what it took off the page. At rest
+# null, {} and null.
+var _tween: Tween=null
+var _clock=0.0
+var _starts: Dictionary={}
+var _fade: Control=null
+var _trail: MotionTrail
 
 # One round control: the whole hit circle takes the pointer, the drawn disc is VISUAL of it.
 class Disc extends DropTarget:
  var chosen=false
  var greyed=false
+ # Edge at rest; the ring the orb leaves behind and the afterimages wear it too.
+ static func edge_colour() -> Color:
+  return Palette.color(&"accent.primary").darkened(0.45)
  func _has_point(point: Vector2) -> bool:
   return point.distance_to(size/2.0)<=size.x/2.0
  func _draw() -> void:
@@ -60,7 +83,7 @@ class Disc extends DropTarget:
   var hot=is_hovered() or has_focus()
   var fill=&"surface.disabled" if greyed else (&"surface.pressed" if chosen or button_pressed else (&"surface.raised" if hot else &"action_menu.panel"))
   draw_circle(centre,radius,Palette.color(fill))
-  var edge=Palette.color(&"accent.focus") if hot or chosen else (Palette.color(&"line.hairline") if greyed else Palette.color(&"accent.primary").darkened(0.45))
+  var edge=Palette.color(&"accent.focus") if hot or chosen else (Palette.color(&"line.hairline") if greyed else edge_colour())
   draw_arc(centre,radius,0,TAU,48,edge,3.0 if hot or chosen else 2.0,true)
 
 func _init() -> void:
@@ -68,13 +91,24 @@ func _init() -> void:
  mouse_filter=Control.MOUSE_FILTER_IGNORE
  _links=Control.new();_links.name="ActionTreeLinks";_links.mouse_filter=Control.MOUSE_FILTER_IGNORE
  _links.draw.connect(func():
-  for link in _link_rows: _links.draw_line(link.from,link.to,Palette.color(&"accent.primary"),link.width,true))
+  if _starts.has("orb") and _clock<Motion.TREE_MOVE: _draw_home()
+  for link in _link_rows: _draw_link(_links,link,_share("inner" if link.leaf=="" else "outer")))
  add_child(_links)
+ _trail=MotionTrail.new();_trail.name="ActionTreeTrail"
+ _trail.paint=func(canvas,radius):
+  canvas.draw_circle(Vector2.ZERO,radius,Palette.color(&"action_menu.panel"))
+  canvas.draw_arc(Vector2.ZERO,radius,0,TAU,48,Disc.edge_colour(),2.0,true)
+ add_child(_trail)
 
 # spec: open, expanded (category or ""), both_rings, tokens (hit, gap_m, coarse, tree_radii), center,
 # bounds, orb (closed rect of the orb), orb_entry, categories (ordered [{id, icon, text, role, usable,
 # reason}]; `usable` and `reason` are read for the leafless category only).
-func configure(spec: Dictionary, leaves: Array) -> void:
+# `fade`: the player folded the tree or changed the category, so what this takes off the page fades (the
+# caller plays it, see `play`); otherwise it is gone at once. A tree that opens, folds or changes its
+# category lands the motion under way first; any other refresh leaves its clock running.
+func configure(spec: Dictionary, leaves: Array, fade: bool=false) -> void:
+ if _spec.is_empty() or spec.open!=_spec.open or spec.expanded!=_spec.expanded: _finish()
+ if fade and not _still(): _part(not bool(spec.open))
  _spec=spec
  _groups.actions=leaves
  _refresh()
@@ -111,12 +145,107 @@ func _refresh() -> void:
  if bool(_spec.open): _lay_out(tokens,hit)
  for id in _nodes.keys():
   if not _data.has(id): _drop(id)
- var order=1
+ var order=_trail.get_index()+1
  for id in _data:
   _show(id)
   move_child(_nodes[id],order);order+=1
  _links.size=size
  _links.queue_redraw()
+ # A refresh during a motion only gives it the nodes of now: its clock is not touched.
+ if _tween!=null:
+  _trail.begin(_ways());_pose()
+
+# Plays the change just shown: the whole opening, or only the leaves a category press unfolded; the
+# picture left by `configure` fades along. With nothing to move, or with reduced motion, everything
+# stands at its end already.
+func play(opening: bool) -> void:
+ _starts={"orb":0.0,"inner":Motion.TREE_INNER_AFTER} if opening else {}
+ if not _outer.is_empty(): _starts.outer=Motion.TREE_OUTER_AFTER if opening else 0.0
+ var length=0.0 if _fade==null else Motion.TREE_CLOSE
+ for segment in _starts: length=maxf(length,_starts[segment]+SEGMENTS[segment])
+ if length<=0.0 or _still():
+  _finish();return
+ _trail.begin(_ways())
+ _advance(0.0)
+ if _tween!=null: _tween.kill()
+ _tween=create_tween()
+ _tween.tween_method(_advance,0.0,length,length)
+ _tween.tween_callback(_finish)
+
+# Lands the motion under way at its end, every segment of it, and takes the trail and the fading picture
+# away. The only way a motion ends.
+func _finish() -> void:
+ if _tween!=null: _tween.kill();_tween=null
+ if _starts.is_empty() and _fade==null: return
+ _starts={}
+ if _fade!=null: remove_child(_fade);_fade.queue_free();_fade=null
+ _trail.clear()
+ _pose()
+
+func _still() -> bool:
+ return reduced.is_valid() and reduced.call()
+
+func _advance(at: float) -> void:
+ if _still():
+  _finish();return
+ _clock=at
+ _pose()
+
+# How far a segment is, 0..1: the one reading of the clock, taken by nodes and links alike.
+func _share(segment: String) -> float:
+ return Motion.ease_out((_clock-_starts[segment])/SEGMENTS[segment]) if _starts.has(segment) else 1.0
+
+# The segment a node moves in and the point it moves from: the orb from its closed place, a category
+# from the centre, a leaf from its category.
+func _way_of(id: String) -> Array:
+ var data: Dictionary=_data[id]
+ if data.has("leaf"): return ["outer",_data[data.parent].at]
+ return ["inner",_data[ORB].at] if data.has("category") else ["orb",_spec.orb.get_center()]
+
+# The ways of the nodes that have a segment to run (ui/battle/motion_trail.gd::begin).
+func _ways() -> Array:
+ var out=[]
+ for id in _data:
+  var way=_way_of(id)
+  if _starts.has(way[0]): out.append({"from":way[1],"to":_data[id].at,"start":_starts[way[0]],"seconds":SEGMENTS[way[0]],"radius":float(_data[id].hit)*RadialLayout.VISUAL/2.0})
+ return out
+
+# Writes the picture for the clock of now. Only drawing moves: a control's own rect, the hit circle and
+# the anchor of its details stay where `_show` put them. A node whose segment has not begun is unseen.
+func _pose() -> void:
+ for id in _data:
+  var way=_way_of(id);var disc: Control=_nodes[id]
+  disc.offset_transform_position=(way[1]-_data[id].at)*(1.0-_share(way[0]))
+  disc.modulate.a=0.0 if _starts.has(way[0]) and _clock<_starts[way[0]] else 1.0
+ if _fade!=null: _fade.modulate.a=1.0-Motion.ease_out(_clock/Motion.TREE_CLOSE)
+ _trail.place(_clock)
+ _links.queue_redraw()
+
+# Takes the leaves on show, or with `whole` the ring too, off the page as a picture: the controls
+# themselves with their links, under names of their own. At most one stands at a time (`configure` lands
+# the motion before), under the live nodes. It is only drawn: nothing in it takes the pointer or the
+# focus, so none of their callbacks can run.
+func _part(whole: bool) -> void:
+ var ids=_inner+_outer if whole else _outer
+ if ids.is_empty(): return
+ var fade=Control.new();fade.name="ActionTreeFade";fade.size=size
+ fade.mouse_behavior_recursive=Control.MOUSE_BEHAVIOR_DISABLED;fade.focus_behavior_recursive=Control.FOCUS_BEHAVIOR_DISABLED
+ var rows=_link_rows.filter(func(link):return whole or link.leaf!="")
+ fade.draw.connect(func():
+  for link in rows: _draw_link(fade,link,1.0))
+ for id in ids:
+  var disc: Control=_nodes[id]
+  _nodes.erase(id);_keys.erase(id)
+  remove_child(disc);disc.name="ActionTreeFaded";fade.add_child(disc)
+ _fade=fade
+ add_child(fade);move_child(fade,0)
+
+static func _draw_link(canvas: CanvasItem, link: Dictionary, share: float) -> void:
+ if share>0.0: canvas.draw_line(link.from,link.from.lerp(link.to,share),Palette.color(&"accent.primary"),link.width,true)
+
+func _draw_home() -> void:
+ var orb: Rect2=_spec.orb
+ for i in HOME_DASHES: _links.draw_arc(orb.get_center(),orb.size.x*RadialLayout.VISUAL/2.0,TAU*i/HOME_DASHES,TAU*(i+0.5)/HOME_DASHES,6,Disc.edge_colour(),2.0,true)
 
 func _lay_out(tokens: Dictionary, hit: float) -> void:
  var rows=[];var words={};var by_id={}
@@ -175,6 +304,7 @@ func _disc(id: String, data: Dictionary) -> Disc:
  var hit=float(data.hit)
  var disc=Disc.new()
  disc.name=id;disc.size=Vector2(hit,hit)
+ disc.offset_transform_enabled=true;disc.offset_transform_visual_only=true
  disc.greyed=not data.usable;disc.disabled=data.get("closed",false)
  disc.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
  for state in ["normal","hover","pressed","focus","disabled"]: disc.add_theme_stylebox_override(state,StyleBoxEmpty.new())
@@ -257,8 +387,13 @@ func _step(event: InputEvent, id: String) -> void:
  accept_event()
  if _nodes.has(to): _nodes[to].grab_focus()
 
+# Any press (key, button, finger) lands the motion under way before anything reads the page. A release,
+# a pointer move or a repeated key belongs to a press that did so already, so the gesture that starts a
+# motion never cuts it short. This node stands after ui/main.gd's input bridges in the scene and is asked
+# first: the touch bridge notes the control under the finger on the landed tree.
 # A left press on blank (no button under the pointer) folds the whole tree and goes no further.
 func _input(event: InputEvent) -> void:
+ if event.is_pressed() and not event.is_echo(): _finish()
  if not bool(_spec.get("open",false)) or _yielding or not dismiss.is_valid(): return
  if not (event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT): return
  if blocked.is_valid() and blocked.call(): return
@@ -266,20 +401,21 @@ func _input(event: InputEvent) -> void:
  while hovered!=null and not hovered is BaseButton: hovered=hovered.get_parent() as Control
  if hovered!=null: return
  get_viewport().set_input_as_handled()
- dismiss.call()
+ dismiss.call(true)
 
 # Dragging one of its own leaves clears the battlefield: the tree turns invisible and takes no
 # pointer, but keeps its controls, since the native drag needs its source until it ends. A landed drag
-# folds the tree, a cancelled one brings it back. Any other drag (a card) folds it at once.
+# folds the tree, a cancelled one brings it back. Any other drag (a card) folds it at once. Folding for a
+# drag leaves no picture: the stage is what the player looks at next.
 func _notification(what: int) -> void:
  if what==NOTIFICATION_DRAG_BEGIN:
   if not bool(_spec.get("open",false)): return
   var data=get_viewport().gui_get_drag_data()
   if _outer.any(func(id):return not _nodes[id].drag_payload.is_empty() and is_same(_nodes[id].drag_payload,data)): _yield(true)
-  else: dismiss.call_deferred()
+  else: dismiss.call_deferred(false)
  elif what==NOTIFICATION_DRAG_END and _yielding:
   _yield(false)
-  if get_viewport().gui_is_drag_successful(): dismiss.call_deferred()
+  if get_viewport().gui_is_drag_successful(): dismiss.call_deferred(false)
 
 func _yield(on: bool) -> void:
  _yielding=on

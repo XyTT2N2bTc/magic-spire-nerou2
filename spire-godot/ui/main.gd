@@ -1774,8 +1774,11 @@ func _set_action_tree_category(shown: String, remembered: String) -> void:
 # The only writer of action_menu_open. Opening and folding are display state: no command, no snapshot
 # or save change. The tree, the body layers and a target choice are one foreground: opening the tree
 # drops the other two first (a chosen card or an open layer needs a full render to leave the page).
-# Otherwise only the actions and posture sections are rebuilt.
-func _set_action_menu(open: bool) -> void:
+# Otherwise only the actions and posture sections are rebuilt. The flag, the nodes and their places are
+# final when this returns; opening is then played on them (ui/battle/action_tree.gd::play). `fade`: the
+# player folded the tree itself (the orb, a blank press, Esc or back), so it fades. Any other fold (a leaf,
+# the release, a target choice, a drag, a layer, another scene) takes it off the page at once.
+func _set_action_menu(open: bool, fade: bool=false) -> void:
  if action_menu_open==open: return
  var layered=open and (show_body or player_pick or selected_card!="")
  if open and is_instance_valid(keyboard_input): keyboard_input.clear()
@@ -1785,11 +1788,14 @@ func _set_action_menu(open: bool) -> void:
  if not is_instance_valid(layout) or view.is_empty(): return
  if layered:
   _close_body_overlay();selected_card="";selected_candidate="";_clear_drop_targets()
-  render(view);return
- if view.phase=="battle" and (not view.card_chain.is_empty() or view.reward_panel.active or _selecting_hand()): return
- _build_action_rail()
- if not show_route and _action_rail_phase(): _refresh_posture_section()
- if is_instance_valid(keyboard_input): keyboard_input.refresh_hints.call_deferred()
+  render(view)
+ else:
+  if view.phase=="battle" and (not view.card_chain.is_empty() or view.reward_panel.active or _selecting_hand()): return
+  _build_action_rail(fade)
+  if not show_route and _action_rail_phase(): _refresh_posture_section()
+  if is_instance_valid(keyboard_input): keyboard_input.refresh_hints.call_deferred()
+ var tree=_action_tree()
+ if tree!=null and (open or fade): tree.play(open)
 
 var _action_key=[]
 
@@ -1832,7 +1838,8 @@ func _action_key_hit(key) -> bool:
  var rails=layout.find_children("AttackActions","",true,false)
  return rails.size()==1 and rails[0].is_inside_tree()
 
-func _build_action_rail() -> void:
+# `fade` goes to the tree as it is (ui/battle/action_tree.gd::configure); its caller plays the result.
+func _build_action_rail(fade: bool=false) -> void:
  # A chosen card or an open body layer folds the tree; the writer rebuilds this section itself.
  if action_menu_open and (selected_card!="" or show_body or player_pick):
   _set_action_menu(false)
@@ -1855,13 +1862,14 @@ func _build_action_rail() -> void:
   _place(container,Rect2(0,0,1600,900))
   tree=ActionTree.new()
   tree.on_leaf=_press_action_leaf;tree.on_category=_press_action_category
-  tree.on_orb=func():_set_action_menu(not action_menu_open)
-  tree.dismiss=func():_set_action_menu(false)
+  tree.on_orb=func():_set_action_menu(not action_menu_open,true)
+  tree.dismiss=func(fade_out):_set_action_menu(false,fade_out)
   tree.blocked=func():return is_instance_valid(keyboard_input) and keyboard_input.blocked()
+  tree.reduced=func():return display_settings.reduced_card_motion
   tree.label=_label
   _place(tree,Rect2(0,0,1600,900),container)
  tree.version=int(view.version)
- tree.configure(_action_tree_spec(),_action_leaves() if action_menu_open else [])
+ tree.configure(_action_tree_spec(),_action_leaves() if action_menu_open else [],fade)
  _register_action_leaves(tree)
  _raise_action_tree()
  _action_key=_action_presentation_key()
@@ -1976,7 +1984,9 @@ func _press_action_category(id: String) -> void:
  if display_settings.action_tree_both_rings: return
  var next="" if action_tree_category==id else id
  _set_action_tree_category(next,next)
- _build_action_rail()
+ _build_action_rail(true)
+ var tree=_action_tree()
+ if tree!=null: tree.play(false)
 
 # Details of an action row: part, price, chance, effect, what a failed cast gives back, the reason it
 # is unavailable, its risk and its mana and tags.
@@ -3434,7 +3444,7 @@ func _dismiss_top_layer() -> bool:
  if action_menu_open:
   var tree=_action_tree()
   if action_tree_category!="" and tree!=null and not tree.leaves().is_empty(): _press_action_category(action_tree_category)
-  else: _set_action_menu(false)
+  else: _set_action_menu(false,true)
   return true
  return false
 
