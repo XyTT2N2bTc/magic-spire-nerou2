@@ -57,6 +57,51 @@ static func query_contract(t) -> void:
  var attacks=fact_view([fire]);var fire_data={"action_type":"fireball","version":7}
  t.check(queries.drag_facts(attacks,fire_data,7)==[fire] and queries.release_candidate(attacks,body,"gear",fire_data,7).is_empty(),"TARGET QUERY fireball drag feeds the restraint picker while the quick release query gives no candidate: the fireball is never submitted from a quick release tile")
 
+# The bare-hand source ({kind:"manual", version}) at the query boundary (no page offers it yet), on
+# made-up rows and on the rows of a real view: one row per restraint in first-row order, the first
+# usable one, or the first refusal when none is usable; a target that is no restraint and an older,
+# newer or missing version give nothing. Card, fireball and bare-hand sources read the same body and
+# never offer each other's rows. A link row without a slot comes back at both of its ends; a card
+# row with a slot belongs to that end only. Rows are handed back as projected, nothing is written.
+static func manual_offer_merge(t) -> void:
+ var hand=func(id,target,valid):return {"key":id,"group":"manual","valid":valid,"reason":"" if valid else id,"cost":1,"payload":{"kind":"manual","target":target,"after":0}}
+ var card=func(id,target,slot):return {"key":id,"group":"card","valid":true,"reason":"","payload":{"kind":"card","uid":"card","slot":slot,"target":target,"free":false,"mode":"strain"}}
+ var fire=func(id,target):return {"key":id,"group":"attack","valid":true,"reason":"","payload":{"kind":"attack","type":"fireball","form":0,"enemy":"","target":target}}
+ var part=func(id,slot,own):return {"id":id,"slots":[slot],"targets":own.merged({"rope":{}}),"links":[{"id":"rope"}],"sections":[{"name":id,"equipment":own.keys().map(func(key):return {"id":key})+[{"id":"rope"}]}]}
+ var rows=[
+  hand.call("cuff-first-no","cuff",false),hand.call("belt-one","belt",true),hand.call("cuff-yes","cuff",true),
+  hand.call("belt-two","belt",true),hand.call("gag-one-no","gag",false),hand.call("gag-two-no","gag",false),
+  hand.call("capture","guard_bind",true),hand.call("part","hands",true),hand.call("rope","rope",true),hand.call("cuff-late","cuff",true),
+  card.call("card-cuff","cuff","wrist"),card.call("card-rope","rope","thigh"),
+  fire.call("fire-gag","gag"),fire.call("fire-rope","rope"),
+ ]
+ var view=fact_view(rows)
+ view.body_regions=[];view.body_groups=[part.call("hands","wrist",{"cuff":{},"gag":{}}),part.call("legs","thigh",{"belt":{}})]
+ var given=view.duplicate(true)
+ var sources={"manual":{"kind":"manual","version":7},"card":{"card_uid":"card","free":false,"version":7},"fireball":{"action_type":"fireball","form":0,"version":7}}
+ var want={"manual":["cuff-yes","belt-one","gag-one-no","rope"],"card":["card-cuff","card-rope"],"fireball":["fire-gag","fire-rope"]}
+ var got={}
+ for id in sources: got[id]=Queries.release_offers(view,sources[id],7).map(func(c):return c.key)
+ t.check(got==want,"TARGET QUERY manual_offer_merge: bare hands take the first usable row of each restraint, else its first refusal, and no source offers another one's rows: "+str(got))
+ var offers=Queries.release_offers(view,sources.manual,7)
+ t.check(offers.all(func(c):return c in rows) and view==given,"TARGET QUERY manual_offer_merge: offers are the projected rows unchanged and the view is only read")
+ var outdated=[6,8].map(func(version):return Queries.release_offers(view,sources.manual,version))+[Queries.release_offers(view,{"kind":"manual"},7)]
+ t.check(outdated.all(func(answer):return answer.is_empty()),"TARGET QUERY manual_offer_merge: an older, newer or missing source version finds nothing: "+str(outdated))
+ var links=Queries.link_ids(view)
+ var ends=["hands","legs"].map(func(id):return offers.filter(func(c):return Queries.release_frame_id(view,c.payload,links,id)==Queries.link_frame_id("rope",id)))
+ var slotted=["hands","legs"].map(func(id):return Queries.release_frame_id(view,rows[11].payload,links,id))
+ t.check(ends.all(func(answer):return answer.size()==1 and answer[0].key=="rope") and slotted==["rope__legs","rope__legs"],"TARGET QUERY manual_offer_merge: both link ends carry the one bare-hand row, a card row stays on the end of its slot: "+str([ends,slotted]))
+ # The rows of a real view: every restraint with a bare-hand row is offered once.
+ var ui=t.ui
+ ui.restart(42);ui.game.add_fixture("ankle",60,100);ui.render()
+ var real=Queries.facts(ui.view,"manual")
+ var worn=Queries.restraint_ids(ui.view)
+ var targets=[]
+ for c in real:
+  if worn.has(c.payload.target) and c.payload.target not in targets: targets.append(c.payload.target)
+ var found=Queries.release_offers(ui.view,{"kind":"manual","version":ui.view.version},ui.view.version)
+ t.check(not targets.is_empty() and found.map(func(c):return c.payload.target)==targets and found.all(func(c):return c in real),"TARGET QUERY manual_offer_merge: a real view offers each restraint with a bare-hand row once: "+str([targets,found.size(),real.size()]))
+
 static func press(t, control: Control) -> void:
  var point=control.get_global_rect().get_center()
  await t.move_mouse(point)
@@ -243,6 +288,7 @@ static func run(t) -> void:
  display.r4_display_points_do_not_read_rows(t)
  display.r4_display_facts_match_determination(t)
  query_contract(t)
+ manual_offer_merge(t)
  await r4_pointer_paths(t)
  await unavailable_body_hint(t)
  await bound_face_hint(t)

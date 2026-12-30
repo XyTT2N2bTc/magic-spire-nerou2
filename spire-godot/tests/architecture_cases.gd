@@ -1384,6 +1384,7 @@ static func run(t) -> void:
  slice_dependency_directions(t)
  plain_literals_stay_on_one_line(t)
  action_menu_open_single_writer(t)
+ attack_forms_single_writer(t)
  dismiss_top_layer_callers(t)
  battle_presenters_never_write_host_fields(t)
  update_module_is_a_leaf(t)
@@ -7058,6 +7059,13 @@ static func action_menu_open_single_writer(t) -> void:
  var sites=write_site_names(declaration_text(source_write_sites(["res://ui"],"(?<![A-Za-z0-9_])action_menu_open\\s*=(?!=)"),"var "))
  t.check(sites==["ui/main.gd::_reset_interface","ui/main.gd::_set_action_menu"],"DEP action_menu_open_single_writer: ui/main.gd::action_menu_open is assigned only in _set_action_menu and _reset_interface: "+str(sites))
 
+# docs/spec/battle-ui-dependencies.md「写入面」: the form table is written only by its setter and
+# cleared only by the restart reset; an assignment, an indexed or member write or a mutating call on
+# it anywhere else in ui/ (bare or `host.`/`ui.` member) is red. Reads (`[key]`, `.get`, `.keys`) are not writes.
+static func attack_forms_single_writer(t) -> void:
+ var sites=write_site_names(declaration_text(source_write_sites(["res://ui"],"(?<![A-Za-z0-9_])attack_forms(?:\\s*=(?!=)|\\s*\\[.*\\]\\s*=(?!=)|\\.\\w+\\s*=(?!=)|\\.(?:clear|erase|merge|assign|set|get_or_add)\\s*\\()"),"var "))
+ t.check(sites==["ui/main.gd::_reset_interface","ui/main.gd::_set_attack_form"],"DEP attack_forms_single_writer: ui/main.gd::attack_forms is written only in _set_attack_form and cleared only in _reset_interface: "+str(sites))
+
 # docs/spec/battle-ui-dependencies.md「写入面」: Esc and the Android back key reach the layered
 # dismiss only through ui/keyboard_input.gd::cancel and ui/main.gd::_notification.
 static func dismiss_top_layer_callers(t) -> void:
@@ -7174,12 +7182,12 @@ static func slice_dependency_directions(t) -> void:
    if source_text(path.trim_prefix("res://")).contains(token): battle_edges.append(path.trim_prefix("res://")+" references "+token)
  t.check("res://ui/battle/battle_metrics.gd" in battle_files and battle_edges.is_empty(),"DEP slice_dependency_directions: ui/battle/ exists and never references core, data, the router or game.state: "+str(battle_edges))
  var impure=[]
- for table in ["ui/battle/battle_metrics.gd","ui/battle/battle_motion.gd"]:
+ for table in ["ui/battle/battle_metrics.gd","ui/battle/battle_motion.gd","ui/battle/radial_layout.gd"]:
   var table_text=source_text(table)
   if table_text=="": impure.append(table+" is missing")
   for token in ["extends Control","extends Node","Control.new","get_tree","view.","get_viewport","DisplayServer","preload("]:
    if table_text.contains(token): impure.append(table+" has "+token)
- t.check(impure.is_empty(),"DEP slice_dependency_directions: ui/battle/battle_metrics.gd and ui/battle/battle_motion.gd are pure (no controls, View, tree, display server or preloads): "+str(impure))
+ t.check(impure.is_empty(),"DEP slice_dependency_directions: ui/battle/battle_metrics.gd, ui/battle/battle_motion.gd and ui/battle/radial_layout.gd are pure (no controls, View, tree, display server or preloads): "+str(impure))
  # docs/spec/battle-ui-dependencies.md forbidden edges: detail_hint.gd reaches neither the target
  # queries nor the key bindings; it only calls the host's _show_term/_hide_term.
  var hint_edges=[]

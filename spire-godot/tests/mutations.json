@@ -1559,6 +1559,12 @@
       "replace": "func _toggle_body_overlay() -> void:\n action_menu_open=false\n",
       "suite": "architecture"
     },
+    "attack_forms_single_writer": {
+      "file": "ui/main.gd",
+      "find": "func _toggle_body_overlay() -> void:\n",
+      "replace": "func _toggle_body_overlay() -> void:\n attack_forms[\"strike\"]=0\n",
+      "suite": "architecture"
+    },
     "dismiss_top_layer_callers": {
       "file": "ui/main.gd",
       "find": "func _toggle_body_overlay() -> void:\n",
@@ -2007,6 +2013,34 @@
       "find": " \"saw\":preload(\"res://assets/ui/shop/tool-saw.svg\"),",
       "replace": " \"saw_unlisted\":preload(\"res://assets/ui/shop/tool-saw.svg\"),",
       "suite": "services",
+      "execution": "ui"
+    },
+    "action_tree_radial_layout": {
+      "file": "ui/battle/radial_layout.gd",
+      "find": "\"step\":2.0*radius*asin(apart/(2.0*radius))",
+      "replace": "\"step\":apart",
+      "suite": "display",
+      "execution": "ui"
+    },
+    "manual_offer_merge": {
+      "file": "ui/target_queries.gd",
+      "find": "  elif bool(c.valid) and not bool(out[seen[key]].valid):\n",
+      "replace": "  elif bool(c.valid):\n",
+      "suite": "targeting",
+      "execution": "ui"
+    },
+    "keyboard_attack_target": {
+      "file": "ui/keyboard_input.gd",
+      "find": "  choice_index=choices.find(matching[0]);confirm()\n",
+      "replace": "  choice_index=0;confirm()\n",
+      "suite": "keyboard",
+      "execution": "ui"
+    },
+    "keyboard_attack_guard": {
+      "file": "ui/keyboard_input.gd",
+      "find": " if not can_arm(type): return\n",
+      "replace": " if host.find_child(\"BasicAttack_\"+type,true,false)==null: return\n",
+      "suite": "keyboard",
       "execution": "ui"
     }
   }

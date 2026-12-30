@@ -268,6 +268,8 @@ static func run(t) -> void:
  await reward_navigation(t)
  await keyboard_body_card_menu(t)
  await fireball_hero_keys(t)
+ await keyboard_attack_target(t)
+ await keyboard_attack_guard(t)
  var ui=t.ui;var input=ui.keyboard_input
  input.settings.defaults();input.held_keys.clear();input.clear()
  ui.restart(42);await t.frames()
@@ -362,13 +364,6 @@ static func run(t) -> void:
  c=preload("res://ui/target_queries.gd").find(ui.view,"card",{"uid":card.uid,"target":second.id,"free":false})
  if picker!=null: await t.click_control(picker.find_child("RestraintFrame_"+second.id,true,false))
  t.check(ui.view.energy==before.energy-c.cost and ui.game._equipment(first.id).durability==300 and ui.game._equipment(second.id).durability<300,"KEYS mouse-selected restraint frame takes precedence over keyboard focus")
- ui.restart(42);await t.frames();before=ui.game.export_snapshot()
- await tap(t,KEY_F)
- var attack=input.choices[0]
- var enemy=attack.payload.enemy
- var button=ui.actor_targets[enemy];var point=button.get_global_rect().get_center()
- await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.mouse_button(point,MOUSE_BUTTON_LEFT,false)
- t.check(ui.view.energy==before.energy-attack.cost and ui.view.mana==before.mana-attack.mana_payment.mana and input.selection.is_empty(),"KEYS mouse can finish a keyboard-selected attack through the original target and pay its current first-shot cost")
  ui.restart(42);await t.frames();input.settings.hold_end=true
  before=ui.game.export_snapshot()
  # The hold accumulates process delta; the frames awaited around each key event would add a
@@ -448,6 +443,75 @@ static func run(t) -> void:
  ui._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST);await t.frames()
  t.check(ui.modal_region()==null and not ui.show_menu and ui.game.state==before,"KEYS mobile back closes the payment modal via its original button without opening a background menu or paying again")
  ui.options_tab="display";input.settings.defaults();input.held_keys.clear();input.clear()
+
+# An attack armed by its key and finished with the pointer (real keys and clicks): one submit at the
+# row's own cost (the fireball's first-shot mana included), aimed at the clicked enemy only. The
+# elbow goes to the second enemy, which is not the one the page has selected.
+static func keyboard_attack_target(t) -> void:
+ var ui=t.ui;var input=ui.keyboard_input
+ for case in [[KEY_Z,"strike",1],[KEY_F,"fireball",0]]:
+  input.settings.defaults();input.held_keys.clear();input.clear()
+  ui.restart(42);await t.frames()
+  var before=ui.game.export_snapshot()
+  var enemy=String(ui.view.enemies[case[2]].id)
+  await tap(t,case[0])
+  var row=Queries.find(ui.view,"attack",{"type":case[1],"form":0,"enemy":enemy})
+  var armed=input.selection.get("type","")==case[1] and (ui.selected_enemy!=enemy)==(case[2]==1) and ui.game.export_snapshot()==before
+  await t.click_control(ui.actor_targets[enemy])
+  var after=ui.game.export_snapshot()
+  var hit=range(before.enemies.size()).filter(func(i):return after.enemies[i].hp!=before.enemies[i].hp).map(func(i):return String(before.enemies[i].id))
+  var paid=after.version==before.version+1 and after.energy==before.energy-row.cost and is_equal_approx(float(after.mana),float(before.mana)-float(row.get("mana_payment",{}).get("mana",0)))
+  # A cast may fail, so only the elbow must hurt its target; no attack hurts another enemy.
+  t.check(armed and paid and input.selection.is_empty() and (hit==[enemy] or (case[1]=="fireball" and hit.is_empty())),"KEYS keyboard_attack_target: "+case[1]+" armed by its key hits only the clicked enemy, once, at the row's cost: "+str([armed,paid,hit,enemy]))
+ input.settings.defaults();input.held_keys.clear();input.clear()
+ ui.restart(42);await t.frames()
+
+# What a key may arm is judged on the projected rows of this view, never on a tile found by name
+# (real keys, nothing paid anywhere): with the elbow tile renamed Z still arms it; without energy
+# the row's reason hangs on the tile registered for that row; outside battle, without a row, the
+# fireball's reason hangs on the action entry. Nearest counterexamples: with the map over the battle
+# Z arms nothing although the rows exist, and a choice left from an older view is dropped by R
+# instead of being aimed at the new rows. Lying down (no arm rows) is posture_visibility's.
+static func keyboard_attack_guard(t) -> void:
+ var ui=t.ui;var input=ui.keyboard_input
+ input.settings.defaults();input.held_keys.clear();input.clear()
+ ui.restart(42);await t.frames()
+ var before=ui.game.export_snapshot()
+ var tile=t.action_button("BasicAttack_strike","node");tile.name="RenamedTile"
+ await tap(t,KEY_Z)
+ t.check(input.selection.get("type","")=="strike" and not input.choices.is_empty() and ui.find_child("BasicAttack_strike",true,false)==null and ui.game.export_snapshot()==before,"KEYS keyboard_attack_guard: Z arms the elbow from its rows with no tile of the old name on the page")
+ await tap(t,KEY_ESCAPE)
+ ui.selected_enemy=String(ui.view.enemies[1].id);ui.game.state.energy=0;ui.render();await t.frames()
+ before=ui.game.export_snapshot()
+ await tap(t,KEY_Z)
+ var row=Queries.find(ui.view,"attack",{"type":"strike","form":0,"enemy":ui.selected_enemy})
+ var shown=t.visible_text(ui.term_popup) if is_instance_valid(ui.term_popup) else ""
+ t.check(input.selection.get("type","")=="strike" and input.choices.is_empty() and not row.valid and row.reason!="" and ui.term_anchor==ui.candidate_buttons.get(ui.display_key(row.payload)) and ui.term_anchor!=null and shown.contains(row.reason) and ui.game.export_snapshot()==before,"KEYS keyboard_attack_guard: without energy the armed elbow shows its row's reason on the tile registered for the selected enemy: "+str([row.reason,shown]))
+ ui.restart(42);ui.game.state.phase="prepare";ui.game.state.equipment.clear();ui.render();await t.frames()
+ before=ui.game.export_snapshot()
+ await tap(t,KEY_F)
+ var entry=ui.find_child("ActionMenuButton",true,false)
+ shown=t.visible_text(ui.term_popup) if is_instance_valid(ui.term_popup) else ""
+ t.check(Queries.select(ui.view,"attack",{"type":"fireball"}).is_empty() and input.selection.get("type","")=="fireball" and entry!=null and ui.term_anchor==entry and shown.contains("请在可行动阶段使用。") and ui.game.export_snapshot()==before,"KEYS keyboard_attack_guard: outside battle a fireball without a row shows its reason on the action entry: "+str([input.selection,shown]))
+ await tap(t,KEY_ESCAPE)
+ var cancelled=input.selection.is_empty()
+ ui.restart(42);await t.frames()
+ before=ui.game.export_snapshot()
+ await tap(t,KEY_M);await tap(t,KEY_Z)
+ t.check(cancelled and ui.show_route and not Queries.select(ui.view,"attack",{"type":"strike"}).is_empty() and input.selection.is_empty() and not ui.action_menu_open and ui.game.export_snapshot()==before,"KEYS keyboard_attack_guard: with the map over the battle Z arms nothing although the rows exist")
+ ui.restart(42);await t.frames()
+ await tap(t,KEY_Z)
+ # The frame poll that drops stale choices is paused, so only the key's own path can drop this one.
+ input.set_process(false)
+ var armed=input.selection.duplicate()
+ ui.game.state.version+=1;ui.render();await t.frames()
+ var kept=input.selection==armed and not armed.is_empty() and armed.version!=ui.view.version
+ before=ui.game.export_snapshot()
+ await tap(t,KEY_R)
+ t.check(kept and input.selection.is_empty() and input.choices.is_empty() and ui.game.export_snapshot()==before,"KEYS keyboard_attack_guard: a choice from an older view is dropped, not aimed at the new rows: "+str([kept,input.selection]))
+ input.set_process(true)
+ input.settings.defaults();input.held_keys.clear();input.clear()
+ ui.restart(42);await t.frames()
 
 # Keyboard (real keys): armed with F, Tab walks the enemies and then the hero, with no separate
 # restraint targets; on the hero the target panel names the self target with its usable piece

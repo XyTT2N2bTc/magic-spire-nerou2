@@ -7,6 +7,7 @@ const Cases=preload("res://tests/architecture_cases.gd")
 const TargetQueries=preload("res://ui/target_queries.gd")
 const BattleMetrics=preload("res://ui/battle/battle_metrics.gd")
 const HandFan=preload("res://ui/battle/hand_fan.gd")
+const RadialLayout=preload("res://ui/battle/radial_layout.gd")
 
 # docs/spec/candidate-removal.md「接口」判据真源（r3_display_points_do_not_read_rows；批 R3 的手牌／行动／姿态／墙面／底栏域）：夹具矩阵 0／12／26／44 件
 # × 战斗／整备／休息（同种子 42）。①每个显示点的可用／原因／风险／费用与唯一判定对同一形状的输出逐字段相等
@@ -2371,6 +2372,95 @@ static func battle_metrics_tokens(t) -> void:
  var floor_tokens=metrics.tokens(degenerate)
  t.check(floor_tokens.hit>=56 and floor_tokens.hit<=112 and floor_tokens.font_min>=14,"METRICS degenerate density still clamps HIT into 56..112: "+str(floor_tokens))
 
+# Action tree layout (ui/battle/radial_layout.gd) over both characters' leaf sets, one opened category
+# at a time, all together, and with categories missing, for the desktop, the coarse and the largest hit
+# area. Everything is measured from the returned points: fixed category directions, no leaf lost or
+# out of order, every pair of hit circles (last to first, inner ring and centre button included) at
+# least one gap apart, every circle inside the bounds, links owned by their category and ending on
+# the drawn edges, and `release` alone or with the rest never owning a leaf or an outer link.
+# The full original set is a capacity bound (18 leaves), not a set the rules offer at once.
+static func action_tree_radial_layout(t) -> void:
+ var strikes=["strike_0","strike_1","heavy_0","heavy_1","kick_0","kick_1","kick_2","kick_3","kick_4","kick_5","kick_6","kick_7"]
+ var stances=["Posture_sit","Posture_lie","Posture_stand_wall","WallMove_toward","DeepBreath"]
+ var original=[{"id":"attack","leaves":strikes},{"id":"cast","leaves":["fireball_0"]},{"id":"release","leaves":["ManualRelease"]},{"id":"self","leaves":stances}]
+ var witch=[{"id":"cast","leaves":["witch_hand_1","witch_mouth_1","witch_legs_1","witch_mind_1"]},{"id":"release","leaves":[]},{"id":"self","leaves":["witch_hand_0","witch_mouth_0","witch_legs_0","witch_mind_0"]+stances}]
+ var bare=[{"id":"attack","leaves":[]},{"id":"release","leaves":[]},{"id":"self","leaves":["DeepBreath"]}]
+ # [name, categories, expanded, both rings, leaves expected clockwise from the lower left].
+ var cases=[
+  ["original attack",original,"attack",false,strikes],["original cast",original,"cast",false,["fireball_0"]],["original self",original,"self",false,stances],
+  ["original release",original,"release",false,[]],["original closed",original,"",false,[]],["original all",original,"",true,["fireball_0"]+strikes+stances],
+  ["witch cast",witch,"cast",false,witch[0].leaves],["witch self",witch,"self",false,witch[2].leaves],["witch missing attack",witch,"attack",false,[]],["witch all",witch,"self",true,witch[0].leaves+witch[2].leaves],
+  ["bare self",bare,"self",false,["DeepBreath"]],["bare empty attack",bare,"attack",false,[]],["bare all",bare,"",true,["DeepBreath"]],
+  ["release alone",[{"id":"release","leaves":[]}],"release",true,[]],
+ ]
+ var directions={"attack":Vector2(1,-1),"cast":Vector2(-1,-1),"release":Vector2(-1,1),"self":Vector2(1,1)}
+ for dpi in [92,405,500]:
+  var tokens=BattleMetrics.tokens(BattleMetrics.dp_per_logical(1080,dpi))
+  var regions=BattleMetrics.regions(Vector2(1600,900),tokens)
+  var hit=float(tokens.hit);var gap=float(tokens.gap_m);var orb=maxf(regions.action_orb.size.x,hit)
+  t.check(hit=={92:56.0,405:102.0,500:112.0}[dpi],"TREE LAYOUT fixture: dpi %d gives the desktop, the coarse and the largest hit area: %s" % [dpi,str(hit)])
+  tokens.merge({"tree_radii":regions.tree_radii,"orb":regions.action_orb.size.x})
+  var bounds: Rect2=regions.tree_bounds
+  for case in cases:
+   var before=[case[1].duplicate(true),tokens.duplicate(true)]
+   var out=RadialLayout.layout(regions.tree_center,case[1],case[2],case[3],tokens,bounds)
+   var tag="TREE LAYOUT hit=%d %s: " % [int(hit),case[0]]
+   var single=not case[3]
+   var full=case[0]=="original all"
+   t.check(before==[case[1],tokens],tag+"the inputs stay as given")
+   var ids=case[1].map(func(c):return c.id)
+   var fixed=out.inner.keys()==ids and ids.all(func(id):return out.inner[id].distance_to(out.center+directions[id].normalized()*regions.tree_radii.x)<0.01)
+   t.check(fixed,tag+"every category keeps its own diagonal on the inner ring whichever others are missing: "+str(out.inner))
+   # Clockwise order read from the points; the reading starts at the first expected leaf.
+   var around=out.outer.keys()
+   around.sort_custom(func(a,b):return (out.outer[a]-out.center).angle()<(out.outer[b]-out.center).angle())
+   if not case[4].is_empty() and case[4][0] in around:
+    var first=around.find(case[4][0])
+    around=around.slice(first)+around.slice(0,first)
+   t.check(around==case[4],tag+"every leaf is placed once, clockwise in its category's order, none for release: "+str(around))
+   var circles=[["orb",out.center,orb/2.0]]
+   for id in out.inner: circles.append([id,out.inner[id],hit/2.0])
+   for leaf in out.outer: circles.append([leaf,out.outer[leaf],hit/2.0])
+   var close=[]
+   for i in circles.size():
+    for j in i:
+     var room=circles[i][1].distance_to(circles[j][1])-circles[i][2]-circles[j][2]
+     if room<gap-0.01: close.append([circles[i][0],circles[j][0],room])
+   t.check(close.is_empty(),tag+"every two hit circles are at least one gap apart: "+str(close))
+   var spilled=circles.filter(func(c):return not bounds.grow(0.01).encloses(Rect2(c[1]-Vector2.ONE*c[2],Vector2.ONE*c[2]*2.0)))
+   t.check(spilled.is_empty(),tag+"every hit circle is inside the bounds: "+str(spilled))
+   # One link per category from the centre button and one per leaf from the category owning it.
+   var owners={}
+   for category in case[1]:
+    owners[[category.id,""]]=[out.center,orb,out.inner.get(category.id,Vector2.INF)]
+    for leaf in category.leaves:
+     if leaf in case[4]: owners[[category.id,leaf]]=[out.inner.get(category.id,Vector2.INF),hit,out.outer.get(leaf,Vector2.INF)]
+   var wrong=[]
+   for link in out.links:
+    var ends=owners.get([link.category,link.leaf],[])
+    owners.erase([link.category,link.leaf])
+    if ends.is_empty(): wrong.append(["not owned",link]);continue
+    var way: Vector2=(ends[2]-ends[0]).normalized()
+    if link.from.distance_to(ends[0]+way*ends[1]*0.42)>0.01 or link.to.distance_to(ends[2]-way*hit*0.42)>0.01 or link.width!=(3.0 if dpi==92 else 5.0): wrong.append(["off the edge",link])
+   t.check(wrong.is_empty() and owners.is_empty(),tag+"links join the drawn edges of a category and its own leaves, each exactly once: "+str([wrong,owners.keys()]))
+   if single and not case[4].is_empty():
+    # An opened category fans out evenly about its own direction, neighbours exactly one gap apart.
+    var axis: Vector2=directions[case[2]].normalized()
+    var uneven=[]
+    for i in case[4].size():
+     var from: Vector2=out.outer[case[4][i]]-out.center
+     var twin: Vector2=out.outer[case[4][case[4].size()-1-i]]-out.center
+     if (2.0*from.dot(axis)*axis-from).distance_to(twin)>0.01: uneven.append(case[4][i])
+     if i>0 and absf(out.outer[case[4][i]].distance_to(out.outer[case[4][i-1]])-hit-gap)>0.01: uneven.append([case[4][i-1],case[4][i]])
+    t.check(uneven.is_empty(),tag+"the opened leaves mirror about their category's direction, neighbours exactly one gap apart: "+str(uneven))
+   # Only the full capacity set outgrows the coarse rings: first a larger circle with the centre moved
+   # just inside the bounds, and at the largest hit area the stretched ring.
+   t.check(out.overflow==(full and hit==112.0),tag+"only the capacity set at the largest hit area needs the stretched ring: "+str(out.overflow))
+   var reaches=out.outer.values().map(func(p):return p.distance_to(out.center))
+   var kept=out.center==regions.tree_center and reaches.all(func(r):return absf(r-regions.tree_radii.y)<0.01)
+   if not full or dpi==92: t.check(kept,tag+"what fits keeps the given centre and the outer radius of the region table: "+str([out.center,reaches]))
+   elif dpi==405: t.check(reaches.all(func(r):return r>regions.tree_radii.y+1.0 and absf(r-reaches[0])<0.01) and is_equal_approx(out.center.x,regions.tree_center.x) and absf(out.center.y-hit/2.0-reaches[0]-bounds.position.y)<0.01,tag+"a larger circle moves the centre only until it touches the bounds: "+str([out.center,reaches]))
+
 # docs/spec/battle-ui-dependencies.md「区划」: the region table reproduces the battle geometry that
 # was literal before it existed, and only viewport size changes recompute it (never a card play).
 static func battle_metrics_geometry(t) -> void:
@@ -4485,6 +4575,7 @@ static func run(t) -> void:
  r4_display_facts_match_determination(t)
  r5_display_facts_match_determination(t)
  battle_metrics_tokens(t)
+ action_tree_radial_layout(t)
  await portrait_snapshot_boundary(t)
  await submit_reject_semantics_unchanged(t)
  await submit_presents_local_dirty_or_full(t)
