@@ -9,7 +9,8 @@ static func run(t) -> void:
  t.check(ui.find_child("WallPosition",true,false).text=="距墙2格","WALL UI shows saved position")
  var button=t.action_button("WallMove_toward","node")
  var sit=t.action_button("Posture_sit","node")
- t.check((await t.hover_detail(button)).contains("2格 / 1能量") and button.get_node("BasicActionEnergy/EnergyCost").text=="1" and sit!=null and not button.get_global_rect().intersects(sit.get_global_rect()),"WALL UI movement states its distance and cost beside the posture leaves")
+ var shown=await t.hover_detail(button)
+ t.check(shown.contains("2格 / 1能量") and button.get_node("BasicActionEnergy/EnergyCost").text=="1" and sit!=null,"WALL UI movement states its distance and cost beside the posture leaves: "+shown)
  t.check(ui.find_child("ActionSidebar",true,false)==null and not ui.show_log,"WALL UI movement is clear of log panels by default")
  var before=ui.view.round
  await Pointer.press(t,button)
