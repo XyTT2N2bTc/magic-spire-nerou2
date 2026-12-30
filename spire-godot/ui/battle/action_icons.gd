@@ -4,9 +4,9 @@ const Palette=preload("res://ui/visual_theme.gd")
 # only factory, ui/main.gd places what it returns and the glyph only draws (docs/spec/battle-ui-dependencies.md).
 # TEXTURES is the single kind -> image table; a kind without an entry, or whose image fails to
 # load, falls back to the placeholder drawing below, so a tile is never empty.
-# "menu" is the orb of the action tree and "attack", "cast", "release", "self" are its categories
-# (ui/battle/action_tree.gd); they are no action types, so kind_for never returns them. A witch action
-# shows the part it casts with. Unknown kinds draw a neutral ring.
+# "menu" is the orb of the action tree and "attack", "cast", "release", "self" are its categories; they
+# are no action types, so kind_for never returns them. A witch action shows the part it casts with.
+# Unknown kinds draw a neutral ring.
 
 const TEXTURES={
  "strike":"res://assets/ui/icons/icon-elbow.png",
