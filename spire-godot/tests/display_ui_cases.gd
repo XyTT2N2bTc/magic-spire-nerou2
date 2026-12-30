@@ -4029,7 +4029,9 @@ const EXTERNAL_READ_OWNERS={
  "ui/departure_screen.gd":["page",["build"]],
  "ui/relic_bundle_screen.gd":["page",["build"]],
  "ui/command_routes.gd":["hand",["_card_intent"]],
- "ui/keyboard_input.gd":["hand",["handle","select_card","refresh_choices"]],
+ # refresh_choices is a leaf both choices share, so its outer entry owns the read: select_card here,
+ # select_attack (a page key, a leaf of the action tree) as an interaction in SECTION_BODIES.
+ "ui/keyboard_input.gd":["hand",["handle","select_card"]],
 }
 # Interaction callbacks resolve through architecture_cases.gd::SECTION_BODIES via f_main_owners:
 # there is no second ownership table (C-F-2 fix G1: static and runtime owners share one declaration).

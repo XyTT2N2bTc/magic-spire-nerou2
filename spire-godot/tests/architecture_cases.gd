@@ -4278,7 +4278,7 @@ const SECTION_BODIES={
  "drawers":{"adj":["_refresh_drawer_section","_drawer_presentation_key","_menu_drawer","_items_drawer","_inventory_potion_actions"],"extra":["_item_details","_pressure_drawer","_status_control"]},
  "page":{"adj":[],"extra":["_capture_screen","_inspection_screen","_route_screen","_practice_screen","_rest_controls","_chain_screen","_demo_exit_screen","_prison_controls","_prison_location_details","_queue_map_step","_select_route_room"]},
  "scene_instances":{"adj":["_refresh_scene_instances_section","_status_strip","_sync_enemy_stage","_sync_enemy_select","_configure_enemy_drop","_attack_drop_candidate"],"extra":["_status_control"]},
- "target_drag":{"adj":[],"extra":["_begin_target_drag",{"file":"ui/drag_targets.gd","function":"focus_bodies"}]},
+ "target_drag":{"adj":[],"extra":["_begin_target_drag",{"file":"ui/drag_targets.gd","function":"focus_bodies"},{"file":"ui/keyboard_input.gd","function":"select_attack"}]},
 }
 # 组字面在外部 ui 文件里的包装调用（判据侧声明；包装体本身在 ui/main.gd 内无组字面）。
 const QUERY_WRAPPER_GROUPS={"_build_resource_bar":["flask"],"_pick_usable_parts":["hook"],"_restraint_door":["prison"]}
@@ -4523,6 +4523,7 @@ static func section_read_sets_are_pinned(t) -> void:
    if extra_seen.has(registration): extra_problems.append("duplicate "+registration)
    extra_seen[registration]=true
    var body=String(bodies.get(anchor.function,"")) if anchor.file=="ui/main.gd" else source_static_func_body_code("res://"+String(anchor.file),String(anchor.function))
+   if body.is_empty(): body=source_func_body_code("res://"+String(anchor.file),String(anchor.function))
    if not FileAccess.file_exists("res://"+String(anchor.file)) or body.strip_edges().is_empty() or section not in f_main_owners(String(anchor.function),String(anchor.file)): extra_problems.append("unresolved "+label)
    if entry is String:
     legacy+=1
@@ -4557,7 +4558,10 @@ static func section_read_sets_are_pinned(t) -> void:
  var focus=source_static_func_body_code("res://ui/drag_targets.gd","focus_bodies")
  var choices=source_static_func_body_code("res://ui/drag_targets.gd","choices")
  var offers=source_static_func_body_code("res://ui/drag_targets.gd","offers")
- t.check(SECTION_BODIES.get("target_drag",{})=={"adj":[],"extra":["_begin_target_drag",{"file":"ui/drag_targets.gd","function":"focus_bodies"}]} and f_main_owners("_begin_target_drag")==["target_drag"] and f_main_owners("focus_bodies","ui/drag_targets.gd")==["target_drag"] and String(bodies.get("_begin_target_drag","")).contains("DragTargets.begin(self,data)") and focus.contains("choices(ui,data)") and choices.contains("offers(ui,data)") and offers.contains("Queries.drag_facts(ui.view,data,ui.view.version)") and not SECTION_READ_SETS.has("target_drag"),"F2 section_read_sets_are_pinned: begin and the dedicated focus_bodies query chain share one independent interaction declaration, not a present section or a guessed group owner")
+ t.check(SECTION_BODIES.get("target_drag",{})=={"adj":[],"extra":["_begin_target_drag",{"file":"ui/drag_targets.gd","function":"focus_bodies"},{"file":"ui/keyboard_input.gd","function":"select_attack"}]} and f_main_owners("_begin_target_drag")==["target_drag"] and f_main_owners("focus_bodies","ui/drag_targets.gd")==["target_drag"] and String(bodies.get("_begin_target_drag","")).contains("DragTargets.begin(self,data)") and focus.contains("choices(ui,data)") and choices.contains("offers(ui,data)") and offers.contains("Queries.drag_facts(ui.view,data,ui.view.version)") and not SECTION_READ_SETS.has("target_drag"),"F2 section_read_sets_are_pinned: begin and the dedicated focus_bodies query chain share one independent interaction declaration, not a present section or a guessed group owner")
+ # 点攻击叶或按攻击键只是选目标：读本形态的攻击行与拖放共用的查询，归交互，不归手牌节。
+ var arm="res://ui/keyboard_input.gd"
+ t.check(f_main_owners("select_attack","ui/keyboard_input.gd")==["target_drag"] and source_func_body_code(arm,"select_attack").contains("if not can_arm(type): return") and source_func_body_code(arm,"select_attack").contains("refresh_choices()") and source_func_body_code(arm,"can_arm").contains("attack_rows(type)") and source_func_body_code(arm,"attack_rows").contains("Queries.select(host.view,\"attack\",") and source_func_body_code(arm,"refresh_choices").contains("else attack_rows(selection.type)") and source_func_body_code(arm,"refresh_choices").contains("host.DragTargets.choices(host,selection_data())") and SECTION_READ_SETS.hand==["card"],"F2 section_read_sets_are_pinned: arming an attack reads its own rows and the shared drag query as an interaction, and the hand section still reads cards only")
  var covered=0
  for section in SECTION_READ_SETS: covered+=SECTION_READ_SETS[section].size()
  print("F2 SECTION READ SETS sections=%d groups=%d" % [SECTION_READ_SETS.size(),covered])
