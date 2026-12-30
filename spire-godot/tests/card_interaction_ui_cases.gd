@@ -172,6 +172,7 @@ static func run(t) -> void:
  await hover_zoom(t)
  await hover_panel(t)
  await transfer_ghosts(t)
+ await flight_details(t)
  await self_release(t)
  await damage_records(t)
  await equipment_hits(t)
@@ -254,6 +255,61 @@ static func transfer_ghosts(t) -> void:
   if place<=0.8 or others.any(func(share):return absf(share-place)>0.02): faults.append([way,place,others])
   await t.frames()
  t.check(faults.is_empty(),"CARD FX transfer_ghosts: a dealt and a played card grow or shrink and turn at the pace they travel, past 0.8 of the way at half the journey: "+str(faults))
+
+# A card on its way to or from a pile is drawn by a copy that is built in the canvas corner. With the
+# pointer resting there, a deal and a turn ended by key open no details, in flight or afterwards. Nearest
+# counterexample: over a real hand card they open, when the pointer arrives and again when that card is
+# redrawn under it. The host stands in a viewport of its own, where the engine answers the pointer with
+# the last pushed motion; in the window it answers with the system pointer, which no test may move.
+static func flight_details(t) -> void:
+ var stage=SubViewport.new();stage.size=Vector2i(1600,900)
+ var ui=load("res://main.tscn").instantiate()
+ ui.persistence_enabled=false;ui.feedback_duration=0.04
+ ui.game_factory=preload("res://tests/game_fixture.gd");ui.game=ui.game_factory.new()
+ t.root.add_child(stage);stage.add_child(ui)
+ stage.notification(Node.NOTIFICATION_VP_MOUSE_ENTER)
+ ui.display_settings.first_battle_tutorial_seen=true
+ var rest=func(point: Vector2) -> void:
+  var motion=InputEventMouseMotion.new();motion.position=point;motion.global_position=point
+  stage.push_input(motion,true)
+  for _frame in 3: await t.process_frame
+ # Watches every frame until the last copy has landed and a few more: the kinds of copies seen and the
+ # anchors of any details open meanwhile.
+ var land=func() -> Dictionary:
+  var seen={"kinds":{},"open":{}}
+  var still=0
+  for _frame in 1200:
+   await t.process_frame
+   var flying=ui.card_motion.get_children().filter(func(node):return node is Button and not node.is_queued_for_deletion()) if is_instance_valid(ui.card_motion) else []
+   for copy in flying: seen.kinds[String(copy.name).get_slice("_",1)]=true
+   if is_instance_valid(ui.term_popup): seen.open[String(ui.term_anchor.name) if is_instance_valid(ui.term_anchor) else "freed"]=true
+   still=0 if not flying.is_empty() or is_instance_valid(ui.enemy_feedback) else still+1
+   if still==5: break
+  return seen
+ ui.restart(42);await land.call()
+ # A spot inside the rect the copies are built in whose own control has no details to show.
+ var corner=Vector2.ZERO
+ for spot in [Vector2(60,60),Vector2(60,130),Vector2(120,130),Vector2(60,220),Vector2(150,220)]:
+  await rest.call(spot)
+  if not is_instance_valid(ui.term_popup): corner=spot;break
+ ui.restart(42)
+ var dealt=await land.call()
+ var round=int(ui.game.state.round)
+ for down in [true,false]:
+  var key=InputEventKey.new();key.keycode=KEY_E;key.pressed=down
+  stage.push_input(key,true)
+ var ended=await land.call()
+ var placed=corner!=Vector2.ZERO and ui.get_global_mouse_position().distance_to(corner)<1 and int(ui.game.state.round)==round+1
+ ui.game._discard_end()
+ var card=Give.give(ui.game,"strain")
+ ui.card_faces[card.uid]=false;ui.render();await t.process_frame
+ await rest.call(ui.card_buttons[card.uid].get_global_transform_with_canvas()*Vector2(80,75))
+ var arrived=is_instance_valid(ui.term_popup) and ui.term_anchor==ui.card_buttons[card.uid]
+ ui._hide_term();ui.game.state.energy=0;ui.render()
+ for _frame in 3: await t.process_frame
+ var redrawn=is_instance_valid(ui.term_popup) and ui.term_anchor==ui.card_buttons[card.uid]
+ t.check(placed and dealt.kinds.has("draw") and ended.kinds.has("draw") and ended.kinds.has("discard") and dealt.open.is_empty() and ended.open.is_empty() and arrived and redrawn,"CARD FX flight_details: dealt and discarded copies open no details over a pointer resting where they are built, and a real hand card under the pointer still does: "+str([corner,placed,dealt,ended,arrived,redrawn]))
+ t.root.remove_child(stage);stage.queue_free();await t.frames()
 
 # docs/spec/release-interface.md「卡面尺寸与图鉴预览」: the detail panel of a hand card. Both ends and an
 # overlapped card of a full hand by real hover, while the card is still rising and once it has risen;

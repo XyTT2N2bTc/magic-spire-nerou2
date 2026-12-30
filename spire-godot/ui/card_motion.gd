@@ -72,7 +72,8 @@ func enqueue(events: Array, before: Dictionary) -> void:
   var ghost=host._display_card(event.type,self,Callable(),"motion_"+event.uid,Vector2(184,252),event.uid)
   host.card_faces.erase(face_key)
   ghost.name="CardMotion_"+event.kind+"_"+event.uid
-  host._ignore_mouse(ghost)
+  # A copy takes neither pointer nor focus, so it is no face to read (ui/main.gd::_card_tooltip).
+  host._ignore_mouse(ghost);ghost.focus_mode=Control.FOCUS_NONE
   ghost.pivot_offset=ghost.size/2
   ghost.position=start-ghost.pivot_offset
   ghost.scale=Vector2.ONE*(0.22 if draws else 1.0)

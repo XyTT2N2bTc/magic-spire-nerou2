@@ -2265,6 +2265,10 @@ func _refresh_card_face(button: Button, card: Dictionary, prepared: Dictionary={
    if is_instance_valid(button): _card_tooltip(button,card)).call_deferred()
 
 func _card_tooltip(button: Button, card: Dictionary) -> void:
+ # A face that takes neither pointer nor focus is a passing picture, such as a copy in flight
+ # (ui/card_motion.gd): it is built in the canvas corner and freed on landing, so details opened for a
+ # pointer resting there would outlive it.
+ if button.mouse_filter==Control.MOUSE_FILTER_IGNORE and button.focus_mode==Control.FOCUS_NONE: return
  var side="free" if button.free_face else "bound"
  button.effect_free=card.free_faces[side];button.face_name=card.face_names[side]
  var lines=[]
