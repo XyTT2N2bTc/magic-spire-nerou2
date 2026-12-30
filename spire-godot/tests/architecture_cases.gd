@@ -1384,6 +1384,9 @@ static func run(t) -> void:
  slice_dependency_directions(t)
  plain_literals_stay_on_one_line(t)
  action_menu_open_single_writer(t)
+ action_tree_memory_single_writer(t)
+ manual_pick_single_writer(t)
+ browsed_piece_single_writer(t)
  attack_forms_single_writer(t)
  dismiss_top_layer_callers(t)
  battle_presenters_never_write_host_fields(t)
@@ -4253,12 +4256,12 @@ const SECTION_BODIES={
  "header":{"adj":[],"extra":[]},
  "relics":{"adj":["_relic_row","_relic_presentation_key"],"extra":[]},
  "hand":{"adj":["_hand","_hand_presentation_key","_hand_card_key","_hand_choice"],"extra":["_activate_card"]},
- "actions":{"adj":["_build_action_rail","_action_presentation_key"],"extra":[]},
- "posture":{"adj":["_refresh_posture_section","_posture_presentation_key","_wall_controls","_posture_controls"],"extra":["_posture_key_hit","_posture_layout","_self_action","_player_drag_preview"]},
+ "actions":{"adj":["_build_action_rail","_action_presentation_key","_attack_rows","_action_leaves"],"extra":[]},
+ "posture":{"adj":["_refresh_posture_section","_posture_presentation_key","_posture_controls","_posture_leaves","_wall_leaves"],"extra":["_posture_key_hit","_self_action","_player_drag_preview"]},
  "resources":{"adj":["_refresh_resource_section","_resource_presentation_key","_build_resource_bar"],"extra":["_resource_key_hit"]},
  "show_log":{"adj":[],"extra":[]},
  "body_bar":{"adj":[],"extra":["_free_player_candidate","_can_drop_on_player"]},
- "body_details":{"adj":["_refresh_body_details_section","_body_details_presentation_key","_body_details"],"extra":["_refresh_body_details","_body_card_actions","_single_body_card_action","_player_picker","_equipment_tile","_equipment_actions","quick_release_source","_card_target",{"file":"ui/battle/body_overlay.gd","function":"card_part_entry"},{"file":"ui/main.gd","function":"_pick_player_part"},{"file":"ui/main.gd","function":"_pick_usable_parts"},{"file":"ui/main.gd","function":"_restraint_offers"},{"file":"ui/main.gd","function":"_restraint_mixed_targets"},{"file":"ui/main.gd","function":"_restraint_door"}]},
+ "body_details":{"adj":["_refresh_body_details_section","_body_details_presentation_key","_body_details"],"extra":["_refresh_body_details","_body_card_actions","_single_body_card_action","_player_picker","_equipment_tile","_equipment_actions","_card_target",{"file":"ui/battle/body_overlay.gd","function":"card_part_entry"},{"file":"ui/main.gd","function":"_pick_player_part"},{"file":"ui/main.gd","function":"_pick_usable_parts"},{"file":"ui/main.gd","function":"_restraint_offers"},{"file":"ui/main.gd","function":"_restraint_mixed_targets"},{"file":"ui/main.gd","function":"_restraint_door"}]},
  "pickers":{"adj":[],"extra":["_hand_target_picker"]},
  "speech":{"adj":[],"extra":[]},
  "notice":{"adj":[],"extra":[]},
@@ -4514,7 +4517,7 @@ static func section_read_sets_are_pinned(t) -> void:
    if entry is String:
     legacy+=1
     if anchor!={"file":"ui/main.gd","function":String(entry)}: extra_problems.append("legacy changed "+label)
- t.check(extra_problems.is_empty() and legacy==33,"F2 section_read_sets_are_pinned: extra anchors normalize once, preserve all 33 legacy main entries, and name real file/function bodies without duplicate registrations: "+str(extra_problems))
+ t.check(extra_problems.is_empty() and legacy==31,"F2 section_read_sets_are_pinned: extra anchors normalize once, preserve all 31 legacy main entries, and name real file/function bodies without duplicate registrations: "+str(extra_problems))
  for section in SECTION_READ_SETS:
   var declared=SECTION_BODIES[section]
   for name in declared.adj:
@@ -7059,6 +7062,22 @@ static func action_menu_open_single_writer(t) -> void:
  var sites=write_site_names(declaration_text(source_write_sites(["res://ui"],"(?<![A-Za-z0-9_])action_menu_open\\s*=(?!=)"),"var "))
  t.check(sites==["ui/main.gd::_reset_interface","ui/main.gd::_set_action_menu"],"DEP action_menu_open_single_writer: ui/main.gd::action_menu_open is assigned only in _set_action_menu and _reset_interface: "+str(sites))
 
+# docs/spec/battle-ui-dependencies.md「写入面」: the category on show and the one the scene remembers
+# are one pair with one writer; every other place, a restart included, goes through it.
+static func action_tree_memory_single_writer(t) -> void:
+ var sites=write_site_names(declaration_text(source_write_sites(["res://ui"],"(?<![A-Za-z0-9_])action_tree_(?:category|remembered)\\s*=(?!=)"),"var "))
+ t.check(sites==["ui/main.gd::_set_action_tree_category"],"DEP action_tree_memory_single_writer: ui/main.gd::action_tree_category and action_tree_remembered are assigned only in _set_action_tree_category: "+str(sites))
+
+# docs/spec/battle-ui-dependencies.md「写入面」: the bare-hand pick is one value with one writer.
+static func manual_pick_single_writer(t) -> void:
+ var sites=write_site_names(declaration_text(source_write_sites(["res://ui"],"(?<![A-Za-z0-9_])manual_pick_version\\s*=(?!=)"),"var "))
+ t.check(sites==["ui/main.gd::_set_manual_pick_version"],"DEP manual_pick_single_writer: ui/main.gd::manual_pick_version is assigned only in _set_manual_pick_version: "+str(sites))
+
+# docs/spec/battle-ui-dependencies.md「写入面」: the browsed piece is written only by the browser.
+static func browsed_piece_single_writer(t) -> void:
+ var sites=write_site_names(declaration_text(source_write_sites(["res://ui"],"(?<![A-Za-z0-9_])quick_release_inspected\\s*=(?!=)"),"var "))
+ t.check(sites==["ui/quick_release_bar.gd::select"],"DEP browsed_piece_single_writer: ui/main.gd::quick_release_inspected is assigned only in ui/quick_release_bar.gd::select: "+str(sites))
+
 # docs/spec/battle-ui-dependencies.md「写入面」: the form table is written only by its setter and
 # cleared only by the restart reset; an assignment, an indexed or member write or a mutating call on
 # it anywhere else in ui/ (bare or `host.`/`ui.` member) is red. Reads (`[key]`, `.get`, `.keys`) are not writes.
@@ -7077,11 +7096,11 @@ static func dismiss_top_layer_callers(t) -> void:
 static func battle_presenters_never_write_host_fields(t) -> void:
  var files=script_files("res://ui/battle")
  var sites=source_write_sites(["res://ui/battle"],"(?<![A-Za-z0-9_.])(?:ui|host)\\.[A-Za-z_][A-Za-z0-9_]*\\s*(?:[-+*/]?=)(?!=)")
- t.check("res://ui/battle/action_menu.gd" in files and sites.is_empty(),"DEP battle_presenters_never_write_host_fields: ui/battle/* assigns no ui.<field> or host.<field>: "+str(sites))
+ t.check("res://ui/battle/action_tree.gd" in files and sites.is_empty(),"DEP battle_presenters_never_write_host_fields: ui/battle/* assigns no ui.<field> or host.<field>: "+str(sites))
 
 # ui/main.gd functions whose battle controls are wired through ui/battle/detail_hint.gd::attach;
 # add a function here when its controls move onto attach.
-const DETAIL_HINT_FUNCTIONS=["_status_control","_relic_row","_sync_enemy_intent_icons"]
+const DETAIL_HINT_FUNCTIONS=["_status_control","_relic_row","_sync_enemy_intent_icons","_body_overlay_sync"]
 
 # The one tokenizer of GDScript source text for comment and literal scans, one pass over the whole
 # text: `code` holds each physical line ("\n"-split; a CRLF line keeps its "\r") cut at the first #
@@ -7188,6 +7207,15 @@ static func slice_dependency_directions(t) -> void:
   for token in ["extends Control","extends Node","Control.new","get_tree","view.","get_viewport","DisplayServer","preload("]:
    if table_text.contains(token): impure.append(table+" has "+token)
  t.check(impure.is_empty(),"DEP slice_dependency_directions: ui/battle/battle_metrics.gd, ui/battle/battle_motion.gd and ui/battle/radial_layout.gd are pure (no controls, View, tree, display server or preloads): "+str(impure))
+ # docs/spec/battle-ui-dependencies.md forbidden edges: the action tree gets every row, key and
+ # callback from ui/main.gd, and the radial solver stays below it.
+ var tree_edges=[]
+ var tree_text=source_text("ui/battle/action_tree.gd")
+ for token in ["res://ui/main.gd","res://ui/target_queries.gd","res://ui/key_bindings.gd","res://ui/keyboard_input.gd","TargetQueries","command_router","candidate_buttons"]:
+  if "\n".join(source_lex(tree_text).code).contains(token): tree_edges.append("ui/battle/action_tree.gd references "+token)
+ for path in ["ui/battle/radial_layout.gd","ui/battle/detail_hint.gd","ui/battle/action_icons.gd","ui/drop_target.gd"]:
+  if source_text(path).contains("action_tree.gd"): tree_edges.append(path+" references ui/battle/action_tree.gd")
+ t.check(tree_text!="" and tree_edges.is_empty(),"DEP slice_dependency_directions: ui/battle/action_tree.gd only places, draws and reports presses, and nothing it uses points back at it: "+str(tree_edges))
  # docs/spec/battle-ui-dependencies.md forbidden edges: detail_hint.gd reaches neither the target
  # queries nor the key bindings; it only calls the host's _show_term/_hide_term.
  var hint_edges=[]
@@ -7212,6 +7240,7 @@ static func slice_dependency_directions(t) -> void:
  var tooltip_sites=[]
  var hint_text=source_text("ui/battle/detail_hint.gd")
  for line in tooltip_assignments(hint_text): tooltip_sites.append("ui/battle/detail_hint.gd: "+line)
+ for line in tooltip_assignments(tree_text): tooltip_sites.append("ui/battle/action_tree.gd: "+line)
  var bodies_found=true
  for name in DETAIL_HINT_FUNCTIONS:
   var body=source_func_body_code("res://ui/main.gd",name)

@@ -1572,9 +1572,9 @@
       "suite": "architecture"
     },
     "battle_presenters_never_write_host_fields": {
-      "file": "ui/battle/action_menu.gd",
-      "find": " entry=entry_button;dismiss=on_dismiss\n",
-      "replace": " entry=entry_button;dismiss=on_dismiss\n var host=entry_button\n host.visible=true\n",
+      "file": "ui/battle/action_tree.gd",
+      "find": " _groups.actions=leaves\n",
+      "replace": " _groups.actions=leaves\n var host=_links\n host.visible=true\n",
       "suite": "architecture"
     },
     "palette_tokens_only": {
@@ -1830,7 +1830,7 @@
     },
     "restraint_frame_grade": {
       "file": "ui/main.gd",
-      "find": "grade=\"clears\" if float(row.get(\"release_preview\",{}).get(\"after\",-1.0))==0.0 else \"open\"",
+      "find": "grade=\"clears\" if quick.release_after(row)==0.0 else \"open\"",
       "replace": "grade=\"open\"",
       "suite": "body_layout",
       "execution": "ui"
@@ -2041,6 +2041,87 @@
       "find": " if not can_arm(type): return\n",
       "replace": " if host.find_child(\"BasicAttack_\"+type,true,false)==null: return\n",
       "suite": "keyboard",
+      "execution": "ui"
+    },
+    "action_tree_memory_single_writer": {
+      "file": "ui/main.gd",
+      "find": "func _toggle_body_overlay() -> void:\n",
+      "replace": "func _toggle_body_overlay() -> void:\n action_tree_remembered=\"\"\n",
+      "suite": "architecture"
+    },
+    "manual_pick_single_writer": {
+      "file": "ui/main.gd",
+      "find": "func _toggle_body_overlay() -> void:\n",
+      "replace": "func _toggle_body_overlay() -> void:\n manual_pick_version=-1\n",
+      "suite": "architecture"
+    },
+    "browsed_piece_single_writer": {
+      "file": "ui/main.gd",
+      "find": "func _toggle_body_overlay() -> void:\n",
+      "replace": "func _toggle_body_overlay() -> void:\n quick_release_inspected=\"\"\n",
+      "suite": "architecture"
+    },
+    "action_tree_leaves": {
+      "file": "ui/main.gd",
+      "find": " keyboard_input.select_attack(String(row.payload.type))\n",
+      "replace": " command_router.emit(\"attack\",row,version)\n",
+      "suite": "basic_attacks",
+      "execution": "ui"
+    },
+    "action_tree_prepare": {
+      "file": "ui/main.gd",
+      "find": " if String(leaf.category)==\"self\":\n",
+      "replace": " if String(leaf.category)==\"self\" and not row.payload.get(\"charge_action\",false):\n",
+      "suite": "basic_attacks",
+      "execution": "ui"
+    },
+    "action_tree_memory": {
+      "file": "ui/main.gd",
+      "find": "  _set_action_menu(false)\n  _set_action_tree_category(\"\",\"\")\n",
+      "replace": "  _set_action_menu(false)\n",
+      "suite": "basic_attacks",
+      "execution": "ui"
+    },
+    "action_tree_nodes": {
+      "file": "ui/main.gd",
+      "find": "const ACTION_TREE_RIGHT=1412.0\n",
+      "replace": "const ACTION_TREE_RIGHT=1600.0\n",
+      "suite": "basic_attacks",
+      "execution": "ui"
+    },
+    "manual_release": {
+      "file": "ui/main.gd",
+      "find": "  selected_card=\"\"; selected_candidate=\"\"; show_body=false\n  _set_manual_pick_version(-1)\n",
+      "replace": "  selected_card=\"\"; selected_candidate=\"\"\n  _set_manual_pick_version(-1)\n",
+      "suite": "basic_attacks",
+      "execution": "ui"
+    },
+    "manual_release_gray": {
+      "file": "ui/main.gd",
+      "find": "\"usable\":_has_restraints(),\"reason\"",
+      "replace": "\"usable\":true,\"reason\"",
+      "suite": "basic_attacks",
+      "execution": "ui"
+    },
+    "manual_release_stale": {
+      "file": "ui/main.gd",
+      "find": " var current=manual_pick_version==int(view.version) and _action_rail_phase()\n",
+      "replace": " var current=_action_rail_phase()\n",
+      "suite": "basic_attacks",
+      "execution": "ui"
+    },
+    "tree_focus_keys": {
+      "file": "ui/battle/action_tree.gd",
+      "find": "   if not _nodes.has(to): on_category.call(data.category)\n",
+      "replace": "   pass\n",
+      "suite": "keyboard",
+      "execution": "ui"
+    },
+    "leaf_taps": {
+      "file": "ui/battle/action_tree.gd",
+      "find": "{\"kind\":&\"action\",\"icon\":leaf.icon",
+      "replace": "{\"kind\":&\"nav\",\"icon\":leaf.icon",
+      "suite": "touch",
       "execution": "ui"
     }
   }
