@@ -60,7 +60,7 @@ static func _seam_card(host, payload: Dictionary, expected_version: int) -> Dict
  return _hand_or_box(host,payload,true,false,expected_version)
 
 # 待解析的卡牌意图（原 A22／A24／A41–A45 的改道链并入此处）：与改动前的解析顺序逐条对齐
-# （手牌选择 → 自身目标 → 单面提示 → 自由面 → 快捷解除进入脱缚选择）。
+# （手牌选择 → 自身目标 → 单面提示 → 自由面）；瞄准束具的牌由 ui/main.gd::_activate_card 进脱缚选择。
 static func _card_intent(host, source: Dictionary, expected_version: int) -> Dictionary:
  var uid=String(source.get("uid",""))
  var free=bool(source.get("free",false))
@@ -82,13 +82,6 @@ static func _card_intent(host, source: Dictionary, expected_version: int) -> Dic
   var free_card=host.free_card_source(source,expected_version)
   if free_card.is_empty(): return HANDLED
   return _seam_card(host,free_card,expected_version)
- # Quick release (old A45): a card aiming at restraints enters the restraint picker focused on the
- # parked region's current restraint; no command is sent here.
- if clicked and host.quick_release_open and host.quick_release_region!="":
-  var quick=host.quick_release_source(source,expected_version)
-  if not quick.is_empty():
-   host._open_restraint_pick(quick.source,quick.focus)
-   return HANDLED
  # A card with a single selectable restraint enters the picker through the click fallback
  # (ui/main.gd::_activate_card) with that frame focused.
  return {}
