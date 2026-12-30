@@ -252,25 +252,28 @@ static func leaf_taps(t) -> void:
  var opened=ui.action_menu_open
  await tap(t,node.call("ActionCategory_self"))
  var breath=node.call("DeepBreath")
- t.check(opened and breath!=null and not breath.disabled and ui.game.export_snapshot()==before,"LEAF TAPS one tap opens the tree and one tap unfolds a category")
+ t.check(opened and breath!=null and not breath.disabled and ui.game.export_snapshot()==before,"LEAF TAPS leaf_taps: one tap opens the tree and one tap unfolds a category")
  if breath==null: return
  await tap(t,breath)
- t.check(ui.action_menu_open and armed_control(ui)==breath and is_instance_valid(ui.term_popup) and ui.term_anchor==breath and ui.game.export_snapshot()==before,"LEAF TAPS the first tap on a leaf shows its details and submits nothing")
+ var shown=ui.action_menu_open and armed_control(ui)==breath and is_instance_valid(ui.term_popup) and ui.term_anchor==breath and ui.game.export_snapshot()==before
+ t.check(shown,"LEAF TAPS leaf_taps: the first tap on a leaf shows its details and submits nothing")
+ # A leaf that already acted has folded the tree: the steps after it have nothing left to tap.
+ if not shown: return
  await tap(t,node.call("ActionCategory_attack"))
  var cleared=armed_control(ui)==null
  await tap(t,node.call("ActionCategory_self"))
  breath=node.call("DeepBreath")
  await tap(t,breath)
- t.check(cleared and ui.action_menu_open and armed_control(ui)==breath and ui.game.export_snapshot()==before,"LEAF TAPS after a category switch the same leaf starts over with its details")
+ t.check(cleared and ui.action_menu_open and armed_control(ui)==breath and ui.game.export_snapshot()==before,"LEAF TAPS leaf_taps: after a category switch the same leaf starts over with its details")
  await tap(t,breath);await t.frames(4)
- t.check(not ui.action_menu_open and armed_control(ui)==null and ui.game.state.version==before.version+1 and ui.game.state.pressure<before.pressure,"LEAF TAPS the second tap on the same leaf submits it once and folds the tree")
+ t.check(not ui.action_menu_open and armed_control(ui)==null and ui.game.state.version==before.version+1 and ui.game.state.pressure<before.pressure,"LEAF TAPS leaf_taps: the second tap on the same leaf submits it once and folds the tree")
  ui.restart(42);ui.game.state.energy=0;ui.render();await t.frames()
  before=ui.game.export_snapshot()
  await tap(t,ui.find_child("ActionMenuButton",true,false));await tap(t,node.call("ActionCategory_attack"))
  var strike=node.call("BasicAttack_strike_0")
  for _time in range(3): await tap(t,strike)
  var reason=preload("res://ui/target_queries.gd").find(ui.view,"attack",{"type":"strike","form":0,"enemy":ui.selected_enemy}).reason
- t.check(reason!="" and is_instance_valid(ui.term_popup) and t.visible_text(ui.term_popup).contains(reason) and ui.keyboard_input.selection.is_empty() and ui.game.export_snapshot()==before,"LEAF TAPS an unusable leaf keeps saying why and never executes")
+ t.check(reason!="" and is_instance_valid(ui.term_popup) and t.visible_text(ui.term_popup).contains(reason) and ui.keyboard_input.selection.is_empty() and ui.game.export_snapshot()==before,"LEAF TAPS leaf_taps: an unusable leaf keeps saying why and never executes")
  ui.restart(42);await t.frames()
 
 static func run(t) -> void:
