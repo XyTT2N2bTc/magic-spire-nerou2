@@ -57,7 +57,7 @@
 | `body_sidebar(ui)`／`body_sidebar.configure(ui)` | 实例化／重排身体栏 | M3 身体栏节 | 返回后 `ui.body_buttons` 对当前 View 有效；键命中时按钮与滚动保留 |
 | `body_sidebar._presentation_key(ui)` | 纯显示字段键（高度、locale、选中部位、展开顺序、各区域 members 显示字段） | 加固门禁与节键比对 | 只渲染事实：绝不保存旧 View／候选／装备图；新增显示字段必须同批进键 |
 | `body_sidebar.expand_applied(ui, before, after)` | 两个 View；比较 `body_regions.targets` 的物理 ID 新增 | 只在提交 ok 分支且 phase 命中时 | 同件加固／降档不展开；非战斗与失败不展开；不选装备不派发 |
-| `keyboard_input.handle(event) -> bool` | 返回是否已处理；内部可能调 `host._submit`／`host._activate_card` | `main._input` 与 PopupMenu 桥 | host 成员名与语义在本管线内冻结（`view`／`actions`／`card_buttons`／`card_faces`／`attack_forms`／`_submit`／`_activate_card`／`render`／`_show_term`／`_hide_term`／`_panel`／`_label`／`_button`／`_open_drawer`／`_close_drawers`／`DRAWERS`／`modal_region`／`quick_release_*`）；android 直接返回 false；不新增 `dispatch` |
+| `keyboard_input.handle(event) -> bool` | 返回是否已处理；内部可能调 `host._submit`／`host._activate_card` | `main._input` 与 PopupMenu 桥 | host 成员名与语义在本管线内冻结（`view`／`actions`／`card_buttons`／`candidate_buttons`／`card_faces`／`attack_forms`／`_action_rail_phase`／`_submit`／`_activate_card`／`render`／`_show_term`／`_hide_term`／`_panel`／`_label`／`_button`／`_open_drawer`／`_close_drawers`／`DRAWERS`／`modal_region`／`quick_release_*`）；android 直接返回 false；不新增 `dispatch` |
 | `keyboard_input.refresh_hints()` | 幂等重建按钮角标 | `render` 与 `present` 局部末尾（均 `call_deferred`） | 只读 view 与 settings；无游戏副作用 |
 | `touch_input` | 把触摸合成鼠标事件推入 viewport（含 PopupMenu 独立视口桥） | 引擎输入；`_ready` 由 main 挂载 | 不直接调提交／规则；长按阈值与取消路径不提交；UI 侧不得假设存在触摸专用入口 |
 | `card_interaction.capture_flip`／`flip`／`begin_drag`／`clear` | 既有卡面工厂与控件、当前拖放载荷；逐帧瞄准只消费 `DropTarget` 原生接受结果 | 卡面回调、`DragTargets`；提交前与重开清理 | 无规则、资格或提交写入；幽灵节点忽略鼠标；失效与手势契约见 `docs/design/input-controls.md` |
@@ -145,7 +145,7 @@ func render(snapshot: Dictionary = {}) -> void
 | `page` | 无，始终全量 `render` | 无局部键，不进入提交脏集 |
 | `scene_instances` | `_refresh_scene_instances_section`（另经 `_enemy_row`＋`_place_enemy_row` 维护存活敌人的展示顺序与整行几何） | 无统一节键；外观由既有 arena／`equipment_portrait` 叶实例比对；状态图标条由 `_status_strip` 按 owner 键（`_status_keys`）比对；存活敌人的名条／血条／HP 文本／意图图标由 `_sync_enemy_stage` 按名复用并原地更新，图标另按 `_intent_icon_keys` 增删，按钮另按 `_enemy_select_keys`（名称、选中、离场、语言；变化时重写并重新缩字）；`gone` 敌人的整槽由 `_release_enemy_stage` 释放 |
 
-基础攻击事实的 `posture_available` 由 `core/game.gd::_attack_offer_fact` 复用实际姿势判定产出，基础踢击沿用 `core/game.gd::kick_profile`；无视姿势效果仍经 `data/basic_attacks.gd::posture` 解析。`ui/main.gd::_build_action_rail` 只按该字段筛选显示与形态切换，不删除正式指令事实。字段进入 `_action_fact_slice`，随姿势或相关能力变化使行动栏缓存失效；其余禁用条件不影响形态是否显示。
+基础攻击事实的 `posture_available` 由 `core/game.gd::_attack_offer_fact` 复用实际姿势判定产出，基础踢击沿用 `core/game.gd::kick_profile`；无视姿势效果仍经 `data/basic_attacks.gd::posture` 解析。`ui/main.gd::_build_action_rail` 与 `ui/keyboard_input.gd::attack_rows` 只按该字段筛选显示、形态切换与键盘可选的攻击，不删除正式指令事实；姿势使当前形态不再显示时，`ui/main.gd::_build_action_rail` 经 `ui/main.gd::_set_attack_form` 回到首个可显示形态。字段进入 `_action_fact_slice`，随姿势或相关能力变化使行动栏缓存失效；其余禁用条件不影响形态是否显示。
 
 节键计算的成本同样要进测量（见「证据入口」），不得默认「算键几乎免费」。
 `hand` 的每卡窄键（`ui/main.gd::_hand_card_key`）逐档（0／12／26／44 件）不得随装备件数增长：
