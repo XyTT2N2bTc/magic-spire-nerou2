@@ -96,11 +96,13 @@ static func third_kick(t) -> void:
  for slot in ["thigh","calf","toes"]: ui.game.add_fixture(slot,4)
  ui.render();await t.frames()
  var before=ui.game.export_snapshot()
- for form in [2,3,0]:
+ for form in [2,3]:
   button=t.action_button("BasicAttack_kick_%d" % form,"node")
+  var reason=String(Queries.find(ui.view,"attack",{"type":"kick","form":form,"enemy":ui.selected_enemy}).reason)
   var shown=await t.hover_detail(button)
-  t.check(button.disabled and shown.contains("4级"),"KICK UI full leg restraint shows the specific reason on every disabled form")
+  t.check(button.disabled and reason.contains("≤3级") and shown.contains(reason),"KICK UI full leg restraint shows the specific reason on every disabled form: "+str([form,button.disabled,shown]))
   t.tap(button)
+ t.check(not t.action_button("BasicAttack_kick_0","node").disabled,"KICK UI full leg restraint leaves the bound kick usable")
  t.check(ui.attack_forms.kick==2 and ui.keyboard_input.selection.is_empty() and ui.game.export_snapshot()==before,"KICK UI pressing a disabled form neither arms it nor spends resources")
 
 static func continuous_kick(t) -> void:
@@ -208,9 +210,9 @@ static func action_menu(t) -> void:
  await t.move_mouse(Vector2(800,40),true);await t.mouse_button(Vector2(800,40),MOUSE_BUTTON_LEFT,false);await t.frames()
  t.action_button("DeepBreath","node")
  await keys.tap(t,KEY_B)
- var layered=ui.show_body and not ui.action_menu_open
+ var layered=[ui.show_body,ui.action_menu_open]
  await keys.tap(t,KEY_B)
- t.check(layered and not ui.show_body and ui.game.export_snapshot()==frozen,"ACTION TREE opening the body layer folds the tree and leaves the snapshot unchanged")
+ t.check(layered==[true,false] and not ui.show_body and ui.game.export_snapshot()==frozen,"ACTION TREE opening the body layer folds the tree and leaves the snapshot unchanged")
  # Icons: every texture in the table loads; a kind without one keeps the placeholder drawing.
  var icons=preload("res://ui/battle/action_icons.gd")
  t.check(icons.kind_for("kick",false)=="kick" and icons.kind_for("kick",true)=="witch" and icons.kind_for("witch_hand",true)=="witch_hand" and icons.kind_for("unknown_action",false)=="ring","ACTION TREE icon kinds follow the action type, the witch's body parts and an unknown fallback")
@@ -283,7 +285,7 @@ static func action_tree_nodes(t) -> void:
   for size in [Vector2i(1920,1080),Vector2i(1280,720),Vector2i(2400,1080)]:
    ui.density_override=BattleMetrics.dp_per_logical(1080,405 if coarse else 92)
    for who in ["original","witch"]:
-    ui.selected_character=who;ui.restart(42);t.root.size=size;await t.frames(6)
+    ui.selected_character=who;ui.restart(42);t.root.size=size;ui.get_viewport().size_changed.emit();await t.frames(6)
     var canvas=Rect2(Vector2.ZERO,ui.get_viewport().get_visible_rect().size)
     if bool(ui.battle_regions.coarse)!=coarse: faults.append(["density",coarse,size])
     for page in ["folded","attack","cast","self","all"]:
@@ -452,7 +454,7 @@ static func manual_release(t) -> void:
    node.grab_focus();await keys.tap(t,KEY_ENTER)
  for who in ["original","witch"]:
   for phase in ways:
-   var worn=await release_page(t,who,phase,["ankle"])
+   var worn=await release_page(t,who,phase,["thigh"])
    if String(ui.view.phase)!=phase: t.check(false,"MANUAL RELEASE "+who+" reaches "+phase+": "+String(ui.view.phase));continue
    var tag=who+" "+phase+": "
    if phase=="battle":
@@ -475,7 +477,7 @@ static func manual_release(t) -> void:
    var left=ui.game._equipment(worn[0].id)
    t.check(ui.game.state.version==before.version+1 and ui.view.energy==before.energy-row.cost and (left.is_empty() if row.payload.after<=0.0 else is_equal_approx(left.durability,row.payload.after)) and ui._body_overlay_mode()=="" and ui.find_child("RestraintPicker",true,false)==null and not ui.show_body and ui.find_child("BattleFilter",true,false)==null,"MANUAL RELEASE "+tag+"one press releases that piece once and closes the layer")
  # Restricted arms only loosen one tier: the row's own promise is what lands and what shows again.
- var bound=await release_page(t,"original","battle",["wrist","ankle"])
+ var bound=await release_page(t,"original","battle",["forearm","thigh"])
  var partial=Queries.facts(ui.view,"manual").filter(func(c):return c.valid and c.payload.after>0.0)
  t.check(not partial.is_empty(),"MANUAL RELEASE the arm fixture leaves a piece that only loosens")
  if not partial.is_empty():
@@ -511,7 +513,7 @@ static func manual_release(t) -> void:
 # a special piece with and without a row and an unlocked collar with free and with bound arms are read.
 static func manual_release_gray(t) -> void:
  var ui=t.ui
- var keys=preload("res://tests/keyboard_ui_cases.gd")
+ var keys=preload("res://tests/keyboard_ui_cases.gd");var touch=preload("res://tests/touch_ui_cases.gd")
  var character=ui.selected_character
  var open=func() -> void:
   t.tap(ui.find_child("ActionMenuButton",true,false))
@@ -536,7 +538,7 @@ static func manual_release_gray(t) -> void:
    "collar, bound arms":func(): ui.game.add_fixture("neck",60,100,false,0,"collar");ui.game.add_fixture("wrist",60,100);ui.game.add_fixture("forearm",60,100),
   }
   for name in cases:
-   var fixture=await release_page(t,who,"battle",["ankle"])
+   var fixture=await release_page(t,who,"battle",["thigh"])
    cases[name].call()
    ui.render();await t.frames()
    before=ui.game.export_snapshot()
@@ -560,7 +562,15 @@ static func manual_release_gray(t) -> void:
     if shown=="" or (not row.is_empty() and not shown.contains(String(row.reason))): faults.append([id,"reason",shown,row.get("reason","")])
     if is_instance_valid(f) and f.is_inside_tree(): await t.click_control(f)
    t.check(faults.is_empty() and (grey>0 or name.begins_with("collar") or name in ["covered","special"]) and ui._body_overlay_mode()=="restraint" and ui.game.export_snapshot()==before,tag+"every frame follows its bare-hand row and a grey one submits nothing: grey=%d %s" % [grey,str(faults)])
-   if name=="locked" or name=="no energy": t.check(worn.all(func(id):return not rows.get(String(id),{}).get("valid",false)),tag+"no piece is usable")
+   if name=="locked" or name=="no energy":
+    # Tab reaches a grey frame and Enter leaves it alone; a held finger reads it and submits nothing.
+    await keys.tap(t,KEY_TAB);await keys.tap(t,KEY_ENTER)
+    var focused=picker.focus_id!="" and ui.game.export_snapshot()==before
+    var held=t.restraint_frame("",String(worn[0])).get_global_rect().get_center()
+    await touch.hold(t,held)
+    var read=is_instance_valid(ui.term_popup) and t.visible_text(ui.term_popup).contains(String(rows[String(worn[0])].reason))
+    await touch.finger(t,held,false);await t.frames()
+    t.check(worn.all(func(id):return not rows.get(String(id),{}).get("valid",false)) and focused and read and ui._body_overlay_mode()=="restraint" and ui.game.export_snapshot()==before,tag+"no piece is usable, by key or by a held finger: "+str([focused,read]))
    await keys.tap(t,KEY_ESCAPE);await t.frames()
  ui.selected_character=character
  ui.restart(42);await t.frames()
@@ -573,30 +583,29 @@ static func manual_release_stale(t) -> void:
  var ui=t.ui
  var keys=preload("res://tests/keyboard_ui_cases.gd")
  var character=ui.selected_character
- var worn=await release_page(t,"original","battle",["ankle"])
+ var worn=await release_page(t,"original","battle",["thigh"])
  var open=func() -> void:
   t.tap(ui.find_child("ActionMenuButton",true,false));t.tap(ui._action_tree().node("ManualRelease"));await t.frames(2)
  await open.call()
  var frame=t.restraint_frame("",worn[0].id)
  var spot=frame.get_global_rect().get_center()
- var row=Queries.find(ui.view,"manual",{"target":worn[0].id});var opened=int(ui.view.version)
- var picker=ui.find_child("RestraintPicker",true,false)
+ var opened=int(ui.view.version)
  ui.game.state.version+=1;ui.render();await t.frames(1)
  var gone=ui._body_overlay_mode()=="" and ui.find_child("RestraintPicker",true,false)==null and ui.find_child("BattleFilter",true,false)==null and ui.manual_pick_version==-1
  var before=ui.game.export_snapshot()
- ui._restraint_choose(row,picker,opened)
  await t.move_mouse(spot);await t.mouse_button(spot,MOUSE_BUTTON_LEFT,true);await t.mouse_button(spot,MOUSE_BUTTON_LEFT,false);await t.frames()
  t.check(gone and ui.game.export_snapshot()==before,"MANUAL STALE a changed version closes the picker with no dim layer left and its frame pays nothing")
  if ui.show_body: await keys.tap(t,KEY_ESCAPE)
  await open.call()
  var now=int(ui.view.version)
  var current=ui.find_child("RestraintPicker",true,false)
- row=Queries.find(ui.view,"manual",{"target":worn[0].id})
+ var row=Queries.find(ui.view,"manual",{"target":worn[0].id})
+ ui._restraint_choose(row,current,opened)
+ var refused=ui.game.export_snapshot()==before and ui.find_child("RestraintPicker",true,false)==current
  await t.click_control(t.restraint_frame("",worn[0].id));await t.frames(2)
  var once=ui.game.export_snapshot()
- if is_instance_valid(current): ui._restraint_choose(row,current,now)
- var answer=ui.command_router.emit("manual",row,now);await t.frames(2)
- t.check(once.version==before.version+1 and not answer.get("submitted",false) and ui.game.export_snapshot()==once,"MANUAL STALE the same version releases once, a second submit is refused")
+ ui.command_router.emit("manual",row,now);await t.frames(2)
+ t.check(refused and once.version==before.version+1 and ui.game.export_snapshot()==once,"MANUAL STALE a choice opened at another version is dropped, the same version releases once and a second submit changes nothing")
  ui.game.add_fixture("wrist",60,100);ui.render();await t.frames()
  await keys.tap(t,KEY_B)
  t.check(ui._body_overlay_mode()=="browse" and ui._restraint_source().is_empty(),"MANUAL STALE the body layer opened after a release only inspects")
@@ -702,15 +711,15 @@ static func browse_navigation(t) -> void:
  t.check(not ui.show_body and ui.quick_release_inspected=="" and ui.game.export_snapshot()==frozen,"BROWSE leaving the details forgets the piece")
  # Loosening from the details is unchanged: the row of the open piece submits once.
  ui.restart(42);ui.game.state.equipment.clear();ui.game.state.energy=8
- var ankle=ui.game.add_fixture("ankle",60,100);ui.render();await t.frames()
- await t.inspect_body("ankle")
- var row=Queries.find(ui.view,"manual",{"target":ankle.id})
- var release=ui.find_child("QuickRelease_"+ankle.id,true,false)
+ var thigh=ui.game.add_fixture("thigh",60,100);ui.render();await t.frames()
+ await t.inspect_body("thigh")
+ var row=Queries.find(ui.view,"manual",{"target":thigh.id})
+ var release=ui.find_child("QuickRelease_"+thigh.id,true,false)
  t.check(row.valid and release!=null and not release.disabled,"BROWSE the details keep the one-press release")
  if release!=null:
   var version=ui.game.state.version
   await t.click_control(release);await t.frames()
-  t.check(ui.game.state.version==version+1 and (ui.game._equipment(ankle.id).is_empty() or ui.game._equipment(ankle.id).durability<60),"BROWSE the one-press release submits once")
+  t.check(ui.game.state.version==version+1 and (ui.game._equipment(thigh.id).is_empty() or ui.game._equipment(thigh.id).durability<60),"BROWSE the one-press release submits once")
  ui.restart(42);ui.keyboard_input.settings.defaults();ui.render();await t.frames()
  await keys.tap(t,KEY_X)
  t.check(ui.keyboard_input.selection.get("type","")=="kick","KEYS X selects kick")
@@ -779,7 +788,7 @@ static func exploration_fireball(t) -> void:
  # Neither opens the detail layer to pick a restraint and nothing is spent.
  var keys=preload("res://tests/keyboard_ui_cases.gd")
  var idle=ui.game.export_snapshot()
- if fire!=null: await t.click_control(fire)
+ await t.click_control(t.action_button("BasicAttack_fireball","node"))
  var parked=ui.keyboard_input.selection.get("type","")=="fireball" and t.hero_lit() and ui._body_overlay_mode()==""
  await t.click_control(t.hero_target());await t.frames()
  var entered=ui._body_overlay_mode()=="restraint" and ui.layout.get_node_or_null("BodyOverlay")==null

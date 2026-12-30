@@ -280,9 +280,6 @@ static func run(t) -> void:
  var ui=t.ui
  ui.restart(42);await t.frames()
  t.check(not ui.show_log and ui.find_child("OpenActionLog",true,false)==null and ui.find_child("ActionSidebar",true,false)==null,"LOG starts inside menu without a separate scene panel")
- # Attack tiles exist only while the action menu is expanded; it is expanded through its real
- # entry before the log drawer opens, so the outside click below lands on a live tile.
- t.action_button("ActionMenuButton","node")
  var before=ui.game.export_snapshot()
  var second=ui.view.enemies[1].id
  var layout_id=ui.layout.get_instance_id();var card_id=ui.card_buttons.values()[0].get_instance_id()
@@ -290,8 +287,12 @@ static func run(t) -> void:
  await press(t,ui.actor_targets[second])
  t.check(ui.selected_enemy==second and ui.game.export_snapshot()==before,"TARGET sprite click selects enemy without action or random change")
  t.check(ui.layout.get_instance_id()==layout_id and ui.card_buttons.values()[0].get_instance_id()==card_id and ui.game.view_reads==reads,"TARGET selection updates attacks without rebuilding scene/cards or reprojecting rules")
- var attacks=ui.view.display_facts.filter(func(c):return c.group=="attack" and ui.candidate_buttons.has(ui.display_key(c.payload)))
- t.check(attacks.size()==4 and attacks.all(func(c):return c.payload.enemy==second),"TARGET all four rendered attacks now reference clicked enemy")
+ # The tree is opened by real clicks before the log drawer and stays under it. The drawer covers every
+ # leaf, so the outside click below lands on an action beside it: a hand card.
+ t.action_button("BasicAttack_strike_0","node")
+ var tree=ui._action_tree()
+ var attacks=tree._leaves_of("attack")+tree._leaves_of("cast")
+ t.check(["strike","heavy","kick","fireball"].all(func(type):return attacks.any(func(leaf):return leaf.row.payload.type==type)) and attacks.all(func(leaf):return leaf.row.payload.enemy==second),"TARGET every attack leaf now shows the clicked enemy's row")
  await t.open_menu();await Navigation.press(t,"OpenLog")
  t.check(ui.show_log and not ui.show_menu,"LOG menu opens one shared log drawer")
  await Navigation.press(t,"LogDetails")
@@ -299,17 +300,21 @@ static func run(t) -> void:
  await Navigation.press(t,"LogBackToMenu")
  t.check(ui.show_menu and not ui.show_log,"LOG return restores menu without overlapping drawers")
  await Navigation.press(t,"OpenLog")
- await press(t,t.action_button("strike"))
- t.check(not ui.show_log and ui.game.export_snapshot()==before,"LOG outside click dismisses without executing the underlying attack")
+ var drawer=ui.find_child("InformationDrawer",true,false).get_global_rect()
+ var shade=ui.find_child("DismissDrawer",true,false).get_global_rect()
+ var under=ui.card_buttons.values().filter(func(card):return shade.has_point(card.get_global_rect().get_center()) and not drawer.has_point(card.get_global_rect().get_center()))
+ t.check(not under.is_empty() and ui.action_menu_open,"LOG fixture leaves a hand card beside the drawer and the tree open under it")
+ if not under.is_empty(): await press(t,under[0])
+ t.check(not ui.show_log and ui.action_menu_open and ui.selected_card=="" and ui.keyboard_input.selection.is_empty() and ui.game.export_snapshot()==before,"LOG outside click dismisses without choosing, arming or executing the action under it")
  t.check(ui.layout.get_instance_id()==layout_id and ui.card_buttons.values()[0].get_instance_id()==card_id,"LOG navigation preserves scene and hand instances")
- await press(t,t.action_button("strike"))
+ await press(t,t.action_button("BasicAttack_strike_0","node"));await press(t,ui.actor_targets[second])
  t.check(ui.view.energy==2,"TARGET attack executes once after log dismissal")
  for type in ["strike","heavy","kick","fireball"]:
   ui.restart(42);ui.game.state.round=2;ui.render();await t.frames()
   second=ui.view.enemies[1].id
   await press(t,ui.actor_targets[second])
   var first_hp=ui.view.enemies[0].hp;var second_hp=ui.view.enemies[1].hp
-  await press(t,t.action_button(type))
+  await press(t,t.action_button(type));await press(t,ui.actor_targets[second])
   t.check(ui.view.enemies[0].hp==first_hp and ui.view.enemies[1].hp<second_hp,"TARGET clicked "+type+" attacks only selected enemy")
  # A name click switches the same selection back; a subsequent drag can still aim elsewhere.
  await Navigation.press(t,"EnemySelect_"+ui.view.enemies[0].id)

@@ -155,14 +155,19 @@ static func second_tap_executes(t) -> void:
  var round=int(ui.game.state.round);var before=ui.game.export_snapshot()
  await tap(t,end)
  t.check(is_instance_valid(ui.term_popup) and ui.term_anchor==end and armed_control(ui)==end and int(ui.game.state.round)==round and ui.game.export_snapshot()==before,"SECOND TAP first tap on end turn shows its details and selects it without ending the turn or changing the snapshot")
+ # The popup itself is followed: the redraw replaces the button, and a card dealt under the resting
+ # system pointer may open its own details.
+ var opened=func(anchor):return ui.term_popup.get_instance_id() if is_instance_valid(ui.term_popup) and ui.term_anchor==anchor else 0
+ var gone=func(id):return id!=0 and not (is_instance_id_valid(id) and instance_from_id(id).visible)
+ var details=opened.call(end)
  await t.frames(12)
  await tap(t,end);await t.frames(4)
- t.check(int(ui.game.state.round)==round+1 and armed_control(ui)==null and (not is_instance_valid(ui.term_popup) or ui.term_anchor!=end),"SECOND TAP a second tap 0.2 s later ends the turn once, hides the details and clears the selection")
+ t.check(int(ui.game.state.round)==round+1 and armed_control(ui)==null and gone.call(details),"SECOND TAP a second tap 0.2 s later ends the turn once, hides the details and clears the selection")
  ui.restart(42);await t.frames()
  end=ui.end_button;round=int(ui.game.state.round)
- await tap(t,end);await t.frames(300);await tap(t,end);await t.frames(4)
+ await tap(t,end);details=opened.call(end);await t.frames(300);await tap(t,end);await t.frames(4)
  t.check(int(ui.game.state.round)==round+1 and armed_control(ui)==null,"SECOND TAP a second tap 5 s later still ends the turn once: no time window")
- t.check(not is_instance_valid(ui.term_popup) or ui.term_anchor!=end,"SECOND TAP a second tap 5 s later also hides the end turn details")
+ t.check(gone.call(details),"SECOND TAP a second tap 5 s later also hides the end turn details")
  ui.restart(42);await t.frames()
  end=ui.end_button;round=int(ui.game.state.round);before=ui.game.export_snapshot()
  var blank=Vector2(800,330)
@@ -339,6 +344,7 @@ static func run(t) -> void:
  var breath=t.action_button("DeepBreath","node");point=breath.get_global_rect().get_center()
  # Eight awaited frames with the first finger down: the hold clock is paused (see full_hand_flip),
  # so only the second finger is under test, not the frame length.
+ await tap(t,breath)
  ui.touch_input.set_process(false)
  await finger(t,point,true);await finger(t,point+Vector2(10,0),true,1)
  await finger(t,point+Vector2(10,0),false,1);await finger(t,point,false)
@@ -367,7 +373,9 @@ static func run(t) -> void:
  t.check(scroller.scroll_vertical>0 and clicks[0]==0 and ui.game.state==before,"TOUCH scrolling changes only the viewport and never clicks a row")
  scroller.queue_free();await t.frames()
  ui._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST);await t.frames()
- t.check(not ui.action_menu_open and not ui.show_menu and ui.game.state==before,"TOUCH Android back folds the open action tree without exiting or changing state")
+ var ring=ui.action_menu_open and ui.action_tree_category==""
+ ui._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST);await t.frames()
+ t.check(ring and not ui.action_menu_open and not ui.show_menu and ui.game.state==before,"TOUCH Android back folds the leaves, then the tree, without exiting or changing state")
  ui._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST);await t.frames()
  t.check(ui.show_menu and ui.game.state==before,"TOUCH Android back opens menu without exiting or changing state")
  ui._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST);await t.frames()
