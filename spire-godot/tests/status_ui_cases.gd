@@ -99,6 +99,8 @@ static func run(t) -> void:
  t.check(description.contains("身体与训练垫的摩擦") and description.contains("持续"),"STATUS pleasure effects show source and lifetime on selection")
  var old=ui.view.pressure.value
  t.check(ui.command_router.emit("calm",preload("res://ui/target_queries.gd").find(ui.view,"pressure",{"kind":"calm"}),ui.view.version).submitted and ui.view.pressure.value<old and ui.find_child("Status_pressure",true,false)!=null,"STATUS calm action updates panel through formal command")
+ # The command returned in the same frame: let the rebuilt drawer lay out before its close button is aimed at.
+ await t.frames()
  await t.capture("ui-76-status-pressure.png")
 
  await t.start_practice("Practice_pressure_battle")

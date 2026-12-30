@@ -114,7 +114,7 @@ static func reinforcements(t) -> void:
   t.check(await t.click("end"),"REINFORCEMENTS UI actual end button advances field")
  var reinforcement=g.state.enemies.back()
  var reinforcement_picture=ui.find_child("EnemyArt_"+reinforcement.id,true,false)
- t.check(ui.view.enemies.size()==2 and ui.actor_targets.has(reinforcement.id) and reinforcement_picture.enemy_sprite.texture==ui.Arena.Art.SUCCUBUS_GUARD_PORTRAITS[reinforcement.visual_variant] and ui.view.statuses.any(func(row):return row.id=="prison_reinforcements" and row.detail.contains("1 / 2")),"REINFORCEMENTS UI new guard is targetable, uses the original succubus art and updates the shared count")
+ t.check(ui.view.enemies.size()==2 and ui.actor_targets.has(reinforcement.id) and reinforcement_picture.enemy_sprite.texture==ui.Arena.Art.SUCCUBUS_GUARD_PORTRAITS[reinforcement.visual_variant] and ui.view.statuses.any(func(row):return row.id=="prison_reinforcements" and row.detail.contains("1／2")),"REINFORCEMENTS UI new guard is targetable, uses the original succubus art and updates the shared count")
 
 
 # Portrait column (start, pleasure and capture rows, the "+", dropping on the capture row): the
