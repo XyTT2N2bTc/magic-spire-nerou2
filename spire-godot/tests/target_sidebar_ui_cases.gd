@@ -24,7 +24,7 @@ static func query_contract(t) -> void:
  t.check(queries.release_offers(view,free,7)==[second] and queries.drag_facts(view,free,7)==[second],"TARGET QUERY face switch is reflected without a new version")
  var bare=fact_view(facts);bare.body_groups=[{"id":"hands","slots":["left","right"],"targets":{"other":{"id":"other"}},"sections":[]}]
  t.check(queries.release_offers(bare,data,7).is_empty(),"TARGET QUERY a row never falls back to another equipment")
- t.check(queries.equipment_choices(view,data,7,body)==[left],"TARGET QUERY generic drag preserves its first-per-target rejection policy")
+ t.check(queries.equipment_choices_from(queries.drag_facts(view,data,7),body)==[left],"TARGET QUERY generic drag preserves its first-per-target rejection policy")
  var entries=queries.equipment_entries(body);entries.gear.locations.clear();entries.clear();grouped.clear()
  t.check(queries.equipment_entries(body).gear.locations==["左手","右手"] and facts==before and body==body_before,"TARGET QUERY result containers do not mutate source facts or body sections")
  for version in [6,8]:
@@ -134,7 +134,7 @@ static func copy_drag_text(t, uid: String, slot: String) -> Dictionary:
 # docs/spec/ondemand-copy.md「证据入口」: a test-side copy of the View with a deleted
 # card_texts key or without the card group's detail must render the drag sections without an
 # engine error, keep the recomputed text and leave a named record instead of a silent blank.
-static func copy_missing_key_never_crashes(t) -> void:
+static func copy_missing_key_drag_strip_never_crashes(t) -> void:
  var ui=t.ui
  ui.restart(42);ui.game.state.equipment.clear();ui.game.state.wall="normal"
  ui.game.add_fixture("wrist",4,10,false);ui.game.add_fixture("wrist",4,10,false)
@@ -276,7 +276,7 @@ static func run(t) -> void:
  await bound_face_hint(t)
  await automatic_targets(t)
  await hand_targets(t)
- await copy_missing_key_never_crashes(t)
+ await copy_missing_key_drag_strip_never_crashes(t)
  var ui=t.ui
  ui.restart(42);await t.frames()
  t.check(not ui.show_log and ui.find_child("OpenActionLog",true,false)==null and ui.find_child("ActionSidebar",true,false)==null,"LOG starts inside menu without a separate scene panel")
