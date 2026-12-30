@@ -8,8 +8,8 @@ static func run(t) -> void:
  ui.selected_character="witch";ui.restart(42);await t.frames()
  ui.game=Base.fresh();ui.game._discard_end();ui.attack_forms.clear();ui.render();await t.frames()
  var tile=t.action_button("BasicAttack_witch_hand","node")
- var meta=tile.find_child("BasicAttackMeta",true,false).text
- t.check(tile.find_child("BasicAttackTitle",true,false).text=="手部施法" and meta.contains("1能量") and meta.contains("5魔力") and meta.contains("100%") and not meta.contains("当前") and not meta.contains("手部"),"WITCH REV UI compact action title and explicit real energy mana chance")
+ var meta=await t.hover_detail(tile)
+ t.check(t.visible_text(tile).contains("手部施法") and tile.get_node("BasicActionEnergy/EnergyCost").text=="1" and meta.contains("消耗1能量") and meta.contains("5魔力") and meta.contains("100%"),"WITCH REV UI action name and cost on the leaf, real mana and chance in its details")
  var card=Give.give(ui.game,"witch_escape_practice");card.practice_plays=6
  for permanent in ui.game.state.deck:
   if permanent.uid==card.uid: permanent.practice_plays=6

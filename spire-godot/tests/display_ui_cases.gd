@@ -44,10 +44,10 @@ static func r3_point_fields(c: Dictionary) -> Array:
 # 显示读只经显示事实，不再在点名函数里按 payload 字段取候选行。域外显示点（练习／捕获／路线／身体／道具／
 # 拖放等）本批不动，仍按行读，故按函数点名核对而不是全文件扫描。
 const R3_DISPLAY_POINTS={
- "_build_action_rail":["attack","pressure"],
- "_posture_layout":["wall_move"],
- "_posture_controls":["posture"],
- "_wall_controls":["wall_move","posture"],
+ "_attack_rows":["attack"],
+ "_action_leaves":["attack","pressure"],
+ "_posture_leaves":["posture"],
+ "_wall_leaves":["wall_move"],
  "_bottom_controls":["flow","surrender"],
  "_hand_choice":["card"],
 }
@@ -902,7 +902,7 @@ static func present_routes_actions_or_full(t) -> void:
  var ui=t.ui
  ui.restart(42);await t.frames(8)
  ui.render(ui.view);await t.frames()
- t.check(String(ui.view.phase)=="battle" and ui.find_child("GameHeader",true,false)!=null and not bool(ui.view.pressure.overloaded) and not ui._selecting_hand() and not ui.quick_release_open and ui.view.card_chain.is_empty() and not bool(ui.view.reward_panel.active),"DISPLAY actions fixture is a battle page without full-render extras")
+ t.check(String(ui.view.phase)=="battle" and ui.find_child("GameHeader",true,false)!=null and not bool(ui.view.pressure.overloaded) and not ui._selecting_hand() and ui.view.card_chain.is_empty() and not bool(ui.view.reward_panel.active),"DISPLAY actions fixture is a battle page without full-render extras")
  t.check(t.action_button("AttackActions","node")!=null and t.action_button("DeepBreath","node")!=null,"DISPLAY actions fixture has AttackActions and DeepBreath")
  var counting=GetViewCountingGame.new(42,false,"equipment",false)
  t.check(counting.restore_snapshot(ui.game.export_snapshot()).ok,"DISPLAY actions counting wrapper restores the live run")
@@ -924,7 +924,7 @@ static func present_routes_actions_or_full(t) -> void:
  t.check(ui.find_children("AttackActions","",true,false).size()==1,"DISPLAY present actions keeps a single AttackActions")
  t.check(t.action_button("DeepBreath","node")==breath,"DISPLAY present actions keeps DeepBreath instance")
  t.check(ui.find_children("DeepBreath","",true,false).size()==1,"DISPLAY present actions keeps a single DeepBreath")
- t.check(ui.find_children("ActionRailToggle","",true,false).size()==1,"DISPLAY present actions keeps a single ActionRailToggle")
+ t.check(ui.find_children("ActionMenuButton","",true,false).size()==1,"DISPLAY present actions keeps a single ActionMenuButton")
  t.check(ui.find_child("GameHeader",true,false)==header,"DISPLAY present actions keeps GameHeader")
  t.check(relic==null or ui.find_child("RelicStrip",true,false)==relic,"DISPLAY present actions keeps RelicStrip instance when present")
  t.check(wrist==null or ui.body_buttons.wrist==wrist,"DISPLAY present actions keeps wrist instance")
@@ -942,7 +942,7 @@ static func present_routes_actions_or_full(t) -> void:
  t.check(is_instance_valid(header_after_unknown) and header_after_unknown.get_instance_id()!=header_before_unknown.get_instance_id(),"DISPLAY present unknown section replaces GameHeader")
  t.check(counting.get_view_calls==baseline,"DISPLAY present unknown section does not call get_view")
  var header_after_full=header_after_unknown
- var rail_before_mutation=t.action_button("AttackActions","node")
+ var breath_before_mutation=t.action_button("DeepBreath","node").get_instance_id()
  var probe=null
  for fact in ui.view.display_facts:
   if String(fact.get("group",""))=="pressure" and String(fact.payload.get("kind",""))=="calm":
@@ -952,12 +952,9 @@ static func present_routes_actions_or_full(t) -> void:
  probe.label="probe-actions"
  ui.present(["actions"]);await t.frames()
  t.check(ui.find_child("GameHeader",true,false)==header_after_full,"DISPLAY present actions after a key change keeps GameHeader")
- var rail_after_mutation=t.action_button("AttackActions","node")
- t.check(is_instance_valid(rail_after_mutation) and rail_after_mutation.get_instance_id()!=rail_before_mutation.get_instance_id(),"DISPLAY present actions rebuilds AttackActions when the presentation key changes")
  breath=t.action_button("DeepBreath","node")
- t.check(is_instance_valid(breath),"DISPLAY present actions rebuilt DeepBreath")
- var title=breath.find_child("BasicAttackTitle",true,false)
- t.check(title!=null and String(title.text).contains("probe-actions"),"DISPLAY present actions shows the mutated calm label")
+ t.check(is_instance_valid(breath) and breath.get_instance_id()!=breath_before_mutation,"DISPLAY present actions rebuilds DeepBreath when the presentation key changes")
+ t.check(t.visible_text(breath).contains("probe-actions"),"DISPLAY present actions shows the mutated calm label")
  t.check(ui.find_children("AttackActions","",true,false).size()==1,"DISPLAY present actions after a key change keeps a single AttackActions")
  t.check(counting.get_view_calls==baseline,"DISPLAY present actions after a key change does not call get_view")
  var header_after_mutation=ui.find_child("GameHeader",true,false)
@@ -991,7 +988,7 @@ static func present_routes_posture_or_full(t) -> void:
  ui.restart(42);await t.frames(8)
  ui.render(ui.view);await t.frames()
  t.check(String(ui.view.phase)=="battle" and not ui.show_route and ui.find_child("GameHeader",true,false)!=null and not bool(ui.view.pressure.overloaded),"DISPLAY posture fixture is a battle page with GameHeader")
- t.check(t.action_button("PostureChoices","node")!=null and t.action_button("Posture_sit","node")!=null,"DISPLAY posture fixture has PostureChoices and Posture_sit")
+ t.check(t.action_button("Posture_sit","node")!=null,"DISPLAY posture fixture has Posture_sit")
  var counting=GetViewCountingGame.new(42,false,"equipment",false)
  t.check(counting.restore_snapshot(ui.game.export_snapshot()).ok,"DISPLAY posture counting wrapper restores the live run")
  ui.game=counting
@@ -1003,16 +1000,13 @@ static func present_routes_posture_or_full(t) -> void:
  var relics=ui.find_children("RelicStrip","",true,false)
  var relic=relics[0] if not relics.is_empty() else null
  var rail=t.action_button("AttackActions","node")
- var choices=t.action_button("PostureChoices","node")
  var sit=t.action_button("Posture_sit","node")
  var wall=t.action_button("WallMove_toward","node")
  var end_button=ui.find_child("EndTurnButton",true,false)
  var wrist=ui.body_buttons.get("wrist")
- t.check(is_instance_valid(header) and is_instance_valid(choices) and is_instance_valid(sit),"DISPLAY posture baseline has header, PostureChoices, and Posture_sit")
+ t.check(is_instance_valid(header) and is_instance_valid(sit),"DISPLAY posture baseline has header and Posture_sit")
  ui.present(["posture"]);await t.frames()
  ui.present(["posture"]);await t.frames()
- t.check(t.action_button("PostureChoices","node")==choices,"DISPLAY present posture keeps PostureChoices on key hit")
- t.check(present_named_live_count(ui,"PostureChoices")==1,"DISPLAY present posture keeps a single PostureChoices")
  t.check(t.action_button("Posture_sit","node")==sit,"DISPLAY present posture keeps Posture_sit instance")
  t.check(present_named_live_count(ui,"Posture_sit")==1,"DISPLAY present posture keeps a single Posture_sit")
  t.check(wall==null or t.action_button("WallMove_toward","node")==wall,"DISPLAY present posture keeps WallMove_toward instance when present")
@@ -1037,7 +1031,7 @@ static func present_routes_posture_or_full(t) -> void:
  t.check(counting.get_view_calls==baseline,"DISPLAY present unknown section does not call get_view")
  var header_after_full=header_after_unknown
  var end_after_full=ui.find_child("EndTurnButton",true,false)
- var choices_before_mutation=t.action_button("PostureChoices","node")
+ var choices_before_mutation=t.action_button("Posture_sit","node")
  var probe=null
  for fact in ui.view.display_facts:
   if String(fact.get("group",""))=="posture" and bool(fact.payload.get("adjacent",false)) and String(fact.payload.get("dest",""))=="sit" and not bool(fact.payload.get("wall",false)):
@@ -1047,30 +1041,30 @@ static func present_routes_posture_or_full(t) -> void:
  probe.cost=99
  ui.present(["posture"]);await t.frames()
  t.check(ui.find_child("GameHeader",true,false)==header_after_full,"DISPLAY present posture after a key change keeps GameHeader")
- var choices_after_mutation=t.action_button("PostureChoices","node")
- t.check(is_instance_valid(choices_after_mutation) and choices_after_mutation.get_instance_id()!=choices_before_mutation.get_instance_id(),"DISPLAY present posture rebuilds PostureChoices when the presentation key changes")
+ var choices_after_mutation=t.action_button("Posture_sit","node")
+ t.check(is_instance_valid(choices_after_mutation) and choices_after_mutation.get_instance_id()!=choices_before_mutation.get_instance_id(),"DISPLAY present posture rebuilds Posture_sit when the presentation key changes")
  sit=t.action_button("Posture_sit","node")
- t.check(sit!=null and String(sit.text).contains("99"),"DISPLAY present posture shows the mutated sit cost")
- t.check(present_named_live_count(ui,"PostureChoices")==1,"DISPLAY present posture after a key change keeps a single PostureChoices")
+ t.check(sit!=null and sit.get_node("BasicActionEnergy/EnergyCost").text=="99","DISPLAY present posture shows the mutated sit cost")
+ t.check(present_named_live_count(ui,"Posture_sit")==1,"DISPLAY present posture after a key change keeps a single Posture_sit")
  t.check(end_after_full==null or ui.find_child("EndTurnButton",true,false)==end_after_full,"DISPLAY present posture after a key change keeps EndTurnButton")
  t.check(counting.get_view_calls==baseline,"DISPLAY present posture after a key change does not call get_view")
  var header_after_mutation=ui.find_child("GameHeader",true,false)
- var choices_after_posture_mutation=t.action_button("PostureChoices","node")
+ var choices_after_posture_mutation=t.action_button("Posture_sit","node")
  ui.present(["header"]);await t.frames()
  t.check(ui.find_child("GameHeader",true,false)==header_after_mutation,"DISPLAY present header still keeps GameHeader")
- t.check(t.action_button("PostureChoices","node")==choices_after_posture_mutation,"DISPLAY present header does not replace PostureChoices")
+ t.check(t.action_button("Posture_sit","node")==choices_after_posture_mutation,"DISPLAY present header does not replace Posture_sit")
  ui.present(["body_bar"]);await t.frames()
  t.check(ui.find_child("GameHeader",true,false)==header_after_mutation,"DISPLAY present body_bar still keeps GameHeader")
- t.check(t.action_button("PostureChoices","node")==choices_after_posture_mutation,"DISPLAY present body_bar does not replace PostureChoices")
+ t.check(t.action_button("Posture_sit","node")==choices_after_posture_mutation,"DISPLAY present body_bar does not replace Posture_sit")
  ui.present(["relics"]);await t.frames()
  t.check(ui.find_child("GameHeader",true,false)==header_after_mutation,"DISPLAY present relics still keeps GameHeader")
- t.check(t.action_button("PostureChoices","node")==choices_after_posture_mutation,"DISPLAY present relics does not replace PostureChoices")
+ t.check(t.action_button("Posture_sit","node")==choices_after_posture_mutation,"DISPLAY present relics does not replace Posture_sit")
  ui.present(["hand"]);await t.frames()
  t.check(ui.find_child("GameHeader",true,false)==header_after_mutation,"DISPLAY present hand still keeps GameHeader")
- t.check(t.action_button("PostureChoices","node")==choices_after_posture_mutation,"DISPLAY present hand does not replace PostureChoices")
+ t.check(t.action_button("Posture_sit","node")==choices_after_posture_mutation,"DISPLAY present hand does not replace Posture_sit")
  ui.present(["actions"]);await t.frames()
  t.check(ui.find_child("GameHeader",true,false)==header_after_mutation,"DISPLAY present actions still keeps GameHeader")
- t.check(t.action_button("PostureChoices","node")==choices_after_posture_mutation,"DISPLAY present actions does not replace PostureChoices")
+ t.check(t.action_button("Posture_sit","node")==choices_after_posture_mutation,"DISPLAY present actions does not replace Posture_sit")
  var header_before_page=ui.find_child("GameHeader",true,false)
  ui.present(["page"]);await t.frames()
  var header_after_page=ui.find_child("GameHeader",true,false)
@@ -1100,7 +1094,6 @@ static func present_routes_resources_or_full(t) -> void:
  var relics=ui.find_children("RelicStrip","",true,false)
  var relic=relics[0] if not relics.is_empty() else null
  var rail=t.action_button("AttackActions","node")
- var choices=t.action_button("PostureChoices","node")
  var sit=t.action_button("Posture_sit","node")
  var panel=ui.find_child("EnergyMedallion",true,false)
  var energy=ui.find_child("EnergyValue",true,false)
@@ -1124,7 +1117,6 @@ static func present_routes_resources_or_full(t) -> void:
  t.check(ui.find_child("GameHeader",true,false)==header,"DISPLAY present resources keeps GameHeader")
  t.check(relic==null or ui.find_child("RelicStrip",true,false)==relic,"DISPLAY present resources keeps RelicStrip instance when present")
  t.check(rail==null or t.action_button("AttackActions","node")==rail,"DISPLAY present resources keeps AttackActions instance when present")
- t.check(choices==null or t.action_button("PostureChoices","node")==choices,"DISPLAY present resources keeps PostureChoices instance when present")
  t.check(sit==null or t.action_button("Posture_sit","node")==sit,"DISPLAY present resources keeps Posture_sit instance when present")
  t.check(wrist==null or ui.body_buttons.wrist==wrist,"DISPLAY present resources keeps wrist instance")
  t.check(hero_overload==null or ui.find_child("HeroOverload",true,false)==hero_overload,"DISPLAY present resources keeps HeroOverload instance when present")
@@ -1143,7 +1135,7 @@ static func present_routes_resources_or_full(t) -> void:
  t.check(is_instance_valid(header_after_unknown) and header_after_unknown.get_instance_id()!=header_before_unknown.get_instance_id(),"DISPLAY present unknown section replaces GameHeader")
  t.check(counting.get_view_calls==baseline,"DISPLAY present unknown section does not call get_view")
  var header_after_full=header_after_unknown
- var choices_after_full=t.action_button("PostureChoices","node")
+ var choices_after_full=t.action_button("Posture_sit","node")
  var panel_before_mutation=ui.find_child("EnergyMedallion",true,false)
  ui.view.energy=99
  ui.present(["resources"]);await t.frames()
@@ -1155,7 +1147,7 @@ static func present_routes_resources_or_full(t) -> void:
  t.check(present_named_live_count(ui,"EnergyMedallion")==1,"DISPLAY present resources after a key change keeps a single EnergyMedallion")
  t.check(present_named_live_count(ui,"EnergyMedallion")==1,"DISPLAY present resources after a key change keeps a single EnergyMedallion")
  t.check(present_named_live_count(ui,"EndTurnButton")==1,"DISPLAY present resources after a key change keeps a single EndTurnButton")
- t.check(choices_after_full==null or t.action_button("PostureChoices","node")==choices_after_full,"DISPLAY present resources after a key change keeps PostureChoices")
+ t.check(choices_after_full==null or t.action_button("Posture_sit","node")==choices_after_full,"DISPLAY present resources after a key change keeps Posture_sit")
  t.check(counting.get_view_calls==baseline,"DISPLAY present resources after a key change does not call get_view")
  var header_after_mutation=ui.find_child("GameHeader",true,false)
  var panel_after_resources_mutation=ui.find_child("EnergyMedallion",true,false)
@@ -1212,7 +1204,7 @@ static func present_routes_show_log_or_full(t) -> void:
  var details=ui.find_child("LogDetails",true,false)
  var panel=ui.find_child("EnergyMedallion",true,false)
  var rail=t.action_button("AttackActions","node")
- var choices=t.action_button("PostureChoices","node")
+ var choices=t.action_button("Posture_sit","node")
  var wrist=ui.body_buttons.get("wrist")
  t.check(is_instance_valid(header) and is_instance_valid(layer) and is_instance_valid(drawer) and is_instance_valid(dismiss) and is_instance_valid(back) and is_instance_valid(details),"DISPLAY show_log baseline has header and log overlay")
  ui.present(["show_log"]);await t.frames()
@@ -1230,7 +1222,7 @@ static func present_routes_show_log_or_full(t) -> void:
  t.check(ui.find_child("GameHeader",true,false)==header,"DISPLAY present show_log keeps GameHeader")
  t.check(panel==null or ui.find_child("EnergyMedallion",true,false)==panel,"DISPLAY present show_log keeps EnergyMedallion instance when present")
  t.check(rail==null or t.action_button("AttackActions","node")==rail,"DISPLAY present show_log keeps AttackActions instance when present")
- t.check(choices==null or t.action_button("PostureChoices","node")==choices,"DISPLAY present show_log keeps PostureChoices instance when present")
+ t.check(choices==null or t.action_button("Posture_sit","node")==choices,"DISPLAY present show_log keeps Posture_sit instance when present")
  t.check(wrist==null or ui.body_buttons.wrist==wrist,"DISPLAY present show_log keeps wrist instance")
  t.check(is_instance_valid(ui.layout.hero) and ui.layout.hero.visible and is_instance_valid(ui.layout.body),"DISPLAY present show_log keeps hero and body")
  t.check(ui.layout.enemies.values().all(func(group):return is_instance_valid(group)),"DISPLAY present show_log keeps enemies")
@@ -1300,7 +1292,7 @@ static func present_routes_body_details_or_full(t) -> void:
  var ui=t.ui
  ui.restart(42);await t.frames(8)
  ui.render(ui.view);await t.frames()
- t.check(String(ui.view.phase)=="battle" and ui.find_child("GameHeader",true,false)!=null and not ui.show_route and not bool(ui.view.pressure.overloaded) and not ui._selecting_hand() and not ui.quick_release_open and not bool(ui.view.pending_retain),"DISPLAY body_details fixture is a battle page with GameHeader")
+ t.check(String(ui.view.phase)=="battle" and ui.find_child("GameHeader",true,false)!=null and not ui.show_route and not bool(ui.view.pressure.overloaded) and not ui._selecting_hand() and not bool(ui.view.pending_retain),"DISPLAY body_details fixture is a battle page with GameHeader")
  ui.selected_slot="wrist";ui.show_body=true;ui.selected_card="";ui.selected_candidate=""
  ui.render(ui.view);await t.frames()
  t.check(ui.find_child("EquipmentDetails",true,false)!=null and ui.find_child("CloseEquipmentDetails",true,false)!=null and ui.find_child("EquipmentTutorial",true,false)!=null,"DISPLAY body_details fixture has EquipmentDetails")
@@ -1321,7 +1313,7 @@ static func present_routes_body_details_or_full(t) -> void:
  var panel=ui.find_child("BodyEquipmentPanel",true,false)
  var resources=ui.find_child("EnergyMedallion",true,false)
  var rail=t.action_button("AttackActions","node")
- var choices=t.action_button("PostureChoices","node")
+ var choices=t.action_button("Posture_sit","node")
  var drawer=ui.find_child("InformationDrawer",true,false)
  var wrist=ui.body_buttons.get("wrist")
  t.check(is_instance_valid(header) and is_instance_valid(details) and is_instance_valid(close) and is_instance_valid(tutorial),"DISPLAY body_details baseline has header and equipment details")
@@ -1344,7 +1336,7 @@ static func present_routes_body_details_or_full(t) -> void:
  t.check(panel==null or ui.find_child("BodyEquipmentPanel",true,false)==panel,"DISPLAY present body_details keeps BodyEquipmentPanel instance when present")
  t.check(resources==null or ui.find_child("EnergyMedallion",true,false)==resources,"DISPLAY present body_details keeps EnergyMedallion instance when present")
  t.check(rail==null or t.action_button("AttackActions","node")==rail,"DISPLAY present body_details keeps AttackActions instance when present")
- t.check(choices==null or t.action_button("PostureChoices","node")==choices,"DISPLAY present body_details keeps PostureChoices instance when present")
+ t.check(choices==null or t.action_button("Posture_sit","node")==choices,"DISPLAY present body_details keeps Posture_sit instance when present")
  t.check(drawer==null or ui.find_child("InformationDrawer",true,false)==drawer,"DISPLAY present body_details keeps InformationDrawer instance when present")
  t.check(wrist==null or ui.body_buttons.wrist==wrist,"DISPLAY present body_details keeps wrist instance")
  t.check(is_instance_valid(ui.layout.hero) and ui.layout.hero.visible and is_instance_valid(ui.layout.body),"DISPLAY present body_details keeps hero and body")
@@ -1449,7 +1441,7 @@ static func present_routes_pickers_or_full(t) -> void:
  var cancel=ui.find_child("HandTargetCancel",true,false)
  var drawer=ui.find_child("InformationDrawer",true,false)
  var resources=ui.find_child("EnergyMedallion",true,false)
- var choices=t.action_button("PostureChoices","node")
+ var choices=t.action_button("Posture_sit","node")
  var wrist=ui.body_buttons.get("wrist")
  t.check(is_instance_valid(header) and is_instance_valid(bar) and is_instance_valid(cancel) and bar.is_ancestor_of(cancel),"DISPLAY pickers baseline has header and HandSelectionBar")
  var header_before_hit=ui.find_child("GameHeader",true,false)
@@ -1464,7 +1456,7 @@ static func present_routes_pickers_or_full(t) -> void:
  t.check(ui.find_child("GameHeader",true,false)==header_before_hit,"DISPLAY present pickers keeps GameHeader")
  t.check(drawer==null or ui.find_child("InformationDrawer",true,false)==drawer,"DISPLAY present pickers keeps InformationDrawer instance when present")
  t.check(resources==null or ui.find_child("EnergyMedallion",true,false)==resources,"DISPLAY present pickers keeps EnergyMedallion instance when present")
- t.check(choices==null or t.action_button("PostureChoices","node")==choices,"DISPLAY present pickers keeps PostureChoices instance when present")
+ t.check(choices==null or t.action_button("Posture_sit","node")==choices,"DISPLAY present pickers keeps Posture_sit instance when present")
  t.check(wrist==null or ui.body_buttons.wrist==wrist,"DISPLAY present pickers keeps wrist instance")
  t.check(is_instance_valid(ui.layout.hero) and ui.layout.hero.visible and is_instance_valid(ui.layout.body),"DISPLAY present pickers keeps hero and body")
  t.check(ui.layout.enemies.values().all(func(group):return is_instance_valid(group)),"DISPLAY present pickers keeps enemies")
@@ -1552,7 +1544,7 @@ static func present_routes_speech_or_full(t) -> void:
  var body=ui.find_child("HeroSpeechText",true,false)
  var drawer=ui.find_child("InformationDrawer",true,false)
  var resources=ui.find_child("EnergyMedallion",true,false)
- var choices=t.action_button("PostureChoices","node")
+ var choices=t.action_button("Posture_sit","node")
  var rail=t.action_button("AttackActions","node")
  var wrist=ui.body_buttons.get("wrist")
  t.check(is_instance_valid(header) and is_instance_valid(group) and is_instance_valid(bubble) and is_instance_valid(body) and group.is_ancestor_of(bubble) and group.is_ancestor_of(body),"DISPLAY speech baseline has header and HeroSpeechGroup")
@@ -1571,7 +1563,7 @@ static func present_routes_speech_or_full(t) -> void:
  t.check(ui.find_child("GameHeader",true,false)==header_before_hit,"DISPLAY present speech keeps GameHeader")
  t.check(drawer==null or ui.find_child("InformationDrawer",true,false)==drawer,"DISPLAY present speech keeps InformationDrawer instance when present")
  t.check(resources==null or ui.find_child("EnergyMedallion",true,false)==resources,"DISPLAY present speech keeps EnergyMedallion instance when present")
- t.check(choices==null or t.action_button("PostureChoices","node")==choices,"DISPLAY present speech keeps PostureChoices instance when present")
+ t.check(choices==null or t.action_button("Posture_sit","node")==choices,"DISPLAY present speech keeps Posture_sit instance when present")
  t.check(rail==null or t.action_button("AttackActions","node")==rail,"DISPLAY present speech keeps AttackActions instance when present")
  t.check(wrist==null or ui.body_buttons.wrist==wrist,"DISPLAY present speech keeps wrist instance")
  t.check(is_instance_valid(ui.layout.hero) and ui.layout.hero.visible and is_instance_valid(ui.layout.body),"DISPLAY present speech keeps hero and body")
@@ -1663,7 +1655,7 @@ static func present_routes_notice_or_full(t) -> void:
  var term=ui.find_child("TermExplanation",true,false)
  var drawer=ui.find_child("InformationDrawer",true,false)
  var resources=ui.find_child("EnergyMedallion",true,false)
- var choices=t.action_button("PostureChoices","node")
+ var choices=t.action_button("Posture_sit","node")
  var rail=t.action_button("AttackActions","node")
  var speech=ui.find_child("HeroSpeechGroup",true,false)
  var wrist=ui.body_buttons.get("wrist")
@@ -1681,7 +1673,7 @@ static func present_routes_notice_or_full(t) -> void:
  t.check(ui.find_child("GameHeader",true,false)==header_before_hit,"DISPLAY present notice keeps GameHeader")
  t.check(drawer==null or ui.find_child("InformationDrawer",true,false)==drawer,"DISPLAY present notice keeps InformationDrawer instance when present")
  t.check(resources==null or ui.find_child("EnergyMedallion",true,false)==resources,"DISPLAY present notice keeps EnergyMedallion instance when present")
- t.check(choices==null or t.action_button("PostureChoices","node")==choices,"DISPLAY present notice keeps PostureChoices instance when present")
+ t.check(choices==null or t.action_button("Posture_sit","node")==choices,"DISPLAY present notice keeps Posture_sit instance when present")
  t.check(rail==null or t.action_button("AttackActions","node")==rail,"DISPLAY present notice keeps AttackActions instance when present")
  t.check(speech==null or ui.find_child("HeroSpeechGroup",true,false)==speech,"DISPLAY present notice keeps HeroSpeechGroup instance when present")
  t.check(wrist==null or ui.body_buttons.wrist==wrist,"DISPLAY present notice keeps wrist instance")
@@ -1771,7 +1763,7 @@ static func present_routes_drawers_or_full(t) -> void:
  var saves=ui.find_child("OpenSaves",true,false)
  var quick=ui.find_child("QuickSL",true,false)
  var resources=ui.find_child("EnergyMedallion",true,false)
- var choices=t.action_button("PostureChoices","node")
+ var choices=t.action_button("Posture_sit","node")
  var rail=t.action_button("AttackActions","node")
  var speech=ui.find_child("HeroSpeechGroup",true,false)
  var wrist=ui.body_buttons.get("wrist")
@@ -1794,7 +1786,7 @@ static func present_routes_drawers_or_full(t) -> void:
  t.check(ui.find_child("InformationLayer",true,false).is_ancestor_of(ui.find_child("QuickSL",true,false)),"DISPLAY present drawers keeps QuickSL under InformationLayer")
  t.check(ui.find_child("GameHeader",true,false)==header_before_hit,"DISPLAY present drawers keeps GameHeader")
  t.check(resources==null or ui.find_child("EnergyMedallion",true,false)==resources,"DISPLAY present drawers keeps EnergyMedallion instance when present")
- t.check(choices==null or t.action_button("PostureChoices","node")==choices,"DISPLAY present drawers keeps PostureChoices instance when present")
+ t.check(choices==null or t.action_button("Posture_sit","node")==choices,"DISPLAY present drawers keeps Posture_sit instance when present")
  t.check(rail==null or t.action_button("AttackActions","node")==rail,"DISPLAY present drawers keeps AttackActions instance when present")
  t.check(speech==null or ui.find_child("HeroSpeechGroup",true,false)==speech,"DISPLAY present drawers keeps HeroSpeechGroup instance when present")
  t.check(wrist==null or ui.body_buttons.wrist==wrist,"DISPLAY present drawers keeps wrist instance")
@@ -1890,7 +1882,7 @@ static func present_routes_scene_instances_or_full(t) -> void:
  var intent_count=present_named_live_count(ui,"IntentIcon_*")
  var enemy_select=ui.find_child("EnemySelect_*",true,false)
  var resources=ui.find_child("EnergyMedallion",true,false)
- var choices=t.action_button("PostureChoices","node")
+ var choices=t.action_button("Posture_sit","node")
  var rail=t.action_button("AttackActions","node")
  var drawer=ui.find_child("InformationDrawer",true,false)
  var speech=ui.find_child("HeroSpeechGroup",true,false)
@@ -1911,7 +1903,7 @@ static func present_routes_scene_instances_or_full(t) -> void:
  t.check(enemy_select==null or ui.find_child("EnemySelect_*",true,false)==enemy_select,"DISPLAY present scene_instances keeps EnemySelect instance when present")
  t.check(ui.find_child("GameHeader",true,false)==header_before_hit,"DISPLAY present scene_instances keeps GameHeader")
  t.check(resources==null or ui.find_child("EnergyMedallion",true,false)==resources,"DISPLAY present scene_instances keeps EnergyMedallion instance when present")
- t.check(choices==null or t.action_button("PostureChoices","node")==choices,"DISPLAY present scene_instances keeps PostureChoices instance when present")
+ t.check(choices==null or t.action_button("Posture_sit","node")==choices,"DISPLAY present scene_instances keeps Posture_sit instance when present")
  t.check(rail==null or t.action_button("AttackActions","node")==rail,"DISPLAY present scene_instances keeps AttackActions instance when present")
  t.check(drawer==null or ui.find_child("InformationDrawer",true,false)==drawer,"DISPLAY present scene_instances keeps InformationDrawer instance when present")
  t.check(speech==null or ui.find_child("HeroSpeechGroup",true,false)==speech,"DISPLAY present scene_instances keeps HeroSpeechGroup instance when present")
@@ -2496,8 +2488,8 @@ static func battle_metrics_geometry(t) -> void:
   t.check(bounds.encloses(tree_box),"METRICS v2 "+tag+"outer ring plus half a node fits in tree_bounds: "+str(tree_box)+" in "+str(bounds))
  # Superseded keys keep their pre-layout-v2 values (no reader changes in this table revision);
  # the expected literals are BattleMetrics.regions output at commit eb0559b.
- var old_desktop={"action_panel":Rect2(384,482,1000,144),"action_menu_button":Rect2(1330,629,249,56),"side_dock":Rect2(0,64,260,531),"hero_stage":Rect2(442.1,170.5,295.8,331.5),"hero_status":Rect2(386,196,52,306),"overlay":Rect2(0,64,1600,482),"overlay_beside_actions":Rect2(0,64,1600,418),"hand_band":Rect2(398,630,904,270),"hand_card_height":252.0,"enemy_stage_left":788.0,"enemy_stage_width":780.0,"canvas":Vector2(1600,900)}
- var old_coarse={"action_panel":Rect2(384,390,1000,236),"action_menu_button":Rect2(1330,629,249,102),"side_dock":Rect2(0,64,260,531),"overlay_beside_actions":Rect2(0,64,1600,326)}
+ var old_desktop={"side_dock":Rect2(0,64,260,531),"hero_stage":Rect2(442.1,170.5,295.8,331.5),"hero_status":Rect2(386,196,52,306),"overlay":Rect2(0,64,1600,482),"hand_band":Rect2(398,630,904,270),"hand_card_height":252.0,"enemy_stage_left":788.0,"enemy_stage_width":780.0,"canvas":Vector2(1600,900)}
+ var old_coarse={"side_dock":Rect2(0,64,260,531)}
  var drift=[]
  for pair in [[desktop_regions,old_desktop],[coarse_regions,old_coarse]]:
   for key in pair[1]:
@@ -2686,7 +2678,7 @@ static func battle_three_viewports(t) -> void:
    await t.capture("ui-v2-"+tag+"-idle-witch.png")
    ui.selected_character=idle_character;ui.restart(42);await t.frames(8)
    await t.move_mouse(Vector2(4,4));await t.frames(30)
-  t.action_button("BasicActionRail","node");await t.frames(30)
+  t.action_button("BasicAttack_strike","node");await t.frames(30)
   t.check(ui.action_menu_open,"VIEWPORTS "+tag+" a real click opens the action entry")
   await t.capture("ui-v2-"+tag+"-open.png")
   var frozen=ui.game.export_snapshot()
@@ -2832,7 +2824,7 @@ static func palette_single_switch(t) -> void:
  ui.selected_character="witch"
  ui.restart(42);await t.frames(4)
  t.check(ui.applied_palette=="witch" and switches.call()==6 and ui.theme!=theme,"PALETTE a new run with another character switches once and rebuilds the theme: "+str(switches.call()))
- # The rail exists only while the action menu is open; restart closes it, so open it first.
+ # The categories exist only while the action tree is open; restart folds it, so open it first.
  ui._set_action_menu(true);await t.frames()
  # Called without a redraw: a redraw renders the current view, whose character (witch) is switched
  # back at once. In the product only render() and the home pick call the switch, each with the id
@@ -2841,9 +2833,9 @@ static func palette_single_switch(t) -> void:
  ui._apply_character_palette("nobody",false);await t.frames()
  t.check(ui.applied_palette=="nobody" and switches.call()==7 and ui.theme!=theme and Palette.TOKENS.all(func(k):return Palette.color(k)==Palette.DEFAULT_PALETTE[k]),"PALETTE an unregistered character id switches to the default table and rebuilds the theme: "+ui.applied_palette)
  theme=ui.theme
- var rail=ui.find_child("BasicActionRail",true,false)
+ var rail=ui.find_child("ActionCategory_self",true,false)
  ui._apply_character_palette("stranger");await t.frames()
- t.check(ui.applied_palette=="stranger" and switches.call()==8 and rail!=null and ui.theme==theme and is_instance_valid(rail) and ui.find_child("BasicActionRail",true,false)==rail,"PALETTE a switch whose merged table is unchanged rebuilds neither the theme nor the page")
+ t.check(ui.applied_palette=="stranger" and switches.call()==8 and rail!=null and ui.theme==theme and is_instance_valid(rail) and ui.find_child("ActionCategory_self",true,false)==rail,"PALETTE a switch whose merged table is unchanged rebuilds neither the theme nor the page")
  ui._set_action_menu(false);await t.frames()
  # The fallback ids above left the active table out of step with the view (witch); the first density
  # pass keeps the region table and does not render, so render once to put the view's table back.
@@ -2992,7 +2984,7 @@ static func palette_override_reaches_built_colours(t) -> void:
 const V2_LEAVES=["body_plus","vitals","items","nav","relics","enemy_stage","ribbon","energy","mana","card_band","draw_pile","discard_pile","action_orb","end_turn","surrender"]
 const V2_CONTROLS=["body_plus","items","nav","relics","energy","mana","draw_pile","discard_pile","action_orb","end_turn","surrender"]
 # Keys of BattleMetrics.regions at commit eb0559b, before the layout v2 keys were added.
-const V2_SUPERSEDED=["action_panel","action_menu_button","canvas","hero_stage","hero_status","enemy_stage_left","enemy_stage_width","hand_band","hand_card_height","side_dock","overlay","overlay_beside_actions","hit"]
+const V2_SUPERSEDED=["canvas","hero_stage","hero_status","enemy_stage_left","enemy_stage_width","hand_band","hand_card_height","side_dock","overlay","hit"]
 const V2_NESTED={"body_plus":"portrait_column","vitals":"portrait_column","items":"top_bar","nav":"top_bar","draw_pile":"card_band","discard_pile":"card_band","hero":"stage","hero_status":"stage"}
 # The palette-switch survivor (MoonlitGallery) repaints through its rest setter only when a token
 # it paints changed. The test writes rest directly with its current value: that is the exact write
@@ -4030,7 +4022,7 @@ static func submit_full_fallback_uses_source(t) -> void:
 const ReadQueries=preload("res://ui/target_queries.gd")
 const EXTERNAL_READ_OWNERS={
  "ui/mana_flask.gd":["resources",["build"]],
- "ui/quick_release_bar.gd":["body_bar",["_usable_targets","idle_candidate","_candidate_for"]],
+ "ui/quick_release_bar.gd":["body_bar",["_usable_targets"]],
  "ui/event_screen.gd":["page",["build","drawer"]],
  "ui/shop_screen.gd":["page",["_ready","_card_offer","_offer","services"]],
  "ui/reward_screen.gd":["page",["build","row","cards","relics","skip_button"]],
@@ -4381,8 +4373,9 @@ static func present_demand_recorder(t) -> void:
    if not await _record_card_inputs(t,session,uid,int(cell[1])):
     present_demand_recorder_end(t,session)
     continue
-   ui.quick_release_open=true;ui.render(ui.view);await t.frames(2)
-   ui.quick_release_open=false;ui.show_body=false;ui.selected_card="";ui.render(ui.view);await t.frames(2)
+   ui._set_action_menu(true);ui.render(ui.view);await t.frames(2)
+   ui._press_action_category("release");await t.frames(2)
+   ui._set_action_menu(false);ui.show_body=false;ui.selected_card="";ui.render(ui.view);await t.frames(2)
    var button=t.action_button("BasicAttack_fireball","node")
    if button!=null and not button.disabled and not ui.actor_targets.is_empty():
     var origin=button.get_global_rect().get_center()

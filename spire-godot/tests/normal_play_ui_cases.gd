@@ -41,14 +41,8 @@ static func run(t) -> void:
    ui.render();await t.frames(1)
    if p.kind=="attack":
     var before=ui.game.export_snapshot()
-    var forms=v.display_facts.filter(func(option):return option.payload.kind=="attack" and option.payload.type==p.type and option.payload.enemy==p.enemy)
-    for attempt in range(forms.size()):
-     if ui.attack_forms.get(p.type,0)==p.form: break
-     var button=t.action_button("BasicAttack_"+p.type,"node")
-     if button==null: break
-     var point=button.get_global_rect().get_center()
-     await t.mouse_button(point,MOUSE_BUTTON_RIGHT,true);await t.mouse_button(point,MOUSE_BUTTON_RIGHT,false)
-    t.check(ui.attack_forms.get(p.type,0)==p.form and ui.game.state==before,"NORMAL UI selects the actual attack form without committing a turn")
+    var leaf=t.action_button("BasicAttack_%s_%d" % [p.type,p.form],"node")
+    t.check(leaf!=null and not leaf.disabled and ui.game.state==before,"NORMAL UI reaches the actual attack form without committing a turn")
    if p.kind=="depart" and not ui.candidate_buttons.has(c.key):
     await preload("res://tests/interface_ui_cases.gd").press(t,"OpenMap")
    # The original character first sees the capture prelude over the intake page (ui/main.gd::capture_intro_required).

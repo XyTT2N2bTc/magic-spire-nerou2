@@ -8,19 +8,16 @@ static func run(t) -> void:
  ui.render();await t.frames()
  t.check(ui.find_child("WallPosition",true,false).text=="距墙2格","WALL UI shows saved position")
  var button=t.action_button("WallMove_toward","node")
- var rail=t.action_button("BasicActionRail","node")
  var sit=t.action_button("Posture_sit","node")
- t.check(button.text.contains("2格 / 1能量") and is_equal_approx(button.get_global_rect().position.y,sit.get_global_rect().position.y) and is_equal_approx(button.size.y,sit.size.y) and button.get_global_rect().end.x<sit.get_global_rect().position.x and button.get_global_rect().end.y<=rail.get_global_rect().position.y,"WALL UI movement leads the posture row, left of sitting and above the action row")
+ t.check((await t.hover_detail(button)).contains("2格 / 1能量") and button.get_node("BasicActionEnergy/EnergyCost").text=="1" and sit!=null and not button.get_global_rect().intersects(sit.get_global_rect()),"WALL UI movement states its distance and cost beside the posture leaves")
  t.check(ui.find_child("ActionSidebar",true,false)==null and not ui.show_log,"WALL UI movement is clear of log panels by default")
  var before=ui.view.round
  await Pointer.press(t,button)
  t.check(ui.view.wall_position.at_wall and ui.view.energy==2 and ui.view.round==before,"WALL UI real click reaches wall without ending turn")
  t.check(ui.find_child("WallPosition",true,false).text=="距墙0格" and t.action_button("WallMove_away","node")==null,"WALL UI shows distance only and no extra away control")
  await Pointer.press(t,t.action_button("Posture_sit","node"))
- var movement=t.action_button("WallMove_toward","node").get_global_rect()
- var posture_panel=t.action_button("PostureChoices","node")
- var rail_top=t.action_button("BasicActionRail","node").get_global_rect().position.y
- t.check(movement.end.y<=rail_top and movement.end.x<=posture_panel.get_global_rect().position.x and posture_panel.get_children().all(func(control):return control.get_global_rect().end.y<=rail_top and not control.get_global_rect().intersects(movement)),"WALL UI seated alternatives share the posture row without covering the rail or the movement tile")
+ var movement=t.action_button("WallMove_toward","node")
+ t.check(movement!=null and ["Posture_stand","Posture_stand_wall","Posture_lie"].all(func(id):return t.action_button(id,"node")!=null),"WALL UI seated alternatives stand beside the movement leaf")
  await Pointer.press(t,t.action_button("Posture_stand_wall","node"))
  t.check(ui.view.posture=="stand" and ui.view.round==before and ui.view.energy==2,"WALL UI ascent allows further actions")
  var away=Queries.select(ui.view,"wall_move",{"direction":"away"})[0]

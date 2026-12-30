@@ -164,18 +164,10 @@ func _drive(c: Dictionary, v: Dictionary) -> void:
    var body_target=Normal.target(v,p.target)
    if not body_target.is_empty(): ui.selected_slot=body_target.slot
  ui.render();await frames(1)
- # These kinds reach their buttons only through the collapsed icon action menu, and
- # tests/ui_smoke.gd::action_button clicks its entry only when the entry is the hovered control.
- # The first battle opens the tutorial drawer over that entry, so close it the way a player would.
+ # These kinds reach their leaves only through the folded action tree, and
+ # tests/ui_smoke.gd::action_button clicks its orb only when the orb is the hovered control.
+ # The first battle opens the tutorial drawer over it, so close it the way a player would.
  if p.kind in ["attack","calm","posture","wall_move"]: await close_information()
- if p.kind=="attack":
-  for attempt in range(4):
-   if ui.attack_forms.get(p.type,0)==p.form: break
-   var button=action_button("BasicAttack_"+p.type,"node")
-   if button==null: break
-   var point=button.get_global_rect().get_center()
-   await mouse_button(point,MOUSE_BUTTON_RIGHT,true);await mouse_button(point,MOUSE_BUTTON_RIGHT,false)
-   if ui.attack_forms.get(p.type,0)==p.form: break
  if p.kind=="depart" and not ui.candidate_buttons.has(c.key):
   await InterfaceCases.press(self,"OpenMap")
  if p.kind=="event":

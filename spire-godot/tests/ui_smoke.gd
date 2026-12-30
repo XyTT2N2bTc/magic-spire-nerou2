@@ -189,7 +189,7 @@ func click(kind: String, extra: Dictionary={}, settle_feedback: bool=true) -> bo
    await move_mouse(point)
    await mouse_button(point,MOUSE_BUTTON_LEFT,true)
    await mouse_button(point,MOUSE_BUTTON_LEFT,false)
- if kind in ["attack","calm","posture","wall_move"]: action_button("AttackActions","node")
+ if kind in ["attack","calm","posture","wall_move"]: return await act(kind,extra,settle_feedback)
  for c in ui.view.display_facts:
   if c.payload.kind!=kind or not c.valid: continue
   var matches=true
@@ -608,40 +608,71 @@ func finish_ui_room() -> void:
   check(committed and ui.view.version>version,"UI ROUTE completes actual discard or packing through its visible button")
   if not committed or ui.view.version==version: return
 
-# The only test path to battle action nodes. The action menu is collapsed by default, so this
-# first opens it with a real click on ActionMenuButton (no page switch: tests change pages with
-# a real click on ActionRailToggle). group "node" returns the named node (BasicAttack_*,
-# DeepBreath, Posture_*, WallMove_*, PostureChoices, AttackActions, BasicActionRail,
-# ActionRailToggle, QuickRelease_*); other groups resolve a candidate's registered button.
+# One battle action by real presses: its leaf (action_button), then for an attack or a spell the
+# enemy it aims at (the hero for a row without one). `extra` narrows the usable row; without a form
+# the armed one is taken, without an enemy the selected one, else the first usable row. True once
+# the action was submitted (the view version moved).
+func act(kind: String, extra: Dictionary={}, settle_feedback: bool=true) -> bool:
+ var rows=ui.view.display_facts.filter(func(c):return c.payload.kind==kind and c.valid and extra.keys().all(func(k):return c.payload.get(k)==extra[k]))
+ var rank=func(c):return (2 if int(c.payload.get("form",0))==int(ui.attack_forms.get(String(c.payload.get("type","")),0)) else 0)+(1 if String(c.payload.get("enemy",""))==ui.selected_enemy else 0)
+ var order=range(rows.size());order.sort_custom(func(a,b):return rank.call(rows[a])>rank.call(rows[b]) if rank.call(rows[a])!=rank.call(rows[b]) else a<b)
+ for i in order:
+  var c: Dictionary=rows[i]
+  var id={"attack":"BasicAttack_%s_%s" % [c.payload.get("type",""),c.payload.get("form",0)],"calm":"DeepBreath","posture":"Posture_%s%s" % [c.payload.get("dest",""),"_wall" if c.payload.get("wall",false) else ""],"wall_move":"WallMove_%s" % c.payload.get("direction","")}[kind]
+  var leaf=action_button(id,"node") as BaseButton
+  if leaf==null or leaf.disabled: continue
+  var version=ui.view.version
+  if not tap(leaf): continue
+  if kind=="attack" and not c.payload.get("charge_action",false):
+   var foe=String(c.payload.get("enemy",""))
+   var actor=ui.actor_targets.get(foe if foe!="" else "hero")
+   if actor==null or not tap(actor): return false
+   # A row aimed at a restraint goes on in the picker the hero opens.
+   if foe=="":
+    await frames();await settle_picker(String(c.payload.get("target","")))
+  await frames(2,settle_feedback)
+  return ui.view.version!=version
+ return false
+
+# A real left click on a control without waiting a frame. False, and nothing pressed, when the
+# pointer reaches another control there (a drawer or an overlay in front).
+func tap(control: Control) -> bool:
+ var point=control.get_global_rect().get_center()
+ var motion=InputEventMouseMotion.new();motion.position=point;motion.global_position=point;motion.relative=point-mouse_position
+ mouse_position=point;root.push_input(motion,true)
+ var top=root.gui_get_hovered_control()
+ if top==null or not (top==control or control.is_ancestor_of(top)): return false
+ for pressed in [true,false]:
+  var event=InputEventMouseButton.new();event.position=point;event.global_position=point
+  event.button_index=MOUSE_BUTTON_LEFT;event.pressed=pressed;event.button_mask=MOUSE_BUTTON_MASK_LEFT if pressed else 0
+  root.push_input(event,true)
+ return true
+
+# The only test path to the nodes of the action tree. The tree is folded by default and shows the
+# leaves of one category, so this opens it with a real click on the orb and unfolds the leaf's
+# category with a real click on it. group "node" takes a node name (BasicAttack_<type>[_<form>],
+# DeepBreath, Posture_*, WallMove_*, ActionCategory_*, ManualRelease, AttackActions); "attack" takes
+# an attack type and "posture" a destination. An attack without a form means the armed form. Null
+# when the tree does not offer the node or cannot be reached.
 func action_button(type: String, group: String="attack", destination: String="") -> Control:
- if is_instance_valid(ui) and not ui.action_menu_open:
+ if not is_instance_valid(ui): return null
+ var id={"node":type,"attack":"BasicAttack_"+type,"posture":"Posture_"+destination,"pressure":"DeepBreath"}[group]
+ if not ui.action_menu_open:
   var entry=ui.find_child("ActionMenuButton",true,false)
+  # Only a reachable orb is clicked: under an open drawer or overlay the click would land on that
+  # layer (a drawer's dismiss surface closes it) and silently change the fixture.
   if entry!=null and entry.is_visible_in_tree():
-   var point=entry.get_global_rect().get_center()
-   var motion=InputEventMouseMotion.new();motion.position=point;motion.global_position=point;motion.relative=point-mouse_position
-   mouse_position=point;root.push_input(motion,true)
-   # Only a reachable entry is clicked: under an open drawer or overlay the click would land on
-   # that layer (a drawer's dismiss surface closes it) and silently change the fixture.
-   var top=root.gui_get_hovered_control()
-   if top==null or not (top==entry or entry.is_ancestor_of(top)):
-    return ui.find_child(type,true,false) if group=="node" else null
-   for pressed in [true,false]:
-    var event=InputEventMouseButton.new();event.position=point;event.global_position=point
-    event.button_index=MOUSE_BUTTON_LEFT;event.pressed=pressed;event.button_mask=MOUSE_BUTTON_MASK_LEFT if pressed else 0
-    root.push_input(event,true)
-   check(ui.action_menu_open,"ACTION MENU real click on ActionMenuButton opens the menu")
- if group=="node": return ui.find_child(type,true,false)
- for c in ui.view.display_facts:
-  if c.group!=group: continue
-  if group=="attack" and c.payload.type!=type: continue
-  if group=="posture" and (c.payload.dest!=destination or c.payload.wall): continue
-  var key=ui.display_key(c.payload)
-  if ui.candidate_buttons.has(key): return ui.candidate_buttons[key]
-  if ui.candidate_buttons.has(c.key): return ui.candidate_buttons[c.key]
- return null
+   if not tap(entry): return ui.find_child(id,true,false)
+   check(ui.action_menu_open,"ACTION TREE a real click on the orb opens the tree")
+ if id.begins_with("BasicAttack_") and not id.get_slice("_",id.get_slice_count("_")-1).is_valid_int(): id+="_%d" % int(ui.attack_forms.get(id.trim_prefix("BasicAttack_"),0))
+ var tree=ui._action_tree()
+ if tree!=null and tree.node(id)==null:
+  for category in ["attack","cast","self"]:
+   if tree._leaves_of(category).any(func(leaf):return leaf.id==id): tap(tree.node(tree.CATEGORY+category))
+ return ui.find_child(id,true,false)
 
 func drag_control_to(button: Control, actor: String) -> void:
- check(button!=null and button.is_visible_in_tree(),"fixed action drag source is a visible menu tile")
+ check(button!=null and button.is_visible_in_tree(),"fixed action drag source is a visible leaf of the action tree")
  await lift(button.get_global_rect().get_center())
  check(root.gui_is_dragging(),"fixed action native drag starts")
  var point=ui.actor_targets[actor].get_global_rect().get_center()

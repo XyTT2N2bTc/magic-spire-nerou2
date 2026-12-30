@@ -574,25 +574,19 @@ static func breath_control(t) -> void:
  await preload("res://tests/curse_ui_cases.gd").click_card(t,chosen.uid)
  t.check(ui.game.state.exhaust.any(func(x):return x.uid==chosen.uid) and ui.game._equipment(target.id).durability<70 and ui.game.state.energy==1,"BREATH UI equipment drag then hand click completes one formal action")
 
- # 快捷解除区域选中时的牌面点击（原 A45 分支）：与其他已解析行走同一条改道 —— 先选要消耗的手牌。
- # 两件拘束具使唯一装备面（A24）不再命中，本块只观测快捷解除分支。
+ # 两件拘束具时的牌面点击：唯一装备面（A24）不命中，先在选择器里选件，再选要消耗的手牌。
  ui.restart(42);await t.frames();ui.game._discard_end()
- var quick=preload("res://ui/quick_release_bar.gd")
  var quick_target=ui.game.add_fixture("wrist",70,100);ui.game.add_fixture("ankle",70,100)
  var quick_source=Cards.give(ui.game,"breath_control");var quick_chosen=Cards.give(ui.game,"sensitive");Cards.give(ui.game,"sensitive")
  ui.render();await t.frames()
  if ui.card_faces.get(quick_source.uid,false): await t.flip(quick_source.uid)
- await Click.press(t,t.action_button("ActionRailToggle","node"));await t.frames()
- await Click.press(t,t.action_button("QuickRelease_region_upper","node"));await t.frames()
- await Click.press(t,t.action_button("QuickRelease_region_upper","node"));await t.frames()
- t.check(ui.quick_release_open and ui.quick_release_region=="region_upper" and not ui.show_body and quick.equipment_at(ui,"region_upper").id==quick_target.id,"BREATH UI quick-release fixture holds the wrist target with details closed")
  var quick_before=ui.game.export_snapshot()
  await preload("res://tests/curse_ui_cases.gd").click_card(t,quick_source.uid)
  await t.settle_picker(quick_target.id)
- t.check(ui._selecting_hand() and ui.game.export_snapshot()==quick_before and ui.player_pick_data.target==quick_target.id,"BREATH UI quick-release card click opens native hand selection without payment")
+ t.check(ui._selecting_hand() and ui.game.export_snapshot()==quick_before and ui.player_pick_data.target==quick_target.id,"BREATH UI a card click and a restraint pick open native hand selection without payment")
  if not ui._selecting_hand(): return
  await preload("res://tests/curse_ui_cases.gd").click_card(t,quick_chosen.uid)
- t.check(ui.game.state.exhaust.any(func(x):return x.uid==quick_chosen.uid) and ui.game._equipment(quick_target.id).durability<70 and ui.game.state.energy==1 and not ui._selecting_hand(),"BREATH UI quick-release then picked hand click submits once with the chosen card")
+ t.check(ui.game.state.exhaust.any(func(x):return x.uid==quick_chosen.uid) and ui.game._equipment(quick_target.id).durability<70 and ui.game.state.energy==1 and not ui._selecting_hand(),"BREATH UI the restraint pick and then the hand click submit once with the chosen card")
 
 static func ready_to_strike(t) -> void:
  var ui=t.ui
@@ -694,9 +688,6 @@ static func magic_hand(t) -> void:
   if free:
    var rows=ui.view.statuses.filter(func(s):return s.id=="power_magic_hand_free")
    t.check(rows.size()==1 and rows[0].badge=="2" and rows[0].detail.contains("下2次手部体术按自由态发动，忽略拘束限制与减益。") and ui.find_child("StatusIcon_power_magic_hand_free",true,false)!=null,"HAND UI counted buff appears with its remaining uses and explanation")
-   if ui.attack_forms.get("strike",0)!=1:
-    var point=t.action_button("BasicAttack_strike","node").get_global_rect().get_center()
-    await t.mouse_button(point,MOUSE_BUTTON_RIGHT,true);await t.mouse_button(point,MOUSE_BUTTON_RIGHT,false)
    t.check(await t.click("attack",{"type":"strike","form":1,"enemy":ui.selected_enemy}),"HAND UI multi-hit elbow uses the formal attack button")
    rows=ui.view.statuses.filter(func(s):return s.id=="power_magic_hand_free")
    t.check(rows.size()==1 and rows[0].badge=="1" and rows[0].value=="剩余1次","HAND UI complete two-hit elbow decrements icon once")

@@ -1693,7 +1693,7 @@ static func restraint_rebuild_lookup(t) -> void:
 # then sort_order, then id. Each key decides one pair against every later key (the old tightness
 # tier is set against the expected order); the nearest counterexample is four tied keys ordered by
 # id; boundaries are 0 and 12 usable on one part. Every case sorts two insertion orders and must
-# get the same result. Last, the picker frames and the quick release bar give one order for the
+# get the same result. Last, the picker frames and the detail browse order are one order for the
 # same strain rows on a real part, for both characters.
 static func restraint_rank_order(t) -> void:
  var ui=t.ui
@@ -1733,7 +1733,7 @@ static func restraint_rank_order(t) -> void:
  var reversed=rows.duplicate();reversed.reverse()
  var standing=quick.release_standing(rows)
  t.check(standing==quick.release_standing(reversed) and standing.keys().size()==2 and is_equal_approx(float(standing.x.after),2.0) and not standing.has("y") and standing.has("z") and not standing.z.has("after"),"RESTRAINT RANK restraint_rank_order: release_standing keeps valid rows, the least after per target, independent of row order: "+str(standing))
- # One order in both places: the picker frames of a part and the quick release bar (strain rows of
+ # One order in both places: the picker frames of a part and the detail browse order (strain rows of
  # the only card in hand) on three thigh restraints installed out of rank order.
  var saved=ui.selected_character
  for character in ["original","witch"]:
@@ -1749,7 +1749,7 @@ static func restraint_rank_order(t) -> void:
   var bar=quick.ordered_equipment(ui,body).map(func(e):return String(e.id))
   var ranked=quick._ordered_equipment(body,quick.release_standing(ui._restraint_offers(source))).map(func(e):return String(e.id))
   var durability=bar.map(func(id):return float(body.targets[id].durability))
-  t.check(frames.size()==3 and frames==bar and bar==ranked and durability==[2.0,6.0,9.0],"RESTRAINT RANK restraint_rank_order: picker frames and the quick release bar share one order ("+character+"): frames="+str(frames)+" bar="+str(bar)+" durability="+str(durability))
+  t.check(frames.size()==3 and frames==bar and bar==ranked and durability==[2.0,6.0,9.0],"RESTRAINT RANK restraint_rank_order: picker frames and the detail browse order are the same ("+character+"): frames="+str(frames)+" bar="+str(bar)+" durability="+str(durability))
   # Link ends: a weak rope from a crotch rope to a thigh piece (the first that takes it; a
   # fourth thigh piece as in restraint_link_ends otherwise). The thigh's own pieces keep the same
   # order in both places, the rope's end frame follows them, and reading twice gives the same order.

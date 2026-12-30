@@ -1,19 +1,24 @@
 extends RefCounted
 const Queries=preload("res://ui/target_queries.gd")
 const BattleMetrics=preload("res://ui/battle/battle_metrics.gd")
+const Pointer=preload("res://tests/target_sidebar_ui_cases.gd")
 
 static func run(t) -> void:
  await action_menu(t)
+ await action_tree_memory(t)
+ await action_tree_nodes(t)
+ await action_tree_leaves(t)
+ await action_tree_prepare(t)
+ await manual_release(t)
+ await manual_release_gray(t)
+ await manual_release_stale(t)
  await posture_visibility(t)
- await quick_selection_refresh(t)
- await quick_release_magic(t)
- await quick_equipment_navigation(t)
+ await card_release(t)
+ await browse_navigation(t)
+ await noncombat_actions(t)
  await exploration_fireball(t)
  await fireball_gap(t)
- await quick_release(t)
- await combo_label_fit(t)
- await resource_detail(t)
- await disabled_layout(t)
+ await disabled_leaves(t)
  await infusion(t)
  await justice_opening(t)
  await bound_kick(t)
@@ -21,147 +26,97 @@ static func run(t) -> void:
  var ui=t.ui
  var kick=t.action_button("BasicAttack_kick","node")
  var choice=Queries.find(ui.view,"attack",{"type":"kick","form":0,"enemy":ui.selected_enemy})
- t.check(t.visible_text(kick).contains("正义飞踢") and choice.cost==2 and t.action_button("BasicAttackDetail_kick","node").text=="18 伤害","JUSTICE UI displays official name two-energy cost and eighteen damage")
- ui.game.state.pressure=40;ui.render();await t.frames()
- var rail=t.action_button("BasicActionRail","node")
- var slots=[t.action_button("BasicAttack_strike","node"),t.action_button("BasicAttack_kick","node"),t.action_button("BasicAttack_heavy","node"),t.action_button("BasicAttack_fireball","node"),t.action_button("DeepBreath","node")]
- t.check(range(1,slots.size()).all(func(i):return slots[i-1].get_global_rect().end.x<=slots[i].get_global_rect().position.x),"BASIC UI order is elbow, kick, close strike, fireball, breath")
- var panel: Rect2=ui.battle_regions.action_panel
- t.check(rail.get_global_rect().position.x==panel.position.x and rail.size.x==panel.size.x and is_equal_approx(rail.get_global_rect().end.y,panel.end.y) and panel.end.y<ui.battle_regions.hand_band.position.y,"BASIC UI action row spans the menu panel and clears the hand")
- t.check(slots.all(func(b):return rail.get_global_rect().encloses(b.get_global_rect()) and is_equal_approx(b.size.x,slots[0].size.x) and b.size.y>=56),"BASIC UI five equal action tiles stay inside the panel row at hit size")
- t.check(t.action_button("ActionRailToggle","node").get_global_rect().end.x<=slots[0].get_global_rect().position.x and rail.get_global_rect().encloses(t.action_button("ActionRailToggle","node").get_global_rect()),"BASIC UI page toggle is the first cell of the action row")
- for type in ["strike","heavy","kick","fireball"]:
-  var c=Queries.find(ui.view,"attack",{"type":type,"form":0,"enemy":ui.selected_enemy})
-  var label=t.action_button("BasicAttackDetail_"+type,"node")
-  t.check(label.text==c.brief and not label.text.contains(ui.view.enemies[0].name),"BASIC UI compact damage uses the authoritative preview without target prose")
-  check_alignment(t,t.action_button("BasicAttack_"+type,"node"))
- t.check(slots.back().has_node("BodyIcon_mouth") and slots.back().get_node("BasicAttackMeta").text.contains("下回合"),"BASIC UI breath retains its mouth icon and deferred energy")
- await t.move_mouse(Vector2(30,90));await t.move_mouse(slots[2].get_global_rect().get_center());await t.frames()
- t.check(is_instance_valid(ui.term_popup) and t.visible_text(ui.term_popup).contains("部位：双臂／双腿"),"BASIC UI hovering the combined attack explains both pictured limbs")
- await t.move_mouse(Vector2(30,90));await t.frames()
- await t.capture("ui-basic-action-rail.png")
- for locale in ["en_US","ja_JP"]:
-  ui._set_language(locale);await t.frames()
-  var spell=t.action_button("fireball")
-  check_alignment(t,spell)
-  var breath=t.action_button("DeepBreath","node")
-  var meta=breath.get_node("BasicAttackMeta")
-  var effect=breath.get_node("DeepBreathDetail")
-  t.check(not effect.get_rect().intersects(meta.get_rect()),"BASIC UI translated breath effect and resources do not overlap at "+locale)
-  t.check(breath.get_node("BasicAttackTitle").get_rect().end.y<=effect.position.y and effect.get_rect().end.y<=meta.position.y,"BASIC UI name, effect and resources stack in three rows at "+locale)
- ui._set_language("zh_CN");await t.frames()
+ t.check(t.visible_text(kick).contains("正义飞踢") and choice.cost==2 and kick.get_node("BasicActionEnergy/EnergyCost").text=="2" and (await t.hover_detail(kick)).contains("18"),"JUSTICE UI displays official name two-energy cost and eighteen damage")
+ t.check(ui._action_tree().leaves().map(func(leaf):return String(leaf.id))==["BasicAttack_strike_0","BasicAttack_strike_1","BasicAttack_kick_0","BasicAttack_kick_1","BasicAttack_kick_2","BasicAttack_heavy_0","BasicAttack_heavy_1"],"BASIC UI attack leaves run elbow, kick, close strike, each form once")
  for type in ["strike","heavy","kick"]:
   ui.restart(42);await t.frames()
   var before=ui.game.export_snapshot()
-  var button=t.action_button("BasicAttack_"+type,"node")
-  var point=button.get_global_rect().get_center()
-  await t.mouse_button(point,MOUSE_BUTTON_RIGHT,true)
-  await t.mouse_button(point,MOUSE_BUTTON_RIGHT,false)
-  t.check(ui.attack_forms[type]==1 and ui.game.export_snapshot()==before,"BASIC UI right click flips form without cost or randomness")
-  button=t.action_button("BasicAttack_"+type,"node")
-  t.check(button.drag_payload.form==1,"BASIC UI drag payload preserves selected form")
+  var button=t.action_button("BasicAttack_%s_1" % type,"node")
   var c=Queries.find(ui.view,"attack",{"type":type,"form":1,"enemy":ui.selected_enemy})
-  t.check(ui.candidate_buttons.has(ui.display_key(c.payload)) and t.visible_text(button).contains(c.label),"BASIC UI flipped form uses its actual candidate")
-  if type=="heavy":
-   t.check(button.size.x<240 and t.visible_text(button).contains("6 × 3 伤害"),"BASIC UI multi-hit short strike fits its action slot")
-   check_alignment(t,button)
-   await t.capture("ui-basic-attack-forms.png")
+  t.check(button.drag_payload.form==1 and t.visible_text(button).contains(c.label) and ui.candidate_buttons.get(ui.display_key(c.payload))==button,"BASIC UI the second form is its own leaf with its own candidate and drag payload")
+  t.check(ui.game.export_snapshot()==before and ui.attack_forms.get(type,0)==0,"BASIC UI showing the forms costs nothing and arms none")
   var old_energy=ui.game.state.energy
-  t.check(await t.click("attack",{"type":type,"form":1,"enemy":ui.selected_enemy}) and ui.game.state.energy==old_energy-c.cost,"BASIC UI selected form submits once")
+  t.check(await t.click("attack",{"type":type,"form":1,"enemy":ui.selected_enemy}) and ui.game.state.energy==old_energy-c.cost and ui.attack_forms[type]==1,"BASIC UI selected form submits once")
   if type=="kick":
    t.check(ui.game.state.enemies.all(func(enemy):return enemy.hp==enemy.max_hp-5),"BASIC UI sweep damages all enemies")
    t.check(await t.click("attack",{"type":type,"form":1,"enemy":ui.selected_enemy}),"BASIC UI sweep can immediately repeat")
  ui.restart(42);ui.game.state.energy=0;ui.render();await t.frames()
  var fire=t.action_button("BasicAttack_fireball","node")
- t.check(fire.disabled and fire.get_node("BasicActionEnergy/EnergyCost").text=="1","FIREBALL UI first use shows one energy in the left icon and blocks at zero")
+ t.check(fire.disabled and fire.get_node("BasicActionEnergy/EnergyCost").text=="1","FIREBALL UI first use shows one energy on the leaf and blocks at zero")
  ui.game.state.energy=1;ui.render();await t.frames()
  var mana=ui.view.mana
- t.check(await t.click("attack",{"type":"fireball","enemy":ui.selected_enemy}) and ui.view.energy==0 and ui.view.mana==mana-10,"FIREBALL UI first click pays one energy and mana once")
+ t.check(await t.click("attack",{"type":"fireball","enemy":ui.selected_enemy}) and ui.view.energy==0 and ui.view.mana==mana-10,"FIREBALL UI first cast pays one energy and mana once")
  fire=t.action_button("BasicAttack_fireball","node")
- t.check(not fire.disabled and fire.get_node("BasicActionEnergy/EnergyCost").text=="0","FIREBALL UI later use switches left energy icon to zero")
- t.check(await t.click("attack",{"type":"fireball","enemy":ui.selected_enemy}) and ui.view.energy==0 and ui.view.mana==mana-20,"FIREBALL UI second click works at zero energy")
- var button=t.action_button("BasicAttack_heavy","node")
- var point=button.get_global_rect().get_center()
- await t.mouse_button(point,MOUSE_BUTTON_RIGHT,true);await t.mouse_button(point,MOUSE_BUTTON_RIGHT,false)
- t.check(ui.attack_forms.get("heavy",0)==1 and t.action_button("BasicAttack_heavy","node").disabled,"BASIC UI disabled attack can still change form")
+ t.check(not fire.disabled and fire.get_node("BasicActionEnergy/EnergyCost").text=="0","FIREBALL UI later use switches the leaf cost to zero")
+ t.check(await t.click("attack",{"type":"fireball","enemy":ui.selected_enemy}) and ui.view.energy==0 and ui.view.mana==mana-20,"FIREBALL UI second cast works at zero energy")
  await third_kick(t)
  await continuous_kick(t)
+
+# Forms of an attack type the tree offers (its attack leaves unfolded by a real click), in ring order.
+static func offered(t, type: String) -> Array:
+ t.action_button("DeepBreath","node")
+ var tree=t.ui._action_tree()
+ var category=tree.node("ActionCategory_attack")
+ if category!=null: t.tap(category)
+ return tree.leaves().filter(func(leaf):return leaf.row.get("payload",{}).get("type","")==type).map(func(leaf):return int(leaf.row.payload.form))
 
 static func posture_visibility(t) -> void:
  var ui=t.ui
  var keys=preload("res://tests/keyboard_ui_cases.gd")
- var touch=preload("res://tests/touch_ui_cases.gd")
  ui.restart(42);ui.game.state.energy=8;ui.render();await t.frames()
  var before=ui.game.export_snapshot()
- for form in [1,2,0]:
-  var point=t.action_button("kick").get_global_rect().get_center()
-  await t.mouse_button(point,MOUSE_BUTTON_RIGHT,true);await t.mouse_button(point,MOUSE_BUTTON_RIGHT,false)
-  t.check(t.action_button("kick").drag_payload.form==form and ui.game.export_snapshot()==before,"POSTURE UI standing cycle skips seated-only combo without changing state")
+ t.check(offered(t,"kick")==[0,1,2] and ui.game.export_snapshot()==before,"POSTURE UI standing offers the standing kicks without the seated-only combo")
  t.check(await t.click("posture",{"dest":"sit","wall":false}),"POSTURE UI enters sitting through the actual action")
  t.check(t.action_button("strike")==null and t.action_button("heavy")==null,"POSTURE UI sitting hides standing-only arm attacks")
  before=ui.game.export_snapshot()
- await keys.tap(t,KEY_X)
- for form in [2,3]:
-  await keys.tap(t,KEY_R)
-  t.check(t.action_button("kick").drag_payload.form==form and ui.game.export_snapshot()==before,"POSTURE UI keyboard seated cycle skips sweep and reaches combo")
- await keys.tap(t,KEY_ESCAPE)
+ t.check(offered(t,"kick")==[0,2,3] and ui.game.export_snapshot()==before,"POSTURE UI sitting offers the combo and not the sweep")
+ ui._set_attack_form("kick",3)
  t.check(await t.click("posture",{"dest":"stand","wall":false}),"POSTURE UI stands while combo was selected")
- t.check(t.action_button("kick").drag_payload.form==0 and t.action_button("strike")!=null and t.action_button("heavy")!=null,"POSTURE UI standing restores arm attacks and replaces the stale seated form")
+ t.check(ui.attack_forms.kick==0 and t.action_button("kick").drag_payload.form==0 and t.action_button("strike")!=null and t.action_button("heavy")!=null,"POSTURE UI standing restores arm attacks and replaces the stale seated form")
  t.check(await t.click("posture",{"dest":"sit","wall":false}) and await t.click("posture",{"dest":"lie","wall":false}),"POSTURE UI reaches lying through both real posture steps")
- t.check(t.action_button("kick")==null and t.action_button("strike")==null and t.action_button("heavy")==null and t.action_button("fireball")!=null,"POSTURE UI lying hides physical forms while retaining fireball")
+ t.check(t.action_button("fireball")!=null and t.action_button("kick")==null and t.action_button("strike")==null and t.action_button("heavy")==null and ui._action_tree().node("ActionCategory_attack")==null,"POSTURE UI lying hides physical forms and their empty category while retaining fireball")
  await keys.tap(t,KEY_X)
  t.check(ui.keyboard_input.selection.is_empty(),"POSTURE UI keyboard cannot select a hidden action")
- t.check(await t.click("posture",{"dest":"sit","wall":false}),"POSTURE UI sitting up restores leg actions")
- before=ui.game.export_snapshot()
- for form in [2,3]:
-  var point=t.action_button("kick").get_global_rect().get_center()
-  await touch.hold(t,point);await touch.finger(t,point,false)
-  t.check(t.action_button("kick").drag_payload.form==form and ui.game.export_snapshot()==before,"POSTURE UI touch hold uses the same seated form cycle without attacking")
+ t.check(await t.click("posture",{"dest":"sit","wall":false}) and offered(t,"kick")==[0,2,3],"POSTURE UI sitting up restores leg actions")
  ui.restart(42);await t.frames()
 
 static func third_kick(t) -> void:
  var ui=t.ui
  ui.restart(42);await t.frames()
- for form in [1,2]:
-  var point=t.action_button("BasicAttack_kick","node").get_global_rect().get_center()
-  await t.mouse_button(point,MOUSE_BUTTON_RIGHT,true);await t.mouse_button(point,MOUSE_BUTTON_RIGHT,false)
-  t.check(ui.attack_forms.kick==form,"KICK UI cycles through all three formal alternatives")
- var button=t.action_button("BasicAttack_kick","node")
- t.check(button.drag_payload.form==2 and t.visible_text(button).contains("站着踢") and t.action_button("BasicAttackDetail_kick","node").text=="8 伤害","KICK UI third form carries standing name, damage and drag identity")
+ var button=t.action_button("BasicAttack_kick_2","node")
+ t.check(button.drag_payload.form==2 and t.visible_text(button).contains("站着踢") and (await t.hover_detail(button)).contains("8"),"KICK UI third form carries standing name, damage and drag identity")
  t.check(await t.click("attack",{"type":"kick","form":2,"enemy":ui.selected_enemy}) and ui.view.energy==2,"KICK UI standing ordinary kick pays one energy")
  t.check(await t.click("posture",{"dest":"sit","wall":false}),"KICK UI changes to actual sitting posture")
- button=t.action_button("BasicAttack_kick","node")
- t.check(ui.attack_forms.kick==2 and t.visible_text(button).contains("坐着踢") and t.action_button("BasicAttackDetail_kick","node").text=="6 伤害","KICK UI current third form automatically updates after posture change")
+ button=t.action_button("BasicAttack_kick_2","node")
+ t.check(ui.attack_forms.kick==2 and t.visible_text(button).contains("坐着踢") and (await t.hover_detail(button)).contains("6"),"KICK UI current third form automatically updates after posture change")
  t.check(await t.click("attack",{"type":"kick","form":2,"enemy":ui.selected_enemy}),"KICK UI ordinary sitting kick remains reusable after standing kick")
  ui.game.add_fixture("ankle",4);ui.game.add_fixture("foot",4);ui.render();await t.frames()
  var preview=Queries.find(ui.view,"attack",{"type":"kick","form":2,"enemy":ui.selected_enemy})
- t.check(preview.valid and is_equal_approx(preview.payload.damage,3.6) and t.action_button("BasicAttackDetail_kick","node").text=="3.6 伤害","KICK UI level-three sitting preview reads shared damage")
+ t.check(preview.valid and is_equal_approx(preview.payload.damage,3.6) and (await t.hover_detail(t.action_button("BasicAttack_kick_2","node"))).contains("3.6"),"KICK UI level-three sitting preview reads shared damage")
  for slot in ["thigh","calf","toes"]: ui.game.add_fixture(slot,4)
  ui.render();await t.frames()
- t.check(t.action_button("BasicAttack_kick","node").disabled and t.visible_text(t.action_button("BasicAttack_kick","node")).contains("4级"),"KICK UI full leg restraint shows specific disabled reason")
  var before=ui.game.export_snapshot()
- for form in [3,0,2]:
-  var point=t.action_button("BasicAttack_kick","node").get_global_rect().get_center()
-  await t.mouse_button(point,MOUSE_BUTTON_RIGHT,true);await t.mouse_button(point,MOUSE_BUTTON_RIGHT,false)
-  t.check(ui.attack_forms.kick==form and ui.game.export_snapshot()==before,"KICK UI disabled forms still cycle without spending resources or resetting cooldown")
+ for form in [2,3,0]:
+  button=t.action_button("BasicAttack_kick_%d" % form,"node")
+  var shown=await t.hover_detail(button)
+  t.check(button.disabled and shown.contains("4级"),"KICK UI full leg restraint shows the specific reason on every disabled form")
+  t.tap(button)
+ t.check(ui.attack_forms.kick==2 and ui.keyboard_input.selection.is_empty() and ui.game.export_snapshot()==before,"KICK UI pressing a disabled form neither arms it nor spends resources")
 
 static func continuous_kick(t) -> void:
  var ui=t.ui
  ui.restart(42);ui.game.state.posture="sit";ui.game.state.energy=3
  ui.game.state.enemies[0].hp=100;ui.game.state.enemies[0].max_hp=100
  ui.render();await t.frames()
- var before=ui.game.export_snapshot()
- for form in [2,3]:
-  var point=t.action_button("kick").get_global_rect().get_center()
-  await t.mouse_button(point,MOUSE_BUTTON_RIGHT,true);await t.mouse_button(point,MOUSE_BUTTON_RIGHT,false)
-  t.check(ui.attack_forms.kick==form and ui.game.state==before,"CONTINUOUS KICK UI cycling reaches seated combo without changing state")
- var button=t.action_button("kick")
- t.check(t.visible_text(button).contains("连续踢！") and button.get_node("BasicActionEnergy/EnergyCost").text=="3" and t.action_button("BasicAttackDetail_kick","node").text=="3 × 4 伤害" and t.visible_text(button).contains("击后躺下"),"CONTINUOUS KICK UI shows real X cost hit count and fall warning")
- check_alignment(t,button)
+ var button=t.action_button("BasicAttack_kick_3","node")
+ var shown=await t.hover_detail(button)
+ var row=Queries.find(ui.view,"attack",{"type":"kick","form":3,"enemy":ui.selected_enemy})
+ t.check(t.visible_text(button).contains("连续踢！") and button.get_node("BasicActionEnergy/EnergyCost").text=="3" and shown.contains("3") and shown.contains("4") and shown.contains("躺下") and row.risk!="" and shown.contains(row.risk),"CONTINUOUS KICK UI shows real X cost hit count and fall warning: "+shown)
  await t.drag_control_to(button,ui.selected_enemy)
  t.check(ui.view.energy==0 and ui.view.posture=="lie" and ui.game.state.enemies[0].hp==88,"CONTINUOUS KICK UI native drag pays and resolves the full combo then falls")
  ui.game.state.posture="sit";ui.render();await t.frames()
- t.check(t.action_button("kick").disabled and t.visible_text(t.action_button("kick")).contains("至少需要1"),"CONTINUOUS KICK UI zero energy displays the formal rejection")
+ button=t.action_button("BasicAttack_kick_3","node")
+ t.check(button.disabled and (await t.hover_detail(button)).contains("至少需要1"),"CONTINUOUS KICK UI zero energy displays the formal rejection")
 
 static func justice_opening(t) -> void:
  var ui=t.ui
@@ -169,23 +124,24 @@ static func justice_opening(t) -> void:
  ui.game.state.enemies[0].hp=100;ui.game.state.enemies[0].max_hp=100
  ui.render();await t.frames()
  var button=t.action_button("BasicAttack_kick","node")
- t.check(not button.disabled and ui.game.state.round==1 and not t.visible_text(button).contains("打断"),"JUSTICE UI first-round action is available without innate interrupt")
+ t.check(not button.disabled and ui.game.state.round==1 and not (await t.hover_detail(button)).contains("打断"),"JUSTICE UI first-round action is available without innate interrupt")
  t.check(await t.click("attack",{"type":"kick","form":0,"enemy":ui.selected_enemy}) and ui.game.state.kick_last==-10,"JUSTICE UI actual click does not start cooldown")
  t.check(await t.click("attack",{"type":"kick","form":0,"enemy":ui.selected_enemy}) and ui.view.energy==2,"JUSTICE UI can immediately repeat")
  ui.game.add_fixture("thigh",4);ui.render();await t.frames()
- t.check(t.action_button("BasicAttack_kick","node").disabled and t.visible_text(t.action_button("BasicAttack_kick","node")).contains("双腿活动自由"),"JUSTICE UI leg restriction explains the real reason")
+ t.check(t.action_button("BasicAttack_kick_0","node").disabled and (await t.hover_detail(t.action_button("BasicAttack_kick_0","node"))).contains("双腿活动自由"),"JUSTICE UI leg restriction explains the real reason")
+
 static func bound_kick(t) -> void:
  var ui=t.ui
  ui.restart(42);ui.game.state.posture="sit";ui.game.add_fixture("ankle",4);ui.render();await t.frames()
  var c=Queries.find(ui.view,"attack",{"type":"kick","form":0,"enemy":ui.selected_enemy})
- t.check(c.valid and c.payload.fall and ui.game.candidate_detail(c).contains("3回合冷却") and c.risk.contains("躺下") and t.action_button("BasicAttackDetail_kick","node").text.contains("4 伤害"),"BOUND KICK UI shows reduced seated damage shared cooldown and fall cost")
+ t.check(c.valid and c.payload.fall and ui.game.candidate_detail(c).contains("3回合冷却") and c.risk.contains("躺下") and (await t.hover_detail(t.action_button("BasicAttack_kick_0","node"))).contains("4"),"BOUND KICK UI shows reduced seated damage shared cooldown and fall cost")
  ui.game.state.strength=2;ui.game.state.charge=1;ui.render();await t.frames()
  var hp=ui.game._enemy(ui.selected_enemy).hp
- t.check(t.action_button("BasicAttackDetail_kick","node").text.contains("8 伤害"),"BOUND KICK UI includes strength and charge before body damage reduction")
+ t.check((await t.hover_detail(t.action_button("BasicAttack_kick_0","node"))).contains("8"),"BOUND KICK UI includes strength and charge before body damage reduction")
  t.check(await t.click("attack",{"type":"kick","form":0,"enemy":ui.selected_enemy}) and ui.view.posture=="lie" and ui.game._enemy(ui.selected_enemy).hp==hp-8 and ui.game.state.charge==0,"BOUND KICK UI actual seated kick matches preview and consumes charge once")
  t.check(await t.click("posture",{"dest":"sit","wall":false}),"BOUND KICK UI recovers through actual posture action")
  c=Queries.find(ui.view,"attack",{"type":"kick","form":0,"enemy":ui.selected_enemy})
- t.check(not c.valid and c.reason.contains("冷却") and t.action_button("BasicAttack_kick","node").disabled and ui.view.statuses.any(func(s):return s.id=="kick_cooldown" and s.detail.contains("共用冷却")),"BOUND KICK UI displays cooldown in both actual action and status after sitting up")
+ t.check(not c.valid and c.reason.contains("冷却") and t.action_button("BasicAttack_kick_0","node").disabled and ui.view.statuses.any(func(s):return s.id=="kick_cooldown" and s.detail.contains("共用冷却")),"BOUND KICK UI displays cooldown in both actual action and status after sitting up")
 
 static func infusion(t) -> void:
  var ui=t.ui
@@ -199,467 +155,609 @@ static func infusion(t) -> void:
  t.check(ui.game.state==before and t.visible_text(face).contains("手部体术") and c.cost==1 and c.mana==20,"INFUSION UI flip shows hand preparation without spending resources")
  await t.capture("ui-infusion.png")
  await preload("res://tests/curse_ui_cases.gd").click_card(t,card.uid);await t.frames()
- t.check("infusion_free" in ui.game.state.card_buffs and ui.view.energy==5 and ui.view.mana==80 and t.visible_text(t.action_button("BasicAttack_strike","node")).contains("打断"),"INFUSION UI actual card use adds interruption to the matching action preview")
+ t.check("infusion_free" in ui.game.state.card_buffs and ui.view.energy==5 and ui.view.mana==80 and (await t.hover_detail(t.action_button("BasicAttack_strike_0","node"))).contains("打断"),"INFUSION UI actual card use adds interruption to the matching action preview")
  t.check(await t.click("attack",{"type":"strike","form":0,"enemy":ui.selected_enemy}) and "infusion_free" not in ui.game.state.card_buffs and ui.game.state.enemies[0].intent.delayed,"INFUSION UI actual attack consumes the buff and delays intent")
 
-# Battle actions fold into one menu: collapsed by default (entry visible, no action tiles), a
-# real click expands every available and unavailable tile with an icon and an energy corner at
-# hit size, a tile click submits once and keeps the menu open, an unavailable tile explains
-# itself on hover without submitting, and Esc / the entry / a card drag fold it with no
-# gameplay change.
+# The action tree folded and open, by real presses: folded it is one round orb at hit size with no
+# node of the tree on the page; open it shows the ring of the categories that have leaves plus the
+# release trigger, and no leaf until a category is pressed. An unusable leaf explains itself on hover
+# and submits nothing. Escape folds one ring at a time, a blank press, the orb, a card drag and an
+# opened layer fold it whole; a blank press goes no further. No opening or folding changes the snapshot
+# or the version. Nothing of the removed menu, its page toggle, its release tiles or a card is in it.
 static func action_menu(t) -> void:
- var ui=t.ui;var pointer=preload("res://tests/target_sidebar_ui_cases.gd")
+ var ui=t.ui;var keys=preload("res://tests/keyboard_ui_cases.gd")
  ui.restart(42);ui.game.state.equipment.clear();ui.game.state.energy=6;ui.game.state.pressure=0;ui.render();await t.frames()
- var hit=56.0
+ var hit=float(ui.battle_regions.hit)
  var entry=ui.find_child("ActionMenuButton",true,false)
- t.check(entry!=null and entry.is_visible_in_tree() and entry.size.x>=hit and entry.size.y>=hit and not ui.action_menu_open,"ACTION MENU battle page shows only the entry button at hit size by default")
- t.check(ui.find_child("BasicActionRail",true,false)==null and ui.find_child("DeepBreath",true,false)==null and ui.find_children("BasicAttack_*","",true,false).is_empty() and ui.find_children("Posture_*","",true,false).is_empty(),"ACTION MENU collapsed page has no rail and no resident action tiles")
+ t.check(entry!=null and entry.is_visible_in_tree() and entry.size.x>=hit and entry.size.y>=hit and not ui.action_menu_open,"ACTION TREE battle page shows only the orb at hit size by default")
+ var bare=func() -> bool: return ["ActionCategory_*","ManualRelease","DeepBreath","BasicAttack_*","Posture_*","WallMove_*"].all(func(pattern):return ui.find_children(pattern,"",true,false).is_empty())
+ t.check(bare.call(),"ACTION TREE a folded page has no node of the tree")
  var frozen=ui.game.export_snapshot()
- var rail=t.action_button("BasicActionRail","node")
- t.check(rail!=null and rail.is_visible_in_tree() and ui.game.export_snapshot()==frozen,"ACTION MENU real entry click expands the panel without a gameplay change")
- var tiles=[]
- for type in ["strike","kick","heavy","fireball"]: tiles.append(t.action_button("BasicAttack_"+type,"node"))
- tiles.append(t.action_button("DeepBreath","node"))
- t.check(tiles.all(func(b):return b!=null and b.is_visible_in_tree() and b.has_node("ActionIcon") and b.has_node("BasicActionEnergy") and b.size.x>=hit and b.size.y>=hit),"ACTION MENU every action tile has an icon, an energy corner and a hit-size target")
- var sit=t.action_button("","posture","sit")
- t.check(sit!=null and sit.is_visible_in_tree() and sit.has_node("ActionIcon") and sit.size.y>=hit and not rail.get_global_rect().intersects(sit.get_global_rect()),"ACTION MENU posture tile sits on its own row with an icon")
- var icons=preload("res://ui/battle/action_icons.gd")
- t.check(icons.kind_for("kick",false)=="kick" and icons.kind_for("kick",true)=="witch" and icons.kind_for("unknown_action",false)=="ring" and tiles[0].get_node("ActionIcon").kind=="strike","ACTION MENU icon kinds follow the action type, witch actions and an unknown fallback")
- var strike_icon=tiles[0].get_node("ActionIcon");var breath_icon=tiles[4].get_node("ActionIcon");var lie_icon=icons.new();lie_icon.kind="lie"
- t.check(icons.TEXTURES.keys().all(func(k):return icons.load_texture(icons.TEXTURES[k])!=null) and strike_icon.texture!=null and sit.get_node("ActionIcon").texture!=null and lie_icon.texture==null and not icons.TEXTURES.has("ring") and icons.load_texture("res://assets/ui/icons/missing.png")==null and icons.load_texture("")==null,"ACTION MENU icons draw the table texture and fall back to the placeholder drawing for kinds without one or a missing file")
- t.check(breath_icon.dimmed and breath_icon.texture!=null and breath_icon.tint().a<1.0 and breath_icon.tint().r<1.0 and not strike_icon.dimmed and strike_icon.tint()==Color.WHITE,"ACTION MENU dimmed icon textures are greyed and faded, active ones stay full colour")
- lie_icon.free()
- # Entry button: icon plus the unchanged label, drawn from the same table; a missing image falls back.
- var entry_icon=entry.get_node_or_null("ActionIcon")
- t.check(entry_icon!=null and entry_icon.kind=="menu" and entry_icon.texture!=null and icons.TEXTURES.get("menu","")=="res://assets/ui/icons/icon-actions-menu.png" and entry.text=="行动" and entry.size.x>=hit and entry.size.y>=hit and entry.get_global_rect().encloses(entry_icon.get_global_rect()) and entry_icon.mouse_filter==Control.MOUSE_FILTER_IGNORE,"ACTION MENU entry shows the menu icon beside the action label at hit size and the icon never takes the click")
- var bare_menu=icons.new();bare_menu.kind="menu_missing"
- t.check(bare_menu.texture==null and icons.load_texture(String(icons.TEXTURES.get("menu_missing","")))==null,"ACTION MENU an entry kind without an image keeps the placeholder drawing")
- bare_menu.free()
+ t.tap(entry)
+ var tree=ui._action_tree()
+ t.check(ui.action_menu_open and tree.leaves().is_empty() and ["ActionCategory_attack","ActionCategory_cast","ManualRelease","ActionCategory_self"].all(func(id):return tree.node(id)!=null) and ui.game.export_snapshot()==frozen,"ACTION TREE a real click on the orb opens the ring of four categories with no leaf out")
+ await t.frames()
+ var role=await t.hover_detail(tree.node("ActionCategory_attack"))
+ t.check(role.contains("攻击") and role.contains("用肘击、踢击或近身短打伤害敌人。"),"ACTION TREE hovering a category says what it is for: "+role)
  var breath=t.action_button("DeepBreath","node")
- t.check(breath.disabled and breath.has_node("ActionLocked"),"ACTION MENU unavailable breath stays visible, dimmed and locked")
- await t.move_mouse(breath.get_global_rect().get_center());await t.frames()
+ t.check(ui.action_tree_category=="self" and breath.disabled and breath.has_node("ActionLocked") and breath.get_node("ActionIcon").dimmed,"ACTION TREE unavailable breath stays visible, dimmed and locked")
+ await t.frames()
  var calm=Queries.find(ui.view,"pressure",{"kind":"calm"})
- t.check(is_instance_valid(ui.term_popup) and t.visible_text(ui.term_popup).contains(calm.reason),"ACTION MENU hovering the unavailable breath shows its formal reason")
- await pointer.press(t,breath)
- t.check(ui.game.export_snapshot()==frozen and ui.action_menu_open,"ACTION MENU clicking the unavailable breath submits nothing")
- await t.move_mouse(Vector2(30,90))
- var hp=ui.game.state.enemies[0].hp;var energy=ui.view.energy
- var strike=Queries.find(ui.view,"attack",{"type":"strike","form":0,"enemy":ui.selected_enemy})
- await pointer.press(t,t.action_button("BasicAttack_strike","node"))
- t.check(ui.view.energy==energy-strike.cost and ui.game.state.enemies[0].hp<hp and ui.action_menu_open and t.action_button("BasicActionRail","node")!=null,"ACTION MENU elbow tile submits once on the selected enemy and the menu stays open")
- frozen=ui.game.export_snapshot()
- await preload("res://tests/keyboard_ui_cases.gd").tap(t,KEY_ESCAPE)
- t.check(not ui.action_menu_open and ui.find_child("BasicActionRail",true,false)==null and not ui.show_menu and ui.game.export_snapshot()==frozen,"ACTION MENU Esc folds the menu before any drawer and keeps the snapshot")
- t.action_button("BasicActionRail","node")
- await pointer.press(t,ui.find_child("ActionMenuButton",true,false))
- t.check(not ui.action_menu_open and ui.find_child("BasicActionRail",true,false)==null and ui.game.export_snapshot()==frozen,"ACTION MENU clicking the entry again folds the menu")
- t.action_button("BasicActionRail","node")
- var uid=ui.view.hand[0].uid;var start=t.card_point(uid)
- await t.lift(start);await t.frames()
- t.check(t.root.gui_is_dragging() and not ui.action_menu_open and ui.find_child("BasicActionRail",true,false)==null,"ACTION MENU starting a card drag folds the menu")
+ t.check((await t.hover_detail(breath)).contains(calm.reason),"ACTION TREE hovering the unavailable breath shows its formal reason")
+ await Pointer.press(t,breath)
+ t.check(ui.game.export_snapshot()==frozen and ui.action_menu_open,"ACTION TREE clicking the unavailable breath submits nothing and keeps the tree")
+ var old=["ActionRailToggle","BasicActionRail","PostureChoices","QuickReleaseTools"].filter(func(id):return ui.find_child(id,true,false)!=null)
+ var cards=ui._action_tree().find_children("*","Button",true,false).filter(func(node):return node.get_script()==preload("res://ui/card_face.gd"))
+ t.check(old.is_empty() and ui.find_children("QuickRelease_region_*","",true,false).is_empty() and cards.is_empty(),"ACTION TREE holds no card, no page toggle and no release tile: "+str(old))
+ await keys.tap(t,KEY_ESCAPE)
+ var ring=ui.action_menu_open and ui.action_tree_category=="" and tree.leaves().is_empty()
+ await keys.tap(t,KEY_ESCAPE)
+ t.check(ring and not ui.action_menu_open and not ui.show_menu and bare.call() and ui.game.export_snapshot()==frozen,"ACTION TREE Escape folds the leaves, then the tree, before any drawer")
+ t.action_button("DeepBreath","node");t.tap(ui.find_child("ActionMenuButton",true,false));await t.frames()
+ t.check(not ui.action_menu_open and bare.call() and ui.game.export_snapshot()==frozen,"ACTION TREE pressing the orb again folds the tree")
+ # Blank: a point over a hand card that no node covers is not blank; the stage between nodes is.
+ t.action_button("DeepBreath","node");await t.frames()
+ var blank=t.blank_stage_point("CardCastZone")
+ var other=String(ui.selected_enemy)
+ await t.move_mouse(blank);await t.mouse_button(blank,MOUSE_BUTTON_LEFT,true);await t.mouse_button(blank,MOUSE_BUTTON_LEFT,false)
+ t.check(not ui.action_menu_open and ui.selected_enemy==other and ui.game.export_snapshot()==frozen,"ACTION TREE a blank press folds the tree and goes no further")
+ t.action_button("DeepBreath","node")
+ var uid=ui.view.hand[0].uid
+ await t.lift(t.card_point(uid));await t.frames()
+ t.check(t.root.gui_is_dragging() and not ui.action_menu_open and bare.call(),"ACTION TREE starting a card drag folds the tree")
  await t.move_mouse(Vector2(800,40),true);await t.mouse_button(Vector2(800,40),MOUSE_BUTTON_LEFT,false);await t.frames()
- t.check(ui.game.export_snapshot()==frozen,"ACTION MENU folding by drag leaves the snapshot unchanged")
- # Esc order: a quick-release tile opens the body overlay while the menu stays expanded; the first
- # Esc closes the overlay only, the second folds the menu.
- ui.restart(42);ui.game.add_fixture("wrist",7);ui.render();await t.frames()
- await pointer.press(t,t.action_button("ActionRailToggle","node"))
- await pointer.press(t,t.action_button("QuickRelease_region_upper","node"))
- frozen=ui.game.export_snapshot()
- t.check(ui.show_body and ui.action_menu_open,"ACTION MENU quick-release tile opens the overlay with the menu still expanded")
- await preload("res://tests/keyboard_ui_cases.gd").tap(t,KEY_ESCAPE)
- t.check(not ui.show_body and ui.action_menu_open and ui.game.export_snapshot()==frozen,"ACTION MENU first Esc closes the overlay before the menu")
- await preload("res://tests/keyboard_ui_cases.gd").tap(t,KEY_ESCAPE)
- t.check(not ui.action_menu_open and not ui.show_body and not ui.show_menu and ui.game.export_snapshot()==frozen,"ACTION MENU second Esc folds the menu without opening the menu drawer")
- # Layer order with both open: the overlay ends at the expanded panel's top edge on every
- # supported canvas (1920x1080 and 1280x720 give 1600x900, 2400x1080 gives 2000x900) and
- # density; the panel draws above the overlay; a raised hand card draws above the panel.
- var readings=[]
- for canvas in [Vector2(1600,900),Vector2(2000,900)]:
-  for dpi in [92.0,405.0]:
-   var table=BattleMetrics.regions(canvas,BattleMetrics.tokens(BattleMetrics.dp_per_logical(1080,dpi)))
-   var beside: Rect2=table.get("overlay_beside_actions",table.overlay)
-   if beside.intersects(table.action_panel) or beside.size.y<=0.0: readings.append([canvas,dpi,beside,table.action_panel])
- t.check(readings.is_empty(),"ACTION MENU overlay beside the expanded panel never intersects it: "+str(readings))
- await pointer.press(t,ui.find_child("ActionMenuButton",true,false))
- if not ui.quick_release_open: await pointer.press(t,t.action_button("ActionRailToggle","node"))
- await pointer.press(t,t.action_button("QuickRelease_region_upper","node"))
- var overlay=ui.find_child("BodyOverlay",true,false)
- var actions=ui.find_child("AttackActions",true,false)
- var postures=ui.find_child("PostureChoices",true,false)
- t.check(ui.show_body and ui.action_menu_open and overlay!=null and actions!=null and postures!=null and not overlay.get_rect().intersects(ui.battle_regions.action_panel) and actions.z_index>overlay.z_index and postures.z_index>overlay.z_index,"ACTION MENU expanded panel sits below the overlay edge and above its layer: "+(str([overlay.get_rect(),overlay.z_index,ui.battle_regions.action_panel]) if overlay!=null else "no overlay"))
- if overlay==null or actions==null or postures==null:
-  ui.restart(42);await t.frames();return
- var raised=ui.card_buttons[String(ui.view.hand[0].uid)]
- await t.move_mouse(t.card_point(String(ui.view.hand[0].uid)));await t.frames()
- t.check(raised._zoomed and raised.z_index>actions.z_index,"ACTION MENU a raised hand card draws above the panel and the overlay: z="+str(raised.z_index))
- var tile: Button=null
- for button in postures.get_children():
-  if button is Button and not button.disabled: tile=button
- t.check(tile!=null,"ACTION MENU fixture offers an enabled posture tile beside the overlay")
- if tile!=null:
-  var stance=String(ui.view.posture)
-  var edge=tile.get_global_rect().position+Vector2(tile.size.x/2.0,4.0)
-  await t.move_mouse(edge);await t.mouse_button(edge,MOUSE_BUTTON_LEFT,true);await t.mouse_button(edge,MOUSE_BUTTON_LEFT,false);await t.frames()
-  t.check(String(ui.view.posture)!=stance,"ACTION MENU a real click on the posture tile's top edge changes posture while the overlay is open")
+ t.action_button("DeepBreath","node")
+ await keys.tap(t,KEY_B)
+ var layered=ui.show_body and not ui.action_menu_open
+ await keys.tap(t,KEY_B)
+ t.check(layered and not ui.show_body and ui.game.export_snapshot()==frozen,"ACTION TREE opening the body layer folds the tree and leaves the snapshot unchanged")
+ # Icons: every texture in the table loads; a kind without one keeps the placeholder drawing.
+ var icons=preload("res://ui/battle/action_icons.gd")
+ t.check(icons.kind_for("kick",false)=="kick" and icons.kind_for("kick",true)=="witch" and icons.kind_for("witch_hand",true)=="witch_hand" and icons.kind_for("unknown_action",false)=="ring","ACTION TREE icon kinds follow the action type, the witch's body parts and an unknown fallback")
+ var strike_icon=t.action_button("BasicAttack_strike","node").get_node("ActionIcon");var lie_icon=icons.new();lie_icon.kind="lie"
+ t.check(icons.TEXTURES.keys().all(func(k):return icons.load_texture(icons.TEXTURES[k])!=null) and strike_icon.texture!=null and lie_icon.texture==null and not icons.TEXTURES.has("ring") and icons.load_texture("res://assets/ui/icons/missing.png")==null and icons.load_texture("")==null,"ACTION TREE icons draw the table texture and fall back to the placeholder drawing for kinds without one or a missing file")
+ breath=t.action_button("DeepBreath","node")
+ var breath_icon=breath.get_node("ActionIcon")
+ t.check(breath_icon.dimmed and breath_icon.tint().a<1.0 and breath_icon.tint().r<1.0 and t.action_button("Posture_sit","node").get_node("ActionIcon").tint()==Color.WHITE,"ACTION TREE dimmed icon textures are greyed and faded, active ones stay full colour")
+ lie_icon.free()
+ var orb_icon=ui.find_child("ActionMenuButton",true,false).get_node_or_null("ActionIcon")
+ t.check(orb_icon!=null and orb_icon.kind=="menu" and orb_icon.texture!=null and orb_icon.mouse_filter==Control.MOUSE_FILTER_IGNORE,"ACTION TREE the orb shows the menu icon, which never takes the click")
  ui.restart(42);await t.frames()
 
-# The resource row (mana, uses, cast chance) may be wider than an icon tile; the row stays
-# clipped inside the tile and the action detail (hover; touch long-press emits the same
-# mouse_entered) shows the whole line untrimmed, in both shipped locales.
-static func resource_detail(t) -> void:
+# What the tree remembers: a category the player unfolds comes back by itself at the next opening of
+# the same scene; pressing it again forgets it, and so do another phase, a new battle and a new run.
+# The preference that keeps every leaf out neither reads nor writes the memory and survives a new run,
+# the memory does not. Opening, folding and remembering are never in the game snapshot.
+static func action_tree_memory(t) -> void:
  var ui=t.ui
- ui.restart(42);ui.game.state.round=2;ui.game.state.pressure=40;ui.render();await t.frames()
- for locale in ["en_US","zh_CN"]:
-  ui._set_language(locale);await t.frames()
-  for id in ["BasicAttack_fireball","DeepBreath"]:
-   var tile=t.action_button(id,"node")
-   var meta=tile.get_node("BasicAttackMeta")
-   var full=String(meta.text)
-   var width=meta.get_theme_font("font").get_string_size(full,HORIZONTAL_ALIGNMENT_LEFT,-1,meta.get_theme_font_size("font_size")).x
-   t.check(tile.get_global_rect().encloses(meta.get_global_rect()) and (width<=meta.size.x+1 or (meta.clip_text and meta.text_overrun_behavior!=TextServer.OVERRUN_NO_TRIMMING)),"BASIC UI visible resource row stays inside the tile at "+locale+": "+id)
-   await t.move_mouse(Vector2(30,90));await t.move_mouse(tile.get_global_rect().get_center());await t.frames()
-   var whole=false
-   if is_instance_valid(ui.term_popup):
-    for label in ui.term_popup.find_children("*","Label",true,false):
-     # A clipped, ellipsis-trimmed or line-capped detail label would hide part of the line.
-     if label.is_visible_in_tree() and String(label.text).contains(full) and not label.clip_text and label.text_overrun_behavior==TextServer.OVERRUN_NO_TRIMMING and label.get_visible_line_count()>=label.get_line_count(): whole=true
-   t.check(full!="" and whole,"BASIC UI action detail shows the full resource text untrimmed at "+locale+": "+full)
-  await t.move_mouse(Vector2(30,90));await t.frames()
- ui._set_language("zh_CN");await t.frames()
+ ui.restart(42);await t.frames()
+ var frozen=JSON.stringify(ui.game.export_snapshot())
+ var orb=func(): t.tap(ui.find_child("ActionMenuButton",true,false))
+ var shown=func() -> Array: return [ui.action_menu_open,ui.action_tree_category,ui.find_child("DeepBreath",true,false)!=null,ui.find_child("BasicAttack_strike_0",true,false)!=null]
+ orb.call()
+ var first=shown.call()
+ t.tap(ui._action_tree().node("ActionCategory_self"))
+ var unfolded=shown.call()
+ orb.call();orb.call()
+ var again=shown.call()
+ t.check(first==[true,"",false,false] and unfolded==[true,"self",true,false] and again==unfolded,"ACTION TREE memory: the first opening shows the ring only, the category unfolded by hand comes back: "+str([first,unfolded,again]))
+ t.tap(ui._action_tree().node("ActionCategory_attack"))
+ var moved=shown.call()
+ t.tap(ui._action_tree().node("ActionCategory_attack"))
+ var closed=shown.call()
+ orb.call();orb.call()
+ t.check(moved==[true,"attack",false,true] and closed==first and shown.call()==first,"ACTION TREE memory: another category takes the place, pressed again it folds and is forgotten: "+str([moved,closed,shown.call()]))
+ t.tap(ui._action_tree().node("ActionCategory_self"));orb.call()
+ var noted=ui.action_tree_remembered
+ t.check(noted=="self" and JSON.stringify(ui.game.export_snapshot())==frozen and not frozen.contains("action_tree") and not frozen.contains("action_menu"),"ACTION TREE memory: nothing of it reaches the snapshot")
+ # The same run reaches another phase and then another battle.
+ var phase=ui.game.state.phase
+ ui.game.state.phase="prepare";ui.render();await t.frames()
+ orb.call();var elsewhere=shown.call();orb.call()
+ ui.game.state.phase=phase;ui.render();await t.frames()
+ orb.call();var next_battle=shown.call();orb.call()
+ t.check(elsewhere[1]=="" and next_battle==first,"ACTION TREE memory: another phase and the battle after it open with the ring only: "+str([elsewhere,next_battle]))
+ t.action_button("DeepBreath","node");orb.call()
+ ui.display_settings.action_tree_both_rings=true
+ orb.call();var both=shown.call()
+ t.tap(ui._action_tree().node("ActionCategory_attack"))
+ var pressed=shown.call();orb.call()
+ t.check(both==[true,"",true,true] and pressed==both and ui.action_tree_remembered=="self","ACTION TREE memory: with every leaf out nothing is read from or written to it: "+str([both,pressed,ui.action_tree_remembered]))
+ ui.restart(42);await t.frames()
+ t.check(ui.display_settings.action_tree_both_rings and ui.action_tree_remembered=="" and not ui.action_menu_open,"ACTION TREE memory: a new run keeps the preference and drops the category")
+ ui.display_settings.action_tree_both_rings=false
+ orb.call()
+ t.check(shown.call()==first,"ACTION TREE memory: a new run opens with the ring only")
+ ui.restart(42);await t.frames()
 
-static func check_alignment(t, button: Button) -> void:
- var title=button.get_node("BasicAttackTitle")
- var detail=button.get_node("BasicAttackDetail_"+button.drag_payload.action_type)
- var meta=button.get_node("BasicAttackMeta")
- var energy=button.get_node("BasicActionEnergy")
- var candidate=Queries.find(t.ui.view,"attack",{"type":button.drag_payload.action_type,"form":button.drag_payload.form,"enemy":t.ui.selected_enemy})
- t.check(energy.get_node("EnergyCost").get_global_rect().get_center().distance_to(energy.get_global_rect().get_center())<0.5,"BASIC UI available energy numeral is centered")
- var type=button.drag_payload.action_type
- var expected={"strike":["arms"],"heavy":["arms","legs"],"kick":["legs"],"fireball":["mouth"]}[type]
- var icons=button.find_children("BodyIcon_*","TextureRect",false,false)
- t.check(icons.size()==expected.size() and expected.all(func(part):return button.has_node("BodyIcon_"+part) and button.get_node("BodyIcon_"+part).texture.resource_path=="res://assets/ui/action-"+part+".svg"),"BASIC UI physical and mouth actions show their exact limb pictograms")
- t.check(energy.get_node("EnergyCost").text==str(candidate.cost) and energy.texture!=null and not meta.text.contains(candidate.body_part) and not meta.text.contains("能量"),"BASIC UI cost appears once and the metadata does not repeat the pictured limb")
- t.check(title.position.x>=energy.position.x+energy.size.x and icons.all(func(icon):return title.get_rect().end.x<=icon.position.x and button.get_global_rect().encloses(icon.get_global_rect()) and icon.mouse_filter==Control.MOUSE_FILTER_IGNORE),"BASIC UI title fits between the cost and input-transparent body icons")
- t.check(not title.get_rect().intersects(detail.get_rect()) and not detail.get_rect().intersects(meta.get_rect()) and title.get_theme_font_size("font_size")>=11 and detail.get_theme_font_size("font_size")>=11,"BASIC UI name, effect and metadata fit without overlap in either arrangement")
- for label in [title,detail]:
-  t.check(label.get_theme_font("font").get_string_size(label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,label.get_theme_font_size("font_size")).x<=label.size.x+1 and button.get_global_rect().encloses(label.get_global_rect()),"BASIC UI full action text fits inside the tile: "+label.text)
- var hint=button.get_node_or_null("KeyboardHint")
- t.check(hint!=null and hint.get_theme_font_size("font_size")==11 and not meta.get_global_rect().intersects(hint.get_global_rect()),"BASIC UI original shortcut style keeps a separate clear area")
+# Where the nodes of a real page stand, by numbers only: for both characters, on desktop and coarse
+# density in three viewports, with one category out and with all of them, and with the orb folded. The
+# pointer at the centre of each node reaches that node, each hit circle lies on the canvas and clear of
+# the end-turn and surrender buttons, no two hit circles meet, and a name stays inside its disc or is
+# trimmed while its details carry it whole.
+static func action_tree_nodes(t) -> void:
+ var ui=t.ui
+ var old_size=t.root.size;var character=ui.selected_character
+ var faults=[];var read=0
+ for coarse in [false,true]:
+  for size in [Vector2i(1920,1080),Vector2i(1280,720),Vector2i(2400,1080)]:
+   ui.density_override=BattleMetrics.dp_per_logical(1080,405 if coarse else 92)
+   for who in ["original","witch"]:
+    ui.selected_character=who;ui.restart(42);t.root.size=size;await t.frames(6)
+    var canvas=Rect2(Vector2.ZERO,ui.get_viewport().get_visible_rect().size)
+    if bool(ui.battle_regions.coarse)!=coarse: faults.append(["density",coarse,size])
+    for page in ["folded","attack","cast","self","all"]:
+     ui.display_settings.action_tree_both_rings=page=="all"
+     if page!="folded": t.tap(ui.find_child("ActionMenuButton",true,false))
+     var tree=ui._action_tree()
+     var category=tree.node("ActionCategory_"+page)
+     if category!=null: t.tap(category)
+     elif page in ["attack","cast","self"] and not (who=="witch" and page in ["attack","cast"]): faults.append(["missing",who,page])
+     var ids=tree._nodes.keys()
+     for id in ids:
+      var node=tree.node(id)
+      var circle=node.get_global_rect();var centre=circle.get_center();var radius=circle.size.x/2.0
+      read+=1
+      var motion=InputEventMouseMotion.new();motion.position=centre;motion.global_position=centre
+      t.root.push_input(motion,true)
+      var reached=t.root.gui_get_hovered_control()
+      var tag=[who,size,coarse,page,id]
+      if reached!=node: faults.append(tag+["reaches",reached.name if reached!=null else "nothing"])
+      if not canvas.grow(0.5).encloses(circle): faults.append(tag+["off canvas",circle])
+      if id!="ActionMenuButton" and circle.size.x+0.5<float(ui.battle_regions.hit): faults.append(tag+["small",circle.size.x])
+      for name in ["EndTurnButton","SurrenderButton"]:
+       var button=ui.find_child(name,true,false)
+       if button==null: faults.append(tag+["no",name]);continue
+       var box=button.get_global_rect()
+       if centre.distance_to(centre.clamp(box.position,box.end))<radius-0.5: faults.append(tag+["covers",name])
+      for other in ids:
+       if other<=id: continue
+       var far=tree.node(other).get_global_rect()
+       if centre.distance_to(far.get_center())<radius+far.size.x/2.0-0.5: faults.append(tag+["meets",other])
+      var line=node.get_node_or_null("ActionNodeName")
+      if line!=null and line.get_line_count()>1: faults.append(tag+["name breaks"])
+     if page!="folded": ui._set_action_menu(false)
+ t.check(faults.is_empty() and read>200,"ACTION TREE nodes: every node takes its own press, on the canvas, clear of the turn buttons and of each other: read=%d faults=%s" % [read,str(faults.slice(0,8))])
+ ui.display_settings.action_tree_both_rings=false
+ ui.density_override=0.0;ui.selected_character=character
+ t.root.size=old_size;ui.restart(42);await t.frames(8)
 
-static func disabled_layout(t) -> void:
+# An attack or a spell leaf by real presses: it records its form, folds the tree and waits for a
+# target; no cost, no random step and no version move until a legal enemy is pressed, which submits the
+# recorded form once at the version it was chosen at. The other enemy is hit, not the selected one. An
+# older version and an unusable leaf submit nothing. A leaf dragged onto an enemy still settles once.
+static func action_tree_leaves(t) -> void:
+ var ui=t.ui
+ var character=ui.selected_character
+ for row in [["original","strike",1],["original","fireball",0],["witch","witch_hand",1]]:
+  ui.selected_character=row[0];ui.restart(42)
+  ui.game.state.energy=6
+  for enemy in ui.game.state.enemies: enemy.hp=200;enemy.max_hp=200
+  if row[0]=="witch":
+   ui.render();await t.frames()
+   t.check(await t.click("attack",{"type":row[1],"form":0}),"ACTION TREE leaves: a real preparation charges the release")
+  ui.render();await t.frames()
+  var foe=String(ui.view.enemies.back().id)
+  ui.selected_enemy=String(ui.view.enemies[0].id);ui.render();await t.frames()
+  var before=ui.game.export_snapshot()
+  var leaf=t.action_button("BasicAttack_%s_%d" % [row[1],row[2]],"node")
+  t.check(leaf!=null and not leaf.disabled and not leaf.drag_payload.is_empty(),"ACTION TREE leaves: "+str(row)+" is offered")
+  if leaf==null: continue
+  t.tap(leaf)
+  var parked=ui.keyboard_input.selection.duplicate()
+  t.check(ui.attack_forms[row[1]]==row[2] and parked.get("type","")==row[1] and parked.version==ui.view.version and not ui.action_menu_open and not ui.keyboard_input.choices.is_empty() and ui.game.export_snapshot()==before,"ACTION TREE leaves: the press records the form and a target choice only: "+str(row))
+  await t.frames()
+  var fact=Queries.find(ui.view,"attack",{"type":row[1],"form":row[2],"enemy":foe})
+  await t.click_control(ui.actor_targets[foe])
+  var after=ui.game.export_snapshot()
+  var hurt=range(before.enemies.size()).filter(func(i):return after.enemies[i].hp!=before.enemies[i].hp).map(func(i):return String(before.enemies[i].id))
+  t.check(after.version==before.version+1 and after.energy==before.energy-fact.cost and (hurt==[foe] or (fact.has("casting") and hurt.is_empty())) and ui.keyboard_input.selection.is_empty(),"ACTION TREE leaves: a legal enemy submits the recorded form once: "+str([row,hurt,foe]))
+ ui.selected_character="original";ui.restart(42);ui.game.state.energy=6;ui.render();await t.frames()
+ # A leaf from an older version: the press is refused where it is made.
+ var strike=t.action_button("BasicAttack_strike_1","node")
+ var tree=ui._action_tree()
+ var before=ui.game.export_snapshot()
+ var held=tree._data["BasicAttack_strike_1"].leaf
+ ui._press_action_leaf(held,int(ui.view.version)-1)
+ t.check(strike!=null and ui.keyboard_input.selection.is_empty() and ui.attack_forms.get("strike",0)==0 and ui.game.export_snapshot()==before,"ACTION TREE leaves: a leaf of an older version arms nothing")
+ var hp=ui.game._enemy(String(ui.view.enemies[0].id)).hp
+ await t.drag_control_to(t.action_button("BasicAttack_strike_0","node"),String(ui.view.enemies[0].id))
+ t.check(ui.game.state.version==before.version+1 and ui.game._enemy(String(before.enemies[0].id)).hp<hp and not ui.action_menu_open,"ACTION TREE leaves: a leaf dragged onto an enemy settles once and folds the tree")
+ # A drag let go on blank brings the tree back with nothing spent.
+ before=ui.game.export_snapshot()
+ var leaf=t.action_button("BasicAttack_strike_0","node")
+ await t.lift(leaf.get_global_rect().get_center())
+ var cleared=ui.action_menu_open and is_zero_approx(ui._action_tree().modulate.a)
+ await t.move_mouse(Vector2(800,30),true);await t.mouse_button(Vector2(800,30),MOUSE_BUTTON_LEFT,false);await t.frames()
+ t.check(cleared and ui.action_menu_open and is_equal_approx(ui._action_tree().modulate.a,1.0) and t.action_button("BasicAttack_strike_0","node")==leaf and ui.game.export_snapshot()==before,"ACTION TREE leaves: a dragged leaf clears the stage and a cancelled drag brings the tree back")
+ ui.selected_character=character
+ ui.restart(42);await t.frames()
+
+# A leaf on oneself by real presses: a breath, a posture and each witch preparation fold the tree and
+# submit once at once, with no target choice in between; a posture can still be dragged onto the hero.
+# The witch's four preparations are leaves of the self category only and name the selected enemy, her
+# releases are leaves of the cast category only, she has no attack category, and the mouth's mass spell
+# is confirmed once.
+static func action_tree_prepare(t) -> void:
+ var ui=t.ui
+ var character=ui.selected_character
+ ui.selected_character="original";ui.restart(42);ui.game.state.pressure=40;ui.render();await t.frames()
+ for id in ["DeepBreath","Posture_sit"]:
+  var before=ui.game.state.version
+  t.tap(t.action_button(id,"node"))
+  t.check(ui.game.state.version==before+1 and not ui.action_menu_open and ui.keyboard_input.selection.is_empty() and ui.find_child("KeyboardTargets",true,false)==null,"ACTION TREE prepare: "+id+" submits once at the press with no target choice")
+  await t.frames()
+ var version=ui.game.state.version
+ await t.drag_control_to(t.action_button("","posture","stand"),"hero")
+ t.check(ui.view.posture=="stand" and ui.game.state.version==version+1,"ACTION TREE prepare: a posture leaf dragged onto the hero still acts once")
+ ui.selected_character="witch";ui.restart(42);ui.game.state.energy=20;ui.render();await t.frames()
+ ui.selected_enemy=String(ui.view.enemies.back().id);ui.render();await t.frames()
+ t.tap(ui.find_child("ActionMenuButton",true,false))
+ var tree=ui._action_tree()
+ var charges=tree._leaves_of("self").filter(func(leaf):return String(leaf.id).begins_with("BasicAttack_"))
+ var parts=charges.map(func(leaf):return String(leaf.row.payload.type))
+ t.check(tree.node("ActionCategory_attack")==null and parts==["witch_hand","witch_mouth","witch_legs","witch_mind"] and charges.all(func(leaf):return leaf.row.payload.charge_action and leaf.row.payload.enemy==ui.selected_enemy and leaf.payload.is_empty()) and tree._leaves_of("cast").all(func(leaf):return not leaf.row.payload.get("charge_action",false)),"ACTION TREE prepare: the four preparations stand on the self category with the selected enemy's row, the releases on the cast category: "+str(parts))
+ ui._set_action_menu(false)
+ for part in parts:
+  var before=ui.game.export_snapshot()
+  var leaf=t.action_button("BasicAttack_%s_0" % part,"node")
+  if leaf.disabled: t.check(false,"ACTION TREE prepare: "+part+" is usable");continue
+  t.tap(leaf)
+  var place=String(part).trim_prefix("witch_")
+  t.check(ui.game.state.version==before.version+1 and ui.game.state.witch_charges[place]==before.witch_charges[place]+1 and ui.keyboard_input.selection.is_empty() and not ui.action_menu_open and ui.game.state.enemies.map(func(e):return e.hp)==before.enemies.map(func(e):return e.hp),"ACTION TREE prepare: "+part+" charges once at the press, with no target choice and no damage")
+  await t.frames()
+ var mass=t.action_button("BasicAttack_witch_mouth_1","node")
+ t.check(mass!=null and not mass.disabled,"ACTION TREE prepare: the mouth release is offered after its preparation")
+ if mass!=null and not mass.disabled:
+  version=ui.game.state.version
+  t.tap(mass)
+  var parked=ui.game.state.version==version and ui.keyboard_input.selection.get("type","")=="witch_mouth"
+  await t.click_control(ui.actor_targets[ui.selected_enemy])
+  t.check(parked and ui.game.state.version==version+1 and ui.game.state.witch_charges.mouth==0,"ACTION TREE prepare: the mouth's mass spell waits for one confirmation and settles once")
+ ui.selected_character=character
+ ui.restart(42);await t.frames()
+
+# A page in `phase` for `who` with no card that frees and the given restraints; null when the phase
+# cannot be reached.
+static func release_page(t, who: String, phase: String, slots: Array) -> Array:
+ var ui=t.ui
+ ui.selected_character=who
+ if phase=="prison": await t.start_practice("Practice_prison_test")
+ else:
+  ui.restart(42)
+  if phase!="battle": ui.game.state.phase=phase;ui.game.state[phase+"_left"]=3
+ ui.game.state.equipment.clear();ui.game.state.links.clear();ui.game.state.composites.clear();ui.game.state.special_equipment.clear()
+ ui.game._discard_end();ui.game.state.hand.clear();ui.game.state.energy=5
+ var worn=slots.map(func(slot):return ui.game.add_fixture(slot,60,100))
+ ui.render();await t.frames()
+ return worn
+
+# Bare-hand release without any card, for both characters in the four phases that act: a click, a tap
+# and a keyboard confirm on the release category fold the tree in the same frame and leave one picker
+# on the bare-hand source, with no parked attack, no chosen card, no mixed target and no cost. Leaving it
+# submits nothing and keeps the category remembered in battle. The one usable piece submits once, for its
+# own id, and the layer closes; a removed piece is gone and a piece only loosened comes back with
+# the durability its row promised. Either end of a link rope submits its one row once.
+static func manual_release(t) -> void:
+ var ui=t.ui
+ var keys=preload("res://tests/keyboard_ui_cases.gd");var touch=preload("res://tests/touch_ui_cases.gd")
+ var character=ui.selected_character
+ var ways={"battle":"mouse","prepare":"touch","rest":"keys","prison":"mouse"}
+ var open=func(way: String) -> void:
+  t.tap(ui.find_child("ActionMenuButton",true,false))
+  var node=ui._action_tree().node("ManualRelease")
+  if way=="mouse": t.tap(node)
+  elif way=="touch": await touch.tap(t,node)
+  else:
+   node.grab_focus();await keys.tap(t,KEY_ENTER)
+ for who in ["original","witch"]:
+  for phase in ways:
+   var worn=await release_page(t,who,phase,["ankle"])
+   if String(ui.view.phase)!=phase: t.check(false,"MANUAL RELEASE "+who+" reaches "+phase+": "+String(ui.view.phase));continue
+   var tag=who+" "+phase+": "
+   if phase=="battle":
+    t.action_button("DeepBreath","node");t.tap(ui.find_child("ActionMenuButton",true,false))
+   var kept=ui.action_tree_remembered
+   var before=ui.game.export_snapshot()
+   await open.call(ways[phase])
+   var pickers=ui.find_children("RestraintPicker","",true,false)
+   t.check(not ui.action_menu_open and pickers.size()==1 and ui._restraint_source().get("kind","")=="manual" and ui.keyboard_input.selection.is_empty() and ui.selected_card=="" and not ui._selecting_hand() and ui.find_child("KeyboardTargets",true,false)==null and ui.game.export_snapshot()==before,"MANUAL RELEASE "+tag+"the "+ways[phase]+" entry folds the tree and opens one picker with no cost")
+   if pickers.is_empty(): continue
+   await t.frames(2)
+   await keys.tap(t,KEY_ESCAPE);await t.frames()
+   t.check(ui._body_overlay_mode()=="" and ui.manual_pick_version==-1 and ui.action_tree_remembered==kept and (phase!="battle" or kept=="self") and ui.game.export_snapshot()==before,"MANUAL RELEASE "+tag+"leaving submits nothing and keeps the remembered category")
+   await open.call("mouse");await t.frames(2)
+   var row=Queries.find(ui.view,"manual",{"target":worn[0].id})
+   var frame=t.restraint_frame("",worn[0].id)
+   t.check(row.get("valid",false) and frame!=null and String(frame.get_meta("frame_kind",""))=="open","MANUAL RELEASE "+tag+"the worn piece is a usable frame")
+   if frame==null or not row.get("valid",false): continue
+   await t.click_control(frame);await t.frames(2)
+   var left=ui.game._equipment(worn[0].id)
+   t.check(ui.game.state.version==before.version+1 and ui.view.energy==before.energy-row.cost and (left.is_empty() if row.payload.after<=0.0 else is_equal_approx(left.durability,row.payload.after)) and ui._body_overlay_mode()=="" and ui.find_child("RestraintPicker",true,false)==null and not ui.show_body and ui.find_child("BattleFilter",true,false)==null,"MANUAL RELEASE "+tag+"one press releases that piece once and closes the layer")
+ # Restricted arms only loosen one tier: the row's own promise is what lands and what shows again.
+ var bound=await release_page(t,"original","battle",["wrist","ankle"])
+ var partial=Queries.facts(ui.view,"manual").filter(func(c):return c.valid and c.payload.after>0.0)
+ t.check(not partial.is_empty(),"MANUAL RELEASE the arm fixture leaves a piece that only loosens")
+ if not partial.is_empty():
+  var id=String(partial[0].payload.target)
+  await open.call("mouse");await t.frames(2)
+  await t.click_control(t.restraint_frame("",id));await t.frames(2)
+  var landed=float(ui.game._equipment(id).durability)
+  var closed=ui._body_overlay_mode()==""
+  await open.call("mouse");await t.frames(2)
+  var shown=ui.find_child("RestraintPicker",true,false)
+  t.check(closed and is_equal_approx(landed,partial[0].payload.after) and shown!=null and is_equal_approx(float(shown._frame(id).durability),landed),"MANUAL RELEASE a loosened piece is closed on once and shows its landed durability when opened again: "+str([closed,landed,bound.size()]))
+  await keys.tap(t,KEY_ESCAPE);await t.frames()
+ for end in [0,1]:
+  var ends=await release_page(t,"original","battle",["thigh"])
+  var anchor=ui.game._install_special("crotch_rope_low","special_3_a")
+  var rope=ui.game._install_link(anchor.id,ends[0].id,8,"fixture")
+  ui.render();await t.frames()
+  await open.call("mouse");await t.frames(2)
+  var frames=ui.find_children("RestraintFrame_*","",true,false).filter(func(f):return String(f.get_meta("target",""))==String(rope.get("id","none")))
+  var fact=Queries.find(ui.view,"manual",{"target":rope.get("id","none")})
+  t.check(frames.size()==2 and fact.get("valid",false),"MANUAL RELEASE a link rope shows both ends: "+str([frames.size(),fact.get("reason","")]))
+  if frames.size()!=2 or not fact.get("valid",false): continue
+  var version=ui.game.state.version
+  await t.click_control(frames[end]);await t.frames(2)
+  t.check(ui.game.state.version==version+1 and (ui.game._equipment(rope.id).is_empty() if fact.payload.after<=0.0 else is_equal_approx(ui.game._equipment(rope.id).durability,fact.payload.after)),"MANUAL RELEASE either end of a link rope releases it once: end %d" % end)
+ ui.selected_character=character
+ ui.restart(42);await t.frames()
+
+# What the bare-hand picker cannot do, on real pages: a bare body greys the category with its reason and
+# opens nothing; every other body opens it, whatever is usable. Each frame follows its bare-hand row:
+# usable only when the row is, else grey with the row's reason (a piece without a row says why it has
+# none), and pressing a grey frame submits nothing. Covered pieces of one part, a locked body, no energy,
+# a special piece with and without a row and an unlocked collar with free and with bound arms are read.
+static func manual_release_gray(t) -> void:
+ var ui=t.ui
+ var keys=preload("res://tests/keyboard_ui_cases.gd")
+ var character=ui.selected_character
+ var open=func() -> void:
+  t.tap(ui.find_child("ActionMenuButton",true,false))
+  var node=ui._action_tree().node("ManualRelease")
+  if node!=null: t.tap(node)
+  await t.frames(2)
+ for who in ["original","witch"]:
+  await release_page(t,who,"battle",[])
+  var before=ui.game.export_snapshot()
+  t.tap(ui.find_child("ActionMenuButton",true,false))
+  var node=ui._action_tree().node("ManualRelease")
+  var said=await t.hover_detail(node)
+  t.tap(node);await t.frames()
+  t.check(node.disabled and node.greyed and said.contains("没有拘束具") and ui._body_overlay_mode()=="" and ui.find_child("RestraintPicker",true,false)==null and ui.manual_pick_version==-1 and ui.game.export_snapshot()==before,"MANUAL GRAY "+who+": a bare body greys the category with its reason and opens nothing: "+said)
+  ui._set_action_menu(false)
+  var cases={
+   "locked":func(): ui.game.state.equipment[0].locked=true,
+   "no energy":func(): ui.game.state.energy=0,
+   "covered":func(): ui.game.add_fixture("palm",60,100);ui.game.add_fixture("fingers",30,100);ui.game.add_fixture("wrist",30,100),
+   "special":func(): ui.game._install_special("nipple_clamp_low","special_1_a");ui.game._install_special("crotch_rope_low","special_3_a"),
+   "collar, free arms":func(): ui.game.add_fixture("neck",60,100,false,0,"collar"),
+   "collar, bound arms":func(): ui.game.add_fixture("neck",60,100,false,0,"collar");ui.game.add_fixture("wrist",60,100);ui.game.add_fixture("forearm",60,100),
+  }
+  for name in cases:
+   var fixture=await release_page(t,who,"battle",["ankle"])
+   cases[name].call()
+   ui.render();await t.frames()
+   before=ui.game.export_snapshot()
+   await open.call()
+   var picker=ui.find_child("RestraintPicker",true,false)
+   var tag="MANUAL GRAY "+who+", "+name+": "
+   t.check(picker!=null and ui.game.export_snapshot()==before and not fixture.is_empty(),tag+"the picker opens with no cost")
+   if picker==null: continue
+   var rows={}
+   for c in Queries.release_offers(ui.view,{"kind":"manual","version":ui.view.version},ui.view.version): rows[String(c.payload.target)]=c
+   var worn=Queries.restraint_ids(ui.view).keys()
+   var faults=worn.filter(func(id):return not picker._frames.keys().any(func(key):return String(picker._frame(key).get("target",key))==String(id)))
+   var grey=0
+   for f in picker.find_children("RestraintFrame_*","",true,false):
+    var id=String(f.get_meta("target",""));var row: Dictionary=rows.get(id,{})
+    var usable=row.get("valid",false)
+    if (String(f.get_meta("frame_kind",""))=="open")!=usable: faults.append([id,f.get_meta("frame_kind",""),usable])
+    if usable: continue
+    grey+=1
+    var shown=await t.hover_detail(f)
+    if shown=="" or (not row.is_empty() and not shown.contains(String(row.reason))): faults.append([id,"reason",shown,row.get("reason","")])
+    if is_instance_valid(f) and f.is_inside_tree(): await t.click_control(f)
+   t.check(faults.is_empty() and (grey>0 or name.begins_with("collar") or name in ["covered","special"]) and ui._body_overlay_mode()=="restraint" and ui.game.export_snapshot()==before,tag+"every frame follows its bare-hand row and a grey one submits nothing: grey=%d %s" % [grey,str(faults)])
+   if name=="locked" or name=="no energy": t.check(worn.all(func(id):return not rows.get(String(id),{}).get("valid",false)),tag+"no piece is usable")
+   await keys.tap(t,KEY_ESCAPE);await t.frames()
+ ui.selected_character=character
+ ui.restart(42);await t.frames()
+
+# A bare-hand picker outlives neither its version nor its source: with the picker open another version
+# of the page closes it before the next frame is drawn, a press where its frame stood pays nothing and
+# no dim layer stays; a second release of the same version is refused; a body layer opened next is a
+# plain inspection. The row of a frame kept from the older version is refused by the submit entry.
+static func manual_release_stale(t) -> void:
+ var ui=t.ui
+ var keys=preload("res://tests/keyboard_ui_cases.gd")
+ var character=ui.selected_character
+ var worn=await release_page(t,"original","battle",["ankle"])
+ var open=func() -> void:
+  t.tap(ui.find_child("ActionMenuButton",true,false));t.tap(ui._action_tree().node("ManualRelease"));await t.frames(2)
+ await open.call()
+ var frame=t.restraint_frame("",worn[0].id)
+ var spot=frame.get_global_rect().get_center()
+ var row=Queries.find(ui.view,"manual",{"target":worn[0].id});var opened=int(ui.view.version)
+ var picker=ui.find_child("RestraintPicker",true,false)
+ ui.game.state.version+=1;ui.render();await t.frames(1)
+ var gone=ui._body_overlay_mode()=="" and ui.find_child("RestraintPicker",true,false)==null and ui.find_child("BattleFilter",true,false)==null and ui.manual_pick_version==-1
+ var before=ui.game.export_snapshot()
+ ui._restraint_choose(row,picker,opened)
+ await t.move_mouse(spot);await t.mouse_button(spot,MOUSE_BUTTON_LEFT,true);await t.mouse_button(spot,MOUSE_BUTTON_LEFT,false);await t.frames()
+ t.check(gone and ui.game.export_snapshot()==before,"MANUAL STALE a changed version closes the picker with no dim layer left and its frame pays nothing")
+ if ui.show_body: await keys.tap(t,KEY_ESCAPE)
+ await open.call()
+ var now=int(ui.view.version)
+ var current=ui.find_child("RestraintPicker",true,false)
+ row=Queries.find(ui.view,"manual",{"target":worn[0].id})
+ await t.click_control(t.restraint_frame("",worn[0].id));await t.frames(2)
+ var once=ui.game.export_snapshot()
+ if is_instance_valid(current): ui._restraint_choose(row,current,now)
+ var answer=ui.command_router.emit("manual",row,now);await t.frames(2)
+ t.check(once.version==before.version+1 and not answer.get("submitted",false) and ui.game.export_snapshot()==once,"MANUAL STALE the same version releases once, a second submit is refused")
+ ui.game.add_fixture("wrist",60,100);ui.render();await t.frames()
+ await keys.tap(t,KEY_B)
+ t.check(ui._body_overlay_mode()=="browse" and ui._restraint_source().is_empty(),"MANUAL STALE the body layer opened after a release only inspects")
+ ui.selected_character=character
+ ui.restart(42);await t.frames()
+
+# Cards that act on restraints, by real pointer: a click or a drag opens the picker and the chosen
+# frame submits once with the row's own damage, energy and mana and touches no other piece. A grey
+# frame (no energy, no mana, already unlocked) shows the row's reason and submits nothing.
+static func card_release(t) -> void:
+ var ui=t.ui;var keys=preload("res://tests/keyboard_ui_cases.gd")
+ var cards=preload("res://tests/curse_cases.gd")
+ var offer=func(uid: String, target: String) -> Dictionary: return (Queries.release_offers(ui.view,{"card_uid":uid,"free":false,"version":ui.view.version},ui.view.version).filter(func(c):return c.payload.target==target)+[{}])[0]
+ ui.restart(42);ui.game.state.equipment.clear();ui.game.state.items.clear();ui.game._discard_end()
+ var wrist=ui.game.add_fixture("wrist",60,100)
+ var ankle=ui.game.add_fixture("ankle",60,100)
+ var uids={}
+ for type in ["strain","slip"]:
+  uids[type]=cards.give(ui.game,type).uid;ui.card_faces[uids[type]]=false
+ ui.game.state.energy=6;ui.render();await t.frames()
+ var c=offer.call(uids.strain,wrist.id)
+ var energy=ui.view.energy
+ await t.move_mouse(t.card_point(uids.strain))
+ await t.mouse_button(t.card_point(uids.strain),MOUSE_BUTTON_LEFT,true);await t.mouse_button(t.card_point(uids.strain),MOUSE_BUTTON_LEFT,false)
+ await t.settle_picker(wrist.id)
+ t.check(c.get("valid",false) and not ui.view.hand.any(func(card):return card.uid==uids.strain) and ui.view.energy==energy-c.cost and is_equal_approx(ui.game._equipment(wrist.id).durability,60-c.payload.preview.damage) and ui.game._equipment(ankle.id).durability==60,"CARD RELEASE a clicked strain submits exactly once on the pressed frame with formal damage and fee")
+ ui.game.state.energy=0;ui.render();await t.frames()
+ var frozen=ui.game.export_snapshot()
+ c=offer.call(uids.slip,ankle.id)
+ await t.open_body_menu(uids.slip)
+ var gray=t.restraint_frame("",ankle.id)
+ var said=await t.hover_detail(gray)
+ await t.click_control(gray)
+ t.check(not c.valid and said.contains(c.reason) and ui.game.export_snapshot()==frozen,"CARD RELEASE without energy the frame shows the formal reason and submits nothing: "+said)
+ await keys.tap(t,KEY_ESCAPE)
+ ui.game.state.energy=3;ui.render();await t.frames()
+ c=offer.call(uids.slip,ankle.id);energy=ui.view.energy
+ await t.lift(t.card_point(uids.slip))
+ var dragging=t.root.gui_is_dragging()
+ var spot=t.blank_stage_point()
+ await t.move_mouse(spot,true);await t.mouse_button(spot,MOUSE_BUTTON_LEFT,false);await t.frames()
+ await t.settle_picker(ankle.id)
+ t.check(dragging and c.valid and not ui.view.hand.any(func(card):return card.uid==uids.slip) and ui.view.energy==energy-c.cost and is_equal_approx(ui.game._equipment(ankle.id).durability,60-c.payload.preview.damage),"CARD RELEASE a dragged slip submits once on the pressed frame")
+ # Magic: lowering, then unlocking.
+ ui.restart(42);ui.game.state.equipment.clear();ui.game._discard_end();ui.game.state.energy=8
+ wrist=ui.game.add_fixture("wrist",100,100);ankle=ui.game.add_fixture("ankle",7,10,true)
+ var ease=cards.give(ui.game,"ease");var unlock=cards.give(ui.game,"unlock")
+ ui.card_faces[ease.uid]=false;ui.card_faces[unlock.uid]=false
+ ui.render();await t.frames()
+ c=offer.call(ease.uid,wrist.id);frozen=ui.game.export_snapshot()
+ await t.open_body_menu(ease.uid)
+ await t.settle_picker(wrist.id)
+ var lowered=ui.game._equipment(wrist.id)
+ t.check(c.get("valid",false) and c.payload.mode=="lower" and (lowered.is_empty() if c.payload.after<=0.0 else is_equal_approx(lowered.get("durability",-1.0),c.payload.after)) and ui.view.energy==frozen.energy-c.cost and ui.view.mana==frozen.mana-c.mana and ui.game._equipment(ankle.id).durability==7 and ui.game._equipment(ankle.id).locked and ui.selected_card=="","CARD RELEASE a lowering spell acts on the pressed piece once with formal spell costs")
+ # Not consumed by the refusals below: an unlocked piece and a spent mana pool each keep the card.
+ wrist=ui.game.add_fixture("wrist",7);ui.render();await t.frames()
+ for blocked in [["",wrist.id],["mana",ankle.id]]:
+  if blocked[0]=="mana": ui.game.state.mana=0
+  ui.render();await t.frames()
+  c=offer.call(unlock.uid,blocked[1]);frozen=ui.game.export_snapshot()
+  await t.open_body_menu(unlock.uid)
+  gray=t.restraint_frame("",blocked[1]);said=await t.hover_detail(gray)
+  if gray!=null: await t.click_control(gray)
+  t.check(not c.valid and gray!=null and said.contains(c.reason) and ui.game.export_snapshot()==frozen,"CARD RELEASE a refused unlock keeps its target and the original reason without spending: "+str(blocked)+" "+said)
+  await keys.tap(t,KEY_ESCAPE)
+ ui.game.state.mana=90;ui.render();await t.frames()
+ c=offer.call(unlock.uid,ankle.id);frozen=ui.game.export_snapshot()
+ await t.open_body_menu(unlock.uid)
+ await t.settle_picker(ankle.id)
+ t.check(c.valid and not ui.game._equipment(ankle.id).locked and ui.game._equipment(ankle.id).durability==7 and ui.view.energy==frozen.energy-c.cost and ui.view.mana==frozen.mana-c.mana and not ui.view.hand.any(func(card):return card.uid==unlock.uid),"CARD RELEASE unlocking frees only the pressed piece and pays formal costs once")
+ ui.restart(42);await t.frames()
+
+# Body details: Left and Right step through the pieces of the inspected region in the picker's order,
+# across its small parts, unfold the current one and change nothing in the game; without an open
+# inspection the keys do nothing. The details keep the one-press release, the manual loosening and the
+# reason of a refused one. X and V arm the kick and the close strike.
+static func browse_navigation(t) -> void:
+ var ui=t.ui;var keys=preload("res://tests/keyboard_ui_cases.gd")
+ var quick=preload("res://ui/quick_release_bar.gd")
+ ui.restart(42);ui.game.state.equipment.clear();ui.game.state.energy=8
+ var palm=ui.game.add_fixture("palm",60,100)
+ var fingers=ui.game.add_fixture("fingers",30,100)
+ var wrist=ui.game.add_fixture("wrist",25,100)
+ ui.render();await t.frames()
+ var frozen=ui.game.export_snapshot()
+ await keys.tap(t,KEY_RIGHT)
+ t.check(not ui.show_body and ui.quick_release_inspected=="","BROWSE the arrow keys do nothing with no body details open")
+ await t.inspect_body("wrist")
+ var seen=[]
+ for i in 4:
+  await keys.tap(t,KEY_RIGHT)
+  var id=String(ui.quick_release_inspected)
+  var card=ui.find_child("EquipmentCard_"+id,true,false)
+  if card==null or not card.find_child("EquipmentActions",true,false).visible: seen.append("folded "+id)
+  else: seen.append(id)
+ var expected=[palm.id,fingers.id,wrist.id]
+ t.check(seen.slice(0,3).all(func(id):return id in expected) and seen[0]!=seen[1] and seen[1]!=seen[2] and seen[2]!=seen[0] and seen[3]==seen[0] and ui.game.export_snapshot()==frozen,"BROWSE Right walks every piece of the region once, unfolds it and starts again: "+str(seen))
+ await keys.tap(t,KEY_LEFT)
+ t.check(ui.quick_release_inspected==seen[2],"BROWSE Left goes back one piece")
+ var region=ui.keyboard_input.cycle_region()
+ t.check(region!="" and quick.ordered_equipment(ui,ui.view.body_regions.filter(func(r):return r.id==region)[0]).size()==3,"BROWSE the region of the inspected part owns the order: "+region)
+ await keys.tap(t,KEY_ESCAPE)
+ t.check(not ui.show_body and ui.quick_release_inspected=="" and ui.game.export_snapshot()==frozen,"BROWSE leaving the details forgets the piece")
+ # Loosening from the details is unchanged: the row of the open piece submits once.
+ ui.restart(42);ui.game.state.equipment.clear();ui.game.state.energy=8
+ var ankle=ui.game.add_fixture("ankle",60,100);ui.render();await t.frames()
+ await t.inspect_body("ankle")
+ var row=Queries.find(ui.view,"manual",{"target":ankle.id})
+ var release=ui.find_child("QuickRelease_"+ankle.id,true,false)
+ t.check(row.valid and release!=null and not release.disabled,"BROWSE the details keep the one-press release")
+ if release!=null:
+  var version=ui.game.state.version
+  await t.click_control(release);await t.frames()
+  t.check(ui.game.state.version==version+1 and (ui.game._equipment(ankle.id).is_empty() or ui.game._equipment(ankle.id).durability<60),"BROWSE the one-press release submits once")
+ ui.restart(42);ui.keyboard_input.settings.defaults();ui.render();await t.frames()
+ await keys.tap(t,KEY_X)
+ t.check(ui.keyboard_input.selection.get("type","")=="kick","KEYS X selects kick")
+ await keys.tap(t,KEY_ESCAPE);await keys.tap(t,KEY_V)
+ t.check(ui.keyboard_input.selection.get("type","")=="heavy","KEYS V selects close strike")
+ await keys.tap(t,KEY_ESCAPE)
+ ui.restart(42);await t.frames()
+
+# Outside battle the tree keeps the actions that phase allows: the breath pays and lowers pressure
+# in the prepare and rest phases, opening and folding the tree there is read-only, and the prison's
+# explored cell has the tree too.
+static func noncombat_actions(t) -> void:
+ var ui=t.ui
+ for phase in ["prepare","rest"]:
+  ui.restart(42);ui.game.state.phase=phase;ui.game.state.pressure=40;ui.render();await t.frames()
+  var frozen=ui.game.export_snapshot()
+  t.check(t.action_button("DeepBreath","node")!=null and ui.game.export_snapshot()==frozen,"NONCOMBAT keeps the tree and the breath: "+phase)
+  var calm=Queries.find(ui.view,"pressure")
+  t.check(calm.valid and await t.click("calm") and ui.view.energy==frozen.energy-calm.cost and ui.game.state.pressure<frozen.pressure,"NONCOMBAT breath still pays and lowers pressure: "+phase)
+ await t.start_practice("Practice_prison_test")
+ t.check(t.action_button("DeepBreath","node")!=null,"NONCOMBAT exploration keeps the tree")
+ ui.restart(42);await t.frames()
+
+# An unusable leaf without energy, for each attack type: greyed and locked, its cost numeral centred on
+# the medallion, its row's reason in the details; bound legs state the formal restriction.
+static func disabled_leaves(t) -> void:
  var ui=t.ui
  ui.restart(42);ui.game.state.energy=0;ui.render();await t.frames()
  for type in ["strike","heavy","kick","fireball"]:
   var button=t.action_button("BasicAttack_"+type,"node")
-  var badge=button.get_node("BasicActionEnergy")
-  var cost=badge.get_node("EnergyCost")
-  var reason=button.get_node("BasicAttackDetail_"+type)
-  var meta=button.get_node("BasicAttackMeta")
-  t.check(cost.get_global_rect().get_center().distance_to(badge.get_global_rect().get_center())<0.5 and badge.get_global_rect().encloses(cost.get_global_rect()),"BASIC UI energy numeral stays centered inside the medallion after layout")
-  t.check(button.disabled and not reason.text.is_empty() and reason.get_theme_color("font_color")==ui.RED and reason.get_theme_font_size("font_size")==11,"BASIC UI unavailable action has a small red reason")
-  t.check(button.get_global_rect().encloses(reason.get_global_rect()) and reason.position.y>=meta.position.y+meta.size.y and reason.autowrap_mode==TextServer.AUTOWRAP_OFF,"BASIC UI reason fits below body metadata without wrapping outside the clipped button: %s button=%s meta=%s reason=%s" % [type,button.get_global_rect(),meta.get_global_rect(),reason.get_global_rect()])
+  await t.frames()
+  var badge=button.get_node("BasicActionEnergy");var cost=badge.get_node("EnergyCost")
+  var row=Queries.find(ui.view,"attack",{"type":type,"form":0,"enemy":ui.selected_enemy})
+  var said=await t.hover_detail(button)
+  t.check(button.disabled and button.greyed and button.has_node("ActionLocked") and row.reason!="" and said.contains(row.reason),"BASIC UI an unavailable leaf is greyed, locked and says why: "+type+" "+said)
+  t.check(cost.text==str(row.cost) and cost.get_global_rect().get_center().distance_to(badge.get_global_rect().get_center())<0.5 and button.get_global_rect().encloses(badge.get_global_rect()),"BASIC UI the energy numeral stays centred inside its medallion: "+type)
  ui.restart(42);ui.game.add_fixture("thigh",4);ui.render();await t.frames()
- var kick=t.action_button("BasicAttack_kick","node")
- t.check(kick.disabled and kick.get_node("BasicAttackDetail_kick").text=="需要双腿活动自由","BASIC UI bound legs use the concise official restriction rather than a generic unavailable label")
-
-static func combo_label_fit(t) -> void:
- var ui=t.ui
- ui.restart(42);ui.game.state.equipment.clear();ui.game.state.energy=5
- for installed in [false,true]:
-  if installed:
-   ui.game._gain_tool("shard")
-   ui.game.state.items.back().mount="hand_wall"
-  ui.attack_forms.strike=1;ui.attack_forms.heavy=1
-  var before=ui.game.export_snapshot()
-  ui.render();await t.frames()
-  for type in ["strike","heavy"]:
-   var button=t.action_button("BasicAttack_"+type,"node")
-   var title=button.get_node("BasicAttackTitle")
-   var damage=button.get_node("BasicAttackDetail_"+type)
-   t.check(title.text==("肘击 · 连击" if type=="strike" else "近身短打 · 连击"),"COMBO UI keeps the complete technique name")
-   for label in [title,damage]:
-    var width=label.get_theme_font("font").get_string_size(label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,label.get_theme_font_size("font_size")).x
-    t.check(width<=label.size.x and button.get_global_rect().encloses(label.get_global_rect()),"COMBO UI full text fits without ellipsis, including installed-tool rail")
-   t.check(not title.get_global_rect().intersects(damage.get_global_rect()),"COMBO UI complete name and damage never overlap")
-  t.check(ui.game.export_snapshot()==before,"COMBO UI fitting text leaves resources and combat unchanged")
- ui.restart(42);await t.frames()
-
-
-static func quick_selection_refresh(t) -> void:
- var ui=t.ui;var quick=preload("res://ui/quick_release_bar.gd")
- ui.restart(42);ui.game.state.equipment.clear();ui.game.state.energy=8
- var palm=ui.game.add_fixture("palm",60,100)
- var fingers=ui.game.add_fixture("fingers",30,100)
- ui.render();await t.frames()
- quick.toggle(ui);await t.frames()
- var button=t.action_button("QuickRelease_region_upper","node")
- var frozen=ui.game.export_snapshot();var original_view=ui.view.duplicate(true)
- t.check(button.get_meta("target_id")==fingers.id,"QUICK REFRESH initial selection uses current facts")
- # These UI inputs change in the same View, without a transaction or a full render.
- ui.quick_release_parts.region_upper="hands";ui.quick_release_targets.region_upper=palm.id
- quick.refresh(ui)
- t.check(button.get_meta("target_id")==palm.id and is_equal_approx(button.get_node("DurabilityBar").value,0.6),"QUICK REFRESH same-version explicit target immediately updates title and durability")
- var uid=ui.view.hand.filter(func(card):return card.type=="strain")[0].uid
- var data={"card_uid":uid,"free":false,"version":ui.view.version}
- var c=quick.candidate(ui,"region_upper",data)
- quick.refresh(ui,data)
- t.check(c.valid and c.payload.target==palm.id and button.get_meta("target_selectable") and Queries.fact_by_key(ui.view,Queries.fact_key(c))==c,"QUICK REFRESH highlight and selected target use the original candidate")
- ui.card_faces[uid]=true;var free=data.duplicate();free.free=true
- quick.refresh(ui,free)
- t.check(not button.get_meta("target_selectable") and button.get_meta("target_id")==palm.id and quick.candidate(ui,"region_upper",free).is_empty(),"QUICK REFRESH same-version face change cannot reuse the bound-face action or change target")
- ui.card_faces[uid]=false;quick.refresh(ui,data)
- t.check(button.get_meta("target_selectable") and quick.candidate(ui,"region_upper",data)==c,"QUICK REFRESH flipping back restores the original candidate")
- var stale=data.duplicate();stale.version-=1;quick.refresh(ui,stale)
- t.check(not button.get_meta("target_selectable") and button.get_node("Reason").text=="行动已失效，请重新选择。","QUICK REFRESH stale payload replaces the previous usable highlight with its specific reason")
- ui.quick_release_targets.region_upper="missing-target";quick.refresh(ui)
- t.check(button.get_meta("target_id")==fingers.id,"QUICK REFRESH missing target falls back within the selected small part")
- ui.quick_release_parts.region_upper="upper_arm";quick.refresh(ui)
- t.check(button.get_meta("body_id")=="upper_arm" and button.get_meta("target_id")=="" and not button.get_node("DurabilityBar").visible,"QUICK REFRESH selected empty part stays empty instead of silently choosing another part")
- ui.quick_release_parts.region_upper="missing-part";quick.refresh(ui)
- t.check(button.get_meta("body_id")=="hands" and button.get_meta("target_id")==fingers.id,"QUICK REFRESH missing part falls back to the current region order")
- t.check(ui.game.export_snapshot()==frozen and ui.view==original_view and t.action_button("QuickRelease_region_upper","node")==button,"QUICK REFRESH all selection changes preserve state random cursor View and tile node")
- ui.restart(42);await t.frames()
-
-static func quick_release(t) -> void:
- var ui=t.ui
- var pointer=preload("res://tests/target_sidebar_ui_cases.gd")
- var quick=preload("res://ui/quick_release_bar.gd")
- ui.restart(42);ui.game.state.equipment.clear();ui.game.state.items.clear()
- var wrist=ui.game.add_fixture("wrist",60,100)
- var ankle=ui.game.add_fixture("ankle",60,100)
- ui.game.state.energy=6;ui.render();await t.frames()
- var frozen=ui.game.export_snapshot()
- var hero=ui.layout.hero.get_instance_id();var cards=ui.card_buttons.values()[0].get_instance_id()
- await pointer.press(t,t.action_button("ActionRailToggle","node"))
- t.check(ui.quick_release_open and t.action_button("DeepBreath","node")==null and ui.game.export_snapshot()==frozen,"QUICK switch replaces actions without a gameplay change")
- t.check(ui.layout.hero.get_instance_id()==hero and ui.card_buttons.values()[0].get_instance_id()==cards,"QUICK page switch preserves portrait and hand nodes")
- var prior=0.0
- for id in quick.ORDER:
-  var b=t.action_button("QuickRelease_"+id,"node")
-  t.check(b!=null and b.position.x>prior and b.size.y>=56 and t.action_button("BasicActionRail","node").get_global_rect().encloses(b.get_global_rect()),"QUICK four ordered body targets fit the menu action row")
-  prior=b.position.x
- var upper=t.action_button("QuickRelease_region_upper","node")
- t.check(upper.get_meta("body_id")=="wrist" and upper.get_meta("target_id")==wrist.id and t.visible_text(upper).contains("60/100"),"QUICK default shows occupied playable part and true durability")
- var point=upper.get_global_rect().get_center()
- await t.mouse_button(point,MOUSE_BUTTON_RIGHT,true);await t.mouse_button(point,MOUSE_BUTTON_RIGHT,false)
- upper=t.action_button("QuickRelease_region_upper","node")
- t.check(upper.get_meta("body_id")!="wrist" and ui.game.export_snapshot()==frozen,"QUICK right click cycles small parts without cost")
- for i in range(8):
-  if upper.get_meta("body_id")=="wrist":break
-  await t.mouse_button(point,MOUSE_BUTTON_RIGHT,true);await t.mouse_button(point,MOUSE_BUTTON_RIGHT,false)
-  upper=t.action_button("QuickRelease_region_upper","node")
- if ui.show_body:
-  await pointer.press(t,upper)
-  upper=t.action_button("QuickRelease_region_upper","node")
- await pointer.press(t,upper)
- t.check(ui.quick_release_region=="region_upper" and ui.game.export_snapshot()==frozen and ui.show_body and ui.quick_release_inspected==wrist.id,"QUICK clicking region selects current equipment and opens its details without acting")
- var inspected=ui.find_child("EquipmentCard_"+wrist.id,true,false)
- t.check(inspected!=null and inspected.find_child("EquipmentActions",true,false).visible,"QUICK clicking region expands matching third-level equipment actions")
- await pointer.press(t,t.action_button("QuickRelease_region_upper","node"))
- t.check(not ui.show_body and ui.quick_release_region=="region_upper","QUICK closing details retains the target for the following direct card click")
- var uid=ui.view.hand.filter(func(card):return card.type=="strain")[0].uid
- if ui.card_faces.get(uid,false):await t.flip(uid)
- var data={"card_uid":uid,"free":false,"version":ui.view.version}
- var c=quick.candidate(ui,"region_upper",data)
- t.check(c.valid and c.payload.target==wrist.id,"QUICK selected part resolves its original card candidate")
- var old=ui.game._equipment(wrist.id).durability;var energy=ui.view.energy
- var click=t.card_point(uid)
- await t.move_mouse(click);await t.mouse_button(click,MOUSE_BUTTON_LEFT,true);await t.mouse_button(click,MOUSE_BUTTON_LEFT,false)
- await t.settle_picker(wrist.id)
- t.check(not ui.view.hand.any(func(card):return card.uid==uid) and ui.view.energy==energy-c.cost and is_equal_approx(ui.game._equipment(wrist.id).durability,old-c.payload.preview.damage),"QUICK part then card native clicks submit exactly once with formal damage and fee")
- t.check(ui.game._equipment(ankle.id).durability==60,"QUICK card click leaves other region unchanged")
- uid=ui.view.hand.filter(func(card):return card.type=="slip")[0].uid
- if ui.card_faces.get(uid,false):await t.flip(uid)
- data={"card_uid":uid,"free":false,"version":ui.view.version}
- var lower=t.action_button("QuickRelease_region_lower","node")
- c=quick.candidate(ui,"region_lower",data);old=ui.game._equipment(ankle.id).durability;energy=ui.view.energy
- t.check(c.valid and c.payload.target==ankle.id,"QUICK slip has an original lower-body candidate")
- ui.game.state.energy=0;ui.render();await t.frames()
- lower=t.action_button("QuickRelease_region_lower","node")
- var blocked={"card_uid":uid,"free":false,"version":ui.view.version}
- var reason=quick.candidate(ui,"region_lower",blocked).reason
- frozen=ui.game.export_snapshot()
- t.check(not lower._can_drop_data(Vector2.ZERO,blocked) and t.visible_text(lower).contains(reason) and t.visible_text(lower).contains("60/100"),"QUICK insufficient energy shows formal reason while preserving durability")
- lower._drop_data(Vector2.ZERO,blocked)
- t.check(ui.game.export_snapshot()==frozen,"QUICK invalid drop cannot spend resources or apply damage")
- blocked.free=true
- t.check(not lower._can_drop_data(Vector2.ZERO,blocked),"QUICK free-effect face is never silently flipped to escape")
- ui.game.state.energy=energy;ui.render();await t.frames()
- lower=t.action_button("QuickRelease_region_lower","node")
- frozen=ui.game.export_snapshot()
- var stale=data.duplicate();stale.version-=1
- t.check(not lower.accept_card.call(stale) and not lower.accept_card.call({"action_type":"strike","version":ui.view.version}) and ui.game.export_snapshot()==frozen,"QUICK stale payload and basic attacks cannot be submitted as escape cards")
- var start=t.card_point(uid)
- await t.lift(start)
- t.check(t.root.gui_is_dragging(),"QUICK native slip drag starts")
- point=lower.get_global_rect().get_center()
- await t.move_mouse(point,true);await t.mouse_button(point,MOUSE_BUTTON_LEFT,false)
- await t.settle_picker(ankle.id)
- t.check(not ui.view.hand.any(func(card):return card.uid==uid) and ui.view.energy==energy-c.cost and is_equal_approx(ui.game._equipment(ankle.id).durability,old-c.payload.preview.damage),"QUICK native drag onto region submits slip once")
- for phase in ["prepare","rest"]:
-  ui.restart(42);ui.game.state.phase=phase;ui.game.state.pressure=40;ui.render();await t.frames()
-  t.check(t.action_button("BasicActionRail","node")!=null and t.action_button("DeepBreath","node")!=null,"QUICK noncombat keeps action rail and breath: "+phase)
-  check_exploration_rail_alignment(t)
-  frozen=ui.game.export_snapshot()
-  await pointer.press(t,t.action_button("ActionRailToggle","node"));await pointer.press(t,t.action_button("ActionRailToggle","node"))
-  t.check(ui.game.export_snapshot()==frozen,"QUICK noncombat page switches are read-only: "+phase)
-  var calm=Queries.find(ui.view,"pressure")
-  t.check(calm.valid,"QUICK noncombat breath original candidate remains valid")
-  await pointer.press(t,t.action_button("DeepBreath","node"))
-  t.check(ui.view.energy==frozen.energy-calm.cost and ui.game.state.pressure<frozen.pressure,"QUICK noncombat breath click still pays and lowers pressure")
- await t.start_practice("Practice_prison_test")
- t.check(t.action_button("BasicActionRail","node")!=null,"QUICK exploration retains rail")
- check_exploration_rail_alignment(t)
- ui.game._gain_tool("shard");var tool=ui.game.state.items[-1];ui.render();await t.frames()
- await pointer.press(t,t.action_button("ActionRailToggle","node"))
- var regions=t.action_button("AttackActions","node").find_children("QuickRelease_region_*","Button",true,false)
- t.check(regions.size()==4 and ui.find_child("QuickReleaseTools",true,false)==null,"QUICK escape rail reserves all four tiles for body targets")
- await pointer.press(t,ui.find_child("OpenItems",true,false))
- t.check(ui.show_items and ui.find_child("ItemToHand_"+tool.id,true,false)!=null,"QUICK header opens the bag while the escape rail is active")
- await t.close_information()
- ui.restart(42);ui.localization.set_locale("en_US");ui.render();await t.frames()
- await pointer.press(t,t.action_button("ActionRailToggle","node"))
- t.check(t.action_button("QuickRelease_region_upper","node").tooltip_text.contains("Select a body part"),"QUICK body interaction guidance has an English translation")
- ui.localization.set_locale("zh_CN");ui.restart(42);await t.frames()
-
-
-static func quick_release_magic(t) -> void:
- var ui=t.ui;var click=preload("res://tests/target_sidebar_ui_cases.gd")
- var quick=preload("res://ui/quick_release_bar.gd");var cards=preload("res://tests/curse_cases.gd")
- ui.restart(42);ui.game.state.equipment.clear();ui.game.state.energy=8
- # The wrist must survive one lowering: the unlock check below reuses it as an unlocked target.
- var wrist=ui.game.add_fixture("wrist",100,100)
- var ankle=ui.game.add_fixture("ankle",7,10,true)
- var ease=cards.give(ui.game,"ease");var unlock=cards.give(ui.game,"unlock")
- ui.card_faces[ease.uid]=false;ui.card_faces[unlock.uid]=false
- ui.render();await t.frames()
- await click.press(t,t.action_button("ActionRailToggle","node"))
- await click.press(t,t.action_button("QuickRelease_region_upper","node"))
- var data={"card_uid":ease.uid,"free":false,"version":ui.view.version}
- var c=quick.candidate(ui,"region_upper",data)
- t.check(not c.is_empty() and c.valid and c.payload.target==wrist.id and c.payload.mode=="lower","QUICK MAGIC selected restraint exposes original lowering candidate")
- if c.is_empty():return
- var frozen=ui.game.export_snapshot()
- var point=t.card_point(ease.uid)
- await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.mouse_button(point,MOUSE_BUTTON_LEFT,false)
- # The card opens the restraint picker focused on the selected region's restraint; its frame submits.
- await t.settle_picker(wrist.id)
- # Lowering to zero removes the piece (the candidate's after from core/game.gd::lower_durability).
- var lowered=ui.game._equipment(wrist.id)
- t.check((lowered.is_empty() if c.payload.after<=0.0 else is_equal_approx(lowered.get("durability",-1.0),c.payload.after)) and ui.view.energy==frozen.energy-c.cost and ui.view.mana==frozen.mana-c.mana and not ui.view.hand.any(func(card):return card.uid==ease.uid),"QUICK MAGIC select then click lowers exact restraint once with formal spell costs")
- t.check(ui.game._equipment(ankle.id).durability==7 and ui.game._equipment(ankle.id).locked and ui.selected_card=="","QUICK MAGIC direct lowering leaves other equipment unchanged and no second target prompt")
- # An unlocked selected target must not fall back to the locked ankle; the lowering above removed
- # the first wrist piece, so a fresh unlocked one stands on the selected region.
- ui.game.add_fixture("wrist",7);ui.render();await t.frames()
- frozen=ui.game.export_snapshot()
- c=quick.candidate(ui,"region_upper",{"card_uid":unlock.uid,"free":false,"version":ui.view.version})
- t.check(not c.is_empty() and not c.valid,"QUICK MAGIC original unlock rule rejects already-unlocked selected target")
- point=t.card_point(unlock.uid)
- await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.mouse_button(point,MOUSE_BUTTON_LEFT,false)
- # The picker opens focused on the selected (unlocked) restraint: a gray frame showing the original
- # reason; pressing it submits nothing.
- var gray=t.restraint_frame("",c.payload.target)
- if gray!=null: await t.click_control(gray)
- var gray_reason=""
- if gray!=null: gray_reason=await t.hover_detail(gray)
- t.check(ui.game.export_snapshot()==frozen and gray!=null and String(gray.get_meta("frame_kind",""))!="open" and gray_reason.contains(c.reason),"QUICK MAGIC invalid direct unlock keeps exact target and original reason without spending: "+str([ui.game.export_snapshot()==frozen,gray!=null,String(gray.get_meta("frame_kind","")) if gray!=null else "",gray_reason,c.reason,ui._body_overlay_mode()]))
- # The rejected click leaves the picker open, which folds the action menu; Esc closes it so the
- # release page can be expanded again through its entry.
- await preload("res://tests/keyboard_ui_cases.gd").tap(t,KEY_ESCAPE)
- await click.press(t,t.action_button("QuickRelease_region_lower","node"))
- ui.game.state.mana=0;ui.render();await t.frames()
- data={"card_uid":unlock.uid,"free":false,"version":ui.view.version}
- c=quick.candidate(ui,"region_lower",data);frozen=ui.game.export_snapshot()
- var button=t.action_button("QuickRelease_region_lower","node")
- t.check(not button._can_drop_data(Vector2.ZERO,data) and t.visible_text(button).contains(c.reason),"QUICK MAGIC insufficient mana displays original rejection on selected restraint")
- button._drop_data(Vector2.ZERO,data)
- t.check(ui.game.export_snapshot()==frozen,"QUICK MAGIC rejected mana payment cannot unlock or consume card")
- ui.game.state.mana=90;ui.render();await t.frames()
- button=t.action_button("QuickRelease_region_lower","node")
- data={"card_uid":unlock.uid,"free":false,"version":ui.view.version}
- c=quick.candidate(ui,"region_lower",data);frozen=ui.game.export_snapshot()
- var stale=data.duplicate();stale.version-=1
- var free=data.duplicate();free.free=true
- t.check(c.valid and not button.accept_card.call(stale) and not button.accept_card.call(free),"QUICK MAGIC accepts bound unlock without accepting stale or free preparation face")
- point=t.card_point(unlock.uid)
- await t.lift(point)
- t.check(t.root.gui_is_dragging(),"QUICK MAGIC native unlock card drag starts")
- point=button.get_global_rect().get_center()
- await t.move_mouse(point,true);await t.mouse_button(point,MOUSE_BUTTON_LEFT,false)
- t.check(not ui.game._equipment(ankle.id).locked and ui.game._equipment(ankle.id).durability==7 and ui.view.energy==frozen.energy-c.cost and ui.view.mana==frozen.mana-c.mana and not ui.view.hand.any(func(card):return card.uid==unlock.uid),"QUICK MAGIC native drop unlocks only selected gear and pays formal costs once")
- ui.restart(42);await t.frames()
-
-static func quick_equipment_navigation(t) -> void:
- var ui=t.ui;var click=preload("res://tests/target_sidebar_ui_cases.gd");var keys=preload("res://tests/keyboard_ui_cases.gd")
- var quick=preload("res://ui/quick_release_bar.gd")
- ui.restart(42);ui.game.state.equipment.clear();ui.game.state.energy=8
- var palm=ui.game.add_fixture("palm",60,100)
- var fingers=ui.game.add_fixture("fingers",30,100)
- ui.render();await t.frames()
- var frozen=ui.game.export_snapshot()
- await click.press(t,t.action_button("ActionRailToggle","node"))
- var button=t.action_button("QuickRelease_region_upper","node")
- t.check(button.get_meta("body_id")=="hands" and button.get_meta("target_id")==fingers.id,"QUICK default picks the available uncovered strain target with the lowest remaining share")
- for id in quick.ORDER:
-  var region_button=t.action_button("QuickRelease_"+id,"node")
-  var previous=region_button.get_node("QuickEquipmentPrevious_"+id)
-  var next=region_button.get_node("QuickEquipmentNext_"+id)
-  t.check(previous.position==Vector2.ZERO and is_equal_approx(next.position.x+next.size.x,region_button.size.x) and previous.size==Vector2(28,region_button.size.y) and next.size==Vector2(28,region_button.size.y),"QUICK arrows occupy full-height opposite edges "+id)
-  for name in ["Title","Equipment","Status","Reason","KeyboardHint"]:
-   var text=region_button.get_node(name)
-   t.check(text.position.x>=previous.size.x and text.position.x+text.size.x<=next.position.x+0.5,"QUICK text stays between side arrows "+id+" "+name)
-  t.check(previous.disabled==(id!="region_upper") and next.disabled==previous.disabled,"QUICK empty regions disable both side arrows "+id)
-  var bar=region_button.get_node("DurabilityBar")
-  t.check(bar.visible==(id=="region_upper") and not bar.show_percentage and bar.mouse_filter==Control.MOUSE_FILTER_IGNORE,"QUICK durability bar has no numbers or input capture and is hidden for empty parts "+id)
-  if bar.visible:
-   t.check(is_equal_approx(bar.value,0.3) and region_button.get_node("Equipment").get_global_rect().end.x<bar.get_global_rect().position.x and bar.position.x+bar.size.x<next.position.x,"QUICK durability bar shows selected remaining ratio beside name clear of arrows")
- var bar_point=button.get_node("DurabilityBar").get_global_rect().get_center()
- await t.move_mouse(bar_point);await t.mouse_button(bar_point,MOUSE_BUTTON_LEFT,true);await t.mouse_button(bar_point,MOUSE_BUTTON_LEFT,false)
- t.check(ui.show_body and ui.quick_release_inspected==fingers.id and ui.game.export_snapshot()==frozen,"QUICK clicking through durability bar opens selected equipment without spending")
- await t.mouse_button(bar_point,MOUSE_BUTTON_LEFT,true);await t.mouse_button(bar_point,MOUSE_BUTTON_LEFT,false)
- t.check(not ui.show_body,"QUICK clicking through durability bar still toggles details closed")
- button=t.action_button("QuickRelease_region_upper","node")
- await click.press(t,button)
- var current_tile=ui.find_child("EquipmentCard_"+fingers.id,true,false)
- t.check(ui.quick_release_inspected==fingers.id and current_tile!=null and current_tile.find_child("EquipmentActions",true,false).visible and ui.game.export_snapshot()==frozen,"QUICK center click opens selected low-tier equipment detail when several pieces share the part")
- await click.press(t,t.action_button("QuickRelease_region_upper","node"))
- t.check(not ui.show_body and ui.find_child("EquipmentDetails",true,false)==null and ui.quick_release_region=="region_upper" and quick.equipment_at(ui,"region_upper").id==fingers.id and ui.game.export_snapshot()==frozen,"QUICK second center click closes details while retaining selected target without spending")
- await click.press(t,t.action_button("QuickRelease_region_upper","node"))
- t.check(ui.show_body and ui.find_child("EquipmentCard_"+fingers.id,true,false).find_child("EquipmentActions",true,false).visible,"QUICK third center click reopens same equipment details")
- await click.press(t,t.action_button("QuickEquipmentNext_region_upper","node"))
- t.check(ui.quick_release_targets.region_upper==palm.id and ui.selected_slot=="hands" and "region_upper" in ui.expanded_body_regions and ui.show_body,"QUICK arrow selects next exact equipment and opens matching left body section")
- t.check(is_equal_approx(t.action_button("QuickRelease_region_upper","node").get_node("DurabilityBar").value,0.6),"QUICK durability bar follows equipment cycling")
- var tile=ui.find_child("EquipmentCard_"+palm.id,true,false)
- t.check(tile!=null and tile.find_child("EquipmentActions",true,false).visible and ui.find_child("EquipmentDetails",true,false).get_global_rect().end.y<t.action_button("BasicActionRail","node").get_global_rect().position.y,"QUICK matching third-level equipment details open without covering rail arrows")
- await keys.tap(t,KEY_LEFT)
- t.check(ui.quick_release_targets.region_upper==fingers.id and ui.find_child("EquipmentCard_"+fingers.id,true,false).find_child("EquipmentActions",true,false).visible,"QUICK keyboard Left cycles back and synchronizes equipment details")
- await keys.tap(t,KEY_RIGHT)
- t.check(ui.quick_release_targets.region_upper==palm.id and ui.game.export_snapshot()==frozen,"QUICK keyboard Right cycles with no game state or random change")
- var card=ui.view.hand.filter(func(c):return c.type=="strain")[0]
- if ui.card_faces.get(card.uid,false):await t.flip(card.uid)
- var c=quick.candidate(ui,"region_upper",{"card_uid":card.uid,"free":false,"version":ui.view.version})
- t.check(c.payload.target==palm.id,"QUICK explicitly cycled target is used instead of changing to an easier restraint")
- var energy=ui.view.energy
- var point=t.card_point(card.uid);await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.mouse_button(point,MOUSE_BUTTON_LEFT,false)
- await t.settle_picker(palm.id)
- t.check(ui.view.energy==energy-c.cost and is_equal_approx(ui.game._equipment(palm.id).durability,60-c.payload.preview.damage) and ui.game._equipment(fingers.id).durability==30,"QUICK card click damages only the explicitly selected equipment")
- t.check(is_equal_approx(t.action_button("QuickRelease_region_upper","node").get_node("DurabilityBar").value,ui.game._equipment(palm.id).durability/100.0),"QUICK durability bar follows actual card damage")
- var wrist=ui.game.add_fixture("wrist",25,100)
- ui.render();await t.frames()
- for i in range(4):
-  if quick.equipment_at(ui,"region_upper").get("id","")==wrist.id:break
-  await keys.tap(t,KEY_RIGHT)
- t.check(ui.selected_slot=="wrist" and ui.quick_release_inspected==wrist.id and ui.find_child("EquipmentCard_"+wrist.id,true,false).find_child("EquipmentActions",true,false).visible,"QUICK cycling crosses small parts and opens the corresponding third-level details")
- ui.quick_release_parts.region_upper="upper_arm";ui.quick_release_targets.erase("region_upper");ui.render();await t.frames()
- await keys.tap(t,KEY_LEFT)
- t.check(not quick.equipment_at(ui,"region_upper").is_empty(),"QUICK arrows from an empty small part can still select another restraint in the region")
- ui.restart(42);ui.keyboard_input.settings.defaults();ui.render();await t.frames()
- await keys.tap(t,KEY_X)
- t.check(ui.keyboard_input.selection.get("type","")=="kick","KEYS X now selects kick")
- await keys.tap(t,KEY_ESCAPE);await keys.tap(t,KEY_V)
- t.check(ui.keyboard_input.selection.get("type","")=="heavy","KEYS V now selects close strike")
- await keys.tap(t,KEY_ESCAPE)
- ui.restart(42);await t.frames()
+ var kick=t.action_button("BasicAttack_kick_0","node")
+ t.check(kick.disabled and (await t.hover_detail(kick)).contains("需要双腿活动自由"),"BASIC UI bound legs use the concise official restriction rather than a generic unavailable label")
+ # Mana and the cast chance stay readable, whole, in both shipped locales.
+ ui.restart(42);ui.game.state.round=2;ui.render();await t.frames()
+ for locale in ["en_US","zh_CN"]:
+  ui._set_language(locale);await t.frames()
+  var fire=Queries.find(ui.view,"attack",{"type":"fireball","form":0,"enemy":ui.selected_enemy})
+  var said=await t.hover_detail(t.action_button("BasicAttack_fireball","node"))
+  t.check(said.contains(ui.game.number(fire.mana)) and said.contains(fire.casting.percent),"BASIC UI the details state mana and cast chance at "+locale+": "+said)
+ ui._set_language("zh_CN");ui.restart(42);await t.frames()
 
 static func exploration_fireball(t) -> void:
  var ui=t.ui;var click=preload("res://tests/target_sidebar_ui_cases.gd")
@@ -667,22 +765,17 @@ static func exploration_fireball(t) -> void:
  var target=ui.game.add_fixture("wrist",60,100)
  ui.render();await t.frames()
  var fire=t.action_button("BasicAttack_fireball","node")
- t.check(fire!=null and fire.disabled and fire.tooltip_text.contains("需要炫火自解"),"FIRE exploration retains a disabled fireball with its missing-ability reason")
- check_exploration_rail_alignment(t)
- await t.capture("ui-exploration-action-rail.png")
- ui.localization.set_locale("en_US");ui.render();await t.frames()
- check_exploration_rail_alignment(t)
- ui.localization.set_locale("zh_CN");ui.render();await t.frames()
+ t.check(fire!=null and fire.disabled and (await t.hover_detail(fire)).contains("需要炫火自解"),"FIRE exploration retains a disabled fireball with its missing-ability reason")
  var card=preload("res://tests/curse_cases.gd").give(ui.game,"flame_flourish")
  ui.render();await t.frames()
  var power=Queries.find(ui.view,"card",{"uid":card.uid,"free":false})
  ui.command_router.emit(String(power.payload.get("kind","")),power,ui.view.version);await t.frames()
  fire=t.action_button("BasicAttack_fireball","node")
  t.check(fire!=null and not fire.disabled and fire.drag_payload.action_type=="fireball" and t.action_button("DeepBreath","node")!=null,"FIRE exploration power exposes draggable fireball beside breath")
- # A page with the hero (the prepare phase draws it): the fireball tile parks the fireball and lights
+ # A page with the hero (the prepare phase draws it): the fireball leaf parks the fireball and lights
  # the hero; a hero click enters the restraint picker; Escape returns to the parked fireball and a
  # second Escape to normal. A page without the hero (its receiver removed: no such page reaches the
- # action rail today) enters the picker straight from the tile and one Escape returns to normal.
+ # action tree today) enters the picker straight from the leaf and one Escape returns to normal.
  # Neither opens the detail layer to pick a restraint and nothing is spent.
  var keys=preload("res://tests/keyboard_ui_cases.gd")
  var idle=ui.game.export_snapshot()
@@ -707,8 +800,7 @@ static func exploration_fireball(t) -> void:
  var toy=ui.game._install_special("shaft_ring_low","special_2_a",1)
  ui.render();await t.frames()
  fire=t.action_button("BasicAttack_fireball","node")
- t.check(not toy.is_empty() and Queries.find(ui.view,"attack",{"type":"fireball","target":toy.id}).is_empty() and fire.disabled and fire.tooltip_text.contains("可用目标为0"),"FIRE exploration with only a toy keeps the release button disabled and offers no toy target")
- check_exploration_rail_alignment(t)
+ t.check(not toy.is_empty() and Queries.find(ui.view,"attack",{"type":"fireball","target":toy.id}).is_empty() and fire.disabled and (await t.hover_detail(fire)).contains("可用目标为0"),"FIRE exploration with only a toy keeps the release button disabled and offers no toy target")
  ui.restart(42);await t.frames()
 
 # A fireball reaches restraints through the restraint picker only: a fireball drag over the "+"
@@ -759,9 +851,3 @@ static func fireball_gap(t) -> void:
  t.check(ui.view.version==version+1 and ui.game.state.enemies[0].hp<hp and ui._body_overlay_mode()=="","FIRE GAP fireball_gap: a fireball drop on an enemy attacks it once, with no body layer")
  ui.restart(42);await t.frames()
 
-static func check_exploration_rail_alignment(t) -> void:
- var rail=t.action_button("BasicActionRail","node").get_global_rect()
- var fire=t.action_button("BasicAttack_fireball","node").get_global_rect()
- var breath=t.action_button("DeepBreath","node").get_global_rect()
- var toggle=t.action_button("ActionRailToggle","node").get_global_rect()
- t.check(rail.encloses(fire) and is_equal_approx(fire.position.y,breath.position.y) and is_equal_approx(fire.end.y,breath.end.y) and is_equal_approx(fire.end.y,toggle.end.y),"FIRE exploration placeholder aligns with breath and toggle inside the rail")

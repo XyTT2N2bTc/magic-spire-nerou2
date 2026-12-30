@@ -10,39 +10,45 @@ static func key(t, code: int, down: bool=true, shift: bool=false, echo: bool=fal
 static func tap(t, code: int, shift: bool=false) -> void:
  await key(t,code,true,shift);await key(t,code,false,shift)
 
-# Action keys on a folded menu: Z unfolds it and selects the elbow awaiting a target (no
-# payment); on the release page X unfolds it and selects the hand-chest region without attacking
-# or paying, and a second X closes that region's details.
+# Page keys on a folded and on an open tree: Z arms the elbow awaiting a target with the tree folded
+# either way (no payment); the first Escape drops the parked attack, an open tree folds on Escape and
+# keeps its category for the next opening.
 static func menu_keys(t) -> void:
  var ui=t.ui;var input=ui.keyboard_input
  input.settings.defaults();input.held_keys.clear();input.clear()
  ui.restart(42);await t.frames()
  var frozen=ui.game.export_snapshot()
- t.check(not ui.action_menu_open and ui.find_child("BasicAttack_strike",true,false)==null,"MENU KEYS fixture starts with the menu folded")
+ t.check(not ui.action_menu_open and ui.find_child("ActionCategory_attack",true,false)==null,"MENU KEYS fixture starts with the tree folded")
  await tap(t,KEY_Z)
- t.check(ui.action_menu_open and input.selection.get("type","")=="strike" and not input.choices.is_empty() and ui.game.export_snapshot()==frozen,"MENU KEYS Z unfolds the menu and selects the elbow awaiting a target")
+ t.check(not ui.action_menu_open and input.selection.get("type","")=="strike" and not input.choices.is_empty() and ui.game.export_snapshot()==frozen,"MENU KEYS Z selects the elbow awaiting a target without opening the tree")
  await tap(t,KEY_ESCAPE)
- t.check(input.selection.is_empty() and ui.action_menu_open,"MENU KEYS first Escape cancels the pending attack")
- input.clear();ui.restart(42);await t.frames()
- await preload("res://tests/target_sidebar_ui_cases.gd").press(t,t.action_button("ActionRailToggle","node"))
+ t.check(input.selection.is_empty() and not ui.show_menu,"MENU KEYS first Escape cancels the pending attack")
+ t.action_button("DeepBreath","node")
+ await tap(t,KEY_X)
+ t.check(not ui.action_menu_open and input.selection.get("type","")=="kick" and ui.game.export_snapshot()==frozen,"MENU KEYS X on an open tree folds it and selects the kick")
  await tap(t,KEY_ESCAPE)
- t.check(not ui.action_menu_open and ui.quick_release_open and ui.game.export_snapshot()==frozen,"MENU KEYS Escape folds the menu and keeps the release page: open=%s release=%s" % [ui.action_menu_open,ui.quick_release_open])
- await tap(t,KEY_X)
- t.check(ui.action_menu_open and ui.quick_release_region=="region_upper" and ui.show_body and input.selection.is_empty() and ui.game.export_snapshot()==frozen,"MENU KEYS X on the release page unfolds it and selects hand-chest without attacking or paying")
- await tap(t,KEY_X)
- t.check(not ui.show_body and ui.quick_release_region=="region_upper" and ui.game.export_snapshot()==frozen,"MENU KEYS second X closes that region's details")
- # Round trips across menu fold/unfold, overlay open/close and a hand fan reorder never leave a
+ t.action_button("DeepBreath","node")
+ await tap(t,KEY_ESCAPE);await tap(t,KEY_ESCAPE)
+ t.check(not ui.action_menu_open and not ui.show_menu and ui.game.export_snapshot()==frozen,"MENU KEYS Escape folds the leaves, then the tree, before any drawer")
+ var assigned=input.settings.assign("page_1",0,KEY_Q)
+ await tap(t,KEY_Z)
+ var replaced=input.selection.is_empty()
+ await tap(t,KEY_Q)
+ t.check(assigned and replaced and input.selection.get("type","")=="strike" and ui.game.export_snapshot()==frozen,"MENU KEYS a custom page key arms the elbow in place of Z")
+ await tap(t,KEY_ESCAPE)
+ input.settings.defaults();input.held_keys.clear();input.clear()
+ # Round trips across tree fold/unfold, overlay open/close and a hand fan reorder never leave a
  # freed or duplicated hit target behind, and the keyboard focus never rests on a dead node.
  var click=preload("res://tests/target_sidebar_ui_cases.gd")
  var stale=[]
- for step in ["fold","unfold","overlay","close","reorder","fold"]:
+ for step in ["fold","unfold","overlay","close","unfold","reorder","fold"]:
   match step:
    "fold","unfold": await click.press(t,ui.find_child("ActionMenuButton",true,false))
-   "overlay","close": await tap(t,KEY_X)
+   "overlay","close": await tap(t,KEY_B)
    "reorder": ui.game.state.hand.reverse();ui.render();await t.frames()
   var problem=dead_hit_targets(t)
   if problem!="": stale.append(step+": "+problem)
- t.check(stale.is_empty() and ui.game.state.hand.size()>1,"MENU KEYS menu, overlay and hand fan round trips keep every candidate button and the focus chain live and unique: "+str(stale))
+ t.check(stale.is_empty() and ui.game.state.hand.size()>1,"MENU KEYS tree, overlay and hand fan round trips keep every candidate button and the focus chain live and unique: "+str(stale))
  input.settings.defaults();input.held_keys.clear();input.clear()
  ui.restart(42);await t.frames()
 
@@ -63,41 +69,46 @@ static func dead_hit_targets(t) -> String:
   if not is_instance_valid(control) or control.is_queued_for_deletion(): return "dead focus chain node"
  return ""
 
-static func quick_region_keys(t) -> void:
+# Keyboard focus on the tree (real keys): Down enters the ring and the leaves of a category, Left and
+# Right stay on a ring, Up goes back, Tab walks every node on show, and Enter presses the focused one.
+# The release category has nothing below it: Down stays, Enter opens the picker with no command.
+static func tree_focus_keys(t) -> void:
  var ui=t.ui;var input=ui.keyboard_input
- var click=preload("res://tests/target_sidebar_ui_cases.gd")
- var quick=preload("res://ui/quick_release_bar.gd")
  input.settings.defaults();input.held_keys.clear();input.clear()
- ui.restart(42);await t.frames()
+ ui.restart(42);ui.game.state.equipment.clear();ui.game.add_fixture("ankle",60,100);ui.render();await t.frames()
  var frozen=ui.game.export_snapshot()
- await click.press(t,t.action_button("ActionRailToggle","node"))
- var codes=[KEY_Z,KEY_X,KEY_V,KEY_F]
- for i in range(codes.size()):
-  var button=t.action_button("QuickRelease_"+quick.ORDER[i],"node")
-  t.check(button.get_node("KeyboardHint").text==input.settings.caption("page_%d" % (i+1)),"QUICK KEYS local toggle shows matching slot shortcut "+quick.ORDER[i])
-  await tap(t,codes[i])
-  t.check(ui.quick_release_region==quick.ORDER[i] and input.selection.is_empty() and ui.game.export_snapshot()==frozen,"QUICK KEYS slot selects region without attacking or spending "+quick.ORDER[i])
-  var details=ui.find_child("EquipmentDetails",true,false)
-  t.check(ui.show_body and details!=null and details.get_global_rect().end.y<t.action_button("BasicActionRail","node").get_global_rect().position.y,"QUICK KEYS same-slot selection opens body details above rail even for an empty part")
- await tap(t,KEY_F)
- t.check(not ui.show_body and ui.quick_release_region=="region_lower" and ui.game.export_snapshot()==frozen,"QUICK KEYS same slot toggles details closed and preserves selection")
- await tap(t,KEY_F)
- t.check(ui.show_body and ui.game.export_snapshot()==frozen,"QUICK KEYS same slot reopens details without acting")
- await tap(t,KEY_I);await tap(t,KEY_Z)
- t.check(ui.show_items and ui.quick_release_region=="region_lower" and ui.game.export_snapshot()==frozen,"QUICK KEYS drawer blocks background region shortcuts")
- await tap(t,KEY_I)
- t.check(input.settings.assign("page_1",0,KEY_Q),"QUICK KEYS custom slot binding accepted")
- input.refresh_hints();await t.frames()
- t.check(t.action_button("QuickRelease_region_head","node").get_node("KeyboardHint").text=="Q","QUICK KEYS hint follows custom action binding")
- await tap(t,KEY_Z)
- t.check(ui.quick_release_region=="region_lower","QUICK KEYS replaced default key no longer selects region")
- await tap(t,KEY_Q)
- t.check(ui.quick_release_region=="region_head" and ui.game.export_snapshot()==frozen,"QUICK KEYS custom binding selects same slot without a second key registry")
- await click.press(t,t.action_button("ActionRailToggle","node"))
- await tap(t,KEY_Q)
- t.check(input.selection.get("type","")=="strike" and ui.game.export_snapshot()==frozen,"QUICK KEYS switching back restores original custom-bound attack selection")
+ var at=func() -> String:
+  var owner=ui.get_viewport().gui_get_focus_owner()
+  return String(owner.name) if owner!=null else ""
+ ui.find_child("ActionMenuButton",true,false).grab_focus()
+ await tap(t,KEY_ENTER)
+ var path=[ui.action_menu_open]
+ for code in [KEY_DOWN,KEY_RIGHT]:
+  await tap(t,code);path.append(at.call())
+ while at.call()!="ActionCategory_attack" and path.size()<8:
+  await tap(t,KEY_RIGHT);path.append(at.call())
+ await tap(t,KEY_DOWN)
+ var first=at.call()
+ await tap(t,KEY_RIGHT)
+ var second=at.call()
+ await tap(t,KEY_LEFT);await tap(t,KEY_UP)
+ var back=at.call()
+ await tap(t,KEY_UP)
+ var centre=at.call()
+ t.check(path[0]==true and first=="BasicAttack_strike_0" and second=="BasicAttack_strike_1" and back=="ActionCategory_attack" and centre=="ActionMenuButton" and ui.action_tree_category=="attack" and ui.game.export_snapshot()==frozen,"TREE FOCUS tree_focus_keys: arrows walk the ring, enter the leaves and come back: "+str([path,first,second,back,centre]))
+ var seen=[]
+ for i in 40:
+  await tap(t,KEY_TAB)
+  if at.call() in seen: break
+  seen.append(at.call())
+ var tree=ui._action_tree()
+ t.check(seen.size()==1+tree._inner.size()+tree._outer.size(),"TREE FOCUS tree_focus_keys: Tab walks every node on show once: "+str(seen))
+ tree.node("ManualRelease").grab_focus()
+ await tap(t,KEY_DOWN)
+ var stayed=at.call()
+ await tap(t,KEY_ENTER)
+ t.check(stayed=="ManualRelease" and ui._body_overlay_mode()=="restraint" and not ui.action_menu_open and ui.game.export_snapshot()==frozen,"TREE FOCUS tree_focus_keys: nothing lies below the release category and Enter opens its picker with no command: "+stayed)
  await tap(t,KEY_ESCAPE)
- input.settings.defaults();input.held_keys.clear();input.clear()
  ui.restart(42);await t.frames()
 
 # Key-bindings import parity (docs/spec/save-fixed-points.md legacy import section): one key-bindings.cfg read by initialize() and
@@ -194,6 +205,29 @@ static func keyboard_import_matches_initialize(t) -> void:
   for id in bad: broken[id]=bad[id]
   var dropped=Settings.new();dropped.path=write.call("bad.cfg",{"bindings":broken,"version":2,"pinned_category":"self","hold_end":true});dropped.initialize(true)
   t.check(dropped.bindings==fresh.bindings and dropped.get("pinned_category")=="" and not dropped.hold_end,"KEYS keyboard_import_matches_initialize migration, illegal entry "+str(bad)+": the whole table is dropped and pinned_category stays empty")
+ # Retired entries: a version-2 file that still names the four release region keys loses exactly those
+ # four; the player's page keys, leaf keys, unbound leaves, hold setting and a valid pin stay, a pin on
+ # the removed release page reads as empty, and the freed key codes can be bound again. The next save
+ # writes the file without them. Nearest counterexample: an unknown entry with a similar name still
+ # refuses the whole file and its bytes stay.
+ var retired=["leaf_release_region_head","leaf_release_region_upper","leaf_release_region_intimate","leaf_release_region_lower"]
+ var carried=current.duplicate(true)
+ for index in range(retired.size()): carried[retired[index]]=[[KEY_F5,KEY_F6,KEY_F7,0][index]]
+ for pin in ["cast","release"]:
+  var kept_file=write.call("retired-%s.cfg" % pin,{"bindings":carried,"version":2,"pinned_category":pin,"hold_end":true})
+  var moved=Settings.new();moved.path=root.path_join("retired-%s-imported.cfg" % pin);moved.import_from(kept_file)
+  var owner=Settings.new();owner.path=kept_file;owner.initialize(true)
+  var same=owner.bindings==current and moved.bindings==current and owner.hold_end and owner.get("pinned_category")==("cast" if pin=="cast" else "") and moved.get("pinned_category")==owner.get("pinned_category")
+  var bound=owner.assign("page_2",0,KEY_F5)
+  var rewritten=ConfigFile.new();rewritten.load(kept_file)
+  var saved: Dictionary=rewritten.get_value("keyboard","bindings",{})
+  var next=Settings.new();next.path=kept_file;next.initialize(true)
+  t.check(same and bound and saved.get("page_2")==[KEY_F5] and retired.all(func(id):return not saved.has(id)) and next.bindings==owner.bindings and next.hold_end,"KEYS keyboard_import_matches_initialize retired keys, pinned "+pin+": only the four are dropped by both readers, a freed key binds again and the save keeps the rest: "+str([same,bound,saved.get("page_2"),next.bindings==owner.bindings]))
+ var lookalike=current.duplicate(true);lookalike["leaf_release_region_heads"]=[0]
+ # First-format files with the old names migrate too.
+ var early=old.duplicate(true);early[retired[0]]=[KEY_F5]
+ var aged=Settings.new();aged.path=write.call("retired-old.cfg",{"bindings":early});aged.initialize(true)
+ t.check(aged.bindings==reader.bindings,"KEYS keyboard_import_matches_initialize retired keys, first format: the migration still runs and the retired entry is dropped")
  # Leaf declaration: the leaf_* entries of ACTIONS and the keys of LEAVES are one set, so is_leaf() and the
  # key table never disagree about which entries may be unbound.
  var action_leaves=Settings.ACTIONS.keys().filter(func(id):return String(id).begins_with("leaf_"))
@@ -210,6 +244,7 @@ static func keyboard_import_matches_initialize(t) -> void:
   var same=FileAccess.get_file_as_bytes(file)==bytes
   t.check(owner.bindings==fresh.bindings and owner.get("pinned_category")=="" and not owner.hold_end and same,"KEYS keyboard_import_matches_initialize migration, refused file ["+label+"]: the whole table is dropped, defaults stay and the file is not rewritten: defaults="+str(owner.bindings==fresh.bindings)+" bytes_kept="+str(same))
  for version in ["2",2.5,3,0]: refused.call("version "+var_to_str(version),{"bindings":current,"version":version})
+ refused.call("an unknown entry named like a retired one",{"bindings":lookalike,"version":2})
  var paged=old.duplicate(true);paged["page_1"]=[KEY_G]
  refused.call("first format already holding page_1",{"bindings":paged})
  var typed_key=current.duplicate(true);typed_key.card_4=["4"]
@@ -264,7 +299,7 @@ static func on_screen(t, node: Node) -> bool:
 static func run(t) -> void:
  keyboard_import_matches_initialize(t)
  await menu_keys(t)
- await quick_region_keys(t)
+ await tree_focus_keys(t)
  await reward_navigation(t)
  await keyboard_body_card_menu(t)
  await fireball_hero_keys(t)
@@ -305,7 +340,7 @@ static func run(t) -> void:
  t.check(after.energy==before.energy-c.cost and after.mana<before.mana,"KEYS confirm submits one real fireball and pays actual costs")
  await key(t,KEY_SPACE,true,false,true);await key(t,KEY_SPACE,false)
  t.check(ui.game.state==after,"KEYS held confirmation never repeats an action")
- # Z on the map never expands the action menu, so the next battle opens folded; Z in battle does.
+ # Z on the map arms nothing, so the next battle opens folded and idle; Z in battle arms the elbow.
  var auto_travel=ui.map_auto_travel
  input.settings.defaults();input.held_keys.clear();input.clear();ui.show_menu=false;ui.show_route=false
  ui.restart(42);await t.frames()
@@ -331,12 +366,12 @@ static func run(t) -> void:
  while ui.view.phase=="travel" and guard<12:
   guard+=1;await t.click("travel_step")
  ui.map_auto_travel=auto_travel
- t.check(String(ui.view.phase)=="battle" and not on_map and not ui.action_menu_open and ui.find_child("BasicActionRail",true,false)==null,"KEYS Z on the map leaves the next battle's action menu folded: map="+str(on_map)+" battle="+str(ui.action_menu_open)+" phase="+String(ui.view.phase))
+ t.check(String(ui.view.phase)=="battle" and not on_map and not ui.action_menu_open and ui.find_child("ActionCategory_attack",true,false)==null,"KEYS Z on the map leaves the next battle's action tree folded: map="+str(on_map)+" battle="+str(ui.action_menu_open)+" phase="+String(ui.view.phase))
  await tap(t,KEY_Z)
- t.check(ui.action_menu_open and ui.find_child("BasicActionRail",true,false)!=null,"KEYS Z in battle expands the action menu")
+ t.check(not ui.action_menu_open and input.selection.get("type","")=="strike","KEYS Z in battle arms the elbow")
  ui.restart(42);await t.frames()
  await tap(t,KEY_Z);await tap(t,KEY_R)
- t.check(ui.attack_forms.get("strike",0)==1 and ui.view.energy==3,"KEYS basic attack switches via the original right-click route")
+ t.check(ui.attack_forms.get("strike",0)==0 and input.selection.get("type","")=="strike" and ui.view.energy==3,"KEYS R leaves a parked attack and its form alone")
  await tap(t,KEY_ESCAPE)
  ui.game._discard_end()
  var card=preload("res://tests/curse_cases.gd").give(ui.game,"mana_invocation")
@@ -466,27 +501,26 @@ static func keyboard_attack_target(t) -> void:
  input.settings.defaults();input.held_keys.clear();input.clear()
  ui.restart(42);await t.frames()
 
-# What a key may arm is judged on the projected rows of this view, never on a tile found by name
-# (real keys, nothing paid anywhere): with the elbow tile renamed Z still arms it; without energy
-# the row's reason hangs on the tile registered for that row; outside battle, without a row, the
-# fireball's reason hangs on the action entry. Nearest counterexamples: with the map over the battle
-# Z arms nothing although the rows exist, and a choice left from an older view is dropped by R
-# instead of being aimed at the new rows. Lying down (no arm rows) is posture_visibility's.
+# What a key may arm is judged on the projected rows of this view, never on a leaf found by name
+# (real keys, nothing paid anywhere): with the tree folded, so no elbow leaf exists, Z arms it;
+# without energy the row's reason and outside battle, without a row, the fireball's reason hang on
+# the orb. Nearest counterexamples: with the map over the battle Z arms nothing although the rows
+# exist, and a choice left from an older view is dropped by Enter instead of being submitted against
+# the new rows. Lying down (no arm rows) is posture_visibility's.
 static func keyboard_attack_guard(t) -> void:
  var ui=t.ui;var input=ui.keyboard_input
  input.settings.defaults();input.held_keys.clear();input.clear()
  ui.restart(42);await t.frames()
  var before=ui.game.export_snapshot()
- var tile=t.action_button("BasicAttack_strike","node");tile.name="RenamedTile"
  await tap(t,KEY_Z)
- t.check(input.selection.get("type","")=="strike" and not input.choices.is_empty() and ui.find_child("BasicAttack_strike",true,false)==null and ui.game.export_snapshot()==before,"KEYS keyboard_attack_guard: Z arms the elbow from its rows with no tile of the old name on the page")
+ t.check(input.selection.get("type","")=="strike" and not input.choices.is_empty() and ui.find_child("BasicAttack_strike*",true,false)==null and ui.game.export_snapshot()==before,"KEYS keyboard_attack_guard: Z arms the elbow from its rows with no elbow leaf on the page")
  await tap(t,KEY_ESCAPE)
  ui.selected_enemy=String(ui.view.enemies[1].id);ui.game.state.energy=0;ui.render();await t.frames()
  before=ui.game.export_snapshot()
  await tap(t,KEY_Z)
  var row=Queries.find(ui.view,"attack",{"type":"strike","form":0,"enemy":ui.selected_enemy})
  var shown=t.visible_text(ui.term_popup) if is_instance_valid(ui.term_popup) else ""
- t.check(input.selection.get("type","")=="strike" and input.choices.is_empty() and not row.valid and row.reason!="" and ui.term_anchor==ui.candidate_buttons.get(ui.display_key(row.payload)) and ui.term_anchor!=null and shown.contains(row.reason) and ui.game.export_snapshot()==before,"KEYS keyboard_attack_guard: without energy the armed elbow shows its row's reason on the tile registered for the selected enemy: "+str([row.reason,shown]))
+ t.check(input.selection.get("type","")=="strike" and input.choices.is_empty() and not row.valid and row.reason!="" and ui.term_anchor!=null and String(ui.term_anchor.name)=="ActionMenuButton" and shown.contains(row.reason) and ui.game.export_snapshot()==before,"KEYS keyboard_attack_guard: without energy the armed elbow shows its row's reason on the tile registered for the selected enemy: "+str([row.reason,shown]))
  ui.restart(42);ui.game.state.phase="prepare";ui.game.state.equipment.clear();ui.render();await t.frames()
  before=ui.game.export_snapshot()
  await tap(t,KEY_F)
@@ -507,7 +541,7 @@ static func keyboard_attack_guard(t) -> void:
  ui.game.state.version+=1;ui.render();await t.frames()
  var kept=input.selection==armed and not armed.is_empty() and armed.version!=ui.view.version
  before=ui.game.export_snapshot()
- await tap(t,KEY_R)
+ await tap(t,KEY_ENTER)
  t.check(kept and input.selection.is_empty() and input.choices.is_empty() and ui.game.export_snapshot()==before,"KEYS keyboard_attack_guard: a choice from an older view is dropped, not aimed at the new rows: "+str([kept,input.selection]))
  input.set_process(true)
  input.settings.defaults();input.held_keys.clear();input.clear()

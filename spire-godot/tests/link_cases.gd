@@ -133,8 +133,7 @@ static func precise_tool_projection(t) -> void:
  var c=t.find_action(g,"card",fields)
  var queries=preload("res://ui/target_queries.gd")
  var view=g.get_view()
- var region=queries.body_at(view,"thigh")
- var choice=queries.release_candidate(view,region,fixture.link,{"card_uid":card.uid,"free":false,"version":view.version},view.version)
+ var choice: Dictionary=(queries.release_offers(view,{"card_uid":card.uid,"free":false,"version":view.version},view.version).filter(func(c):return c.payload.target==fixture.link)+[{}])[0]
  t.check(c.valid and not choice.is_empty() and choice.valid,"CONTACT exposed knee link is a legal drag target despite unrelated covered thigh root")
  t.check(g.state==before,"CONTACT target projection is read-only")
  t.check(not g.dispatch(g.command(c.payload,g.state.version-1),g.state.version-1).ok and g.state==before,"CONTACT stale link selection rejects atomically")

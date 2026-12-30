@@ -20,17 +20,17 @@ static func query_contract(t) -> void:
  var grouped=queries.body_cards(view,body,"card")
  t.check(grouped==[right,second] and grouped[0]==right,"TARGET QUERY body merge keeps both faces and the original usable candidate for one physical target")
  t.check(queries.single_body_card(view,body,"card",false)==right and queries.release_offers(view,data,7)==[right],"TARGET QUERY release offers keep one row per restraint, the usable one, the same physical target as body selection")
- t.check(queries.release_candidate(view,body,"gear",data,7)==right,"TARGET QUERY quick release selects the same original bound candidate")
  var free=data.duplicate();free.free=true
- t.check(queries.release_candidate(view,body,"gear",free,7)==second and queries.drag_facts(view,free,7)==[second],"TARGET QUERY face switch is reflected without a new version")
- t.check(queries.release_candidate(view,body,"other",data,7).is_empty(),"TARGET QUERY missing explicit target cannot fall back to another equipment")
+ t.check(queries.release_offers(view,free,7)==[second] and queries.drag_facts(view,free,7)==[second],"TARGET QUERY face switch is reflected without a new version")
+ var bare=fact_view(facts);bare.body_groups=[{"id":"hands","slots":["left","right"],"targets":{"other":{"id":"other"}},"sections":[]}]
+ t.check(queries.release_offers(bare,data,7).is_empty(),"TARGET QUERY a row never falls back to another equipment")
  t.check(queries.equipment_choices(view,data,7,body)==[left],"TARGET QUERY generic drag preserves its first-per-target rejection policy")
  var entries=queries.equipment_entries(body);entries.gear.locations.clear();entries.clear();grouped.clear()
  t.check(queries.equipment_entries(body).gear.locations==["左手","右手"] and facts==before and body==body_before,"TARGET QUERY result containers do not mutate source facts or body sections")
  for version in [6,8]:
-  t.check(queries.drag_facts(view,data,version).is_empty() and queries.release_choices(view,body,data,version).is_empty(),"TARGET QUERY mismatched version blocks drag and quick selection: "+str(version))
+  t.check(queries.drag_facts(view,data,version).is_empty() and queries.release_offers(view,data,version).is_empty(),"TARGET QUERY mismatched version blocks drag and restraint offers: "+str(version))
  var missing=data.duplicate();missing.erase("version")
- t.check(queries.drag_facts(view,missing,7).is_empty() and queries.release_candidate(view,body,"gear",missing,7).is_empty(),"TARGET QUERY missing version cannot acquire an action")
+ t.check(queries.drag_facts(view,missing,7).is_empty() and queries.release_offers(view,missing,7).is_empty(),"TARGET QUERY missing version cannot acquire an action")
  var blocked=right.duplicate(true);blocked.valid=false
  t.check(queries.first_usable([left,blocked])==left and queries.first_usable([left,blocked],"last")==blocked,"TARGET QUERY first and last rejection policies remain distinct")
  var capture=right.duplicate(true);capture.id="capture";capture.payload.target="guard_bind"
@@ -55,9 +55,9 @@ static func query_contract(t) -> void:
  t.check(queries.drag_facts(drag_view,ids,7)==[second,door,second],"TARGET QUERY explicit IDs retain caller order and duplicates while dropping missing IDs")
  var fire={"id":"fire","group":"attack","valid":true,"payload":{"kind":"attack","type":"fireball","form":0,"target":"gear"}}
  var attacks=fact_view([fire]);var fire_data={"action_type":"fireball","version":7}
- t.check(queries.drag_facts(attacks,fire_data,7)==[fire] and queries.release_candidate(attacks,body,"gear",fire_data,7).is_empty(),"TARGET QUERY fireball drag feeds the restraint picker while the quick release query gives no candidate: the fireball is never submitted from a quick release tile")
+ t.check(queries.drag_facts(attacks,fire_data,7)==[fire],"TARGET QUERY fireball drag feeds the restraint picker")
 
-# The bare-hand source ({kind:"manual", version}) at the query boundary (no page offers it yet), on
+# The bare-hand source ({kind:"manual", version}) at the query boundary, on
 # made-up rows and on the rows of a real view: one row per restraint in first-row order, the first
 # usable one, or the first refusal when none is usable; a target that is no restraint and an older,
 # newer or missing version give nothing. Card, fireball and bare-hand sources read the same body and
@@ -179,11 +179,10 @@ static func _cancel_drag(t) -> void:
  await t.move_mouse(Vector2(1550,70),true)
  await t.mouse_button(Vector2(1550,70),MOUSE_BUTTON_LEFT,false)
 
-# Real pointer: body bar, self, capture bar, empty space, then quick-release region then card.
+# Real pointer: body bar, self, capture bar, empty space, then a card and its restraint frame.
 static func r4_pointer_paths(t) -> void:
  var ui=t.ui
  var queries=preload("res://ui/target_queries.gd")
- var quick=preload("res://ui/quick_release_bar.gd")
  ui.restart(42)
  ui.game.state.equipment.clear()
  ui.game.state.energy=0
@@ -211,47 +210,30 @@ static func r4_pointer_paths(t) -> void:
   t.check(is_instance_valid(ui.term_popup) and t.visible_text(ui.term_popup).contains(String(self_fact.reason)),"R4 self drag shows the determination reason verbatim")
  await _cancel_drag(t)
  t.check(ui.game.export_snapshot()==before,"R4 cancelling a self drag commits nothing")
- var toggle=t.action_button("ActionRailToggle","node")
- if not ui.quick_release_open: await press(t,toggle)
- await press(t,t.action_button("QuickRelease_region_lower","node"))
- ui.card_faces[uid]=false
- ui.game.state.energy=0
- ui.render();await t.frames()
- # Choosing a card folds the action menu; the release page stays expanded only while a card is
- # dragged, so the tile's reason is read during a real drag of that card.
- await t.lift(t.card_point(uid))
- var offer=quick.candidate(ui,"region_lower",{"card_uid":uid,"free":false,"version":ui.view.version})
- var region=t.action_button("QuickRelease_region_lower","node")
- t.check(region!=null and not offer.is_empty() and not offer.valid and region.get_node("Reason").text==String(offer.reason),"R4 quick-release tile shows the determination reason verbatim")
- t.check(region!=null and bool(region.get_meta("target_selectable",false))==bool(offer.valid),"R4 quick-release tile highlight matches the determination")
- await _cancel_drag(t)
  ui.game.state.energy=3
+ # A second usable restraint elsewhere, so the pressed frame (not the single usable one) decides.
+ var wrist=ui.game.add_fixture("wrist",400,1000)
  ui.render();await t.frames()
- offer=quick.candidate(ui,"region_lower",{"card_uid":uid,"free":false,"version":ui.view.version})
- var target_id=String(offer.get("payload",{}).get("target",""))
- var spent=ui.game._equipment(target_id).durability if target_id!="" else 0
- var energy=ui.view.energy
- t.check(offer.get("valid",false),"R4 quick release fixture produced a usable strain offer")
+ var data={"card_uid":uid,"free":false,"version":ui.view.version}
+ var offer: Dictionary=(queries.release_offers(ui.view,data,ui.view.version).filter(func(c):return c.payload.target==ankle.id)+[{}])[0]
+ t.check(offer.get("valid",false),"R4 restraint pick fixture produced a usable strain offer")
  if offer.get("valid",false):
+  var spent=ui.game._equipment(ankle.id).durability
+  var energy=ui.view.energy
   var play=t.card_point(uid)
   await t.move_mouse(play)
   await t.mouse_button(play,MOUSE_BUTTON_LEFT,true)
   await t.mouse_button(play,MOUSE_BUTTON_LEFT,false)
-  # The parked region pre-focuses its restraint in the picker; the frame click plays the card.
-  var qp=ui.find_child("RestraintPicker",true,false)
-  t.check(qp!=null and qp.focus_id==target_id and ui.view.energy==energy,"R4 quick release enters the restraint picker focused on the region's equipment, with no command")
-  # Keyboard selection enters through the same entry with the same region focus.
+  t.check(t.restraint_frame("",ankle.id)!=null and ui.view.energy==energy,"R4 a card click opens the restraint picker with no command")
+  # Keyboard selection enters through the same entry.
   var key_tap=preload("res://tests/keyboard_ui_cases.gd")
   await key_tap.tap(t,KEY_ESCAPE)
-  # A second usable restraint elsewhere, so only the region focus (not the single-usable one)
-  # can pick the focused frame.
-  ui.game.add_fixture("wrist",400,1000);ui.render();await t.frames()
   await key_tap.tap(t,KEY_1+ui.view.hand.find(ui.view.hand.filter(func(c):return c.uid==uid)[0]))
-  qp=ui.find_child("RestraintPicker",true,false)
-  t.check(qp!=null and qp.focus_id==target_id and ui.view.energy==energy and ui.quick_release_region=="region_lower" and qp.focus_order().size()>=2,"R4 quick release: keyboard card selection enters the restraint picker focused on the region's equipment, with no command: focus="+(qp.focus_id if qp!=null else "<none>"))
-  if qp!=null and qp.focus_id!="": await t.click_control(qp.find_child("RestraintFrame_"+qp.focus_id,true,false));await t.frames()
-  t.check(not ui.view.hand.any(func(c):return c.uid==uid) and ui.view.energy==energy-int(offer.cost),"R4 quick release selects a region then plays the card once")
-  t.check(ui.game._equipment(target_id).durability<spent,"R4 quick release applies the selected region's equipment")
+  var picker=ui.find_child("RestraintPicker",true,false)
+  t.check(picker!=null and ui.view.energy==energy and picker.focus_order().size()>=2,"R4 keyboard card selection enters the restraint picker with no command")
+  if picker!=null: await t.click_control(t.restraint_frame("",ankle.id));await t.frames()
+  t.check(not ui.view.hand.any(func(c):return c.uid==uid) and ui.view.energy==energy-int(offer.cost),"R4 the pressed frame plays the card once")
+  t.check(ui.game._equipment(ankle.id).durability<spent and ui.game._equipment(wrist.id).durability==400,"R4 the card acts on the pressed restraint only")
  ui.restart(42,true,"guard")
  preload("res://tests/guard_cases.gd").bind(ui.game,ui.game.state.enemies[0],36.0)
  ui.game.state.energy=3
@@ -442,14 +424,11 @@ static func unavailable_body_hint(t) -> void:
   var available=ui.view.body_regions.filter(func(body):return ui._body_card_actions(body.id,card.uid).any(func(c):return c.valid and c.payload.free))
   t.check(not unavailable.is_empty() and not available.is_empty(),"TARGET fixture has both unavailable and legal free region targets")
   if unavailable.is_empty() or available.is_empty(): continue
-  # Combination: with the action menu on its release page the drag keeps the panel open (its
-  # tiles receive cards) and the dwell rule below applies unchanged.
-  if not scaled:
-   t.action_button("ActionRailToggle","node")
-   if not ui.quick_release_open: await press(t,ui.find_child("ActionRailToggle",true,false))
+  # Combination: a card drag folds an open action tree and the dwell rule below applies unchanged.
+  if not scaled: t.action_button("DeepBreath","node")
   var before=ui.game.export_snapshot();var point=t.card_point(card.uid)
   await t.lift(point)
-  if not scaled: t.check(t.root.gui_is_dragging() and ui.action_menu_open and ui.quick_release_open and ui.find_child("QuickRelease_region_upper",true,false)!=null,"TARGET dragging a card with the release page open keeps the action panel expanded")
+  if not scaled: t.check(t.root.gui_is_dragging() and not ui.action_menu_open and ui.find_child("DeepBreath",true,false)==null,"TARGET dragging a card folds the open action tree")
   var ghost=t.root.find_child("CardDragPreview",true,false)
   t.check(ghost!=null and ghost.z_index>ui.find_child("BodyEquipmentPanel",true,false).z_index and ghost.mouse_filter==Control.MOUSE_FILTER_IGNORE and ghost.get_child(0).effect_free and not ghost.get_child(0).single_face,"TARGET card drag preview stays above body sidebar and does not intercept drops")
   var plus=ui.layout.body.get_node("Canvas/BodyPlus")

@@ -234,10 +234,45 @@ static func second_tap_executes(t) -> void:
  t.check(not (is_instance_valid(ui.term_popup) and ui.term_anchor==icon),"SECOND TAP dragging a card over an intent icon shows no intent details")
  await finger(t,icon.get_global_rect().get_center(),false,0,true)
 
+# docs/design/input-controls.md: a finger on the action tree. The orb and a category act on the tap; a
+# leaf shows its details first and executes on the next tap on the same leaf. Nearest counterexamples:
+# after a category switch the leaf that comes back starts over with its details, and an unusable leaf
+# never executes, however often it is tapped.
+static func leaf_taps(t) -> void:
+ var ui=t.ui
+ ui.restart(42);ui.game.state.pressure=40.0;ui.render();await t.frames()
+ var before=ui.game.export_snapshot()
+ var node=func(id): return ui._action_tree().node(id)
+ await tap(t,ui.find_child("ActionMenuButton",true,false))
+ var opened=ui.action_menu_open
+ await tap(t,node.call("ActionCategory_self"))
+ var breath=node.call("DeepBreath")
+ t.check(opened and breath!=null and not breath.disabled and ui.game.export_snapshot()==before,"LEAF TAPS one tap opens the tree and one tap unfolds a category")
+ if breath==null: return
+ await tap(t,breath)
+ t.check(ui.action_menu_open and armed_control(ui)==breath and is_instance_valid(ui.term_popup) and ui.term_anchor==breath and ui.game.export_snapshot()==before,"LEAF TAPS the first tap on a leaf shows its details and submits nothing")
+ await tap(t,node.call("ActionCategory_attack"))
+ var cleared=armed_control(ui)==null
+ await tap(t,node.call("ActionCategory_self"))
+ breath=node.call("DeepBreath")
+ await tap(t,breath)
+ t.check(cleared and ui.action_menu_open and armed_control(ui)==breath and ui.game.export_snapshot()==before,"LEAF TAPS after a category switch the same leaf starts over with its details")
+ await tap(t,breath);await t.frames(4)
+ t.check(not ui.action_menu_open and armed_control(ui)==null and ui.game.state.version==before.version+1 and ui.game.state.pressure<before.pressure,"LEAF TAPS the second tap on the same leaf submits it once and folds the tree")
+ ui.restart(42);ui.game.state.energy=0;ui.render();await t.frames()
+ before=ui.game.export_snapshot()
+ await tap(t,ui.find_child("ActionMenuButton",true,false));await tap(t,node.call("ActionCategory_attack"))
+ var strike=node.call("BasicAttack_strike_0")
+ for _time in range(3): await tap(t,strike)
+ var reason=preload("res://ui/target_queries.gd").find(ui.view,"attack",{"type":"strike","form":0,"enemy":ui.selected_enemy}).reason
+ t.check(reason!="" and is_instance_valid(ui.term_popup) and t.visible_text(ui.term_popup).contains(reason) and ui.keyboard_input.selection.is_empty() and ui.game.export_snapshot()==before,"LEAF TAPS an unusable leaf keeps saying why and never executes")
+ ui.restart(42);await t.frames()
+
 static func run(t) -> void:
  var ui=t.ui
  var feedback_duration=ui.feedback_duration
  await second_tap_executes(t)
+ await leaf_taps(t)
  await tap_slop_and_hold(t)
  await description_reading(t)
  await full_hand_flip(t)
@@ -286,10 +321,12 @@ static func run(t) -> void:
  if focused!=null: await tap(t,focused.find_child("RestraintFrame_"+String(target.id),true,false));await t.frames()
  t.check(entered and not ui.card_buttons.has(card.uid) and ui.view.energy==before.energy-1 and ui.game._equipment(target.id).durability<400,"TOUCH target taps submit the original action exactly once")
  ui.restart(42);await t.frames()
- var attack=t.action_button("BasicAttack_strike","node")
+ var attack=t.action_button("BasicAttack_strike_1","node")
  point=attack.get_global_rect().get_center();before=ui.game.export_snapshot()
- await hold(t,point);await finger(t,point,false)
- t.check(ui.attack_forms.strike==1 and ui.game.state==before,"TOUCH basic attack switches form without attacking")
+ await hold(t,point)
+ var described=is_instance_valid(ui.term_popup) and ui.term_anchor==attack
+ await finger(t,point,false)
+ t.check(described and ui.attack_forms.get("strike",0)==0 and ui.keyboard_input.selection.is_empty() and ui.game.state==before,"TOUCH holding an attack leaf shows its details without choosing or attacking")
  ui.game._gain_charge(3);preload("res://tests/charge_cases.gd").unlock_single(ui.game);ui.render();await t.frames()
  var charge=ui.find_child("StatusIcon_charge",true,false)
  if charge==null: charge=ui.find_child("Status_charge",true,false)
@@ -330,7 +367,7 @@ static func run(t) -> void:
  t.check(scroller.scroll_vertical>0 and clicks[0]==0 and ui.game.state==before,"TOUCH scrolling changes only the viewport and never clicks a row")
  scroller.queue_free();await t.frames()
  ui._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST);await t.frames()
- t.check(not ui.action_menu_open and not ui.show_menu and ui.game.state==before,"TOUCH Android back folds the expanded action menu first without exiting or changing state")
+ t.check(not ui.action_menu_open and not ui.show_menu and ui.game.state==before,"TOUCH Android back folds the open action tree without exiting or changing state")
  ui._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST);await t.frames()
  t.check(ui.show_menu and ui.game.state==before,"TOUCH Android back opens menu without exiting or changing state")
  ui._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST);await t.frames()

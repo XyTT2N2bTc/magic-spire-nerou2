@@ -21,11 +21,9 @@ static func run(t) -> void:
  if choices.is_empty(): return
  for choice in choices:
   var form=choice.payload.form
-  var button=t.action_button("BasicAttack_kick","node")
-  t.check(not button.disabled and button.drag_payload.form==form and t.visible_text(button).contains(choice.label),"WAR GODDESS UI each kick form uses its real available candidate")
-  var point=button.get_global_rect().get_center()
-  await t.mouse_button(point,MOUSE_BUTTON_RIGHT,true);await t.mouse_button(point,MOUSE_BUTTON_RIGHT,false)
- t.check(ui.attack_forms.kick==choices[0].payload.form and ui.game.export_snapshot()==before,"WAR GODDESS UI complete candidate cycle is read only")
+  var button=t.action_button("BasicAttack_kick_%d" % form,"node")
+  t.check(button!=null and not button.disabled and button.drag_payload.form==form and t.visible_text(button).contains(choice.label),"WAR GODDESS UI each kick form uses its real available candidate")
+ t.check(ui.game.export_snapshot()==before,"WAR GODDESS UI showing every kick form is read only")
  t.check(not t.action_button("BasicAttack_fireball","node").disabled and Queries.find(ui.view,"attack",{"type":"fireball","enemy":ui.selected_enemy}).casting.chance==1,"WAR GODDESS UI fireball stays usable with mouth restraint and high pressure")
  ui.attack_forms.kick=choices[-1].payload.form
  ui.game._apply_equipment_damage(rope,999,"cut");ui.game._cleanup()

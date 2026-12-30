@@ -93,31 +93,26 @@ static func run(t) -> void:
  await Navigation.press(t,"OpenItems")
  t.check(ui.show_items and not ui.show_pressure,"STATUS uses existing mutually exclusive panel navigation")
  await t.start_practice("Practice_pressure")
- # The status drawer covers the action menu entry, so the menu is opened before the drawer.
- t.action_button("AttackActions","node")
  await Navigation.press(t,"OpenStatus");await Navigation.press(t,"StatusFilter_pressure")
  var source=ui.view.statuses.filter(func(e):return e.id.begins_with("pressure_"))[0]
  var description=await inspect(t,source.id)
  t.check(description.contains("身体与训练垫的摩擦") and description.contains("持续"),"STATUS pleasure effects show source and lifetime on selection")
  var old=ui.view.pressure.value
- t.check(await t.click("calm") and ui.view.pressure.value<old and ui.find_child("Status_pressure",true,false)!=null,"STATUS calm action updates panel through formal command")
+ t.check(ui.command_router.emit("calm",preload("res://ui/target_queries.gd").find(ui.view,"pressure",{"kind":"calm"}),ui.view.version).submitted and ui.view.pressure.value<old and ui.find_child("Status_pressure",true,false)!=null,"STATUS calm action updates panel through formal command")
  await t.capture("ui-76-status-pressure.png")
 
  await t.start_practice("Practice_pressure_battle")
  var breath=t.action_button("DeepBreath","node")
- t.check(breath!=null and breath.find_child("BasicAttackTitle",true,false).text.begins_with("深呼吸") and not ui.show_pressure,"STATUS deep breath is available without opening status")
- for type in ["strike","heavy","kick","fireball"]:
-  var attack=t.action_button("BasicAttack_"+type,"node")
-  t.check(attack.get_global_rect().end.x<=breath.get_global_rect().position.x and is_equal_approx(attack.position.y,breath.position.y),"STATUS deep breath sits right of each attack on same row")
+ t.check(breath!=null and t.visible_text(breath).contains("深呼吸") and not ui.show_pressure,"STATUS deep breath is available without opening status")
  ui.game.state.pressure=70;ui.render();await t.frames()
  var energy=ui.view.energy;var mana=ui.view.mana
  t.action_button("DeepBreath","node");await Navigation.press(t,"DeepBreath")
  t.check(ui.view.pressure.value==50 and ui.view.energy==energy-1 and ui.view.mana==mana,"STATUS native deep breath reduces pressure and spends only one energy")
  t.action_button("DeepBreath","node");await Navigation.press(t,"DeepBreath")
- t.check(t.action_button("DeepBreath","node").disabled and t.action_button("DeepBreathDetail","node").text.contains("已使用2次"),"STATUS second use shows the per-turn limit on the disabled action")
+ t.check(t.action_button("DeepBreath","node").disabled and (await t.hover_detail(t.action_button("DeepBreath","node"))).contains("已使用2次"),"STATUS second use shows the per-turn limit on the disabled action")
  await t.capture("ui-116-deep-breath-action.png")
  ui.game.state.pressure=0;ui.game.state.calm_uses=0;ui.render();await t.frames()
- t.check(t.action_button("DeepBreath","node").disabled and t.action_button("DeepBreathDetail","node").text.contains("当前快感已经降到最低"),"STATUS zero pleasure reason is visible beside disabled action")
+ t.check(t.action_button("DeepBreath","node").disabled and (await t.hover_detail(t.action_button("DeepBreath","node"))).contains("当前快感已经降到最低"),"STATUS zero pleasure reason is readable on the disabled action")
  await icons(t)
  await charge_toggle(t)
 
@@ -172,7 +167,7 @@ static func icons(t) -> void:
  var portrait=ui.find_child("HeroArt",true,false)
  t.check(hero.get_global_rect().end.x<=portrait.get_global_rect().position.x and hero.get_child(0) is VBoxContainer and hero.vertical_scroll_mode==ScrollContainer.SCROLL_MODE_AUTO and hero.horizontal_scroll_mode==ScrollContainer.SCROLL_MODE_DISABLED,"STATUS hero effects form a scrollable vertical column to the left of the enlarged portrait")
  t.check(hero!=null and enemy_strip!=null and hero.find_child("StatusIcon_ready_*",true,false)==null,"STATUS hero and enemy icons stay with their actual owner")
- t.check(Rect2(0,0,1600,900).encloses(hero.get_global_rect()) and enemy_strip.get_global_rect().end.y<=t.action_button("BasicAttack_strike","node").get_global_rect().position.y,"STATUS strips stay in the viewport and above the action bar")
+ t.check(Rect2(0,0,1600,900).encloses(hero.get_global_rect()) and enemy_strip.get_global_rect().end.y<=ui.find_child("ActionMenuButton",true,false).get_global_rect().position.y,"STATUS strips stay in the viewport and above the folded orb")
  var charge=ui.find_child("StatusIcon_charge",true,false)
  t.check(charge!=null and charge.find_child("StatusCount",true,false).text=="3","STATUS icon counter reads actual charge layers")
  await t.move_mouse(charge.get_global_rect().get_center());await t.frames()

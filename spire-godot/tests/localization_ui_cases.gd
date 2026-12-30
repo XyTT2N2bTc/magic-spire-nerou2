@@ -495,9 +495,11 @@ static func translated_once_screens(t) -> Array:
  var phase=func(id: String, left: String):
   ui.restart(42);ui.game.state.phase=id;ui.game.state[left]=3;ui.render()
  var practice=func(id: String, page: String=""):
-  ui.restart(42);ui.quick_release_open=page=="release"
+  ui.restart(42)
+  ui.display_settings.action_tree_both_rings=page=="actions"
   await t.start_practice(id);await t.frames()
-  if page in ["actions","release"]: ui._set_action_menu(true)
+  if page=="actions": ui._set_action_menu(true)
+  elif page=="release": ui._press_action_category("release")
   elif page!="": ui._open_body_overlay(page)
  return [
   ["home",home,false],
@@ -566,7 +568,7 @@ static func translated_once(t) -> void:
  for pack in ["marked","real"]:
   if pack=="real": ui.localization.load_directory()
   for screen in screens:
-   ui.quick_release_open=false;ui.action_menu_open=false;ui.shop_chatter_rng.seed=42
+   ui.action_menu_open=false;ui.shop_chatter_rng.seed=42
    await screen[1].call()
    # Off every control: a card under the pointer would open its detail panel.
    await t.move_mouse(Vector2(1,1))

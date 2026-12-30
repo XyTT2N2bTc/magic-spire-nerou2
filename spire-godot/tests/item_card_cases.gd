@@ -29,9 +29,8 @@ static func run(t) -> void:
  g.add_fixture("thigh",8)
  var target=g.state.equipment.back().id
  var view=g.get_view()
- var body=Queries.body_at(view,"thigh")
  var drag={"card_uid":knife.uid,"free":true,"version":view.version}
- var choice=Queries.release_candidate(view,body,target,drag,view.version)
+ var choice: Dictionary=(Queries.release_offers(view,drag,view.version).filter(func(c):return c.payload.target==target)+[{}])[0]
  t.check(not choice.is_empty() and choice.valid and choice.cost==1,"ITEM CARD knife is a standard equipment drag target")
  var energy=g.state.energy
  t.check(t.action(g,"card",{"uid":knife.uid,"target":target,"free":true}).ok and g.state.energy==energy-1,"ITEM CARD wall side cost")
