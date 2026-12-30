@@ -339,7 +339,9 @@ func navigate(action: String) -> void:
   press(node)
  elif action in ["items","status","map"]: press({"items":"OpenItems","status":"OpenStatus","map":"OpenMap"}[action])
  elif action=="body":
-  host.show_body=not body_was_open;host.selected_card="";host._refresh_body_details()
+  host.show_body=not body_was_open;host.selected_card=""
+  if host.show_body: host._set_action_menu(false)
+  host._refresh_body_details()
  elif action=="log": host._open_drawer("show_log")
 
 func press(name: String) -> void:

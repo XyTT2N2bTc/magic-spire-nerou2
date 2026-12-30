@@ -212,7 +212,9 @@ func _cost_badge(text: String, hit: float, usable: bool) -> Control:
  energy.name="EnergyCost";energy.mouse_filter=Control.MOUSE_FILTER_IGNORE;energy.autowrap_mode=TextServer.AUTOWRAP_OFF
  energy.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;energy.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
  badge.add_child(energy)
- energy.size=Vector2(side,side)
+ # Growing both ways: a line taller than the medallion stays centred on it.
+ energy.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+ energy.grow_horizontal=Control.GROW_DIRECTION_BOTH;energy.grow_vertical=Control.GROW_DIRECTION_BOTH
  return badge
 
 func _press(id: String) -> void:
@@ -226,8 +228,11 @@ func _press(id: String) -> void:
   if _nodes.has(id): _describe.call_deferred(id)
  else: on_orb.call()
 
+# By then the pointer may stand on another node, whose own details stay.
 func _describe(id: String) -> void:
- if _nodes.has(id) and _nodes[id].is_inside_tree(): DetailHint.open(_nodes[id])
+ if not _nodes.has(id) or not _nodes[id].is_inside_tree(): return
+ if _nodes.values().any(func(disc):return disc!=_nodes[id] and disc.is_hovered()): return
+ DetailHint.open(_nodes[id])
 
 # Keyboard focus: left and right stay on a ring, down enters the leaves of a category (unfolding it
 # first), up returns to the category and then to the orb, Tab walks every node on show. The leafless
