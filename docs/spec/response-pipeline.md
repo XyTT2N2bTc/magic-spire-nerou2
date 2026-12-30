@@ -132,8 +132,8 @@ func render(snapshot: Dictionary = {}) -> void
 | `header` | `header.configure` | `ui/shell/header.gd::_presentation_key` |
 | `relics` | `_relic_row` | `_relic_presentation_key`（行面＋按 relic id 的 `relic` 组候选读——节键覆盖本节重建读取的组，无已声明例外；判据 `tests/architecture_cases.gd::section_read_sets_are_pinned`） |
 | `hand` | `_hand`（先 `_sync_card_faces` 把本次抽牌的面同步进 `card_faces`，再按**固定顺序**：拦截（`_hand_presentation_key` ＋ `_hand_key_hit`／`_hand_row_plan` 的纯数据 diff）→ 逐卡值更新（`_hand_apply_card`）→ 成员增删（`_hand_release_card` 先、`_hand_mount_card` 后；行态同此步经 `_hand_reset_row`）→ 幂等重排（`_hand_place_row`，几何/顺序未变则连它都不调用）） | `_hand_presentation_key`：`[locale, 行态, 顺序(uid), pending(uid), {uid: 每卡窄键}]`；每卡窄键（`_hand_card_key`）只由该卡自身的透传字段、`availability`、面状态、选择态与 pending 组成，不整行深拷贝、不含 `view.card_costs` 等 View 级切片；`version` 不进键 |
-| `actions` | `_build_action_rail`（入口按钮 `ActionMenuButton` 常驻；面板展开时按当前页重建行动格或挣脱格；收起时只留入口） | `_action_presentation_key`：原字段＋开合态 `action_menu_open`＋区划 `action_panel`／`action_menu_button`；开合与切页只改本节与 `posture` 节 |
-| `posture` | `_refresh_posture_section`（面板展开时在面板上行重建墙面与姿态格；收起时不建） | `_posture_presentation_key`：原字段＋开合态＋区划 `action_panel` |
+| `actions` | `_build_action_rail`（轮盘 `ActionTree` 与圆钮 `ActionMenuButton` 常驻并跨提交复用；展开时交入类与本节的叶（攻击、施法、预备、深呼吸），收起时只留圆钮；`ui/battle/action_tree.gd` 按每个控件显示的内容比对，只重建变化的那一个） | `_action_presentation_key`：语言、相位、角色、所选敌人、形态表、开合态 `action_menu_open`、展开的类 `action_tree_category`、「默认展开行动」、有无束具、自解是否习得、轮盘区划（`action_orb`、`tree_bounds`、`tree_center`、`tree_radii`、`hit`）、攻击行（自解行只取首条可用行）与深呼吸行的切片。离开可建轮盘的相位时移除轮盘；开合与换类只改本节与 `posture` 节 |
+| `posture` | `_refresh_posture_section`（把姿势与向墙移动的叶经 `ui/battle/action_tree.gd::set_group` 交给轮盘，只换这一组；收起时交空组） | `_posture_presentation_key`：姿势、有无捕缚、开合态、相邻姿势行与向墙行的切片；几何归轮盘，不进本节键。轮盘新建后由 `actions` 节触发本节补叶 |
 | `resources` | `_refresh_resource_section`（重建能量、能力区、牌堆、结束回合、投降与魔瓶，非战斗页另建左栏资源框与工具框；另经 `_sync_hero_stage_meters` 维护立绘列快感行（快感为 0 时隐藏）与捕缚行（同时是捕缚拖放接收器，无捕缚时移除）、英雄舞台魔力米表及其说明、施法标签） | `_resource_presentation_key`（含 `view.casting.percent`）；能量、能力区、抽牌堆、弃牌堆、魔瓶、投降与流程按钮实例不全时也判失效；左栏资源框与工具框在战斗场景应为 0 个、非战斗页各 1 个，不符也判失效 |
 | `show_log`（共享抽屉） | `_refresh_log_section` | `_log_presentation_key`；只读约定见 [界面契约](release-interface.md#行动日志) |
 | `body_bar` | `layout.body_sidebar`（战斗场景为立绘列：立绘与「+」，提示点每次按提示集合更新；非战斗页为立绘坞：立绘与四区角标） | `ui/shell/body_sidebar.gd::_presentation_key`（是否战斗场景；战斗：「+」提示点是否显示、各区 ID 与部位 ID／别名，后者变化时重建 `body_buttons` 索引；非战斗：坞尺寸、语言、各区名称／件数／严密度／提示点） |
@@ -145,7 +145,7 @@ func render(snapshot: Dictionary = {}) -> void
 | `page` | 无，始终全量 `render` | 无局部键，不进入提交脏集 |
 | `scene_instances` | `_refresh_scene_instances_section`（另经 `_enemy_row`＋`_place_enemy_row` 维护存活敌人的展示顺序与整行几何） | 无统一节键；外观由既有 arena／`equipment_portrait` 叶实例比对；状态图标条由 `_status_strip` 按 owner 键（`_status_keys`）比对；存活敌人的名条／血条／HP 文本／意图图标由 `_sync_enemy_stage` 按名复用并原地更新，图标另按 `_intent_icon_keys` 增删，按钮另按 `_enemy_select_keys`（名称、选中、离场、语言；变化时重写并重新缩字）；`gone` 敌人的整槽由 `_release_enemy_stage` 释放 |
 
-基础攻击事实的 `posture_available` 由 `core/game.gd::_attack_offer_fact` 复用实际姿势判定产出，基础踢击沿用 `core/game.gd::kick_profile`；无视姿势效果仍经 `data/basic_attacks.gd::posture` 解析。`ui/main.gd::_build_action_rail` 与 `ui/keyboard_input.gd::attack_rows` 只按该字段筛选显示、形态切换与键盘可选的攻击，不删除正式指令事实；姿势使当前形态不再显示时，`ui/main.gd::_build_action_rail` 经 `ui/main.gd::_set_attack_form` 回到首个可显示形态。字段进入 `_action_fact_slice`，随姿势或相关能力变化使行动栏缓存失效；其余禁用条件不影响形态是否显示。
+基础攻击事实的 `posture_available` 由 `core/game.gd::_attack_offer_fact` 复用实际姿势判定产出，基础踢击沿用 `core/game.gd::kick_profile`；无视姿势效果仍经 `data/basic_attacks.gd::posture` 解析。`ui/main.gd::_attack_rows` 与 `ui/keyboard_input.gd::attack_rows` 只按该字段筛选轮盘的叶与键盘可选的攻击，不删除正式指令事实；姿势使当前形态不再显示时，`ui/main.gd::_build_action_rail` 经 `ui/main.gd::_set_attack_form` 回到首个可显示形态。字段进入 `_action_fact_slice`，随姿势或相关能力变化使 `actions` 节键失效；其余禁用条件不影响形态是否显示。
 
 节键计算的成本同样要进测量（见「证据入口」），不得默认「算键几乎免费」。
 `hand` 的每卡窄键（`ui/main.gd::_hand_card_key`）逐档（0／12／26／44 件）不得随装备件数增长：
@@ -187,7 +187,7 @@ func render(snapshot: Dictionary = {}) -> void
 - 选择类点击（`_activate_card`、`_select_enemy`、`_player_picker`、
   `_hand_target_picker`、`body_sidebar._toggle`、`keyboard_input` 的 `select_card`／`cancel`、`quick_release_bar.select`、进入脱缚选择界面的 `_open_restraint_pick`，含装备详情施法行）：
   只改本地选中态，不 `dispatch`／`get_view`／`save`；`_card_target` 只绘制部位层详情栏的显示行，不接点击。
-- 提交类点击（状态控件、行动格、姿态控制、底栏、墙面控制、装备格、行动行、卡牌目标、监狱控件、
+- 提交类点击（状态控件、轮盘中自身的叶、底栏、装备格、行动行、卡牌目标、监狱控件、
   紧凑行动、路线屏、拖放接收器、键盘）最终都进同一提交入口，不得各自实现提交或保存。
 
 ## 失败语义

@@ -124,8 +124,8 @@ state.route_history: Array   # 塔路历史：每条 {enter,cycle,generation,reg
   读取函数（`ui/display_settings.gd::_read_settings`、`ui/key_bindings.gd::_read_bindings`，属主的取值规则只写
   这一份），读入属主 `save()` 写出的全部键（含 `display/mode`、`display/resolution`）；不合法或缺失的键保持
   属主读前的取值（新实例与 `initialize()` 重置之后即默认值），再经各自的 `save()` 写自己的路径。键位文件的
-  读取含格式迁移（无 `version` 的旧表改名为页键、键码保留，缺失条目取默认、默认撞键的叶条目记为未绑定，任一非法
-  条目整表不取；规则见 `docs/design/input-controls.md`「键位表」），导入因此同样写出版本 2，玩家已改的键不变。分辨率收进
+  读取含格式迁移（无 `version` 的旧表改名为页键、键码保留，缺失条目取默认、默认撞键的叶条目记为未绑定，已取消的四个
+  `leaf_release_region_*` 条目忽略、其键码不算占用，其余任一非法条目整表不取；规则见 `docs/design/input-controls.md`「键位表」），导入因此同样写出版本 2，玩家已改的键不变。分辨率收进
   `ui/display_settings.gd::choices` 的那一句在两个调用方各留一行，两行由 `display_import_matches_initialize`
   钉住一致。坏档与新修订号档不落地，记入标记的 `skipped`（键 `code`，值 `invalid`／`version`）。不复制
   `feedback-draft.json` 等其他文件。

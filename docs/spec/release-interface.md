@@ -9,7 +9,7 @@
 
 ## 域
 
-- 四区解缚界面：身体入口（头颈／手胸／臀腿／性器）、装备详情、行动菜单（含挣脱页）、拖牌与目标高亮、
+- 四区解缚界面：身体入口（头颈／手胸／臀腿／性器）、装备详情、行动轮盘（含徒手解下）、拖牌与目标高亮、
   快捷目标循环、捕缚条接收拖牌、探索火球术，以及支撑它们的共享目标查询。
 - 界面场景拆分与刷新边界：节点所有权、生命周期、立绘与身体栏的按需刷新与复用。
 - 不含：规则判定、候选资格与候选 ID、费用、数值公式、事务、事件、固定点、回合、随机域、
@@ -120,7 +120,7 @@ flowchart LR
 ### 场景结构
 
 - 共享视觉令牌集中于 `ui/visual_theme.gd`：深灰底与细分隔线承载常驻信息，金色强调主要操作，青色保留资源、焦点及可交互状态。`button_style` 统一派生普通、轻量及主要操作的悬停、按下、禁用与键盘焦点样式；`style_button` 应用同一套样式，不改变按钮的候选与事件。
-- 顶栏采用轻量导航，左侧立绘列与魔瓶、能量分区使用连续底色；行动菜单面板只有一层底色，结束回合使用金色胶囊按钮。共享窗口保留不透明底色与阴影，避免内容叠在战场上难以阅读。可读性与色彩层级依靠实际窗口人审；交互沿既有 UI 套件验证。
+- 顶栏采用轻量导航，左侧立绘列与魔瓶、能量分区使用连续底色；行动轮盘不设底板，只有圆钮与连线，结束回合使用金色胶囊按钮。共享窗口保留不透明底色与阴影，避免内容叠在战场上难以阅读。可读性与色彩层级依靠实际窗口人审；交互沿既有 UI 套件验证。
 - 左侧是立绘列（`ui/battle/battle_metrics.gd::regions` 的 `portrait_column`，宽 360）。在顶栏与左列底部控件（魔瓶、能量、能力区、抽牌堆）
   迁出立绘列之前，立绘列本体占过渡区域 `portrait_transit`（x=0—360、y=64—692）：装备立绘按高度受限缩放铺满，
   右上角「+」按 `body_plus` 相对立绘列左上角的偏移放在本体内；快感行、捕缚行在本体底部（行高取 `vitals` 的一半），
@@ -128,8 +128,8 @@ flowchart LR
   以上只在战斗场景（本次绘制注册了舞台人像拖放目标 `actor_targets.hero`）成立；地图、事件、宝箱、商店侧栏与监狱检视等非战斗页
   保留原左栏：立绘坞占 `side_dock`，放装备立绘（整幅是一个入口按钮 `PortraitEntry`）与四区角标 `BodyBadge_<区域>`（件数、严密度、新拘束提示点），不显示「+」；其下仍是 `ui/main.gd::_build_resource_bar`
   建的左栏资源框 `MainResourcePanel`（快感、魔力、捕缚）与工具框 `ResourceToolsPanel`。
-  身体详情层在行动面板收起时占 `overlay`、展开时占 `overlay_beside_actions`（底边收到 `action_panel` 上沿，两者不相交），
-  两者都截去立绘列（左边从 `portrait_column` 右沿起），详情层不盖立绘列；矩形由 `ui/main.gd::_body_overlay_area` 选取，行高与行动面板同取 `hit` 令牌。
+  身体详情层占 `overlay` 并截去立绘列（左边从 `portrait_column` 右沿起），不盖立绘列；矩形由 `ui/main.gd::_body_overlay_area` 选取，行高取 `hit` 令牌。
+  详情层与行动轮盘不同时显示：打开任一个先收起另一个。
 
 ```mermaid
 flowchart LR
@@ -152,18 +152,18 @@ flowchart LR
   非卡牌来源（挂钩）选部位为选部位模式（`player_pick`），
   选中以身体／装备为目标的牌为选牌模式（`show_body` 且 `selected_card`），否则 `show_body` 为浏览模式；都不成立即收起。
   选中的牌或停放的火球（`ui/keyboard_input.gd::fireball_source`，由 `ui/keyboard_input.gd::selection` 派生、不另存字段，先于浏览模式判定，版本已换时收起而不是浏览）以束具为目标（`ui/main.gd::_restraint_offers` 对 `ui/main.gd::_restraint_source` 非空）时为脱缚选择模式 `restraint`，取代选牌模式（火球停放时点「+」因此直接进入）：
-  「以束具为目标」只经 `ui/target_queries.gd::release_offers`（牌来源读该牌的 `card` 组行，火球来源读一次 `drag_facts`，徒手来源 `{kind:"manual", version}` 读一次 `manual` 组；每种来源只读自己的组，互不混入；来源版本与当前 `view.version` 不符时没有行。徒手来源目前没有界面入口。读出的行连同 `ui/target_queries.gd::restraint_ids` 派生的束具 id 集合交给 `ui/target_queries.gd::release_offers_from` 过滤、按束具去重；连接件（`ui/target_queries.gd::link_ids`：身体组 `links` 里的链接绳 id）按（束具、端点 slot）去重）判定，`ui/main.gd` 里唯一调用处是 `_restraint_offers`；
-  进入唯一入口 `ui/main.gd::_open_restraint_pick`（点选回落、挣脱区域预选、键盘选牌、拖到战场松手都经它；火球来源 `{action_type, form, version}` 的进入见下文「火球术 · 自解」；来源不以束具为目标时不写任何字段并返回 `false`；不发指令），呈现者 `ui/battle/restraint_picker.gd` 只由 `ui/main.gd::_body_overlay_sync` 配置：
+  「以束具为目标」只经 `ui/target_queries.gd::release_offers`（牌来源读该牌的 `card` 组行，火球来源读一次 `drag_facts`，徒手来源 `{kind:"manual", version}` 读一次 `manual` 组；每种来源只读自己的组，互不混入；来源版本与当前 `view.version` 不符时没有行。读出的行连同 `ui/target_queries.gd::restraint_ids` 派生的束具 id 集合交给 `ui/target_queries.gd::release_offers_from` 过滤、按束具去重；连接件（`ui/target_queries.gd::link_ids`：身体组 `links` 里的链接绳 id）按（束具、端点 slot）去重）判定，`ui/main.gd` 里唯一调用处是 `_restraint_offers`；
+  进入唯一入口 `ui/main.gd::_open_restraint_pick`（点选回落、键盘选牌、拖到战场松手、轮盘的「解下」都经它；徒手来源 `{kind:"manual", version}` 的进入与关闭见下文「徒手解下」；火球来源 `{action_type, form, version}` 的进入见下文「火球术 · 自解」；来源不以束具为目标时不写任何字段并返回 `false`；不发指令），呈现者 `ui/battle/restraint_picker.gd` 只由 `ui/main.gd::_body_overlay_sync` 配置：
   居中立绘、身上每件束具一个指示框（可选、有判定不可选、指不到三种；后两种灰框，原因取该行 `reason` 或 `Game.target_refusals`；连接件每端一个框，灰端原因按端取 `Game.target_refusals` 的 `ends` 键 `<连接件 id>|<slot>`（`ui/battle/restraint_picker.gd::_entry`，键经 `ui/main.gd` 交入的 `core/card_effects.gd::link_end_key` 拼写））、靶环与两段折线引线、按耐久的描线（`ui/battle/durability_stroke.gd`）；
   连接件每端一个框（`ui/main.gd::_restraint_frames`：框 id 为 `ui/target_queries.gd::link_frame_id`，框名「束具名·部位名」，行到框的唯一映射是 `ui/target_queries.gd::release_frame_id`：卡牌行恒带 slot，归该 slot 所在的一端，点哪端提交哪端的行、波及按该端落点结算；火球自解行不带 slot、作用于整件，两端的框都携带它，可选与否、原因、费用与预览两端相同，点任一端提交同一条指令一次）；复合件与其它束具仍一件一框。版面只由纯函数 `ui/battle/callout_layout.gd::layout` 给出：全身件数（连接件每端计一框）不超过 14 时每件一框，只有被外层压住、这一下点不到且压住它的外层在同部位有框的件叠在该外层框后面（同部位多件外层时归最外面一件；归属 `host` 由 `ui/main.gd::_restraint_frames` 求出）；超过时每个部位只露部位内次序第一的一件，其余叠在它后面；两种叠放同一样子：露出框后面垫一张同尺寸的后框（可选框的后框底 `restraint_pick.back`、边 `restraint_pick.edge`，灰框的见下文），两侧都向右下错开（`ui/battle/callout_layout.gd::STACK_SHIFT`），露出的右边与底边只表示下面还有件、不写字；「+n」是前框右上角的小标签（`ui/battle/restraint_picker.gd::count_rect`：底 `restraint_pick.count_bg`、边 `restraint_pick.edge`，画在前框与框名之上，不出槽；n 为叠在该框后面的件数，颜色取被藏各件紧度最高一档 `restraint_pick.tier_3`／`tier_2`／`tier_1`／`tier_0`），带标签的框名称区左右等量收窄让开标签，名称仍居中；触屏某侧放不下时只折最挤的部位。先放连接件（两端各一框、同侧相邻、不折叠；连线在两框外侧：折线两端落在两框画出的外侧边、各自槽中线上，竖段在槽外 `gap_m`），部位按锚点 x 分左右并取平（左侧锚点 x 不大于右侧）；每侧按框数取一套固定的弧形模板（上下均匀、左右错落、两侧不同），框为圆角，画出的大小只分桌面与触屏两档、与状态、叠放、连接件端和选项卡无关（`ui/battle/callout_layout.gd::DRAWN`）；这一下能解掉的发光，其余可选的普通，其余灰框（前框底 `restraint_pick.blocked_frame`、边 `restraint_pick.blocked_edge`、后框底 `restraint_pick.blocked_back`，其引线与没有可选框的部位的靶环同取 `restraint_pick.blocked_edge`；这组中性灰只在默认表定义、各角色相同，按原值显示；耐久描线仍乘 `drag.blocked_tint`，框名仍用 `text.muted`；取色只经 `ui/battle/durability_stroke.gd::frame_colours`）；点击区是固定大小的槽位，不随状态变；前后框合起的外缘（`ui/battle/callout_layout.gd::frame_rects`，不叠时即前框）在槽内竖直居中，朝人像一侧的边落在原接点；引线第一段自该边水平、第二段斜向部位锚点上的靶环，折点按模板固定，互不交叉、不穿框（只有两端分在两侧的连接件可能例外）；同一部位的多个框共用一个靶环。框还避让本次选择中被抬起的混合目标：`ui/main.gd::_body_overlay_sync` 把它们的画布矩形（按所在滚动容器裁到可见部分，由 `ui/main.gd::_restraint_avoid_rects` 取得；所在容器排版后矩形变化时再同步一次）交给 `layout`，矩形够到的那一侧扣掉它上下各 `gap_s` 的竖向区段，该侧容量随之变小，取平按两侧容量之比进行，行只排在剩下的空档里，所有框的点击区与这些矩形至少隔 `gap_s`；没有混合目标时传空，版面与不避让时逐字段相同。放不下时仍走折叠与按区分页（桌面因此也可能分页）。只在放不下时按区分页，区页签在打出的牌下方纵排，当前页的页签用按下样式（与身体详情层当前区域页签同一外观，只经 `ui/battle/body_overlay.gd::style_region_tab`）。悬停带「+n」的框、触屏长按该框或键盘焦点落到该框或被藏的件，打开覆盖层：其余画面压暗，选项卡自该框后面向下滑出（下方放不下向上；鼠标两向都不够时排两列，触屏层内拖动查看），该框原位不动，不重排其它框；收起的判定当帧完成，状态只由 `ui/battle/restraint_picker.gd::_set_expanded` 写；画面随后只作演出（`ui/battle/restraint_picker.gd::_start_fold`）：选项卡自当前位置收回宿主框后面，压暗淡出，留下的画面不接指针、不占焦点，再次打开、按下或重建即刻清掉。由指针收起（鼠标移出停留区、按在停留区外或层上空隙、触屏点外，同一入口 `ui/battle/restraint_picker.gd::_pointer_close`）时，键盘焦点若在被收起的选项卡上就落回宿主框，不重开覆盖层。动效的时长、延迟与缓动只取自 `ui/battle/battle_motion.gd`，都先快后慢：入场共 `ui/battle/battle_motion.gd::ENTER_SECONDS`（同侧逐行错开，引线自靶环描出，框自引线接点弹出并略微过冲，耐久描线随后描出；只在界面打开后第一次建框时播放，之后的重建当帧到位，入场中途的重建沿用同一时钟）；悬停或聚焦时该部位靶环脉动、引线上有流光点；选项卡自宿主框后面逐张滑出，每张 `ui/battle/battle_motion.gd::SLIDE_SECONDS`，末张至多晚 `ui/battle/battle_motion.gd::SLIDE_SPAN` 起步，压暗在 `ui/battle/battle_motion.gd::DIM_FADE` 内淡入；平时各框轻微浮动（打开覆盖层的框与选项卡不浮动）。动效只改框的画面子节点 `RestraintFrameArt`、描线与引线层的描出和整幅画面的透明度，点击区从第一帧就在终位，期间照常接受点击；任何按键或按下先让进行中的画面到位（`ui/battle/restraint_picker.gd::_settle`），再照常判定一次；减弱动效（`display_settings.reduced_card_motion`）时第一帧即终态、覆盖层当帧打开与收起、不留残留画面，不浮动不脉动无流光。部位内次序只经 `ui/quick_release_bar.gd::_ordered_equipment`（与快捷挣脱栏同一入口）；
-  单击可选框经指令路由提交（只在此处扣费），灰框只显示原因（触屏长按任一框只看详情，不退出、不提交）；Esc、右键、点压暗层（`ui/battle/battle_filter.gd`，开合只经 `ui/main.gd::_battle_filter_sync`）或左上角打出的牌退出，经 `ui/main.gd::_dismiss_top_layer`。界面打开时压暗层取 `filter.dim`，整手手牌着色取 `hand.restraint_tint`（比其它手牌着色更暗；唯一写入点 `ui/main.gd::_hand_apply_card`，由 `ui/main.gd::_hand_presentation_key` 末位的界面开合位触发逐卡重应用），关闭即恢复。压暗层盖住整张画布；除立绘、靶环、引线、框、打出的牌、手牌与混合目标外，原先画在压暗层与抬起的手牌（`z_index` 200）之间的控件（行动区、姿势区、向墙移动、详情列、行动日志入口「≡」）降到压暗层之下并不接收鼠标，点它们等同点压暗层空白；这些控件的 `z_index` 只经 `ui/main.gd::_battle_filter_place` 写，打开期间重建的也落在压暗层之下；关闭时 `ui/main.gd::_battle_filter_sync` 还原其 `z_index` 与鼠标行为；抽屉、弹窗与词条说明层序不变。只有一件可选束具时预先聚焦（是连接件时取它按框次序的第一端），再点才提交。
+  单击可选框经指令路由提交（只在此处扣费），灰框只显示原因（触屏长按任一框只看详情，不退出、不提交）；Esc、右键、点压暗层（`ui/battle/battle_filter.gd`，开合只经 `ui/main.gd::_battle_filter_sync`）或左上角打出的牌退出，经 `ui/main.gd::_dismiss_top_layer`。界面打开时压暗层取 `filter.dim`，整手手牌着色取 `hand.restraint_tint`（比其它手牌着色更暗；唯一写入点 `ui/main.gd::_hand_apply_card`，由 `ui/main.gd::_hand_presentation_key` 末位的界面开合位触发逐卡重应用），关闭即恢复。压暗层盖住整张画布；除立绘、靶环、引线、框、打出的牌、手牌与混合目标外，原先画在压暗层与抬起的手牌（`z_index` 200）之间的控件（行动轮盘的圆钮、详情列、行动日志入口「≡」）降到压暗层之下并不接收鼠标，点它们等同点压暗层空白；这些控件的 `z_index` 只经 `ui/main.gd::_battle_filter_place` 写，打开期间重建的也落在压暗层之下；关闭时 `ui/main.gd::_battle_filter_sync` 还原其 `z_index` 与鼠标行为；抽屉、弹窗与词条说明层序不变。只有一件可选束具时预先聚焦（是连接件时取它按框次序的第一端），再点才提交。
   可选框的详情为行文案与费用，解除行另附数值前后对照（行的 `release_preview.headline`）。悬停、触屏长按或键盘聚焦框或选项卡时，详情框的位置在固定次序的候选位里逐级取舍。候选位：框（选项卡）背向人像的一侧（顶对齐）、下方、上方（都与该框背向人像一侧的边缘对齐）、朝人像的一侧（顶对齐）；覆盖层打开时再加整个展开区（宿主框连同全部选项卡，滚动时取可见窗口）朝人像一侧之外、背向人像一侧之外（都与该框顶对齐）；间距与夹取范围与其它详情相同。逐级比较、不相加，每级小者优先：压该框（选项卡）的面积、压覆盖层已展示的其它选项卡（滚动时取窗口）的面积、压该部位靶环（脉动最大时的外沿）外接正方形的面积、该框整条引线（选项卡取宿主框的）在候选位外扩流光点半径后的范围内的长度、是否压到左上角打出的牌，最后按次序。因此有全空的位置时取次序里第一个（不压打出的牌者优先），只有全部候选都压该框时才压它，只有不压该框的候选都压选项卡时才压其它选项卡，候选都不全空时可能碰到靶环或引线；压到别的框允许。选位数据由 `ui/battle/restraint_picker.gd::_detail_place` 按布局矩形（不用浮动中的画面）求出，每类矩形一个键，绑定框 id 后作为详情条目的可选键 `place` 交给 `ui/main.gd::_show_term`；定位延后到打开详情的那次输入之后，由 `ui/main.gd::_position_term` 定位时才读取，鼠标悬停时由同一次输入随后打开的覆盖层因此已在其中；位置只由它经纯函数 `ui/battle/callout_layout.gd::detail_place` 求出，不交 `place` 的调用方位置不变（判据：`tests/body_layout_ui_cases.gd::restraint_detail_clear`）。
   预先聚焦存在展示字段 `ui/main.gd::restraint_focus`（框 id，取自 `ui/target_queries.gd::release_frame_id`：一般为束具 id，连接件每端为 `ui/target_queries.gd::link_frame_id` 的 `<束具 id>__<部位 id>`；空为无）：唯一写入函数 `ui/main.gd::_set_restraint_focus`（`ui/main.gd::_open_restraint_pick` 进入时、呈现者焦点移动时经交入的 `focus_changed`、`ui/main.gd::_close_body_overlay` 关闭时清空）；不进 `Game` 状态与存档；全量重建时呈现者按它恢复焦点。
   混合目标（`ui/target_queries.gd::MIXED_TARGETS`：捕缚、牢门）：来源同时指向捕缚（读该牌的 `card` 组行）或牢门（只经牢门接收器的同一入口 `ui/main.gd::_door_candidate`，由 `ui/main.gd::_restraint_door` 交入，取得可用行才算）时，`ui/main.gd::_restraint_mixed_targets` 列出它们；这些目标经 `actor_targets` 找到，留在原位、抬到压暗层之上（`z_index` 高于压暗层，关闭即还原，都在 `ui/main.gd::_battle_filter_sync`），压暗层对它们的矩形放行按下（`ui/battle/battle_filter.gd` 的 `holes`），框不压在它们上面（见上文避让）；单击捕缚条按捕缚行、单击牢门（`ui/main.gd::_prison_location_details` 的牢门按钮）按牢门行经指令路由提交一次；界面未打开或牢门未抬升时单击牢门不提交。
   选定后的演出：可选框经 `ui/main.gd::_restraint_choose` 提交，呈现者先改名 `RestraintPickerLeaving` 移出战斗布局；提交先于演出，在点击的同一次调用内落地；随后所选框描线在 `ui/battle/battle_motion.gd::LEAVE_STROKE` 内退回新值，整幅画面接着淡出，仍画着的覆盖层压暗在末尾的 `ui/battle/battle_motion.gd::DIM_OUT` 内淡出，满 `ui/battle/battle_motion.gd::LEAVE_SECONDS` 时自行释放；离场期间呈现者挂在 `ui/main.gd` 根节点（保持原全局位置，不随战斗布局重建），压暗层随派生模式立即关闭；离场节点的控件（含仍画着的覆盖层）都不接指针，也不再开合覆盖层；任何按键或按下立即结束并释放，这次按下照常送到下面的控件；减弱动效（`display_settings.reduced_card_motion`）或提交被拒时当帧释放，不离场；提交被拒（派生模式仍为脱缚选择：落地的提交会清掉所选牌与 `show_body`）时在同一次调用内经 `ui/main.gd::_body_overlay_sync` 把界面重建回战斗布局，压暗层不会单独留在画面上。
   显示的区域页签取所选部位所在区域、最新提示区域或第一个区域（`ui/main.gd::_body_overlay_region`）。
   火球术 · 自解（经己方人像进入）：火球停放时（攻击选择的唯一写入者是 `ui/keyboard_input.gd::park_attack`）选目标态的目标是可用的敌人行与己方人像——火球的自解行（`ui/target_queries.gd::release_offers_from` 对已读出的可用行）收成人像一个目标排在敌人之后，不逐件出现在目标轮换里；人像在至少一行自解可用时高亮，面板写「自身 · 可用 n件」，悬停或触屏长按人像只显示自解详情（行名、伤害与次数、可用件数）。单击人像、键盘轮换到人像按空格或 Enter、触屏点按人像、拖到人像松手（见下文人像认领）都进入界面，装备详情的施法行 `EquipmentSpell_<id>` 单击以火球来源进入并预先聚焦该件（连接件取所查看部位那一端），页面没有己方人像（`ui/main.gd::actor_targets` 无 `hero`）时点火球叶直接进入；进入不扣费、火球保持停放，打出的牌位置画火球叶图标（`ui/battle/action_icons.gd::icon`）。Esc、右键、点压暗层或打出的牌、安卓返回第一次只关界面，火球仍停放、敌人与人像重新高亮；第二次（含点战斗区空白与右键空白，`ui/keyboard_input.gd::_input` 转 `ui/keyboard_input.gd::cancel`）回到常态，各方式都经 `ui/main.gd::_dismiss_top_layer`；没有己方人像的页面第一次即回常态（`ui/main.gd::_close_body_overlay`）。提交落地时火球选择随界面清掉；被拒且视图版本未换时界面重建、火球仍武装；视图已换版本时界面与火球一并清掉，不留浏览层与压暗层；换版本、翻页、打开抽屉、选手牌等使火球选择失效的途径同样经 `ui/keyboard_input.gd::clear` 关掉火球打开的界面。
-- 打开：点立绘列「+」（非战斗页为立绘入口或角标）、按 B、点快捷挣脱格（浏览）；单击、按数字键或触屏再点一次身体目标牌（选牌，唯一入口 `ui/main.gd::_activate_card`，进入不发指令；只有一个部位可用时该部位预先聚焦）；
+- 打开：点立绘列「+」（非战斗页为立绘入口或角标）、按 B（浏览）；单击、按数字键或触屏再点一次身体目标牌（选牌，唯一入口 `ui/main.gd::_activate_card`，进入不发指令；只有一个部位可用时该部位预先聚焦）；
   点「使用挂钩」（选部位，唯一入口 `ui/main.gd::_open_player_pick`，数据为挂钩首行的拖放族意图，进入不发指令；没有可用挂钩行时按钮置灰并显示首行原因，`ui/main.gd::_rest_controls`）。
   拖动不打开详情层，也不显示部位落点：身体目标牌与进手后的道具牌拖到战斗区空白处（接收器 `BodyCardPlayArea`，`ui/drag_targets.gd::play_area`）或己方人像（接收器 `HeroDropTarget`，`ui/main.gd::_battle_scene` 放置，对牌经 `ui/drag_targets.gd::release_on_stage` 交给同一个战斗区接收器，悬停不显示拒绝提示）松手等同单击，经 `ui/main.gd::_activate_card`；只打敌人的牌没有战斗区接收器，松在人像上与空白处一样取消；
   拖动途中只有含以敌人为目标的行的牌画瞄准弧（`ui/drag_targets.gd::begin` 传给 `ui/card_interaction.gd::begin_drag` 的第二参数，由 `ui/drag_targets.gd::enemy_row` 判定），身体牌、自身目标与无目标牌不画，全部行被挡时同一规则；
@@ -230,33 +230,48 @@ flowchart LR
 - 手胸、臀腿的正式 `restraint_degree` 及其上限 4 显示在页签、详情标题下与非战斗页角标上，保留 0.5 等真实小数，
   不以向上取整的行动等级替代；头颈与性器没有现成的总严密度，不虚构数值，仍展示各件紧度。
 
-### 行动菜单（行动页／挣脱页）
+### 行动轮盘
 
-- 战斗、整备、休息及监狱探索只常驻一个入口按钮 `ActionMenuButton`（右下，命中区不小于令牌 `hit`）；
-  行动格默认不在页面上。入口是图标＋「行动」（图标取自 `ui/battle/action_icons.gd::TEXTURES` 的 `menu`，缺图回落程序绘制）。点入口展开面板 `BasicActionRail`，再点入口收起；面板位置与尺寸来自
-  `ui/battle/battle_metrics.gd::regions` 的 `action_panel`（底边贴手牌行上方，两行：下行行动、上行姿态与墙面；上行从人物舞台右缘开始，不遮挡人物资源条与捕缚目标）。
-- 开合态 `ui/main.gd::action_menu_open` 是纯显示态，唯一写入函数 `ui/main.gd::_set_action_menu`，不提交、不进存档，
-  重新开始清零；当前页仍是 `quick_release_open`。提交后面板保持展开；Esc 或安卓返回键（与收起抽屉、详情层共用唯一入口 `ui/main.gd::_dismiss_top_layer`，按 抽屉 → 详情层 → 行动面板 只收起最上一层）、再点入口、点面板外无按钮的空白、
-  开始选牌或在行动页开始拖牌时收起（挣脱页格子接收拖牌，拖牌时保持展开），快照不变。
-- 下行首格是切页按钮 `ActionRailToggle`，零回合切换两页。行动页依次为体术（肘击、腿部动作、近身短打）、火球术或魔女行动、深呼吸；
-  挣脱页从左到右为头颈、手胸、性器、臀腿四格（`QuickRelease_<区域>`）。上行是向墙移动（`WallMove_toward`，有时占首格）
-  与相邻姿态（`Posture_<姿势>[_wall]`）。节点名与 `candidate_buttons` 注册方式不变。
-- 行动格：左侧为 `ui/battle/action_icons.gd` 的程序绘制图标，左上角能量角标，右上角部位角标（`action-arms.svg`、
-  `action-legs.svg`、`action-mouth.svg`），其后三行依次为招式名、效果、耗魔／次数等信息；不可用时整格变暗并带锁形角标，
-  效果与信息共用中行，正式原因独占末行。悬停、键盘聚焦或长按显示部位全称与完整说明；右下角留给快捷键提示。
-  多形态行动右键切换，零费用、不推进随机；当前形态只经 `ui/main.gd::_set_attack_form` 写入。姿态与墙面格左侧同样有图标，文字给出名称、能量与不可用原因。
-- 键盘或非战斗行动格选中攻击前只按投影行判断（`ui/keyboard_input.gd::can_arm`）：行动页、可建行动面板的相位、当前版本里该类型当前形态有姿势允许的行（可用与否都算），不查找行动格节点。
-  非战斗时原角色的火球术没有行也可选中，只用来说明原因。没有可选目标时，原因提示挂在该行注册的行动格（`ui/main.gd::candidate_buttons`），没有注册的格则挂在入口按钮（`ui/keyboard_input.gd::attack_anchor`）；旧版本留下的选择直接清除。
-- 点击行动格与原动作栏相同：战斗中经 `command_router.emit` 提交所选敌人的当前候选；非战斗相位火球术停放并进入目标选择（页面没有己方人像时直接进入脱缚选择界面）；
-  行动格仍可拖到敌人或人物。
-- 四个区域默认显示有可用挣脱候选的小部位，若没有则显示已佩戴或第一个部位；右键循环小部位。
-  每格显示当前装备名、真实耐久／上限、紧度及锁状态，不可用时另显示正式原因。
-- 操作顺序：先单击区域选定当前小部位和装备，再单击解除牌直接提交；支持挣扎、滑脱、魔法滑脱、降紧和开锁，
-  魔力撑除与术式解锁也复用原候选；也可把牌直接拖到格子。同部位多件装备以格内当前选中的物理目标为准；
-  双拘束面继续读取原候选模式；切回行动页后普通点牌恢复原入口；新开局清除本栏选择。
-- 非战斗行动页仍能使用正式深呼吸候选，休息规则提示移到上方。
-  顶栏「道具」打开背包。列表每行显示图标、名称、「使用」和「丢弃」，同名道具各占一行。打开时右侧显示所选道具的卡面，点图标或名称可切换详情，双面道具可就地翻面。「使用」将这件道具加入手牌。
-- 开合与切页只局部重建 `actions`、`posture` 两节，保留立绘和手牌节点；拖牌高亮同时更新挣脱格，取消后恢复。
+- 战斗、整备、休息及监狱探索（`ui/main.gd::_action_rail_phase`）只常驻一个圆钮 `ActionMenuButton`（区划 `action_orb`，边长不小于令牌 `hit`，向画布内侧放大）；轮盘默认收起，收起时页面上没有类与叶的节点。
+  呈现者 `ui/battle/action_tree.gd` 只放置、绘制并上报按压，几何只取自 `ui/battle/radial_layout.gd::layout`；行、文案、几何与回调由 `ui/main.gd` 交入。
+- 点圆钮打开：圆钮移到区划 `tree_center`，四周是类 `ActionCategory_attack`（攻击）、`ActionCategory_cast`（施法）、`ActionCategory_self`（自身）与 `ManualRelease`（解下）。类的方向固定，缺类留空位；除「解下」外，没有叶的类不显示。
+  点类展开它的叶并换下已展开的叶；再点同一类收起叶。打开、收起与换类都在同一帧落地，没有动效。
+  边界取区划 `tree_bounds`，右沿再收到 `ui/main.gd::ACTION_TREE_RIGHT`，不压结束回合与投降。
+- 叶（节点名／去处）：
+  - 攻击：每个攻击类型的每个形态各一片 `BasicAttack_<类型>_<形态>`，没有换形态的操作；
+  - 施法：原角色为火球术 `BasicAttack_fireball_0`，小魔女为手、嘴、腿、精神的释放；
+  - 自身：姿势 `Posture_<姿势>[_wall]`、向墙移动 `WallMove_toward`、深呼吸 `DeepBreath`、小魔女的四种预备 `BasicAttack_witch_<部位>_0`。
+  只列当前姿势允许的形态（事实字段 `posture_available`）。攻击与施法叶显示所选敌人的行，任一目标可用即可用；预备叶只取所选敌人的行。
+- 叶面显示图标、名称、能量角标；不可用时变灰并加锁形标。部位、伤害、成功率、耗魔、次数、风险与正式原因在详情里（`ui/battle/detail_hint.gd::attach`，叶为 `action` 类）。
+  类变灰表示其下的叶都不可用，仍可展开查看原因；类的详情写这一类的用途。
+- 按下叶先收起轮盘（`ui/main.gd::_press_action_leaf`）：
+  - 攻击与施法叶记录形态并进入选目标（`ui/keyboard_input.gd::select_attack`），不提交；点中合法目标才提交一次；
+  - 自身的叶立即提交自己的行一次，不选目标；
+  - 攻击、施法与姿势叶可拖到敌人或己方人像。拖动期间轮盘透明且不接指针，落地后收起，取消则恢复原样；
+  - 叶所属的视图版本已换时不生效。
+- 打开、收起与展开的类是显示态，不提交、不进快照与存档，写入函数见 `docs/spec/battle-ui-dependencies.md`「写入面」。
+  玩家手动展开的类在本场景内记住：下次打开直接展开它；手动收起（再点该类，或 Esc、返回键收起它）即忘掉；收起整个轮盘不改记忆；相位切换与重新开始清空。
+  「默认展开行动」打开时全部叶始终显示，不读也不写记忆。
+- 轮盘、详情层与选目标同时只有一个：打开轮盘先放下已选牌、详情层与停放的攻击。
+  收起：再点圆钮；点轮盘外没有按钮的空白（这次按下不再传给下面的控件）；开始选牌或拖牌；Esc 或安卓返回键先收起已展开的叶，再收起轮盘（唯一入口 `ui/main.gd::_dismiss_top_layer`）。
+- 键盘：圆钮获得焦点后，↓ 进入类，←／→ 在同一圈内移动，↓ 进入该类的叶（未展开时先展开），↑ 返回，Tab／Shift+Tab 依次经过全部节点，Enter 或空格按下。
+- 键盘选中攻击前只按投影行判断（`ui/keyboard_input.gd::can_arm`）：行动页、可建轮盘的相位、当前版本里该类型当前形态有姿势允许的行（可用与否都算），不查找叶节点。
+  没有可选目标时，原因提示挂在该行注册的叶（`ui/main.gd::candidate_buttons`），没有注册的叶则挂在圆钮（`ui/keyboard_input.gd::attack_anchor`）；旧版本留下的选择直接清除。
+- 非战斗相位：原角色保留火球术叶。有自解行时按下即停放火球并进入选目标（页面没有己方人像时直接进入脱缚选择界面）；没有行时该叶不可用，分别说明「需要炫火自解。」或「当前可用目标为0。」。小魔女此时没有施法类。
+- 开合与换类只局部更新 `actions`、`posture` 两节，立绘与手牌节点保留；叶按内容比对，只重建变化的那一片。
+
+### 徒手解下
+
+- 「解下」没有外圈。按下即收起轮盘并以徒手来源 `{kind:"manual", version}` 打开脱缚选择界面（`ui/main.gd::_open_restraint_pick`），不扣费、不发指令。
+- 身上有任何束具（装备、连接绳、项圈、特殊装备）就能打开，与有没有可用行无关；一件都没有时「解下」变灰并说明「没有拘束具」，按下不打开。
+- 框与原因只读 `manual` 组的行：可用行为可选框；不可用行为灰框，原因取该行 `reason`；没有行的件说明徒手不能解（`ui/main.gd::_manual_refusals`）。解下后的数值取行的 `payload.after`；项圈按整件取下显示，不显示内部耐久。
+- 单击可选框提交该行一次，界面随即关闭；只松一档的件留在身上，重新打开时显示落地后的耐久。Esc、右键、点压暗层、安卓返回键退出，不提交，也不改轮盘记住的类。
+- 徒手来源只在打开时的版本有效：视图版本或相位改变时，`ui/main.gd::_expire_manual_pick` 在下一帧绘制前关闭界面，之后打开的详情层只供查看。
+
+### 非战斗页的提示与道具
+
+- 休息规则提示位于页面上方。
+- 顶栏「道具」打开背包。列表每行显示图标、名称、「使用」和「丢弃」，同名道具各占一行。打开时右侧显示所选道具的卡面，点图标或名称可切换详情，双面道具可就地翻面。「使用」将这件道具加入手牌。
 
 ### 捕缚条接收拖牌
 
@@ -265,22 +280,11 @@ flowchart LR
 - 详情栏列出点击使用格时，顶部另有捕缚行 `OverlayGuardBindTarget`，复用同一接收函数 `ui/main.gd::_guard_bind_drop_target`。
 - 错误牌面／不支持的牌／旧版本保持拒绝；移除捕缚后同时移除接收区；原选牌后点击捕缚也可用。
 
-### 快捷目标循环、详情联动与探索火球术
+### 逐件查看
 
-- 装备名右侧显示 48×8 的剩余耐久条，只读当前装备的正式 `ratio`，不显示数字或百分比；空部位隐藏；
-  名称为进度条预留空间，完整名称仍在悬浮说明中；条形不接收鼠标事件，点击和拖牌交给整个快捷框；
-  原耐久／紧度文字保留，切换装备和真实行动后同步刷新。
-- 挣脱页四个区域框左右两端提供上一件／下一件三角箭头，点击区占满框高，装备信息显示在中间；
-  先选中区域后，键盘 ←／→ 也可循环该大区的全部物理拘束具；右键继续切小部位。
-- 默认项与 ←／→ 循环次序读已有外层遮挡事实（`covers`）和当前可用挣扎候选的解除预览（`release_preview.after`），与脱缚选择界面的部位内次序共用唯一入口 `spire-godot/ui/quick_release_bar.gd::_ordered_equipment`：未被盖且可挣扎 → 被盖但可挣扎 → 不可挣扎；这一下能解掉的在前；剩余比例低的在前（可挣扎件按解后耐久，其余按当前耐久）；再按解剖序、束具 id；紧度档不参与排序；
-  没有这类目标时保留实际装备供查看，不伪造可用性。手动选中的物理 ID 优先保持，后续点击／拖牌只查这件装备的
-  原候选，不因它不可用而暗中改到其他装备；装备消失后重新选择当前默认项。
-- 点击快捷区域框同步把该大区设为详情层页签、选中具体小部位，并在详情层打开当前拘束具的三级详情；
-  再点同一框关闭详情并保留已选目标，仍可直接点牌使用；点击另一框直接切换详情；对应栏位快捷键复用相同开关行为；
-  左右箭头或右键切换始终展开新目标的详情。无装备的部位只展示原部位页面，不虚构三级装备。
-  详情层底边止于 `overlay` 下沿（含空部位），滚动定位目标；查看不派发行动。
-- 探索火球术：未获得自解能力或没有装备目标时保留灰色火球术，分别说明原因；
-  原施法成功率、消耗、次数、外层和免伤资格不变，候选补齐紧凑伤害／次数文案。
+- 详情层以浏览模式打开时，←／→ 依次查看当前区域的每件束具（`ui/quick_release_bar.gd::cycle`）：检视部位跟到该件所在部位，展开它的装备卡并滚动到位；不提交，不影响选牌与徒手解下。
+- 次序与脱缚选择界面的部位内次序共用唯一入口 `ui/quick_release_bar.gd::_ordered_equipment`：未被盖且可挣扎 → 被盖但可挣扎 → 不可挣扎；这一下能解掉的在前；剩余比例低的在前（可挣扎件按解后耐久，其余按当前耐久）；再按解剖序、束具 id；紧度档不参与排序。
+- 正在查看的件存在 `ui/main.gd::quick_release_inspected`；关闭详情层或落地任一提交后清空。
 
 ### 场景拆分与按需刷新
 
@@ -347,15 +351,11 @@ flowchart LR
 - 触屏轻点与长按只在 `ui/touch_input.gd` 分类：控件类别读 `ui/battle/detail_hint.gd::attach` 写的元数据 `detail_kind`，未接线的手牌、结束回合、投降按操作件处理。
   操作件首次轻点或长按只显示详情并写入 `ui/touch_input.gd::armed`（只经 `arm`／`disarm`），再点同一项时合成与桌面相同的单击，经原入口提交；`armed` 不进 GameState、存档与快照。
   详情面板只经 `ui/main.gd::_show_term`，其触屏放行只经 `ui/touch_input.gd::allows_detail`；鼠标与键盘路径不变。
-- 行动键（肘击、踢击、近身短打、火球术）在行动菜单收起时先按当前页展开：行动页选中该行动等待目标确认，
-  挣脱页选择同位置区域；Esc 先收起展开的行动菜单（有待确认的选择时先取消选择）。行动菜单暂无独立快捷键。
-- 挣脱页按键只选择区域，选中后再用牌；格内显示真实绑定，自定义键位即时跟随。固定 ←／→ 只在
-  快捷区域被选中或详情层以浏览模式显示某区时（`ui/keyboard_input.gd::cycle_region`）、且无模态／输入框／独立键盘目标选择／拖拽时接管，
-  循环该区的物理拘束具；原键位设置和菜单导航继续使用。
-- 键位现状：踢击默认 X、近身短打默认 V（两键对调，已有配置若恰为旧默认组合同步对调，其他自定义绑定保留）；
-  挣脱页四区复用同位置动作的当前绑定（头颈肘击 Z、手胸踢击 X、性器近身短打 V、臀腿火球术 F）；
-  道具继续使用原 I 快捷键。
-- 探索时行动页固定保留火球术与深呼吸：火球术具有炫火自解效果时从原装备施法候选选取入口，
+- 四个页键（肘击、腿部动作、近身短打、火球术）直接选中对应攻击并进入选目标，不打开轮盘；轮盘展开时先收起。轮盘与「解下」没有独立快捷键，键盘经圆钮焦点进入。
+- 固定 ←／→ 只在详情层以浏览模式显示某区时（`ui/keyboard_input.gd::cycle_region`）、且无模态／输入框／独立键盘目标选择／拖拽时接管，
+  逐件查看该区的束具；原键位设置和菜单导航继续使用。
+- 键位现状：踢击默认 X、近身短打默认 V（两键对调，已有配置若恰为旧默认组合同步对调，其他自定义绑定保留）；道具继续使用原 I 快捷键。
+- 探索时轮盘保留火球术与深呼吸：火球术具有炫火自解效果时从原装备施法候选选取入口，
   单击停放火球并进入目标选择（己方人像高亮，点人像进入脱缚选择界面）、拖动到己方人像进入同一选择界面（无可用自解行时不接）；对拘束具只经脱缚选择界面：装备详情的施法行 `EquipmentSpell_<id>` 单击以火球来源进入该界面并预先聚焦这件束具，不直接提交，**不直接向默认装备开火**。
 
 ## 失败语义
