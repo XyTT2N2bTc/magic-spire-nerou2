@@ -75,29 +75,34 @@ class Disc extends DropTarget:
  # Edge at rest; the ring the orb leaves behind and the afterimages wear it too.
  static func edge_colour() -> Color:
   return Palette.color(&"accent.primary").darkened(0.45)
+ # The drawn disc of a hit circle, as ui/battle/radial_layout.gd::VISUAL leaves it.
+ static func drawn_radius(hit: float) -> float:
+  return hit*RadialLayout.VISUAL/2.0
+ # The one drawing of a disc's face: a filled circle under a stroked edge, worn by the control itself,
+ # the ring the orb leaves behind and the afterimages.
+ static func draw_disc(canvas: CanvasItem, centre: Vector2, radius: float, fill: Color, edge: Color, width: float) -> void:
+  canvas.draw_circle(centre,radius,fill)
+  canvas.draw_arc(centre,radius,0,TAU,48,edge,width,true)
  func _has_point(point: Vector2) -> bool:
   return point.distance_to(size/2.0)<=size.x/2.0
  func _draw() -> void:
   var centre=size/2.0
-  var radius=size.x*RadialLayout.VISUAL/2.0
   var hot=is_hovered() or has_focus()
   var fill=&"surface.disabled" if greyed else (&"surface.pressed" if chosen or button_pressed else (&"surface.raised" if hot else &"action_menu.panel"))
-  draw_circle(centre,radius,Palette.color(fill))
   var edge=Palette.color(&"accent.focus") if hot or chosen else (Palette.color(&"line.hairline") if greyed else edge_colour())
-  draw_arc(centre,radius,0,TAU,48,edge,3.0 if hot or chosen else 2.0,true)
+  draw_disc(self,centre,drawn_radius(size.x),Palette.color(fill),edge,3.0 if hot or chosen else 2.0)
 
 func _init() -> void:
  name="ActionTree"
  mouse_filter=Control.MOUSE_FILTER_IGNORE
  _links=Control.new();_links.name="ActionTreeLinks";_links.mouse_filter=Control.MOUSE_FILTER_IGNORE
  _links.draw.connect(func():
-  if _starts.has("orb") and _clock<Motion.TREE_MOVE: _draw_home()
+  if _starts.has("orb") and _clock<SEGMENTS["orb"]: _draw_home()
   for link in _link_rows: _draw_link(_links,link,_share("inner" if link.leaf=="" else "outer")))
  add_child(_links)
  _trail=MotionTrail.new();_trail.name="ActionTreeTrail"
  _trail.paint=func(canvas,radius):
-  canvas.draw_circle(Vector2.ZERO,radius,Palette.color(&"action_menu.panel"))
-  canvas.draw_arc(Vector2.ZERO,radius,0,TAU,48,Disc.edge_colour(),2.0,true)
+  Disc.draw_disc(canvas,Vector2.ZERO,radius,Palette.color(&"action_menu.panel"),Disc.edge_colour(),2.0)
  add_child(_trail)
 
 # spec: open, expanded (category or ""), both_rings, tokens (hit, gap_m, coarse, tree_radii), center,
@@ -207,7 +212,7 @@ func _ways() -> Array:
  var out=[]
  for id in _data:
   var way=_way_of(id)
-  if _starts.has(way[0]): out.append({"from":way[1],"to":_data[id].at,"start":_starts[way[0]],"seconds":SEGMENTS[way[0]],"radius":float(_data[id].hit)*RadialLayout.VISUAL/2.0})
+  if _starts.has(way[0]): out.append({"from":way[1],"to":_data[id].at,"start":_starts[way[0]],"seconds":SEGMENTS[way[0]],"radius":Disc.drawn_radius(float(_data[id].hit))})
  return out
 
 # Writes the picture for the clock of now. Only drawing moves: a control's own rect, the hit circle and
@@ -240,12 +245,14 @@ func _part(whole: bool) -> void:
  _fade=fade
  add_child(fade);move_child(fade,0)
 
+# A link at a share of its segment: from its start towards its end, nothing before it begins, the whole
+# line at 1.0 (the picture of a folded tree draws its own at 1.0).
 static func _draw_link(canvas: CanvasItem, link: Dictionary, share: float) -> void:
  if share>0.0: canvas.draw_line(link.from,link.from.lerp(link.to,share),Palette.color(&"accent.primary"),link.width,true)
 
 func _draw_home() -> void:
  var orb: Rect2=_spec.orb
- for i in HOME_DASHES: _links.draw_arc(orb.get_center(),orb.size.x*RadialLayout.VISUAL/2.0,TAU*i/HOME_DASHES,TAU*(i+0.5)/HOME_DASHES,6,Disc.edge_colour(),2.0,true)
+ for i in HOME_DASHES: _links.draw_arc(orb.get_center(),Disc.drawn_radius(orb.size.x),TAU*i/HOME_DASHES,TAU*(i+0.5)/HOME_DASHES,6,Disc.edge_colour(),2.0,true)
 
 func _lay_out(tokens: Dictionary, hit: float) -> void:
  var rows=[];var words={};var by_id={}

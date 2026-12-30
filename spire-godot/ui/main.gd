@@ -1794,8 +1794,7 @@ func _set_action_menu(open: bool, fade: bool=false) -> void:
   _build_action_rail(fade)
   if not show_route and _action_rail_phase(): _refresh_posture_section()
   if is_instance_valid(keyboard_input): keyboard_input.refresh_hints.call_deferred()
- var tree=_action_tree()
- if tree!=null and (open or fade): tree.play(open)
+ if open or fade: _play_action_tree(open)
 
 var _action_key=[]
 
@@ -1813,6 +1812,11 @@ func _action_rail_phase() -> bool:
 # The tree on the page, or null.
 func _action_tree() -> Control:
  return layout.get_node_or_null("AttackActions/ActionTree") if is_instance_valid(layout) else null
+
+# Plays the change the rail has just shown (ui/battle/action_tree.gd::play); no tree means nothing to play.
+func _play_action_tree(opening: bool) -> void:
+ var tree=_action_tree()
+ if tree!=null: tree.play(opening)
 
 func _action_presentation_key() -> Array:
  var attacks=[];var own=[]
@@ -1985,8 +1989,7 @@ func _press_action_category(id: String) -> void:
  var next="" if action_tree_category==id else id
  _set_action_tree_category(next,next)
  _build_action_rail(true)
- var tree=_action_tree()
- if tree!=null: tree.play(false)
+ _play_action_tree(false)
 
 # Details of an action row: part, price, chance, effect, what a failed cast gives back, the reason it
 # is unavailable, its risk and its mana and tags.
