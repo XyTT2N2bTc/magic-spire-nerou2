@@ -2887,6 +2887,11 @@ const VERDICT_REASON_CARRIERS=[
  "core/tool_rules.gd::operator_profile",
 ]
 
+# 界面自写的原因文字（逐函数声明写点数）：`_action_tree_spec` 说明身上没有束具时「解下」为何灰着，
+# `_manual_refusals` 给徒手没有行的框套用规则层现成的 no_route 句子。两处只是显示文字，不产出 valid，
+# 也不改任何行的判定；表外写点、表内多写或少写一处都红。
+const VERDICT_UI_REASONS={"ui/main.gd::_action_tree_spec":1,"ui/main.gd::_manual_refusals":1}
+
 static func verdict_write_scan() -> Dictionary:
  var valid=RegEx.new()
  valid.compile("(\\.valid\\s*=[^=])|(\\[\"valid\"\\]\\s*=)|(\"valid\"\\s*:\\s*(?!\\w+\\.valid))|(\\[\"valid\"\\]\\s*:\\s*(?!\\w+\\.valid))")
@@ -2928,7 +2933,7 @@ static func single_eligibility_implementation(t) -> void:
  t.check(stray_valid.is_empty(),"G4 single_eligibility_implementation: valid is written only by the declared determination: "+str(stray_valid.map(func(hit):return verdict_site(hit))))
  # 2) reason 键只由判定产出或已声明的非判定载体产出：表外的 reason 写点即红（销 R1 复核缺口①：只写 reason 的
  #    第二判定必须变红）。
- var stray_reason=scan.hits.filter(func(hit):return hit.reason and not VERDICT_PRODUCERS.get(hit.file,[]).has(hit.function) and not VERDICT_REASON_CARRIERS.has(String(hit.file)+"::"+String(hit.function)))
+ var stray_reason=scan.hits.filter(func(hit):return hit.reason and not VERDICT_PRODUCERS.get(hit.file,[]).has(hit.function) and not VERDICT_REASON_CARRIERS.has(String(hit.file)+"::"+String(hit.function)) and not VERDICT_UI_REASONS.has(String(hit.file)+"::"+String(hit.function)))
  t.check(stray_reason.is_empty(),"G4 single_eligibility_implementation: reason is written only by the declared determination or a declared non-verdict carrier: "+str(stray_reason.map(func(hit):return verdict_site(hit))))
  # 3) 声明的非判定载体全部仍在位（表内每项都被扫到，表腐烂即红）。
  var missing_carriers=[]
@@ -2951,8 +2956,13 @@ static func single_eligibility_implementation(t) -> void:
    var row=scan.functions[file][function]
    if row.valid and row.reason and not VERDICT_PRODUCERS.get(file,[]).has(function): second.append(file+"::"+function)
  t.check(second.is_empty(),"G4 single_eligibility_implementation: no second verdict producer: "+str(second))
- # 6) UI 与接管路径所在文件不得自写判定（销 DUP2）。
- var ui_writes=scan.hits.filter(func(hit):return String(hit.file).begins_with("ui/"))
+ # 6) UI 与接管路径所在文件不得自写判定（销 DUP2）；已声明的显示原因只许写 reason，写点数逐条相等。
+ var ui_writes=scan.hits.filter(func(hit):return String(hit.file).begins_with("ui/") and (hit.valid or not VERDICT_UI_REASONS.has(String(hit.file)+"::"+String(hit.function))))
+ var ui_reasons={}
+ for hit in scan.hits:
+  var site=String(hit.file)+"::"+String(hit.function)
+  if VERDICT_UI_REASONS.has(site): ui_reasons[site]=int(ui_reasons.get(site,0))+1
+ t.check(ui_reasons==VERDICT_UI_REASONS,"G4 single_eligibility_implementation: ui/ writes a display reason exactly where it is declared: "+str(ui_reasons))
  var takeover_writes=scan.hits.filter(func(hit):return String(hit.file)=="core/first_turn_control.gd")
  t.check(ui_writes.is_empty() and takeover_writes.is_empty(),"G4 single_eligibility_implementation: ui/ and the takeover path only consume the determination: ui="+str(ui_writes.map(func(hit):return verdict_site(hit)))+" takeover="+str(takeover_writes.map(func(hit):return verdict_site(hit))))
 
