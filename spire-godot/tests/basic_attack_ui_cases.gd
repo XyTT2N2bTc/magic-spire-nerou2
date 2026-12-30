@@ -276,22 +276,33 @@ static func action_tree_memory(t) -> void:
 # density in three viewports, with one category out and with all of them, and with the orb folded. The
 # pointer at the centre of each node reaches that node, each hit circle lies on the canvas and clear of
 # the end-turn and surrender buttons, no two hit circles meet, and a name stays inside its disc or is
-# trimmed while its details carry it whole.
+# trimmed while its details carry it whole. One more page takes the largest hit area with the most leaves
+# the tree is laid out for (18, more than the rules offer at once): only there does the outer ring
+# stretch sideways, and an open tree still ends left of the turn buttons, wherever its leaves fall.
 static func action_tree_nodes(t) -> void:
  var ui=t.ui
  var old_size=t.root.size;var character=ui.selected_character
  var faults=[];var read=0
- for coarse in [false,true]:
-  for size in [Vector2i(1920,1080),Vector2i(1280,720),Vector2i(2400,1080)]:
-   ui.density_override=BattleMetrics.dp_per_logical(1080,405 if coarse else 92)
-   for who in ["original","witch"]:
+ for dpi in [92,405,500]:
+  var full=dpi==500;var coarse=dpi>92
+  for size in ([Vector2i(1920,1080)] if full else [Vector2i(1920,1080),Vector2i(1280,720),Vector2i(2400,1080)]):
+   ui.density_override=BattleMetrics.dp_per_logical(1080,dpi)
+   for who in (["original"] if full else ["original","witch"]):
     ui.selected_character=who;ui.restart(42);t.root.size=size;ui.get_viewport().size_changed.emit();await t.frames(6)
     var canvas=Rect2(Vector2.ZERO,ui.get_viewport().get_visible_rect().size)
     if bool(ui.battle_regions.coarse)!=coarse: faults.append(["density",coarse,size])
-    for page in ["folded","attack","cast","self","all"]:
-     ui.display_settings.action_tree_both_rings=page=="all"
+    for page in (["full"] if full else ["folded","attack","cast","self","all"]):
+     ui.display_settings.action_tree_both_rings=page in ["all","full"]
      if page!="folded": t.tap(ui.find_child("ActionMenuButton",true,false))
      var tree=ui._action_tree()
+     if full:
+      var leaves=tree._groups.actions.duplicate()
+      for room in [["attack",12],["self",5]]:
+       var own=tree._leaves_of(room[0])
+       for i in range(own.size(),room[1]):
+        var extra=own[0].duplicate();extra.id="Full_%s_%d" % [room[0],i];leaves.append(extra)
+      tree.configure(ui._action_tree_spec(),leaves)
+      if tree.leaves().size()<18 or float(ui.battle_regions.hit)!=112.0: faults.append(["fixture",tree.leaves().size(),ui.battle_regions.hit])
      var category=tree.node("ActionCategory_"+page)
      if category!=null: t.tap(category)
      elif page in ["attack","cast","self"] and not (who=="witch" and page in ["attack","cast"]): faults.append(["missing",who,page])
@@ -312,6 +323,7 @@ static func action_tree_nodes(t) -> void:
        if button==null: faults.append(tag+["no",name]);continue
        var box=button.get_global_rect()
        if centre.distance_to(centre.clamp(box.position,box.end))<radius-0.5: faults.append(tag+["covers",name])
+       if page!="folded" and circle.end.x>box.position.x+0.5: faults.append(tag+["right of",name,circle.end.x])
       for other in ids:
        if other<=id: continue
        var far=tree.node(other).get_global_rect()
@@ -319,7 +331,7 @@ static func action_tree_nodes(t) -> void:
       var line=node.get_node_or_null("ActionNodeName")
       if line!=null and line.get_line_count()>1: faults.append(tag+["name breaks"])
      if page!="folded": ui._set_action_menu(false)
- t.check(faults.is_empty() and read>200,"ACTION TREE action_tree_nodes: every node takes its own press, on the canvas, clear of the turn buttons and of each other: read=%d faults=%s" % [read,str(faults.slice(0,8))])
+ t.check(faults.is_empty() and read>200,"ACTION TREE action_tree_nodes: every node takes its own press, on the canvas, left of the turn buttons once open and clear of each other: read=%d faults=%s" % [read,str(faults.slice(0,8))])
  ui.display_settings.action_tree_both_rings=false
  ui.density_override=0.0;ui.selected_character=character
  t.root.size=old_size;ui.restart(42);await t.frames(8)
