@@ -33,7 +33,6 @@
     "copy_r6_sites",
     "copy_candidate_detail_on_demand",
     "removal_end_state",
-    "single_eligibility_implementation",
     "instruction_router_single_entry",
     "instruction_route_table_is_total",
     "pipeline_lookup_inspect",
@@ -2095,6 +2094,12 @@
       "replace": "  selected_card=\"\"; selected_candidate=\"\"\n  _set_manual_pick_version(-1)\n",
       "suite": "basic_attacks",
       "execution": "ui"
+    },
+    "single_eligibility_implementation": {
+      "file": "ui/main.gd",
+      "find": "\"usable\":_has_restraints(),\"reason\"",
+      "replace": "\"usable\":_has_restraints(),\"valid\":true,\"reason\"",
+      "suite": "architecture"
     },
     "manual_release_gray": {
       "file": "ui/main.gd",
