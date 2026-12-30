@@ -259,7 +259,7 @@ static func transfer_ghosts(t) -> void:
 # A card on its way to or from a pile is drawn by a copy that is built in the canvas corner. With the
 # pointer resting there, a deal and a turn ended by key open no details, in flight or afterwards. Nearest
 # counterexample: over a real hand card they open, when the pointer arrives and again when that card is
-# redrawn under it. The host stands in a viewport of its own, where the engine answers the pointer with
+# refreshed in place under it. The host stands in a viewport of its own, where the engine answers the pointer with
 # the last pushed motion; in the window it answers with the system pointer, which no test may move.
 static func flight_details(t) -> void:
  var stage=SubViewport.new();stage.size=Vector2i(1600,900)
@@ -305,10 +305,10 @@ static func flight_details(t) -> void:
  ui.card_faces[card.uid]=false;ui.render();await t.process_frame
  await rest.call(ui.card_buttons[card.uid].get_global_transform_with_canvas()*Vector2(80,75))
  var arrived=is_instance_valid(ui.term_popup) and ui.term_anchor==ui.card_buttons[card.uid]
- ui._hide_term();ui.game.state.energy=0;ui.render()
+ ui._hide_term();ui.game.state.energy=0;ui.present(["hand"],ui.game.get_view())
  for _frame in 3: await t.process_frame
- var redrawn=is_instance_valid(ui.term_popup) and ui.term_anchor==ui.card_buttons[card.uid]
- t.check(placed and dealt.kinds.has("draw") and ended.kinds.has("draw") and ended.kinds.has("discard") and dealt.open.is_empty() and ended.open.is_empty() and arrived and redrawn,"CARD FX flight_details: dealt and discarded copies open no details over a pointer resting where they are built, and a real hand card under the pointer still does: "+str([corner,placed,dealt,ended,arrived,redrawn]))
+ var refreshed=is_instance_valid(ui.term_popup) and ui.term_anchor==ui.card_buttons[card.uid]
+ t.check(placed and dealt.kinds.has("draw") and ended.kinds.has("draw") and ended.kinds.has("discard") and dealt.open.is_empty() and ended.open.is_empty() and arrived and refreshed,"CARD FX flight_details: dealt and discarded copies open no details over a pointer resting where they are built, and a real hand card under the pointer still does: "+str([corner,placed,dealt,ended,arrived,refreshed]))
  t.root.remove_child(stage);stage.queue_free();await t.frames()
 
 # docs/spec/release-interface.md「卡面尺寸与图鉴预览」: the detail panel of a hand card. Both ends and an
