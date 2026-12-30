@@ -389,7 +389,8 @@ static func hover_at(t, point: Vector2) -> Control:
 # remembered category and with every leaf out: the orb travels, then the ring unfolds from the centre, then
 # leaves that are out unfold from their category. Every segment is read just before its start, at its
 # middle (0.875 of the way on a cubic ease out, one half at an even pace) and just before its end: the
-# drawn place, what is still unseen, and the afterimages with their places, opacities and stretch. The
+# drawn place, what is still unseen, and the afterimages with their places, opacities and stretch (with
+# the square of the time left, the speed of that curve as a share of its peak). The
 # hit circles have their final place from the frame of the press, nothing reaches the snapshot, and the
 # opening lands by itself.
 static func action_tree_motion(t) -> void:
@@ -442,7 +443,7 @@ static func action_tree_motion(t) -> void:
       if since<=0.0: continue
       trails+=1
       var place=from.lerp(to,Motion.ease_out(since/lengths[part]))
-      if not images.any(func(image):return image.position.is_equal_approx(place) and is_equal_approx(image.modulate.a,Motion.TRAIL_ALPHAS[k]) and image.scale.x>1.0 and is_equal_approx(image.scale.x*image.scale.y,1.0) and is_equal_approx(absf(Vector2.from_angle(image.rotation).dot((to-from).normalized())),1.0)): faults.append(tag+[at,id,"trail",k])
+      if not images.any(func(image):return image.position.is_equal_approx(place) and is_equal_approx(image.modulate.a,Motion.TRAIL_ALPHAS[k]) and is_equal_approx(image.scale.x,1.0+Motion.TRAIL_STRETCH*pow(1.0-since/lengths[part],2.0)) and is_equal_approx(image.scale.x*image.scale.y,1.0) and is_equal_approx(absf(Vector2.from_angle(image.rotation).dot((to-from).normalized())),1.0)): faults.append(tag+[at,id,"trail",k])
     if images.size()!=trails: faults.append(tag+[at,"images",images.size(),trails])
    run_to(tree,last+0.01)
    if not landed(tree) or ui.game.export_snapshot()!=frozen: faults.append(tag+["end",tree._tween,ui.game.export_snapshot()==frozen])

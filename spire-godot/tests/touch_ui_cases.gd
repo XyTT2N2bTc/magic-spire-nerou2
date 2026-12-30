@@ -4,9 +4,13 @@ const Interface=preload("res://tests/interface_ui_cases.gd")
 const DetailHint=preload("res://ui/battle/detail_hint.gd")
 const Keys=preload("res://tests/keyboard_ui_cases.gd")
 
-static func finger(t, position: Vector2, down: bool, index: int=0, canceled: bool=false) -> void:
+# The finger alone, in the frame of the call; `finger` also waits for what it shows.
+static func put(t, position: Vector2, down: bool, index: int=0, canceled: bool=false) -> void:
  var event=InputEventScreenTouch.new();event.position=position;event.pressed=down;event.index=index;event.canceled=canceled
  t.ui.get_viewport().push_input(event,true)
+
+static func finger(t, position: Vector2, down: bool, index: int=0, canceled: bool=false) -> void:
+ put(t,position,down,index,canceled)
  await t.frames()
 
 static func move(t, position: Vector2, index: int=0) -> void:
@@ -276,30 +280,36 @@ static func leaf_taps(t) -> void:
  t.check(reason!="" and is_instance_valid(ui.term_popup) and t.visible_text(ui.term_popup).contains(reason) and ui.keyboard_input.selection.is_empty() and ui.game.export_snapshot()==before,"LEAF TAPS leaf_taps: an unusable leaf keeps saying why and never executes")
  ui.restart(42);await t.frames()
 
-# A finger put down while the tree still opens lands the motion first: the touch bridge notes the leaf at
-# its final place, unseen until then, and the tap counts as the first one on it; the second submits once.
+# The tap that opens the tree starts the motion and does not cut it short itself. A finger put down in the
+# middle of any segment lands the motion first: the touch bridge notes the leaf at its final place, and the
+# tap counts as the first one on it; the second submits once.
 static func motion_taps(t) -> void:
  var ui=t.ui
  var still=ui.display_settings.reduced_card_motion
  var wheel=preload("res://tests/basic_attack_ui_cases.gd");var motion=preload("res://ui/battle/battle_motion.gd")
  ui.display_settings.reduced_card_motion=false
- ui.restart(42);ui.game.state.pressure=40.0;ui.render();await t.frames()
  var orb=func(): return ui.find_child("ActionMenuButton",true,false)
- t.tap(orb.call());t.tap(ui._action_tree().node("ActionCategory_self"));t.tap(orb.call());t.tap(orb.call())
- var before=ui.game.export_snapshot()
- var tree=ui._action_tree();wheel.hold(tree)
- wheel.run_to(tree,motion.TREE_MOVE/2.0)
- var breath=tree.node("DeepBreath")
- var unseen=breath!=null and is_zero_approx(breath.modulate.a)
- t.check(unseen,"LEAF TAPS motion_taps: the leaf is out and unseen while the orb travels")
- if breath!=null:
+ var middles={"orb":motion.TREE_MOVE/2.0,"ring":motion.TREE_INNER_AFTER+motion.TREE_INNER/2.0,"leaves":motion.TREE_OUTER_AFTER+motion.TREE_OUTER/2.0}
+ for part in middles:
+  ui.restart(42);ui.game.state.pressure=40.0;ui.render();await t.frames()
+  t.tap(orb.call());t.tap(ui._action_tree().node("ActionCategory_self"));t.tap(orb.call())
+  var before=ui.game.export_snapshot()
+  var start=orb.call().get_global_rect().get_center()
+  put(t,start,true);put(t,start,false)
+  var tree=ui._action_tree();wheel.hold(tree)
+  var started=ui.action_menu_open and tree._tween!=null
+  wheel.run_to(tree,middles[part])
+  var breath=tree.node("DeepBreath")
+  var moving=started and breath!=null and not wheel.landed(tree)
+  t.check(moving,"LEAF TAPS motion_taps: the tap that opens the tree lets it play: "+part)
+  if not moving: continue
   var point=breath.get_global_rect().get_center()
   await finger(t,point,true)
   var down=[wheel.landed(tree),ui.touch_input.pressed_control.get_ref()==breath]
   await finger(t,point,false)
-  t.check(down==[true,true] and ui.action_menu_open and armed_control(ui)==breath and ui.term_anchor==breath and ui.game.export_snapshot()==before,"LEAF TAPS motion_taps: a finger down lands the motion, then the tap shows the details of the leaf under it: "+str(down))
+  t.check(down==[true,true] and ui.action_menu_open and armed_control(ui)==breath and ui.term_anchor==breath and ui.game.export_snapshot()==before,"LEAF TAPS motion_taps: a finger down lands the motion, then the tap shows the details of the leaf under it: "+part+str(down))
   await tap(t,breath);await t.frames(4)
-  t.check(not ui.action_menu_open and ui.game.state.version==before.version+1,"LEAF TAPS motion_taps: the second tap submits it once")
+  t.check(not ui.action_menu_open and ui.game.state.version==before.version+1,"LEAF TAPS motion_taps: the second tap submits it once: "+part)
  ui.display_settings.reduced_card_motion=still
  ui.restart(42);await t.frames()
 
