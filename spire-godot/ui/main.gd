@@ -3259,7 +3259,7 @@ func _restraint_offers(source: Dictionary) -> Array:
  if source.is_empty(): return []
  var slot=_restraint_offers_slot
  if not slot.is_empty() and is_same(slot.view,view) and int(slot.version)==int(view.version) and slot.source==source: return slot.rows
- var rows=TargetQueries.release_offers(view,source,int(source.version))
+ var rows=TargetQueries.release_offers(view,source,int(view.version))
  _restraint_offers_slot={"view":view,"version":int(view.version),"source":source.duplicate(),"rows":rows}
  return rows
 
