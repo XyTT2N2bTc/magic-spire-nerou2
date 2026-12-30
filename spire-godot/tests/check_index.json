@@ -220,7 +220,7 @@
     },
     "spire-godot/tests/display_ui_cases.gd": {
       "owner": "ui:display",
-      "signals": 19
+      "signals": 20
     },
     "spire-godot/tests/ditto_cases.gd": {
       "owner": "rule:relics",
@@ -991,7 +991,7 @@
       "signals": 2
     }
   },
-  "digest": "b46e8643d7caf5fadc2c6989ae2f66a5951b0de12fc7ad7177230475e8ec1fcb",
+  "digest": "00e5c865dcdacd0ff617aa34434814730c8b4207877bdbe842b8e5bbd63013ed",
   "domain_words": {
     "ANTI": [
       "rule:anti_mage_drone",
@@ -2110,7 +2110,7 @@
       ]
     }
   },
-  "generated_from": "900ccaa8ad4a6db3f7525cdd6e61aad7a27ab474764a8739e1ac4a356251b5b2",
+  "generated_from": "0e34d8a33b2e1017f9dbf1adfa4cb4242bf7aac0365b9f951f46a830da6ad3d7",
   "registries": {
     "rule": [
       "drone_operator",
@@ -2236,11 +2236,11 @@
     "domains": 74,
     "domains_declared": 74,
     "excluded": 15,
-    "inputs": 417,
+    "inputs": 418,
     "rule_suites": 60,
-    "source_files": 166,
-    "sources_with_edges": 163,
-    "suite_edges": 659,
+    "source_files": 167,
+    "sources_with_edges": 164,
+    "suite_edges": 660,
     "suites_with_edges": 108,
     "ui_suites": 51,
     "widen": 1
@@ -3448,6 +3448,9 @@
         "preload"
       ],
       "spire-godot/ui/battle/hand_fan.gd": [
+        "preload"
+      ],
+      "spire-godot/ui/battle/radial_layout.gd": [
         "preload"
       ],
       "spire-godot/ui/battle/restraint_picker.gd": [
