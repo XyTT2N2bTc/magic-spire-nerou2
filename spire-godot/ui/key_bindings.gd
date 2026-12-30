@@ -22,7 +22,6 @@ const ACTIONS={
  "leaf_fireball_0":[BasicAttacks.TYPES.fireball[0].name,0],
  "leaf_witch_hand_0":["手部施法",KEY_1|KEY_MASK_CTRL],"leaf_witch_mouth_0":["嘴部施法",KEY_2|KEY_MASK_CTRL],"leaf_witch_legs_0":["腿部施法",KEY_3|KEY_MASK_CTRL],"leaf_witch_mind_0":["精神施法",KEY_4|KEY_MASK_CTRL],
  "leaf_witch_hand_1":["火焰箭／烈焰箭／炎枪术",KEY_1|KEY_MASK_CTRL|KEY_MASK_SHIFT],"leaf_witch_mouth_1":["吹雪／冰风／暴风雪",KEY_2|KEY_MASK_CTRL|KEY_MASK_SHIFT],"leaf_witch_legs_1":["魔女飞踹！",KEY_3|KEY_MASK_CTRL|KEY_MASK_SHIFT],"leaf_witch_mind_1":["思维侵入／思维扰乱／思维破坏",KEY_4|KEY_MASK_CTRL|KEY_MASK_SHIFT],
- "leaf_release_region_head":["挣脱 · 头颈",KEY_1|KEY_MASK_CTRL|KEY_MASK_ALT],"leaf_release_region_upper":["挣脱 · 手胸",KEY_2|KEY_MASK_CTRL|KEY_MASK_ALT],"leaf_release_region_intimate":["挣脱 · 性器",KEY_3|KEY_MASK_CTRL|KEY_MASK_ALT],"leaf_release_region_lower":["挣脱 · 臀腿",KEY_4|KEY_MASK_CTRL|KEY_MASK_ALT],
  "leaf_posture_stand":["站起",KEY_UP|KEY_MASK_CTRL],"leaf_posture_sit":["坐下／坐起",KEY_LEFT|KEY_MASK_CTRL],"leaf_posture_lie":["躺下",KEY_DOWN|KEY_MASK_CTRL],"leaf_posture_stand_wall":["贴墙站起",KEY_UP|KEY_MASK_CTRL|KEY_MASK_SHIFT],
  "leaf_wall_toward":["向墙移动",KEY_W|KEY_MASK_CTRL],"leaf_deep_breath":["深呼吸",KEY_Q|KEY_MASK_CTRL]}
 # The one declaration of which action-tree leaf each leaf_* entry names (the leaf's node name). Only the
@@ -34,14 +33,17 @@ const LEAVES={
  "leaf_fireball_0":"BasicAttack_fireball_0",
  "leaf_witch_hand_0":"BasicAttack_witch_hand_0","leaf_witch_mouth_0":"BasicAttack_witch_mouth_0","leaf_witch_legs_0":"BasicAttack_witch_legs_0","leaf_witch_mind_0":"BasicAttack_witch_mind_0",
  "leaf_witch_hand_1":"BasicAttack_witch_hand_1","leaf_witch_mouth_1":"BasicAttack_witch_mouth_1","leaf_witch_legs_1":"BasicAttack_witch_legs_1","leaf_witch_mind_1":"BasicAttack_witch_mind_1",
- "leaf_release_region_head":"QuickRelease_region_head","leaf_release_region_upper":"QuickRelease_region_upper","leaf_release_region_intimate":"QuickRelease_region_intimate","leaf_release_region_lower":"QuickRelease_region_lower",
  "leaf_posture_stand":"Posture_stand","leaf_posture_sit":"Posture_sit","leaf_posture_lie":"Posture_lie","leaf_posture_stand_wall":"Posture_stand_wall",
  "leaf_wall_toward":"WallMove_toward","leaf_deep_breath":"DeepBreath"}
 # Page key -> the attack type of the default page. One table serves both directions: the first file format
 # stored these four keys under the attack type names, and the existing keyboard path still dispatches a page
 # key as its default-page attack (match_key returns the type), so the four keys act exactly as before.
 const PAGE_TYPES={"page_1":"strike","page_2":"kick","page_3":"heavy","page_4":"fireball"}
-const CATEGORIES=["attack","cast","release","self"]
+# Categories the page keys can be pinned to: the ones with leaves.
+const CATEGORIES=["attack","cast","self"]
+# Entries an earlier table had and this one does not. A file that still names them stays legal: exactly
+# these names are dropped from it, whatever they were bound to, and their key codes are free again.
+const RETIRED=["leaf_release_region_head","leaf_release_region_upper","leaf_release_region_intimate","leaf_release_region_lower"]
 const VERSION=2
 var bindings={}
 var hold_end=false
@@ -78,7 +80,8 @@ func import_from(source: String) -> bool:
 # The single reader of a key-bindings file, shared by initialize() and import_from(); returns the format
 # version it read, or 0 when it took nothing (file missing or unreadable, no bindings table, or any illegal
 # entry: no half table is ever taken). Version 1 (no version key) is migrated first: the old heavy/kick swap,
-# then the four attack type names become their page keys with the key codes kept. Every entry present must
+# then the four attack type names become their page keys with the key codes kept. Entries in RETIRED are
+# dropped next, unread and unmapped; the file itself loses them at the next save. Every entry present must
 # be a known one with its slot count of distinct, non-Escape, positive codes (a leaf slot may also be 0).
 # A missing entry takes its default; a default code the file already uses leaves that slot unbound, and a
 # non-leaf entry that would have to be unbound makes the file illegal. pinned_category outside CATEGORIES
@@ -97,6 +100,7 @@ func _read_bindings(file: String) -> int:
    if saved.has(page): return 0
    if saved.has(PAGE_TYPES[page]):
     saved[page]=saved[PAGE_TYPES[page]];saved.erase(PAGE_TYPES[page])
+ for id in RETIRED: saved.erase(id)
  var used={}
  for id in saved:
   if not id is String or not ACTIONS.has(id): return 0
