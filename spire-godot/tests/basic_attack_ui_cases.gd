@@ -2,11 +2,17 @@ extends RefCounted
 const Queries=preload("res://ui/target_queries.gd")
 const BattleMetrics=preload("res://ui/battle/battle_metrics.gd")
 const Pointer=preload("res://tests/target_sidebar_ui_cases.gd")
+const Motion=preload("res://ui/battle/battle_motion.gd")
 
 static func run(t) -> void:
  await action_menu(t)
  await action_tree_memory(t)
  await action_tree_nodes(t)
+ await action_tree_motion(t)
+ await action_tree_change(t)
+ await action_tree_interrupt(t)
+ await action_tree_still(t)
+ await action_tree_rebuild(t)
  await action_tree_leaves(t)
  await action_tree_prepare(t)
  await manual_release(t)
@@ -350,10 +356,348 @@ static func action_tree_nodes(t) -> void:
  ui.density_override=0.0;ui.selected_character=character
  t.root.size=old_size;ui.restart(42);await t.frames(8)
 
+# The motion of the tree under the check's own clock (docs/spec/release-interface.md「行动轮盘」): `hold`
+# stops its tween right after the input that started it and `run_to` moves it to a moment, so no reading
+# depends on the speed of the machine. Moments and lengths are battle_motion.gd's.
+static func hold(tree) -> void:
+ if tree._tween!=null: tree._tween.pause()
+
+static func run_to(tree, at: float) -> void:
+ if tree._tween!=null: tree._tween.custom_step(at-tree._tween.get_total_elapsed_time())
+
+# Everything of the tree stands at its end: no tween, no afterimage on show, no fading picture, and every
+# node is drawn on its own hit circle.
+static func landed(tree) -> bool:
+ return tree._tween==null and tree.find_child("ActionTreeFade",false,false)==null and tree._trail.get_children().all(func(image):return not image.visible) and tree._nodes.values().all(func(node):return node.offset_transform_position.is_zero_approx() and is_equal_approx(node.modulate.a,1.0))
+
+static func spot(node) -> Vector2:
+ return node.position+node.size/2.0
+
+# One half of a click, in the frame of the call.
+static func button_at(t, point: Vector2, down: bool) -> void:
+ hover_at(t,point)
+ var event=InputEventMouseButton.new();event.position=point;event.global_position=point
+ event.button_index=MOUSE_BUTTON_LEFT;event.pressed=down;event.button_mask=MOUSE_BUTTON_MASK_LEFT if down else 0
+ t.root.push_input(event,true)
+
+static func hover_at(t, point: Vector2) -> Control:
+ var motion=InputEventMouseMotion.new();motion.position=point;motion.global_position=point
+ t.mouse_position=point;t.root.push_input(motion,true)
+ return t.root.gui_get_hovered_control()
+
+# The opening, for both characters in the four phases that act, entered for the first time, with a
+# remembered category and with every leaf out: the orb travels, then the ring unfolds from the centre, then
+# leaves that are out unfold from their category. Every segment is read just before its start, at its
+# middle (0.875 of the way on a cubic ease out, one half at an even pace) and just before its end: the
+# drawn place, what is still unseen, and the afterimages with their places, opacities and stretch. The
+# hit circles have their final place from the frame of the press, nothing reaches the snapshot, and the
+# opening lands by itself.
+static func action_tree_motion(t) -> void:
+ var ui=t.ui
+ var character=ui.selected_character;var still=ui.display_settings.reduced_card_motion
+ ui.display_settings.reduced_card_motion=false
+ var orb=func(): return ui.find_child("ActionMenuButton",true,false)
+ var starts={"orb":0.0,"inner":Motion.TREE_INNER_AFTER,"outer":Motion.TREE_OUTER_AFTER}
+ var lengths={"orb":Motion.TREE_MOVE,"inner":Motion.TREE_INNER,"outer":Motion.TREE_OUTER}
+ var faults=[];var read=0
+ for page in [["original","battle"],["witch","prepare"],["original","rest"],["witch","prison"]]:
+  await release_page(t,page[0],page[1],["thigh"])
+  if String(ui.view.phase)!=page[1]: faults.append(page+["phase",ui.view.phase]);continue
+  for entry in ["first","remembered","both"]:
+   var tag=page+[entry]
+   ui.display_settings.action_tree_both_rings=entry=="both"
+   if entry=="remembered":
+    t.tap(orb.call());t.tap(ui._action_tree().node("ActionCategory_self"));t.tap(orb.call())
+   var home=spot(orb.call())
+   var frozen=ui.game.export_snapshot()
+   t.tap(orb.call())
+   var tree=ui._action_tree();hold(tree)
+   if tree._tween==null or tree._outer.is_empty()!=(entry=="first"): faults.append(tag+["opening",tree._tween==null,tree._outer]);continue
+   var segment=func(id): return "orb" if id==tree.ORB else ("inner" if id in tree._inner else "outer")
+   var origin=func(id): return home if id==tree.ORB else (spot(tree.node(tree.ORB)) if id in tree._inner else spot(tree.node(tree._data[id].parent)))
+   var rects={}
+   for id in tree._nodes: rects[id]=tree.node(id).get_global_rect()
+   var last=Motion.TREE_INNER_AFTER+Motion.TREE_INNER if entry=="first" else Motion.TREE_OUTER_AFTER+Motion.TREE_OUTER
+   var moments=[]
+   for part in (["orb","inner"] if entry=="first" else ["orb","inner","outer"]):
+    moments.append_array([starts[part]-0.002,starts[part]+lengths[part]/2.0,starts[part]+lengths[part]-0.002])
+   for at in moments:
+    if at<0.0: continue
+    run_to(tree,at)
+    var images=tree._trail.get_children().filter(func(image):return image.visible)
+    var trails=0
+    for id in tree._nodes:
+     var node=tree.node(id);var part=segment.call(id)
+     var from=origin.call(id);var to=spot(node)
+     var share=clampf((at-starts[part])/lengths[part],0.0,1.0)
+     # Half of the time is seven eighths of the way: a cubic ease out, stated by its value.
+     var way=0.875 if is_equal_approx(share,0.5) else Motion.ease_out(share)
+     read+=1
+     if not (to+node.offset_transform_position).is_equal_approx(from.lerp(to,way)): faults.append(tag+[at,id,"drawn",to+node.offset_transform_position,from.lerp(to,way)])
+     if not is_equal_approx(node.modulate.a,0.0 if at<starts[part] else 1.0): faults.append(tag+[at,id,"seen",node.modulate.a])
+     if node.get_global_rect()!=rects[id]: faults.append(tag+[at,id,"rect",node.get_global_rect()])
+     if at<starts[part] or share>=1.0: continue
+     for k in Motion.TRAIL_LAGS.size():
+      var since=at-starts[part]-Motion.TRAIL_LAGS[k]
+      if since<=0.0: continue
+      trails+=1
+      var place=from.lerp(to,Motion.ease_out(since/lengths[part]))
+      if not images.any(func(image):return image.position.is_equal_approx(place) and is_equal_approx(image.modulate.a,Motion.TRAIL_ALPHAS[k]) and image.scale.x>1.0 and is_equal_approx(image.scale.x*image.scale.y,1.0) and is_equal_approx(absf(Vector2.from_angle(image.rotation).dot((to-from).normalized())),1.0)): faults.append(tag+[at,id,"trail",k])
+    if images.size()!=trails: faults.append(tag+[at,"images",images.size(),trails])
+   run_to(tree,last+0.01)
+   if not landed(tree) or ui.game.export_snapshot()!=frozen: faults.append(tag+["end",tree._tween,ui.game.export_snapshot()==frozen])
+   for id in tree._nodes:
+    if tree.node(id).get_global_rect()!=rects[id]: faults.append(tag+[id,"end rect"])
+   # A second opening of the same page has its afterimages already.
+   var built=tree._trail.get_child_count()
+   t.tap(orb.call());t.tap(orb.call());hold(tree)
+   if tree._trail.get_child_count()!=built: faults.append(tag+["built again",built,tree._trail.get_child_count()])
+   t.tap(orb.call())
+ t.check(faults.is_empty() and read>300,"ACTION TREE action_tree_motion: the orb, the ring and the leaves run one after another on a cubic ease out over hit circles that never move: read=%d faults=%s" % [read,str(faults.slice(0,8))])
+ ui.display_settings.action_tree_both_rings=false
+ ui.restart(42);await t.frames()
+ t.tap(orb.call())
+ var alone=ui._action_tree();var started=alone._tween!=null
+ var deadline=Time.get_ticks_msec()+5000
+ while alone._tween!=null and Time.get_ticks_msec()<deadline: await t.process_frame
+ t.check(started and landed(alone) and ui.action_menu_open,"ACTION TREE action_tree_motion: an opening left alone lands by itself")
+ ui.display_settings.reduced_card_motion=still;ui.selected_character=character
+ ui.restart(42);await t.frames()
+
+# Category changes and folding: leaves unfolded by hand start at once with the rest of the tree at rest,
+# and the ones they replace fade where they stood while the new ones unfold. A tree the player folds is
+# gone from the page in that frame, the orb at its closed place, and only its picture fades: that picture
+# takes no pointer and no focus, there is never a second one, and opening again removes it. A leaf that
+# picks a target, a leaf that submits and a drag leave no picture.
+static func action_tree_change(t) -> void:
+ var ui=t.ui
+ var character=ui.selected_character;var still=ui.display_settings.reduced_card_motion
+ ui.display_settings.reduced_card_motion=false
+ await release_page(t,"original","battle",["thigh"])
+ ui.game.state.pressure=40;ui.render();await t.frames()
+ var orb=func(): return ui.find_child("ActionMenuButton",true,false)
+ var home=orb.call().get_global_rect()
+ var frozen=ui.game.export_snapshot()
+ t.tap(orb.call())
+ var tree=ui._action_tree()
+ var pictures=func() -> Array: return tree.find_children("ActionTreeFade","",false,false)
+ var ring=func() -> bool: return ([tree.ORB]+tree._inner).all(func(id):return tree.node(id).offset_transform_position==Vector2.ZERO and tree.node(id).modulate.a==1.0)
+ # The leaves on show, all this share of the way from their category.
+ var out=func(share: float) -> bool: return not tree._outer.is_empty() and tree._outer.all(func(id):return (spot(tree.node(id))+tree.node(id).offset_transform_position).is_equal_approx(spot(tree.node(tree._data[id].parent)).lerp(spot(tree.node(id)),share)))
+ t.tap(tree.node("ActionCategory_attack"));hold(tree)
+ var first=[pictures.call().is_empty(),ring.call(),out.call(0.0)]
+ run_to(tree,Motion.TREE_OUTER/2.0)
+ first.append_array([ring.call(),out.call(0.875)])
+ run_to(tree,Motion.TREE_OUTER+0.01)
+ t.check(first==[true,true,true,true,true] and landed(tree),"ACTION TREE action_tree_change: a category pressed by hand unfolds at once from its place while the ring stands: "+str(first))
+ var places=tree._outer.map(func(id):return spot(tree.node(id)))
+ t.tap(tree.node("ActionCategory_self"));hold(tree)
+ var fade=pictures.call()[0] if pictures.call().size()==1 else null
+ t.check(fade!=null and fade.get_children().map(spot)==places and is_equal_approx(fade.modulate.a,1.0) and out.call(0.0) and tree._outer.all(func(id):return tree._data[id].parent=="ActionCategory_self"),"ACTION TREE action_tree_change: the leaves of the other category stay as one picture while the new ones start")
+ if fade!=null:
+  run_to(tree,Motion.TREE_CLOSE/2.0)
+  var half=[is_equal_approx(fade.modulate.a,0.125),out.call(Motion.ease_out(Motion.TREE_CLOSE/2.0/Motion.TREE_OUTER)),ring.call()]
+  run_to(tree,Motion.TREE_CLOSE+0.002)
+  t.check(half==[true,true,true] and is_zero_approx(fade.modulate.a) and tree._tween!=null,"ACTION TREE action_tree_change: the old leaves are gone from sight before the new ones arrive: "+str(half))
+  run_to(tree,Motion.TREE_OUTER+0.01)
+  t.check(landed(tree) and fade.is_queued_for_deletion(),"ACTION TREE action_tree_change: the picture leaves with the end of the motion")
+ t.tap(tree.node("ActionCategory_self"));hold(tree)
+ t.check(tree._outer.is_empty() and pictures.call().size()==1 and ring.call(),"ACTION TREE action_tree_change: a category pressed again folds its leaves only")
+ # The whole tree, folded by the orb.
+ t.tap(tree.node("ActionCategory_attack"))
+ var stood=tree._nodes.keys().filter(func(id):return id!=tree.ORB).map(func(id):return tree.node(id).get_global_rect().get_center())
+ t.tap(orb.call());hold(tree)
+ var folded=[ui.action_menu_open,tree._nodes.keys()==[tree.ORB],orb.call().get_global_rect()==home,orb.call().offset_transform_position==Vector2.ZERO,pictures.call().size()]
+ t.check(folded==[false,true,true,true,1],"ACTION TREE action_tree_change: folding is done in the frame of the press, with the orb at its closed place: "+str(folded))
+ run_to(tree,Motion.TREE_CLOSE/2.0)
+ fade=pictures.call()[0] if pictures.call().size()==1 else null
+ var taken=[]
+ if fade!=null:
+  taken=stood.filter(func(point):
+   var reached=hover_at(t,point)
+   return reached!=null and (reached==fade or fade.is_ancestor_of(reached)))
+  taken.append_array(fade.get_children().filter(func(node):return node.get_focus_mode_with_override()!=Control.FOCUS_NONE))
+ t.check(fade!=null and is_equal_approx(fade.modulate.a,0.125) and fade.get_child_count()==stood.size() and stood.size()>4 and taken.is_empty() and tree._tween!=null,"ACTION TREE action_tree_change: the fading picture takes no pointer and no focus: "+str(taken))
+ t.tap(orb.call());hold(tree)
+ var again=[ui.action_menu_open,pictures.call().size(),tree._tween!=null]
+ t.tap(orb.call());hold(tree)
+ again.append_array([ui.action_menu_open,pictures.call().size(),tree._nodes.keys()==[tree.ORB]])
+ t.check(again==[true,0,true,false,1,true],"ACTION TREE action_tree_change: opening during the fade removes the picture and folding again leaves one: "+str(again))
+ run_to(tree,Motion.TREE_CLOSE+0.01)
+ t.check(landed(tree) and ui.game.export_snapshot()==frozen,"ACTION TREE action_tree_change: a folded tree at rest holds no picture and changed no state")
+ # Folds the player did not ask for as such.
+ var bare=func() -> bool: return not ui.action_menu_open and landed(ui._action_tree()) and ui._action_tree()._nodes.keys()==[tree.ORB]
+ t.tap(t.action_button("BasicAttack_strike_0","node"))
+ var aimed=bare.call() and ui.keyboard_input.selection.get("type","")=="strike"
+ t.tap(t.action_button("DeepBreath","node"))
+ var acted=bare.call() and ui.game.state.version==frozen.version+1
+ await t.frames()
+ var leaf=t.action_button("BasicAttack_strike_0","node")
+ var version=ui.game.state.version
+ await t.drag_control_to(leaf,String(ui.view.enemies[0].id))
+ t.check(aimed and acted and bare.call() and ui.game.state.version==version+1,"ACTION TREE action_tree_change: a target choice, a submit and a landed drag clear the tree at once: "+str([aimed,acted,bare.call()]))
+ ui.display_settings.reduced_card_motion=still;ui.selected_character=character
+ ui.restart(42);await t.frames()
+
+# Input in the middle of each segment of an opening. The press lands the whole motion before anything is
+# judged, and is then judged once on the landed tree, in the same frame: a leaf that attacks parks one
+# target choice, a leaf on oneself submits once, the release category opens one picker and leaves nothing
+# of the tree, the orb and a blank press fold it, Escape folds one layer. The drawn place of a node on its
+# way counts for nothing: a press there does what the same press does on a tree at rest.
+static func action_tree_interrupt(t) -> void:
+ var ui=t.ui
+ var character=ui.selected_character;var still=ui.display_settings.reduced_card_motion
+ ui.display_settings.reduced_card_motion=false
+ var keys=preload("res://tests/keyboard_ui_cases.gd")
+ var orb=func(): return ui.find_child("ActionMenuButton",true,false)
+ var starts={"orb":0.0,"inner":Motion.TREE_INNER_AFTER,"outer":Motion.TREE_OUTER_AFTER}
+ var lengths={"orb":Motion.TREE_MOVE,"inner":Motion.TREE_INNER,"outer":Motion.TREE_OUTER}
+ # One page with a remembered category and the tree folded again, at rest.
+ var ready=func(category: String) -> void:
+  await release_page(t,"original","battle",["thigh"])
+  ui.game.state.pressure=40;ui.render();await t.frames()
+  t.tap(orb.call());t.tap(ui._action_tree().node(category));t.tap(orb.call())
+ var outcome=func() -> Array: return [ui.action_menu_open,ui.action_tree_category,ui.selected_enemy,ui.keyboard_input.selection.get("type",""),ui._body_overlay_mode(),ui.show_menu,ui.game.state.version]
+ var faults=[];var read=0
+ for part in starts:
+  for gesture in ["attack","submit","release","orb","escape","blank","picture"]:
+   var tag=[part,gesture]
+   await ready.call("ActionCategory_self" if gesture=="submit" else "ActionCategory_attack")
+   var home=orb.call().get_global_rect()
+   var before=ui.game.export_snapshot();var other=ui.selected_enemy
+   t.tap(orb.call())
+   var tree=ui._action_tree();hold(tree)
+   # Halfway in time a node of a ring is drawn over its own hit circle already: its picture is pressed
+   # after a fifth of the time, between two rings.
+   run_to(tree,starts[part]+lengths[part]*(0.2 if gesture=="picture" and part!="orb" else 0.5))
+   if tree._tween==null or landed(tree): faults.append(tag+["is not moving"]);continue
+   var target: Control=null;var point=Vector2.ZERO
+   match gesture:
+    "attack": target=tree.node("BasicAttack_strike_0")
+    "submit": target=tree.node("DeepBreath")
+    "release": target=tree.node("ManualRelease")
+    "orb": target=orb.call()
+    "blank": point=t.blank_stage_point("CardCastZone")
+    "picture":
+     var node=tree.node({"orb":tree.ORB,"inner":tree._inner[0],"outer":tree._outer[0]}[part])
+     point=node.get_global_rect().get_center()+node.offset_transform_position
+     if tree._nodes.values().has(hover_at(t,point)): faults.append(tag+["is drawn over a node",node.name]);continue
+   read+=1
+   if target!=null: point=target.get_global_rect().get_center()
+   if gesture=="escape":
+    keys.push(t,KEY_ESCAPE)
+    var left=[ui.action_menu_open,ui.action_tree_category,tree._outer.size(),tree._inner.all(func(id):return tree.node(id).offset_transform_position.is_zero_approx() and is_equal_approx(tree.node(id).modulate.a,1.0))]
+    keys.push(t,KEY_ESCAPE,false)
+    if left!=[true,"",0,true] or not ui.action_menu_open or ui.show_menu or ui.game.export_snapshot()!=before: faults.append(tag+left+[ui.show_menu])
+    continue
+   button_at(t,point,true)
+   if gesture=="picture":
+    button_at(t,point,false)
+    var midway=outcome.call()
+    await ready.call("ActionCategory_attack")
+    t.tap(orb.call());tree=ui._action_tree();hold(tree);run_to(tree,1.0)
+    var rested=landed(tree)
+    button_at(t,point,true);button_at(t,point,false)
+    if not rested or midway!=outcome.call(): faults.append(tag+[rested]+midway+["at rest"]+outcome.call())
+    continue
+   if gesture=="blank":
+    var fade=tree.find_child("ActionTreeFade",false,false)
+    var stand=fade!=null and fade.get_children().all(func(node):return node.offset_transform_position.is_zero_approx() and is_equal_approx(node.modulate.a,1.0))
+    button_at(t,point,false)
+    if ui.action_menu_open or not stand or ui.selected_enemy!=other or not ui.keyboard_input.selection.is_empty() or ui.game.export_snapshot()!=before: faults.append(tag+[ui.action_menu_open,stand,ui.selected_enemy])
+    continue
+   var pressed=[landed(tree),ui.action_menu_open,ui.game.state.version==before.version,ui.keyboard_input.selection.is_empty()]
+   button_at(t,point,false)
+   if pressed!=[true,true,true,true]: faults.append(tag+["press"]+pressed)
+   var now=ui._action_tree()
+   var closed=not ui.action_menu_open and now._nodes.keys()==[now.ORB] and orb.call().get_global_rect()==home
+   var done=false
+   match gesture:
+    "attack": done=landed(now) and ui.keyboard_input.selection.get("type","")=="strike" and ui.game.export_snapshot()==before
+    "submit": done=landed(now) and ui.game.state.version==before.version+1 and ui.game.state.pressure<before.pressure
+    "release": done=landed(now) and ui.find_children("RestraintPicker","",true,false).size()==1 and ui._restraint_source().get("kind","")=="manual" and ui.game.export_snapshot()==before
+    "orb": done=now.find_child("ActionTreeFade",false,false)!=null and ui.game.export_snapshot()==before
+   if not closed or not done: faults.append(tag+["release",closed,done])
+ t.check(faults.is_empty() and read==21,"ACTION TREE action_tree_interrupt: a press lands the motion first and is judged once on the landed tree: read=%d faults=%s" % [read,str(faults.slice(0,8))])
+ ui.display_settings.reduced_card_motion=still;ui.selected_character=character
+ ui.restart(42);await t.frames()
+
+# The reduced-motion preference: opening, changing the category and folding stand at their end in the
+# frame of the press, with no trail and no fading picture. Turned on in the middle of a motion it lands at
+# the next step; turned off again it plays nothing until the next opening.
+static func action_tree_still(t) -> void:
+ var ui=t.ui
+ var still=ui.display_settings.reduced_card_motion
+ ui.restart(42);await t.frames()
+ var orb=func(): return ui.find_child("ActionMenuButton",true,false)
+ ui.display_settings.reduced_card_motion=true
+ var steps=[]
+ for both in [false,true]:
+  ui.display_settings.action_tree_both_rings=both
+  t.tap(orb.call())
+  var tree=ui._action_tree()
+  steps.append(ui.action_menu_open and landed(tree) and tree._outer.is_empty()!=both)
+  if not both:
+   for id in ["ActionCategory_attack","ActionCategory_self"]:
+    t.tap(tree.node(id));steps.append(landed(tree) and not tree._outer.is_empty())
+  t.tap(orb.call());steps.append(not ui.action_menu_open and landed(tree) and tree._nodes.keys()==[tree.ORB])
+ t.check(steps.all(func(step):return step),"ACTION TREE action_tree_still: with reduced motion every change is at its end in the frame of the press: "+str(steps))
+ var landings=[]
+ for change in ["opening","category","folding"]:
+  ui.display_settings.reduced_card_motion=false;ui.display_settings.action_tree_both_rings=change=="opening"
+  t.tap(orb.call())
+  var tree=ui._action_tree()
+  if change!="opening": t.tap(tree.node("ActionCategory_attack"))
+  if change=="category": t.tap(tree.node("ActionCategory_self"))
+  if change=="folding": t.tap(orb.call())
+  hold(tree);run_to(tree,0.05)
+  var moving=tree._tween!=null and not landed(tree)
+  ui.display_settings.reduced_card_motion=true
+  run_to(tree,0.051)
+  var at_end=landed(tree)
+  ui.display_settings.reduced_card_motion=false
+  await t.frames()
+  landings.append([moving,at_end,landed(tree),ui.action_menu_open])
+  if ui.action_menu_open: t.tap(orb.call())
+ t.check(landings==[[true,true,true,true],[true,true,true,true],[true,true,true,false]],"ACTION TREE action_tree_still: turned on in the middle it lands at the next step and turned off it plays nothing again: "+str(landings))
+ ui.display_settings.action_tree_both_rings=false;ui.display_settings.reduced_card_motion=still
+ ui.restart(42);await t.frames()
+
+# A page built anew shows the open tree at rest and does not play the opening again; a refresh that only
+# changes what the leaves say keeps the motion at its moment and gives the new controls its picture.
+static func action_tree_rebuild(t) -> void:
+ var ui=t.ui
+ var still=ui.display_settings.reduced_card_motion
+ ui.display_settings.reduced_card_motion=false;ui.display_settings.action_tree_both_rings=true
+ ui.restart(42);await t.frames()
+ t.tap(ui.find_child("ActionMenuButton",true,false))
+ var tree=ui._action_tree();hold(tree)
+ run_to(tree,Motion.TREE_OUTER_AFTER+Motion.TREE_OUTER/2.0)
+ var tween=tree._tween
+ var drawn=func() -> Dictionary:
+  var out={}
+  for id in tree._nodes: out[id]=spot(tree.node(id))+tree.node(id).offset_transform_position
+  return out
+ var before=drawn.call();var old=tree.node("BasicAttack_strike_0")
+ tree.configure(ui._action_tree_spec(),tree._groups.actions.map(func(leaf):
+  var other=leaf.duplicate();other.cost=9
+  return other))
+ var after=drawn.call()
+ t.check(tween!=null and tree._tween==tween and after.keys().size()==before.size() and before.keys().all(func(id):return after[id].is_equal_approx(before[id])) and tree.node("BasicAttack_strike_0")!=old and not landed(tree),"ACTION TREE action_tree_rebuild: new values keep the motion at its moment")
+ var shown=tree.get_instance_id()
+ ui.render()
+ var built=ui._action_tree()
+ t.check(built.get_instance_id()!=shown and ui.action_menu_open and landed(built) and not built._outer.is_empty(),"ACTION TREE action_tree_rebuild: a page built anew shows the open tree at rest")
+ await t.frames()
+ t.check(landed(built),"ACTION TREE action_tree_rebuild: nothing plays afterwards")
+ ui.display_settings.action_tree_both_rings=false;ui.display_settings.reduced_card_motion=still
+ ui.restart(42);await t.frames()
+
 # An attack or a spell leaf by real presses: it records its form, folds the tree and waits for a
 # target; no cost, no random step and no version move until a legal enemy is pressed, which submits the
 # recorded form once at the version it was chosen at. The other enemy is hit, not the selected one. An
-# older version and an unusable leaf submit nothing. A leaf dragged onto an enemy still settles once.
+# older version, an attack or one on oneself, and an unusable leaf submit nothing. A leaf dragged onto an
+# enemy still settles once.
 static func action_tree_leaves(t) -> void:
  var ui=t.ui
  var character=ui.selected_character
@@ -380,7 +724,7 @@ static func action_tree_leaves(t) -> void:
   var after=ui.game.export_snapshot()
   var hurt=range(before.enemies.size()).filter(func(i):return after.enemies[i].hp!=before.enemies[i].hp).map(func(i):return String(before.enemies[i].id))
   t.check(after.version==before.version+1 and after.energy==before.energy-fact.cost and (hurt==[foe] or (fact.has("casting") and hurt.is_empty())) and ui.keyboard_input.selection.is_empty(),"ACTION TREE action_tree_leaves: a legal enemy submits the recorded form once: "+str([row,hurt,foe]))
- ui.selected_character="original";ui.restart(42);ui.game.state.energy=6;ui.render();await t.frames()
+ ui.selected_character="original";ui.restart(42);ui.game.state.energy=6;ui.game.state.pressure=40;ui.render();await t.frames()
  # A leaf from an older version: the press is refused where it is made.
  var strike=t.action_button("BasicAttack_strike_1","node")
  var tree=ui._action_tree()
@@ -388,6 +732,12 @@ static func action_tree_leaves(t) -> void:
  var held=tree._data["BasicAttack_strike_1"].leaf
  ui._press_action_leaf(held,int(ui.view.version)-1)
  t.check(strike!=null and ui.keyboard_input.selection.is_empty() and ui.attack_forms.get("strike",0)==0 and ui.game.export_snapshot()==before,"ACTION TREE action_tree_leaves: a leaf of an older version arms nothing")
+ # A leaf on oneself by a real press, on a tree one version behind the page.
+ var breath=t.action_button("DeepBreath","node")
+ tree.version=int(ui.view.version)-1
+ t.tap(breath)
+ t.check(not breath.disabled and ui.action_menu_open and tree.node("DeepBreath")==breath and ui.game.export_snapshot()==before,"ACTION TREE action_tree_leaves: a leaf on oneself of an older version submits nothing and keeps the tree")
+ tree.version=int(ui.view.version)
  var hp=ui.game._enemy(String(ui.view.enemies[0].id)).hp
  await t.drag_control_to(t.action_button("BasicAttack_strike_0","node"),String(ui.view.enemies[0].id))
  t.check(ui.game.state.version==before.version+1 and ui.game._enemy(String(before.enemies[0].id)).hp<hp and not ui.action_menu_open,"ACTION TREE action_tree_leaves: a leaf dragged onto an enemy settles once and folds the tree")

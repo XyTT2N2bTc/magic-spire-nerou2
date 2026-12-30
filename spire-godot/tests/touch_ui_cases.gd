@@ -276,11 +276,39 @@ static func leaf_taps(t) -> void:
  t.check(reason!="" and is_instance_valid(ui.term_popup) and t.visible_text(ui.term_popup).contains(reason) and ui.keyboard_input.selection.is_empty() and ui.game.export_snapshot()==before,"LEAF TAPS leaf_taps: an unusable leaf keeps saying why and never executes")
  ui.restart(42);await t.frames()
 
+# A finger put down while the tree still opens lands the motion first: the touch bridge notes the leaf at
+# its final place, unseen until then, and the tap counts as the first one on it; the second submits once.
+static func motion_taps(t) -> void:
+ var ui=t.ui
+ var still=ui.display_settings.reduced_card_motion
+ var wheel=preload("res://tests/basic_attack_ui_cases.gd");var motion=preload("res://ui/battle/battle_motion.gd")
+ ui.display_settings.reduced_card_motion=false
+ ui.restart(42);ui.game.state.pressure=40.0;ui.render();await t.frames()
+ var orb=func(): return ui.find_child("ActionMenuButton",true,false)
+ t.tap(orb.call());t.tap(ui._action_tree().node("ActionCategory_self"));t.tap(orb.call());t.tap(orb.call())
+ var before=ui.game.export_snapshot()
+ var tree=ui._action_tree();wheel.hold(tree)
+ wheel.run_to(tree,motion.TREE_MOVE/2.0)
+ var breath=tree.node("DeepBreath")
+ var unseen=breath!=null and is_zero_approx(breath.modulate.a)
+ t.check(unseen,"LEAF TAPS motion_taps: the leaf is out and unseen while the orb travels")
+ if breath!=null:
+  var point=breath.get_global_rect().get_center()
+  await finger(t,point,true)
+  var down=[wheel.landed(tree),ui.touch_input.pressed_control.get_ref()==breath]
+  await finger(t,point,false)
+  t.check(down==[true,true] and ui.action_menu_open and armed_control(ui)==breath and ui.term_anchor==breath and ui.game.export_snapshot()==before,"LEAF TAPS motion_taps: a finger down lands the motion, then the tap shows the details of the leaf under it: "+str(down))
+  await tap(t,breath);await t.frames(4)
+  t.check(not ui.action_menu_open and ui.game.state.version==before.version+1,"LEAF TAPS motion_taps: the second tap submits it once")
+ ui.display_settings.reduced_card_motion=still
+ ui.restart(42);await t.frames()
+
 static func run(t) -> void:
  var ui=t.ui
  var feedback_duration=ui.feedback_duration
  await second_tap_executes(t)
  await leaf_taps(t)
+ await motion_taps(t)
  await tap_slop_and_hold(t)
  await description_reading(t)
  await full_hand_flip(t)

@@ -7227,9 +7227,16 @@ static func slice_dependency_directions(t) -> void:
  var tree_text=source_text("ui/battle/action_tree.gd")
  for token in ["res://ui/main.gd","res://ui/target_queries.gd","res://ui/key_bindings.gd","res://ui/keyboard_input.gd","TargetQueries","command_router","candidate_buttons"]:
   if "\n".join(source_lex(tree_text).code).contains(token): tree_edges.append("ui/battle/action_tree.gd references "+token)
- for path in ["ui/battle/radial_layout.gd","ui/battle/detail_hint.gd","ui/battle/action_icons.gd","ui/drop_target.gd"]:
+ for path in ["ui/battle/radial_layout.gd","ui/battle/battle_motion.gd","ui/battle/motion_trail.gd","ui/battle/detail_hint.gd","ui/battle/action_icons.gd","ui/drop_target.gd"]:
   if source_text(path).contains("action_tree.gd"): tree_edges.append(path+" references ui/battle/action_tree.gd")
  t.check(tree_text!="" and tree_edges.is_empty(),"DEP slice_dependency_directions: ui/battle/action_tree.gd only places, draws and reports presses, and nothing it uses points back at it: "+str(tree_edges))
+ # The afterimages know the motion numbers and nothing else: no control, no clock and no tween of their
+ # own, so a moving node has one clock and its trail can neither be pressed nor outlive it.
+ var trail_code="\n".join(source_lex(source_text("ui/battle/motion_trail.gd")).code)
+ var trail_edges=Array(source_text("ui/battle/motion_trail.gd").split("res://")).slice(1).map(func(part):return part.get_slice("\"",0)).filter(func(path):return path!="ui/battle/battle_motion.gd")
+ for token in ["extends Control","Control.new","create_tween","create_timer","_process(","get_viewport"]:
+  if trail_code.contains(token): trail_edges.append(token)
+ t.check(trail_code.contains("extends Node2D") and trail_edges.is_empty(),"DEP slice_dependency_directions: ui/battle/motion_trail.gd references ui/battle/battle_motion.gd only and has no control, clock or tween: "+str(trail_edges))
  # docs/spec/battle-ui-dependencies.md forbidden edges: detail_hint.gd reaches neither the target
  # queries nor the key bindings; it only calls the host's _show_term/_hide_term.
  var hint_edges=[]

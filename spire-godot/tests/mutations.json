@@ -2088,6 +2088,41 @@
       "suite": "basic_attacks",
       "execution": "ui"
     },
+    "action_tree_motion": {
+      "file": "ui/battle/action_tree.gd",
+      "find": " return Motion.ease_out((_clock-_starts[segment])/SEGMENTS[segment]) if _starts.has(segment) else 1.0\n",
+      "replace": " return clampf((_clock-_starts[segment])/SEGMENTS[segment],0.0,1.0) if _starts.has(segment) else 1.0\n",
+      "suite": "basic_attacks",
+      "execution": "ui"
+    },
+    "action_tree_change": {
+      "file": "ui/battle/action_tree.gd",
+      "find": " fade.mouse_behavior_recursive=Control.MOUSE_BEHAVIOR_DISABLED;fade.focus_behavior_recursive=Control.FOCUS_BEHAVIOR_DISABLED\n",
+      "replace": "",
+      "suite": "basic_attacks",
+      "execution": "ui"
+    },
+    "action_tree_interrupt": {
+      "file": "ui/battle/action_tree.gd",
+      "find": " if event.is_pressed() and not event.is_echo(): _finish()\n",
+      "replace": "",
+      "suite": "basic_attacks",
+      "execution": "ui"
+    },
+    "action_tree_still": {
+      "file": "ui/battle/action_tree.gd",
+      "find": " return reduced.is_valid() and reduced.call()\n",
+      "replace": " return false\n",
+      "suite": "basic_attacks",
+      "execution": "ui"
+    },
+    "action_tree_rebuild": {
+      "file": "ui/battle/action_tree.gd",
+      "find": "  _trail.begin(_ways());_pose()\n",
+      "replace": "  _finish()\n",
+      "suite": "basic_attacks",
+      "execution": "ui"
+    },
     "manual_release": {
       "file": "ui/main.gd",
       "find": "  selected_card=\"\"; selected_candidate=\"\"; show_body=false\n  _set_manual_pick_version(-1)\n",
@@ -2126,6 +2161,20 @@
       "file": "ui/battle/action_tree.gd",
       "find": "{\"kind\":&\"action\",\"icon\":leaf.icon",
       "replace": "{\"kind\":&\"nav\",\"icon\":leaf.icon",
+      "suite": "touch",
+      "execution": "ui"
+    },
+    "tree_motion_keys": {
+      "file": "ui/battle/action_tree.gd",
+      "find": " if event.is_pressed() and not event.is_echo(): _finish()\n",
+      "replace": " if event.is_pressed(): _finish()\n",
+      "suite": "keyboard",
+      "execution": "ui"
+    },
+    "motion_taps": {
+      "file": "ui/battle/action_tree.gd",
+      "find": " if event.is_pressed() and not event.is_echo(): _finish()\n",
+      "replace": " if event is InputEventKey and event.is_pressed(): _finish()\n",
       "suite": "touch",
       "execution": "ui"
     }

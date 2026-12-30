@@ -3,9 +3,13 @@ const Click=preload("res://tests/interface_ui_cases.gd")
 const Settings=preload("res://ui/key_bindings.gd")
 const Queries=preload("res://ui/target_queries.gd")
 
-static func key(t, code: int, down: bool=true, shift: bool=false, echo: bool=false) -> void:
+# The key alone, in the frame of the call; `key` also waits for what it shows.
+static func push(t, code: int, down: bool=true, shift: bool=false, echo: bool=false) -> void:
  var event=InputEventKey.new();event.keycode=code;event.pressed=down;event.shift_pressed=shift;event.echo=echo
- t.root.push_input(event,true);await t.frames()
+ t.root.push_input(event,true)
+
+static func key(t, code: int, down: bool=true, shift: bool=false, echo: bool=false) -> void:
+ push(t,code,down,shift,echo);await t.frames()
 
 static func tap(t, code: int, shift: bool=false) -> void:
  await key(t,code,true,shift);await key(t,code,false,shift)
@@ -109,6 +113,31 @@ static func tree_focus_keys(t) -> void:
  await tap(t,KEY_ENTER)
  t.check(stayed=="ManualRelease" and ui._body_overlay_mode()=="restraint" and not ui.action_menu_open and ui.game.export_snapshot()==frozen,"TREE FOCUS tree_focus_keys: nothing lies below the release category and Enter opens its picker with no command: "+stayed)
  await tap(t,KEY_ESCAPE)
+ ui.restart(42);await t.frames()
+
+# Keys while the tree moves: the Down that unfolds a category starts the motion, and neither its own release
+# nor its repeats cut it short; the next key lands it and moves the focus once, on the landed tree.
+static func tree_motion_keys(t) -> void:
+ var ui=t.ui
+ var still=ui.display_settings.reduced_card_motion
+ var wheel=preload("res://tests/basic_attack_ui_cases.gd");var motion=preload("res://ui/battle/battle_motion.gd")
+ ui.display_settings.reduced_card_motion=false
+ ui.restart(42);await t.frames()
+ var frozen=ui.game.export_snapshot()
+ var at=func() -> String: return String(ui.get_viewport().gui_get_focus_owner().name) if ui.get_viewport().gui_get_focus_owner()!=null else ""
+ t.tap(ui.find_child("ActionMenuButton",true,false))
+ var tree=ui._action_tree()
+ tree.node("ActionCategory_attack").grab_focus()
+ push(t,KEY_DOWN);wheel.hold(tree)
+ var tween=tree._tween
+ wheel.run_to(tree,motion.TREE_OUTER/2.0)
+ push(t,KEY_DOWN,true,false,true);push(t,KEY_DOWN,false)
+ var kept=[tween!=null,tree._tween==tween,not wheel.landed(tree),at.call()]
+ push(t,KEY_RIGHT)
+ var moved=[wheel.landed(tree),at.call()]
+ push(t,KEY_RIGHT,false)
+ t.check(kept==[true,true,true,"BasicAttack_strike_0"] and moved==[true,"BasicAttack_strike_1"] and at.call()=="BasicAttack_strike_1" and ui.game.export_snapshot()==frozen,"TREE FOCUS tree_motion_keys: the key that unfolds lets the motion run and the next one lands it and moves once: "+str([kept,moved]))
+ ui.display_settings.reduced_card_motion=still
  ui.restart(42);await t.frames()
 
 # Key-bindings import parity (docs/spec/save-fixed-points.md legacy import section): one key-bindings.cfg read by initialize() and
@@ -300,6 +329,7 @@ static func run(t) -> void:
  keyboard_import_matches_initialize(t)
  await menu_keys(t)
  await tree_focus_keys(t)
+ await tree_motion_keys(t)
  await reward_navigation(t)
  await keyboard_body_card_menu(t)
  await fireball_hero_keys(t)
