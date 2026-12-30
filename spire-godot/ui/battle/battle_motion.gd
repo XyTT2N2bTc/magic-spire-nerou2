@@ -43,6 +43,25 @@ const LEAVE_FADE_AFTER=FADE
 const LEAVE_FADE=FADE
 const LEAVE_SECONDS=maxf(LEAVE_STROKE,LEAVE_FADE_AFTER+LEAVE_FADE)
 
+# Action tree. Opening, the orb travels from its closed place to the centre over TREE_MOVE, the
+# categories and their links unfold from the centre over TREE_INNER once it is there, and leaves that
+# are out from the start unfold from their category over TREE_OUTER once the ring is there. Leaves the
+# player unfolds take TREE_OUTER at once, while the ones they replace, like a folded tree, fade over
+# TREE_CLOSE. Every segment runs on ease_out.
+const TREE_MOVE=EXPAND
+const TREE_INNER_AFTER=TREE_MOVE
+const TREE_INNER=SHORT
+const TREE_OUTER_AFTER=TREE_INNER_AFTER+TREE_INNER
+const TREE_OUTER=SHORT
+const TREE_CLOSE=FADE
+
+# Motion trail: one afterimage per entry of TRAIL_LAGS, standing where its node was that many seconds
+# before, at the opacity of the same entry of TRAIL_ALPHAS. At the node's peak speed an image is longer
+# by TRAIL_STRETCH along the way, in step with the speed below it, and thinner by as much across.
+const TRAIL_LAGS=[0.008,0.016,0.024]
+const TRAIL_ALPHAS=[0.35,0.2,0.1]
+const TRAIL_STRETCH=0.35
+
 # Cubic ease out, 0 -> 1: fast at the start, slowing to a stop. `p` is clamped to 0..1, so a clock
 # before its start reads 0 and one past its end exactly 1.
 static func ease_out(p: float) -> float:
