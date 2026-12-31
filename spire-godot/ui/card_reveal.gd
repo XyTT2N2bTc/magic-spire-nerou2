@@ -77,6 +77,8 @@ func _build(ui) -> void:
 func _line(ui, id: String, copy: Array, font_size: int, tone: StringName, rect: Rect2) -> void:
  var label=ui._label(ui._kept(copy[0],copy[1]),font_size,Palette.color(tone));label.name=id
  label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+ # A wrapping label keeps the height of its first narrow layout and would reach over the cards.
+ label.autowrap_mode=TextServer.AUTOWRAP_OFF
  ui._place(label,rect,self)
 
 func _arrow(ui, from: float, to: float, middle: float) -> void:
