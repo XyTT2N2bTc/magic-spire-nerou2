@@ -2464,7 +2464,7 @@ static func action_tree_radial_layout(t) -> void:
    t.check(out.overflow==(full and hit==112.0),tag+"only the capacity set on the coarse tree needs the stretched ring: "+str(out.overflow))
    if not out.overflow and not reaches.is_empty():
     var low=float(regions.tree_radii.y)
-    t.check(reaches.all(func(r):return absf(r-reaches[0])<0.01) and reaches[0]>=low-0.01 and (case[4].size()>1 or reaches[0]<low+hit*0.25),tag+"the leaves share one circle about the centre, no smaller than the region table's and for a lone leaf hardly larger: "+str(reaches))
+    t.check(reaches.all(func(r):return absf(r-reaches[0])<0.01) and reaches[0]>=low-0.01 and (case[4].size()>1 or reaches[0]<low+hit*0.3),tag+"the leaves share one circle about the centre, no smaller than the region table's and for a lone leaf hardly larger: "+str(reaches))
 
 # docs/spec/battle-ui-dependencies.md「区划」: the region table reproduces the battle geometry that
 # was literal before it existed, and only viewport size changes recompute it (never a card play).

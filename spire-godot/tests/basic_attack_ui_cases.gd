@@ -323,11 +323,12 @@ static func action_tree_dim(t) -> void:
  for place in places:
   t.tap(orb.call())
   var tree=ui._action_tree()
-  var under=hover_at(t,places[place])
+  # Its name of now: the press takes it off the page.
+  var under=str(hover_at(t,places[place]).get("name"))
   await t.lift(places[place])
   var dragged=t.root.gui_is_dragging()
   await t.mouse_button(places[place]+Vector2(0,-42),MOUSE_BUTTON_LEFT,false)
-  if String(under.name if under!=null else "nothing")!="BattleFilter" or dragged or ui.action_menu_open or not dims.call().is_empty() or ui.selected_enemy!=chosen or ui.selected_card!="" or ui.show_body or ui.show_menu or ui.show_log or not ui.keyboard_input.selection.is_empty() or ui.game.export_snapshot()!=frozen: through.append([place,under,dragged,ui.action_menu_open,dims.call().size()])
+  if under!="BattleFilter" or dragged or ui.action_menu_open or not dims.call().is_empty() or ui.selected_enemy!=chosen or ui.selected_card!="" or ui.show_body or ui.show_menu or ui.show_log or not ui.keyboard_input.selection.is_empty() or ui.game.export_snapshot()!=frozen: through.append([place,under,dragged,ui.action_menu_open,dims.call().size()])
  t.check(through.is_empty(),"ACTION TREE action_tree_dim: a press beside the nodes folds the tree and reaches nothing under the dim: "+str(through))
  # A finger that lands on the page: the same.
  t.tap(orb.call())
@@ -469,8 +470,15 @@ static func action_tree_names(t) -> void:
      if not box is StyleBoxFlat or box.bg_color.get_luminance()>0.2 or box.bg_color.a<0.8 or line.mouse_filter!=Control.MOUSE_FILTER_IGNORE: faults.append(tag+["look"])
      for part in ["BasicActionEnergy","ActionLocked"]:
       var mark=node.get_node_or_null(part)
-      if mark!=null and (mark.get_rect().intersects(line.get_rect()) or (mark.get_rect().get_center().x<hit/2.0)!=(part=="BasicActionEnergy") or mark.get_rect().get_center().y>hit/2.0): faults.append(tag+["mark",part])
-     if trimmed and not ui.localization.display(String(tree._data[id].entry.call().label)).contains(line.text): faults.append(tag+["details",tree._data[id].entry.call().label])
+      if mark==null: continue
+      if (mark.get_rect().get_center().x<hit/2.0)!=(part=="BasicActionEnergy") or mark.get_rect().get_center().y>hit/2.0: faults.append(tag+["mark",part])
+      # Both marks are round. No name covers one, neither the node's own nor a neighbour's.
+      var disc=mark.get_global_rect()
+      for other in tree._inner+tree._outer:
+       var strip=tree.node(other).get_node("ActionNodeName").get_global_rect()
+       var gap=disc.get_center().distance_to(disc.get_center().clamp(strip.position,strip.end))-disc.size.x/2.0
+       if gap<0.0: faults.append(tag+["covered",part,other,snappedf(gap,0.1)])
+     if trimmed and not String(tree._data[id].entry.call().label).contains(String(tree._data[id].text)): faults.append(tag+["details",tree._data[id].entry.call().label])
  t.check(faults.is_empty() and read>80 and kinds.values().all(func(count):return count>0),"ACTION TREE action_tree_names: a name keeps inside its strip under the disc in every language: read=%d kinds=%s faults=%s" % [read,str(kinds),str(faults.slice(0,8))])
  ui.display_settings.action_tree_both_rings=false;ui.density_override=0.0;ui.get_viewport().size_changed.emit()
  ui.localization.set_locale(locale);ui.selected_character=character
@@ -578,6 +586,9 @@ static func action_tree_life(t) -> void:
  t.tap(tree.node("ActionCategory_self"));t.tap(tree.node("ActionCategory_self"));hold(tree);run_to(tree,1.0)
  hover_at(t,Vector2(3,3));tree._stir(Motion.SHORT)
  tree._stir(Motion.SHORT);ways["after a click"]=[is_equal_approx(size_of.call("ActionCategory_self"),1.0)]
+ # The orb leaves the pointer that opened the tree behind.
+ t.tap(orb.call());t.tap(orb.call());hold(tree);run_to(tree,1.0)
+ tree._stir(0.0);tree._stir(Motion.SHORT);ways["orb gone from the pointer"]=[ui.action_menu_open,is_equal_approx(size_of.call("ActionMenuButton"),1.0)]
  t.check(ways.values().all(func(steps):return steps.all(func(step):return step)) and rects.call()==stood,"ACTION TREE action_tree_life: the node pointed at grows over its neighbours, fast at first, and goes back: "+str(ways))
  await touch.tap(t,tree.node("Posture_sit"));tree._stir(Motion.SHORT)
  var tapped=is_equal_approx(size_of.call("Posture_sit"),1.13) and touch.armed_control(ui)==tree.node("Posture_sit")
@@ -1513,6 +1524,7 @@ static func fireball_gap(t) -> void:
  var spot=t.blank_stage_point()
  await t.move_mouse(spot,true);await t.mouse_button(spot,MOUSE_BUTTON_LEFT,false);await t.frames()
  t.check(ui.game.export_snapshot()==frozen,"FIRE GAP fireball_gap: a blank-stage fireball release cancels without paying")
+ t.tap(ui.find_child("ActionMenuButton",true,false))
  await t.inspect_body("wrist")
  var spell=ui.find_child("EquipmentSpell_"+target.id,true,false)
  t.check(spell!=null and not spell.disabled,"FIRE GAP fireball_gap: the restraint's equipment detail offers the spell row")
