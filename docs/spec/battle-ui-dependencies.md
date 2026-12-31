@@ -110,6 +110,7 @@
 | `ui/card_face.gd` | `ui/battle/battle_motion.gd` | 手牌悬停的时长；是否减弱动效只读 host 的显示设置 |
 | `ui/card_reveal.gd` | `ui/battle/battle_motion.gd` | 得牌展示的淡入时长；是否减弱动效只读 host 的显示设置 |
 | `ui/card_reveal.gd` | `ui/card_face.gd`、`ui/visual_theme.gd` | 牌面尺寸（`ui/card_face.gd::dimensions`）与配色；牌面本身由 `ui/main.gd::_display_card` 建 |
+| `ui/card_reveal.gd` | `ui/first_turn_presenter.gd` | 经 host 的 `ui/main.gd::takeover_presenter` 只读 `busy`：接管演出放完最后结果才弹出 |
 | `ui/main.gd`、`ui/departure_screen.gd` | `ui/card_reveal.gd` | 前者登记抽屉、分发并在 `ui/main.gd::_process` 弹出；后者只用共享排法 `ui/card_reveal.gd::row` |
 | `ui/main.gd` | `ui/battle/callout_layout.gd` | `ui/main.gd::_position_term` 为带 `place` 的详情条目经 `ui/battle/callout_layout.gd::detail_place` 选位 |
 | `ui/main.gd` | `ui/battle/detail_hint.gd` | `ui/main.gd::_status_control`、`ui/main.gd::_relic_row`、`ui/main.gd::_sync_enemy_intent_icons`、`ui/main.gd::_body_overlay_sync`（徒手来源的「解下」图标）经 `ui/battle/detail_hint.gd::attach` 挂详情 |
