@@ -114,6 +114,10 @@
       "owner": "ui:display",
       "signals": 4
     },
+    "spire-godot/tests/card_notice_cases.gd": {
+      "owner": "rule:card_notices",
+      "signals": 2
+    },
     "spire-godot/tests/card_power_cases.gd": {
       "owner": "rule:card_power",
       "signals": 4
@@ -121,6 +125,10 @@
     "spire-godot/tests/card_power_ui_cases.gd": {
       "owner": "ui:card_power",
       "signals": 4
+    },
+    "spire-godot/tests/card_reveal_ui_cases.gd": {
+      "owner": "ui:card_reveal",
+      "signals": 14
     },
     "spire-godot/tests/card_splash_cases.gd": {
       "owner": "rule:card_splash",
@@ -991,7 +999,7 @@
       "signals": 2
     }
   },
-  "digest": "3f45b58f3129a9b834fb740a24b2e7fc8adbd296190bf7b5d9d0a01081422b2f",
+  "digest": "5d52ac97ac6308984c0e3d981d2864c60258bdc2df3dc07c4e013b59f72f65fc",
   "domain_words": {
     "ACTION": [
       "ui:basic_attacks",
@@ -1212,6 +1220,10 @@
       "ui:display",
       "ui:home"
     ],
+    "OPENING": [
+      "rule:tower",
+      "ui:home"
+    ],
     "POOL": [
       "rule:enemies",
       "rule:equipment",
@@ -1275,6 +1287,9 @@
     ],
     "RESTRAINT": [
       "ui:body_layout"
+    ],
+    "REVEAL": [
+      "ui:card_reveal"
     ],
     "REWARD": [
       "rule:rewards",
@@ -1853,6 +1868,16 @@
         "ui:home"
       ]
     },
+    "spire-godot/ui/card_reveal.gd": {
+      "domains": [
+        "OPENING",
+        "REVEAL"
+      ],
+      "suites": [
+        "ui:card_reveal",
+        "ui:home"
+      ]
+    },
     "spire-godot/ui/chinese_collation.gd": {
       "domains": [
         "BOOK"
@@ -2126,7 +2151,7 @@
       ]
     }
   },
-  "generated_from": "be7cfe829ac351fac18af87a07d6d8113ce4a158214d73f194fc02121906f062",
+  "generated_from": "f1266f886eb3ed405bde7e76970a6826d480ee3e3160471efa628d7540ae155e",
   "registries": {
     "rule": [
       "drone_operator",
@@ -2142,6 +2167,7 @@
       "card_power",
       "card_expansion",
       "relics",
+      "card_notices",
       "card_splash",
       "card_growth",
       "item_discard",
@@ -2240,6 +2266,7 @@
       "events",
       "consumables",
       "rewards",
+      "card_reveal",
       "persistence",
       "update"
     ]
@@ -2248,17 +2275,17 @@
   "stats": {
     "blind": 4,
     "blind_by_design": 4,
-    "case_files": 246,
-    "domains": 75,
-    "domains_declared": 75,
+    "case_files": 248,
+    "domains": 76,
+    "domains_declared": 76,
     "excluded": 15,
-    "inputs": 419,
-    "rule_suites": 60,
-    "source_files": 168,
-    "sources_with_edges": 165,
-    "suite_edges": 666,
-    "suites_with_edges": 108,
-    "ui_suites": 51,
+    "inputs": 422,
+    "rule_suites": 61,
+    "source_files": 169,
+    "sources_with_edges": 166,
+    "suite_edges": 683,
+    "suites_with_edges": 110,
+    "ui_suites": 52,
     "widen": 1
   },
   "suite_files": {
@@ -2418,6 +2445,14 @@
     "rule:card_growth": {
       "spire-godot/core/game.gd": [
         "symbol"
+      ]
+    },
+    "rule:card_notices": {
+      "spire-godot/core/game.gd": [
+        "symbol"
+      ],
+      "spire-godot/data/departure.gd": [
+        "preload"
       ]
     },
     "rule:card_power": {
@@ -3383,6 +3418,51 @@
         "preload"
       ]
     },
+    "ui:card_reveal": {
+      "spire-godot/core/game.gd": [
+        "symbol"
+      ],
+      "spire-godot/ui/battle/battle_motion.gd": [
+        "preload"
+      ],
+      "spire-godot/ui/battle/restraint_picker.gd": [
+        "symbol_ui"
+      ],
+      "spire-godot/ui/battle_feed.gd": [
+        "symbol_ui"
+      ],
+      "spire-godot/ui/card_face.gd": [
+        "preload"
+      ],
+      "spire-godot/ui/card_interaction.gd": [
+        "symbol_ui"
+      ],
+      "spire-godot/ui/card_motion.gd": [
+        "symbol_ui"
+      ],
+      "spire-godot/ui/card_reveal.gd": [
+        "domain",
+        "preload"
+      ],
+      "spire-godot/ui/enemy_feedback.gd": [
+        "symbol_ui"
+      ],
+      "spire-godot/ui/keyboard_input.gd": [
+        "symbol_ui"
+      ],
+      "spire-godot/ui/main.gd": [
+        "symbol_ui"
+      ],
+      "spire-godot/ui/resource_feedback.gd": [
+        "symbol_ui"
+      ],
+      "spire-godot/ui/target_queries.gd": [
+        "preload"
+      ],
+      "spire-godot/ui/touch_input.gd": [
+        "symbol_ui"
+      ]
+    },
     "ui:card_splash": {
       "spire-godot/core/game.gd": [
         "symbol"
@@ -3875,6 +3955,9 @@
         "preload"
       ],
       "spire-godot/ui/card_music.gd": [
+        "domain"
+      ],
+      "spire-godot/ui/card_reveal.gd": [
         "domain"
       ],
       "spire-godot/ui/display_settings.gd": [

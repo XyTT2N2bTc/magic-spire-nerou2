@@ -116,11 +116,11 @@
     }
   },
   "generated_from": {
-    "cells": 1447,
+    "cells": 1448,
     "fields": 123,
-    "files": 168,
-    "inputs_sha256": "bdae0223040aa68d9744ab5a29b07d019c7e4d9d7e6b6a06fb344aeb4bcd42e2",
-    "sites": 2388,
+    "files": 169,
+    "inputs_sha256": "12990022359ba339dae3682998b20c428fbb0fdca864b3bcac3df489d9a70074",
+    "sites": 2389,
     "ui_reads": 0,
     "whole_state": 67
   },
@@ -901,6 +901,9 @@
     },
     "core/game.gd::_card": {
       "hand": 1
+    },
+    "core/game.gd::_card_notice": {
+      "phase": 1
     },
     "core/game.gd::_cast_magic": {
       "combat": 2,
