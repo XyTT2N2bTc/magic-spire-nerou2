@@ -278,13 +278,6 @@ static func action_tree_memory(t) -> void:
  t.check(shown.call()==first,"ACTION TREE action_tree_memory: a new run opens with the ring only")
  ui.restart(42);await t.frames()
 
-# The dim under the open tree, for both characters in the four phases that act. It covers the whole canvas
-# in the frame of the press, comes in with the travelling orb and goes out with the picture of a folded
-# tree. The hero, a raised hand card and the header are drawn under it and the tree over it, and a pointer
-# anywhere beside the nodes finds the dim: a press there folds the tree and does nothing else, whatever
-# lies below. Nearest counterexamples: from the frame it folds the dim lets a pointer through, the release
-# category changes it for the dim of the picker with no frame between, a drawer stands over both, and a
-# target choice, a submit, a dragged leaf and another phase take it away at once.
 # The entry button of the action tree on the page.
 static func tree_entry(ui) -> Node:
  return ui.find_child("ActionMenuButton",true,false)
@@ -311,6 +304,9 @@ static func tree_drifts(tree) -> Dictionary:
  for id in tree._nodes: out[id]=tree.node(id).get_node("ActionIcon").drift
  return out
 
+# The dim under the open tree, for both characters in the four phases that act. It covers the whole canvas
+# in the frame of the press, comes in with the travelling orb and goes out with the picture of a folded
+# tree. The hero and the menu entry are drawn under it, and the orb and the tree over it.
 static func action_tree_dim(t) -> void:
  var ui=t.ui
  var layers=preload("res://tests/body_layout_ui_cases.gd")
@@ -345,6 +341,7 @@ static func action_tree_dim(t) -> void:
  ui.display_settings.reduced_card_motion=still;ui.selected_character=character
  ui.restart(42);await t.frames()
 
+# A press beside the nodes, with the tree open, folds it and reaches nothing under the dim whatever lies below; a dim that lets a press through is the nearest counterexample.
 static func action_tree_dim_press(t) -> void:
  var ui=t.ui
  var character=ui.selected_character;var still=ui.display_settings.reduced_card_motion
@@ -372,6 +369,7 @@ static func action_tree_dim_press(t) -> void:
  ui.display_settings.reduced_card_motion=still;ui.selected_character=character
  ui.restart(42);await t.frames()
 
+# A drawer stands over the open tree and its dim, and the release category takes the dim for the picker in the frame of the press.
 static func action_tree_dim_layers(t) -> void:
  var ui=t.ui
  var keys=preload("res://tests/keyboard_ui_cases.gd");var layers=preload("res://tests/body_layout_ui_cases.gd");var palette=preload("res://ui/visual_theme.gd")
@@ -398,6 +396,7 @@ static func action_tree_dim_layers(t) -> void:
  ui.display_settings.reduced_card_motion=still;ui.selected_character=character
  ui.restart(42);await t.frames()
 
+# A target choice, a submit, a dragged leaf and another phase take the dim away at once.
 static func action_tree_dim_exits(t) -> void:
  var ui=t.ui
  var keys=preload("res://tests/keyboard_ui_cases.gd")
@@ -580,10 +579,7 @@ static func action_tree_icons(t) -> void:
  ui.restart(42);await t.frames()
 
 # The landed tree, under the check's own clock (`_stir`, seconds). The icon of a usable node floats within
-# its bounds and no two in step, that of an unusable one stands; the node under the pointer, the one a key
-# focused and the one a finger tapped grow over SHORT, over their neighbours, and go back when it leaves. All
-# of it is drawn only: no hit circle moves. Folded, under a drawer or with reduced motion nothing runs from
-# frame to frame, and turning reduced motion on in the middle puts everything at rest in that step.
+# its bounds and no two in step, that of an unusable one stands. All of it is drawn only: no hit circle moves.
 static func action_tree_life(t) -> void:
  var ui=t.ui
  var still=ui.display_settings.reduced_card_motion
@@ -618,6 +614,7 @@ static func action_tree_life(t) -> void:
  ui.display_settings.reduced_card_motion=still
  ui.restart(42);await t.frames()
 
+# A node the pointer, a key or a finger reaches grows over its neighbours and goes back when it lets go; a finger's choice stays grown until another is tapped, and the orb leaving the pointer that opened the tree leaves nothing grown.
 static func action_tree_grow(t) -> void:
  var ui=t.ui
  var keys=preload("res://tests/keyboard_ui_cases.gd");var touch=preload("res://tests/touch_ui_cases.gd")
@@ -664,6 +661,7 @@ static func action_tree_grow(t) -> void:
  ui.display_settings.reduced_card_motion=still
  ui.restart(42);await t.frames()
 
+# A drawer over the open tree stops its motion frame by frame, and closing the drawer lets the motion run on.
 static func action_tree_cover(t) -> void:
  var ui=t.ui
  var keys=preload("res://tests/keyboard_ui_cases.gd")
@@ -686,6 +684,7 @@ static func action_tree_cover(t) -> void:
  ui.display_settings.reduced_card_motion=still
  ui.restart(42);await t.frames()
 
+# Reduced motion switched on in the middle of a moving tree puts every node at rest at once, and a fold and reopen under it keeps them there.
 static func action_tree_rest(t) -> void:
  var ui=t.ui
  var still=ui.display_settings.reduced_card_motion
