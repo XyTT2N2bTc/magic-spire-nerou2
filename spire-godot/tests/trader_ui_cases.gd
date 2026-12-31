@@ -25,7 +25,9 @@ static func run(t) -> void:
   var button=t.action_button(type)
   t.check(not c.valid and c.reason.contains("无力化") and button.disabled,"TRADER weakness disables base attack with explicit reason "+type)
   t.check(button.get_theme_color("font_disabled_color").get_luminance()<button.get_theme_color("font_color").get_luminance(),"TRADER disabled attack uses low brightness "+type)
- t.check(t.visible_text(t.action_button("AttackActions","node")).contains("无力化"),"TRADER attack reason is visible beside controls")
+ t.check((await t.hover_detail(t.action_button("strike"))).contains("无力化"),"TRADER attack reason is visible beside controls")
+ # The first press on the page only folds an open tree.
+ t.fold_action_tree()
  var before=JSON.stringify(ui.game.state)
  await Navigation.press(t,"OpenStatus")
  var status=ui.find_child("Status_weakness",true,false)
@@ -36,6 +38,8 @@ static func run(t) -> void:
  t.check(JSON.stringify(ui.game.state)==before,"TRADER reading status preserves state and random counters")
  await t.close_information()
  t.check(Queries.find(ui.view,"attack",{"type":"fireball","enemy":id}).valid and not t.action_button("fireball").disabled,"TRADER fireball remains available during weakness")
+ # The first press on the page only folds an open tree.
+ t.fold_action_tree()
  # Put an existing magic card in hand to inspect and use its real bound face.
  var magic={}
  for zone in ["hand","draw","discard"]:

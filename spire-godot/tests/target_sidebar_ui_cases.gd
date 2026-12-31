@@ -432,7 +432,8 @@ static func unavailable_body_hint(t) -> void:
   if unavailable.is_empty() or available.is_empty(): continue
   # Combination: with an open action tree the first press only folds it; the next one drags the card.
   if not scaled: t.action_button("DeepBreath","node")
-  var before=ui.game.export_snapshot();var point=t.card_point(card.uid)
+  # An open leaf covers the usual press point of the card, so that case presses a lower part no node covers.
+  var before=ui.game.export_snapshot();var point=t.card_point(card.uid) if scaled else ui.card_buttons[card.uid].get_global_transform_with_canvas()*Vector2(80,200)
   await t.lift(point)
   if not scaled:
    t.check(not t.root.gui_is_dragging() and not ui.action_menu_open and ui.find_child("DeepBreath",true,false)==null,"TARGET a press on a card under the open action tree only folds the tree")

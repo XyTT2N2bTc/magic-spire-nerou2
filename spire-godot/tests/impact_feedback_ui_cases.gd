@@ -554,8 +554,7 @@ static func shake_pixels(t) -> void:
  var enemy=ui.view.enemies.filter(func(e):return not e.gone)[0]
  var strike=Queries.find(ui.view,"attack",{"type":"strike","form":0,"enemy":enemy.id})
  t.check(not strike.is_empty() and strike.valid,"IMPACT SHAKE PIXELS the battle fixture exposes a real strike candidate")
- await menu_tile(t,Queries.fact_key(strike) if not strike.is_empty() else "")
- var button=ui.candidate_buttons.get(Queries.fact_key(strike)) if not strike.is_empty() else null
+ var button=await aim(t,strike)
  t.check(button!=null,"IMPACT SHAKE PIXELS the strike candidate has a real button")
  if button==null: return
  var origin=ui.layout.position
@@ -666,8 +665,7 @@ static func pointer_event(point: Vector2, pressed: bool) -> InputEventMouseButto
 ## Real pointer click that returns in the commit frame: press_candidate waits two
 ## frames and can return after a short pulse already settled.
 static func commit_click(t, candidate: Dictionary) -> void:
- await menu_tile(t,String(candidate.get("key","")))
- var button=t.ui.candidate_buttons.get(candidate.key)
+ var button=await aim(t,candidate)
  if button==null: return
  var point=button.get_global_rect().get_center()
  await t.move_mouse(point)
@@ -735,17 +733,24 @@ static func edge_band_stats(a: Image, b: Image, band: int) -> Dictionary:
   changed+=float(stats.share)*float(stats.pixels)
  return {"mean":sum/(3.0*float(pixels)),"max":maximum,"share":changed/float(pixels),"pixels":pixels}
 
-# Action tiles exist only while the action menu is expanded: a candidate without a live button
-# expands the menu through its real entry first (cards and end turn are never in the menu).
-static func menu_tile(t, key: String) -> void:
- if key=="" or t.ui.candidate_buttons.has(key) or t.ui.action_menu_open: return
- t.action_button("ActionMenuButton","node");await t.frames()
+# The control whose real click commits `candidate`. Cards and end turn keep their own button. An
+# attack is a leaf of the action tree that only arms: its category is unfolded and the leaf pressed for
+# real, and the enemy it aims at is what commits. Null when the row is empty or cannot be reached.
+static func aim(t, candidate: Dictionary) -> Control:
+ if candidate.is_empty(): return null
+ var attack=String(candidate.payload.get("kind",""))=="attack"
+ if attack:
+  t.action_button("BasicAttack_%s_%s" % [candidate.payload.type,candidate.payload.get("form",0)],"node");await t.frames()
+ var button=t.ui.candidate_buttons.get(candidate.key) as Control
+ if not attack or button==null: return button
+ if not t.tap(button): return null
+ await t.frames()
+ return t.ui.actor_targets.get(candidate.payload.enemy)
 
 static func press_candidate(t, candidate: Dictionary) -> void:
  # Real pointer click on the committed candidate button: the effect layer must never
  # swallow it, so the checks below observe the commit, not only the visible node.
- await menu_tile(t,String(candidate.get("key","")))
- var button=t.ui.candidate_buttons.get(candidate.key)
+ var button=await aim(t,candidate)
  t.check(button!=null,"IMPACT INPUT candidate button exists for a real click: "+String(candidate.payload.get("kind","")))
  if button==null: return
  var point=button.get_global_rect().get_center()
