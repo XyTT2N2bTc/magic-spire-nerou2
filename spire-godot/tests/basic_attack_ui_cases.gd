@@ -671,7 +671,9 @@ static func action_tree_cover(t) -> void:
  ui.display_settings.reduced_card_motion=false
  ui.restart(42);await t.frames()
  var orb=func(): return tree_entry(ui)
- t.tap(orb.call());var tree=ui._action_tree();hold(tree);run_to(tree,1.0)
+ t.tap(orb.call());var tree=ui._action_tree();hold(tree)
+ run_to(tree,1.0);t.tap(tree.node("ActionCategory_self"));hold(tree);run_to(tree,1.0)
+ hover_at(t,Vector2(3,3))
  var drifts=func() -> Dictionary: return tree_drifts(tree)
  # Standing still: a drawer over it, reduced motion in the middle, folding.
  var running=tree.is_processing()
@@ -690,7 +692,9 @@ static func action_tree_rest(t) -> void:
  ui.display_settings.reduced_card_motion=false
  ui.restart(42);await t.frames()
  var orb=func(): return tree_entry(ui)
- t.tap(orb.call());var tree=ui._action_tree();hold(tree);run_to(tree,1.0)
+ t.tap(orb.call());var tree=ui._action_tree();hold(tree)
+ run_to(tree,1.0);t.tap(tree.node("ActionCategory_self"));hold(tree);run_to(tree,1.0)
+ hover_at(t,Vector2(3,3))
  var rest=Vector3(1,0,0)
  var at_rest=func() -> bool: return not tree.is_processing() and tree._nodes.values().all(func(node):return node.get_node("ActionIcon").drift==rest and node.offset_transform_scale==Vector2.ONE and node.z_index==0)
  hover_at(t,tree.node("Posture_sit").get_global_rect().get_center());tree._stir(0.0);tree._stir(Motion.SHORT)
