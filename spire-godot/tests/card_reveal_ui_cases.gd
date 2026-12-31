@@ -170,7 +170,7 @@ static func silent_pages(t) -> void:
 # Every way out closes the reveal once and does nothing else; the same spot or key acts on the page afterwards.
 static func closing(t) -> void:
  var ui=t.ui;var found=[]
- for way in ["card","blank","touch",KEY_ESCAPE,KEY_ENTER,KEY_SPACE,KEY_M]:
+ for way in ["card","blank","touch","text",KEY_ESCAPE,KEY_ENTER,KEY_SPACE,KEY_M]:
   await rest_page(t)
   var rare=ui.find_child("Reward_card_rare",true,false)
   # The release of the touch, click or key that made the commit comes after it and must not count.
@@ -182,23 +182,26 @@ static func closing(t) -> void:
   await t.frames()
   if faces(t).size()!=1: found.append([way,"not open after its own trigger",ui.show_card_reveal]);continue
   var before=ui.game.export_snapshot();var version=ui.view.version
+  var face=faces(t)[0];var turned=face.free_face;var copy_point=face.get_node("CardText").get_global_rect().get_center()
   var lower=ui.find_child("RewardContinue",true,false)
   var point=lower.get_global_rect().get_center()
   if Hover.covered(faces(t)[0]).has_point(point) or lower.disabled: found.append([way,"no live button beside the card"])
   if way is int: lower.grab_focus();await Keys.tap(t,way)
   elif way=="card": await t.click_control(faces(t)[0])
   elif way=="touch": await Touch.tap_at(t,point)
+  elif way=="text": await Touch.tap_at(t,copy_point)
   else:
    await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.mouse_button(point,MOUSE_BUTTON_LEFT,false)
   await t.frames()
   if not gone(t) or ui.view.version!=version or ui.game.state!=before or ui.show_menu or ui.show_route: found.append([way,"closed",gone(t),"commits",ui.view.version-version,"menu",ui.show_menu,"map",ui.show_route])
+  if way is String and way=="text" and (is_instance_valid(face) and (face.free_face!=turned or face.description_expanded) or is_instance_valid(ui.term_popup) and ui.term_popup.is_visible_in_tree()): found.append([way,"turned, opened its text or explained it"])
   if way is String and way in ["blank","touch"]:
    if way=="touch": await Touch.tap_at(t,point)
    else:
     await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.mouse_button(point,MOUSE_BUTTON_LEFT,false)
    await t.frames()
    if ui.view.version!=version+1 or ui.view.phase!="rest": found.append([way,"the spot was dead all along",ui.view.version-version,ui.view.phase])
- t.check(found.is_empty(),"REVEAL a click on a card, a click or tap beside it and any key close it once and reach nothing under it: "+str(found))
+ t.check(found.is_empty(),"REVEAL a click on a card, a click or tap beside it, a tap on its text and any key close it once and reach nothing under it, the card neither turned nor its text opened: "+str(found))
 
 # Reading the cards is no way out.
 static func reading(t) -> void:
@@ -258,8 +261,12 @@ static func waiting(t) -> void:
  ui.view.first_turn_control={"locked":true};Reveal.open(ui)
  var locked=not ui.show_card_reveal and ui.card_notices.size()==1
  ui.view.first_turn_control=control
+ # The enemy's actions hold the screen too: ui/card_reveal.gd::open only asks whether the presenter is alive.
+ var presenter_before=ui.enemy_feedback;var presenter=Control.new();ui.enemy_feedback=presenter;Reveal.open(ui)
+ var enemy=not ui.show_card_reveal and ui.card_notices.size()==1
+ ui.enemy_feedback=presenter_before;presenter.free()
  ui.set_process(true);await t.frames()
- t.check(behind and locked and faces(t).size()==1,"REVEAL waits behind an open drawer and a takeover and still comes: "+str([behind,locked,faces(t).size()]))
+ t.check(behind and locked and enemy and faces(t).size()==1,"REVEAL waits behind an open drawer, a takeover and the enemy's actions, and still comes: "+str([behind,locked,enemy,faces(t).size()]))
 
 # Leaving the run or loading a save drops what is on show and what is still owed.
 static func leaving(t) -> void:
@@ -272,8 +279,18 @@ static func leaving(t) -> void:
   else: ui._return_home()
   await t.frames(4)
   seen[way]=[open,gone(t)]
+  # A card still owed, held back from the popup, leaves with the page too; once released, nothing of the old page shows.
+  await rest_page(t)
+  ui.set_process(false)
+  await t.click_control(ui.find_child("Reward_card_rare",true,false))
+  var owed=ui.card_notices.size()==1 and not ui.show_card_reveal
+  if way=="load": ui._resume_snapshot(ui.game.export_snapshot())
+  elif way=="restart": ui.restart(43)
+  else: ui._return_home()
+  ui.set_process(true);await t.frames(4)
+  seen["owed "+way]=[owed,gone(t)]
  ui.restart(42);await t.frames()
- t.check(seen.values().all(func(row):return row==[true,true]),"REVEAL does not outlive the page it came from [was open, gone for good]: "+str(seen))
+ t.check(seen.values().all(func(row):return row==[true,true]),"REVEAL does not outlive the page it came from, shown or still owed [was open or owed, gone for good]: "+str(seen))
 
 # One reveal of each kind in each language. A commit that mixes kinds is laid out from noted rows, as no page makes one yet.
 static func languages(t) -> void:

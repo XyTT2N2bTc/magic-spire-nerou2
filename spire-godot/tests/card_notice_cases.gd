@@ -149,7 +149,7 @@ static func silent_entries(t) -> void:
   var seen=rows[name]
   # A fourth entry marks a commit that leaves the deck alone.
   if not seen[0] or str(seen[1])!="no key" or seen[2].is_empty()==(seen.size()==3): faults.append([name,seen])
- t.check(faults.is_empty(),"NOTICE picks, purchases, copies, enchantments, played cards and the opening page change the deck without reporting a card: "+str(faults))
+ t.check(faults.is_empty(),"NOTICE silent_entries: picks, purchases, copies, enchantments, played cards and the opening page change the deck without reporting a card: "+str(faults))
 
 # Arriving at a node freezes and tries each of its options. These nodes hold options that take, change or give a
 # card, so every trial walks through a writer.
@@ -176,10 +176,10 @@ static func failed_commit(t) -> void:
  var before=g.export_snapshot();g.reject=true
  var action=t.find_action(g,"rest_rare")
  var failed=g.dispatch(g.command(action.payload,g.state.version),g.state.version)
- t.check(not failed.ok and not failed.has("card_notices") and g._card_notices.is_empty() and g.state==before,"NOTICE a commit that is rolled back reports no card and leaves none behind: "+str([failed,g._card_notices]))
+ t.check(not failed.ok and not failed.has("card_notices") and g._card_notices.is_empty() and g.state==before,"NOTICE failed_commit: a commit that is rolled back reports no card and leaves none behind: "+str([failed,g._card_notices]))
  g.reject=false
  var seen=commit(t,g,"rest_rare")
- t.check(seen[0] and str(seen[1])==str(seen[2]) and seen[2].size()==1,"NOTICE the commit after a rolled back one reports its own card alone: "+str(seen))
+ t.check(seen[0] and str(seen[1])==str(seen[2]) and seen[2].size()==1,"NOTICE failed_commit: the commit after a rolled back one reports its own card alone: "+str(seen))
 
 static func outside_the_save(t) -> void:
  var g=rest();t.action(g,"rest_rare")
@@ -189,7 +189,7 @@ static func outside_the_save(t) -> void:
  var loaded=fresh();var restored=loaded.restore_snapshot(g.export_snapshot()).ok
  # The game that made the commit goes back too, as a scene restart does.
  var same=g.restore_snapshot(g.export_snapshot()).ok
- t.check(noted==1 and projected and traces==[false,false,false,false] and restored and loaded._card_notices.is_empty() and same and g._card_notices.is_empty(),"NOTICE state, saves and view carry no notice, and a restored run has none: "+str([noted,projected,traces,restored,same,g._card_notices]))
+ t.check(noted==1 and projected and traces==[false,false,false,false] and restored and loaded._card_notices.is_empty() and same and g._card_notices.is_empty(),"NOTICE outside_the_save: state, saves and view carry no notice, and a restored run has none: "+str([noted,projected,traces,restored,same,g._card_notices]))
 
 # A page under a takeover shows its cards afterwards, so their texts outlast the automatic commits.
 static func kept_through_takeover(t) -> void:
