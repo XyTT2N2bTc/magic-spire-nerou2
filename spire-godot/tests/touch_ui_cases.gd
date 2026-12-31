@@ -310,6 +310,8 @@ static func motion_taps(t) -> void:
   var down=[wheel.landed(tree),ui.touch_input.pressed_control.get_ref()==breath]
   await finger(t,point,false)
   t.check(down==[true,true] and ui.action_menu_open and armed_control(ui)==breath and ui.term_anchor==breath and ui.game.export_snapshot()==before,"LEAF TAPS motion_taps: a finger down lands the motion, then the tap shows the details of the leaf under it: "+part+str(down))
+  # A first tap that submitted has freed the leaf; the check above is already red.
+  if not is_instance_valid(breath): continue
   await tap(t,breath);await t.frames(4)
   t.check(not ui.action_menu_open and ui.game.state.version==before.version+1,"LEAF TAPS motion_taps: the second tap submits it once: "+part)
  ui.display_settings.reduced_card_motion=still

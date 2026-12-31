@@ -558,9 +558,15 @@ func reveal_drop_target(id: String) -> int:
 
 func start_practice(node_name: String) -> void:
  await open_menu()
- ui.find_child("OpenRestart",true,false).pressed.emit(); await frames()
+ var opener=ui.find_child("OpenRestart",true,false)
+ # A menu without the entry is a red, not a null access that hides the earlier verdicts.
+ if opener==null:
+  check(false,"UI ROUTE start_practice: the open menu offers OpenRestart")
+  return
+ opener.pressed.emit(); await frames()
  var entry=ui.find_child(node_name,true,false)
  check(entry!=null and entry.is_visible_in_tree(),"practice entry visible: "+node_name)
+ if entry==null: return
  var ancestor=entry.get_parent()
  while ancestor!=null and not ancestor is ScrollContainer: ancestor=ancestor.get_parent()
  if ancestor!=null: ancestor.ensure_control_visible(entry)
