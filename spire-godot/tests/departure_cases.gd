@@ -2,11 +2,33 @@ extends RefCounted
 const Game=preload("res://core/game.gd")
 const Data=preload("res://data/departure.gd")
 
-static func fixture(id: String):
- var g=Game.new(42);var rng=RandomNumberGenerator.new();rng.seed=123
- for i in range(Data.GROUPS.size()):
-  if id in Data.GROUPS[i]: g.state.departure.options[i]=g.Departure.freeze(g,id,rng)
+static func fixture(id: String, relics: Array=[], role: String="original"):
+ var g=Game.new(42,false,"equipment",true,false,25,false,false,role);var rng=RandomNumberGenerator.new();rng.seed=123
+ for i in range(g.state.departure.options.size()):
+  if id not in Data.GROUPS[i]: continue
+  g.state.departure.options[i]=g.Departure.freeze(g,id,rng)
+  if relics.is_empty(): continue
+  g.state.departure.options[i].relics=relics
+  for relic in relics:
+   if relic not in g.state.relic_seen: g.state.relic_seen.append(relic)
  return g
+
+static func take(t, g, id: String) -> void:
+ t.action(g,"departure",{"op":"choose","option":id})
+ if id in Data.PICKERS: t.action(g,"departure",{"op":"card"})
+
+# The result page lists exactly the deck cards the choice changed or added, in deck order, and lists the same
+# ones after a save and load. The expected list is the difference between the two decks.
+static func result_cards(t, g, deck: Array, restored, label: String) -> Array:
+ var old={}
+ for card in deck: old[card.uid]=card.type
+ var expected=g.state.deck.filter(func(card):return old.get(card.uid,"")!=card.type).map(func(card):return {"uid":card.uid,"type":card.type})
+ var cards=g.Departure.panel(g,g.command_facts()).get("cards","no list")
+ t.check(str(cards)==str(expected),"OPENING result page lists the cards the choice changed or added, "+label+": "+str(cards)+" expected "+str(expected))
+ var loaded=restored.restore_snapshot(g.export_snapshot()).ok
+ var again=restored.Departure.panel(restored,restored.command_facts()).get("cards","no list")
+ t.check(loaded and str(again)==str(expected),"OPENING result page lists the same cards after a save and load, "+label+": "+str(again)+" expected "+str(expected))
+ return expected.map(func(card):return card.type)
 
 static func run(t) -> void:
  custom_start(t)
@@ -15,6 +37,7 @@ static func run(t) -> void:
  t.check(g.state.deck.size()==11 and g.state.deck.filter(func(card):return card.type=="strain").size()==4 and g.state.deck.filter(func(card):return card.type=="slip").size()==4 and g.state.deck.filter(func(card):return card.type=="ease").size()==1 and g.state.deck.filter(func(card):return card.type=="magic_slip").size()==1 and g.state.deck.filter(func(card):return card.type=="dual_chant").size()==1 and g.state.deck.all(func(card):return g.Cards.Rules.SPECS[card.type].rarity=="basic"),"OPENING eleven basic cards include one dual chant")
  t.check(g.state.phase=="departure" and g.state.round==0 and not g.state.combat.active and g.state.departure.options.size()==5,"OPENING actual run starts at zero with five choices and no combat effects")
  t.check(g.get_view().reward_panel.entries.size()==6 and g.command_facts().all(func(c):return c.payload.kind=="departure" or (c.payload.kind=="flask" and c.payload.op=="withdraw")) and not g.room_entry_reason(g.room_data(g.room_data(g.state.room).next[0])).is_empty(),"OPENING choices and resource recovery do not let route bypass opening")
+ t.check(not g.get_view().reward_panel.has("cards"),"OPENING no card list while the options are offered")
  for i in range(3): g.get_view();g.route_view();g.command_facts()
  t.check(g.export_snapshot()==before and Game.new(42).state.departure==g.state.departure,"OPENING previews and same seed preserve offers, hidden outcomes and resources")
  var restored=Game.new(99)
@@ -31,6 +54,7 @@ static func run(t) -> void:
   t.check(t.action(g,"departure",{"op":"choose","option":id}).ok,"OPENING commits category "+id)
   if id in Data.PICKERS:
    t.check(g.state.departure.stage=="card" and g.state.mana_max==before.mana_max and g.state.deck==before.deck and not g.command_facts().any(func(c):return c.payload.op in ["skip","finish"]),"OPENING bound selection has no skip and pays only with final card "+id)
+   t.check(not g.get_view().reward_panel.has("cards"),"OPENING no card list while a card is being picked "+id)
    var pending=g.export_snapshot();var first=g.command_facts()[0]
    t.check(g.dispatch(g.command(first.payload,g.state.version),g.state.version).ok,"OPENING selected card commits "+id)
    t.check(not g.dispatch(g.command(first.payload,pending.version),pending.version).ok,"OPENING duplicate old card click rejects "+id)
@@ -49,6 +73,7 @@ static func run(t) -> void:
    "boss": t.check("ember" not in g.state.relics and entry.relics[0] in g.state.relics,"OPENING fourth choice replaces starter with boss relic")
   t.check(entry.relics.all(func(relic):return relic in g.state.relics) and g.state.departure.stage=="done" and g.state.tick==before.tick and not g.state.combat.active,"OPENING reward has real effects without consuming a combat turn "+id)
   t.check(g.validate()=="" and restored.restore_snapshot(g.export_snapshot()).ok,"OPENING completed choice has a valid current snapshot "+id)
+  result_cards(t,g,before.deck,restored,id)
  g=fixture("rare_relic");g.state.mana=39;before=g.export_snapshot()
  t.check(not t.action(g,"departure",{"op":"choose","option":"rare_relic"}).ok and g.export_snapshot()==before,"OPENING insufficient own mana rejects without cost/reward")
  g=fixture("transform");t.action(g,"departure",{"op":"choose","option":"transform"});before=g.export_snapshot()
@@ -58,6 +83,7 @@ static func run(t) -> void:
  for boss in g.Relics.BOSS_POOL:
   g=fixture("boss");g.state.departure.options[3].relics=[boss]
   if boss not in g.state.relic_seen: g.state.relic_seen.append(boss)
+  var starting_deck=g.state.deck.duplicate(true)
   t.check(t.action(g,"departure",{"op":"choose","option":"boss"}).ok and "ember" not in g.state.relics and boss in g.state.relics,"OPENING all boss relics use formal pickup "+boss)
   match boss:
    "cursed_blindfold": t.check(g.state.equipment.any(func(e):return e.slot=="eyes" and e.grade==3 and e.locked),"OPENING boss blindfold applies its real permanent equipment cost")
@@ -68,6 +94,26 @@ static func run(t) -> void:
     t.action(g,"relic_bundle",{"op":"finish"})
     t.check(g.get_view().reward_panel.layout=="departure" and g.state.departure.stage=="done","OPENING nesting doll returns to completed opening")
   t.check(g.validate()=="" and restored.restore_snapshot(g.export_snapshot()).ok,"OPENING boss pickup and costs have valid snapshot "+boss)
+  result_cards(t,g,starting_deck,restored,boss)
+ for id in ["remove","transform","uncommon","flask","rare_card","curse","basics"]:
+  g=fixture(id,[],"witch");before=g.export_snapshot();take(t,g,id)
+  t.check(g.state.departure.stage=="done","OPENING witch completes "+id)
+  result_cards(t,g,before.deck,restored,"witch "+id)
+ # Relics can bring cards of their own, and one taken out of a bundle brings them after the choice is made.
+ g=fixture("basics",["toolbox","oune_hand"]);before=g.export_snapshot();take(t,g,"basics")
+ var gained=result_cards(t,g,before.deck,restored,"basics with a relic that brings a card")
+ t.check(gained==["strain","slip","magic_hand_gift"],"OPENING the basic pair comes before the card of its relic: "+str(gained))
+ g=fixture("boss",["nesting_doll"]);before=g.export_snapshot();take(t,g,"boss")
+ g.state.relic_bundle.entries[1].type="oune_hand"
+ if "oune_hand" not in g.state.relic_seen: g.state.relic_seen.append("oune_hand")
+ t.check(t.action(g,"relic_bundle",{"op":"claim","index":1}).ok and t.action(g,"relic_bundle",{"op":"finish"}).ok,"OPENING a relic is claimed out of the opening bundle")
+ gained=result_cards(t,g,before.deck,restored,"relic claimed out of a bundle")
+ t.check(gained==["magic_hand_gift"],"OPENING a relic out of the bundle brings its card: "+str(gained))
+ # A tool turned into a card on the page itself enters the deck but is no result of the choice.
+ g=fixture("potion");take(t,g,"potion")
+ var turned=t.action(g,"item_use",{"item":g.state.items.back().id}).ok
+ var cards=g.get_view().reward_panel.get("cards","no list")
+ t.check(turned and g.state.departure.stage=="done" and g.state.deck.size()==12 and str(cards)==str([]),"OPENING a tool turned into a card is not listed as a result of the choice: "+str(cards))
  var found={};var signatures={}
  for seed in range(128 if t.exhaustive else 24):
   g=Game.new(seed)
