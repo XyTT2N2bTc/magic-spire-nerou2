@@ -162,7 +162,7 @@ static func trial_runs(t) -> void:
    if not seen[0] or g.state.room_event.stage!=row[2] or str(seen[1])!="no key" or not g._card_notices.is_empty(): faults.append([role,row,g.state.room_event.stage,seen])
   for id in ["succubus_three_games","smuggled_mana_potions","enchanters_empty_studio"]:
    var g=fresh(role)
-   var room=g.state.rooms.filter(func(entry):return entry.kind=="event")[0]
+   var room=g.state.rooms.filter(func(entry):return entry.kind=="event" and g.state.rooms.any(func(parent):return entry.id in parent.next))[0]
    g.state.event_seen=g.Events.Data.pool().filter(func(event):return event!=id)
    Draw.before_room(g,room.id)
    var seen=commit(t,g,"depart",{"room":room.id})

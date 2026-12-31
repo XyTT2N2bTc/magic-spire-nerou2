@@ -145,7 +145,7 @@ static func silent_pages(t) -> void:
  seen["picked rest card"]=[ui.game.state.deck.size()-size==1,gone(t)]
  ui.game=Departure.fixture("basics",["toolbox","oune_hand"]);ui._reset_interface(ui.game.get_view());ui.render();await t.frames()
  size=ui.game.state.deck.size()
- var choice=Queries.find(ui.view,"departure",{"op":"choose","option":"basics"})
+ var choice=ui.view.display_facts.filter(func(c):return c.payload.kind=="departure" and c.payload.get("option","")=="basics")[0]
  await t.click_control(t.candidate_button(choice));await t.frames(4)
  seen["opening page"]=[ui.game.state.deck.size()-size==3 and ui.view.reward_panel.stage=="done",gone(t)]
  await Events.arrive(t,"mysterious_woman_statue")
