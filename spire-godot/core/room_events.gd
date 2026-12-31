@@ -828,7 +828,9 @@ static func apply_effects(g, effects: Array, refs: Dictionary, emit_logs: bool=t
     if emit_logs: g._emit("event","贴身魔瓶获得%s魔力，当前储量%s。" % [g.number(e.amount),g.number(g.state.flask_mana)])
    "card":
     if not g.B.CARD_NAMES.has(e.type): return "奖励牌没有有效定义。"
-    g._gain_card(e.type)
+    var gained=g._gain_card(e.type)
+    # `picked` marks the card the player has just chosen from the faces on the page.
+    if not e.get("picked",false): g._card_notice("gained",gained)
     if emit_logs: g._emit("event","「"+g.B.CARD_NAMES[e.type]+"」加入卡组。")
    "transform_card":
     var cards=g.state.deck.filter(func(card):return card.uid==e.target)
@@ -838,10 +840,12 @@ static func apply_effects(g, effects: Array, refs: Dictionary, emit_logs: bool=t
     for zone in g.Cards.ZONES:
      for card in g.state[zone]:
       if card.uid==e.target: card.type=e.type
+    g._card_notice("changed",cards[0],old)
     if emit_logs: g._emit("event","「"+g.B.CARD_NAMES[old]+"」变成了诅咒「"+g.B.CARD_NAMES[e.type]+"」。")
    "remove_card":
     var old=g.Cards.remove_permanent(g,e.target)
     if old=="": return "所选卡牌已离开卡组。"
+    g._card_notice("removed",{"uid":e.target,"type":old})
     if emit_logs: g._emit("event","从卡组移除了「"+g.B.CARD_NAMES[old]+"」。")
    "remove_restraints":
     var targets=[]
@@ -1032,7 +1036,7 @@ static func execute(g, c: Dictionary) -> String:
     else: issue=enter_target(g,target).issue
    g._emit("event",event.report)
   "reward":
-   if p.type!="skip": issue=apply_effects(g,[{"op":"card","type":p.type}],event.refs)
+   if p.type!="skip": issue=apply_effects(g,[{"op":"card","type":p.type,"picked":true}],event.refs)
    event.result_status="neutral"
    event.report="你放弃了这份报酬。" if p.type=="skip" else "获得「"+g.B.CARD_NAMES[p.type]+"」。"
    if event.next_stage!="": issue=enter_node(g,event.next_stage)

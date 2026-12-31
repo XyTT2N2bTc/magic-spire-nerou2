@@ -44,6 +44,11 @@ func handle(event: InputEvent) -> bool:
   held_keys.erase(base)
   if not end_hold.is_empty() and end_hold.key==base: end_hold={}
   return false
+ # Any key closes the card reveal and goes no further. A key still held from before it opened only stops here.
+ if host.show_card_reveal:
+  if not event.echo and not held_keys.has(base):
+   held_keys[base]=true;host._close_drawers();host._refresh_drawers()
+  return true
  if capture_id=="" and base!=KEY_ESCAPE and text_entry(): return false
  if event.echo or held_keys.has(base): return settings.match_key(key)!="" or base==KEY_ESCAPE or capture_id!=""
  held_keys[base]=true

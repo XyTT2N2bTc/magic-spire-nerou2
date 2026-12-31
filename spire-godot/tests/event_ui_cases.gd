@@ -22,13 +22,16 @@ static func arrive(t, id: String, seed_value: int=42) -> void:
  Cases.arrive(t.ui.game,id)
  t.ui.render();await t.frames()
 
+# A wager can be lost: the changed card then stands over the page and is closed first, as a player has to.
 static func press(t, node: Control) -> void:
+ await t.close_reveal()
  var point=node.get_global_rect().get_center()
  await t.move_mouse(point)
  await t.mouse_button(point,MOUSE_BUTTON_LEFT,true)
  await t.mouse_button(point,MOUSE_BUTTON_LEFT,false)
 
 static func open_selection(t, id: String) -> void:
+ await t.close_reveal()
  var next=t.ui.find_child("EventContinue",true,false)
  if next!=null: await press(t,next)
  if id=="reward":

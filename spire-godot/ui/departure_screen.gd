@@ -1,7 +1,7 @@
 extends RefCounted
 const Queries=preload("res://ui/target_queries.gd")
 const Palette=preload("res://ui/visual_theme.gd")
-const CardFace=preload("res://ui/card_face.gd")
+const CardReveal=preload("res://ui/card_reveal.gd")
 
 static func build(ui) -> void:
  var panel=ui.view.reward_panel
@@ -67,15 +67,8 @@ static func build(ui) -> void:
   ui.candidate_buttons[choice.key]=button
   index+=1
 
-# The cards the choice changed or added, in one centred row between the text and the button. A row too long for
-# the page draws its cards closer together, never smaller. Each face stands in a slot of its own because it
-# takes the place it is built at as its resting place.
+# The cards the choice changed or added, in one centred row between the text and the button.
 static func result_cards(ui, root: Control, cards: Array) -> void:
  if cards.is_empty(): return
- var face=CardFace.dimensions(330)
- var stride=minf(242.0,(1400.0-face.x)/maxi(1,cards.size()-1))
- var left=800.0-(face.x+stride*(cards.size()-1))/2.0
- for i in range(cards.size()):
-  var slot=Control.new();slot.mouse_filter=Control.MOUSE_FILTER_IGNORE
-  ui._place(slot,Rect2(Vector2(left+i*stride,342),face),root)
-  ui._display_card(cards[i].type,slot,Callable(),"departure_"+cards[i].uid,face,cards[i].uid)
+ var gaps=[];gaps.resize(cards.size()-1);gaps.fill(CardReveal.GAP)
+ CardReveal.row(ui,root,cards,gaps,342,"departure_")

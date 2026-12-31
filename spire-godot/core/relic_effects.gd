@@ -39,18 +39,18 @@ static func gain(g, id: String, source: String="") -> void:
  if not owned: g.state.relics.append(id)
  if not owned and id in ["pleading_face","sweat_smile"] and "pleading_face" in g.state.relics and "sweat_smile" in g.state.relics and not g.state.relic_used.has("but_also:gift"):
   g.state.relic_used["but_also:gift"]=1
-  g._gain_card("but_also")
+  g._card_notice("gained",g._gain_card("but_also"))
   g._emit("event","获得「可是🥺...也...😅」。")
  match id:
   "cursed_plate_lock":
    g._install_special("cursed_plate_lock","special_2_a",3)
   "tattoo_sticker":
-   for i in range(2): g._gain_card("lewd_mark")
+   for i in range(2): g._card_notice("gained",g._gain_card("lewd_mark"))
   "shining_lamp":
    g.state.mana_max-=50
    g.set_own_mana(minf(g.state.mana,g.state.mana_max))
  if g.Relics.TYPES[id].get("pickup_bundle",false): g.RelicBundle.start(g,id)
- for type in g.Relics.TYPES[id].get("pickup_cards",[]): g._gain_card(type)
+ for type in g.Relics.TYPES[id].get("pickup_cards",[]): g._card_notice("gained",g._gain_card(type))
  var spec=g.Relics.TYPES[id].modifiers
  var increase=float(spec.get("pickup_mana_max",0.0))
  g.state.mana_max+=increase
@@ -70,12 +70,12 @@ static func gain(g, id: String, source: String="") -> void:
  if pressure>0: g.Pressure.gain(g,pressure,g.Relics.TYPES[id].name)
  g.state.pressure=cap_pressure(g,g.state.pressure)
  if id=="desire_cube_pro_max" and source=="boss":
-  g._gain_card("itching_heart",{},true)
+  g._card_notice("gained",g._gain_card("itching_heart",{},true))
   var relic=g.RelicRewards.offer(g,"normal",null,[],id)
   gain(g,relic)
   var cards=g.reward_offer(g.Cards.Rules.RARE,"fixed",null,1,"lewd_magic")
   for type in cards:
-   g._gain_card(type)
+   g._card_notice("gained",g._gain_card(type))
    g._emit("event","欲望魔方 Pro Max：获得「%s」。" % g.B.CARD_NAMES[type])
   if cards.is_empty(): g._emit("event","欲望魔方 Pro Max：没有可获得的淫魔法稀有卡。")
 

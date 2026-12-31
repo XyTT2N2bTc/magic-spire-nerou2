@@ -2183,6 +2183,30 @@
       "replace": " if event is InputEventKey and event.is_pressed(): _finish()\n",
       "suite": "touch",
       "execution": "ui"
+    },
+    "failed_commit": {
+      "file": "core/game.gd",
+      "find": "  _card_notices.resize(noticed)\n  state=original\n  return {\"ok\":false,\"error\":\"行动失败：\"+issue,\"fact\":{}}\n",
+      "replace": "  state=original\n  return {\"ok\":false,\"error\":\"行动失败：\"+issue,\"fact\":{}}\n",
+      "suite": "card_notices"
+    },
+    "failed_execution": {
+      "file": "core/game.gd",
+      "find": "  _card_feedback=[]\n  _card_notices.resize(noticed)\n  _resource_feedback=null\n",
+      "replace": "  _card_feedback=[]\n  _resource_feedback=null\n",
+      "suite": "card_notices"
+    },
+    "outside_the_save": {
+      "file": "core/game.gd",
+      "find": " _card_notices=[]\n _scene_start=export_snapshot()\n",
+      "replace": " _scene_start=export_snapshot()\n",
+      "suite": "card_notices"
+    },
+    "silent_entries": {
+      "file": "core/room_events.gd",
+      "find": "    if not e.get(\"picked\",false): g._card_notice(\"gained\",gained)\n",
+      "replace": "    g._card_notice(\"gained\",gained)\n",
+      "suite": "card_notices"
     }
   }
 }

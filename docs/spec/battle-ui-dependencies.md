@@ -108,6 +108,10 @@
 | `ui/battle/restraint_picker.gd` | `ui/battle/body_overlay.gd` | 区页签外观经 `ui/battle/body_overlay.gd::style_region_tab`，与身体详情层同一做法 |
 | `ui/battle/restraint_picker.gd` | `ui/battle/battle_motion.gd` | 入场、滑出、收回与离场的数值和缓动 |
 | `ui/card_face.gd` | `ui/battle/battle_motion.gd` | 手牌悬停的时长；是否减弱动效只读 host 的显示设置 |
+| `ui/card_reveal.gd` | `ui/battle/battle_motion.gd` | 得牌展示的淡入时长；是否减弱动效只读 host 的显示设置 |
+| `ui/card_reveal.gd` | `ui/card_face.gd`、`ui/visual_theme.gd` | 牌面尺寸（`ui/card_face.gd::dimensions`）与配色；牌面本身由 `ui/main.gd::_display_card` 建 |
+| `ui/card_reveal.gd` | `ui/first_turn_presenter.gd` | 经 host 的 `ui/main.gd::takeover_presenter` 只读 `busy`：接管演出放完最后结果才弹出 |
+| `ui/main.gd`、`ui/departure_screen.gd` | `ui/card_reveal.gd` | 前者登记抽屉、分发并在 `ui/main.gd::_process` 弹出；后者只用共享排法 `ui/card_reveal.gd::row` |
 | `ui/main.gd` | `ui/battle/callout_layout.gd` | `ui/main.gd::_position_term` 为带 `place` 的详情条目经 `ui/battle/callout_layout.gd::detail_place` 选位 |
 | `ui/main.gd` | `ui/battle/detail_hint.gd` | `ui/main.gd::_status_control`、`ui/main.gd::_relic_row`、`ui/main.gd::_sync_enemy_intent_icons`、`ui/main.gd::_body_overlay_sync`（徒手来源的「解下」图标）经 `ui/battle/detail_hint.gd::attach` 挂详情 |
 | `ui/touch_input.gd` | `ui/battle/detail_hint.gd` | 读类别（`ui/battle/detail_hint.gd::kind`）与条目（`ui/battle/detail_hint.gd::entry`） |
@@ -158,6 +162,7 @@
   每次只收起最上层：抽屉／模态 → 详情层 → 停放的火球 → 轮盘展开的叶 → 轮盘；都没有时走原回退。停放火球时右键或点空白（`ui/keyboard_input.gd::_input`）同样经 `ui/keyboard_input.gd::cancel` 走此入口。
 区划缓存只在 `ui/main.gd::_ready` 与视口 `size_changed` 回调写入（见「区划」）。
 - 触屏选中项：`ui/touch_input.gd::armed` 与 `ui/touch_input.gd::armed_context` 只经 `ui/touch_input.gd::arm`／`ui/touch_input.gd::disarm` 写入；是显示态，不进 GameState、存档与快照。
+- 待展示的牌：字段 `ui/main.gd::card_notices`，只由 `ui/main.gd::_submit` 追加，只由 `ui/main.gd::_close_drawers`（展示正开着时）、`ui/main.gd::_return_home` 与 `ui/main.gd::_reset_interface` 清空；`ui/card_reveal.gd` 只读。
 - 触屏详情放行：`ui/main.gd::_show_term` 的触屏放行只经 `ui/touch_input.gd::allows_detail`。
 - 过渡：尚未调用 `attach` 的战斗动作按节点名兜底分类（`ui/touch_input.gd::ACTION_NODES`、`ui/touch_input.gd::CONFIRM_NODES`）；这些控件重建时删除兜底表。
 - 「默认展开行动」：`ui/main.gd::_options_drawer` 读写 `ui/display_settings.gd::action_tree_both_rings`，写后经 `ui/display_settings.gd::save` 落盘。

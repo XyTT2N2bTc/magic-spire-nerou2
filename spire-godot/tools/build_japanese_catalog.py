@@ -3014,7 +3014,15 @@ LEGACY_OVERRIDES.update({
 # Semantic keys whose shipped text (assets/localization/ja_JP.json) this table had not caught up
 # with; the generator asserts the table covers every semantic key.
 UI_OVERRIDES.update({
-    "card.combat.steady_tip": "この場面中、次の魔法カードの詠唱が必ず成功する。",
+    "ui.card_reveal.title.gained": "カード獲得",
+    "ui.card_reveal.title.changed": "カード変化",
+    "ui.card_reveal.title.removed": "カード除去",
+    "ui.card_reveal.title.mixed": "カードの変動",
+    "ui.card_reveal.tag.gained": "獲得",
+    "ui.card_reveal.tag.changed": "変化",
+    "ui.card_reveal.tag.removed": "除去",
+    "ui.card_reveal.hint": "クリックして閉じる",
+    "card.combat.steady_tip":"この場面中、次の魔法カードの詠唱が必ず成功する。",
     "card.combat.instant_tip": "この場面中、次の魔法カードのエネルギー消費と魔力消費が0になる。",
     "ui.settings.interaction_audio_enabled": "操作音",
     "ui.settings.interaction_audio_volume": "効果音音量 · {percent}%",

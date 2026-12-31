@@ -57,6 +57,7 @@ const UI_MODULES={"enchantments":"res://tests/enchantment_ui_cases.gd","localiza
  "events":"res://tests/event_ui_cases.gd",
  "consumables":"res://tests/consumable_ui_cases.gd",
  "rewards":"res://tests/reward_ui_cases.gd",
+ "card_reveal":"res://tests/card_reveal_ui_cases.gd",
  "persistence":"res://tests/persistence_ui_cases.gd",
  "update":"res://tests/update_ui_cases.gd"}
 
@@ -140,7 +141,18 @@ func open_menu() -> void:
  await mouse_button(point,MOUSE_BUTTON_LEFT,false)
  check(ui.show_menu and ui.find_child("OpenRestart",true,false)!=null,"MENU native click opens secondary actions")
 
+# The cards a commit gave stand over the page until the player closes them: one real click beside them.
+func close_reveal() -> void:
+ if not ui.show_card_reveal: return
+ var version=ui.view.version
+ var beside=Vector2(20,880)
+ await move_mouse(beside)
+ await mouse_button(beside,MOUSE_BUTTON_LEFT,true)
+ await mouse_button(beside,MOUSE_BUTTON_LEFT,false)
+ check(not ui.show_card_reveal and ui.view.version==version,"REVEAL a click beside the cards closes them before the next step")
+
 func close_information() -> void:
+ await close_reveal()
  var close=ui.find_child("CloseDrawer",true,false)
  if close==null: return
  var point=close.get_global_rect().get_center()
@@ -181,6 +193,7 @@ func candidate_button(c: Dictionary) -> Button:
  return null
 
 func click(kind: String, extra: Dictionary={}, settle_feedback: bool=true) -> bool:
+ await close_reveal()
  # Result acknowledgement is a real UI click, not a rule action or skipped stage.
  if kind=="event":
   var next=ui.find_child("EventContinue",true,false)
