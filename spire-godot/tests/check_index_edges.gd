@@ -93,6 +93,7 @@ const DOMAINS=[
  {"path":"spire-godot/ui/resource_feedback.gd","domains":["FEEDBACK","REWARD"],"reason":"资源反馈由奖励／敌人反馈／界面用例观察"},
  {"path":"spire-godot/ui/reward_backdrop.gd","domains":["REWARD"],"reason":"奖励背板只随奖励面板出现"},
  {"path":"spire-godot/ui/reward_screen.gd","domains":["REWARD"],"reason":"奖励屏由奖励模块用例断言"},
+ {"path":"spire-godot/ui/card_reveal.gd","domains":["REVEAL","OPENING"],"reason":"得牌展示由 ui/main.gd 按提交回执打开，由休息、商店与事件的真实点击用例按 REVEAL 断言；共用的一行牌布局由开局结果页按 OPENING 断言"},
  {"path":"spire-godot/ui/run_review.gd","domains":["ROUTE"],"reason":"本局回顾抽屉由出发路线用例（ROUTE 前缀）打开，无 ui.<成员> 调用"},
  {"path":"spire-godot/ui/shell/game_layout.gd","domains":["DISPLAY","INTERFACE"],"reason":"外壳布局由显示／界面用例断言"},
  {"path":"spire-godot/ui/shell/header.gd","domains":["HEADER","INTERFACE"],"reason":"标题栏由界面用例断言"},

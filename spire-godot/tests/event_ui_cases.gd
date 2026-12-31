@@ -29,6 +29,7 @@ static func press(t, node: Control) -> void:
  await t.mouse_button(point,MOUSE_BUTTON_LEFT,false)
 
 static func open_selection(t, id: String) -> void:
+ await t.close_reveal()
  var next=t.ui.find_child("EventContinue",true,false)
  if next!=null: await press(t,next)
  if id=="reward":

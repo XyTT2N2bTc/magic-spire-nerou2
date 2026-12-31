@@ -2126,6 +2126,9 @@ static func copy_display_set(g, facts: Array) -> Dictionary:
  for card in g.state.hand: shown[card.type]=true
  for type in g.state.reward_options: shown[type]=true
  for type in g.state.rest_cards: shown[type]=true
+ for notice in g._card_notices:
+  for type in [notice.type,notice.from]:
+   if type!="": shown[type]=true
  for candidate in facts:
   var type=String(candidate.payload.get("type",""))
   if g.Cards.Rules.SPECS.has(type): shown[type]=true
