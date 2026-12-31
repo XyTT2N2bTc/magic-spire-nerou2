@@ -19,7 +19,10 @@ const COPY={
 static func run(t) -> void:
  var ui=t.ui;var reduced=ui.display_settings.reduced_card_motion
  ui.display_settings.reduced_card_motion=false
- await sources(t)
+ await source_rest(t)
+ await source_shop(t)
+ await source_wager(t)
+ await source_removal(t)
  await silent_pages(t)
  await closing(t)
  await reading(t)
@@ -105,19 +108,25 @@ static func choose_event_card(t, selection: String, id: String) -> void:
  var fact=ui.view.display_facts.filter(func(c):return c.payload.get("choice","")==id)[0]
  await t.click_control(ui.candidate_buttons[fact.key]);await t.frames()
 
-# The four pages that can owe a card, each through its own button.
-static func sources(t) -> void:
+# The four pages that can owe a card, each through its own button: one method for each of them.
+static func source_rest(t) -> void:
  var ui=t.ui
  await rest_page(t)
  var size=ui.game.state.deck.size()
  await t.click_control(ui.find_child("Reward_card_rare",true,false));await t.frames()
  var found=faults(t,[ui.game.state.deck[-1].type],"gained")
  t.check(found.is_empty() and ui.game.state.deck.size()==size+1 and ui.find_child("Reward_card_rare",true,false).disabled,"REVEAL the random rare card of a rest shows over a page that already took the choice: "+str(found))
+
+static func source_shop(t) -> void:
+ var ui=t.ui
  await buy_card_relic(t)
  var paying=ui.find_child("ShopPaymentPerformance",true,false)!=null and not ui.show_card_reveal and ui.card_notices.size()==1
  await t.click_control(ui.find_child("ShopPaymentContinue",true,false));await t.frames()
- found=faults(t,["magic_hand_gift"],"gained")
+ var found=faults(t,["magic_hand_gift"],"gained")
  t.check(paying and found.is_empty(),"REVEAL the card a bought relic brings waits for the payment scene, then shows: "+str([paying,found]))
+
+static func source_wager(t) -> void:
+ var ui=t.ui
  var lost=[]
  for seed_value in range(40):
   await Events.arrive(t,"succubus_three_games",seed_value)
@@ -126,13 +135,16 @@ static func sources(t) -> void:
  var uid=lost[0].effects.filter(func(effect):return effect.op=="transform_card")[0].target
  var old=ui.game.state.deck.filter(func(card):return card.uid==uid)[0].type
  await choose_event_card(t,"wager_card",lost[0].id)
- found=faults(t,[old,"panic"],"changed")
+ var found=faults(t,[old,"panic"],"changed")
  t.check(found.is_empty() and ui.view.room_event.stage=="after_round_one" and not ui.show_event_selection and ui.find_child("EventContinue",true,false)!=null,"REVEAL a lost wager shows the old card, an arrow and the new card in place of the picker, over the result page: "+str(found))
+
+static func source_removal(t) -> void:
+ var ui=t.ui
  await Events.arrive(t,"succubus_three_games")
  ui.game.Events.enter_node(ui.game,"remove_reward");ui.render();await t.frames()
  var taken=ui.game.state.deck[0].duplicate()
  await choose_event_card(t,"remove","remove__"+taken.uid)
- found=faults(t,[taken.type],"removed")
+ var found=faults(t,[taken.type],"removed")
  t.check(found.is_empty() and ui.game.state.deck.all(func(card):return card.uid!=taken.uid),"REVEAL a card an event takes away shows once more: "+str(found))
 
 # Pages that draw the card themselves, or let the player pick it, open nothing; nor does a node that only tries its options.
