@@ -1885,6 +1885,7 @@ func _build_action_rail(fade: bool=false) -> void:
    # A finger held beside the tree has spent its press: what lay under the tree must not show its details next.
    if is_instance_valid(touch_input) and touch_input.held: touch_input.cancel()
   tree.blocked=func():return is_instance_valid(keyboard_input) and keyboard_input.window_in_front()
+  tree.picked=func():return touch_input.armed_control() if is_instance_valid(touch_input) else null
   tree.reduced=func():return display_settings.reduced_card_motion
   tree.label=_label
   tree.shaded=_battle_filter_shade
@@ -1899,7 +1900,8 @@ func _build_action_rail(fade: bool=false) -> void:
 
 # Mouse picking follows sibling order, not z: while it is open the tree stands after every stage
 # control and the hand, its dim right before it, both under an open drawer, which also stills the tree.
-# Called whenever the tree, its dim, a drawer or another sibling was added.
+# Called whenever the tree, its dim, a drawer or another sibling was added, and when the reduced-motion
+# preference is switched in a drawer over the tree: the tree reads it anew in the same call.
 func _raise_action_tree() -> void:
  var container=layout.get_node_or_null("AttackActions")
  if container==null or not action_menu_open: return
@@ -5584,7 +5586,8 @@ func _options_drawer() -> void:
  localization.write(motion,&"text",_kept("ui.settings.reduced_card_motion","减弱动效"));motion.button_pressed=display_settings.reduced_card_motion
  motion.toggled.connect(func(enabled):
   display_settings.reduced_card_motion=enabled;display_settings.save()
-  if is_instance_valid(card_interaction): card_interaction.clear())
+  if is_instance_valid(card_interaction): card_interaction.clear()
+  if action_menu_open: _raise_action_tree())
  var rings=CheckButton.new();rings.name="ActionTreeBothRings"
  localization.write(rings,&"text",_kept("ui.settings.action_tree_both_rings","默认展开行动"));rings.button_pressed=display_settings.action_tree_both_rings
  rings.toggled.connect(func(enabled):

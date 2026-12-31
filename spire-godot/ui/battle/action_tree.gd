@@ -42,14 +42,16 @@ const SEGMENTS={"orb":Motion.TREE_MOVE,"inner":Motion.TREE_INNER,"outer":Motion.
 
 # on_leaf(leaf, version), on_category(id), on_orb(), dismiss(fade), blocked() -> bool (a modal, a drawer
 # or a takeover owns the input), reduced() -> bool (the reduced-motion preference, read at every step so
-# turning it on lands a motion under way and stills the icons), label(text, size, colour) -> Label,
-# shaded() (`shade` changed).
+# turning it on lands a motion under way and stills the icons), picked() -> Control (what a finger has
+# selected, a node of the tree or not, or null), label(text, size, colour) -> Label, shaded() (`shade`
+# changed).
 var on_leaf: Callable
 var on_category: Callable
 var on_orb: Callable
 var dismiss: Callable
 var blocked: Callable
 var reduced: Callable
+var picked: Callable
 var label: Callable
 var shaded: Callable
 # The View version the leaves stand for; ui/main.gd moves it with every View it shows.
@@ -95,6 +97,9 @@ class Disc extends DropTarget:
  # The engine asks what the pointer is over only when the pointer moves, so a node that moved away from
  # under it still counts as hovered. This tells such a node, until the pointer leaves it or reaches it anew.
  var left=false
+ # Selected by a finger, whose next tap executes it: it stays pointed at after the finger is gone. Written
+ # by `stir` alone, so a node at rest (folded, reduced motion) wears none of it.
+ var picked=false
  # Edge at rest; the ring the orb leaves behind and the afterimages wear it too.
  static func edge_colour() -> Color:
   return Palette.color(&"accent.primary").darkened(0.45)
@@ -103,10 +108,11 @@ class Disc extends DropTarget:
  static func draw_disc(canvas: CanvasItem, centre: Vector2, radius: float, fill: Color, edge: Color, width: float) -> void:
   canvas.draw_circle(centre,radius,fill)
   canvas.draw_arc(centre,radius,0,TAU,48,edge,width,true)
- # Pointed at: under the mouse or the finger's last place, or holding a focus the keyboard gave it. The
- # focus a click leaves behind does not count, or the node would stay grown after the pointer left.
+ # Pointed at: under the mouse or the finger's last place, selected by a finger, or holding a focus the
+ # keyboard gave it. The focus a click leaves behind does not count, or the node would stay grown after
+ # the pointer left.
  func hot() -> bool:
-  return (is_hovered() and not left) or has_focus(true)
+  return (is_hovered() and not left) or picked or has_focus(true)
  func place(at: Vector2) -> void:
   if at==position: return
   left=is_hovered()
@@ -116,7 +122,8 @@ class Disc extends DropTarget:
  func _notification(what: int) -> void:
   if what==NOTIFICATION_MOUSE_ENTER or what==NOTIFICATION_MOUSE_EXIT: left=false
  # The picture of a moment: the icon of a usable node sways and the node pointed at grows.
- func stir(at: float) -> void:
+ func stir(at: float, selected: bool) -> void:
+  if picked!=selected: picked=selected;queue_redraw()
   if not greyed: glyph.drift=Vector3(1,0,0).lerp(Motion.tree_float(at,phase),Motion.ease_out((at-born)/Motion.TREE_FLOAT_IN))
   var want=1.0 if hot() else 0.0
   if want!=heat_to: heat_from=heat;heat_to=want;heat_at=at
@@ -124,6 +131,7 @@ class Disc extends DropTarget:
  # Back to rest at once.
  func settle(at: float) -> void:
   glyph.drift=Vector3(1,0,0);born=at
+  if picked: picked=false;queue_redraw()
   heat_from=0.0;heat_to=0.0
   _grow(0.0)
  # A grown node is drawn over its neighbours.
@@ -271,7 +279,8 @@ func _stir(delta: float) -> void:
  if _still():
   _wake();return
  _life+=delta
- for id in _nodes: _nodes[id].stir(_life)
+ var selected: Control=picked.call() if picked.is_valid() else null
+ for id in _nodes: _nodes[id].stir(_life,_nodes[id]==selected)
 
 func _still() -> bool:
  return reduced.is_valid() and reduced.call()
