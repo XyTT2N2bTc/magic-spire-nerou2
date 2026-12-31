@@ -279,7 +279,8 @@ static func leaving(t) -> void:
   else: ui._return_home()
   await t.frames(4)
   seen[way]=[open,gone(t)]
-  # A card still owed, held back from the popup, leaves with the page too; once released, nothing of the old page shows.
+  # A card still owed, held back from the popup, leaves with the page too. Whether it is dropped is read before the
+  # frames run: a notice that survived would open on the page it left and crash there instead of failing this check.
   await rest_page(t)
   ui.set_process(false)
   await t.click_control(ui.find_child("Reward_card_rare",true,false))
@@ -287,10 +288,12 @@ static func leaving(t) -> void:
   if way=="load": ui._resume_snapshot(ui.game.export_snapshot())
   elif way=="restart": ui.restart(43)
   else: ui._return_home()
+  var dropped=ui.card_notices.is_empty() and not ui.show_card_reveal
+  if not dropped: ui.card_notices=[]
   ui.set_process(true);await t.frames(4)
-  seen["owed "+way]=[owed,gone(t)]
+  seen["owed "+way]=[owed and dropped,gone(t)]
  ui.restart(42);await t.frames()
- t.check(seen.values().all(func(row):return row==[true,true]),"REVEAL does not outlive the page it came from, shown or still owed [was open or owed, gone for good]: "+str(seen))
+ t.check(seen.values().all(func(row):return row==[true,true]),"REVEAL does not outlive the page it came from [was open or owed, gone for good, owed cards dropped]: "+str(seen))
 
 # One reveal of each kind in each language. A commit that mixes kinds is laid out from noted rows, as no page makes one yet.
 static func languages(t) -> void:
