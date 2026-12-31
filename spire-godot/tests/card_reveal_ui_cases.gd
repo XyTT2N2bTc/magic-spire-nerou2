@@ -248,7 +248,8 @@ static func fading(t) -> void:
  # Cubic ease-out: seven eighths of the way at half time.
  t.check(str(seen.full)==str([0.0,0.875,1.0]) and str(seen.reduced)==str([1.0]) and early and closed,"REVEAL fades in fast then slow, stands at once with reduced motion, and closes at once in the middle of the fade: "+str([seen,early,closed]))
 
-# A drawer the player opened and a takeover come first; the cards stay owed.
+# A drawer the player opened, a takeover up to the end of its last pause and the enemy's actions come first; the
+# cards stay owed.
 static func waiting(t) -> void:
  var ui=t.ui;var Reveal=preload("res://ui/card_reveal.gd")
  await rest_page(t)
@@ -261,12 +262,17 @@ static func waiting(t) -> void:
  ui.view.first_turn_control={"locked":true};Reveal.open(ui)
  var locked=not ui.show_card_reveal and ui.card_notices.size()==1
  ui.view.first_turn_control=control
+ # The last step of a takeover lifts the lock before the presenter is done with the result.
+ var takeover=ui.takeover_presenter;var busy_before=takeover.busy
+ takeover.busy=true;Reveal.open(ui)
+ var ending=not ui._takeover_locked() and not ui.show_card_reveal and ui.card_notices.size()==1
+ takeover.busy=busy_before
  # The enemy's actions hold the screen too: ui/card_reveal.gd::open only asks whether the presenter is alive.
  var presenter_before=ui.enemy_feedback;var presenter=Control.new();ui.enemy_feedback=presenter;Reveal.open(ui)
  var enemy=not ui.show_card_reveal and ui.card_notices.size()==1
  ui.enemy_feedback=presenter_before;presenter.free()
  ui.set_process(true);await t.frames()
- t.check(behind and locked and enemy and faces(t).size()==1,"REVEAL waits behind an open drawer, a takeover and the enemy's actions, and still comes: "+str([behind,locked,enemy,faces(t).size()]))
+ t.check(behind and locked and ending and enemy and faces(t).size()==1,"REVEAL waits behind an open drawer, a takeover, the pause after its last step and the enemy's actions, and still comes: "+str([behind,locked,ending,enemy,faces(t).size()]))
 
 # Leaving the run or loading a save drops what is on show and what is still owed.
 static func leaving(t) -> void:

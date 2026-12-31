@@ -27,8 +27,10 @@ var fade: Tween
 
 # Opens the owed notices once nothing else has the screen: a takeover, the enemy's actions, a modal page
 # such as the shop's payment, or another drawer. Until then they stay owed and the host asks again.
+# The last step of a takeover lifts its lock while the presenter still holds the result on screen, so a
+# takeover is over only when the presenter is no longer busy.
 static func open(ui) -> void:
- if ui._takeover_locked() or is_instance_valid(ui.enemy_feedback) or ui.modal_region()!=null: return
+ if ui._takeover_locked() or (is_instance_valid(ui.takeover_presenter) and ui.takeover_presenter.busy) or is_instance_valid(ui.enemy_feedback) or ui.modal_region()!=null: return
  if ui.DRAWERS.any(func(field):return bool(ui.get(field))): return
  ui._open_drawer("show_card_reveal")
  if ui.display_settings.reduced_card_motion: return
