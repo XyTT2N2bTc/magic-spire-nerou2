@@ -749,6 +749,8 @@ static func drag_overlay(t) -> void:
  await t.mouse_button(strike_over,MOUSE_BUTTON_LEFT,false);await t.frames()
  t.check(not blocked_strike.is_empty() and not blocked_strike.valid and strike_reason and ui.game.export_snapshot()==blocked_strike_before,"DRAG RELEASE drag_overlay: a blocked row aimed at the enemy shows its reason over it and submits nothing: "+str([blocked_strike.get("valid",null),strike_reason]))
  ui.render();await t.frames()
+ # The cancelled drag of the leaf brought the tree back over the hand.
+ t.tap(ui.find_child("ActionMenuButton",true,false))
  await t.drop_card_on_actor(knife.uid,enemy);await t.frames()
  t.check(row.get("valid",false) and ui.game._enemy(enemy).hp<hp and not ui.card_buttons.has(knife.uid),"DRAG RELEASE drag_overlay: a card that targets the enemy still resolves when released on it: "+str([row.get("valid",false),hp,ui.game._enemy(enemy).hp]))
  # A self-target card released on the portrait still resolves once (the cast zone takes it).
