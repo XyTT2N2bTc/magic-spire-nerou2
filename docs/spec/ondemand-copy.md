@@ -117,6 +117,7 @@ S 按下列显示入口**逐条取源再取并集**；只允许用本次 View �
 | 奖励三选一 | `state.reward_options` |
 | 休息选牌 | `state.rest_cards` |
 | 出发选牌 | departure 面板条目 `type`／候选 `payload.type`；结果页（`stage=="done"`）取面板 `cards` 的 `type` |
+| 得牌展示 | `core/game.gd::_card_notices` 每条的 `type`；`how=="changed"` 另取 `from`（旧牌）。登记保留到玩家的下一次提交，接管期间的自动提交不清除 |
 | 事件卡选项 | `view.room_event` 卡牌选择项的 `type`（候选 `payload.type` 为兜底） |
 | **商店买卡** | `view.shop.stock` 中 `kind=="card"` 行的 `type` |
 | 其余会显示卡面的候选 | 候选 `payload.type`：`payload.has("type")` 且值 ∈ `Cards.Rules.SPECS`，非卡牌（attack／item／relic／tool）被注册表过滤 |
