@@ -92,6 +92,10 @@ class Disc extends DropTarget:
  var heat_from=0.0
  var heat_to=0.0
  var heat_at=0.0
+ # The engine asks what the pointer is over only when the pointer moves, so a node that moved away from
+ # under it still counts as hovered. This tells such a node; moving once more brings it back, as the orb
+ # has two places only.
+ var left=false
  # Edge at rest; the ring the orb leaves behind and the afterimages wear it too.
  static func edge_colour() -> Color:
   return Palette.color(&"accent.primary").darkened(0.45)
@@ -106,7 +110,13 @@ class Disc extends DropTarget:
  # Pointed at: under the mouse or the finger's last place, or holding a focus the keyboard gave it. The
  # focus a click leaves behind does not count, or the node would stay grown after the pointer left.
  func hot() -> bool:
-  return is_hovered() or has_focus(true)
+  return (is_hovered() and not left) or has_focus(true)
+ func place(at: Vector2) -> void:
+  if at==position: return
+  left=is_hovered() and not left
+  position=at
+ func _notification(what: int) -> void:
+  if what==NOTIFICATION_MOUSE_ENTER or what==NOTIFICATION_MOUSE_EXIT: left=false
  # The picture of a moment: the icon of a usable node sways and the node pointed at grows.
  func stir(at: float) -> void:
   if not greyed: glyph.drift=Vector3(1,0,0).lerp(Motion.tree_float(at,phase),Motion.ease_out((at-born)/Motion.TREE_FLOAT_IN))
@@ -377,7 +387,7 @@ func _show(id: String) -> void:
   add_child(disc)
   _nodes[id]=disc;_keys[id]=key
   if focused: disc.grab_focus(shy)
- disc.position=data.at-disc.size/2.0
+ disc.place(data.at-disc.size/2.0)
  disc.chosen=data.chosen
  disc.drag_payload=payload
  disc.drag_label=String(data.leaf.get("drag_label","")) if data.has("leaf") else ""
