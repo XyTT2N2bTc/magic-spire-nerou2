@@ -4840,11 +4840,12 @@ func _submit(cmd: Dictionary, takeover: bool=false) -> void:
   show_route=false
   # 归一化段（K5 ③）：开合决策经 _submit_opens——与 _present_demand 共用的同一实现。
   var opens=_submit_opens(result,previous)
+  if opens.close_drawers: _close_drawers()
+  if opens.open_items: show_items=true
   # The cards this commit owes a look at take the place of an open drawer.
   var noted=result.get("card_notices",[])
-  if opens.close_drawers or not noted.is_empty(): _close_drawers()
-  card_notices.append_array(noted)
-  if opens.open_items: show_items=true
+  if not noted.is_empty():
+   _close_drawers();card_notices.append_array(noted)
  var dirty=[]
  if local_rebuild:
   view=updated
