@@ -545,7 +545,10 @@ static func action_tree_life(t) -> void:
   var out={}
   for id in tree._nodes: out[id]=tree.node(id).get_node("ActionIcon").drift
   return out
- var rects=func() -> Array: return tree._nodes.values().map(func(node):return node.get_global_rect())
+ var rects=func() -> Dictionary:
+  var out={}
+  for id in tree._nodes: out[id]=tree.node(id).get_global_rect()
+  return out
  var stood=rects.call();var count=tree.find_children("*","",true,false).size()
  tree._stir(1.0)
  var seen=[];var grey=[];var wild=[]
