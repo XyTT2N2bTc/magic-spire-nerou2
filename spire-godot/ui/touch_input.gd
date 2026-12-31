@@ -159,7 +159,8 @@ func _input(event: InputEvent) -> void:
    var card=card_at(control)
    pressed_card=weakref(card) if card!=null else null
    var description=card.get_node("CardText") if card!=null else null
-   pressed_description=description!=null and (control==description or description.is_ancestor_of(control))
+   # On the card reveal a tap closes wherever it lands, so its card text is not opened for reading.
+   pressed_description=description!=null and not host.show_card_reveal and (control==description or description.is_ancestor_of(control))
    if reading_card!=null and (not pressed_description or reading_card.get_ref()!=card): _close_description()
    scrolling=null
    var parent=control

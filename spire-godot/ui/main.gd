@@ -8,6 +8,7 @@ const CardFace=preload("res://ui/card_face.gd")
 const StatusIcon=preload("res://ui/status_icon.gd")
 const RouteMap=preload("res://ui/route_map.gd")
 const RunReview=preload("res://ui/run_review.gd")
+const CardReveal=preload("res://ui/card_reveal.gd")
 const DropTarget=preload("res://ui/drop_target.gd")
 const DragTargets=preload("res://ui/drag_targets.gd")
 const RestraintPicker=preload("res://ui/battle/restraint_picker.gd")
@@ -186,7 +187,11 @@ var surrender_version=-1
 var show_encyclopedia=false
 var show_tutorial=false
 var tutorial_category=""
-const DRAWERS=["show_feedback","show_encyclopedia","show_shop_service","show_menu","show_tutorial","show_log","show_deck","show_run_review","show_event_selection","show_items","show_pressure","show_settings","show_saves","show_options"]
+const DRAWERS=["show_feedback","show_encyclopedia","show_shop_service","show_menu","show_tutorial","show_log","show_deck","show_run_review","show_event_selection","show_card_reveal","show_items","show_pressure","show_settings","show_saves","show_options"]
+# Cards the page owes the player a look at, in commit order (core/game.gd::_card_notice). Display state: filled
+# by _submit, opened by ui/card_reveal.gd::open, emptied when the reveal closes or the run is left.
+var card_notices: Array=[]
+var show_card_reveal=false
 var seed_text="20260906"
 var card_faces={}
 var card_draw_serials={}
@@ -237,6 +242,7 @@ func _process(_delta: float) -> void:
  _refresh_seed_chip()
  _queue_takeover_step()
  _expire_manual_pick()
+ if not card_notices.is_empty() and not show_card_reveal: CardReveal.open(self)
 
 func _takeover_locked() -> bool:
  return not show_home and view.get("first_turn_control",{}).get("locked",false)
@@ -346,6 +352,7 @@ func _return_home() -> void:
  if is_instance_valid(battle_feed): battle_feed.clear()
  _clear_impact_feedback()
  _close_drawers();_clear_drop_targets();_clear_player_picker();_hide_term()
+ card_notices=[]
  show_home=true;notice=""
  if persistence_enabled: _refresh_save_summaries()
  render(view)
@@ -504,6 +511,8 @@ func _open_saves() -> void:
  _refresh_save_summaries();_open_drawer("show_saves")
 
 func _close_drawers() -> void:
+ # Notices still waiting for their turn outlive the closing of another drawer.
+ if show_card_reveal: card_notices=[]
  for field in DRAWERS: set(field,false)
 
 func _open_drawer(field: String, zone: String="deck") -> void:
@@ -520,14 +529,17 @@ func _open_drawer(field: String, zone: String="deck") -> void:
  if _close_body_overlay(): _refresh_body_details()
  _refresh_drawers()
 
-func _drawer_shell(title: String, rect: Rect2, tone: Color=Palette.color(&"accent.focus")) -> VBoxContainer:
- # One dismiss surface prevents clicks passing through to underlying actions.
+# One dismiss surface prevents clicks passing through to underlying actions.
+func _drawer_shade(rect: Rect2) -> void:
  var dismiss=Button.new()
  dismiss.name="DismissDrawer";dismiss.z_index=228
  var shade=StyleBoxFlat.new();shade.bg_color=Palette.color(&"drawer.shade")
  for state in ["normal","hover","pressed","focus"]: dismiss.add_theme_stylebox_override(state,shade)
  dismiss.pressed.connect(func():_close_drawers();_refresh_drawers())
- _place(dismiss,Rect2(0,0,1600,900) if show_home or show_deck or show_run_review or show_event_selection or show_feedback else Rect2(376,64,1224,836))
+ _place(dismiss,rect)
+
+func _drawer_shell(title: String, rect: Rect2, tone: Color=Palette.color(&"accent.focus")) -> VBoxContainer:
+ _drawer_shade(Rect2(0,0,1600,900) if show_home or show_deck or show_run_review or show_event_selection or show_feedback else Rect2(376,64,1224,836))
  var panel=_panel(rect);panel.z_index=230;panel.name="InformationDrawer"
  var content=VBoxContainer.new();content.add_theme_constant_override("separation",12);panel.add_child(content)
  var heading=HBoxContainer.new();content.add_child(heading)
@@ -1277,6 +1289,7 @@ func _refresh_drawers() -> void:
   if show_deck: _deck_drawer()
   if show_run_review: RunReview.drawer(self)
   if show_event_selection: EventScreen.drawer(self)
+  if show_card_reveal: CardReveal.drawer(self)
   if show_items: _items_drawer()
   if show_pressure: _pressure_drawer()
   if show_settings: _settings_drawer()
@@ -4827,7 +4840,10 @@ func _submit(cmd: Dictionary, takeover: bool=false) -> void:
   show_route=false
   # 归一化段（K5 ③）：开合决策经 _submit_opens——与 _present_demand 共用的同一实现。
   var opens=_submit_opens(result,previous)
-  if opens.close_drawers: _close_drawers()
+  # The cards this commit owes a look at take the place of an open drawer.
+  var noted=result.get("card_notices",[])
+  if opens.close_drawers or not noted.is_empty(): _close_drawers()
+  card_notices.append_array(noted)
   if opens.open_items: show_items=true
  var dirty=[]
  if local_rebuild:
@@ -4935,6 +4951,7 @@ func _reset_interface(initial: Dictionary) -> void:
  map_auto_travel=false;travel_log_scroll=-1;travel_log_count=0
  _clear_drop_targets()
  _close_drawers()
+ card_notices=[]
  seed_text=str(initial.initial_seed)
  status_filter="all"
  selected_card=""; selected_candidate=""; selected_slot=initial.practice_focus if initial.practice else "wrist"; selected_enemy=""
