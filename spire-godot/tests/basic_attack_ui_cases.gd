@@ -9,10 +9,16 @@ static func run(t) -> void:
  await action_menu(t)
  await action_tree_memory(t)
  await action_tree_dim(t)
+ await action_tree_dim_press(t)
+ await action_tree_dim_layers(t)
+ await action_tree_dim_exits(t)
  await action_tree_nodes(t)
  await action_tree_names(t)
  await action_tree_icons(t)
  await action_tree_life(t)
+ await action_tree_grow(t)
+ await action_tree_cover(t)
+ await action_tree_rest(t)
  await action_tree_motion(t)
  await action_tree_change(t)
  await action_tree_interrupt(t)
@@ -279,19 +285,40 @@ static func action_tree_memory(t) -> void:
 # lies below. Nearest counterexamples: from the frame it folds the dim lets a pointer through, the release
 # category changes it for the dim of the picker with no frame between, a drawer stands over both, and a
 # target choice, a submit, a dragged leaf and another phase take it away at once.
+# The entry button of the action tree on the page.
+static func tree_entry(ui) -> Node:
+ return ui.find_child("ActionMenuButton",true,false)
+
+# The dim layers on the page: the one that stands under the open tree or the restraint picker.
+static func dim_layers(ui) -> Array:
+ return ui.layout.get_children().filter(func(node):return String(node.name).contains("BattleFilter"))
+
+# Colour, extent and strength of the one dim on the page (filter.wheel over the whole page), or -1 when
+# it is not that dim.
+static func dim_strength(ui) -> float:
+ var on=dim_layers(ui)
+ if on.size()!=1 or on[0].get_global_rect()!=Rect2(0,0,1600,900) or on[0].color!=preload("res://ui/visual_theme.gd").color(&"filter.wheel") or not is_equal_approx(on[0].color.a,0.65): return -1.0
+ return on[0].modulate.a
+
+# The rects of every node of an open tree, and where each node's icon floats now.
+static func tree_rects(tree) -> Dictionary:
+ var out={}
+ for id in tree._nodes: out[id]=tree.node(id).get_global_rect()
+ return out
+
+static func tree_drifts(tree) -> Dictionary:
+ var out={}
+ for id in tree._nodes: out[id]=tree.node(id).get_node("ActionIcon").drift
+ return out
+
 static func action_tree_dim(t) -> void:
  var ui=t.ui
- var keys=preload("res://tests/keyboard_ui_cases.gd");var layers=preload("res://tests/body_layout_ui_cases.gd")
- var palette=preload("res://ui/visual_theme.gd")
+ var layers=preload("res://tests/body_layout_ui_cases.gd")
  var character=ui.selected_character;var still=ui.display_settings.reduced_card_motion
  ui.display_settings.reduced_card_motion=false
- var orb=func(): return ui.find_child("ActionMenuButton",true,false)
- var dims=func() -> Array: return ui.layout.get_children().filter(func(node):return String(node.name).contains("BattleFilter"))
- # Colour, extent and strength of the one dim on the page, or what is wrong with it.
- var strength=func() -> float:
-  var on=dims.call()
-  if on.size()!=1 or on[0].get_global_rect()!=Rect2(0,0,1600,900) or on[0].color!=palette.color(&"filter.wheel") or not is_equal_approx(on[0].color.a,0.65): return -1.0
-  return on[0].modulate.a
+ var orb=func(): return tree_entry(ui)
+ var dims=func() -> Array: return dim_layers(ui)
+ var strength=func() -> float: return dim_strength(ui)
  var faults=[];var read=0
  for page in [["original","battle"],["witch","prepare"],["original","rest"],["witch","prison"]]:
   await release_page(t,page[0],page[1],["thigh"])
@@ -315,6 +342,14 @@ static func action_tree_dim(t) -> void:
   read+=1
   if not is_equal_approx(steps[0],1.0) or not steps[1] or not is_equal_approx(steps[2],0.125) or not dims.call().is_empty() or layers.drawn_z(orb.call())>=200: faults.append(page+["going out",steps,dims.call().size()])
  t.check(faults.is_empty() and read==4,"ACTION TREE action_tree_dim: one dim over the whole page comes with the open tree and goes with it, above the page and below the tree: read=%d faults=%s" % [read,str(faults.slice(0,8))])
+ ui.display_settings.reduced_card_motion=still;ui.selected_character=character
+ ui.restart(42);await t.frames()
+
+static func action_tree_dim_press(t) -> void:
+ var ui=t.ui
+ var character=ui.selected_character;var still=ui.display_settings.reduced_card_motion
+ var orb=func(): return tree_entry(ui)
+ var dims=func() -> Array: return dim_layers(ui)
  # Presses beside the nodes, on whatever lies under the dim.
  ui.display_settings.reduced_card_motion=true
  ui.selected_character="original";ui.restart(42);await t.frames()
@@ -323,8 +358,7 @@ static func action_tree_dim(t) -> void:
  var through=[]
  for place in places:
   t.tap(orb.call())
-  var tree=ui._action_tree()
-  # Its name of now: the press takes it off the page.
+  # The name of what lies under the pointer now, read before the press folds the tree away.
   var under=str(hover_at(t,places[place]).get("name"))
   await t.lift(places[place])
   var dragged=t.root.gui_is_dragging()
@@ -335,6 +369,18 @@ static func action_tree_dim(t) -> void:
  t.tap(orb.call())
  await preload("res://tests/touch_ui_cases.gd").tap_at(t,places["hand card"])
  t.check(not ui.action_menu_open and ui.selected_card=="" and ui.game.export_snapshot()==frozen,"ACTION TREE action_tree_dim: a tap beside the nodes only folds the tree")
+ ui.display_settings.reduced_card_motion=still;ui.selected_character=character
+ ui.restart(42);await t.frames()
+
+static func action_tree_dim_layers(t) -> void:
+ var ui=t.ui
+ var keys=preload("res://tests/keyboard_ui_cases.gd");var layers=preload("res://tests/body_layout_ui_cases.gd");var palette=preload("res://ui/visual_theme.gd")
+ var character=ui.selected_character;var still=ui.display_settings.reduced_card_motion
+ ui.display_settings.reduced_card_motion=true
+ ui.selected_character="original";ui.restart(42);await t.frames()
+ var orb=func(): return tree_entry(ui)
+ var dims=func() -> Array: return dim_layers(ui)
+ var strength=func() -> float: return dim_strength(ui)
  # The layer over it and the layer after it.
  t.tap(orb.call())
  await keys.tap(t,KEY_L)
@@ -349,6 +395,15 @@ static func action_tree_dim(t) -> void:
  var picked=dims.call()
  t.check(is_equal_approx(wheel,1.0) and picked.size()==1 and picked[0].color==palette.color(&"filter.dim") and picked[0].modulate.a==1.0 and ui.layout.get_node_or_null("RestraintPicker")!=null and layers.drawn_z(ui.layout.get_node("RestraintPicker"))>layers.drawn_z(picked[0]),"ACTION TREE action_tree_dim: the release category leaves the page dimmed for the picker in the frame of the press")
  await keys.tap(t,KEY_ESCAPE)
+ ui.display_settings.reduced_card_motion=still;ui.selected_character=character
+ ui.restart(42);await t.frames()
+
+static func action_tree_dim_exits(t) -> void:
+ var ui=t.ui
+ var keys=preload("res://tests/keyboard_ui_cases.gd")
+ var character=ui.selected_character;var still=ui.display_settings.reduced_card_motion
+ var dims=func() -> Array: return dim_layers(ui)
+ var strength=func() -> float: return dim_strength(ui)
  # Ways out that show the page at once, with motion on.
  ui.display_settings.reduced_card_motion=false
  ui.restart(42);ui.game.state.pressure=40;ui.render();await t.frames()
@@ -531,25 +586,18 @@ static func action_tree_icons(t) -> void:
 # frame to frame, and turning reduced motion on in the middle puts everything at rest in that step.
 static func action_tree_life(t) -> void:
  var ui=t.ui
- var keys=preload("res://tests/keyboard_ui_cases.gd");var touch=preload("res://tests/touch_ui_cases.gd")
  var still=ui.display_settings.reduced_card_motion
  ui.display_settings.reduced_card_motion=false
  ui.restart(42);await t.frames()
- var orb=func(): return ui.find_child("ActionMenuButton",true,false)
+ var orb=func(): return tree_entry(ui)
  var rest=Vector3(1,0,0)
  var asleep=ui._action_tree().is_processing()
  t.tap(orb.call());var tree=ui._action_tree();hold(tree)
  var opening=tree.is_processing()
  run_to(tree,1.0);t.tap(tree.node("ActionCategory_self"));hold(tree);run_to(tree,1.0)
  hover_at(t,Vector2(3,3))
- var drifts=func() -> Dictionary:
-  var out={}
-  for id in tree._nodes: out[id]=tree.node(id).get_node("ActionIcon").drift
-  return out
- var rects=func() -> Dictionary:
-  var out={}
-  for id in tree._nodes: out[id]=tree.node(id).get_global_rect()
-  return out
+ var drifts=func() -> Dictionary: return tree_drifts(tree)
+ var rects=func() -> Dictionary: return tree_rects(tree)
  var stood=rects.call();var count=tree.find_children("*","",true,false).size()
  tree._stir(1.0)
  var seen=[];var grey=[];var wild=[]
@@ -567,6 +615,21 @@ static func action_tree_life(t) -> void:
   return values.max()-values.min()<[0.04,0.045,0.05][axis]))
  var paired=lively.filter(func(id):return lively.any(func(other):return other!=id and seen.all(func(now):return now[id].is_equal_approx(now[other]))))
  t.check(not asleep and not opening and tree.is_processing() and lively.size()>4 and lively.size()<tree._nodes.size() and idle.is_empty() and paired.is_empty() and wild.is_empty() and grey.is_empty() and rects.call()==stood and tree.find_children("*","",true,false).size()==count,"ACTION TREE action_tree_life: usable icons float within their bounds, each in its own time, unusable ones and every hit circle stand: "+str([asleep,opening,lively.size(),idle,paired,wild.slice(0,3),grey,rects.call()==stood]))
+ ui.display_settings.reduced_card_motion=still
+ ui.restart(42);await t.frames()
+
+static func action_tree_grow(t) -> void:
+ var ui=t.ui
+ var keys=preload("res://tests/keyboard_ui_cases.gd");var touch=preload("res://tests/touch_ui_cases.gd")
+ var still=ui.display_settings.reduced_card_motion
+ ui.display_settings.reduced_card_motion=false
+ ui.restart(42);await t.frames()
+ var orb=func(): return tree_entry(ui)
+ t.tap(orb.call());var tree=ui._action_tree();hold(tree)
+ run_to(tree,1.0);t.tap(tree.node("ActionCategory_self"));hold(tree);run_to(tree,1.0)
+ hover_at(t,Vector2(3,3))
+ var rects=func() -> Dictionary: return tree_rects(tree)
+ var stood=rects.call()
  # Growing: the pointer, a key, a finger; the nearest counterexample is the focus a click leaves behind.
  var size_of=func(id: String) -> float: return tree.node(id).offset_transform_scale.x
  var grown=func(id: String) -> Array:
@@ -598,6 +661,18 @@ static func action_tree_life(t) -> void:
  var tapped=is_equal_approx(size_of.call("Posture_sit"),1.13) and touch.armed_control(ui)==tree.node("Posture_sit")
  await touch.tap(t,tree.node("DeepBreath"));tree._stir(0.0);tree._stir(Motion.SHORT)
  t.check(tapped and is_equal_approx(size_of.call("Posture_sit"),1.0) and is_equal_approx(size_of.call("DeepBreath"),1.13),"ACTION TREE action_tree_life: the leaf a finger chose stays grown until another is tapped")
+ ui.display_settings.reduced_card_motion=still
+ ui.restart(42);await t.frames()
+
+static func action_tree_cover(t) -> void:
+ var ui=t.ui
+ var keys=preload("res://tests/keyboard_ui_cases.gd")
+ var still=ui.display_settings.reduced_card_motion
+ ui.display_settings.reduced_card_motion=false
+ ui.restart(42);await t.frames()
+ var orb=func(): return tree_entry(ui)
+ t.tap(orb.call());var tree=ui._action_tree();hold(tree);run_to(tree,1.0)
+ var drifts=func() -> Dictionary: return tree_drifts(tree)
  # Standing still: a drawer over it, reduced motion in the middle, folding.
  var running=tree.is_processing()
  await keys.tap(t,KEY_L)
@@ -606,6 +681,17 @@ static func action_tree_life(t) -> void:
  await keys.tap(t,KEY_ESCAPE)
  covered.append(not ui.show_log and ui.action_menu_open and tree.is_processing())
  t.check(covered.all(func(step):return step),"ACTION TREE action_tree_life: an open drawer stops the tree under it and closing it lets it go on: "+str(covered))
+ ui.display_settings.reduced_card_motion=still
+ ui.restart(42);await t.frames()
+
+static func action_tree_rest(t) -> void:
+ var ui=t.ui
+ var still=ui.display_settings.reduced_card_motion
+ ui.display_settings.reduced_card_motion=false
+ ui.restart(42);await t.frames()
+ var orb=func(): return tree_entry(ui)
+ t.tap(orb.call());var tree=ui._action_tree();hold(tree);run_to(tree,1.0)
+ var rest=Vector3(1,0,0)
  var at_rest=func() -> bool: return not tree.is_processing() and tree._nodes.values().all(func(node):return node.get_node("ActionIcon").drift==rest and node.offset_transform_scale==Vector2.ONE and node.z_index==0)
  hover_at(t,tree.node("Posture_sit").get_global_rect().get_center());tree._stir(0.0);tree._stir(Motion.SHORT)
  var moving=not at_rest.call()
@@ -663,7 +749,7 @@ static func action_tree_motion(t) -> void:
  var ui=t.ui
  var character=ui.selected_character;var still=ui.display_settings.reduced_card_motion
  ui.display_settings.reduced_card_motion=false
- var orb=func(): return ui.find_child("ActionMenuButton",true,false)
+ var orb=func(): return tree_entry(ui)
  var starts={"orb":0.0,"inner":Motion.TREE_INNER_AFTER,"outer":Motion.TREE_OUTER_AFTER}
  var lengths={"orb":Motion.TREE_MOVE,"inner":Motion.TREE_INNER,"outer":Motion.TREE_OUTER}
  var faults=[];var read=0
@@ -743,7 +829,7 @@ static func action_tree_change(t) -> void:
  ui.display_settings.reduced_card_motion=false
  await release_page(t,"original","battle",["thigh"])
  ui.game.state.pressure=40;ui.render();await t.frames()
- var orb=func(): return ui.find_child("ActionMenuButton",true,false)
+ var orb=func(): return tree_entry(ui)
  var home=orb.call().get_global_rect()
  var frozen=ui.game.export_snapshot()
  t.tap(orb.call())
@@ -844,7 +930,7 @@ static func action_tree_interrupt(t) -> void:
  var character=ui.selected_character;var still=ui.display_settings.reduced_card_motion
  ui.display_settings.reduced_card_motion=false
  var keys=preload("res://tests/keyboard_ui_cases.gd")
- var orb=func(): return ui.find_child("ActionMenuButton",true,false)
+ var orb=func(): return tree_entry(ui)
  var starts={"orb":0.0,"inner":Motion.TREE_INNER_AFTER,"outer":Motion.TREE_OUTER_AFTER}
  var lengths={"orb":Motion.TREE_MOVE,"inner":Motion.TREE_INNER,"outer":Motion.TREE_OUTER}
  # One page with a remembered category and the tree folded again, at rest.
@@ -930,7 +1016,7 @@ static func action_tree_still(t) -> void:
  var ui=t.ui
  var still=ui.display_settings.reduced_card_motion
  ui.restart(42);await t.frames()
- var orb=func(): return ui.find_child("ActionMenuButton",true,false)
+ var orb=func(): return tree_entry(ui)
  # Turned on where the player turns it on: the settings page's own toggle, pressed as it stands on the
  # page, and the page closed again before the orb. The field the tree reads is written by that press.
  ui.display_settings.reduced_card_motion=false
