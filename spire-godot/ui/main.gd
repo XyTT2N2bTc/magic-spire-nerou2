@@ -820,7 +820,6 @@ func render(snapshot: Dictionary={}) -> void:
  if player_pick: _player_picker()
  if selected_card!="" and not _selecting_hand(): DragTargets.focus_bodies(self,{"card_uid":selected_card,"free":card_faces.get(selected_card,false),"version":view.version})
  _refresh_drawers()
- _raise_action_tree()
  if view.phase=="shop" and not show_route: ShopScreen.payment_overlay(self)
  if notice!="" and actor_targets.has("hero"):
   _refresh_notice_section()
@@ -1291,6 +1290,7 @@ func _refresh_drawers() -> void:
  building_drawer=false
  _drawer_key=_drawer_presentation_key()
  _localize_controls(drawer_layer)
+ _raise_action_tree()
 
 func _localize_controls(root: Node) -> void:
  if localization.locale==localization.DEFAULT_LOCALE or not is_instance_valid(root): return
@@ -1894,7 +1894,7 @@ func _raise_action_tree() -> void:
  _action_tree().cover(covered)
 
 # Geometry and words of the tree. The closed orb keeps the region's place and grows to the hit token
-# towards the canvas, so it never reaches the turn buttons under it.
+# towards the canvas, so it never reaches the turn buttons under it; the open nodes have their own size.
 func _action_tree_spec() -> Dictionary:
  var orb: Rect2=battle_regions.action_orb
  var side=maxf(orb.size.x,float(battle_regions.hit))

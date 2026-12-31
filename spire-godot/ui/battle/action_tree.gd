@@ -17,7 +17,11 @@ const MotionTrail=preload("res://ui/battle/motion_trail.gd")
 #
 # Every control stands at its final place from the frame it exists; opening, unfolding and folding only
 # move the drawing (`play`), so the pointer, the focus and the details never wait for the picture. Any
-# later input lands the whole motion first (_finish) and is then judged on the landed tree.
+# later input lands the whole motion first (_finish) and is then judged on the landed tree. Once landed,
+# the icons of usable nodes float and the node pointed at grows (`_stir`); that too is only drawn.
+#
+# The page under the open tree is dimmed. The dim is ui/main.gd's layer: this node tells how far it is
+# in (`shade`) and calls `shaded` whenever that changed.
 #
 # leaf: id (node name), category (key of radial_layout.gd::ANGLES), icon (action_icons.gd kind), text,
 # cost (null = no badge), usable, entry (Callable -> {label, detail}), payload (drag data, {} = no drag),
@@ -69,12 +73,25 @@ var _clock=0.0
 var _starts: Dictionary={}
 var _fade: Control=null
 var _trail: MotionTrail
+# An open drawer stands over the tree (`cover`).
+var _covered=false
+# Seconds the landed tree has lived: the one clock of the floating and of the growing. It stands still
+# while the tree does, so what goes on goes on from where it was.
+var _life=0.0
 
 # One round control: the whole hit circle takes the pointer, the drawn disc is VISUAL of it.
 class Disc extends DropTarget:
  var chosen=false
  var greyed=false
  var glyph: ActionIcons
+ # Place in the common sway (battle_motion.gd::tree_float) and the moment on the tree's clock it began.
+ var phase=0.0
+ var born=0.0
+ # Growth 0..1 of the node pointed at: now, and the way it is on.
+ var heat=0.0
+ var heat_from=0.0
+ var heat_to=0.0
+ var heat_at=0.0
  # Edge at rest; the ring the orb leaves behind and the afterimages wear it too.
  static func edge_colour() -> Color:
   return Palette.color(&"accent.primary").darkened(0.45)
@@ -86,14 +103,34 @@ class Disc extends DropTarget:
  static func draw_disc(canvas: CanvasItem, centre: Vector2, radius: float, fill: Color, edge: Color, width: float) -> void:
   canvas.draw_circle(centre,radius,fill)
   canvas.draw_arc(centre,radius,0,TAU,48,edge,width,true)
+ # Pointed at: under the mouse or the finger's last place, or holding a focus the keyboard gave it. The
+ # focus a click leaves behind does not count, or the node would stay grown after the pointer left.
+ func hot() -> bool:
+  return is_hovered() or has_focus(true)
+ # The picture of a moment: the icon of a usable node sways and the node pointed at grows.
+ func stir(at: float) -> void:
+  if not greyed: glyph.drift=Vector3(1,0,0).lerp(Motion.tree_float(at,phase),Motion.ease_out((at-born)/Motion.TREE_FLOAT_IN))
+  var want=1.0 if hot() else 0.0
+  if want!=heat_to: heat_from=heat;heat_to=want;heat_at=at
+  _grow(lerpf(heat_from,heat_to,Motion.ease_out((at-heat_at)/Motion.TREE_HOT)))
+ # Back to rest at once.
+ func settle(at: float) -> void:
+  glyph.drift=Vector3(1,0,0);born=at
+  heat_from=0.0;heat_to=0.0
+  _grow(0.0)
+ # A grown node is drawn over its neighbours.
+ func _grow(share: float) -> void:
+  heat=share
+  offset_transform_scale=Vector2.ONE*lerpf(1.0,Motion.TREE_HOT_SCALE,share)
+  z_index=1 if share>0.0 else 0
  func _has_point(point: Vector2) -> bool:
   return point.distance_to(size/2.0)<=size.x/2.0
  func _draw() -> void:
   var centre=size/2.0
-  var hot=is_hovered() or has_focus()
-  var fill=&"surface.disabled" if greyed else (&"surface.pressed" if chosen or button_pressed else (&"surface.raised" if hot else &"action_menu.panel"))
-  var edge=Palette.color(&"accent.focus") if hot or chosen else (Palette.color(&"line.hairline") if greyed else edge_colour())
-  draw_disc(self,centre,drawn_radius(size.x),Palette.color(fill),edge,3.0 if hot or chosen else 2.0)
+  var lit=hot()
+  var fill=&"surface.disabled" if greyed else (&"surface.pressed" if chosen or button_pressed else (&"surface.raised" if lit else &"action_menu.panel"))
+  var edge=Palette.color(&"accent.focus") if lit or chosen else (Palette.color(&"line.hairline") if greyed else edge_colour())
+  draw_disc(self,centre,drawn_radius(size.x),Palette.color(fill),edge,3.0 if lit or chosen else 2.0)
 
 func _init() -> void:
  name="ActionTree"
@@ -162,6 +199,7 @@ func _refresh() -> void:
  # A refresh during a motion only gives it the nodes of now: its clock is not touched.
  if _tween!=null:
   _trail.begin(_ways());_pose()
+ _wake()
 
 # Plays the change just shown: the whole opening, or only the leaves a category press unfolded; the
 # picture left by `configure` fades along. With nothing to move, or with reduced motion, everything
@@ -179,6 +217,7 @@ func play(opening: bool) -> void:
  _tween=create_tween()
  _tween.tween_method(_advance,0.0,length,length)
  _tween.tween_callback(_finish)
+ _wake()
 
 # Lands the motion under way at its end, every segment of it, and takes the trail and the fading picture
 # away. The only way a motion ends.
@@ -189,6 +228,7 @@ func _finish() -> void:
  if _fade!=null: remove_child(_fade);_fade.queue_free();_fade=null
  _trail.clear()
  _pose()
+ _wake()
 
 # How far the dim under the tree is in (`share`, 0..1) and whether it takes the pointer (`takes`); empty
 # without one. It comes in while the orb travels and goes out with the picture of a folded tree, letting
@@ -196,6 +236,30 @@ func _finish() -> void:
 func shade() -> Dictionary:
  if bool(_spec.get("open",false)): return {"share":0.0 if _yielding else _share("orb"),"takes":not _yielding}
  return {} if _fade==null else {"share":1.0-Motion.ease_out(_clock/Motion.TREE_CLOSE),"takes":false}
+
+# ui/main.gd tells whether an open drawer stands over the tree.
+func cover(on: bool) -> void:
+ _covered=on
+ _wake()
+
+# The landed tree runs frame by frame only while there is something to see: open, uncovered, no leaf of it
+# on the pointer, no motion under way and no reduced motion. Folded or with reduced motion everything goes
+# back to rest at once; otherwise it stops where it is and goes on from there.
+func _wake() -> void:
+ var open=bool(_spec.get("open",false));var still=_still()
+ set_process(open and not still and not _covered and not _yielding and _tween==null)
+ if not open or still:
+  for id in _nodes: _nodes[id].settle(_life)
+
+func _process(delta: float) -> void:
+ _stir(delta)
+
+# One step of the landed tree: the one place its icons float and its nodes grow from.
+func _stir(delta: float) -> void:
+ if _still():
+  _wake();return
+ _life+=delta
+ for id in _nodes: _nodes[id].stir(_life)
 
 func _still() -> bool:
  return reduced.is_valid() and reduced.call()
@@ -301,12 +365,13 @@ func _show(id: String) -> void:
  var key=[data.kind,data.icon,data.text,data.cost,data.usable,data.get("closed",false),data.hit]
  var disc: Disc=_nodes.get(id)
  if disc==null or _keys[id]!=key:
-  var focused=disc!=null and disc.has_focus()
+  var focused=disc!=null and disc.has_focus();var shy=focused and not disc.has_focus(true)
   if disc!=null: _drop(id)
   disc=_disc(id,data)
+  disc.phase=Motion.TREE_FLOAT_STEP*_data.keys().find(id);disc.born=_life
   add_child(disc)
   _nodes[id]=disc;_keys[id]=key
-  if focused: disc.grab_focus()
+  if focused: disc.grab_focus(shy)
  disc.position=data.at-disc.size/2.0
  disc.chosen=data.chosen
  disc.drag_payload=payload
@@ -326,6 +391,7 @@ func _disc(id: String, data: Dictionary) -> Disc:
  disc.greyed=not data.usable;disc.disabled=data.get("closed",false)
  disc.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
  for state in ["normal","hover","pressed","focus","disabled"]: disc.add_theme_stylebox_override(state,StyleBoxEmpty.new())
+ disc.offset_transform_pivot=Vector2.ZERO;disc.offset_transform_pivot_ratio=Vector2(0.5,0.5)
  var radius=Disc.drawn_radius(hit)
  disc.glyph=ActionIcons.icon(String(data.icon),Rect2(hit/2.0-radius,hit/2.0-radius,2.0*radius,2.0*radius),not data.usable,true)
  disc.add_child(disc.glyph)
@@ -450,4 +516,5 @@ func _yield(on: bool) -> void:
  _yielding=on
  modulate.a=0.0 if on else 1.0
  mouse_behavior_recursive=Control.MOUSE_BEHAVIOR_DISABLED if on else Control.MOUSE_BEHAVIOR_INHERITED
+ _wake()
  if shaded.is_valid(): shaded.call()

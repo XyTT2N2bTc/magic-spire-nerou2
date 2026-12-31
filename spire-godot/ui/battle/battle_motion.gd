@@ -55,12 +55,30 @@ const TREE_OUTER_AFTER=TREE_INNER_AFTER+TREE_INNER
 const TREE_OUTER=SHORT
 const TREE_CLOSE=FADE
 
+# Action tree, landed. The icon of a usable node floats: its scale, its turn (radians) and its rise (share
+# of the drawn radius) each follow a sine of their own speed (radians a second), so the three never line
+# up; tree_float gives them. A node steps TREE_FLOAT_STEP radians away from the one before it, and a new
+# one takes TREE_FLOAT_IN to reach the full swing. The node pointed at grows to TREE_HOT_SCALE, and back,
+# over TREE_HOT on ease_out.
+const TREE_FLOAT_SCALE=0.022
+const TREE_FLOAT_TURN=0.026
+const TREE_FLOAT_RISE=0.03
+const TREE_FLOAT_SPEEDS=Vector3(1.9,1.3,1.6)
+const TREE_FLOAT_STEP=2.4
+const TREE_FLOAT_IN=EXPAND
+const TREE_HOT_SCALE=1.13
+const TREE_HOT=SHORT
+
 # Motion trail: one afterimage per entry of TRAIL_LAGS, standing where its node was that many seconds
 # before, at the opacity of the same entry of TRAIL_ALPHAS. At the node's peak speed an image is longer
 # by TRAIL_STRETCH along the way, in step with the speed below it, and thinner by as much across.
 const TRAIL_LAGS=[0.008,0.016,0.024]
 const TRAIL_ALPHAS=[0.35,0.2,0.1]
 const TRAIL_STRETCH=0.35
+
+# Scale (about 1), turn and rise of a floating icon at a moment, for a node `phase` radians along.
+static func tree_float(at: float, phase: float) -> Vector3:
+ return Vector3(1.0+TREE_FLOAT_SCALE*sin(at*TREE_FLOAT_SPEEDS.x+phase),TREE_FLOAT_TURN*sin(at*TREE_FLOAT_SPEEDS.y+phase),TREE_FLOAT_RISE*sin(at*TREE_FLOAT_SPEEDS.z+2.0*phase))
 
 # Cubic ease out, 0 -> 1: fast at the start, slowing to a stop. `p` is clamped to 0..1, so a clock
 # before its start reads 0 and one past its end exactly 1.
