@@ -25,6 +25,8 @@ static func run(t) -> void:
  ui.game.dispatch(ui.game.command(away.payload,ui.view.version),ui.view.version);ui.render();await t.frames()
  await Pointer.press(t,t.action_button("Posture_sit","node"))
  t.check(not ui.view.wall_position.at_wall and t.action_button("Posture_stand_wall","node")==null,"WALL UI leaving removes wall-only option")
+ # The first press on the page only folds an open tree.
+ t.fold_action_tree()
  await t.start_practice("StartShortGlovePractice")
  before=ui.game.export_snapshot()
  await t.inspect_body("neck")

@@ -671,6 +671,14 @@ func action_button(type: String, group: String="attack", destination: String="")
    if tree._leaves_of(category).any(func(leaf):return leaf.id==id): tap(tree.node(tree.CATEGORY+category))
  return ui.find_child(id,true,false)
 
+# The only way a check folds an open action tree: a real click on the orb. The first press on the page
+# only folds the tree, so a check calls this before it presses a card, a menu entry or a status under
+# it. Does nothing when the tree is already folded.
+func fold_action_tree() -> void:
+ if not is_instance_valid(ui) or not ui.action_menu_open: return
+ var entry=ui.find_child("ActionMenuButton",true,false)
+ check(entry!=null and tap(entry) and not ui.action_menu_open,"ACTION TREE a real click on the orb folds the tree")
+
 func drag_control_to(button: Control, actor: String) -> void:
  check(button!=null and button.is_visible_in_tree(),"fixed action drag source is a visible leaf of the action tree")
  await lift(button.get_global_rect().get_center())

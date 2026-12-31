@@ -287,12 +287,13 @@ static func run(t) -> void:
  await press(t,ui.actor_targets[second])
  t.check(ui.selected_enemy==second and ui.game.export_snapshot()==before,"TARGET sprite click selects enemy without action or random change")
  t.check(ui.layout.get_instance_id()==layout_id and ui.card_buttons.values()[0].get_instance_id()==card_id and ui.game.view_reads==reads,"TARGET selection updates attacks without rebuilding scene/cards or reprojecting rules")
- # The tree is opened by real clicks before the log drawer and stays under it. The drawer covers every
- # leaf, so the outside click below lands on an action beside it: a hand card.
+ # The first press on the page folds an open tree, so it is folded before the menu entry is pressed. The
+ # outside click below lands on an action beside the drawer: a hand card.
  t.action_button("BasicAttack_strike_0","node")
  var tree=ui._action_tree()
  var attacks=tree._leaves_of("attack")+tree._leaves_of("cast")
  t.check(["strike","heavy","kick","fireball"].all(func(type):return attacks.any(func(leaf):return leaf.row.payload.type==type)) and attacks.all(func(leaf):return leaf.row.payload.enemy==second),"TARGET every attack leaf now shows the clicked enemy's row")
+ t.fold_action_tree()
  await t.open_menu();await Navigation.press(t,"OpenLog")
  t.check(ui.show_log and not ui.show_menu,"LOG menu opens one shared log drawer")
  await Navigation.press(t,"LogDetails")
@@ -303,9 +304,9 @@ static func run(t) -> void:
  var drawer=ui.find_child("InformationDrawer",true,false).get_global_rect()
  var shade=ui.find_child("DismissDrawer",true,false).get_global_rect()
  var under=ui.card_buttons.values().filter(func(card):return shade.has_point(card.get_global_rect().get_center()) and not drawer.has_point(card.get_global_rect().get_center()))
- t.check(not under.is_empty() and ui.action_menu_open,"LOG fixture leaves a hand card beside the drawer and the tree open under it")
+ t.check(not under.is_empty(),"LOG fixture leaves a hand card beside the drawer")
  if not under.is_empty(): await press(t,under[0])
- t.check(not ui.show_log and ui.action_menu_open and ui.selected_card=="" and ui.keyboard_input.selection.is_empty() and ui.game.export_snapshot()==before,"LOG outside click dismisses without choosing, arming or executing the action under it")
+ t.check(not ui.show_log and ui.selected_card=="" and ui.keyboard_input.selection.is_empty() and ui.game.export_snapshot()==before,"LOG outside click dismisses without choosing, arming or executing the action under it")
  t.check(ui.layout.get_instance_id()==layout_id and ui.card_buttons.values()[0].get_instance_id()==card_id,"LOG navigation preserves scene and hand instances")
  await press(t,t.action_button("BasicAttack_strike_0","node"));await press(t,ui.actor_targets[second])
  t.check(ui.view.energy==2,"TARGET attack executes once after log dismissal")
@@ -429,11 +430,13 @@ static func unavailable_body_hint(t) -> void:
   var available=ui.view.body_regions.filter(func(body):return ui._body_card_actions(body.id,card.uid).any(func(c):return c.valid and c.payload.free))
   t.check(not unavailable.is_empty() and not available.is_empty(),"TARGET fixture has both unavailable and legal free region targets")
   if unavailable.is_empty() or available.is_empty(): continue
-  # Combination: a card drag folds an open action tree and the dwell rule below applies unchanged.
+  # Combination: with an open action tree the first press only folds it; the next one drags the card.
   if not scaled: t.action_button("DeepBreath","node")
   var before=ui.game.export_snapshot();var point=t.card_point(card.uid)
   await t.lift(point)
-  if not scaled: t.check(t.root.gui_is_dragging() and not ui.action_menu_open and ui.find_child("DeepBreath",true,false)==null,"TARGET dragging a card folds the open action tree")
+  if not scaled:
+   t.check(not t.root.gui_is_dragging() and not ui.action_menu_open and ui.find_child("DeepBreath",true,false)==null,"TARGET a press on a card under the open action tree only folds the tree")
+   await t.mouse_button(point,MOUSE_BUTTON_LEFT,false);await t.lift(point)
   var ghost=t.root.find_child("CardDragPreview",true,false)
   t.check(ghost!=null and ghost.z_index>ui.find_child("BodyEquipmentPanel",true,false).z_index and ghost.mouse_filter==Control.MOUSE_FILTER_IGNORE and ghost.get_child(0).effect_free and not ghost.get_child(0).single_face,"TARGET card drag preview stays above body sidebar and does not intercept drops")
   var plus=ui.layout.body.get_node("Canvas/BodyPlus")
