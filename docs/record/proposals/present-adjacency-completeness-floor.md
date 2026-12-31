@@ -15,7 +15,7 @@
 - 管线条目＝冻结的命名形状（`PRESENT_PIPELINE_SHAPES`／`PRESENT_PIPELINE_EXACT` 常量，单一声明）：
   节重建、present 内同步、构建入口、节键、节键命中探针、节拆卸、节级全量谓词，以及 `render`／
   `_present_needs_full_render`。新增落在形状内的例程必须入表，否则 `present_pipeline_routines_are_registered` 红。
-- 符号下限＝`PRESENT_SYMBOL_FLOOR=108`，只许增；下调须同批写明理由。
+- 符号下限＝`PRESENT_SYMBOL_FLOOR=127`，只许增；下调须同批写明理由。
 - 本片只改声明表与表头注释，零运行行为变化；`section_read_sets_are_pinned` 的冻结读集实跑零移动。
 
 ## 残差（仍靠评审）

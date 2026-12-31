@@ -246,7 +246,7 @@ const PRESENT_PIPELINE_SHAPES=[
 const PRESENT_PIPELINE_EXACT=["render","_present_needs_full_render"]
 # Frozen lower bound for the table symbol count (keys and children). It only goes up; lowering it
 # requires an explicit same-batch reason in the commit message.
-const PRESENT_SYMBOL_FLOOR=108
+const PRESENT_SYMBOL_FLOOR=127
 # External boundary symbols: owner prefix (dotted symbol) or bare name -> source file.
 const PRESENT_EXTERNAL_OWNERS={
  "header":"res://ui/shell/header.gd",
