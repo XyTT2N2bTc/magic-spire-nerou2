@@ -1058,7 +1058,7 @@ static func action_tree_still(t) -> void:
   ui.display_settings.reduced_card_motion=false
   await t.frames()
   landings.append([moving,at_end,landed(tree),ui.action_menu_open])
-  if ui.action_menu_open: t.tap(orb.call())
+  t.fold_action_tree()
  t.check(landings==[[true,true,true,true],[true,true,true,true],[true,true,true,false]],"ACTION TREE action_tree_still: turned on in the middle it lands at the next step and turned off it plays nothing again: "+str(landings))
  ui.display_settings.action_tree_both_rings=false;ui.display_settings.reduced_card_motion=still
  ui.restart(42);await t.frames()
