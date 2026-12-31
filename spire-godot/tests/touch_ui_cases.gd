@@ -280,7 +280,8 @@ static func leaf_taps(t) -> void:
  t.check(reason!="" and is_instance_valid(ui.term_popup) and t.visible_text(ui.term_popup).contains(reason) and ui.keyboard_input.selection.is_empty() and ui.game.export_snapshot()==before,"LEAF TAPS leaf_taps: an unusable leaf keeps saying why and never executes")
  ui.restart(42);await t.frames()
 
-# The tap that opens the tree starts the motion and does not cut it short itself. A finger put down in the
+# The tap that opens the tree starts the motion and does not cut it short itself, nor does a finger that is
+# only lifted in the middle of it. A finger put down in the
 # middle of any segment lands the motion first: the touch bridge notes the leaf at its final place, and the
 # tap counts as the first one on it; the second submits once.
 static func motion_taps(t) -> void:
@@ -299,6 +300,7 @@ static func motion_taps(t) -> void:
   var tree=ui._action_tree();wheel.hold(tree)
   var started=ui.action_menu_open and tree._tween!=null
   wheel.run_to(tree,middles[part])
+  put(t,start,false)
   var breath=tree.node("DeepBreath")
   var moving=started and breath!=null and not wheel.landed(tree)
   t.check(moving,"LEAF TAPS motion_taps: the tap that opens the tree lets it play: "+part)

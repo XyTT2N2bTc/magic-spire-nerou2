@@ -2366,10 +2366,11 @@ static func battle_metrics_tokens(t) -> void:
 
 # Action tree layout (ui/battle/radial_layout.gd) over both characters' leaf sets, one opened category
 # at a time, all together, and with categories missing, for the desktop, the coarse and the largest hit
-# area. Everything is measured from the returned points: fixed category directions, no leaf lost or
-# out of order, every pair of hit circles (last to first, inner ring and centre button included) at
-# least one gap apart, every circle inside the bounds, links owned by their category and ending on
-# the drawn edges, and `release` alone or with the rest never owning a leaf or an outer link.
+# area. Everything is measured from the returned points: the given centre, fixed category directions, no
+# leaf lost or out of order, every hit circle and every name strip inside the bounds and clear of all the
+# others (last to first, inner ring and centre button included), neighbours no closer than keeps them clear
+# whichever way they lie, links owned by their category and ending on the drawn edges, and `release` alone
+# or with the rest never owning a leaf or an outer link.
 # The full original set is a capacity bound (18 leaves), not a set the rules offer at once.
 static func action_tree_radial_layout(t) -> void:
  var strikes=["strike_0","strike_1","heavy_0","heavy_1","kick_0","kick_1","kick_2","kick_3","kick_4","kick_5","kick_6","kick_7"]
@@ -2389,42 +2390,52 @@ static func action_tree_radial_layout(t) -> void:
  for dpi in [92,405,500]:
   var tokens=BattleMetrics.tokens(BattleMetrics.dp_per_logical(1080,dpi))
   var regions=BattleMetrics.regions(Vector2(1600,900),tokens)
-  var hit=float(tokens.hit);var gap=float(tokens.gap_m);var orb=maxf(regions.action_orb.size.x,hit)
-  t.check(hit=={92:56.0,405:102.0,500:112.0}[dpi],"ACTION TREE action_tree_radial_layout fixture: dpi %d gives the desktop, the coarse and the largest hit area: %s" % [dpi,str(hit)])
-  tokens.merge({"tree_radii":regions.tree_radii,"orb":regions.action_orb.size.x})
+  t.check(tokens.hit=={92:56,405:102,500:112}[dpi],"ACTION TREE action_tree_radial_layout fixture: dpi %d gives the desktop, the coarse and the largest hit area: %s" % [dpi,str(tokens.hit)])
+  var hit=float(regions.tree_hit);var orb=maxf(regions.action_orb.size.x,float(tokens.hit));var center: Vector2=regions.tree_center
+  tokens={"hit":hit,"coarse":tokens.coarse,"tree_radii":regions.tree_radii,"orb":orb}
   var bounds: Rect2=regions.tree_bounds
+  # The widest name strip about a node: under its drawn edge, 1.1 hit diameters wide.
+  var strip=RadialLayout.name_rect(hit)
+  t.check(hit==(88.0 if dpi==92 else 112.0) and center==Vector2(800,450) and bounds==Rect2(8,8,1584,884) and is_equal_approx(strip.size.x,hit*1.1) and is_equal_approx(strip.get_center().x,0.0) and strip.position.y>=hit*0.46 and strip.size.y>=roundf(hit*0.2)*1.2,"ACTION TREE action_tree_radial_layout: the tree stands in the middle of the canvas with nodes of its own size and names under them: "+str([hit,center,bounds,strip]))
+  var apart=Vector2(strip.end.x,strip.end.y).length()+hit/2.0
   for case in cases:
    var before=[case[1].duplicate(true),tokens.duplicate(true)]
-   var out=RadialLayout.layout(regions.tree_center,case[1],case[2],case[3],tokens,bounds)
+   var out=RadialLayout.layout(center,case[1],case[2],case[3],tokens,bounds)
    var tag="ACTION TREE action_tree_radial_layout hit=%d %s: " % [int(hit),case[0]]
    var single=not case[3]
    var full=case[0]=="original all"
    t.check(before==[case[1],tokens],tag+"the inputs stay as given")
    var ids=case[1].map(func(c):return c.id)
-   var fixed=out.inner.keys()==ids and ids.all(func(id):return out.inner[id].distance_to(out.center+directions[id].normalized()*regions.tree_radii.x)<0.01)
+   var fixed=out.inner.keys()==ids and ids.all(func(id):return out.inner[id].distance_to(center+directions[id].normalized()*regions.tree_radii.x)<0.01)
    t.check(fixed,tag+"every category keeps its own diagonal on the inner ring whichever others are missing: "+str(out.inner))
    # Clockwise order read from the points; the reading starts at the first expected leaf.
    var around=out.outer.keys()
-   around.sort_custom(func(a,b):return (out.outer[a]-out.center).angle()<(out.outer[b]-out.center).angle())
+   around.sort_custom(func(a,b):return (out.outer[a]-center).angle()<(out.outer[b]-center).angle())
    if not case[4].is_empty() and case[4][0] in around:
     var first=around.find(case[4][0])
     around=around.slice(first)+around.slice(0,first)
    t.check(around==case[4],tag+"every leaf is placed once, clockwise in its category's order, none for release: "+str(around))
-   var circles=[["orb",out.center,orb/2.0]]
+   var circles=[["orb",center,orb/2.0]];var names={}
    for id in out.inner: circles.append([id,out.inner[id],hit/2.0])
    for leaf in out.outer: circles.append([leaf,out.outer[leaf],hit/2.0])
+   for circle in circles.slice(1): names[circle[0]]=Rect2(circle[1]+strip.position,strip.size)
    var close=[]
    for i in circles.size():
     for j in i:
      var room=circles[i][1].distance_to(circles[j][1])-circles[i][2]-circles[j][2]
-     if room<gap-0.01: close.append([circles[i][0],circles[j][0],room])
-   t.check(close.is_empty(),tag+"every two hit circles are at least one gap apart: "+str(close))
-   var spilled=circles.filter(func(c):return not bounds.grow(0.01).encloses(Rect2(c[1]-Vector2.ONE*c[2],Vector2.ONE*c[2]*2.0)))
-   t.check(spilled.is_empty(),tag+"every hit circle is inside the bounds: "+str(spilled))
+     if room<0.0: close.append([circles[i][0],circles[j][0],room])
+     for pair in [[circles[i],circles[j]],[circles[j],circles[i]]]:
+      if not names.has(pair[1][0]): continue
+      var name: Rect2=names[pair[1][0]]
+      if pair[0][1].distance_to(pair[0][1].clamp(name.position,name.end))<pair[0][2]: close.append([pair[0][0],"name of",pair[1][0]])
+     if names.has(circles[i][0]) and names.has(circles[j][0]) and names[circles[i][0]].intersects(names[circles[j][0]]): close.append(["names of",circles[i][0],circles[j][0]])
+   t.check(close.is_empty(),tag+"no hit circle and no name meets another node's: "+str(close))
+   var spilled=circles.filter(func(c):return not bounds.grow(0.01).encloses(Rect2(c[1]-Vector2.ONE*c[2],Vector2.ONE*c[2]*2.0)) or (names.has(c[0]) and not bounds.grow(0.01).encloses(names[c[0]])))
+   t.check(spilled.is_empty(),tag+"every hit circle and every name is inside the bounds: "+str(spilled))
    # One link per category from the centre button and one per leaf from the category owning it.
    var owners={}
    for category in case[1]:
-    owners[[category.id,""]]=[out.center,orb,out.inner.get(category.id,Vector2.INF)]
+    owners[[category.id,""]]=[center,orb,out.inner.get(category.id,Vector2.INF)]
     for leaf in category.leaves:
      if leaf in case[4]: owners[[category.id,leaf]]=[out.inner.get(category.id,Vector2.INF),hit,out.outer.get(leaf,Vector2.INF)]
    var wrong=[]
@@ -2433,32 +2444,34 @@ static func action_tree_radial_layout(t) -> void:
     owners.erase([link.category,link.leaf])
     if ends.is_empty(): wrong.append(["not owned",link]);continue
     var way: Vector2=(ends[2]-ends[0]).normalized()
-    if link.from.distance_to(ends[0]+way*ends[1]*0.42)>0.01 or link.to.distance_to(ends[2]-way*hit*0.42)>0.01 or link.width!=(3.0 if dpi==92 else 5.0): wrong.append(["off the edge",link])
+    if link.from.distance_to(ends[0]+way*ends[1]*0.46)>0.01 or link.to.distance_to(ends[2]-way*hit*0.46)>0.01 or link.width!=(3.0 if dpi==92 else 5.0): wrong.append(["off the edge",link])
    t.check(wrong.is_empty() and owners.is_empty(),tag+"links join the drawn edges of a category and its own leaves, each exactly once: "+str([wrong,owners.keys()]))
    if single and not case[4].is_empty():
-    # An opened category fans out evenly about its own direction, neighbours exactly one gap apart.
+    # An opened category fans out evenly about its own direction, neighbours exactly as far apart as they
+    # have to be.
     var axis: Vector2=directions[case[2]].normalized()
     var uneven=[]
     for i in case[4].size():
-     var from: Vector2=out.outer[case[4][i]]-out.center
-     var twin: Vector2=out.outer[case[4][case[4].size()-1-i]]-out.center
+     var from: Vector2=out.outer[case[4][i]]-center
+     var twin: Vector2=out.outer[case[4][case[4].size()-1-i]]-center
      if (2.0*from.dot(axis)*axis-from).distance_to(twin)>0.01: uneven.append(case[4][i])
-     if i>0 and absf(out.outer[case[4][i]].distance_to(out.outer[case[4][i-1]])-hit-gap)>0.01: uneven.append([case[4][i-1],case[4][i]])
-    t.check(uneven.is_empty(),tag+"the opened leaves mirror about their category's direction, neighbours exactly one gap apart: "+str(uneven))
-   # Only the full capacity set outgrows the coarse rings: first a larger circle with the centre moved
-   # just inside the bounds, and at the largest hit area the stretched ring.
-   t.check(out.overflow==(full and hit==112.0),tag+"only the capacity set at the largest hit area needs the stretched ring: "+str(out.overflow))
-   var reaches=out.outer.values().map(func(p):return p.distance_to(out.center))
-   var kept=out.center==regions.tree_center and reaches.all(func(r):return absf(r-regions.tree_radii.y)<0.01)
-   if not full or dpi==92: t.check(kept,tag+"what fits keeps the given centre and the outer radius of the region table: "+str([out.center,reaches]))
-   elif dpi==405: t.check(reaches.all(func(r):return r>regions.tree_radii.y+1.0 and absf(r-reaches[0])<0.01) and is_equal_approx(out.center.x,regions.tree_center.x) and absf(out.center.y-hit/2.0-reaches[0]-bounds.position.y)<0.01,tag+"a larger circle moves the centre only until it touches the bounds: "+str([out.center,reaches]))
+     if i>0 and absf(out.outer[case[4][i]].distance_to(out.outer[case[4][i-1]])-apart)>0.01: uneven.append([case[4][i-1],case[4][i]])
+    t.check(uneven.is_empty(),tag+"the opened leaves mirror about their category's direction at the least distance that keeps names clear: "+str(uneven))
+   # The ring starts at the radius of the region table and widens only where a leaf would meet a category
+   # or where the leaves need more room; past the bounds, with the capacity set on the coarse tree, it is
+   # stretched sideways.
+   var reaches=out.outer.values().map(func(p):return p.distance_to(center))
+   t.check(out.overflow==(full and hit==112.0),tag+"only the capacity set on the coarse tree needs the stretched ring: "+str(out.overflow))
+   if not out.overflow and not reaches.is_empty():
+    var low=float(regions.tree_radii.y)
+    t.check(reaches.all(func(r):return absf(r-reaches[0])<0.01) and reaches[0]>=low-0.01 and (case[4].size()>1 or reaches[0]<low+hit*0.25),tag+"the leaves share one circle about the centre, no smaller than the region table's and for a lone leaf hardly larger: "+str(reaches))
 
 # docs/spec/battle-ui-dependencies.md「区划」: the region table reproduces the battle geometry that
 # was literal before it existed, and only viewport size changes recompute it (never a card play).
 static func battle_metrics_geometry(t) -> void:
  # Layout v2 keys (docs/record/proposals/battle-rewrite-v2.md §3.2, §5.2) are pure table data:
  # both density columns keep every resident leaf rect inside the canvas and disjoint, every
- # control at least `hit`, the whole action tree inside tree_bounds, and the hero rect and its
+ # control at least `hit`, the starting rings of the action tree inside tree_bounds, and the hero rect and its
  # status row inside stage and disjoint from the rest at wall distance 0..4, 7 (clamped to 4) and no wall (2).
  var desktop_regions=BattleMetrics.regions(Vector2(1600,900),BattleMetrics.tokens(BattleMetrics.dp_per_logical(1080,92)))
  var coarse_regions=BattleMetrics.regions(Vector2(1600,900),BattleMetrics.tokens(BattleMetrics.dp_per_logical(1080,405)))
@@ -2483,7 +2496,7 @@ static func battle_metrics_geometry(t) -> void:
    if BattleMetrics.hero_rect(regions,pair[0],pair[1])!=BattleMetrics.hero_rect(regions,pair[2],pair[3]) or BattleMetrics.hero_status_rect(regions,pair[0],pair[1])!=BattleMetrics.hero_status_rect(regions,pair[2],pair[3]): same.append(pair)
   t.check(same.is_empty() and BattleMetrics.hero_rect(regions,3,true)!=BattleMetrics.hero_rect(regions,4,true) and BattleMetrics.hero_rect(regions,-1,true)!=BattleMetrics.hero_rect(regions,1,true),"METRICS v2 "+tag+"hero and status row: distance 7 sits at 4, no wall at 2, negative at 0, 3 differs from 4: "+str(same))
   var bounds: Rect2=regions.tree_bounds
-  var reach=float(regions.tree_radii.y)+float(regions.hit)/2.0
+  var reach=float(regions.tree_radii.y)+float(regions.tree_hit)/2.0
   var tree_box=Rect2(regions.tree_center-Vector2(reach,reach),Vector2(reach,reach)*2.0)
   t.check(bounds.encloses(tree_box),"METRICS v2 "+tag+"outer ring plus half a node fits in tree_bounds: "+str(tree_box)+" in "+str(bounds))
  # Superseded keys keep their pre-layout-v2 values (no reader changes in this table revision);
@@ -2682,6 +2695,8 @@ static func battle_three_viewports(t) -> void:
   t.check(ui.action_menu_open,"VIEWPORTS "+tag+" a real click opens the action entry")
   await t.capture("ui-v2-"+tag+"-open.png")
   var frozen=ui.game.export_snapshot()
+  # The open tree covers the page: it is folded before the card is picked up.
+  t.tap(ui.find_child("ActionMenuButton",true,false));await t.frames()
   var uid=ui.view.hand[0].uid;var start=t.card_point(uid)
   await t.lift(start);await t.frames(30)
   t.check(t.root.gui_is_dragging(),"VIEWPORTS "+tag+" a real card drag reaches the target state")

@@ -63,6 +63,12 @@
       "replace": "const CHECKPOINT_PRIORITY=[\"battle_end\",\"prepare_end\",\"floor\"]\n\n# mutation probe: a core-side reference to the ui module\nfunc _mutation_probe_slice() -> String:\n return \"res://ui/main.gd\"",
       "suite": "architecture"
     },
+    "motion_trail_has_no_clock": {
+      "file": "ui/battle/motion_trail.gd",
+      "find": "func clear() -> void:\n _ways=[]\n",
+      "replace": "func clear() -> void:\n create_tween()\n _ways=[]\n",
+      "suite": "architecture"
+    },
     "run_identity_single_writer": {
       "file": "ui/main.gd",
       "find": "var seed_copied_until=0",
@@ -2082,9 +2088,9 @@
       "execution": "ui"
     },
     "action_tree_nodes": {
-      "file": "ui/main.gd",
-      "find": "const ACTION_TREE_RIGHT=1412.0\n",
-      "replace": "const ACTION_TREE_RIGHT=1600.0\n",
+      "file": "ui/battle/radial_layout.gd",
+      "find": " return name_rect(hit).end.length()+hit/2.0\n",
+      "replace": " return hit+8.0\n",
       "suite": "basic_attacks",
       "execution": "ui"
     },

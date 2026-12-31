@@ -8,7 +8,11 @@ const Navigation=preload("res://tests/interface_ui_cases.gd")
 static func run(t) -> void:
  await action_menu(t)
  await action_tree_memory(t)
+ await action_tree_dim(t)
  await action_tree_nodes(t)
+ await action_tree_names(t)
+ await action_tree_icons(t)
+ await action_tree_life(t)
  await action_tree_motion(t)
  await action_tree_change(t)
  await action_tree_interrupt(t)
@@ -204,25 +208,6 @@ static func action_menu(t) -> void:
  t.check(ring and not ui.action_menu_open and not ui.show_menu and bare.call() and ui.game.export_snapshot()==frozen,"ACTION TREE Escape folds the leaves, then the tree, before any drawer")
  t.action_button("DeepBreath","node");t.tap(ui.find_child("ActionMenuButton",true,false));await t.frames()
  t.check(not ui.action_menu_open and bare.call() and ui.game.export_snapshot()==frozen,"ACTION TREE pressing the orb again folds the tree")
- # Blank: a point over a hand card that no node covers is not blank; the stage between nodes is.
- t.action_button("DeepBreath","node");await t.frames()
- var blank=t.blank_stage_point("CardCastZone")
- var other=String(ui.selected_enemy)
- await t.move_mouse(blank)
- # The fold swallows the press: the control under the pointer must never receive it.
- var receiver=t.root.gui_get_hovered_control()
- var reached=[]
- var spy=func(event: InputEvent):
-  if event is InputEventMouseButton and event.pressed: reached.append(event)
- if receiver!=null: receiver.gui_input.connect(spy)
- await t.mouse_button(blank,MOUSE_BUTTON_LEFT,true);await t.mouse_button(blank,MOUSE_BUTTON_LEFT,false)
- if receiver!=null: receiver.gui_input.disconnect(spy)
- t.check(receiver!=null and reached.is_empty() and not ui.action_menu_open and ui.selected_enemy==other and ui.game.export_snapshot()==frozen,"ACTION TREE a blank press folds the tree and goes no further: the pressed control received "+str(reached.size())+" press(es)")
- t.action_button("DeepBreath","node")
- var uid=ui.view.hand[0].uid
- await t.lift(t.card_point(uid));await t.frames()
- t.check(t.root.gui_is_dragging() and not ui.action_menu_open and bare.call(),"ACTION TREE starting a card drag folds the tree")
- await t.move_mouse(Vector2(800,40),true);await t.mouse_button(Vector2(800,40),MOUSE_BUTTON_LEFT,false);await t.frames()
  t.action_button("DeepBreath","node")
  await keys.tap(t,KEY_B)
  var layered=[ui.show_body,ui.action_menu_open]
@@ -239,12 +224,6 @@ static func action_menu(t) -> void:
  lie_icon.free()
  var orb_icon=ui.find_child("ActionMenuButton",true,false).get_node_or_null("ActionIcon")
  t.check(orb_icon!=null and orb_icon.kind=="menu" and orb_icon.texture!=null and orb_icon.mouse_filter==Control.MOUSE_FILTER_IGNORE,"ACTION TREE the orb shows the menu icon, which never takes the click")
- # The battle "+" of the body dock opens the same layer without the keyboard's own fold: the render showing the layer folds the tree.
- if not ui.action_menu_open: t.tap(ui.find_child("ActionMenuButton",true,false))
- await t.frames()
- var open_before=ui.action_menu_open
- t.tap(ui.find_child("BodyPlus",true,false));await t.frames()
- t.check(open_before and ui.show_body and not ui.action_menu_open and bare.call(),"ACTION TREE opening the body layer from the battle plus button folds the tree: open_before="+str(open_before)+" show_body="+str(ui.show_body)+" action_menu_open="+str(ui.action_menu_open))
  ui.restart(42);await t.frames()
 
 # What the tree remembers: a category the player unfolds comes back by itself at the next opening of
@@ -293,17 +272,114 @@ static func action_tree_memory(t) -> void:
  t.check(shown.call()==first,"ACTION TREE action_tree_memory: a new run opens with the ring only")
  ui.restart(42);await t.frames()
 
+# The dim under the open tree, for both characters in the four phases that act. It covers the whole canvas
+# in the frame of the press, comes in with the travelling orb and goes out with the picture of a folded
+# tree. The hero, a raised hand card and the header are drawn under it and the tree over it, and a pointer
+# anywhere beside the nodes finds the dim: a press there folds the tree and does nothing else, whatever
+# lies below. Nearest counterexamples: from the frame it folds the dim lets a pointer through, the release
+# category changes it for the dim of the picker with no frame between, a drawer stands over both, and a
+# target choice, a submit, a dragged leaf and another phase take it away at once.
+static func action_tree_dim(t) -> void:
+ var ui=t.ui
+ var keys=preload("res://tests/keyboard_ui_cases.gd");var layers=preload("res://tests/body_layout_ui_cases.gd")
+ var palette=preload("res://ui/visual_theme.gd")
+ var character=ui.selected_character;var still=ui.display_settings.reduced_card_motion
+ ui.display_settings.reduced_card_motion=false
+ var orb=func(): return ui.find_child("ActionMenuButton",true,false)
+ var dims=func() -> Array: return ui.layout.get_children().filter(func(node):return String(node.name).contains("BattleFilter"))
+ # Colour, extent and strength of the one dim on the page, or what is wrong with it.
+ var strength=func() -> float:
+  var on=dims.call()
+  if on.size()!=1 or on[0].get_global_rect()!=Rect2(0,0,1600,900) or on[0].color!=palette.color(&"filter.wheel") or not is_equal_approx(on[0].color.a,0.65): return -1.0
+  return on[0].modulate.a
+ var faults=[];var read=0
+ for page in [["original","battle"],["witch","prepare"],["original","rest"],["witch","prison"]]:
+  await release_page(t,page[0],page[1],["thigh"])
+  var bare=dims.call().is_empty()
+  t.tap(orb.call());hold(ui._action_tree())
+  var tree=ui._action_tree()
+  var steps=[strength.call()]
+  run_to(tree,Motion.TREE_MOVE/2.0);steps.append(strength.call())
+  run_to(tree,Motion.TREE_MOVE);steps.append(strength.call())
+  if not bare or not is_zero_approx(steps[0]) or not is_equal_approx(steps[1],0.875) or not is_equal_approx(steps[2],1.0): faults.append(page+["coming in",bare,steps])
+  run_to(tree,1.0)
+  if dims.call().size()!=1: continue
+  var dim=dims.call()[0]
+  var covered=[ui.find_child("HeroArt",true,false),ui.find_child("OpenMenu",true,false)]
+  if covered.any(func(node):return node==null or layers.drawn_z(node)>=layers.drawn_z(dim)) or 200>=layers.drawn_z(dim) or layers.drawn_z(orb.call())<=layers.drawn_z(dim): faults.append(page+["layers"])
+  t.tap(orb.call());hold(tree)
+  steps=[strength.call(),dim.mouse_filter==Control.MOUSE_FILTER_IGNORE]
+  run_to(tree,Motion.TREE_CLOSE/2.0);steps.append(strength.call())
+  run_to(tree,Motion.TREE_CLOSE+0.01)
+  read+=1
+  if not is_equal_approx(steps[0],1.0) or not steps[1] or not is_equal_approx(steps[2],0.125) or not dims.call().is_empty() or layers.drawn_z(orb.call())>=200: faults.append(page+["going out",steps,dims.call().size()])
+ t.check(faults.is_empty() and read==4,"ACTION TREE action_tree_dim: one dim over the whole page comes with the open tree and goes with it, above the page and below the tree: read=%d faults=%s" % [read,str(faults.slice(0,8))])
+ # Presses beside the nodes, on whatever lies under the dim.
+ ui.display_settings.reduced_card_motion=true
+ ui.selected_character="original";ui.restart(42);await t.frames()
+ var frozen=ui.game.export_snapshot();var chosen=String(ui.selected_enemy)
+ var places={"enemy":ui.actor_targets[String(ui.view.enemies.back().id)].get_global_rect().get_center(),"hand card":t.card_point(ui.view.hand[0].uid),"end of turn":ui.end_button.get_global_rect().get_center(),"menu":ui.find_child("OpenMenu",true,false).get_global_rect().get_center(),"body":ui.find_child("BodyPlus",true,false).get_global_rect().get_center(),"action log":ui.find_child("OpenBattleLog",true,false).get_global_rect().get_center(),"closed place of the orb":orb.call().get_global_rect().get_center(),"corner":Vector2(3,897)}
+ var through=[]
+ for place in places:
+  t.tap(orb.call())
+  var tree=ui._action_tree()
+  var under=hover_at(t,places[place])
+  await t.lift(places[place])
+  var dragged=t.root.gui_is_dragging()
+  await t.mouse_button(places[place]+Vector2(0,-42),MOUSE_BUTTON_LEFT,false)
+  if String(under.name if under!=null else "nothing")!="BattleFilter" or dragged or ui.action_menu_open or not dims.call().is_empty() or ui.selected_enemy!=chosen or ui.selected_card!="" or ui.show_body or ui.show_menu or ui.show_log or not ui.keyboard_input.selection.is_empty() or ui.game.export_snapshot()!=frozen: through.append([place,under,dragged,ui.action_menu_open,dims.call().size()])
+ t.check(through.is_empty(),"ACTION TREE action_tree_dim: a press beside the nodes folds the tree and reaches nothing under the dim: "+str(through))
+ # A finger that lands on the page: the same.
+ t.tap(orb.call())
+ await preload("res://tests/touch_ui_cases.gd").tap_at(t,places["hand card"])
+ t.check(not ui.action_menu_open and ui.selected_card=="" and ui.game.export_snapshot()==frozen,"ACTION TREE action_tree_dim: a tap beside the nodes only folds the tree")
+ # The layer over it and the layer after it.
+ t.tap(orb.call())
+ await keys.tap(t,KEY_L)
+ var shut=ui.find_child("DismissDrawer",true,false)
+ var over=hover_at(t,shut.get_global_rect().get_center()) if shut!=null else null
+ t.check(ui.show_log and shut!=null and over!=null and (over==shut or ui.drawer_layer.is_ancestor_of(over)) and layers.drawn_z(shut)>layers.drawn_z(orb.call()) and is_equal_approx(strength.call(),1.0) and ui.action_menu_open,"ACTION TREE action_tree_dim: a drawer stands over the tree and its dim")
+ await keys.tap(t,KEY_ESCAPE)
+ await release_page(t,"original","battle",["thigh"])
+ t.tap(orb.call())
+ var wheel=strength.call()
+ t.tap(ui._action_tree().node("ManualRelease"))
+ var picked=dims.call()
+ t.check(is_equal_approx(wheel,1.0) and picked.size()==1 and picked[0].color==palette.color(&"filter.dim") and picked[0].modulate.a==1.0 and ui.layout.get_node_or_null("RestraintPicker")!=null and layers.drawn_z(ui.layout.get_node("RestraintPicker"))>layers.drawn_z(picked[0]),"ACTION TREE action_tree_dim: the release category leaves the page dimmed for the picker in the frame of the press")
+ await keys.tap(t,KEY_ESCAPE)
+ # Ways out that show the page at once, with motion on.
+ ui.display_settings.reduced_card_motion=false
+ ui.restart(42);ui.game.state.pressure=40;ui.render();await t.frames()
+ var gone={}
+ t.tap(t.action_button("BasicAttack_strike_0","node"));gone.target=dims.call().is_empty()
+ await keys.tap(t,KEY_ESCAPE)
+ t.tap(t.action_button("DeepBreath","node"));gone.submit=dims.call().is_empty()
+ await t.frames()
+ var leaf=t.action_button("BasicAttack_strike_0","node")
+ await t.lift(leaf.get_global_rect().get_center())
+ var bare_page=dims.call().size()==1 and is_zero_approx(dims.call()[0].modulate.a) and dims.call()[0].mouse_filter==Control.MOUSE_FILTER_IGNORE
+ await t.move_mouse(Vector2(800,30),true);await t.mouse_button(Vector2(800,30),MOUSE_BUTTON_LEFT,false);await t.frames()
+ gone.drag=bare_page and is_equal_approx(strength.call(),1.0) and dims.call()[0].mouse_filter==Control.MOUSE_FILTER_STOP
+ ui.game.state.phase="prepare";ui.render();gone.phase=dims.call().is_empty()
+ t.check(gone.values().all(func(on):return on),"ACTION TREE action_tree_dim: a target choice, a submit, a dragged leaf and another phase show the page at once: "+str(gone))
+ ui.display_settings.reduced_card_motion=still;ui.selected_character=character
+ ui.restart(42);await t.frames()
+
 # Where the nodes of a real page stand, by numbers only: for both characters, on desktop and coarse
 # density in three viewports, with one category out and with all of them, and with the orb folded. The
-# pointer at the centre of each node reaches that node, each hit circle lies on the canvas and clear of
-# the end-turn and surrender buttons, no two hit circles meet, and a name stays inside its disc or is
-# trimmed while its details carry it whole. One more page takes the largest hit area with the most leaves
-# the tree is laid out for (18, more than the rules offer at once): only there does the outer ring
-# stretch sideways, and an open tree still ends left of the turn buttons, wherever its leaves fall.
+# open tree stands about the middle of the canvas. The pointer at the centre of each node reaches that
+# node; every hit circle and every name strip lies on the canvas and meets no other node's. The folded orb
+# leaves the end-turn and surrender buttons free. One more page takes the largest hit area with the most
+# leaves the tree is laid out for (18, more than the rules offer at once).
 static func action_tree_nodes(t) -> void:
  var ui=t.ui
  var old_size=t.root.size;var character=ui.selected_character
  var faults=[];var read=0
+ # The strip of a node on the canvas, or an empty rect without one.
+ var strip=func(node) -> Rect2:
+  var line=node.get_node_or_null("ActionNodeName")
+  return line.get_global_rect() if line!=null else Rect2()
+ var cuts=func(centre: Vector2, radius: float, rect: Rect2) -> bool: return rect.has_area() and centre.distance_to(centre.clamp(rect.position,rect.end))<radius-0.5
  for dpi in [92,405,500]:
   var full=dpi==500;var coarse=dpi>92
   for size in ([Vector2i(1920,1080)] if full else [Vector2i(1920,1080),Vector2i(1280,720),Vector2i(2400,1080)]):
@@ -328,34 +404,208 @@ static func action_tree_nodes(t) -> void:
      if category!=null: t.tap(category)
      elif page in ["attack","cast","self"] and not (who=="witch" and page in ["attack","cast"]): faults.append(["missing",who,page])
      var ids=tree._nodes.keys()
+     if page!="folded" and not tree.node(tree.ORB).get_global_rect().get_center().is_equal_approx(canvas.get_center()): faults.append([who,size,coarse,page,"off the middle",tree.node(tree.ORB).get_global_rect().get_center()])
      for id in ids:
       var node=tree.node(id)
       var circle=node.get_global_rect();var centre=circle.get_center();var radius=circle.size.x/2.0
+      var name_rect=strip.call(node)
       read+=1
       var motion=InputEventMouseMotion.new();motion.position=centre;motion.global_position=centre
       t.root.push_input(motion,true)
       var reached=t.root.gui_get_hovered_control()
       var tag=[who,size,coarse,page,id]
       if reached!=node: faults.append(tag+["reaches",reached.name if reached!=null else "nothing"])
-      if not canvas.grow(0.5).encloses(circle): faults.append(tag+["off canvas",circle])
-      if id!="ActionMenuButton" and circle.size.x+0.5<float(ui.battle_regions.hit): faults.append(tag+["small",circle.size.x])
-      for name in ["EndTurnButton","SurrenderButton"]:
-       var button=ui.find_child(name,true,false)
-       if button==null: faults.append(tag+["no",name]);continue
-       var box=button.get_global_rect()
-       if centre.distance_to(centre.clamp(box.position,box.end))<radius-0.5: faults.append(tag+["covers",name])
-       if page!="folded" and circle.end.x>box.position.x+0.5: faults.append(tag+["right of",name,circle.end.x])
+      if not canvas.grow(0.5).encloses(circle) or not canvas.grow(0.5).encloses(name_rect): faults.append(tag+["off canvas",circle,name_rect])
+      if id!=tree.ORB and not is_equal_approx(circle.size.x,112.0 if coarse else 88.0): faults.append(tag+["hit size",circle.size.x])
+      if name_rect.has_area()!=(id!=tree.ORB): faults.append(tag+["name strip",name_rect])
+      if page=="folded":
+       for name in ["EndTurnButton","SurrenderButton"]:
+        var button=ui.find_child(name,true,false)
+        if button==null or cuts.call(centre,radius,button.get_global_rect()): faults.append(tag+["covers",name])
       for other in ids:
-       if other<=id: continue
-       var far=tree.node(other).get_global_rect()
+       if other==id: continue
+       var far=tree.node(other).get_global_rect();var far_name=strip.call(tree.node(other))
        if centre.distance_to(far.get_center())<radius+far.size.x/2.0-0.5: faults.append(tag+["meets",other])
-      var line=node.get_node_or_null("ActionNodeName")
-      if line!=null and line.get_line_count()>1: faults.append(tag+["name breaks"])
+       if cuts.call(centre,radius,far_name): faults.append(tag+["meets the name of",other])
+       if name_rect.has_area() and far_name.has_area() and name_rect.grow(-0.5).intersects(far_name): faults.append(tag+["name meets the name of",other])
      if page!="folded": ui._set_action_menu(false)
- t.check(faults.is_empty() and read>200,"ACTION TREE action_tree_nodes: every node takes its own press, on the canvas, left of the turn buttons once open and clear of each other: read=%d faults=%s" % [read,str(faults.slice(0,8))])
+ t.check(faults.is_empty() and read>200,"ACTION TREE action_tree_nodes: about the middle of the canvas every node takes its own press, and circles and names stay on it and clear of each other: read=%d faults=%s" % [read,str(faults.slice(0,8))])
  ui.display_settings.action_tree_both_rings=false
  ui.density_override=0.0;ui.selected_character=character
  t.root.size=old_size;ui.restart(42);await t.frames(8)
+
+# The name of a node stands on a dark strip under its disc, in each language for both characters and on
+# both densities, with every leaf out. The strip hugs the words and never grows past the room the layout
+# keeps for it; the words stay inside it, smaller where they must and trimmed only at the smallest size,
+# while the details keep the whole name. The badge of the cost and the lock stand clear of the strip, and
+# the strip takes no pointer. The page has to show a name that fits at once, one that had to shrink and one
+# that is trimmed.
+static func action_tree_names(t) -> void:
+ var ui=t.ui
+ var RadialLayout=preload("res://ui/battle/radial_layout.gd")
+ var character=ui.selected_character;var locale=ui.localization.locale
+ ui.display_settings.action_tree_both_rings=true
+ var faults=[];var read=0;var kinds={"plain":0,"shrunk":0,"trimmed":0}
+ for language in ["zh_CN","en_US","ja_JP"]:
+  for dpi in [92,405]:
+   ui.density_override=BattleMetrics.dp_per_logical(1080,dpi);ui.get_viewport().size_changed.emit()
+   for who in ["original","witch"]:
+    ui.localization.set_locale(language);ui.selected_character=who;ui.restart(42);await t.frames(2)
+    t.tap(ui.find_child("ActionMenuButton",true,false))
+    var tree=ui._action_tree()
+    var hit=float(ui.battle_regions.tree_hit);var room=RadialLayout.name_rect(hit)
+    for id in tree._inner+tree._outer:
+     var node=tree.node(id);var line: Label=node.get_node("ActionNodeName")
+     var tag=[language,dpi,who,id,line.text]
+     read+=1
+     var box=line.get_theme_stylebox("normal");var used=line.get_theme_font_size("font_size")
+     var drawn=line.get_theme_font("font").get_string_size(line.text,HORIZONTAL_ALIGNMENT_LEFT,-1,used).x
+     var inside=line.size.x-box.get_margin(SIDE_LEFT)-box.get_margin(SIDE_RIGHT)
+     var trimmed=drawn>inside+0.01
+     kinds["trimmed" if trimmed else ("plain" if used==roundi(hit*0.2) else "shrunk")]+=1
+     if trimmed and (used!=tree.FONT_FLOOR or line.text_overrun_behavior!=TextServer.OVERRUN_TRIM_ELLIPSIS or not line.clip_text): faults.append(tag+["overflows",drawn,inside,used])
+     if line.get_line_count()>1 or line.size.y>room.size.y+0.01 or line.size.x>room.size.x+0.01 or (trimmed and not is_equal_approx(line.size.x,room.size.x)): faults.append(tag+["strip",line.size,room.size])
+     if not is_equal_approx(line.position.x+line.size.x/2.0,hit/2.0) or line.position.y<hit/2.0+hit*RadialLayout.VISUAL/2.0: faults.append(tag+["place",line.position])
+     if not box is StyleBoxFlat or box.bg_color.get_luminance()>0.2 or box.bg_color.a<0.8 or line.mouse_filter!=Control.MOUSE_FILTER_IGNORE: faults.append(tag+["look"])
+     for part in ["BasicActionEnergy","ActionLocked"]:
+      var mark=node.get_node_or_null(part)
+      if mark!=null and (mark.get_rect().intersects(line.get_rect()) or (mark.get_rect().get_center().x<hit/2.0)!=(part=="BasicActionEnergy") or mark.get_rect().get_center().y>hit/2.0): faults.append(tag+["mark",part])
+     if trimmed and not ui.localization.display(String(tree._data[id].entry.call().label)).contains(line.text): faults.append(tag+["details",tree._data[id].entry.call().label])
+ t.check(faults.is_empty() and read>80 and kinds.values().all(func(count):return count>0),"ACTION TREE action_tree_names: a name keeps inside its strip under the disc in every language: read=%d kinds=%s faults=%s" % [read,str(kinds),str(faults.slice(0,8))])
+ ui.display_settings.action_tree_both_rings=false;ui.density_override=0.0;ui.get_viewport().size_changed.emit()
+ ui.localization.set_locale(locale);ui.selected_character=character
+ ui.restart(42);await t.frames(2)
+
+# The picture of a node fills its disc. Every image of the table lands with the circle of its drawing on
+# the centre of the disc, just inside its edge, and that circle holds the drawing of the image itself: it is
+# measured on the pixels. The four categories wear the images of the close strike, of the fireball or the
+# witch's action, of the release and of standing.
+static func action_tree_icons(t) -> void:
+ var ui=t.ui
+ var icons=preload("res://ui/battle/action_icons.gd")
+ var character=ui.selected_character
+ var disc=80.0;var faults=[];var measured={}
+ for kind in icons.TEXTURES:
+  var glyph=icons.icon(kind,Rect2(0,0,disc,disc),false,true)
+  var circle=glyph.fit();var place=glyph.placing()
+  var radius=place.get_scale().x*circle.z
+  if not (place*Vector2(circle.x,circle.y)).is_equal_approx(Vector2(disc,disc)/2.0) or not is_equal_approx(radius,disc/2.0*0.97): faults.append([kind,"off the disc",place*Vector2(circle.x,circle.y),radius])
+  var path=String(icons.TEXTURES[kind])
+  if path.ends_with(".png") and not measured.has(path):
+   var image: Image=glyph.texture.get_image()
+   if image.is_compressed(): image.decompress()
+   image.resize(96,96,Image.INTERPOLATE_BILINEAR)
+   var drawn=0;var held=0;var reach=0.0
+   for y in 96:
+    for x in 96:
+     if image.get_pixel(x,y).a<0.5: continue
+     var far=((Vector2(x,y)+Vector2(0.5,0.5))/96.0).distance_to(Vector2(circle.x,circle.y))
+     drawn+=1;reach=maxf(reach,far)
+     if far<=circle.z+0.01: held+=1
+   measured[path]=[drawn,snappedf(float(held)/maxi(1,drawn),0.001),snappedf(reach/circle.z,0.01)]
+   if not icons.FITS.has(path) or drawn<500 or held<0.97*drawn or reach<circle.z*0.95: faults.append([kind,"does not hold its drawing"]+measured[path])
+  glyph.free()
+ t.check(faults.is_empty() and measured.size()>=11,"ACTION TREE action_tree_icons: every image is fitted to the disc by the circle that holds its drawing: "+str(faults if not faults.is_empty() else [measured.size()]))
+ var worn={}
+ for who in ["original","witch"]:
+  ui.selected_character=who;ui.restart(42);await t.frames()
+  t.tap(ui.find_child("ActionMenuButton",true,false))
+  for id in ui._action_tree()._inner: worn[who+" "+id]=ui._action_tree().node(id).get_node("ActionIcon").texture.resource_path.get_file()
+ t.check(worn=={"original ActionCategory_cast":"icon-fireball.png","original ActionCategory_attack":"icon-close-strike.png","original ActionCategory_self":"icon-stand.png","original ManualRelease":"icon-release.png","witch ActionCategory_cast":"icon-witch-action.png","witch ActionCategory_self":"icon-stand.png","witch ManualRelease":"icon-release.png"},"ACTION TREE action_tree_icons: each category wears its image: "+str(worn))
+ ui.selected_character=character
+ ui.restart(42);await t.frames()
+
+# The landed tree, under the check's own clock (`_stir`, seconds). The icon of a usable node floats within
+# its bounds and no two in step, that of an unusable one stands; the node under the pointer, the one a key
+# focused and the one a finger tapped grow over SHORT, over their neighbours, and go back when it leaves. All
+# of it is drawn only: no hit circle moves. Folded, under a drawer or with reduced motion nothing runs from
+# frame to frame, and turning reduced motion on in the middle puts everything at rest in that step.
+static func action_tree_life(t) -> void:
+ var ui=t.ui
+ var keys=preload("res://tests/keyboard_ui_cases.gd");var touch=preload("res://tests/touch_ui_cases.gd")
+ var still=ui.display_settings.reduced_card_motion
+ ui.display_settings.reduced_card_motion=false
+ ui.restart(42);await t.frames()
+ var orb=func(): return ui.find_child("ActionMenuButton",true,false)
+ var rest=Vector3(1,0,0)
+ var asleep=ui._action_tree().is_processing()
+ t.tap(orb.call());var tree=ui._action_tree();hold(tree)
+ var opening=tree.is_processing()
+ run_to(tree,1.0);t.tap(tree.node("ActionCategory_self"));hold(tree);run_to(tree,1.0)
+ hover_at(t,Vector2(3,3))
+ var drifts=func() -> Dictionary:
+  var out={}
+  for id in tree._nodes: out[id]=tree.node(id).get_node("ActionIcon").drift
+  return out
+ var rects=func() -> Array: return tree._nodes.values().map(func(node):return node.get_global_rect())
+ var stood=rects.call();var count=tree.find_children("*","",true,false).size()
+ tree._stir(1.0)
+ var seen=[];var grey=[];var wild=[]
+ for i in 40:
+  var now=drifts.call()
+  seen.append(now)
+  for id in now:
+   if tree._data[id].usable:
+    if absf(now[id].x-1.0)>0.0221 or absf(now[id].y)>0.0261 or absf(now[id].z)>0.0301: wild.append([id,now[id]])
+   elif now[id]!=rest: grey.append(id)
+  tree._stir(0.1)
+ var lively=tree._nodes.keys().filter(func(id):return tree._data[id].usable)
+ var idle=lively.filter(func(id):return [0,1,2].any(func(axis):
+  var values=seen.map(func(now):return now[id][axis])
+  return values.max()-values.min()<[0.04,0.045,0.05][axis]))
+ var paired=lively.filter(func(id):return lively.any(func(other):return other!=id and seen.all(func(now):return now[id].is_equal_approx(now[other]))))
+ t.check(not asleep and not opening and tree.is_processing() and lively.size()>4 and lively.size()<tree._nodes.size() and idle.is_empty() and paired.is_empty() and wild.is_empty() and grey.is_empty() and rects.call()==stood and tree.find_children("*","",true,false).size()==count,"ACTION TREE action_tree_life: usable icons float within their bounds, each in its own time, unusable ones and every hit circle stand: "+str([asleep,opening,lively.size(),idle,paired,wild.slice(0,3),grey,rects.call()==stood]))
+ # Growing: the pointer, a key, a finger; the nearest counterexample is the focus a click leaves behind.
+ var size_of=func(id: String) -> float: return tree.node(id).offset_transform_scale.x
+ var grown=func(id: String) -> Array:
+  tree._stir(0.0);tree._stir(Motion.SHORT/2.0)
+  var half=size_of.call(id)
+  tree._stir(Motion.SHORT/2.0)
+  return [is_equal_approx(half,1.0+0.13*0.875),is_equal_approx(size_of.call(id),1.13),tree._nodes.keys().all(func(other):return other==id or (tree.node(other).z_index<tree.node(id).z_index and is_equal_approx(size_of.call(other),1.0)))]
+ var shrunk=func(id: String) -> Array:
+  tree._stir(0.0);tree._stir(Motion.SHORT/2.0)
+  var half=size_of.call(id)
+  tree._stir(Motion.SHORT/2.0)
+  return [is_equal_approx(half,1.0+0.13*0.125),is_equal_approx(size_of.call(id),1.0) and tree.node(id).z_index==0]
+ var ways={}
+ for id in ["Posture_sit","DeepBreath"]:
+  hover_at(t,tree.node(id).get_global_rect().get_center());ways["pointer on "+id]=grown.call(id)
+  hover_at(t,Vector2(3,3));ways["pointer off "+id]=shrunk.call(id)
+ tree.node("ManualRelease").grab_focus();ways["key on"]=grown.call("ManualRelease")
+ keys.push(t,KEY_RIGHT);keys.push(t,KEY_RIGHT,false)
+ var next=String(ui.get_viewport().gui_get_focus_owner().name);ways["key moves"]=[next!="ManualRelease"]+grown.call(next)
+ ui.get_viewport().gui_get_focus_owner().release_focus();ways["key off"]=shrunk.call(next)
+ t.tap(tree.node("ActionCategory_self"));t.tap(tree.node("ActionCategory_self"));hold(tree);run_to(tree,1.0)
+ hover_at(t,Vector2(3,3));tree._stir(Motion.SHORT)
+ tree._stir(Motion.SHORT);ways["after a click"]=[is_equal_approx(size_of.call("ActionCategory_self"),1.0)]
+ t.check(ways.values().all(func(steps):return steps.all(func(step):return step)) and rects.call()==stood,"ACTION TREE action_tree_life: the node pointed at grows over its neighbours, fast at first, and goes back: "+str(ways))
+ await touch.tap(t,tree.node("Posture_sit"));tree._stir(Motion.SHORT)
+ var tapped=is_equal_approx(size_of.call("Posture_sit"),1.13) and touch.armed_control(ui)==tree.node("Posture_sit")
+ await touch.tap(t,tree.node("DeepBreath"));tree._stir(0.0);tree._stir(Motion.SHORT)
+ t.check(tapped and is_equal_approx(size_of.call("Posture_sit"),1.0) and is_equal_approx(size_of.call("DeepBreath"),1.13),"ACTION TREE action_tree_life: the leaf a finger chose stays grown until another is tapped")
+ # Standing still: a drawer over it, reduced motion in the middle, folding.
+ var running=tree.is_processing()
+ await keys.tap(t,KEY_L)
+ var under=drifts.call();await t.frames(3)
+ var covered=[running,ui.show_log and ui.action_menu_open,not tree.is_processing(),drifts.call()==under]
+ await keys.tap(t,KEY_ESCAPE)
+ covered.append(not ui.show_log and ui.action_menu_open and tree.is_processing())
+ t.check(covered.all(func(step):return step),"ACTION TREE action_tree_life: an open drawer stops the tree under it and closing it lets it go on: "+str(covered))
+ var at_rest=func() -> bool: return not tree.is_processing() and tree._nodes.values().all(func(node):return node.get_node("ActionIcon").drift==rest and node.offset_transform_scale==Vector2.ONE and node.z_index==0)
+ hover_at(t,tree.node("Posture_sit").get_global_rect().get_center());tree._stir(0.0);tree._stir(Motion.SHORT)
+ var moving=not at_rest.call()
+ ui.display_settings.reduced_card_motion=true
+ tree._stir(0.01)
+ var stopped=[moving,at_rest.call()]
+ t.tap(orb.call());t.tap(orb.call());stopped.append(ui.action_menu_open and at_rest.call())
+ ui.display_settings.reduced_card_motion=false
+ t.tap(orb.call());t.tap(orb.call());hold(tree);run_to(tree,1.0);tree._stir(0.5)
+ stopped.append(not at_rest.call())
+ t.tap(orb.call());stopped.append(at_rest.call())
+ run_to(tree,1.0);stopped.append(at_rest.call())
+ t.check(stopped.all(func(step):return step),"ACTION TREE action_tree_life: reduced motion and folding put every node at rest at once and nothing runs on: "+str(stopped))
+ ui.display_settings.reduced_card_motion=still
+ ui.restart(42);await t.frames()
 
 # The motion of the tree under the check's own clock (docs/spec/release-interface.md「行动轮盘」): `hold`
 # stops its tween right after the input that started it and `run_to` moves it to a moment, so no reading
@@ -469,8 +719,9 @@ static func action_tree_motion(t) -> void:
 # Category changes and folding: leaves unfolded by hand start at once with the rest of the tree at rest,
 # and the ones they replace fade where they stood while the new ones unfold. A tree the player folds is
 # gone from the page in that frame, the orb at its closed place, and only its picture fades: that picture
-# takes no pointer and no focus, there is never a second one, and opening again removes it. A leaf that
-# picks a target, a leaf that submits and a drag leave no picture.
+# takes no pointer and no focus, there is never a second one, whoever asks for it, and opening again removes
+# it. A leaf that picks a target, a leaf that submits and a drag leave no picture. Forty presses on the orb
+# in a row, none of them waited for, leave as many nodes and tweens as the first two.
 static func action_tree_change(t) -> void:
  var ui=t.ui
  var character=ui.selected_character;var still=ui.display_settings.reduced_card_motion
@@ -538,6 +789,14 @@ static func action_tree_change(t) -> void:
  t.check(again==[true,0,true,false,1,true],"ACTION TREE action_tree_change: opening during the fade removes the picture and folding again leaves one: "+str(again))
  run_to(tree,Motion.TREE_CLOSE+0.01)
  t.check(landed(tree) and ui.game.export_snapshot()==frozen,"ACTION TREE action_tree_change: a folded tree at rest holds no picture and changed no state")
+ # One frame a round, so tweens that ended have left the engine's list; the fade itself is held.
+ var rounds=[]
+ for i in 20:
+  t.tap(orb.call());t.tap(orb.call());hold(tree)
+  await t.frames(1)
+  rounds.append([ui.layout.find_children("*","",true,false).size(),t.get_processed_tweens().size(),pictures.call().size()])
+ t.check(rounds.all(func(row):return row[0]<=rounds[0][0] and row[1]<=rounds[0][1] and row[2]==1) and not ui.action_menu_open and ui.game.export_snapshot()==frozen,"ACTION TREE action_tree_change: forty presses in a row pile up no node, no tween and no picture: "+str([rounds[0],rounds.back()]))
+ run_to(tree,1.0)
  # Folds the player did not ask for as such.
  var bare=func() -> bool: return not ui.action_menu_open and landed(ui._action_tree()) and ui._action_tree()._nodes.keys()==[tree.ORB]
  t.tap(t.action_button("BasicAttack_strike_0","node"))
@@ -549,14 +808,22 @@ static func action_tree_change(t) -> void:
  var version=ui.game.state.version
  await t.drag_control_to(leaf,String(ui.view.enemies[0].id))
  t.check(aimed and acted and bare.call() and ui.game.state.version==version+1,"ACTION TREE action_tree_change: a target choice, a submit and a landed drag clear the tree at once: "+str([aimed,acted,bare.call()]))
+ # Asked for once more in the middle of a fade, past the entry that lands it first.
+ t.action_button("BasicAttack_strike_0","node");tree=ui._action_tree()
+ t.tap(tree.node("ActionCategory_self"))
+ var fading=tree._fade
+ tree._part(false)
+ var held=tree.get_children().filter(func(child):return String(child.name).contains("ActionTreeFade"))
+ t.check(fading!=null and fading.is_queued_for_deletion() and held==[tree._fade],"ACTION TREE action_tree_change: taking another picture drops the one still fading: "+str(held))
  ui.display_settings.reduced_card_motion=still;ui.selected_character=character
  ui.restart(42);await t.frames()
 
 # Input in the middle of each segment of an opening. The press lands the whole motion before anything is
 # judged, and is then judged once on the landed tree, in the same frame: a leaf that attacks parks one
 # target choice, a leaf on oneself submits once, the release category opens one picker and leaves nothing
-# of the tree, the orb and a blank press fold it, Escape folds one layer. The drawn place of a node on its
-# way counts for nothing: a press there does what the same press does on a tree at rest.
+# of the tree, the orb and a press beside the nodes fold it, Escape folds one layer. The drawn place of a
+# node on its way counts for nothing: a press there does what the same press does on a tree at rest. A
+# button that is only let go, or a pointer that only moves, does not cut the motion short.
 static func action_tree_interrupt(t) -> void:
  var ui=t.ui
  var character=ui.selected_character;var still=ui.display_settings.reduced_card_motion
@@ -573,7 +840,7 @@ static func action_tree_interrupt(t) -> void:
  var outcome=func() -> Array: return [ui.action_menu_open,ui.action_tree_category,ui.selected_enemy,ui.keyboard_input.selection.get("type",""),ui._body_overlay_mode(),ui.show_menu,ui.game.state.version]
  var faults=[];var read=0
  for part in starts:
-  for gesture in ["attack","submit","release","orb","escape","blank","picture"]:
+  for gesture in ["attack","submit","release","orb","escape","blank","picture","let go"]:
    var tag=[part,gesture]
    await ready.call("ActionCategory_self" if gesture=="submit" else "ActionCategory_attack")
    var home=orb.call().get_global_rect()
@@ -590,13 +857,18 @@ static func action_tree_interrupt(t) -> void:
     "submit": target=tree.node("DeepBreath")
     "release": target=tree.node("ManualRelease")
     "orb": target=orb.call()
-    "blank": point=t.blank_stage_point("CardCastZone")
+    "blank": point=ui.actor_targets[String(ui.view.enemies.back().id)].get_global_rect().get_center()
     "picture":
      var node=tree.node({"orb":tree.ORB,"inner":tree._inner[0],"outer":tree._outer[0]}[part])
      point=node.get_global_rect().get_center()+node.offset_transform_position
      if tree._nodes.values().has(hover_at(t,point)): faults.append(tag+["is drawn over a node",node.name]);continue
    read+=1
    if target!=null: point=target.get_global_rect().get_center()
+   if gesture=="let go":
+    var running=tree._tween
+    button_at(t,spot(tree.node("ActionCategory_cast")),false)
+    if tree._tween!=running or landed(tree) or not ui.action_menu_open or ui.game.export_snapshot()!=before: faults.append(tag+["cut short"])
+    continue
    if gesture=="escape":
     keys.push(t,KEY_ESCAPE)
     var left=[ui.action_menu_open,ui.action_tree_category,tree._outer.size(),tree._inner.all(func(id):return tree.node(id).offset_transform_position.is_zero_approx() and is_equal_approx(tree.node(id).modulate.a,1.0))]
@@ -631,7 +903,7 @@ static func action_tree_interrupt(t) -> void:
     "release": done=landed(now) and ui.find_children("RestraintPicker","",true,false).size()==1 and ui._restraint_source().get("kind","")=="manual" and ui.game.export_snapshot()==before
     "orb": done=now.find_child("ActionTreeFade",false,false)!=null and ui.game.export_snapshot()==before
    if not closed or not done: faults.append(tag+["release",closed,done])
- t.check(faults.is_empty() and read==21,"ACTION TREE action_tree_interrupt: a press lands the motion first and is judged once on the landed tree: read=%d faults=%s" % [read,str(faults.slice(0,8))])
+ t.check(faults.is_empty() and read==24,"ACTION TREE action_tree_interrupt: a press lands the motion first and is judged once on the landed tree: read=%d faults=%s" % [read,str(faults.slice(0,8))])
  ui.display_settings.reduced_card_motion=still;ui.selected_character=character
  ui.restart(42);await t.frames()
 

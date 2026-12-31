@@ -1382,6 +1382,7 @@ static func run(t) -> void:
  card_facts_consumes_has_targets_at(t)
  card_facts_keyword_min_query(t)
  slice_dependency_directions(t)
+ motion_trail_has_no_clock(t)
  plain_literals_stay_on_one_line(t)
  action_menu_open_single_writer(t)
  action_tree_memory_single_writer(t)
@@ -7196,6 +7197,16 @@ static func plain_literals_stay_on_one_line(t) -> void:
  var sites=plain_literal_sites(sources)
  t.check(files.size()>100 and "res://ui/main.gd" in files and "res://update/update_keys.gd" in files and sites.is_empty(),"LITERAL plain_literals_stay_on_one_line: no single- or double-quoted literal of game source runs past its line (write \\n): "+str([files.size(),sites]))
 
+# docs/spec/battle-ui-dependencies.md: the afterimages know the motion numbers and nothing else: no
+# control, no clock and no tween of their own, so a moving node has one clock and its trail can neither be
+# pressed nor outlive it.
+static func motion_trail_has_no_clock(t) -> void:
+ var code="\n".join(source_lex(source_text("ui/battle/motion_trail.gd")).code)
+ var edges=Array(source_text("ui/battle/motion_trail.gd").split("res://")).slice(1).map(func(part):return part.get_slice("\"",0)).filter(func(path):return path!="ui/battle/battle_motion.gd")
+ for token in ["extends Control","Control.new","create_tween","create_timer","_process(","get_viewport"]:
+  if code.contains(token): edges.append(token)
+ t.check(code.contains("extends Node2D") and edges.is_empty(),"DEP motion_trail_has_no_clock: ui/battle/motion_trail.gd references ui/battle/battle_motion.gd only and has no control, clock or tween: "+str(edges))
+
 static func slice_dependency_directions(t) -> void:
  var inherited=[]
  for root in ["res://core","res://data"]:
@@ -7230,13 +7241,6 @@ static func slice_dependency_directions(t) -> void:
  for path in ["ui/battle/radial_layout.gd","ui/battle/battle_motion.gd","ui/battle/motion_trail.gd","ui/battle/detail_hint.gd","ui/battle/action_icons.gd","ui/drop_target.gd"]:
   if source_text(path).contains("action_tree.gd"): tree_edges.append(path+" references ui/battle/action_tree.gd")
  t.check(tree_text!="" and tree_edges.is_empty(),"DEP slice_dependency_directions: ui/battle/action_tree.gd only places, draws and reports presses, and nothing it uses points back at it: "+str(tree_edges))
- # The afterimages know the motion numbers and nothing else: no control, no clock and no tween of their
- # own, so a moving node has one clock and its trail can neither be pressed nor outlive it.
- var trail_code="\n".join(source_lex(source_text("ui/battle/motion_trail.gd")).code)
- var trail_edges=Array(source_text("ui/battle/motion_trail.gd").split("res://")).slice(1).map(func(part):return part.get_slice("\"",0)).filter(func(path):return path!="ui/battle/battle_motion.gd")
- for token in ["extends Control","Control.new","create_tween","create_timer","_process(","get_viewport"]:
-  if trail_code.contains(token): trail_edges.append(token)
- t.check(trail_code.contains("extends Node2D") and trail_edges.is_empty(),"DEP slice_dependency_directions: ui/battle/motion_trail.gd references ui/battle/battle_motion.gd only and has no control, clock or tween: "+str(trail_edges))
  # docs/spec/battle-ui-dependencies.md forbidden edges: detail_hint.gd reaches neither the target
  # queries nor the key bindings; it only calls the host's _show_term/_hide_term.
  var hint_edges=[]
