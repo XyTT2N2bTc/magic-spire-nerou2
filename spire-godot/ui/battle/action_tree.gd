@@ -93,8 +93,7 @@ class Disc extends DropTarget:
  var heat_to=0.0
  var heat_at=0.0
  # The engine asks what the pointer is over only when the pointer moves, so a node that moved away from
- # under it still counts as hovered. This tells such a node; moving once more brings it back, as the orb
- # has two places only.
+ # under it still counts as hovered. This tells such a node, until the pointer leaves it or reaches it anew.
  var left=false
  # Edge at rest; the ring the orb leaves behind and the afterimages wear it too.
  static func edge_colour() -> Color:
@@ -113,8 +112,10 @@ class Disc extends DropTarget:
   return (is_hovered() and not left) or has_focus(true)
  func place(at: Vector2) -> void:
   if at==position: return
-  left=is_hovered() and not left
+  left=is_hovered()
   position=at
+ func _gui_input(event: InputEvent) -> void:
+  if event is InputEventMouse: left=false
  func _notification(what: int) -> void:
   if what==NOTIFICATION_MOUSE_ENTER or what==NOTIFICATION_MOUSE_EXIT: left=false
  # The picture of a moment: the icon of a usable node sways and the node pointed at grows.
