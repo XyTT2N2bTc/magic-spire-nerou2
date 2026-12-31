@@ -13,6 +13,10 @@ const CUBE="desire_cube_pro_max"
 
 class RejectCommit extends Game:
  var reject=false
+ # The most cards noted at one time, read after a failure to tell that it came late enough to matter.
+ var noted=0
+ func _card_notice(how: String, card: Dictionary, from: String="") -> void:
+  super._card_notice(how,card,from);noted=maxi(noted,_card_notices.size())
  func validate() -> String:
   return "card notice rollback probe" if reject else super.validate()
 
@@ -21,6 +25,7 @@ static func run(t) -> void:
  silent_entries(t)
  trial_runs(t)
  failed_commit(t)
+ failed_execution(t)
  outside_the_save(t)
  kept_through_takeover(t)
 
@@ -180,6 +185,21 @@ static func failed_commit(t) -> void:
  g.reject=false
  var seen=commit(t,g,"rest_rare")
  t.check(seen[0] and str(seen[1])==str(seen[2]) and seen[2].size()==1,"NOTICE failed_commit: the commit after a rolled back one reports its own card alone: "+str(seen))
+
+# The execution itself fails after a card is noted. A bad effect never gets that far, as the trial of the option
+# already refuses it; the item rewards are read only after the effects are applied.
+static func failed_execution(t) -> void:
+ var g=RejectCommit.new(42);Events.arrive(g,"smuggled_mana_potions")
+ var option=g.state.room_event.options.filter(func(entry):return entry.id=="credit")[0]
+ option.item_rewards=[]
+ var before=g.export_snapshot()
+ var action=t.find_action(g,"event",{"action":"choose","choice":"credit"})
+ var failed=g.dispatch(g.command(action.payload,g.state.version),g.state.version)
+ var late=action.valid and g.noted==1 and not failed.ok and failed.error.ends_with(g.Events.item_rewards_issue(g,[]))
+ t.check(late and not failed.has("card_notices") and g._card_notices.is_empty() and g.state==before,"NOTICE failed_execution: a commit that fails while it is carried out, after noting a card, reports none, leaves none behind and restores the state: "+str([late,failed,g._card_notices,g.state==before]))
+ option.erase("item_rewards")
+ var seen=commit(t,g,"event",{"action":"choose","choice":"credit"})
+ t.check(seen[0] and str(seen[1])==str(seen[2]) and seen[2].size()==1,"NOTICE failed_execution: the same choice in order reports its own card alone: "+str(seen))
 
 static func outside_the_save(t) -> void:
  var g=rest();t.action(g,"rest_rare")

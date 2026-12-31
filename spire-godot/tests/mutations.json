@@ -2184,6 +2184,12 @@
       "replace": "  state=original\n  return {\"ok\":false,\"error\":\"行动失败：\"+issue,\"fact\":{}}\n",
       "suite": "card_notices"
     },
+    "failed_execution": {
+      "file": "core/game.gd",
+      "find": "  _card_feedback=[]\n  _card_notices.resize(noticed)\n  _resource_feedback=null\n",
+      "replace": "  _card_feedback=[]\n  _resource_feedback=null\n",
+      "suite": "card_notices"
+    },
     "outside_the_save": {
       "file": "core/game.gd",
       "find": " _card_notices=[]\n _scene_start=export_snapshot()\n",
