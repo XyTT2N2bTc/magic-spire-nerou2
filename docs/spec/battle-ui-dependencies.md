@@ -11,18 +11,18 @@
 | 文件 | 职责 |
 | --- | --- |
 | `ui/battle/battle_metrics.gd` | 纯静态：`ui/battle/battle_metrics.gd::dp_per_logical`（屏幕物理高与 dpi → 每逻辑像素的 dp；dpi ≤ 0 或屏高缺失按基准 160 换算）、`ui/battle/battle_metrics.gd::tokens`（`hit`／`font_min`／`font_body`／`font_title`／`gap_s`／`gap_m`／`gap_l`／`bar_h`／`coarse`）、`ui/battle/battle_metrics.gd::regions`（画布 → 战斗区划；宽 1600 时等于收口前的战斗几何，更宽只伸展敌方舞台）、`ui/battle/battle_metrics.gd::hero_rect` 与 `ui/battle/battle_metrics.gd::hero_status_rect`（区划、距墙格数、是否有墙 → 人像与状态行矩形） |
-| `ui/battle/battle_motion.gd` | 纯数值表：战斗界面动效的时长、延迟、过冲系数，与两个缓动函数 `ui/battle/battle_motion.gd::ease_out`、`ui/battle/battle_motion.gd::back_out`；呈现者与检查按常量名引用，自己不引用任何文件 |
-| `ui/battle/radial_layout.gd` | 纯静态：`ui/battle/radial_layout.gd::layout`（中心、按类排列的叶键、展开的类、是否全开、`ui/battle/battle_metrics.gd::tokens` 并入 `tree_radii` 与圆钮直径 `orb`、边界 → 里圈与外圈各点、连线、中心、是否用了拉长外圈）。类的方向固定（`ui/battle/radial_layout.gd::ANGLES`），缺类不移位；`release` 没有外圈叶与外圈连线；按弦长排叶，命中区不缩、叶不丢，放不下先加大半径并平移中心，再横向拉长外圈。唯一界面调用方是 `ui/battle/action_tree.gd` |
+| `ui/battle/battle_motion.gd` | 纯数值表：战斗界面动效的时长、延迟、过冲系数，两个缓动函数 `ui/battle/battle_motion.gd::ease_out`、`ui/battle/battle_motion.gd::back_out`，与轮盘图标浮动的 `ui/battle/battle_motion.gd::tree_float`；呈现者与检查按常量名引用，自己不引用任何文件 |
+| `ui/battle/radial_layout.gd` | 纯静态：`ui/battle/radial_layout.gd::layout`（中心、按类排列的叶键、展开的类、是否全开、节点直径 `hit`（取区划 `tree_hit`）、`coarse`、`tree_radii` 与圆钮直径 `orb`、边界 → 里圈与外圈各点、连线、是否用了拉长外圈）。中心不移动。类的方向固定（`ui/battle/radial_layout.gd::ANGLES`），缺类不移位；`release` 没有外圈叶与外圈连线；按弦长排叶，命中区不缩、叶不丢，放不下先加大半径，再横向拉长外圈。圆面占比 `ui/battle/radial_layout.gd::VISUAL` 与名字条的位置、大小（`ui/battle/radial_layout.gd::name_rect`）也在这里，排叶按命中圆与名字条都不相压计算（`ui/battle/radial_layout.gd::meet`）。唯一界面调用方是 `ui/battle/action_tree.gd` |
 | `ui/battle/hand_fan.gd` | 纯静态：`ui/battle/hand_fan.gd::slots`（张数、手牌带、卡面尺寸 → 每张的位置与倾角；放不下时步距收窄为叠放，不越出手牌带） |
-| `ui/battle/action_tree.gd` | 行动轮盘呈现者：圆钮、类圈、叶圈与连线的放置和绘制，圆形命中区，圈内键盘焦点，点空白收起，拖叶期间让出画面。开合与换类的动效（`ui/battle/action_tree.gd::play`；只改控件的绘制偏移与不透明度，不改矩形与命中区；唯一的 Tween 与时钟在这里，任何新按下经 `ui/battle/action_tree.gd::_finish` 先落地）。几何、文案、叶（含每片叶的行）与回调 `on_leaf`、`on_category`、`on_orb`、`dismiss`、`blocked`、`reduced`、`label` 都由 `ui/main.gd` 交入；叶按所属节分组（`ui/battle/action_tree.gd::configure` 收 `actions` 组，`ui/battle/action_tree.gd::set_group` 收其它组），一节只换自己的组；控件只在它显示的内容变化时重建，详情与拖放载荷每次从最新的叶读。不解释叶里的行 |
+| `ui/battle/action_tree.gd` | 行动轮盘呈现者：圆钮、类圈、叶圈与连线的放置和绘制，圆形命中区，名字条与角标，圈内键盘焦点，点轮盘以外收起，拖叶期间让出画面。开合与换类的动效（`ui/battle/action_tree.gd::play`；只改控件的绘制偏移与不透明度，不改矩形与命中区；唯一的 Tween 与时钟在这里，任何新按下经 `ui/battle/action_tree.gd::_finish` 先落地）。落地后的浮动与放大只在 `ui/battle/action_tree.gd::_stir` 逐帧推进，是否逐帧只由 `ui/battle/action_tree.gd::_wake` 决定。压暗的进度由 `ui/battle/action_tree.gd::shade` 给出，变化时调 `shaded`，压暗层本身归 `ui/main.gd`。几何、文案、叶（含每片叶的行）与回调 `on_leaf`、`on_category`、`on_orb`、`dismiss`、`blocked`、`reduced`、`label`、`shaded` 都由 `ui/main.gd` 交入；叶按所属节分组（`ui/battle/action_tree.gd::configure` 收 `actions` 组，`ui/battle/action_tree.gd::set_group` 收其它组），一节只换自己的组；控件只在它显示的内容变化时重建，详情与拖放载荷每次从最新的叶读。不解释叶里的行 |
 | `ui/battle/motion_trail.gd` | 移动中的圆形节点的残影：`ui/battle/motion_trail.gd::begin` 收各节点的起点、终点、起始时刻与时长，`ui/battle/motion_trail.gd::place` 按持有者的时钟摆放，`ui/battle/motion_trail.gd::clear` 收走；只画不收输入，没有自己的时钟，图像节点跨播放复用。唯一持有者是 `ui/battle/action_tree.gd` |
-| `ui/battle/action_icons.gd` | 行动图标：`ui/battle/action_icons.gd::icon` 是图标控件的唯一工厂（由 `ui/battle/action_tree.gd` 与 `ui/main.gd` 调用并放置），`ui/battle/action_icons.gd::kind_for`（行动 type 与魔女标志 → kind）与 `TEXTURES` 声明表（含菜单入口 `menu`）；只绘制，不读规则 |
+| `ui/battle/action_icons.gd` | 行动图标：`ui/battle/action_icons.gd::icon` 是图标控件的唯一工厂（由 `ui/battle/action_tree.gd` 与 `ui/main.gd` 调用并放置），`ui/battle/action_icons.gd::kind_for`（行动 type 与魔女标志 → kind）与 `TEXTURES` 声明表（含菜单入口 `menu` 与四个类）；`FITS` 记每张图片里内容所在的圆，`ui/battle/action_icons.gd::placing` 据此把图贴到圆面并叠加浮动量 `drift`；只绘制，不读规则，没有时钟 |
 | `ui/battle/body_overlay.gd` | 身体详情层呈现者：四区页签与当前区部位按钮；行、查询与回调都由 `ui/main.gd` 交入；只在 `ui/battle/body_overlay.gd::presentation_key` 或选牌模式开合变化时重建；选牌模式与选部位模式的部位按钮单击回调 `ui/main.gd::_pick_player_part`，并经 `ui/battle/detail_hint.gd::attach` 以 `target` 类挂详情（`ui/battle/body_overlay.gd::card_part_entry`，行取 `ui/main.gd::_part_rows`）；选位条标题由 `ui/battle/body_overlay.gd::pick_title` 派生；区页签外观只经 `ui/battle/body_overlay.gd::style_region_tab`（脱缚选择界面的区页签共用） |
 | `ui/battle/detail_hint.gd` | 战斗常驻控件详情的唯一连线点：`ui/battle/detail_hint.gd::attach` 是元数据 `detail_kind`／`detail_entry` 的唯一写入者（类别取 `ui/battle/detail_hint.gd::KINDS` 的 `info`／`nav`／`action`／`target`），`ui/battle/detail_hint.gd::kind` 与 `ui/battle/detail_hint.gd::entry` 只读；显示与收起只经祖先中第一个定义 `_show_term` 的节点的 `_show_term`／`_hide_term` |
 | `ui/battle/restraint_picker.gd` | 脱缚选择界面呈现者：居中立绘实例、同尺寸圆角框（按状态发光或灰）、叠放的后框与前框右上角的「+n」标签、外沿不透明向内渐隐的双靶环与两段折线引线、覆盖层（状态 `expanded` 只由 `_set_expanded` 写）、动效（数值取自 `ui/battle/battle_motion.gd`；入场、滑出与浮动只在 `_process` 改各框画面子节点 `RestraintFrameArt` 的位置与缩放、描线长度和引线层，收回与离场各用自己的 Tween，只画不收输入；都不改按钮矩形与布局；减弱动效经 `_body_overlay_sync` 交入）、焦点、区页签；框、原因读取、卡面构造与 `choose`／`dismiss` 回调都由 `ui/main.gd::_body_overlay_sync` 交入；不读 `ui/target_queries.gd`、`ui/command_router.gd`、`ui/quick_release_bar.gd`、core、data |
 | `ui/battle/callout_layout.gd` | 纯静态：`ui/battle/callout_layout.gd::layout`（摆开与折叠、按侧容量（扣掉交入的避让矩形所占区段）、先放连接件的分边与取平、每侧固定的弧形模板（有避让时行只排在空档里）、两段折线引线与确定修正、各框的前框、后框与外缘矩形（引线接点、连接线端点与动效轴心取外缘）、覆盖层几何、放不下时按区分页；不用随机数）；`ui/battle/callout_layout.gd::detail_place`（脱缚选择界面详情框的选位；候选与逐级取舍见 [界面契约](release-interface.md) 脱缚选择模式） |
 | `ui/battle/durability_stroke.gd` | 只绘制：框底与边（可选框 `restraint_pick.frame`、`restraint_pick.edge`，灰框 `restraint_pick.blocked_frame`、`restraint_pick.blocked_edge`）与沿圆角框边的耐久描线（`ui/battle/durability_stroke.gd::reveal` 只截短画出的部分，不改比例与颜色）；`ui/battle/durability_stroke.gd::path` 纯函数；框底、边与后框底的取色只经 `ui/battle/durability_stroke.gd::frame_colours`（选择界面的后框、灰框引线与灰靶环也经它取色） |
-| `ui/battle/battle_filter.gd` | 压暗层（`filter.dim`）；开合只经 `ui/main.gd::_battle_filter_sync`，按下调交入的 `dismiss`；打开期间压暗层与抬起手牌之间的其它控件由 `ui/main.gd::_battle_filter_place` 降到其下（行动轮盘的容器 `AttackActions` 建节点时也经它取 `z_index`），关闭即还原 |
+| `ui/battle/battle_filter.gd` | 压暗层，一层两用：脱缚选择界面取 `filter.dim`，打开的行动轮盘取 `filter.wheel`；开合只经 `ui/main.gd::_battle_filter_sync`，两者不同时出现，互换在同一次调用内完成。脱缚选择时按下调交入的 `dismiss`；轮盘打开时没有 `dismiss`，收起由 `ui/battle/action_tree.gd::_input` 判定，淡入淡出由 `ui/main.gd::_battle_filter_shade` 按轮盘的 `shade` 写。脱缚选择打开期间压暗层与抬起手牌之间的其它控件由 `ui/main.gd::_battle_filter_place` 降到其下（行动轮盘的容器 `AttackActions` 建节点时也经它取 `z_index`），关闭即还原 |
 
 边：`ui/main.gd` → `ui/battle/restraint_picker.gd`、`ui/battle/battle_filter.gd`（经 `_body_overlay_sync`／`_battle_filter_sync` 配置）；`ui/main.gd::_restraint_offers` → `ui/target_queries.gd::release_offers`（`ui/main.gd` 读「来源可指向的束具」的唯一调用处，读路径登记在 `tests/architecture_cases.gd::SECTION_BODIES` 的 `body_details`）；`ui/main.gd` → `game.target_refusals`（只在 `ui/battle/restraint_picker.gd` 布局键变化时经交入的读取调用）；`ui/main.gd::_restraint_frames` 是框数据（每件束具一条、连接件每端一条，及其行、分级、紧度档与叠放宿主 `host`）的唯一来源，部位内次序经 `ui/quick_release_bar.gd::_ordered_equipment`、`release_standing`（与详情层逐件查看共用，不读事实）；`host` 由它读 `view.body_groups` 条目的 `cover_ids` 求出（`cover_ids` 的唯一读者），`ui/battle/callout_layout.gd::layout` 只消费 `host`，折叠与摆开的叠放同出一个 `stacks`；`ui/main.gd::_restraint_mixed_targets` → `ui/target_queries.gd::select`（混合目标捕缚，读该牌的 `card` 组，读路径登记在 `body_details`）与 `ui/main.gd::_restraint_door` → `ui/main.gd::_door_candidate`（混合目标牢门，读 `prison` 组，与牢门接收器同一入口），由 `ui/main.gd::_battle_filter_sync` 与 `ui/main.gd::_prison_location_details` 的牢门按钮单击回调调用；`ui/main.gd::_battle_filter_sync` 返回被抬起的控件，`ui/main.gd::_body_overlay_sync` 经 `ui/main.gd::_restraint_avoid_rects` 取它们的画布矩形，作为 `avoid` 交给 `ui/battle/restraint_picker.gd`（进其布局键），再交给 `ui/battle/callout_layout.gd::layout`；`ui/main.gd::_battle_filter_sync` 还经 `ui/main.gd::battle_feed` 降下 `ui/battle_feed.gd` 节点（行动日志入口）的 `z_index` 与鼠标行为，关闭即还原。挂钩选部位读 `hook` 组的唯一路径是 `ui/main.gd::_pick_usable_parts`（经 `ui/drag_targets.gd::offers`），登记在 `tests/architecture_cases.gd::SECTION_BODIES` 的 `body_details` 与 `QUERY_WRAPPER_GROUPS`；`ui/main.gd::PRESENT_DEMAND` 的 `body_details` 行声明 `hook`。
 展示字段 `ui/main.gd::restraint_focus`：唯一写入函数 `ui/main.gd::_set_restraint_focus`（调用方 `ui/main.gd::_open_restraint_pick`、`ui/main.gd::_close_body_overlay` 与呈现者的 `focus_changed`）；失效条件：界面关闭即清空，打开期间随焦点移动更新，全量重建后据它恢复焦点。
@@ -42,18 +42,18 @@
 
 `ui/main.gd` 的 `ENEMY_STAGE_LEFT`、`ENEMY_STAGE_WIDTH`、`HERO_STAGE_RECT`、`HERO_STATUS_RECT` 保留原名，改为读区划缓存的只读属性；
 `ui/main.gd::_hand_place_row` 读同一缓存的 `hand_band` 与 `hand_card_height`，经 `ui/battle/hand_fan.gd::slots` 排扇形。
-新呈现者读的区划键：`hand_band`（手牌带）、`action_orb`、`tree_center`、`tree_radii`、`tree_bounds`（行动轮盘）、`side_dock`（立绘坞）、`overlay`（详情层）、`hit`（命中区令牌，轮盘节点与详情层行高同源）。
+新呈现者读的区划键：`hand_band`（手牌带）、`action_orb`、`tree_center`、`tree_radii`、`tree_bounds`、`tree_hit`（行动轮盘；`tree_hit` 是打开后各节点的命中直径）、`side_dock`（立绘坞）、`overlay`（详情层）、`hit`（命中区令牌，收起的圆钮与详情层行高同源）。
 详情层矩形只由 `ui/main.gd::_body_overlay_area` 派生（`overlay` 截去立绘列），经 `ui/main.gd::_body_overlay_sync` 交给 `ui/battle/body_overlay.gd`（其静态矩形函数收 `(regions, area)`）。
-层级按 `docs/record/proposals/battle-rewrite.md` 第 4.1 节：详情层 170、详情列与卡列 180 < 行动轮盘 `ui/main.gd::ACTION_PANEL_Z` 190 < 悬停放大的手牌 200（`ui/card_face.gd::_hover`）< 拖放提示 220、抽屉 228／230、拖牌幽灵 240 < 模态 300 起。
-鼠标取点按同级次序而不按 `z_index`：轮盘展开时 `ui/main.gd::_raise_action_tree` 把它移到同级控件之后（抽屉打开时排在抽屉层之前）。
+层级按 `docs/record/proposals/battle-rewrite.md` 第 4.1 节：详情层 170、详情列与卡列 180 < 收起的行动轮盘 `ui/main.gd::ACTION_PANEL_Z` 190 < 悬停放大的手牌 200（`ui/card_face.gd::_hover`）< 打开的轮盘的压暗 `ui/main.gd::BATTLE_FILTER_TREE_Z` 205 < 打开的轮盘 206 < 拖放提示 220、抽屉 228／230、拖牌幽灵 240 < 模态 300 起。
+鼠标取点按同级次序而不按 `z_index`：轮盘打开时 `ui/main.gd::_raise_action_tree` 把压暗层与轮盘依次移到同级控件之后（抽屉打开时排在抽屉层之前，并经 `ui/battle/action_tree.gd::cover` 停住轮盘的逐帧）。
 
 写入面：区划缓存 `ui/main.gd::battle_regions` 只由 `ui/main.gd::_refresh_battle_metrics` 写入，
 它只在 `ui/main.gd::_ready` 与视口 `size_changed` 时调用；表值不变不重绘，表值改变触发一次全量 `render`。
 点击与提交路径只读缓存，不重算（判据：`tests/display_ui_cases.gd::battle_metrics_geometry`）。
 
-第二版区划键（`docs/record/proposals/battle-rewrite-v2.md` 第 3.2、5.2 节）与上面的旧键并存；其中 `action_orb`、`tree_center`、`tree_radii`、`tree_bounds` 由行动轮盘读取；旧键在其读者迁走前保持原值。
-- 两列共用：`portrait_column`、`hero_x0`、`filter`。按 `coarse` 分桌面列与粗粒度列：`body_plus`、`vitals`、`top_bar`、`items`、`nav`、`relics`、`stage`、`wall_step`、`hero_box`、`hero_status_box`、`ability_ring`、`enemy_stage`、`enemy_rows`、`ribbon`、`energy`、`mana`、`card_band`、`draw_pile`、`discard_pile`、`action_orb`、`end_turn`、`surrender`、`tree_center`、`tree_radii`、`park`、`tree_bounds`。
-- 派生：`detail_overlay` 两列都等于 `stage`；桌面列 `tree_bounds` 等于 `stage`。画布变宽只伸展 `enemy_stage`。
+第二版区划键（`docs/record/proposals/battle-rewrite-v2.md` 第 3.2、5.2 节）与上面的旧键并存；其中 `action_orb`、`tree_center`、`tree_radii`、`tree_bounds`、`tree_hit` 由行动轮盘读取；旧键在其读者迁走前保持原值。
+- 两列共用：`portrait_column`、`hero_x0`、`filter`、`tree_center`、`tree_bounds`。按 `coarse` 分桌面列与粗粒度列：`body_plus`、`vitals`、`top_bar`、`items`、`nav`、`relics`、`stage`、`wall_step`、`hero_box`、`hero_status_box`、`ability_ring`、`enemy_stage`、`enemy_rows`、`ribbon`、`energy`、`mana`、`card_band`、`draw_pile`、`discard_pile`、`action_orb`、`end_turn`、`surrender`、`tree_hit`、`tree_radii`、`park`。
+- 派生：`detail_overlay` 两列都等于 `stage`。画布变宽只伸展 `enemy_stage`。
 - 第二版手牌带叫 `card_band`、身体详情层叫 `detail_overlay`（`hand_band`、`overlay` 是旧键）。
 - 人像中心 x＝`hero_x0`＋`wall_step`×clamp(距墙格数, 0, 4)，无墙按 2 格；矩形为 `hero_box` 平移到该中心。状态行取同一中心 x，尺寸与 y 取 `hero_status_box`。两者只由 `ui/battle/battle_metrics.gd::hero_rect`、`ui/battle/battle_metrics.gd::hero_status_rect` 计算。
 - 判据：`tests/display_ui_cases.gd::battle_metrics_geometry`（状态行与人像同中心；其辅助 `tests/display_ui_cases.gd::battle_metrics_v2_conflicts` 判常驻矩形两两不重叠、人像与状态行在每个距墙档位都落在 `stage` 内）。
@@ -95,12 +95,12 @@
 | --- | --- | --- |
 | `ui/main.gd` | `ui/battle/battle_metrics.gd` | 区划缓存的唯一读写者 |
 | `ui/main.gd` | `ui/battle/body_overlay.gd`、`ui/battle/action_tree.gd`、`ui/battle/action_icons.gd`、`ui/battle/hand_fan.gd` | 节构建器调用呈现者；图标控件由 `ui/main.gd` 直接取自 `ui/battle/action_icons.gd::icon` |
-| `ui/battle/action_tree.gd` | `ui/battle/radial_layout.gd` | 各节点中心与连线；不另算几何 |
+| `ui/battle/action_tree.gd` | `ui/battle/radial_layout.gd` | 各节点中心与连线、圆面占比与名字条；不另算几何 |
 | `ui/battle/action_tree.gd` | `ui/battle/action_icons.gd` | 类与叶的图标、锁形标 |
 | `ui/battle/action_tree.gd` | `ui/battle/detail_hint.gd` | 圆钮与类以 `nav`、叶以 `action`、不可用的「解下」以 `info` 挂详情 |
 | `ui/battle/action_tree.gd` | `ui/drop_target.gd` | 圆钮控件沿用 `ui/drop_target.gd` 的拖放载荷与拖动预览，不另写一套拖动 |
 | `ui/battle/action_tree.gd` | `ui/visual_theme.gd` | 配色与名称缩字 |
-| `ui/battle/action_tree.gd` | `ui/battle/battle_motion.gd` | 展开、换类与收起的时长、先后与缓动 |
+| `ui/battle/action_tree.gd` | `ui/battle/battle_motion.gd` | 展开、换类与收起的时长、先后与缓动，落地后的浮动与放大 |
 | `ui/battle/action_tree.gd` | `ui/battle/motion_trail.gd` | 移动中节点的残影 |
 | `ui/battle/motion_trail.gd` | `ui/battle/battle_motion.gd` | 残影的延迟、不透明度、拉长与缓动 |
 | `ui/battle/body_overlay.gd` | `ui/visual_theme.gd` | 配色；行与查询由 `ui/main.gd` 交入 |
@@ -134,7 +134,7 @@
 - `ui/battle/detail_hint.gd` → `ui/main.gd`（不 preload；只调用祖先节点的 `_show_term`／`_hide_term`）。
 - `ui/battle/detail_hint.gd`、`ui/battle/action_tree.gd` 与 `tests/architecture_cases.gd::DETAIL_HINT_FUNCTIONS` 列出的 `ui/main.gd` 函数不赋值 `tooltip_text`；其余控件仍用 `tooltip_text`，迁到 `attach` 时同批加入该表。
 
-判据：`tests/architecture_cases.gd::slice_dependency_directions`（`ui/battle/` 不引用 core、data、路由与 `game.state`；`ui/battle/battle_metrics.gd`、`ui/battle/battle_motion.gd` 与 `ui/battle/radial_layout.gd` 无控件、View、场景树、显示服务器与 preload；`ui/battle/action_tree.gd` 与 `ui/battle/motion_trail.gd` 的上述禁止边；`ui/battle/detail_hint.gd` 不引用 `ui/target_queries.gd`、`ui/key_bindings.gd`；`tooltip_text` 赋值经 `tests/architecture_cases.gd::tooltip_assignments` 扫描）。
+判据：`tests/architecture_cases.gd::slice_dependency_directions`（`ui/battle/` 不引用 core、data、路由与 `game.state`；`ui/battle/battle_metrics.gd`、`ui/battle/battle_motion.gd` 与 `ui/battle/radial_layout.gd` 无控件、View、场景树、显示服务器与 preload；`ui/battle/action_tree.gd` 的上述禁止边；`ui/battle/detail_hint.gd` 不引用 `ui/target_queries.gd`、`ui/key_bindings.gd`；`tooltip_text` 赋值经 `tests/architecture_cases.gd::tooltip_assignments` 扫描）；`tests/architecture_cases.gd::motion_trail_has_no_clock`（`ui/battle/motion_trail.gd` 的上述禁止边，以及没有控件、计时器与 Tween）。
 `ui/battle/detail_hint.gd` 不 preload `ui/main.gd` 一条没有机械判据，靠人审。
 
 ## 写入面
