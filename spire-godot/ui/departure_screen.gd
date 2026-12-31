@@ -14,9 +14,8 @@ static func build(ui) -> void:
  ui._place(title,Rect2(250,104,1100,56),root)
  var subtitle=ui._label(panel.destination,19,Palette.color(&"text.body") if panel.stage=="done" else Palette.color(&"text.muted"))
  subtitle.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;subtitle.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
- var cards=panel.get("cards",[])
- ui._place(subtitle,Rect2(270,184,1060,68 if panel.stage!="done" else (260 if cards.is_empty() else 140)),root)
- result_cards(ui,root,cards)
+ ui._place(subtitle,Rect2(270,184,1060,260 if panel.stage=="done" else 68),root)
+ result_cards(ui,root,panel.get("cards",[]))
  if panel.stage=="card":
   var scroll=ScrollContainer.new();scroll.name="DepartureCards";scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
   ui._place(scroll,Rect2(185,268,1230,516),root)
