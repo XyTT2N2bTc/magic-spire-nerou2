@@ -44,7 +44,7 @@
     },
     "spire-godot/tests/basic_attack_ui_cases.gd": {
       "owner": "ui:basic_attacks",
-      "signals": 8
+      "signals": 10
     },
     "spire-godot/tests/battle_reward_cases.gd": {
       "owner": "rule:rewards",
@@ -991,7 +991,7 @@
       "signals": 2
     }
   },
-  "digest": "3f45b58f3129a9b834fb740a24b2e7fc8adbd296190bf7b5d9d0a01081422b2f",
+  "digest": "5b251ca4d9a794224c04ff8251c4dc6079e2d2325571a51c861636aff35791ae",
   "domain_words": {
     "ACTION": [
       "ui:basic_attacks",
@@ -2126,7 +2126,7 @@
       ]
     }
   },
-  "generated_from": "be7cfe829ac351fac18af87a07d6d8113ce4a158214d73f194fc02121906f062",
+  "generated_from": "4b2bd1aeb485323b205d86e5726906c3b11e34e05bd87be002707bd4597ab443",
   "registries": {
     "rule": [
       "drone_operator",
@@ -2256,7 +2256,7 @@
     "rule_suites": 60,
     "source_files": 168,
     "sources_with_edges": 165,
-    "suite_edges": 666,
+    "suite_edges": 668,
     "suites_with_edges": 108,
     "ui_suites": 51,
     "widen": 1
@@ -3205,6 +3205,9 @@
       "spire-godot/ui/battle/motion_trail.gd": [
         "domain"
       ],
+      "spire-godot/ui/battle/radial_layout.gd": [
+        "preload"
+      ],
       "spire-godot/ui/card_face.gd": [
         "preload"
       ],
@@ -3218,6 +3221,9 @@
         "preload"
       ],
       "spire-godot/ui/target_queries.gd": [
+        "preload"
+      ],
+      "spire-godot/ui/visual_theme.gd": [
         "preload"
       ]
     },
