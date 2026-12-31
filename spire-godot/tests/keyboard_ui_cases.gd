@@ -75,7 +75,8 @@ static func dead_hit_targets(t) -> String:
 
 # Keyboard focus on the tree (real keys): Down enters the ring and the leaves of a category, Left and
 # Right stay on a ring, Up goes back, Tab walks every node on show, and Enter presses the focused one.
-# The release category has nothing below it: Down stays, Enter opens the picker with no command.
+# The release category has nothing below it: Down stays, Enter opens the picker with no command. Under an
+# open drawer the arrows stop at the tree: they move, unfold and play nothing until it is closed.
 static func tree_focus_keys(t) -> void:
  var ui=t.ui;var input=ui.keyboard_input
  input.settings.defaults();input.held_keys.clear();input.clear()
@@ -113,6 +114,22 @@ static func tree_focus_keys(t) -> void:
  await tap(t,KEY_ENTER)
  t.check(stayed=="ManualRelease" and ui._body_overlay_mode()=="restraint" and not ui.action_menu_open and ui.game.export_snapshot()==frozen,"TREE FOCUS tree_focus_keys: nothing lies below the release category and Enter opens its picker with no command: "+stayed)
  await tap(t,KEY_ESCAPE)
+ var still=ui.display_settings.reduced_card_motion
+ ui.display_settings.reduced_card_motion=false
+ ui.restart(42);await t.frames()
+ t.tap(ui.find_child("ActionMenuButton",true,false))
+ tree=ui._action_tree()
+ tree.node("ActionCategory_attack").grab_focus()
+ await tap(t,KEY_L)
+ var behind=[ui.show_log and ui.action_menu_open and at.call()=="ActionCategory_attack"]
+ for code in [KEY_DOWN,KEY_RIGHT,KEY_LEFT,KEY_UP]:
+  push(t,code);behind.append(ui.show_log and at.call()=="ActionCategory_attack" and ui.action_tree_category=="" and tree._tween==null);push(t,code,false)
+ await tap(t,KEY_L)
+ behind.append(not ui.show_log and ui.action_menu_open)
+ await tap(t,KEY_DOWN)
+ behind.append(at.call()=="BasicAttack_strike_0" and ui.action_tree_category=="attack")
+ t.check(behind.all(func(step):return step),"TREE FOCUS tree_focus_keys: the arrows reach nothing of a tree under an open drawer and work again once it is closed: "+str(behind))
+ ui.display_settings.reduced_card_motion=still
  ui.restart(42);await t.frames()
 
 # Keys while the tree moves: the Down that unfolds a category starts the motion, and neither its own release

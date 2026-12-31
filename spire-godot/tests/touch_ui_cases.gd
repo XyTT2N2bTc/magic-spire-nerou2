@@ -246,9 +246,11 @@ static func second_tap_executes(t) -> void:
 # docs/design/input-controls.md: a finger on the action tree. The orb and a category act on the tap; a
 # leaf shows its details first and executes on the next tap on the same leaf. Nearest counterexamples:
 # after a category switch the leaf that comes back starts over with its details, and an unusable leaf
-# never executes, however often it is tapped.
+# never executes, however often it is tapped. A leaf selected by holding it stays grown once the finger is
+# gone, and goes back when another leaf takes the selection.
 static func leaf_taps(t) -> void:
  var ui=t.ui
+ var wheel=preload("res://tests/basic_attack_ui_cases.gd");var motion=preload("res://ui/battle/battle_motion.gd")
  ui.restart(42);ui.game.state.pressure=40.0;ui.render();await t.frames()
  var before=ui.game.export_snapshot()
  var node=func(id): return ui._action_tree().node(id)
@@ -278,6 +280,24 @@ static func leaf_taps(t) -> void:
  for _time in range(3): await tap(t,strike)
  var reason=preload("res://ui/target_queries.gd").find(ui.view,"attack",{"type":"strike","form":0,"enemy":ui.selected_enemy}).reason
  t.check(reason!="" and is_instance_valid(ui.term_popup) and t.visible_text(ui.term_popup).contains(reason) and ui.keyboard_input.selection.is_empty() and ui.game.export_snapshot()==before,"LEAF TAPS leaf_taps: an unusable leaf keeps saying why and never executes")
+ var still=ui.display_settings.reduced_card_motion
+ ui.display_settings.reduced_card_motion=false
+ ui.restart(42);ui.game.state.pressure=40.0;ui.render();await t.frames()
+ before=ui.game.export_snapshot()
+ await tap(t,ui.find_child("ActionMenuButton",true,false));await tap(t,node.call("ActionCategory_self"))
+ var tree=ui._action_tree();wheel.run_to(tree,1.0)
+ var grown=func() -> Array:
+  tree._stir(0.0);tree._stir(motion.TREE_HOT)
+  return tree._nodes.keys().filter(func(id):return is_equal_approx(node.call(id).offset_transform_scale.x,motion.TREE_HOT_SCALE))
+ var bridge=ui.touch_input;var point=node.call("DeepBreath").get_global_rect().get_center()
+ bridge.set_process(false)
+ await finger(t,point,true);bridge._process(bridge.HOLD_SECONDS);await t.frames(1);await finger(t,point,false)
+ bridge.set_process(true)
+ var held=[armed_control(ui)==node.call("DeepBreath"),grown.call()]
+ await tap(t,node.call("Posture_sit"))
+ var passed=[armed_control(ui)==node.call("Posture_sit"),grown.call()]
+ t.check(held==[true,["DeepBreath"]] and passed==[true,["Posture_sit"]] and ui.action_menu_open and ui.game.export_snapshot()==before,"LEAF TAPS leaf_taps: a held leaf stays grown after the finger is gone, until another one is selected: "+str([held,passed]))
+ ui.display_settings.reduced_card_motion=still
  ui.restart(42);await t.frames()
 
 # The tap that opens the tree starts the motion and does not cut it short itself, nor does a finger that is
