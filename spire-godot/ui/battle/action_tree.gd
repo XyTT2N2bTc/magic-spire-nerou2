@@ -225,10 +225,14 @@ func _finish() -> void:
  if _tween!=null: _tween.kill();_tween=null
  if _starts.is_empty() and _fade==null: return
  _starts={};_clock=0.0
- if _fade!=null: remove_child(_fade);_fade.queue_free();_fade=null
+ _drop_fade()
  _trail.clear()
  _pose()
  _wake()
+
+func _drop_fade() -> void:
+ if _fade==null: return
+ remove_child(_fade);_fade.queue_free();_fade=null
 
 # How far the dim under the tree is in (`share`, 0..1) and whether it takes the pointer (`takes`); empty
 # without one. It comes in while the orb travels and goes out with the picture of a folded tree, letting
@@ -302,10 +306,11 @@ func _pose() -> void:
  if shaded.is_valid(): shaded.call()
 
 # Takes the leaves on show, or with `whole` the ring too, off the page as a picture: the controls
-# themselves with their links, under names of their own. At most one stands at a time (`configure` lands
-# the motion before), under the live nodes. It is only drawn: nothing in it takes the pointer or the
+# themselves with their links, under names of their own. At most one stands at a time: one still fading
+# goes first. It stands under the live nodes and is only drawn: nothing in it takes the pointer or the
 # focus, so none of their callbacks can run.
 func _part(whole: bool) -> void:
+ _drop_fade()
  var ids=_inner+_outer if whole else _outer
  if ids.is_empty(): return
  var fade=Control.new();fade.name="ActionTreeFade";fade.size=size
