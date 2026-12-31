@@ -19,14 +19,15 @@ static func result_faults(t, uids: Array, crowded: bool=false) -> Array:
  var texts=ui.find_child("BattleRewards",true,false).get_children().filter(func(node):return node is Label and node.text==ui.view.reward_panel.destination)
  var button=ui.find_child("DepartureContinue",true,false)
  if texts.size()!=1 or button==null: return out+[["texts",texts.size(),"button",button]]
- if texts[0].get_line_count()*texts[0].get_line_height()>texts[0].size.y: out.append(["text taller than its box",texts[0].size])
+ # A wrapping label keeps the height of its first narrow layout, so the lines tell where the text ends.
+ var text_end=(texts[0].get_global_transform_with_canvas()*Vector2(0,texts[0].get_line_count()*texts[0].get_line_height())).y
  for i in range(faces.size()):
   var face=faces[i];var rect=Hover.covered(face)
   if face.get_node("CardTitle").text.is_empty(): out.append([i,"no name"])
   if not ui.view.card_texts.has(face.symbol): out.append([i,"text not projected",face.symbol])
   if not face.size.is_equal_approx(CardFace.dimensions(330)): out.append([i,"size",face.size])
   if not Rect2(Vector2.ZERO,Vector2(t.root.size)).encloses(rect): out.append([i,"off canvas",rect])
-  if rect.position.y<Hover.covered(texts[0]).end.y or rect.end.y>Hover.covered(button).position.y: out.append([i,"not between text and button",rect])
+  if rect.position.y<text_end or rect.end.y>Hover.covered(button).position.y: out.append([i,"not between text and button",rect,"text ends at",text_end])
   if not crowded and i>0 and rect.position.x<Hover.covered(faces[i-1]).end.x: out.append([i,"over the card before it",rect])
  return out
 
