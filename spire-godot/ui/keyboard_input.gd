@@ -17,8 +17,14 @@ var target_panel: Control
 func _ready() -> void:
  settings.initialize(host.persistence_enabled)
 
+# Something stands in front of the page and owns its input: a takeover, a modal, a drawer, a reward choice
+# or the enemy's turn on show.
+func window_in_front() -> bool:
+ return host._takeover_locked() or popup_region()!=null or host.show_reward_cards or host.show_reward_relics or is_instance_valid(host.enemy_feedback)
+
+# No shortcut acts on the page: something stands in front of it, or the turn is lost to an overload.
 func blocked() -> bool:
- return host._takeover_locked() or popup_region()!=null or host.show_reward_cards or host.show_reward_relics or is_instance_valid(host.enemy_feedback) or host.view.pressure.overloaded
+ return window_in_front() or host.view.pressure.overloaded
 
 func popup_region() -> Control:
  var modal=host.modal_region()

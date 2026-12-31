@@ -499,12 +499,13 @@ func _step(event: InputEvent, id: String) -> void:
 # a pointer move or a repeated key belongs to a press that did so already, so the gesture that starts a
 # motion never cuts it short. This node stands after ui/main.gd's input bridges in the scene and is asked
 # first: the touch bridge notes the control under the finger on the landed tree.
-# A left press beside the nodes, wherever on the page, folds the whole tree and goes no further. Their
-# hit circles decide it, not what the pointer was last seen over: that may be a frame old.
+# A left or right press beside the nodes, wherever on the page, folds the whole tree and goes no further (a
+# finger held there presses right). Their hit circles decide it, not what the pointer was last seen over:
+# that may be a frame old.
 func _input(event: InputEvent) -> void:
  if event.is_pressed() and not event.is_echo(): _finish()
  if not bool(_spec.get("open",false)) or _yielding or not dismiss.is_valid(): return
- if not (event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT): return
+ if not (event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]): return
  if blocked.is_valid() and blocked.call(): return
  if _nodes.values().any(func(disc):return disc._has_point(disc.make_input_local(event).position)): return
  get_viewport().set_input_as_handled()

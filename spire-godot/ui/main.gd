@@ -1880,8 +1880,11 @@ func _build_action_rail(fade: bool=false) -> void:
   tree=ActionTree.new()
   tree.on_leaf=_press_action_leaf;tree.on_category=_press_action_category
   tree.on_orb=func():_set_action_menu(not action_menu_open,true)
-  tree.dismiss=func(fade_out):_set_action_menu(false,fade_out)
-  tree.blocked=func():return is_instance_valid(keyboard_input) and keyboard_input.blocked()
+  tree.dismiss=func(fade_out):
+   _set_action_menu(false,fade_out)
+   # A finger held beside the tree has spent its press: what lay under the tree must not show its details next.
+   if is_instance_valid(touch_input) and touch_input.held: touch_input.cancel()
+  tree.blocked=func():return is_instance_valid(keyboard_input) and keyboard_input.window_in_front()
   tree.reduced=func():return display_settings.reduced_card_motion
   tree.label=_label
   tree.shaded=_battle_filter_shade
