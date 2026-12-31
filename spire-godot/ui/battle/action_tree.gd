@@ -474,9 +474,13 @@ func _describe(id: String) -> void:
 
 # Keyboard focus: left and right stay on a ring, down enters the leaves of a category (unfolding it
 # first), up returns to the category and then to the orb, Tab walks every node on show. The leafless
-# category has nothing below it: only a confirm (the press itself) enters it.
+# category has nothing below it: only a confirm (the press itself) enters it. Under an open drawer a key
+# that still reaches the tree goes no further, except the one that leaves the drawer.
 func _step(event: InputEvent, id: String) -> void:
  if not event is InputEventKey or not event.pressed or not bool(_spec.get("open",false)): return
+ if _covered:
+  if not event.is_action_pressed("ui_cancel"): accept_event()
+  return
  var data: Dictionary=_data[id]
  var ring=_outer if data.has("leaf") else _inner
  var to=id
