@@ -438,7 +438,6 @@ func _cost_badge(text: String, hit: float, usable: bool) -> Control:
  badge.modulate=Color.WHITE if usable else Palette.color(&"attack_tile.invalid_badge")
  var side=hit*0.34
  badge.size=Vector2(side,side)
- badge.position=Vector2(-hit*0.035,0)
  var energy: Label=label.call(text,roundi(side*0.6),Palette.color(&"text.body") if usable else Palette.color(&"text.muted"))
  energy.name="EnergyCost";energy.mouse_filter=Control.MOUSE_FILTER_IGNORE;energy.autowrap_mode=TextServer.AUTOWRAP_OFF
  energy.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;energy.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
