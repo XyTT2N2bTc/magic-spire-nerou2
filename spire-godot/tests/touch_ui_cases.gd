@@ -375,6 +375,7 @@ static func run(t) -> void:
  var described=is_instance_valid(ui.term_popup) and ui.term_anchor==attack
  await finger(t,point,false)
  t.check(described and ui.attack_forms.get("strike",0)==0 and ui.keyboard_input.selection.is_empty() and ui.game.state==before,"TOUCH holding an attack leaf shows its details without choosing or attacking")
+ await tap(t,ui.find_child("ActionMenuButton",true,false))
  ui.game._gain_charge(3);preload("res://tests/charge_cases.gd").unlock_single(ui.game);ui.render();await t.frames()
  var charge=ui.find_child("StatusIcon_charge",true,false)
  if charge==null: charge=ui.find_child("Status_charge",true,false)
