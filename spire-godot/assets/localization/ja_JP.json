@@ -570,6 +570,38 @@
       "source": "复制本局标识",
       "text": "ランIDをコピー"
     },
+    "ui.card_reveal.title.gained": {
+      "source": "获得卡牌",
+      "text": "カード獲得"
+    },
+    "ui.card_reveal.title.changed": {
+      "source": "卡牌变化",
+      "text": "カード変化"
+    },
+    "ui.card_reveal.title.removed": {
+      "source": "移除卡牌",
+      "text": "カード除去"
+    },
+    "ui.card_reveal.title.mixed": {
+      "source": "卡牌变动",
+      "text": "カードの変動"
+    },
+    "ui.card_reveal.tag.gained": {
+      "source": "获得",
+      "text": "獲得"
+    },
+    "ui.card_reveal.tag.changed": {
+      "source": "变化",
+      "text": "変化"
+    },
+    "ui.card_reveal.tag.removed": {
+      "source": "移除",
+      "text": "除去"
+    },
+    "ui.card_reveal.hint": {
+      "source": "点击任意处关闭",
+      "text": "クリックして閉じる"
+    },
     "ui.settings.doubao_voice_enabled": {
       "source": "豆包语音",
       "text": "豆包ボイス"

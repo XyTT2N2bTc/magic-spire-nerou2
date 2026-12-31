@@ -408,6 +408,38 @@
       "source": "复制本局标识",
       "text": "Copy Run ID"
     },
+    "ui.card_reveal.title.gained": {
+      "source": "获得卡牌",
+      "text": "Card Gained"
+    },
+    "ui.card_reveal.title.changed": {
+      "source": "卡牌变化",
+      "text": "Card Transformed"
+    },
+    "ui.card_reveal.title.removed": {
+      "source": "移除卡牌",
+      "text": "Card Removed"
+    },
+    "ui.card_reveal.title.mixed": {
+      "source": "卡牌变动",
+      "text": "Cards Changed"
+    },
+    "ui.card_reveal.tag.gained": {
+      "source": "获得",
+      "text": "Gained"
+    },
+    "ui.card_reveal.tag.changed": {
+      "source": "变化",
+      "text": "Transformed"
+    },
+    "ui.card_reveal.tag.removed": {
+      "source": "移除",
+      "text": "Removed"
+    },
+    "ui.card_reveal.hint": {
+      "source": "点击任意处关闭",
+      "text": "Click anywhere to close"
+    },
     "ui.settings.doubao_voice_enabled": {
       "source": "豆包语音",
       "text": "Doubao Voice"

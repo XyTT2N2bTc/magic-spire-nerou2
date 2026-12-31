@@ -408,6 +408,38 @@
       "text": "复制本局标识",
       "context": "标识块的复制按钮；点击调用 ui.copy_seed()，「已复制」分支复用 ui.map.seed_copied"
     },
+    "ui.card_reveal.title.gained": {
+      "text": "获得卡牌",
+      "context": "得牌展示的标题：本次提交只获得了卡牌"
+    },
+    "ui.card_reveal.title.changed": {
+      "text": "卡牌变化",
+      "context": "得牌展示的标题：本次提交只有卡牌变成另一张"
+    },
+    "ui.card_reveal.title.removed": {
+      "text": "移除卡牌",
+      "context": "得牌展示的标题：本次提交只移除了卡牌"
+    },
+    "ui.card_reveal.title.mixed": {
+      "text": "卡牌变动",
+      "context": "得牌展示的标题：同一次提交里有两种以上变动"
+    },
+    "ui.card_reveal.tag.gained": {
+      "text": "获得",
+      "context": "得牌展示混合时，卡牌下方的分组小字"
+    },
+    "ui.card_reveal.tag.changed": {
+      "text": "变化",
+      "context": "得牌展示混合时，卡牌下方的分组小字"
+    },
+    "ui.card_reveal.tag.removed": {
+      "text": "移除",
+      "context": "得牌展示混合时，卡牌下方的分组小字"
+    },
+    "ui.card_reveal.hint": {
+      "text": "点击任意处关闭",
+      "context": "得牌展示底部的关闭提示"
+    },
     "ui.settings.doubao_voice_enabled": {
       "text": "豆包语音",
       "context": "豆包对白语音独立开关"
