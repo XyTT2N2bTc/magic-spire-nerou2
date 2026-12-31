@@ -303,7 +303,8 @@ static func action_tree_dim(t) -> void:
   run_to(tree,Motion.TREE_MOVE);steps.append(strength.call())
   if not bare or not is_zero_approx(steps[0]) or not is_equal_approx(steps[1],0.875) or not is_equal_approx(steps[2],1.0): faults.append(page+["coming in",bare,steps])
   run_to(tree,1.0)
-  if dims.call().size()!=1: continue
+  if dims.call().size()!=1:
+   t.tap(orb.call());continue
   var dim=dims.call()[0]
   var covered=[ui.find_child("HeroArt",true,false),ui.find_child("OpenMenu",true,false)]
   if covered.any(func(node):return node==null or layers.drawn_z(node)>=layers.drawn_z(dim)) or 200>=layers.drawn_z(dim) or layers.drawn_z(orb.call())<=layers.drawn_z(dim): faults.append(page+["layers"])

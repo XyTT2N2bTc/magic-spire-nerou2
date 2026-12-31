@@ -4402,6 +4402,8 @@ static func present_demand_recorder(t) -> void:
     if not enemies.is_empty(): await t.move_mouse(ui.actor_targets[enemies[0].id].get_global_rect().get_center(),true)
     await t.move_mouse(Vector2(1550,70),true);await t.mouse_button(Vector2(1550,70),MOUSE_BUTTON_LEFT,false)
    # A hand card dragged across an enemy asks the enemy drop area for its card row (scene_instances reads card).
+   # The cancelled drag of the leaf brought the tree back, and the first press beside it would only fold it.
+   if ui.action_menu_open: t.tap(ui.find_child("ActionMenuButton",true,false))
    var hand_buttons=ui.card_buttons.values().filter(func(b):return is_instance_valid(b) and b.is_visible_in_tree())
    var live_enemies=ui.view.enemies.filter(func(enemy):return not enemy.get("gone",false) and ui.actor_targets.has(enemy.id))
    t.check(not hand_buttons.is_empty() and not live_enemies.is_empty(),"F3 present_demand_recorder setup: battle fixture has a visible hand card and a live enemy for the card drag")
