@@ -1,7 +1,8 @@
 extends ColorRect
 # The battle dim layer over the whole canvas, under a choosing layer: the restraint picker (token
 # filter.dim) or the open action tree (token filter.wheel). Presenter only: opened, closed and placed
-# only by ui/main.gd::_battle_filter_sync; a left or right press on it calls `dismiss` (the host's single
+# only by ui/main.gd::_battle_filter_sync; its share (`shade`) is also set step by step while the open tree
+# moves, by ui/main.gd::_battle_filter_shade. A left or right press on it calls `dismiss` (the host's single
 # dismiss entry), or is only taken when there is none, as under the tree, which folds itself on a press
 # beside it. Reads nothing, submits nothing. `holes` (the raised mixed-target controls, written
 # by the same sync) let a press reach them; their rects are read at press time, so a target laid out

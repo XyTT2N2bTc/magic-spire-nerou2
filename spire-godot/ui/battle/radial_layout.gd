@@ -44,20 +44,26 @@ static func layout(center: Vector2, categories: Array, expanded: String, both_ri
  for category in categories:
   inner[category.id]=center+Vector2.from_angle(deg_to_rad(ANGLES[category.id]))*radii.x
   links.append(_link(category.id,"",center,float(tokens.orb),inner[category.id],hit,width))
+ var apart=spacing(hit)
  var largest=_largest(center,hit,bounds)
- var ring=_ring(count,spacing(hit),radii,largest)
+ var ring=_ring(count,apart,radii,largest)
  var outer=_leaves(groups,ring,center)
  while not ring.stretched and ring.radius<largest.x and outer.values().any(func(at):return inner.values().any(func(own):return meet(at,own,hit))):
-  ring=_circle(minf(ring.radius+hit*RING_STEP,largest.x),spacing(hit))
+  ring=_circle(minf(ring.radius+hit*RING_STEP,largest.x),apart)
   outer=_leaves(groups,ring,center)
  for group in groups:
   for leaf in group.leaves: links.append(_link(group.id,leaf,inner[group.id],hit,outer[leaf],hit,width))
  return {"inner":inner,"outer":outer,"links":links,"overflow":ring.stretched}
 
+# Drawn radius of a node: its hit circle at VISUAL. The disc (action_tree.gd) and the name strip below it
+# (name_rect) both take it from here.
+static func drawn_radius(hit: float) -> float:
+ return hit*VISUAL/2.0
+
 # The widest name strip a node of this hit diameter may wear, about the node's centre.
 static func name_rect(hit: float) -> Rect2:
  var width=hit*NAME_WIDTH
- return Rect2(-width/2.0,hit*VISUAL/2.0+NAME_GAP,width,ceilf(roundf(hit*NAME_FONT)*NAME_LINES))
+ return Rect2(-width/2.0,drawn_radius(hit)+NAME_GAP,width,ceilf(roundf(hit*NAME_FONT)*NAME_LINES))
 
 # Distance at which two neighbours are clear of each other whichever way one lies from the other: from a
 # centre to the far corner of its own strip, plus the other's hit circle.

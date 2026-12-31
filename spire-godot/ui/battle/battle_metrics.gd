@@ -62,8 +62,8 @@ static func regions(canvas: Vector2, tokens: Dictionary) -> Dictionary:
   # The open action tree stands over the dimmed page, so it takes the whole of it but a margin of 8.
   "tree_center":Vector2(800,450),"tree_bounds":Rect2(8,8,1584,884),
  }
- # Layout v2 keys (docs/record/proposals/battle-rewrite-v2.md §3.2). No presenter reads them
- # yet; the superseded keys above keep their values until their readers move. The table has
+ # Layout v2 keys (docs/record/proposals/battle-rewrite-v2.md §3.2). A key without a reader yet keeps
+ # its value here; the superseded keys above keep their values until their readers move. The table has
  # one desktop and one coarse column; extra width only widens enemy_stage.
  # hand_band and overlay already name the superseded rects, so the v2 hand band is card_band
  # and the v2 body detail layer is detail_overlay.

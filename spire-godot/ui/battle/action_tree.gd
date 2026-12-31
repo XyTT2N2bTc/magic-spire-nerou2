@@ -98,9 +98,6 @@ class Disc extends DropTarget:
  # Edge at rest; the ring the orb leaves behind and the afterimages wear it too.
  static func edge_colour() -> Color:
   return Palette.color(&"accent.primary").darkened(0.45)
- # The drawn disc of a hit circle, as ui/battle/radial_layout.gd::VISUAL leaves it.
- static func drawn_radius(hit: float) -> float:
-  return hit*RadialLayout.VISUAL/2.0
  # The one drawing of a disc's face: a filled circle under a stroked edge, worn by the control itself,
  # the ring the orb leaves behind and the afterimages.
  static func draw_disc(canvas: CanvasItem, centre: Vector2, radius: float, fill: Color, edge: Color, width: float) -> void:
@@ -141,7 +138,7 @@ class Disc extends DropTarget:
   var lit=hot()
   var fill=&"surface.disabled" if greyed else (&"surface.pressed" if chosen or button_pressed else (&"surface.raised" if lit else &"action_menu.panel"))
   var edge=Palette.color(&"accent.focus") if lit or chosen else (Palette.color(&"line.hairline") if greyed else edge_colour())
-  draw_disc(self,centre,drawn_radius(size.x),Palette.color(fill),edge,3.0 if lit or chosen else 2.0)
+  draw_disc(self,centre,RadialLayout.drawn_radius(size.x),Palette.color(fill),edge,3.0 if lit or chosen else 2.0)
 
 func _init() -> void:
  name="ActionTree"
@@ -301,7 +298,7 @@ func _ways() -> Array:
  var out=[]
  for id in _data:
   var way=_way_of(id)
-  if _starts.has(way[0]): out.append({"from":way[1],"to":_data[id].at,"start":_starts[way[0]],"seconds":SEGMENTS[way[0]],"radius":Disc.drawn_radius(float(_data[id].hit))})
+  if _starts.has(way[0]): out.append({"from":way[1],"to":_data[id].at,"start":_starts[way[0]],"seconds":SEGMENTS[way[0]],"radius":RadialLayout.drawn_radius(float(_data[id].hit))})
  return out
 
 # Writes the picture for the clock of now. Only drawing moves: a control's own rect, the hit circle and
@@ -343,7 +340,7 @@ static func _draw_link(canvas: CanvasItem, link: Dictionary, share: float) -> vo
 
 func _draw_home() -> void:
  var orb: Rect2=_spec.orb
- for i in HOME_DASHES: _links.draw_arc(orb.get_center(),Disc.drawn_radius(orb.size.x),TAU*i/HOME_DASHES,TAU*(i+0.5)/HOME_DASHES,6,Disc.edge_colour(),2.0,true)
+ for i in HOME_DASHES: _links.draw_arc(orb.get_center(),RadialLayout.drawn_radius(orb.size.x),TAU*i/HOME_DASHES,TAU*(i+0.5)/HOME_DASHES,6,Disc.edge_colour(),2.0,true)
 
 func _lay_out(tokens: Dictionary, hit: float) -> void:
  var rows=[];var words={};var by_id={}
@@ -408,7 +405,7 @@ func _disc(id: String, data: Dictionary) -> Disc:
  disc.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
  for state in ["normal","hover","pressed","focus","disabled"]: disc.add_theme_stylebox_override(state,StyleBoxEmpty.new())
  disc.offset_transform_pivot=Vector2.ZERO;disc.offset_transform_pivot_ratio=Vector2(0.5,0.5)
- var radius=Disc.drawn_radius(hit)
+ var radius=RadialLayout.drawn_radius(hit)
  disc.glyph=ActionIcons.icon(String(data.icon),Rect2(hit/2.0-radius,hit/2.0-radius,2.0*radius,2.0*radius),not data.usable,true)
  disc.add_child(disc.glyph)
  if String(data.text)!="": disc.add_child(_name_strip(String(data.text),hit,data.usable))
