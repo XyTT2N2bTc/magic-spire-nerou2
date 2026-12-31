@@ -49,15 +49,18 @@ static func regions(canvas: Vector2, tokens: Dictionary) -> Dictionary:
   "hand_card_height":252.0,
   # Body entry dock (left column below the header) and the body detail overlay: full width from the
   # header down to y=546, above hand_band (630). The action tree is folded while the overlay shows.
-  # Layer order (ui/main.gd z_index): overlay 170 (detail columns 180) < action tree 190 <
-  # raised hand card 200 < drawers and modals.
+  # Layer order (ui/main.gd z_index): overlay 170 (detail columns 180) < folded action tree 190 <
+  # raised hand card 200 < the dim of the open action tree 205 < that tree 206 < drawers and modals.
   "side_dock":Rect2(0,64,260,531),
   "overlay":Rect2(0,64,width,482),
-  # Shared hit token: action tree nodes and overlay tabs/parts read the same value.
+  # Shared hit token: the folded orb of the action tree and overlay tabs/parts read the same value;
+  # the nodes of the open tree have their own, tree_hit.
   "hit":hit,
   "coarse":coarse,
   # Layout v2 keys shared by both density columns.
   "portrait_column":Rect2(0,0,360,900),"hero_x0":560.0,"filter":Rect2(360,0,1240,900),
+  # The open action tree stands over the dimmed page, so it takes the whole of it but a margin of 8.
+  "tree_center":Vector2(800,450),"tree_bounds":Rect2(8,8,1584,884),
  }
  # Layout v2 keys (docs/record/proposals/battle-rewrite-v2.md §3.2). No presenter reads them
  # yet; the superseded keys above keep their values until their readers move. The table has
@@ -77,7 +80,7 @@ static func regions(canvas: Vector2, tokens: Dictionary) -> Dictionary:
    "ribbon":Rect2(780,626,340,66),"energy":Rect2(366,628,102,102),"mana":Rect2(366,736,102,162),
    "card_band":Rect2(474,700,990,200),"draw_pile":Rect2(480,794,102,102),"discard_pile":Rect2(1356,794,102,102),
    "action_orb":Rect2(1478,584,102,102),"end_turn":Rect2(1472,692,124,102),"surrender":Rect2(1472,798,124,102),
-   "tree_bounds":Rect2(360,108,1240,792),"tree_center":Vector2(980,470),"tree_radii":Vector2(150,290),
+   "tree_hit":maxf(hit,112.0),"tree_radii":Vector2(158,292),
    "park":Vector2(880,165),
   })
  else:
@@ -91,11 +94,9 @@ static func regions(canvas: Vector2, tokens: Dictionary) -> Dictionary:
    "ribbon":Rect2(764,640,352,60),"energy":Rect2(372,648,80,80),"mana":Rect2(372,736,80,160),
    "card_band":Rect2(464,724,1000,176),"draw_pile":Rect2(468,836,56,56),"discard_pile":Rect2(1404,836,56,56),
    "action_orb":Rect2(1484,636,92,92),"end_turn":Rect2(1476,744,116,64),"surrender":Rect2(1476,824,116,56),
-   "tree_center":Vector2(980,388),"tree_radii":Vector2(110,216),
+   "tree_hit":88.0,"tree_radii":Vector2(142,262),
    "park":Vector2(980,152),
   })
-  # Desktop action tree may use the whole battle stage.
-  out.tree_bounds=out.stage
  # The body detail layer covers exactly the battle stage in both columns.
  out.detail_overlay=out.stage
  # Transitional portrait column body: below the header (y 64) and above the left-column bottom

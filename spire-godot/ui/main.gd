@@ -1801,8 +1801,6 @@ var _action_key=[]
 # Draw order of the action tree: above the body overlay (170, detail columns 180), below a raised
 # hand card (card_face.gd::_hover, 200) and the drawers (228+).
 const ACTION_PANEL_Z=190
-# Right edge of the open tree: clear of the end-turn and surrender buttons (_build_resource_bar).
-const ACTION_TREE_RIGHT=1412.0
 
 # The only phase condition for the action tree: _build_action_rail builds it only here, so the open
 # flag is never set where no tree exists.
@@ -1830,7 +1828,7 @@ func _action_presentation_key() -> Array:
  for c in TargetQueries.facts(view,"pressure"):
   if String(c.payload.get("kind",""))!="calm": continue
   calms.append(_action_fact_slice(c))
- return [localization.locale,String(view.phase),String(view.get("character_id","")),String(selected_enemy),attack_forms.duplicate(true),bool(action_menu_open),action_tree_category,bool(display_settings.action_tree_both_rings),_has_restraints(),bool(view.get("equipment_fireball_unlocked",false)),battle_regions.get("action_orb"),battle_regions.get("tree_bounds"),battle_regions.get("tree_center"),battle_regions.get("tree_radii"),battle_regions.get("hit"),attacks,calms]
+ return [localization.locale,String(view.phase),String(view.get("character_id","")),String(selected_enemy),attack_forms.duplicate(true),bool(action_menu_open),action_tree_category,bool(display_settings.action_tree_both_rings),_has_restraints(),bool(view.get("equipment_fireball_unlocked",false)),battle_regions.get("action_orb"),battle_regions.get("tree_bounds"),battle_regions.get("tree_center"),battle_regions.get("tree_radii"),battle_regions.get("tree_hit"),battle_regions.get("hit"),attacks,calms]
 
 func _action_fact_slice(c: Dictionary) -> Array:
  var casting=c.get("casting",{})
@@ -1892,17 +1890,13 @@ func _raise_action_tree() -> void:
 # Geometry and words of the tree. The closed orb keeps the region's place and grows to the hit token
 # towards the canvas, so it never reaches the turn buttons under it.
 func _action_tree_spec() -> Dictionary:
- var hit=float(battle_regions.hit)
- var coarse=bool(battle_regions.coarse)
  var orb: Rect2=battle_regions.action_orb
- var side=maxf(orb.size.x,hit)
+ var side=maxf(orb.size.x,float(battle_regions.hit))
  orb=Rect2(orb.end-Vector2(side,side),Vector2(side,side))
- var bounds: Rect2=battle_regions.tree_bounds
- bounds.size.x=minf(bounds.end.x,ACTION_TREE_RIGHT)-bounds.position.x
  var witch=String(view.get("character_id",""))=="witch"
  return {"open":action_menu_open,"expanded":action_tree_category,"both_rings":display_settings.action_tree_both_rings,
-  "tokens":{"hit":hit,"gap_m":12.0 if coarse else 8.0,"coarse":coarse,"tree_radii":battle_regions.tree_radii},
-  "center":battle_regions.tree_center,"bounds":bounds,"orb":orb,"orb_entry":func():return {"label":"行动","detail":""},
+  "tokens":{"hit":float(battle_regions.tree_hit),"coarse":bool(battle_regions.coarse),"tree_radii":battle_regions.tree_radii},
+  "center":battle_regions.tree_center,"bounds":battle_regions.tree_bounds,"orb":orb,"orb_entry":func():return {"label":"行动","detail":""},
   "categories":[
    {"id":"attack","icon":"attack","text":_kept("ui.battle.tree.category.attack.name","攻击"),"role":_kept("ui.battle.tree.category.attack.role","用肘击、踢击或近身短打伤害敌人。")},
    {"id":"cast","icon":"cast","text":_kept("ui.battle.tree.category.cast.name","施法"),"role":_kept("ui.battle.tree.category.cast.role_witch","释放手、嘴、腿或精神法术。") if witch else _kept("ui.battle.tree.category.cast.role","用火球术攻击敌人，习得自解后也能烧开束具。")},

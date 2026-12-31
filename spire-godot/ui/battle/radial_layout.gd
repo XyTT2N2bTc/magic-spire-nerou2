@@ -8,21 +8,30 @@ const ANGLES={"attack":-45.0,"cast":-135.0,"release":135.0,"self":45.0}
 # This category is one trigger on the inner ring: it owns no outer sector, leaf or outer link.
 const LEAFLESS="release"
 # Drawn diameter of a node as a share of its hit diameter; links end on the drawn edge.
-const VISUAL=0.84
+const VISUAL=0.92
+# The name strip under the drawn edge: the gap between them in canvas pixels, the rest as shares of the
+# hit diameter: its font size, its height in lines of that font and the widest it may grow.
+const NAME_GAP=2.0
+const NAME_FONT=0.2
+const NAME_LINES=1.5
+const NAME_WIDTH=1.1
 const LINK_WIDTH=3.0
 const LINK_WIDTH_COARSE=5.0
 # Outer ring when no circle inside the bounds holds every leaf: two half circles of this radius
 # joined by straight lines of this span.
 const STRETCH_RADIUS=320.0
-const STRETCH_SPAN=440.0
+const STRETCH_SPAN=480.0
+# Step of the outer radius, as a share of the hit diameter, while a leaf still meets a category.
+const RING_STEP=0.05
 
-# center: wanted tree centre. categories: ordered [{"id": key of ANGLES, "leaves": ordered leaf keys}].
-# expanded: the category whose leaves are placed ("" = none); both_rings places every category.
-# tokens: battle_metrics.tokens (hit, gap_m, coarse) merged with "tree_radii" (inner, outer) and
-# "orb" (hit diameter of the centre button). bounds: every hit circle stays inside it.
+# center: the tree centre; it never moves. categories: ordered [{"id": key of ANGLES, "leaves": ordered
+# leaf keys}]. expanded: the category whose leaves are placed ("" = none); both_rings places every
+# category. tokens: hit (diameter of every node), orb (diameter of the centre button), coarse and
+# tree_radii (inner, outer; the outer one is where the leaves start from). bounds: every hit circle and
+# every name strip stays inside it, and none of them meets another node's.
 # Returns inner {category: centre}, outer {leaf: centre}, links [{category, leaf, from, to, width}]
-# (leaf "" = centre button to category), center (moved only as far as the ring needs) and overflow
-# (true = the stretched ring is used). The hit diameter never shrinks and no leaf is dropped.
+# (leaf "" = centre button to category) and overflow (true = the stretched ring is used). The hit
+# diameter never shrinks and no leaf is dropped.
 static func layout(center: Vector2, categories: Array, expanded: String, both_rings: bool, tokens: Dictionary, bounds: Rect2) -> Dictionary:
  var hit=float(tokens.hit)
  var radii: Vector2=tokens.tree_radii
@@ -30,35 +39,68 @@ static func layout(center: Vector2, categories: Array, expanded: String, both_ri
  groups.sort_custom(func(a,b):return ANGLES[a.id]<ANGLES[b.id])
  var count=0
  for group in groups: count+=group.leaves.size()
- var ring=_ring(count,hit+float(tokens.gap_m),radii,bounds.size-Vector2(hit,hit))
- var reach=Vector2(ring.radius+ring.span/2.0,ring.radius)+Vector2(hit,hit)/2.0
- var origin=center.clamp(bounds.position+reach,bounds.end-reach)
- var inner={};var outer={};var links=[]
+ var inner={};var links=[]
  var width=LINK_WIDTH_COARSE if tokens.coarse else LINK_WIDTH
  for category in categories:
-  inner[category.id]=origin+Vector2.from_angle(deg_to_rad(ANGLES[category.id]))*radii.x
-  links.append(_link(category.id,"",origin,maxf(float(tokens.orb),hit),inner[category.id],hit,width))
+  inner[category.id]=center+Vector2.from_angle(deg_to_rad(ANGLES[category.id]))*radii.x
+  links.append(_link(category.id,"",center,float(tokens.orb),inner[category.id],hit,width))
+ var largest=_largest(center,hit,bounds)
+ var ring=_ring(count,spacing(hit),radii,largest)
+ var outer=_leaves(groups,ring,center)
+ while not ring.stretched and ring.radius<largest.x and outer.values().any(func(at):return inner.values().any(func(own):return meet(at,own,hit))):
+  ring=_circle(minf(ring.radius+hit*RING_STEP,largest.x),spacing(hit))
+  outer=_leaves(groups,ring,center)
+ for group in groups:
+  for leaf in group.leaves: links.append(_link(group.id,leaf,inner[group.id],hit,outer[leaf],hit,width))
+ return {"inner":inner,"outer":outer,"links":links,"overflow":ring.stretched}
+
+# The widest name strip a node of this hit diameter may wear, about the node's centre.
+static func name_rect(hit: float) -> Rect2:
+ var width=hit*NAME_WIDTH
+ return Rect2(-width/2.0,hit*VISUAL/2.0+NAME_GAP,width,ceilf(roundf(hit*NAME_FONT)*NAME_LINES))
+
+# Distance at which two neighbours are clear of each other whichever way one lies from the other: from a
+# centre to the far corner of its own strip, plus the other's hit circle.
+static func spacing(hit: float) -> float:
+ return name_rect(hit).end.length()+hit/2.0
+
+# Whether two nodes touch: their hit circles, their strips, or the circle of one and the strip of the other.
+static func meet(a: Vector2, b: Vector2, hit: float) -> bool:
+ var way=b-a;var strip=name_rect(hit)
+ if way.length()<hit or strip.intersects(Rect2(strip.position+way,strip.size)): return true
+ return [way,-way].any(func(at):return at.distance_to(at.clamp(strip.position,strip.end))<hit/2.0)
+
+# x: the largest circle about the centre whose nodes, strips included, stay inside the bounds. y: how
+# far a node centre may lie to either side.
+static func _largest(center: Vector2, hit: float, bounds: Rect2) -> Vector2:
+ var strip=name_rect(hit)
+ var side=minf(center.x-bounds.position.x,bounds.end.x-center.x)-maxf(hit/2.0,strip.end.x)
+ return Vector2(minf(side,minf(center.y-bounds.position.y-hit/2.0,bounds.end.y-center.y-strip.end.y)),side)
+
+# Outline of the outer ring and the arc length one leaf takes on it.
+static func _ring(count: int, apart: float, radii: Vector2, largest: Vector2) -> Dictionary:
+ if count==0: return {"radius":radii.x,"span":0.0,"length":TAU*radii.x,"step":0.0,"stretched":false}
+ var radius=radii.y if count==1 else maxf(radii.y,apart/(2.0*sin(PI/count)))
+ if radius<=largest.x: return _circle(radius,apart)
+ radius=minf(STRETCH_RADIUS,largest.x)
+ var span=minf(STRETCH_SPAN,2.0*(largest.y-radius))
+ var length=TAU*radius+2.0*span
+ return {"radius":radius,"span":span,"length":length,"step":length/count,"stretched":true}
+
+# Neighbours on a circle are kept apart by their straight distance: an equal arc is always longer than
+# its chord, so an arc of `apart` would let them come too close.
+static func _circle(radius: float, apart: float) -> Dictionary:
+ return {"radius":radius,"span":0.0,"length":TAU*radius,"step":2.0*radius*asin(apart/(2.0*radius)),"stretched":false}
+
+static func _leaves(groups: Array, ring: Dictionary, center: Vector2) -> Dictionary:
+ var out={}
  var shifts=_shifts(groups,ring.step,ring.length)
  var cell=0
  for i in groups.size():
   for leaf in groups[i].leaves:
-   outer[leaf]=origin+_outline(shifts[i]+(cell+0.5)*ring.step,ring.radius,ring.span)
-   links.append(_link(groups[i].id,leaf,inner[groups[i].id],hit,outer[leaf],hit,width))
+   out[leaf]=center+_outline(shifts[i]+(cell+0.5)*ring.step,ring.radius,ring.span)
    cell+=1
- return {"inner":inner,"outer":outer,"links":links,"center":origin,"overflow":ring.span>0.0}
-
-# Outline of the outer ring and the arc length one leaf takes on it. room is the area the leaf
-# centres may use. Neighbours are kept apart by their straight distance: an equal arc is always
-# longer than its chord, so an arc of `apart` would let neighbouring hit circles come too close.
-static func _ring(count: int, apart: float, radii: Vector2, room: Vector2) -> Dictionary:
- if count==0: return {"radius":radii.x,"span":0.0,"length":TAU*radii.x,"step":0.0}
- var largest=minf(room.x,room.y)/2.0
- var radius=radii.y if count==1 else maxf(radii.y,apart/(2.0*sin(PI/count)))
- if radius<=largest: return {"radius":radius,"span":0.0,"length":TAU*radius,"step":2.0*radius*asin(apart/(2.0*radius))}
- radius=minf(STRETCH_RADIUS,largest)
- var span=minf(STRETCH_SPAN,room.x-2.0*radius)
- var length=TAU*radius+2.0*span
- return {"radius":radius,"span":span,"length":length,"step":length/count}
+ return out
 
 # Arc offset of each group; leaf number `cell` over all groups sits at offset+(cell+0.5)*step.
 # Every group wants its leaves centred on its own direction. Groups that would overlap share one

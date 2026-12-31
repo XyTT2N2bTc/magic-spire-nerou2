@@ -105,7 +105,7 @@ func _init() -> void:
   Disc.draw_disc(canvas,Vector2.ZERO,radius,Palette.color(&"action_menu.panel"),Disc.edge_colour(),2.0)
  add_child(_trail)
 
-# spec: open, expanded (category or ""), both_rings, tokens (hit, gap_m, coarse, tree_radii), center,
+# spec: open, expanded (category or ""), both_rings, tokens (hit, coarse, tree_radii), center,
 # bounds, orb (closed rect of the orb), orb_entry, categories (ordered [{id, icon, text, role, usable,
 # reason}]; `usable` and `reason` are read for the leafless category only).
 # `fade`: the player folded the tree or changed the category, so what this takes off the page fades (the
@@ -263,7 +263,7 @@ func _lay_out(tokens: Dictionary, hit: float) -> void:
   rows.append({"id":category.id,"leaves":own.map(func(leaf):return leaf.id)})
   for leaf in own: by_id[leaf.id]=leaf
  var placed=RadialLayout.layout(_spec.center,rows,String(_spec.expanded),bool(_spec.both_rings),tokens,_spec.bounds)
- _data[ORB].at=placed.center
+ _data[ORB].at=_spec.center
  _data[ORB].chosen=true
  rows.sort_custom(func(a,b):return RadialLayout.ANGLES[a.id]<RadialLayout.ANGLES[b.id])
  for row in rows:
