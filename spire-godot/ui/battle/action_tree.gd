@@ -27,10 +27,10 @@ const RELEASE="ManualRelease"
 const CATEGORY="ActionCategory_"
 # Order of the groups inside one category: posture and wall leaves stand before breath and preparation.
 const GROUPS=["posture","actions"]
-# Name line inside a hit circle, as shares of its diameter; the name may be as wide as the circle.
-const NAME_TOP=0.60
-const NAME_HEIGHT=0.24
+# Name strip under a node (radial_layout.gd::name_rect): smallest font, and the room the words leave to
+# either end of the strip.
 const FONT_FLOOR=12
+const NAME_PAD=3.0
 # Dashes of the ring left at the orb's closed place while it travels.
 const HOME_DASHES=12
 # Segments of a motion and their lengths; the numbers are battle_motion.gd's.
@@ -72,6 +72,7 @@ var _trail: MotionTrail
 class Disc extends DropTarget:
  var chosen=false
  var greyed=false
+ var glyph: ActionIcons
  # Edge at rest; the ring the orb leaves behind and the afterimages wear it too.
  static func edge_colour() -> Color:
   return Palette.color(&"accent.primary").darkened(0.45)
@@ -315,27 +316,38 @@ func _disc(id: String, data: Dictionary) -> Disc:
  disc.greyed=not data.usable;disc.disabled=data.get("closed",false)
  disc.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
  for state in ["normal","hover","pressed","focus","disabled"]: disc.add_theme_stylebox_override(state,StyleBoxEmpty.new())
- var words=String(data.text)
- var side=hit*(0.42 if words!="" else 0.56)
- var top=hit*0.17 if words!="" else (hit-side)/2.0
- disc.add_child(ActionIcons.icon(String(data.icon),Rect2((hit-side)/2.0,top,side,side),not data.usable))
- if words!="":
-  var preferred=maxi(14,ceili(11.0*hit/48.0))
-  var line: Label=label.call(words,preferred,Palette.color(&"text.body") if data.usable else Palette.color(&"text.muted"))
-  line.name="ActionNodeName";line.mouse_filter=Control.MOUSE_FILTER_IGNORE
-  line.autowrap_mode=TextServer.AUTOWRAP_OFF;line.clip_text=true;line.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
-  line.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;line.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
-  disc.add_child(line)
-  line.position=Vector2(0,hit*NAME_TOP);line.size=Vector2(hit,hit*NAME_HEIGHT)
-  line.add_theme_font_size_override("font_size",Palette.fit_font_size(line.get_theme_font("font"),line.text,hit,preferred,maxi(FONT_FLOOR,roundi(preferred*0.7))))
+ var radius=Disc.drawn_radius(hit)
+ disc.glyph=ActionIcons.icon(String(data.icon),Rect2(hit/2.0-radius,hit/2.0-radius,2.0*radius,2.0*radius),not data.usable,true)
+ disc.add_child(disc.glyph)
+ if String(data.text)!="": disc.add_child(_name_strip(String(data.text),hit,data.usable))
  if data.cost!=null: disc.add_child(_cost_badge(str(data.cost),hit,data.usable))
  if data.has("leaf") and not data.usable:
-  var lock=ActionIcons.icon("lock",Rect2(hit*0.70,hit*0.06,hit*0.26,hit*0.26),false)
+  var lock=ActionIcons.icon("lock",Rect2(hit*0.74,0,hit*0.26,hit*0.26),false)
   lock.name="ActionLocked";disc.add_child(lock)
  disc.pressed.connect(func():_press(id))
  disc.gui_input.connect(func(event):_step(event,id))
  DetailHint.attach(disc,func():return _data[id].entry.call() if _data.has(id) else {"label":"","detail":""},data.kind)
  return disc
+
+# The name of a node on a dark strip under its disc, as wide as the words. Words too long for the widest
+# strip shrink to the font floor, then end in an ellipsis.
+func _name_strip(words: String, hit: float, usable: bool) -> Label:
+ var widest=RadialLayout.name_rect(hit)
+ var preferred=roundi(hit*RadialLayout.NAME_FONT);var room=widest.size.x-2.0*NAME_PAD
+ var line: Label=label.call(words,preferred,Palette.color(&"text.body") if usable else Palette.color(&"text.muted"))
+ line.name="ActionNodeName";line.mouse_filter=Control.MOUSE_FILTER_IGNORE
+ line.autowrap_mode=TextServer.AUTOWRAP_OFF;line.clip_text=true;line.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+ line.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;line.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+ var strip=StyleBoxFlat.new();strip.bg_color=Palette.color(&"action_menu.panel");strip.set_corner_radius_all(8)
+ strip.content_margin_left=NAME_PAD;strip.content_margin_right=NAME_PAD
+ line.add_theme_stylebox_override("normal",strip)
+ var font=line.get_theme_font("font")
+ var fitted=Palette.fit_font_size(font,line.text,room,preferred,FONT_FLOOR)
+ line.add_theme_font_size_override("font_size",fitted)
+ var width=minf(widest.size.x,ceilf(font.get_string_size(line.text,HORIZONTAL_ALIGNMENT_LEFT,-1,fitted).x)+4.0*NAME_PAD)
+ line.size=Vector2(width,widest.size.y)
+ line.position=Vector2((hit-width)/2.0,hit/2.0+widest.position.y)
+ return line
 
 func _cost_badge(text: String, hit: float, usable: bool) -> Control:
  var badge=TextureRect.new();badge.name="BasicActionEnergy"
@@ -343,8 +355,9 @@ func _cost_badge(text: String, hit: float, usable: bool) -> Control:
  badge.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;badge.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
  badge.mouse_filter=Control.MOUSE_FILTER_IGNORE
  badge.modulate=Color.WHITE if usable else Palette.color(&"attack_tile.invalid_badge")
- var side=hit*0.38
+ var side=hit*0.34
  badge.size=Vector2(side,side)
+ badge.position=Vector2(-hit*0.035,0)
  var energy: Label=label.call(text,roundi(side*0.6),Palette.color(&"text.body") if usable else Palette.color(&"text.muted"))
  energy.name="EnergyCost";energy.mouse_filter=Control.MOUSE_FILTER_IGNORE;energy.autowrap_mode=TextServer.AUTOWRAP_OFF
  energy.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;energy.vertical_alignment=VERTICAL_ALIGNMENT_CENTER

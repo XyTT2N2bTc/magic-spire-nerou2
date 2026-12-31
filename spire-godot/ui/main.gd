@@ -1899,7 +1899,7 @@ func _action_tree_spec() -> Dictionary:
   "center":battle_regions.tree_center,"bounds":battle_regions.tree_bounds,"orb":orb,"orb_entry":func():return {"label":"行动","detail":""},
   "categories":[
    {"id":"attack","icon":"attack","text":_kept("ui.battle.tree.category.attack.name","攻击"),"role":_kept("ui.battle.tree.category.attack.role","用肘击、踢击或近身短打伤害敌人。")},
-   {"id":"cast","icon":"cast","text":_kept("ui.battle.tree.category.cast.name","施法"),"role":_kept("ui.battle.tree.category.cast.role_witch","释放手、嘴、腿或精神法术。") if witch else _kept("ui.battle.tree.category.cast.role","用火球术攻击敌人，习得自解后也能烧开束具。")},
+   {"id":"cast","icon":"witch" if witch else "cast","text":_kept("ui.battle.tree.category.cast.name","施法"),"role":_kept("ui.battle.tree.category.cast.role_witch","释放手、嘴、腿或精神法术。") if witch else _kept("ui.battle.tree.category.cast.role","用火球术攻击敌人，习得自解后也能烧开束具。")},
    {"id":"release","icon":"release","text":_kept("ui.battle.tree.category.release.name","解下"),"role":_release_role(),"usable":_has_restraints(),"reason":_kept("ui.battle.tree.category.release.empty","没有拘束具")},
    {"id":"self","icon":"self","text":_kept("ui.battle.tree.category.self.name","自身"),"role":_kept("ui.battle.tree.category.self.role_witch","调整姿势、向墙移动、深呼吸或预备法术。") if witch else _kept("ui.battle.tree.category.self.role","调整姿势、向墙移动或深呼吸。")}]}
 
