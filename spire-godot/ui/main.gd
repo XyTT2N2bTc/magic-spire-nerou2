@@ -511,7 +511,7 @@ func _open_saves() -> void:
  _refresh_save_summaries();_open_drawer("show_saves")
 
 func _close_drawers() -> void:
- # Notices still waiting for their turn outlive the closing of another drawer.
+ # Closing the reveal drops the notices it showed; closing another drawer leaves the owed ones waiting.
  if show_card_reveal: card_notices=[]
  for field in DRAWERS: set(field,false)
 

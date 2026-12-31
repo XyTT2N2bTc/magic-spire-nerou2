@@ -14,16 +14,13 @@ const ROOM=1400.0
 const GAP=36.0
 const ARROW_GAP=112.0
 const ARROW=Vector2(64,48)
-const TITLES={
- "gained":["ui.card_reveal.title.gained","获得卡牌"],
- "changed":["ui.card_reveal.title.changed","卡牌变化"],
- "removed":["ui.card_reveal.title.removed","移除卡牌"],
- "mixed":["ui.card_reveal.title.mixed","卡牌变动"],
-}
-const TAGS={
- "gained":["ui.card_reveal.tag.gained","获得"],
- "changed":["ui.card_reveal.tag.changed","变化"],
- "removed":["ui.card_reveal.tag.removed","移除"],
+# Copy per kind of notice: the title of the page and, on a mixed page, the caption under each group.
+# Each entry is [catalog key, source text] as ui/main.gd::_kept takes them.
+const LABELS={
+ "gained":{"title":["ui.card_reveal.title.gained","获得卡牌"],"tag":["ui.card_reveal.tag.gained","获得"]},
+ "changed":{"title":["ui.card_reveal.title.changed","卡牌变化"],"tag":["ui.card_reveal.tag.changed","变化"]},
+ "removed":{"title":["ui.card_reveal.title.removed","移除卡牌"],"tag":["ui.card_reveal.tag.removed","移除"]},
+ "mixed":{"title":["ui.card_reveal.title.mixed","卡牌变动"]},
 }
 const HINT=["ui.card_reveal.hint","点击任意处关闭"]
 var fade: Tween
@@ -54,7 +51,7 @@ func _build(ui) -> void:
  var kinds={}
  for notice in notices: kinds[notice.how]=true
  var mixed=kinds.size()>1
- _line(ui,"CardRevealTitle",TITLES["mixed" if mixed else notices[0].how],36,&"accent.primary",Rect2(200,190,1200,56))
+ _line(ui,"CardRevealTitle",LABELS["mixed" if mixed else notices[0].how].title,36,&"accent.primary",Rect2(200,190,1200,56))
  var cards=[];var gaps=[]
  for notice in notices:
   if not cards.is_empty(): gaps.append(GAP)
@@ -63,15 +60,15 @@ func _build(ui) -> void:
    cards.append({"type":notice.from,"uid":""});gaps.append(ARROW_GAP)
   cards.append({"type":notice.type,"uid":notice.uid})
  var slots=row(ui,self,cards,gaps,(CANVAS.size.y-CARD_HEIGHT)/2.0,"reveal_",func():ui._close_drawers();ui._refresh_drawers())
- var index=0
+ # A change owns two slots, its old face first; any other notice owns one. `last` is the slot of its new face.
+ var at=0
  for notice in notices:
-  var first=Rect2(slots[index].position,slots[index].size)
-  if notice.how=="changed":
-   index+=1
-   _arrow(ui,first.end.x,slots[index].position.x,first.get_center().y)
-  var span=first.merge(Rect2(slots[index].position,slots[index].size))
-  if mixed: _line(ui,"CardRevealTag_%d" % index,TAGS[notice.how],20,&"text.body",Rect2(span.position.x,span.end.y+12,span.size.x,32))
-  index+=1
+  var last=(at+1) if notice.how=="changed" else at
+  var first=Rect2(slots[at].position,slots[at].size)
+  var span=first.merge(Rect2(slots[last].position,slots[last].size))
+  if notice.how=="changed": _arrow(ui,first.end.x,slots[last].position.x,first.get_center().y)
+  if mixed: _line(ui,"CardRevealTag_%d" % last,LABELS[notice.how].tag,20,&"text.body",Rect2(span.position.x,span.end.y+12,span.size.x,32))
+  at=last+1
  _line(ui,"CardRevealHint",HINT,16,&"text.muted",Rect2(200,700,1200,28))
 
 func _line(ui, id: String, copy: Array, font_size: int, tone: StringName, rect: Rect2) -> void:
@@ -88,10 +85,9 @@ func _arrow(ui, from: float, to: float, middle: float) -> void:
   arrow.draw_colored_polygon(PackedVector2Array([Vector2(0,half-shaft),Vector2(head,half-shaft),Vector2(head,0),Vector2(ARROW.x,half),Vector2(head,ARROW.y),Vector2(head,half+shaft),Vector2(0,half+shaft)]),Palette.color(&"accent.primary")))
  ui._place(arrow,Rect2(Vector2((from+to-ARROW.x)/2.0,middle-ARROW.y/2.0),ARROW),self)
 
-# The one layout of result cards, shared with ui/departure_screen.gd::result_cards: a centred row of faces for
-# `cards` ([{type,uid}]), gaps[i] being the space wanted after card i. A row wider than ROOM takes the same
-# amount off every gap, so its cards stand closer, never smaller. Each face stands in a slot of its own because
-# it takes the place it is built at as its resting place. Returns the slots.
+# The one layout of card rows, shared with ui/departure_screen.gd::result_cards. gaps[i] is the space wanted after
+# card i; a row wider than ROOM takes the same amount off every gap, so its cards stand closer, never smaller.
+# Each face gets a slot of its own, which is also its resting place. Returns the slots.
 static func row(ui, parent: Control, cards: Array, gaps: Array, top: float, key: String, pressed: Callable=Callable()) -> Array:
  var face=CardFace.dimensions(CARD_HEIGHT)
  var total=face.x*cards.size()
