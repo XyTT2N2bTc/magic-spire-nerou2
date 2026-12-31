@@ -38,7 +38,8 @@ const SEGMENTS={"orb":Motion.TREE_MOVE,"inner":Motion.TREE_INNER,"outer":Motion.
 
 # on_leaf(leaf, version), on_category(id), on_orb(), dismiss(fade), blocked() -> bool (a modal, a drawer
 # or a takeover owns the input), reduced() -> bool (the reduced-motion preference, read at every step so
-# turning it on lands a motion under way), label(text, size, colour) -> Label.
+# turning it on lands a motion under way and stills the icons), label(text, size, colour) -> Label,
+# shaded() (`shade` changed).
 var on_leaf: Callable
 var on_category: Callable
 var on_orb: Callable
@@ -46,6 +47,7 @@ var dismiss: Callable
 var blocked: Callable
 var reduced: Callable
 var label: Callable
+var shaded: Callable
 # The View version the leaves stand for; ui/main.gd moves it with every View it shows.
 var version=-1
 var _spec: Dictionary={}
@@ -183,10 +185,17 @@ func play(opening: bool) -> void:
 func _finish() -> void:
  if _tween!=null: _tween.kill();_tween=null
  if _starts.is_empty() and _fade==null: return
- _starts={}
+ _starts={};_clock=0.0
  if _fade!=null: remove_child(_fade);_fade.queue_free();_fade=null
  _trail.clear()
  _pose()
+
+# How far the dim under the tree is in (`share`, 0..1) and whether it takes the pointer (`takes`); empty
+# without one. It comes in while the orb travels and goes out with the picture of a folded tree, letting
+# every press through from the moment the tree folds. A leaf being dragged shows the bare page.
+func shade() -> Dictionary:
+ if bool(_spec.get("open",false)): return {"share":0.0 if _yielding else _share("orb"),"takes":not _yielding}
+ return {} if _fade==null else {"share":1.0-Motion.ease_out(_clock/Motion.TREE_CLOSE),"takes":false}
 
 func _still() -> bool:
  return reduced.is_valid() and reduced.call()
@@ -226,6 +235,7 @@ func _pose() -> void:
  if _fade!=null: _fade.modulate.a=1.0-Motion.ease_out(_clock/Motion.TREE_CLOSE)
  _trail.place(_clock)
  _links.queue_redraw()
+ if shaded.is_valid(): shaded.call()
 
 # Takes the leaves on show, or with `whole` the ring too, off the page as a picture: the controls
 # themselves with their links, under names of their own. At most one stands at a time (`configure` lands
@@ -411,15 +421,14 @@ func _step(event: InputEvent, id: String) -> void:
 # a pointer move or a repeated key belongs to a press that did so already, so the gesture that starts a
 # motion never cuts it short. This node stands after ui/main.gd's input bridges in the scene and is asked
 # first: the touch bridge notes the control under the finger on the landed tree.
-# A left press on blank (no button under the pointer) folds the whole tree and goes no further.
+# A left press beside the nodes, wherever on the page, folds the whole tree and goes no further. Their
+# hit circles decide it, not what the pointer was last seen over: that may be a frame old.
 func _input(event: InputEvent) -> void:
  if event.is_pressed() and not event.is_echo(): _finish()
  if not bool(_spec.get("open",false)) or _yielding or not dismiss.is_valid(): return
  if not (event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT): return
  if blocked.is_valid() and blocked.call(): return
- var hovered=get_viewport().gui_get_hovered_control()
- while hovered!=null and not hovered is BaseButton: hovered=hovered.get_parent() as Control
- if hovered!=null: return
+ if _nodes.values().any(func(disc):return disc._has_point(disc.make_input_local(event).position)): return
  get_viewport().set_input_as_handled()
  dismiss.call(true)
 
@@ -441,3 +450,4 @@ func _yield(on: bool) -> void:
  _yielding=on
  modulate.a=0.0 if on else 1.0
  mouse_behavior_recursive=Control.MOUSE_BEHAVIOR_DISABLED if on else Control.MOUSE_BEHAVIOR_INHERITED
+ if shaded.is_valid(): shaded.call()

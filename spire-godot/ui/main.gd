@@ -1793,13 +1793,14 @@ func _set_action_menu(open: bool, fade: bool=false) -> void:
   if view.phase=="battle" and (not view.card_chain.is_empty() or view.reward_panel.active or _selecting_hand()): return
   _build_action_rail(fade)
   if not show_route and _action_rail_phase(): _refresh_posture_section()
+  _battle_filter_sync()
   if is_instance_valid(keyboard_input): keyboard_input.refresh_hints.call_deferred()
  if open or fade: _play_action_tree(open)
 
 var _action_key=[]
 
-# Draw order of the action tree: above the body overlay (170, detail columns 180), below a raised
-# hand card (card_face.gd::_hover, 200) and the drawers (228+).
+# Draw order of the folded action tree: above the body overlay (170, detail columns 180), below a
+# raised hand card (card_face.gd::_hover, 200). Open, it stands over its dim (BATTLE_FILTER_TREE_Z).
 const ACTION_PANEL_Z=190
 
 # The only phase condition for the action tree: _build_action_rail builds it only here, so the open
@@ -1869,6 +1870,7 @@ func _build_action_rail(fade: bool=false) -> void:
   tree.blocked=func():return is_instance_valid(keyboard_input) and keyboard_input.blocked()
   tree.reduced=func():return display_settings.reduced_card_motion
   tree.label=_label
+  tree.shaded=_battle_filter_shade
   _place(tree,Rect2(0,0,1600,900),container)
  tree.version=int(view.version)
  tree.configure(_action_tree_spec(),_action_leaves() if action_menu_open else [],fade)
@@ -1879,13 +1881,17 @@ func _build_action_rail(fade: bool=false) -> void:
  if fresh and action_menu_open: _refresh_posture_section()
 
 # Mouse picking follows sibling order, not z: while it is open the tree stands after every stage
-# control and the hand, under an open drawer. Called whenever the tree or a sibling was added.
+# control and the hand, its dim right before it, both under an open drawer, which also stills the tree.
+# Called whenever the tree, its dim, a drawer or another sibling was added.
 func _raise_action_tree() -> void:
  var container=layout.get_node_or_null("AttackActions")
  if container==null or not action_menu_open: return
  var covered=DRAWERS.any(func(field):return bool(get(field))) and is_instance_valid(drawer_layer) and drawer_layer.get_parent()==layout
- var top=drawer_layer.get_index() if covered else layout.get_child_count()
- layout.move_child(container,top-1 if container.get_index()<top else top)
+ for node in [layout.get_node_or_null("BattleFilter"),container]:
+  if node==null: continue
+  var top=drawer_layer.get_index() if covered else layout.get_child_count()
+  layout.move_child(node,top-1 if node.get_index()<top else top)
+ _action_tree().cover(covered)
 
 # Geometry and words of the tree. The closed orb keeps the region's place and grows to the hit token
 # towards the canvas, so it never reaches the turn buttons under it.
@@ -3081,8 +3087,13 @@ func _manual_refusals(frames: Array) -> Dictionary:
   if frame.row.is_empty(): out[String(frame.target)]={"code":"no_route","reason":game.CopyRouter.text(game,{"kind":"game.target_refusal","args":{"code":"no_route"},"fallback":""})}
  return out
 
-# The only open/close entry of the battle dim layer (ui/battle/battle_filter.gd): on while the
-# restraint picker shows, below it; a press on it dismisses through _dismiss_top_layer.
+# The only open/close entry of the battle dim layer (ui/battle/battle_filter.gd), one layer for two
+# owners. Under the open action tree it lies over the whole page, the raised hand card included, with the
+# tree above it and drawers above both; it comes and goes with the tree (`_battle_filter_shade`) and a
+# press on it folds the tree (ui/battle/action_tree.gd::_input), so it has nothing to dismiss. The action
+# log entry lies outside the layout and is lowered under it while the tree is open.
+# While the restraint picker shows it lies below the picker; a press on it dismisses through
+# _dismiss_top_layer. Pressing the release category swaps one for the other within the frame.
 # Mixed targets the source can also aim at (the capture bar, the cell door) stay in place, raised
 # above the layer, and the layer lets presses through to them. Every other control drawn between
 # the layer and the raised hand card (the action area, the detail columns, the action log entry)
@@ -3093,13 +3104,18 @@ func _manual_refusals(frames: Array) -> Dictionary:
 func _battle_filter_sync() -> Array:
  if not is_instance_valid(layout): return []
  var on=_body_overlay_mode()=="restraint"
+ var tree=_action_tree()
+ var shade: Dictionary=tree.shade() if tree!=null and not on else {}
+ var dim=&"filter.dim" if on else (&"" if shade.is_empty() else &"filter.wheel")
  var filter=layout.get_node_or_null("BattleFilter")
- if filter!=null and not on:
+ if filter!=null and filter.token!=dim:
   filter.hide();layout.remove_child(filter);filter.queue_free();filter=null
- elif filter==null and on:
-  filter=BattleFilter.new();filter.name="BattleFilter";filter.z_index=165
+ if filter==null and dim!=&"":
+  filter=BattleFilter.new();filter.name="BattleFilter";filter.z_index=165 if on else BATTLE_FILTER_TREE_Z
   layout.add_child(filter)
-  filter.configure(func():_dismiss_top_layer())
+  if on:
+   filter.configure(func():_dismiss_top_layer())
+  else: filter.configure(Callable(),dim)
  var mixed=_restraint_mixed_targets(_restraint_source()) if on else []
  var holes=[]
  var raised=[]
@@ -3109,8 +3125,7 @@ func _battle_filter_sync() -> Array:
   for node in nodes:
    if not is_instance_valid(node) or not node is CanvasItem: continue
    if target in mixed:
-    if not node.has_meta("pick_idle_z"): node.set_meta("pick_idle_z",node.z_index)
-    node.z_index=filter.z_index+1
+    _battle_filter_raise(node)
     # A control lowered earlier in this opening and now a mixed target takes the mouse again.
     if node.has_meta("pick_idle_mouse"):
      node.mouse_behavior_recursive=int(node.get_meta("pick_idle_mouse"));node.remove_meta("pick_idle_mouse")
@@ -3124,6 +3139,16 @@ func _battle_filter_sync() -> Array:
   for node in _battle_filter_lowered:
    if is_instance_valid(node) and node.has_meta("pick_idle_z"): _battle_filter_restore(node)
   _battle_filter_lowered.clear()
+  if tree==null: return raised
+  # The tree keeps its place over the dim until the picture of a folded one is gone.
+  var rail=tree.get_parent()
+  if shade.is_empty():
+   if rail.has_meta("pick_idle_z"): _battle_filter_restore(rail)
+   return raised
+  _battle_filter_raise(rail)
+  if action_menu_open and is_instance_valid(battle_feed): _battle_filter_place(battle_feed,battle_feed.z_index)
+  filter.shade(shade.share,shade.takes)
+  _raise_action_tree()
   return raised
  var lower=layout.get_children()
  if is_instance_valid(battle_feed): lower.append(battle_feed)
@@ -3132,6 +3157,15 @@ func _battle_filter_sync() -> Array:
   var idle=int(node.get_meta("pick_idle_z",node.z_index))
   if idle>=filter.z_index and idle<BATTLE_FILTER_TOP_Z: _battle_filter_place(node,idle)
  return raised
+
+# The tree moved its dim: a step of it coming in with the travelling orb or going out with the picture of
+# a folded tree, or its end, which takes the layer away (ui/battle/action_tree.gd::shade).
+func _battle_filter_shade() -> void:
+ var filter=layout.get_node_or_null("BattleFilter")
+ if filter==null or filter.token!=&"filter.wheel": return
+ var shade: Dictionary=_action_tree().shade()
+ if shade.is_empty(): _battle_filter_sync()
+ else: filter.shade(shade.share,shade.takes)
 
 # Layout rects of the raised mixed targets (_battle_filter_sync), each cut to the clipping
 # containers above it (the cell door scrolls inside the location details); hidden or empty ones
@@ -3161,6 +3195,13 @@ func _restraint_avoid_moved() -> void:
 # above it (drawers, popups, term explanations).
 var _battle_filter_lowered: Array=[]
 const BATTLE_FILTER_TOP_Z=200
+# The dim under the open action tree: over that hand card, below the target panels, drawers and popups.
+const BATTLE_FILTER_TREE_Z=205
+
+# Draws a control just above the dim layer, keeping the z it goes back to.
+func _battle_filter_raise(node: CanvasItem) -> void:
+ if not node.has_meta("pick_idle_z"): node.set_meta("pick_idle_z",node.z_index)
+ node.z_index=layout.get_node("BattleFilter").z_index+1
 
 # The one z writer for a control that may sit under the dim layer: with the layer off it takes its
 # own idle z; with the layer on it is recorded and drawn just below the layer with mouse input
