@@ -157,6 +157,23 @@ static func execute(g, p: Dictionary) -> String:
  g._emit("event",result)
  return ""
 
+# The deck cards the finished choice changed or added, in deck order. Read from the current state alone, so a
+# save restored on the result page lists the same ones:
+# - a changed card holds the type the choice names for it; no card had that type before, since only basic
+#   cards change and never into a basic one, and no starting deck holds the heart;
+# - an added card, a relic's own cards included, is missing from the draw pile, which stays the copy of the
+#   starting deck until the first battle. A tool turned into a card is the player's own act, not a result.
+static func result_cards(g) -> Array:
+ var choice=g.state.departure.selected
+ var changes=selected(g).get("changes",{})
+ var starting={}
+ for card in g.state.draw: starting[card.uid]=true
+ return g.state.deck.filter(func(card):
+  if changes.get(card.uid,"")==card.type: return true
+  if choice=="desire_cube_pro_max" and card.type=="itching_heart": return true
+  return not starting.has(card.uid) and g.Cards.Rules.SPECS[card.type].card_type!="item").map(func(card):return {"uid":card.uid,"type":card.type})
+
+# `cards` is present only on the result page: [{uid,type}], empty when the choice left no card to show.
 static func panel(g, facts: Array) -> Dictionary:
  var d=g.state.departure
  var rows=[]
@@ -164,7 +181,9 @@ static func panel(g, facts: Array) -> Dictionary:
   if c.payload.kind!="departure": continue
   rows.append({"action_key":String(c.get("key","")),"label":c.label,"detail":c.detail,"reason":c.reason,"valid":c.valid,"type":c.payload.get("type",""),"uid":c.payload.get("uid",""),"op":c.payload.op})
  var invitation="三选一，也可以直接出发。\n初始遗物已替换为「诅咒平板锁」。" if d.get("cursed_plate_start",false) else ("五选一，也可以直接出发。" if d.options.size()==5 else "四选一，也可以直接出发。")
- return {"active":true,"layout":"departure","title":"选择一张牌" if d.stage=="card" else ("准备出发" if d.stage=="done" else "第0层 · 出发"),"destination":description(g,d.selected) if d.stage=="card" else (d.result if d.stage=="done" else invitation),"continue_key":"","continue_label":"","extra_keys":[],"rows":[],"entries":rows,"stage":d.stage}
+ var out={"active":true,"layout":"departure","title":"选择一张牌" if d.stage=="card" else ("准备出发" if d.stage=="done" else "第0层 · 出发"),"destination":description(g,d.selected) if d.stage=="card" else (d.result if d.stage=="done" else invitation),"continue_key":"","continue_label":"","extra_keys":[],"rows":[],"entries":rows,"stage":d.stage}
+ if d.stage=="done": out.cards=result_cards(g)
+ return out
 
 static func validate(g, s: Dictionary) -> String:
  var d=s.get("departure")

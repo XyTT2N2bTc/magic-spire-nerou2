@@ -1,6 +1,7 @@
 extends RefCounted
 const Queries=preload("res://ui/target_queries.gd")
 const Palette=preload("res://ui/visual_theme.gd")
+const CardFace=preload("res://ui/card_face.gd")
 
 static func build(ui) -> void:
  var panel=ui.view.reward_panel
@@ -13,7 +14,9 @@ static func build(ui) -> void:
  ui._place(title,Rect2(250,104,1100,56),root)
  var subtitle=ui._label(panel.destination,19,Palette.color(&"text.body") if panel.stage=="done" else Palette.color(&"text.muted"))
  subtitle.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;subtitle.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
- ui._place(subtitle,Rect2(270,184,1060,260 if panel.stage=="done" else 68),root)
+ var cards=panel.get("cards",[])
+ ui._place(subtitle,Rect2(270,184,1060,68 if panel.stage!="done" else (260 if cards.is_empty() else 140)),root)
+ result_cards(ui,root,cards)
  if panel.stage=="card":
   var scroll=ScrollContainer.new();scroll.name="DepartureCards";scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
   ui._place(scroll,Rect2(185,268,1230,516),root)
@@ -64,3 +67,16 @@ static func build(ui) -> void:
   for child in button.get_children(): ui._ignore_mouse(child)
   ui.candidate_buttons[choice.key]=button
   index+=1
+
+# The cards the choice changed or added, in one centred row between the text and the button. A row too long for
+# the page draws its cards closer together, never smaller. Each face stands in a slot of its own because it
+# takes the place it is built at as its resting place.
+static func result_cards(ui, root: Control, cards: Array) -> void:
+ if cards.is_empty(): return
+ var face=CardFace.dimensions(330)
+ var stride=minf(242.0,(1400.0-face.x)/maxi(1,cards.size()-1))
+ var left=800.0-(face.x+stride*(cards.size()-1))/2.0
+ for i in range(cards.size()):
+  var slot=Control.new();slot.mouse_filter=Control.MOUSE_FILTER_IGNORE
+  ui._place(slot,Rect2(Vector2(left+i*stride,342),face),root)
+  ui._display_card(cards[i].type,slot,Callable(),"departure_"+cards[i].uid,face,cards[i].uid)

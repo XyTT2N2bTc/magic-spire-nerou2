@@ -1,11 +1,12 @@
 extends RefCounted
 
 # B1（docs/ondemand-copy.md「S（界面固有显示集合）的取源」）：S 只按显示入口逐条取源、正向投影，不为收集新增规则查询。
-static func _card_display_set(g, facts: Array, shop: Dictionary, room_event: Dictionary) -> Dictionary:
+static func _card_display_set(g, facts: Array, shop: Dictionary, room_event: Dictionary, reward: Dictionary) -> Dictionary:
  var shown={}
  for card in g.state.hand: shown[card.type]=true
  for type in g.state.reward_options: shown[type]=true
  for type in g.state.rest_cards: shown[type]=true
+ for card in reward.get("cards",[]): shown[String(card.type)]=true
  for fact in facts:
   var type=String(fact.payload.get("type",""))
   if g.Cards.Rules.SPECS.has(type): shown[type]=true
@@ -298,7 +299,8 @@ static func build(g, demand: Array = []) -> Dictionary:
  # B1（docs/ondemand-copy.md「S（界面固有显示集合）的取源」）：card_texts 只带界面固有显示集合 S，键序仍按注册表，条目内容不变。
  var shop=g.Services.view(g)
  var room_event=g.Events.view(g)
- var shown=_card_display_set(g,facts,shop,room_event)
+ var reward=reward_panel(g,facts)
+ var shown=_card_display_set(g,facts,shop,room_event,reward)
  for type in g.Cards.Rules.SPECS:
   if shown.has(type): card_texts[type]=g.Cards.text_entry(g,type)
  var chain={} if state.card_chain.is_empty() else {"name":B.CARD_NAMES[state.card_chain.type],"remaining":state.card_chain.remaining,"selection":state.card_chain.get("mode","")=="select_exhaust"}
@@ -322,7 +324,6 @@ static func build(g, demand: Array = []) -> Dictionary:
   if layer!="" and layer not in composite_portrait_layers: composite_portrait_layers.append(layer)
  for body in grouped_bodies:
   body.can_release=facts.any(func(c):return c.payload.kind=="manual" and c.valid and c.payload.after==0.0 and body.targets.has(c.payload.target))
- var reward=reward_panel(g,facts)
  return {"run_header":run_header(g),"demo_cycle":state.demo_cycle,"demo_finished":state.demo_finished,"demo_exit":g.DemoExit.at_exit(g),"battle_rewards":reward.rows,"reward_panel":reward,"reward_title":reward.title,"reward_destination":reward.destination,"content_status":g.Content.report.duplicate(true),"card_chain":chain,"retain_left":state.retain_left,"card_costs":costs,"card_texts":card_texts,"card_instances":card_instances,"version":state.version,"seed":state.seed,"phase":state.phase,"phase_caption":preload("res://data/phases.gd").caption(state),"encounter":state.encounter,"round":state.round,"order":state.order,
   "character_id":state.get("character_id","original"),
   "hogtie_recovery":g.RopeArt.struggle_only(g),"end_turn_locked":g.Character.Expansion.end_reason(g)!="",
