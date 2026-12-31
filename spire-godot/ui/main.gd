@@ -1790,7 +1790,8 @@ func _set_action_tree_category(shown: String, remembered: String) -> void:
 # Otherwise only the actions and posture sections are rebuilt. The flag, the nodes and their places are
 # final when this returns; opening is then played on them (ui/battle/action_tree.gd::play). `fade`: the
 # player folded the tree itself (the orb, a blank press, Esc or back), so it fades. Any other fold (a leaf,
-# the release, a target choice, a drag, a layer, another scene) takes it off the page at once.
+# a committed action, the release, a target choice, a drag, a layer, another scene) takes it off the page
+# at once.
 func _set_action_menu(open: bool, fade: bool=false) -> void:
  if action_menu_open==open: return
  var layered=open and (show_body or player_pick or selected_card!="")
@@ -4871,6 +4872,9 @@ func _submit(cmd: Dictionary, takeover: bool=false) -> void:
   player_pick=false
   selected_card=""; selected_candidate=""; show_body=false
   _set_manual_pick_version(-1)
+  # A committed action folds an open tree at once, whoever sent it (a key, a drawer, a leaf). Folding
+  # rebuilds the two tree sections only, before the new View is compared with what the page shows.
+  _set_action_menu(false)
   preload("res://ui/quick_release_bar.gd").select(self,"")
   show_route=false
   # 归一化段（K5 ③）：开合决策经 _submit_opens——与 _present_demand 共用的同一实现。
