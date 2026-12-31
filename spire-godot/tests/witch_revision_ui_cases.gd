@@ -10,7 +10,6 @@ static func run(t) -> void:
  var tile=t.action_button("BasicAttack_witch_hand","node")
  var meta=await t.hover_detail(tile)
  t.check(t.visible_text(tile).contains("手部施法") and tile.get_node("BasicActionEnergy/EnergyCost").text=="1" and meta.contains("消耗1能量") and meta.contains("5魔力") and meta.contains("100%"),"WITCH REV UI action name and cost on the leaf, real mana and chance in its details")
- # The first press on the page only folds an open tree.
  t.fold_action_tree()
  var card=Give.give(ui.game,"witch_escape_practice");card.practice_plays=6
  for permanent in ui.game.state.deck:

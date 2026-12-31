@@ -817,7 +817,6 @@ static func self_binding(t) -> void:
  ui.game=preload("res://tests/self_binding_cases.gd").setup(1)
  var card=Cards.give(ui.game,"self_binding")
  ui.render();await t.frames()
- # The first press on the page only folds an open tree.
  t.fold_action_tree()
  if not ui.card_buttons[card.uid].free_face: await t.flip(card.uid)
  var face=ui.card_buttons[card.uid]

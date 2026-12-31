@@ -115,7 +115,6 @@ static func run(t) -> void:
  await t.capture("ui-116-deep-breath-action.png")
  ui.game.state.pressure=0;ui.game.state.calm_uses=0;ui.render();await t.frames()
  t.check(t.action_button("DeepBreath","node").disabled and (await t.hover_detail(t.action_button("DeepBreath","node"))).contains("当前快感已经降到最低"),"STATUS zero pleasure reason is readable on the disabled action")
- # The first press on the page only folds an open tree.
  t.fold_action_tree()
  await icons(t)
  await charge_toggle(t)

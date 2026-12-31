@@ -44,7 +44,6 @@ static func run(t) -> void:
  var before=ui.game.export_snapshot()
  calm_text=await calm_detail(t)
  t.check(calm_text.contains("高级、紧度3档") and not await t.click("calm") and ui.game.state==before,"CALM UI fully blocked mouth shows reason and cannot spend or grant energy")
- # The first press on the page only folds an open tree.
  t.fold_action_tree()
  await t.start_practice("Practice_special_equipment")
  await open_pressure(t)

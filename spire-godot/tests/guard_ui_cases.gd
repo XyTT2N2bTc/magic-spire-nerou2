@@ -25,7 +25,6 @@ static func run(t) -> void:
  t.check(await t.click("end") and ui.view.guard_bind.value==50.0,"GUARD UI bind application starts at fifty")
  var move=t.action_button("WallMove_toward","node")
  t.check(move!=null and move.disabled and (await t.hover_detail(move)).contains("被捕缚时无法移动"),"GUARD UI capture visibly disables movement with its concrete reason")
- # The first press on the page only folds an open tree.
  t.fold_action_tree()
  t.check(ui.find_child("HeroGuardBind",true,false)!=null and ui.find_child("HeroGuardBindValue",true,false).text=="50/100" and ui.actor_targets.has("guard_bind"),"GUARD UI compact bind meter appears below mana and accepts card targeting")
  t.check(ui.view.statuses.any(func(status):return status.id=="guard_bind"),"GUARD UI status panel receives the bind rules")
