@@ -55,8 +55,8 @@ static func layout(center: Vector2, categories: Array, expanded: String, both_ri
   for leaf in group.leaves: links.append(_link(group.id,leaf,inner[group.id],hit,outer[leaf],hit,width))
  return {"inner":inner,"outer":outer,"links":links,"overflow":ring.stretched}
 
-# Drawn radius of a node: its hit circle at VISUAL. The disc (action_tree.gd) and the name strip below it
-# (name_rect) both take it from here.
+# Drawn radius of a node: its hit circle at VISUAL. The disc and the name strip below it (name_rect)
+# both take it from here.
 static func drawn_radius(hit: float) -> float:
  return hit*VISUAL/2.0
 
