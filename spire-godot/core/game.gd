@@ -7,6 +7,10 @@ const CommandRegistry=preload("res://core/command_registry.gd")
 const RouteHistory=preload("res://core/route_history.gd")
 var _resource_feedback
 var _card_feedback: Array=[]
+# Cards a commit gave, changed or took away where the page draws no face of them: [{how,uid,type,from}].
+# Never part of `state`; written only by _card_notice, and kept until the next commit because the view
+# projects the texts of these cards (core/game_view.gd::_card_display_set).
+var _card_notices: Array=[]
 var _equipment_read: Dictionary={}
 # Build-time self check records (docs/spec/equipment-query-seam.md「失败语义」): one entry per voided read batch, on this instance only.
 var _equipment_index_issues: Array=[]
@@ -458,6 +462,13 @@ func _card_motion(kind: String, card: Dictionary={}) -> void:
  if _resource_feedback!=null:
   _card_feedback.append({"kind":kind,"uid":card.get("uid",""),"type":card.get("type","")})
 
+# The only writer of _card_notices. `how` is gained, changed or removed; `from` is the type a changed card had.
+# Same gate as _card_motion: a trial run puts the receipt aside, so nothing it tries is noted, however deep.
+# The opening page draws its own result (core/departure.gd::result_cards) and notes nothing.
+func _card_notice(how: String, card: Dictionary, from: String="") -> void:
+ if _resource_feedback==null or card.is_empty() or state.phase=="departure": return
+ _card_notices.append({"how":how,"uid":card.uid,"type":card.type,"from":from})
+
 const Content=preload("res://core/content_catalog.gd")
 const B = preload("res://data/balance.gd")
 const BasicAttacks=preload("res://data/basic_attacks.gd")
@@ -651,9 +662,10 @@ func reward_offer(pool: Array, source: String="fixed", rng=null, count: int=-1, 
 func can_offer_card(type: String) -> bool:
  return preload("res://core/card_rewards.gd").eligible(self,type)
 
-func _gain_card(type: String, original: Dictionary={}, to_hand: bool=false) -> void:
+# Returns the card that joined the deck, {} when this character may not hold it.
+func _gain_card(type: String, original: Dictionary={}, to_hand: bool=false) -> Dictionary:
  type=Character.card_id(self,type)
- if not Character.allowed_card(self,type): return
+ if not Character.allowed_card(self,type): return {}
  var card=original.duplicate(true)
  card.merge(_make_card(type),true)
  card.erase("exhaust_spent")
@@ -661,9 +673,10 @@ func _gain_card(type: String, original: Dictionary={}, to_hand: bool=false) -> v
  if card.has("remove_left") and original.has("remove_left"): card.remove_left=original.remove_left
  state.deck.append(card.duplicate(true))
  if to_hand and state.phase=="reward": card.retain_until=state.tick+1
- if to_hand and _put_card_in_hand(card): return
+ if to_hand and _put_card_in_hand(card): return card
  state.discard.append(card)
  if to_hand: _emit("event","手牌已满，「%s」加入弃牌堆。" % B.CARD_NAMES[type])
+ return card
 
 func _put_card_in_hand(card: Dictionary, trigger_draw: bool=true) -> bool:
  if state.hand.size()>=B.HAND_LIMIT: return false
@@ -3740,6 +3753,9 @@ func dispatch(cmd: Dictionary, expected_version: int) -> Dictionary:
   if not copy_target.is_empty() and SpecialEquipment.is_special(copy_target):
    hero_copy_context.manual_family=SpecialEquipment.TYPES[copy_target.type].family
  var action_buffs=Cards.action_buff_ids(self) if Cards.is_card_action(chosen.payload) or chosen.payload.kind=="attack" else []
+ # The page waits for a takeover to end before it shows its cards, so their texts stay projected through it.
+ if not FirstTurnControl.active(self): _card_notices=[]
+ var noticed=_card_notices.size()
  state=state.duplicate(true)
  if recovery: _recovery_target=worn_hogtie().id
  FirstTurnControl.commit(self,chosen)
@@ -3773,6 +3789,7 @@ func dispatch(cmd: Dictionary, expected_version: int) -> Dictionary:
  if execution_issue!="":
   _recovery_target=""
   _card_feedback=[]
+  _card_notices.resize(noticed)
   _resource_feedback=null
   _energy_pressure_pending=false
   _card_energy_pressure_pending=0.0
@@ -3804,6 +3821,7 @@ func dispatch(cmd: Dictionary, expected_version: int) -> Dictionary:
  if issue!="":
   _resource_feedback=null
   _card_feedback=[]
+  _card_notices.resize(noticed)
   state=original
   return {"ok":false,"error":"行动失败："+issue,"fact":{}}
  state.version=int(original.version)+1
@@ -3855,7 +3873,9 @@ func dispatch(cmd: Dictionary, expected_version: int) -> Dictionary:
  # get_view 之前算准节开合（F 批消费）。两键与 core/game_view.gd::build 的 "phase"／"pressure.overloaded"
  # 同源同值：phase 取已提交态 state.phase；overloaded 取 core/pressure.gd::overloaded（＝view 的同一实现，
  # 归一化段 _close_drawers 的唯一依据），不由 payload.kind 反推。失败结果键面一字不动（本 return 不达）。
- return {"ok":true,"version":state.version,"resource_feedback":resource_events,"card_feedback":card_events,"music_feedback":music_events,"sound_feedback":sound_events,"checkpoint":checkpoint,"spell_failed":_magic_failed,"fact":chosen,"phase":state.phase,"overloaded":Pressure.overloaded(self)}
+ # `card_notices` is there only when this commit noted a card, so every other result keeps the fixed key face.
+ var noted={} if _card_notices.size()==noticed else {"card_notices":_card_notices.slice(noticed).duplicate(true)}
+ return {"ok":true,"version":state.version,"resource_feedback":resource_events,"card_feedback":card_events,"music_feedback":music_events,"sound_feedback":sound_events,"checkpoint":checkpoint,"spell_failed":_magic_failed,"fact":chosen,"phase":state.phase,"overloaded":Pressure.overloaded(self)}.merged(noted)
 
 func cast_view(profile: Dictionary={"parts":["mouth"],"multiplier":1.0}) -> Dictionary:
  if not _equipment_read_active(): return _build_cast_view(profile)
@@ -4044,7 +4064,9 @@ func _execute(c: Dictionary) -> void:
    var type=reward_offer(Cards.Rules.RARE,"fixed",null,1)[0] if p.kind=="rest_rare" else p.type
    var turns=B.REST_CARD_TURNS[Cards.Rules.SPECS[type].rarity]
    state.rest_left-=turns
-   _gain_card(type)
+   var gained=_gain_card(type)
+   # The chosen card stood on the page; only the random one has not been seen.
+   if p.kind=="rest_rare": _card_notice("gained",gained)
    _emit("event","领取「"+B.CARD_NAMES[type]+"」，扣除%d回合，剩余%d回合休息。" % [turns,state.rest_left])
    room_data(state.room).rest_reward_used=true
   "rest_flask":
@@ -4737,6 +4759,7 @@ func restore_snapshot(saved: Dictionary) -> Dictionary:
  if finish_old_retain: Cards.finish_retain(self)
  if state.phase=="rest_choice": Enchantments.prepare(self)
  state.version=maxi(int(previous.version),int(state.version))+1
+ _card_notices=[]
  _scene_start=export_snapshot()
  return {"ok":true}
 

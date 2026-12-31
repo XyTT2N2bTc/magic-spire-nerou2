@@ -7,6 +7,10 @@ static func _card_display_set(g, facts: Array, shop: Dictionary, room_event: Dic
  for type in g.state.reward_options: shown[type]=true
  for type in g.state.rest_cards: shown[type]=true
  for card in reward.get("cards",[]): shown[String(card.type)]=true
+ # The faces the reveal draws for the last commit, the old one of a changed card included.
+ for notice in g._card_notices:
+  shown[String(notice.type)]=true
+  if notice.how=="changed": shown[String(notice.from)]=true
  for fact in facts:
   var type=String(fact.payload.get("type",""))
   if g.Cards.Rules.SPECS.has(type): shown[type]=true
