@@ -1,6 +1,7 @@
 extends RefCounted
 const Feedback=preload("res://ui/combat_feedback.gd")
 const Queries=preload("res://ui/target_queries.gd")
+const Motion=preload("res://ui/battle/battle_motion.gd")
 
 static func run(t) -> void:
  await preload("res://tests/girl_sound_ui_cases.gd").run(t)
@@ -9,6 +10,12 @@ static func run(t) -> void:
  await live_feed(t)
  await capture_feed(t)
  await player_interactions(t)
+ await step_motion(t)
+ step_force(t)
+ await repeated_steps(t)
+ await covers_nobody(t)
+ await skip_restores(t)
+ await reduced_motion(t)
  var ui=t.ui
  ui.restart(42);await t.frames()
  var before=ui.view
@@ -25,7 +32,7 @@ static func run(t) -> void:
  t.check(presenter.current.enemy_id==steps[0].enemy_id and presenter.heading.text==steps[0].actor+" · "+steps[0].title,"FEEDBACK compact banner shows only the current orange action title")
  var banner=presenter.find_child("EnemyActionBanner",true,false)
  t.check(banner.size.x<=400 and banner.size.y<=48 and banner.position.y<170 and banner.find_children("*","Label",true,false).size()==1,"FEEDBACK top banner has a single compact title with no detail or counter")
- t.check(not presenter.highlights.is_empty(),"FEEDBACK active enemy and affected body have visual anchors")
+ t.check(presenter.actor!=null and presenter.actor==ui.layout.find_child("EnemyArt_"+steps[0].enemy_id,true,false),"FEEDBACK the portrait of the enemy that acts carries its step")
  var next=ui.view.display_facts.filter(func(c):return c.valid)[0]
  ui.command_router.emit(String(next.payload.get("kind","")),next)
  t.check(ui.game.export_snapshot()==committed,"FEEDBACK clicks cannot submit gameplay during presentation")
@@ -62,23 +69,252 @@ static func run(t) -> void:
  t.check(steps.size()==2 and steps[0].enemy_id==steps[1].enemy_id and steps[0].key!=steps[1].key,"FEEDBACK guard's two operations retain separate sequence positions")
  t.check(steps[0].slots==["thigh"] and steps[1].slots==["forearm"],"FEEDBACK each operation points to its actual affected body part")
  await t.frames()
- # One formal batch must highlight every actual installation, not only its first log.
+ # One formal batch is one step that carries every actual installation, not only its first log.
  await t.start_practice("Practice_trader_solo")
  before=ui.view
  ui.command_router.emit(String(ui.view.display_facts.filter(func(c):return c.payload.kind=="end")[0].payload.get("kind","")),ui.view.display_facts.filter(func(c):return c.payload.kind=="end")[0])
  steps=Feedback.steps(before,ui.view)
- var expected=[]
+ var expected=[];var installed=0
  for log in ui.view.logs.slice(before.logs.size()):
+  if log.data.has("enemy_action") and log.data.has("installed_name"): installed+=1
   for slot in log.data.get("enemy_action",{}).get("slots",[]):
    if slot not in expected: expected.append(slot)
  presenter=ui.enemy_feedback
  committed=ui.game.export_snapshot()
  t.check(expected.size()>=2 and steps.size()==1 and steps[0].slots==expected,"FEEDBACK one batch merges all actual affected body locations")
- t.check(is_instance_valid(presenter) and presenter.current.slots==expected and expected.all(func(slot):return ui.body_buttons.has(slot) and ui.body_buttons[slot].get_global_rect().grow(3) in presenter.highlights),"FEEDBACK batch highlights every committed body location")
+ t.check(is_instance_valid(presenter) and presenter.current.slots==expected and presenter.current.pieces==installed and installed>=2 and presenter.move==Motion.enemy_move("apply",installed,0),"FEEDBACK the batch lands once, with the force of every piece it put on")
  await t.frames()
  t.check(not is_instance_valid(ui.enemy_feedback) and ui.game.export_snapshot()==committed,"FEEDBACK batch presentation preserves committed state")
  ui.feedback_duration=0.04
  await t.frames()
+
+# A real end of turn with the given intents (the last one goes to every enemy left over), stopped before its
+# first frame: a check moves the clock itself, in seconds of a standard step. `seen` is taken before the turn.
+static func held_turn(t, intents: Array) -> Dictionary:
+ var ui=t.ui
+ var living=ui.game.state.enemies.filter(func(e):return not e.gone)
+ for i in range(living.size()): living[i].intent=intents[mini(i,intents.size()-1)].duplicate(true)
+ ui.render();await t.frames()
+ ui.feedback_duration=Motion.ENEMY_STEP
+ var seen={"page":ui.layout.position,"arts":{},"layers":{}}
+ for e in living:
+  var art=ui.layout.find_child("EnemyArt_"+e.id,true,false)
+  seen.arts[e.id]=[art.position,art.scale,art.pivot_offset];seen.layers[e.id]=ui.layout.enemies[e.id].z_index
+ ui.command_router.emit("end",ui.view.display_facts.filter(func(c):return c.payload.kind=="end")[0])
+ var presenter=ui.enemy_feedback
+ if is_instance_valid(presenter): presenter.set_process(false)
+ return {"presenter":presenter,"seen":seen,"committed":ui.game.export_snapshot()}
+
+static func application(t, count: int=1) -> Dictionary:
+ return t.ui.game.EnemyPlans.application(["rope"],1,1,count)
+
+# Everything a step moves, against the values from before the turn.
+static func displaced(ui, seen: Dictionary) -> Array:
+ var out=[]
+ if ui.layout.position!=seen.page: out.append(["page",ui.layout.position])
+ for id in seen.arts:
+  var art=ui.layout.find_child("EnemyArt_"+id,true,false)
+  if not is_instance_valid(art): continue
+  if [art.position,art.scale,art.pivot_offset]!=seen.arts[id]: out.append([id,art.position,art.scale,art.pivot_offset])
+  if ui.layout.enemies[id].z_index!=seen.layers[id]: out.append([id,"layer",ui.layout.enemies[id].z_index])
+ return out
+
+static func shaking(ui) -> int:
+ return ui.impact_feedback.shake_pulses if is_instance_valid(ui.impact_feedback) else 0
+
+static func swing(ui) -> float:
+ return ui.impact_feedback.shake_amplitude if is_instance_valid(ui.impact_feedback) else 0.0
+
+# An applied piece sends the portrait out, shakes once and brings everything back; a preparation rises in
+# place; a tightening that finds only what cannot be tightened peeks out. Neither of the two shakes.
+static func step_motion(t) -> void:
+ var ui=t.ui;var still=ui.display_settings.reduced_card_motion
+ ui.display_settings.reduced_card_motion=false
+ var tighten={"kind":"tighten","text":"加固拘束具","delayed":false}
+ for row in [["apply",application(t),""],["self",{"kind":"charge","text":"蓄力","delayed":false},""],["miss",tighten,"ankle_cuffs"],["tighten",tighten,"rope"]]:
+  ui.restart(42,true,"guard");await t.frames()
+  if row[2]!="": ui.game.add_fixture("ankle",4,10,row[2]=="ankle_cuffs",0,row[2])
+  var turn=await held_turn(t,[row[1]]);var presenter=turn.presenter
+  var tag="ENEMY MOTION "+row[0]+": "
+  t.check(is_instance_valid(presenter) and presenter.queue.size()==1 and presenter.current.band==row[0],tag+"the real turn plays one step of this band")
+  if not is_instance_valid(presenter) or presenter.current.band!=row[0]: presenter_done(ui);continue
+  var art=presenter.actor;var home=turn.seen.arts[presenter.current.enemy_id]
+  var move=Motion.enemy_move(row[0],presenter.current.pieces,0)
+  presenter._process(Motion.ENEMY_HIT-0.01)
+  t.check(shaking(ui)==0,tag+"nothing shakes before the portrait arrives")
+  presenter._process(0.011)
+  var hit=row[0] in ["apply","tighten"]
+  t.check(shaking(ui)==(1 if hit else 0),tag+"the screen shakes once for a landed step and not at all otherwise")
+  if hit:
+   t.check(is_equal_approx(swing(ui),Motion.ENEMY_BANDS[row[0]].swing*Motion.ENEMY_FORCE),tag+"the shake swings as far as the band says, with no floor lifting it: "+str(swing(ui)))
+   var swung=false;var deadline=Time.get_ticks_msec()+2000
+   while shaking(ui)>0 and Time.get_ticks_msec()<deadline:
+    await t.process_frame
+    swung=swung or ui.layout.position!=turn.seen.page
+   t.check(swung and ui.layout.position==turn.seen.page,tag+"the page swings and returns to the exact place")
+  presenter._process(Motion.ENEMY_OUT-Motion.ENEMY_HIT)
+  var gone=home[0]-art.position
+  if row[0]=="self": t.check(gone.x==0.0 and gone.y>0.0 and art.scale.x>home[1].x,tag+"the portrait rises and grows in place with no horizontal way: "+str([gone,art.scale]))
+  else: t.check(is_equal_approx(gone.x,move.forward) and gone.y==0.0 and art.scale==home[1],tag+"the portrait goes this band's way towards the hero and nowhere else: "+str([gone,move.forward]))
+  if row[0]=="miss": t.check(gone.x>0.0 and gone.x<Motion.enemy_move("tighten",1,0).forward,tag+"a miss only peeks out: "+str(gone.x))
+  presenter._process(Motion.ENEMY_HOLD+Motion.ENEMY_BACK)
+  t.check(art.position==home[0] and art.scale==home[1],tag+"the portrait is home before the step ends")
+  while is_instance_valid(ui.enemy_feedback): presenter._process(presenter.duration)
+  t.check(displaced(ui,turn.seen).is_empty() and ui.game.export_snapshot()==turn.committed,tag+"afterwards portrait, layers and page equal the ones before bit for bit and no state changed: "+str(displaced(ui,turn.seen)))
+ ui.display_settings.reduced_card_motion=still;ui.feedback_duration=0.04;await t.frames()
+
+static func presenter_done(ui) -> void:
+ if is_instance_valid(ui.enemy_feedback): ui.enemy_feedback.finish()
+
+# Every kind has a band with numbers, a band that hits needs a structured proof, and several pieces in one
+# step hit harder. The sentence of each record says the opposite, so reading it would fail here.
+static func step_force(t) -> void:
+ var bands=Motion.ENEMY_BANDS.keys()
+ t.check(Feedback.MOVES.values().all(func(band):return band in bands) and bands.all(func(band):return band in Feedback.MOVES.values()),"ENEMY FORCE every kind names a band of the motion table and no band is unused")
+ var worn={"body_groups":[{"slots":["neck","shoulder"],"targets":{"old":{"tier":1}}}]}
+ var more={"body_groups":[{"slots":["neck","shoulder"],"targets":{"old":{"tier":1},"new":{"tier":1}}}]}
+ var tighter={"body_groups":[{"slots":["neck","shoulder"],"targets":{"old":{"tier":2}}}]}
+ var wrong=[]
+ for row in [
+  ["apply",[],{"equipment":"a","installed_name":"绳"},worn,"apply"],["apply",[],{},worn,"miss"],["apply",[],{"installed_name":"绳"},worn,"apply"],["carried_apply",[],{},more,"miss"],
+  ["tighten",["thigh"],{},worn,"tighten"],["lock",["thigh"],{},worn,"lock"],["lock",[],{},worn,"miss"],["idle",[],{},worn,"miss"],
+  ["bind_apply",[],{"guard_bind":{"action":"apply"}},worn,"bind"],["bind_apply",[],{},worn,"miss"],["capture",[],{},worn,"capture"],["debuff",[],{},worn,"apply"],
+  ["smuggler_steal",[],{"flask_theft":{"amount":3}},worn,"apply"],["smuggler_steal",[],{},worn,"self"],["six_tease",[],{"temporary_curse":{"count":1}},worn,"apply"],["six_tease",[],{},more,"self"],
+  ["assembly",[],{},more,"set"],["assembly",[],{},worn,"miss"],["install",["shoulder"],{},more,"apply"],["install",["ankle"],{},more,"miss"],
+  ["detective_tighten",[],{},tighter,"apply"],["detective_tighten",[],{},worn,"self"],["unseen",[],{},more,"self"],["leave",[],{},worn,"self"]]:
+  var step=made_step(row[0],row[1],[row[2]],worn,row[3])
+  if step.band!=row[4]: wrong.append([row[0],row[2],step.band,row[4]])
+ t.check(wrong.is_empty(),"ENEMY FORCE a step lands on a structured proof alone and a kind outside the table follows whether restraints changed: "+str(wrong))
+ var apply=Motion.ENEMY_BANDS.apply;var loads=[]
+ for count in [1,2,apply.many,12]:
+  var records=range(count).map(func(i):return {"equipment":"piece_%d" % i})
+  records.append({"equipment":"piece_0","equipment_enchantment":"tough"})
+  var step=made_step("apply",[],records,worn,worn)
+  var move=Motion.enemy_move(step.band,step.pieces,0)
+  loads.append([step.pieces,move.pulses,snappedf(move.swing/Motion.ENEMY_FORCE,0.001)])
+ t.check(loads==[[1,1,apply.swing],[2,1,apply.swing+apply.per_piece],[apply.many,apply.many_pulses,apply.swing+apply.per_piece*(apply.many-1)],[12,apply.many_pulses,apply.most]],"ENEMY FORCE each piece after the first adds to the swing up to its cap, several shake twice, and a second record of one piece counts once: "+str(loads))
+
+static func made_step(kind: String, slots: Array, records: Array, before: Dictionary, after: Dictionary) -> Dictionary:
+ var action={"enemy_id":"probe","sequence":1,"kind":kind,"actor":"probe","slots":slots}
+ var logs=records.map(func(data):return {"text":"落空" if not data.is_empty() else "施加了拘束具","data":data.merged({"enemy_action":action})})
+ return Feedback.steps(before.merged({"logs":[]}),after.merged({"logs":logs}))[0]
+
+# Steps of one enemy in a row fade, another enemy starts at full force again, and the whole turn is over no
+# later than steps of full length would be.
+static func repeated_steps(t) -> void:
+ var ui=t.ui;var still=ui.display_settings.reduced_card_motion
+ ui.display_settings.reduced_card_motion=false
+ ui.restart(42,true,"guard");await t.frames()
+ var locks=["thigh","forearm","ankle"].map(func(slot):return {"kind":"lock","target":ui.game.add_fixture(slot,4).id,"text":"上锁","delayed":false})
+ ui.game._append_enemies([{"type":"rope","grade":1}])
+ var turn=await held_turn(t,[{"kind":"guard_sequence","priority":false,"delayed":false,"text":"连续上锁","operations":locks},application(t)])
+ var presenter=turn.presenter
+ t.check(is_instance_valid(presenter) and presenter.queue.map(func(step):return step.band)==["lock","lock","lock","apply"],"ENEMY REPEAT three operations of one enemy and one of the next are four steps")
+ if not is_instance_valid(presenter) or presenter.queue.size()!=4: presenter_done(ui);return
+ var ways=[0.0,0.0,0.0,0.0];var pulses=[0,0,0,0];var swings=[0.0,0.0,0.0,0.0];var hits=[];var clock=0.0
+ while is_instance_valid(ui.enemy_feedback) and clock<20.0:
+  var index=presenter.index;var due=presenter.hit_due
+  if index<4:
+   var art=presenter.actor;var home=turn.seen.arts[presenter.current.enemy_id][0]
+   presenter._play((presenter.elapsed+0.01)*Motion.ENEMY_STEP/presenter.duration)
+   ways[index]=maxf(ways[index],home.x-art.position.x)
+   if due and not presenter.hit_due: hits.append(clock);pulses[index]+=shaking(ui);swings[index]=swing(ui)
+  presenter._process(0.01);clock+=0.01
+ var lock=Motion.ENEMY_BANDS.lock;var apply=Motion.ENEMY_BANDS.apply;var share=Motion.ENEMY_REPEAT.map(func(part):return part*Motion.ENEMY_FORCE)
+ t.check(near(ways,[lock.forward*share[0],lock.forward*share[1],lock.forward*share[2],apply.forward*share[0]]) and near(swings,[lock.swing*share[0],lock.swing*share[1],lock.swing*share[2],apply.swing*share[0]]),"ENEMY REPEAT way and swing fall to the second and third share and the next enemy is back at full: "+str([ways,swings]))
+ t.check(pulses==[1,1,1,1] and Motion.enemy_move("bind",1,0).pulses>1 and Motion.enemy_move("bind",1,1).pulses==1,"ENEMY REPEAT every step shakes once at most when it follows one of the same enemy: "+str(pulses))
+ var gaps=range(1,hits.size()).map(func(i):return hits[i]-hits[i-1])
+ t.check(gaps.size()==3 and gaps.min()>=0.7 and clock<=Motion.ENEMY_STEP*4.55,"ENEMY REPEAT two shakes keep 0.7 seconds apart at standard speed and the turn never outlasts full steps: "+str([gaps,clock]))
+ t.check(displaced(ui,turn.seen).is_empty() and ui.game.export_snapshot()==turn.committed,"ENEMY REPEAT nothing stays displaced after the last step")
+ ui.display_settings.reduced_card_motion=still;ui.feedback_duration=0.04;await t.frames()
+
+static func near(a: Array, b: Array) -> bool:
+ return a.size()==b.size() and range(a.size()).all(func(i):return absf(a[i]-b[i])<0.01)
+
+# The last of three enemies goes out behind its neighbours; the first of four stops short of the hero.
+static func covers_nobody(t) -> void:
+ var ui=t.ui;var still=ui.display_settings.reduced_card_motion
+ ui.display_settings.reduced_card_motion=false
+ var idle={"kind":"idle","text":"停顿","delayed":false}
+ for count in [3,4]:
+  ui.restart(42);await t.frames()
+  while ui.game.state.enemies.size()<count: ui.game._append_enemies([{"type":"rope","grade":1}])
+  var acting=count-1 if count==3 else 0
+  var turn=await held_turn(t,range(count).map(func(i):return application(t) if i==acting else idle))
+  var presenter=turn.presenter;var tag="ENEMY ROW %d: " % count
+  t.check(is_instance_valid(presenter) and presenter.queue.size()==count and presenter.queue[acting].band=="apply",tag+"every enemy plays its own step")
+  if not is_instance_valid(presenter) or presenter.queue.size()!=count: presenter_done(ui);continue
+  for i in range(acting): presenter._process(presenter.duration)
+  presenter._process(Motion.ENEMY_OUT+0.01)
+  var own=ui.layout.enemies[presenter.current.enemy_id];var art=presenter.actor.get_global_rect()
+  var others=ui.layout.enemies.values().filter(func(group):return group!=own)
+  if count==3:
+   var crossed=others.filter(func(group):return group.get_child(0).get_global_rect().intersects(art))
+   t.check(not crossed.is_empty() and others.size()==2 and others.all(func(group):return group.z_index>own.z_index),tag+"the portrait crosses a neighbour and every neighbour, with its intent and health, is drawn above it: "+str([crossed.size(),own.z_index]))
+   t.check(own.get_child(0)==presenter.actor and presenter.actor.z_index==0,tag+"its own intent and health stay above its portrait")
+  else:
+   var limit=ui.layout.hero.get_global_rect().end.x+Motion.ENEMY_HERO_GAP
+   var start=art.position.x+(turn.seen.arts[presenter.current.enemy_id][0].x-presenter.actor.position.x)*own.scale.x
+   t.check(start>limit and start-presenter.move.forward<limit and is_equal_approx(art.position.x,limit),tag+"the front edge stops at the hero's picture and its gap although the full way is longer: "+str([start,art.position.x,limit]))
+  presenter.finish()
+  t.check(displaced(ui,turn.seen).is_empty() and ui.game.export_snapshot()==turn.committed,tag+"layers and places are back after the turn: "+str(displaced(ui,turn.seen)))
+ ui.display_settings.reduced_card_motion=still;ui.feedback_duration=0.04;await t.frames()
+
+# A real click on the button at the widest moment of the shake puts everything back before the click returns.
+static func skip_restores(t) -> void:
+ var ui=t.ui;var still=ui.display_settings.reduced_card_motion
+ ui.display_settings.reduced_card_motion=false
+ ui.restart(42);await t.frames()
+ var turn=await held_turn(t,[application(t)]);var presenter=turn.presenter
+ t.check(is_instance_valid(presenter),"ENEMY SKIP the real turn opens the presentation")
+ if not is_instance_valid(presenter): return
+ var skip=presenter.find_child("SkipEnemyFeedback",true,false);var banner=presenter.find_child("EnemyActionBanner",true,false)
+ await t.process_frame
+ t.check(skip.get_rect()==ui.battle_regions.skip_show and not skip.get_rect().intersects(banner.get_rect()),"ENEMY SKIP the button stands at its own place, clear of the title: "+str(skip.get_rect()))
+ presenter._process(Motion.ENEMY_HIT+0.001)
+ t.check(shaking(ui)==1,"ENEMY SKIP the step shakes before the click")
+ if shaking(ui)==0: presenter.finish();ui.display_settings.reduced_card_motion=still;return
+ var layer=ui.impact_feedback
+ layer.shake_tween.pause();layer.shake_tween.custom_step(layer.shake_step)
+ var away=displaced(ui,turn.seen)
+ t.check(is_equal_approx(ui.layout.position.x-turn.seen.page.x,layer.shake_amplitude) and away.size()>=3,"ENEMY SKIP the click comes while page, portrait and layers are all displaced: "+str(away))
+ var point=skip.get_global_rect().get_center()
+ for pressed in [true,false]: t.root.push_input(preload("res://tests/impact_feedback_ui_cases.gd").pointer_event(point,pressed),true)
+ t.check(not is_instance_valid(ui.enemy_feedback) and displaced(ui,turn.seen).is_empty() and layer.shake_pulses==0,"ENEMY SKIP place, size, layer and page are exact again within the same frame: "+str(displaced(ui,turn.seen)))
+ await t.frames(12,false)
+ t.check(displaced(ui,turn.seen).is_empty() and ui.game.export_snapshot()==turn.committed,"ENEMY SKIP nothing moves again afterwards and no state changed")
+ # Touch sizes: the button is at least one hit area and hides no part of the title that is still there.
+ var desk=ui.battle_regions;var Metrics=preload("res://ui/battle/battle_metrics.gd")
+ ui.restart(42);await t.frames()
+ ui.battle_regions=Metrics.regions(desk.canvas,Metrics.tokens(Metrics.dp_per_logical(1080,405)))
+ presenter=(await held_turn(t,[application(t)])).presenter
+ await t.process_frame
+ skip=presenter.find_child("SkipEnemyFeedback",true,false);banner=presenter.find_child("EnemyActionBanner",true,false)
+ t.check(ui.battle_regions.coarse and minf(skip.size.x,skip.size.y)>=ui.battle_regions.hit and not skip.get_rect().intersects(banner.get_rect()),"ENEMY SKIP the touch button is one hit area and leaves the title readable: "+str([skip.get_rect(),banner.get_rect()]))
+ presenter.finish();ui.battle_regions=desk;ui.render(ui.view)
+ ui.display_settings.reduced_card_motion=still;ui.feedback_duration=0.04;await t.frames()
+
+# With reduced motion the acting enemy gets a still outline for its whole step, of the same length, and
+# neither portrait nor page moves.
+static func reduced_motion(t) -> void:
+ var ui=t.ui;var still=ui.display_settings.reduced_card_motion
+ ui.display_settings.reduced_card_motion=true
+ ui.restart(42);await t.frames()
+ var turn=await held_turn(t,[application(t)]);var presenter=turn.presenter
+ t.check(is_instance_valid(presenter) and presenter.current.band=="apply","ENEMY STILL the real turn plays a step that would hit")
+ if not is_instance_valid(presenter): ui.display_settings.reduced_card_motion=still;return
+ var art=ui.layout.find_child("EnemyArt_"+presenter.current.enemy_id,true,false)
+ var drawn=presenter.outline;var moved=[]
+ t.check(drawn.has_area() and (presenter.get_global_transform()*drawn).is_equal_approx(art.get_global_rect()),"ENEMY STILL the outline surrounds the enemy that acts: "+str(drawn))
+ for i in range(int((Motion.ENEMY_STEP-0.01)/0.02)):
+  presenter._process(0.02)
+  if not displaced(ui,turn.seen).is_empty() or shaking(ui)>0 or presenter.outline!=drawn: moved.append(displaced(ui,turn.seen))
+ t.check(moved.is_empty() and presenter.index==0,"ENEMY STILL nothing moves, grows or shakes and the outline stays as it is to the end of the step: "+str(moved.slice(0,2)))
+ presenter._process(0.03)
+ t.check(presenter.index==1 and presenter.outline!=drawn,"ENEMY STILL the step takes its ordinary length and its outline goes with it")
+ presenter.finish()
+ t.check(not presenter.outline.has_area() and ui.game.export_snapshot()==turn.committed,"ENEMY STILL the end leaves no outline and no state change")
+ ui.display_settings.reduced_card_motion=still;ui.feedback_duration=0.04;await t.frames()
 
 static func grouped_feed(t) -> void:
  var ui=t.ui;ui.restart(42);await t.frames()

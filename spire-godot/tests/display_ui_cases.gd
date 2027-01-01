@@ -2996,8 +2996,8 @@ static func palette_override_reaches_built_colours(t) -> void:
 
 # Resident leaf rects of layout v2 at one wall position; containers (portrait_column, top_bar,
 # stage, tree_bounds, filter, detail_overlay) only bound their children and join no pair.
-const V2_LEAVES=["body_plus","vitals","items","nav","relics","enemy_stage","ribbon","energy","mana","card_band","draw_pile","discard_pile","action_orb","end_turn","surrender"]
-const V2_CONTROLS=["body_plus","items","nav","relics","energy","mana","draw_pile","discard_pile","action_orb","end_turn","surrender"]
+const V2_LEAVES=["body_plus","vitals","items","nav","relics","enemy_stage","ribbon","energy","mana","card_band","draw_pile","discard_pile","action_orb","end_turn","surrender","skip_show"]
+const V2_CONTROLS=["body_plus","items","nav","relics","energy","mana","draw_pile","discard_pile","action_orb","end_turn","surrender","skip_show"]
 # Keys of BattleMetrics.regions at commit eb0559b, before the layout v2 keys were added.
 const V2_SUPERSEDED=["canvas","hero_stage","hero_status","enemy_stage_left","enemy_stage_width","hand_band","hand_card_height","side_dock","overlay","hit"]
 const V2_NESTED={"body_plus":"portrait_column","vitals":"portrait_column","items":"top_bar","nav":"top_bar","draw_pile":"card_band","discard_pile":"card_band","hero":"stage","hero_status":"stage"}

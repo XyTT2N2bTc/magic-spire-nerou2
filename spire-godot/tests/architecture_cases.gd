@@ -7250,6 +7250,20 @@ static func slice_dependency_directions(t) -> void:
  for token in ["res://ui/target_queries.gd","res://ui/key_bindings.gd"]:
   if source_text("ui/battle/detail_hint.gd").contains(token): hint_edges.append("ui/battle/detail_hint.gd references "+token)
  t.check("res://ui/battle/detail_hint.gd" in battle_files and hint_edges.is_empty(),"DEP slice_dependency_directions: ui/battle/detail_hint.gd never references target_queries or key_bindings: "+str(hint_edges))
+ # docs/spec/battle-ui-dependencies.md forbidden edges: an enemy step shakes only through
+ # ui/main.gd::_impact_feedback, the shake layer reads no record, and whether a step landed is
+ # read from fields, never from a sentence.
+ var enemy_edges=[]
+ var presenter_code="\n".join(source_lex(source_text("ui/enemy_feedback.gd")).code)
+ var shake_code="\n".join(source_lex(source_text("ui/impact_feedback.gd")).code)
+ for token in ["create_tween","layout.position","ImpactFeedback"]:
+  if presenter_code.contains(token): enemy_edges.append("ui/enemy_feedback.gd has "+token)
+ if shake_code.contains(".logs"): enemy_edges.append("ui/impact_feedback.gd reads logs")
+ for name in ["landed","changed_by_view","motion_band"]:
+  # source_func_text ends at the next plain func; every function of this file is static.
+  var body=source_func_body_code("res://ui/combat_feedback.gd",name).split("\nstatic func ")[0]
+  if body=="" or body.contains(".text"): enemy_edges.append("ui/combat_feedback.gd::"+name+" is missing or reads a sentence")
+ t.check(presenter_code.contains("_impact_feedback(") and enemy_edges.is_empty(),"DEP slice_dependency_directions: an enemy step shakes through the one impact entry and lands by fields alone: "+str(enemy_edges))
  # The feedback service runs outside the game: it never references game source paths.
  var service_references=[]
  for path in script_files("res://tools/feedback-service",[".gs",".cjs",".js"]):
