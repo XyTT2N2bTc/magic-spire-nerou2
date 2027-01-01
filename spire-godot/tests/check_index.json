@@ -276,7 +276,7 @@
     },
     "spire-godot/tests/enchantment_cases.gd": {
       "owner": "rule:enchantments",
-      "signals": 3
+      "signals": 4
     },
     "spire-godot/tests/enchantment_ui_cases.gd": {
       "owner": "ui:enchantments",
@@ -416,7 +416,7 @@
     },
     "spire-godot/tests/follow_through_cases.gd": {
       "owner": "rule:card_expansion",
-      "signals": 1
+      "signals": 2
     },
     "spire-godot/tests/formation_cases.gd": {
       "owner": "rule:card_power",
@@ -768,7 +768,7 @@
     },
     "spire-godot/tests/rope_master_cases.gd": {
       "owner": "rule:rope_master",
-      "signals": 1
+      "signals": 2
     },
     "spire-godot/tests/route_ui_cases.gd": {
       "owner": "ui:route",
@@ -999,7 +999,7 @@
       "signals": 2
     }
   },
-  "digest": "8bbcc5152f758fee3088bf113dbe26fa34c8e8be04b22e2737ecdf3a4c9cbd35",
+  "digest": "d990394a55d19be242b82eeda9f6ee6c53aaf2bb7a2b655a60b3f6c4cbd0ff4e",
   "domain_words": {
     "ACTION": [
       "ui:basic_attacks",
@@ -2151,7 +2151,7 @@
       ]
     }
   },
-  "generated_from": "ddfea852775707a2fe06d103081cff09ecc6ab2161656b2f0684179f0a42de6b",
+  "generated_from": "833a3676ff37b63b2258b76a910e31e47919e67559c313da50afcd6290adeb11",
   "registries": {
     "rule": [
       "drone_operator",
@@ -2283,7 +2283,7 @@
     "rule_suites": 61,
     "source_files": 169,
     "sources_with_edges": 166,
-    "suite_edges": 686,
+    "suite_edges": 689,
     "suites_with_edges": 110,
     "ui_suites": 52,
     "widen": 1
@@ -2413,6 +2413,9 @@
       ],
       "spire-godot/core/hannya.gd": [
         "domain"
+      ],
+      "spire-godot/core/release_view.gd": [
+        "preload"
       ],
       "spire-godot/core/relic_rewards.gd": [
         "domain"
@@ -2573,6 +2576,9 @@
       "spire-godot/core/game.gd": [
         "preload",
         "symbol"
+      ],
+      "spire-godot/core/release_view.gd": [
+        "preload"
       ],
       "spire-godot/data/card_enchantments.gd": [
         "domain"
@@ -3033,6 +3039,9 @@
       "spire-godot/core/game.gd": [
         "preload",
         "symbol"
+      ],
+      "spire-godot/core/release_view.gd": [
+        "preload"
       ],
       "spire-godot/core/rope_master.gd": [
         "domain"
