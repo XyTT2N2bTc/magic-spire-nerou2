@@ -352,11 +352,13 @@ static func members(g) -> Dictionary:
  return out
 
 static func outcome_traceless(t) -> void:
- var g=fresh(7)
- tie_group(g,"thigh","thigh_root")
- g.state.energy=2
- var row=escape(t,g)
- var twin=Save.roundtrip(t,g,"outcome untouched twin")
+ var runs=[]
+ for i in range(2):
+  var run=fresh(7)
+  tie_group(run,"thigh","thigh_root")
+  run.state.energy=2
+  runs.append([run,escape(t,run)])
+ var g=runs[0][0];var row: Dictionary=runs[0][1];var twin=runs[1][0]
  g._card_feedback=[{"probe":1}];g._card_notices=[{"how":"probe"}];g._copy_context={"probe":1};g._capture_energy_pending={"probe":1}
  g._transition_log.append("probe");g._transition_written["probe"]=true
  g._energy_pressure_pending=true;g._card_energy_pressure_pending=2.5;g._magic_failed=true;g._capture_onset_equipment=true
@@ -371,8 +373,7 @@ static func outcome_traceless(t) -> void:
  t.check(not g.release_outcome(row.payload).pieces.is_empty(),"OUTCOME answer is a fresh container")
  g._card_feedback=[];g._card_notices=[];g._copy_context={};g._capture_energy_pending={};g._transition_log.clear();g._transition_written={}
  g._energy_pressure_pending=false;g._card_energy_pressure_pending=0.0;g._magic_failed=false;g._capture_onset_equipment=false
- if twin!=null:
-  t.check(submit(t,g,row) and submit(t,twin,row) and g.export_snapshot()==twin.export_snapshot(),"OUTCOME play after queries equals a run that never asked")
+ t.check(submit(t,g,row) and submit(t,twin,runs[1][1]) and g.export_snapshot()==twin.export_snapshot(),"OUTCOME play after queries equals a run that never asked")
 
 static func outcome_branch_cap(t) -> void:
  var groups=[["wrist","wrist"],["thigh","thigh_root"],["thigh","mid_thigh"],["thigh","above_knee"],["calf","mid_calf"],["ankle","ankle"]]
