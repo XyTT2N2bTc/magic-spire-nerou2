@@ -62,17 +62,26 @@ static func preview(g, c: Dictionary) -> Dictionary:
   if source.get("divisor",1.0)>1.0: result.modifiers.append("堆叠 ×"+g.DisplayNumbers.factor(1.0/source.divisor))
   if source.get("position",{}).get("factor",1.0)<1.0: result.modifiers.append("部位 ×"+g.DisplayNumbers.factor(source.position.factor))
   if source.get("release",false):
-   var root=g._strain_release_root(target)
-   if not root.is_empty():
-    if g._composite_body(root).id==target.id: damage=target.durability
-    result.note="同时取下"+root.name+"。"
+   released=g._strain_release_root(target)
+   if not released.is_empty(): result.note="同时取下"+released.name+"。"
   if damage>0 and g.SpecialEquipment.unlocked_release(target,p.get("mode","")): damage=target.durability
  elif p.has("after"):
-  damage=target.durability-p.after
+  # A hook sets the durability outright; every other lowering keeps the sealed-rope floor.
+  direct=true
+  damage=target.durability-(p.after if p.kind=="hook" else g.RopeArt.floor_value(g,target,p.after))
  elif p.has("damage"):
   damage=p.damage
  else: return {}
- result.after=maxf(0,target.durability-damage)
+ if direct: result.after=maxf(0,target.durability-damage)
+ else:
+  result.after=_landing(g,target,p,damage)
+  if not released.is_empty():
+   # The broken body takes every part that cannot stand alone, whatever the hit itself removed.
+   var body=g._composite_body(released)
+   var also=released.components.filter(func(part):return part.id==body.id or not part.get("independent",false)).map(func(part):return part.id)
+   if target.id in also: result.after=0.0
+   also.erase(target.id)
+   if not also.is_empty(): result.also=also
  result.headline="耐久 %s → %s" % [g.number(result.before),g.number(result.after)]
  result.change="−"+g.number(result.before-result.after)
  if result.after==0:
@@ -82,3 +91,22 @@ static func preview(g, c: Dictionary) -> Dictionary:
   if before_tier!=after_tier: result.note=(result.note+" · " if result.note!="" else "")+"紧度 %d档 → %d档" % [before_tier,after_tier]
  if c.mana>0: result.note=(result.note+" · " if result.note!="" else "")+"施法成功时"
  return result
+ var released={}
+ var direct=false
+
+# Where the row's damage leaves the piece: the same delivery, block and landing rules settlement uses,
+# applied to a copy. Only a card in play can be blocked, and one block covers all of its hits.
+static func _landing(g, target: Dictionary, p: Dictionary, damage: float) -> float:
+ var piece=target.duplicate(true)
+ var bonus=float(p.get("tool_bonus",{}).get("damage",0.0)) if p.has("preview") else 0.0
+ var card: bool=g.Cards.is_card_action(p) or p.kind=="chain"
+ var kind: String=g.Cards.Rules.damage_type(p.type,p.get("free",false)) if card else (p.get("mode","") if p.has("preview") else p.get("damage_type",""))
+ var hits=[[damage-bonus,kind]]
+ if bonus>0: hits.append([bonus,"cut"])
+ for hit in hits:
+  if piece.durability<=0: break
+  var delivered=g._delivered_damage(piece,hit[0],hit[1])
+  if delivered==null: continue
+  if card and g.RopeArt.blocks(g.RopeArt.card_block(g,piece),piece): delivered=0.0
+  piece.merge(g._damage_landing(piece,delivered),true)
+ return piece.durability

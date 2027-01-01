@@ -2338,9 +2338,10 @@ func _prepare_worn_piece(piece: Dictionary) -> void:
 func _equipment_feedback(target: Dictionary, amount: float, installation: bool=false, direct_damage: bool=true) -> void:
  if _resource_feedback!=null: _resource_feedback.equipment(target,amount,installation,direct_damage,_copy_context)
 
-func _apply_equipment_damage(target: Dictionary, damage: float, kind: String, passive: bool=false, consume_charge: bool=true, damage_only: bool=false) -> void:
- if cursed_plate(target): return
- if cursed_eyes(target): return
+# What a hit of this kind delivers to a piece before blocking, or null when it cannot touch it. Reads only.
+func _delivered_damage(target: Dictionary, damage: float, kind: String) -> Variant:
+ if cursed_plate(target): return null
+ if cursed_eyes(target): return null
  if SpecialEquipment.is_special(target):
   if SpecialEquipment.DESIGNS[target.type].get("damage_factor",1.0)==0.0: return
   if SpecialEquipment.is_chastity(target):
@@ -2356,12 +2357,25 @@ func _apply_equipment_damage(target: Dictionary, damage: float, kind: String, pa
  var release=_strain_release_root(target) if kind=="strain" and not passive and not damage_only else {}
  if not passive: damage=RopeArt.card_damage(self,target,damage)
  var total_before=EquipmentEnchantments.total_durability(target)
- var remaining=EquipmentEnchantments.absorb_damage(target,damage)
- target.durability=RopeArt.floor_value(self,target,maxf(0.0,target.durability-remaining))
+ var landing=_damage_landing(target,damage)
+ if target.has("tough_durability"): target.tough_durability=landing.tough_durability
+ target.durability=landing.durability
  _equipment_feedback(target,total_before-EquipmentEnchantments.total_durability(target),false,not passive and kind!="passive_slip")
  RopeArt.track(self,target)
  if kind in ["strain","slip"] and not passive and consume_charge: _consume_charge()
  if not release.is_empty():
+ return damage
+
+# Where a delivered, unblocked hit leaves a piece: toughness first, then the sealed-rope floor. Reads only.
+func _damage_landing(target: Dictionary, delivered: float) -> Dictionary:
+ var tough={"tough_durability":target.get("tough_durability",0.0)}
+ var remaining=EquipmentEnchantments.absorb_damage(tough,delivered)
+ return {"durability":RopeArt.floor_value(self,target,maxf(0.0,target.durability-remaining)),"tough_durability":tough.tough_durability}
+
+func _apply_equipment_damage(target: Dictionary, damage: float, kind: String, passive: bool=false, consume_charge: bool=true, damage_only: bool=false) -> void:
+ var delivered=_delivered_damage(target,damage,kind)
+ if delivered==null: return
+ damage=delivered
   _composite_body(release).durability=0.0
   _emit("event","这次挣扎直接脱下了"+release.name+"。")
  if not damage_only and kind=="strain" and before>0 and target.durability<=0: RelicEffects.strain_destroyed(self)
