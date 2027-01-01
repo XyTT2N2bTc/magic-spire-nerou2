@@ -279,7 +279,11 @@ func mouse_button(point: Vector2, button: int, pressed: bool) -> void:
  await frames()
 
 func card_point(uid: String) -> Vector2:
- return ui.card_buttons[uid].get_global_transform_with_canvas()*Vector2(80,75)
+ # In a full hand the right neighbour covers a card but for a strip one step wide: then its middle.
+ var card=ui.card_buttons[uid];var strip=INF
+ for other in ui.card_buttons.values():
+  if "home" in other and other.home.x>card.home.x: strip=minf(strip,other.home.x-card.home.x)
+ return card.get_global_transform_with_canvas()*Vector2(80.0 if strip>=88.0 else strip/2.0,75)
 
 func flip(uid: String) -> void:
  await close_information()

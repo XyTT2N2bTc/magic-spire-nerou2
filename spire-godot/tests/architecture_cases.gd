@@ -4272,7 +4272,7 @@ const SECTION_BODIES={
  "hand":{"adj":["_hand","_hand_presentation_key","_hand_card_key","_hand_choice"],"extra":["_activate_card"]},
  "actions":{"adj":["_build_action_rail","_action_presentation_key","_attack_rows","_action_leaves"],"extra":[]},
  "posture":{"adj":["_refresh_posture_section","_posture_presentation_key","_posture_controls","_posture_leaves","_wall_leaves"],"extra":["_posture_key_hit","_self_action","_player_drag_preview"]},
- "resources":{"adj":["_refresh_resource_section","_resource_presentation_key","_build_resource_bar"],"extra":["_resource_key_hit"]},
+ "resources":{"adj":["_refresh_resource_section","_resource_presentation_key","_build_resource_bar","_build_turn_keys"],"extra":["_resource_key_hit","_press_flow","_press_surrender"]},
  "show_log":{"adj":[],"extra":[]},
  "body_bar":{"adj":[],"extra":["_free_player_candidate","_can_drop_on_player"]},
  "body_details":{"adj":["_refresh_body_details_section","_body_details_presentation_key","_body_details"],"extra":["_refresh_body_details","_body_card_actions","_single_body_card_action","_player_picker","_equipment_tile","_equipment_actions","_card_target",{"file":"ui/battle/body_overlay.gd","function":"card_part_entry"},{"file":"ui/main.gd","function":"_pick_player_part"},{"file":"ui/main.gd","function":"_pick_usable_parts"},{"file":"ui/main.gd","function":"_restraint_offers"},{"file":"ui/main.gd","function":"_restraint_mixed_targets"},{"file":"ui/main.gd","function":"_restraint_door"}]},
@@ -7118,7 +7118,7 @@ static func battle_presenters_never_write_host_fields(t) -> void:
 
 # ui/main.gd functions whose battle controls are wired through ui/battle/detail_hint.gd::attach;
 # add a function here when its controls move onto attach.
-const DETAIL_HINT_FUNCTIONS=["_status_control","_relic_row","_sync_enemy_intent_icons","_body_overlay_sync"]
+const DETAIL_HINT_FUNCTIONS=["_status_control","_relic_row","_sync_enemy_intent_icons","_body_overlay_sync","_build_energy_and_piles"]
 
 # The one tokenizer of GDScript source text for comment and literal scans, one pass over the whole
 # text: `code` holds each physical line ("\n"-split; a CRLF line keeps its "\r") cut at the first #
@@ -7244,6 +7244,15 @@ static func slice_dependency_directions(t) -> void:
  for path in ["ui/battle/radial_layout.gd","ui/battle/battle_motion.gd","ui/battle/motion_trail.gd","ui/battle/detail_hint.gd","ui/battle/action_icons.gd","ui/drop_target.gd"]:
   if source_text(path).contains("action_tree.gd"): tree_edges.append(path+" references ui/battle/action_tree.gd")
  t.check(tree_text!="" and tree_edges.is_empty(),"DEP slice_dependency_directions: ui/battle/action_tree.gd only places, draws and reports presses, and nothing it uses points back at it: "+str(tree_edges))
+ # docs/spec/battle-ui-dependencies.md forbidden edges: the mana bottle is handed its amounts and only
+ # draws; its one edge goes to the colours, and the flask that owns it is the only file that uses it.
+ var bottle_text=source_text("ui/battle/mana_bottle.gd")
+ var bottle_edges=Array(bottle_text.split("res://")).slice(1).map(func(part):return part.get_slice("\"",0)).filter(func(path):return path!="ui/visual_theme.gd")
+ for token in ["TargetQueries","command_router","candidate_buttons","view.","create_tween"]:
+  if "\n".join(source_lex(bottle_text).code).contains(token): bottle_edges.append(token)
+ for path in script_files("res://ui"):
+  if path!="res://ui/mana_flask.gd" and source_text(path.trim_prefix("res://")).contains("mana_bottle.gd"): bottle_edges.append(path.trim_prefix("res://")+" references ui/battle/mana_bottle.gd")
+ t.check(bottle_text!="" and bottle_edges.is_empty(),"DEP slice_dependency_directions: ui/battle/mana_bottle.gd references ui/visual_theme.gd only, reads no View and no rows, submits nothing and is used by ui/mana_flask.gd alone: "+str(bottle_edges))
  # docs/spec/battle-ui-dependencies.md forbidden edges: detail_hint.gd reaches neither the target
  # queries nor the key bindings; it only calls the host's _show_term/_hide_term.
  var hint_edges=[]

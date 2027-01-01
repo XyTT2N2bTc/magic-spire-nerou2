@@ -321,8 +321,9 @@ static func m_donalds(t) -> void:
  ui.restart(42);await t.frames()
 
 # The flask (ui/mana_flask.gd) sits at full size inside the shop's flask payment capsule, which
-# prints its balance once: the bottle's own balance label is not built here. Both transfer buttons
-# exist, show, keep at least 60x31 inside the capsule and sit centred between its top and foot.
+# prints its balance once: the flask's own balance label is not built here, nor is the bottle of the
+# battle scene, which shows the mana to spend and not the stock: the capsules name both amounts in words.
+# Both transfer buttons exist, show, keep at least 60x31 inside the capsule and sit centred between its top and foot.
 static func flask_in_capsule(ui) -> bool:
  var flask=ui.find_child("ManaFlask",true,false)
  var capsule=ui.find_child("ShopWallet_flask",true,false)
@@ -330,7 +331,7 @@ static func flask_in_capsule(ui) -> bool:
  var frame=capsule.get_global_rect()
  var room=frame.grow(0.5)
  var buttons=["FlaskDeposit","FlaskWithdraw"].map(func(name):return ui.find_child(name,true,false))
- return flask.scale==Vector2.ONE and room.encloses(flask.get_global_rect()) and ui.find_child("FlaskManaValue",true,false)==null and buttons.all(func(b):return b!=null and b.is_visible_in_tree() and b.size.x>=60 and b.size.y>=31 and room.encloses(b.get_global_rect()) and absf((b.get_global_rect().position.y-frame.position.y)-(frame.end.y-b.get_global_rect().end.y))<=1.0)
+ return flask.scale==Vector2.ONE and room.encloses(flask.get_global_rect()) and ui.find_child("FlaskManaValue",true,false)==null and not flask.has_method("layers") and ui.find_child("ShopPayment_self",true,false).text=="自身魔力 "+ui.game.number(ui.view.mana) and ui.find_child("ShopPayment_flask",true,false).text=="魔瓶魔力 "+ui.game.number(ui.view.mana_flask.mana) and buttons.all(func(b):return b!=null and b.is_visible_in_tree() and b.size.x>=60 and b.size.y>=31 and room.encloses(b.get_global_rect()) and absf((b.get_global_rect().position.y-frame.position.y)-(frame.end.y-b.get_global_rect().end.y))<=1.0)
 
 # Every tool the shop stocks (data/room_services.gd::TOOLS) has hand-drawn art, drawn through the
 # one glyph entry (ui/shop_glyph.gd) the shop, inventory, rewards, status bar and relic icons share;

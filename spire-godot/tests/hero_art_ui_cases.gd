@@ -125,7 +125,7 @@ static func hogtie_pose(t) -> void:
  ui.render();await t.frames()
  t.check(await t.click("end"),"ROPE UI final normal preparation turn can end")
  var id=ui.game.worn_hogtie().id
- t.check(ui.view.hogtie_recovery and not ui.card_buttons.is_empty() and ui.find_child("ManaFlask",true,false)==null and ui.find_child("EndTurnButton",true,false)!=null,"ROPE UI uses the camp hand and new-round control without a usable flask")
+ t.check(ui.view.hogtie_recovery and not ui.card_buttons.is_empty() and ui.find_child("ManaFlask",true,false)!=null and ["FlaskDeposit","FlaskWithdraw"].all(func(id):return ui.find_child(id,true,false).disabled) and ui.find_child("EndTurnButton",true,false)!=null,"ROPE UI uses the camp hand and new-round control; the bottle stays on the page with both keys greyed")
  t.check(ui.view.display_facts.all(func(f):return f.payload.kind!="card" or not f.valid) and ui.game.state.deck==deck,"ROPE UI shows the drawn hand with no added struggle card")
  t.check(await t.click("end"),"ROPE UI player can pass a hand without a playable struggle")
  for i in range(18):

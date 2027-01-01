@@ -1136,17 +1136,19 @@ static func present_routes_resources_or_full(t) -> void:
  t.check(counting.get_view_calls==baseline,"DISPLAY present unknown section does not call get_view")
  var header_after_full=header_after_unknown
  var choices_after_full=t.action_button("Posture_sit","node")
- var panel_before_mutation=ui.find_child("EnergyMedallion",true,false)
- ui.view.energy=99
+ # Every standing control of the section outlives a commit that changes what it says: the numbers are
+ # written into it, so its hover, focus and touch selection stay.
+ var standing_names=["EnergyMedallion","EnergyValue","OpenPowers","DrawPileButton","DiscardPileButton","EndTurnButton","SurrenderButton","ManaFlask","FlaskDeposit","FlaskWithdraw"]
+ var standing=standing_names.map(func(id):return ui.find_child(id,true,false))
+ ui.view.energy=99;ui.view.draw_count=7;ui.view.discard_count=8;ui.view.mana_flask.mana=33.0
  ui.present(["resources"]);await t.frames()
  t.check(ui.find_child("GameHeader",true,false)==header_after_full,"DISPLAY present resources after a key change keeps GameHeader")
- var panel_after_mutation=ui.find_child("EnergyMedallion",true,false)
- t.check(is_instance_valid(panel_after_mutation) and panel_after_mutation.get_instance_id()!=panel_before_mutation.get_instance_id(),"DISPLAY present resources rebuilds EnergyMedallion when the presentation key changes")
- energy=ui.find_child("EnergyValue",true,false)
- t.check(energy!=null and String(energy.text).contains("99"),"DISPLAY present resources shows the mutated energy")
- t.check(present_named_live_count(ui,"EnergyMedallion")==1,"DISPLAY present resources after a key change keeps a single EnergyMedallion")
- t.check(present_named_live_count(ui,"EnergyMedallion")==1,"DISPLAY present resources after a key change keeps a single EnergyMedallion")
- t.check(present_named_live_count(ui,"EndTurnButton")==1,"DISPLAY present resources after a key change keeps a single EndTurnButton")
+ t.check(not standing.has(null) and standing_names.map(func(id):return ui.find_child(id,true,false))==standing and standing_names.all(func(id):return present_named_live_count(ui,id)==1),"DISPLAY present resources writes a changed key into the standing controls, one of each: "+str(standing_names.filter(func(id):return not ui.find_child(id,true,false) in standing)))
+ t.check([ui.find_child("EnergyValue",true,false).text,ui.find_child("DrawPileButton",true,false).text,ui.find_child("DiscardPileButton",true,false).text,ui.find_child("FlaskManaValue",true,false).text]==["99","7","8","33"],"DISPLAY present resources shows the mutated energy, piles and stock")
+ # Nearest counterexample: a control that is gone is built again, alone.
+ ui.layout.get_node("DrawPileButton").free()
+ ui.present(["resources"]);await t.frames()
+ t.check(standing_names.all(func(id):return present_named_live_count(ui,id)==1) and ui.find_child("DrawPileButton",true,false).text=="7","DISPLAY present resources repairs a section that lost a control")
  t.check(choices_after_full==null or t.action_button("Posture_sit","node")==choices_after_full,"DISPLAY present resources after a key change keeps Posture_sit")
  t.check(counting.get_view_calls==baseline,"DISPLAY present resources after a key change does not call get_view")
  var header_after_mutation=ui.find_child("GameHeader",true,false)
@@ -2003,7 +2005,7 @@ static func present_syncs_battle_stage_widgets(t) -> void:
  t.check(is_equal_approx(overload.value,float(ui.view.pressure.value)) and is_equal_approx(overload.max_value,float(ui.view.pressure.maximum)),"DISPLAY present resources syncs the hero overload meter value and maximum")
  t.check(String(overload_value.text)=="%s/%s" % [ui.game.number(ui.view.pressure.value),ui.game.number(ui.view.pressure.maximum)],"DISPLAY present resources syncs the hero overload label")
  t.check(is_equal_approx(mana.value,float(ui.view.mana)) and is_equal_approx(mana.max_value,float(ui.view.mana_max)),"DISPLAY present resources syncs the hero mana meter value and maximum have="+str(mana.value)+"/"+str(mana.max_value)+" view="+str(ui.view.mana)+"/"+str(ui.view.mana_max))
- t.check(String(mana_value.text)==("%s/%s · 临时%s" % [ui.game.number(ui.view.mana),ui.game.number(ui.view.mana_max),ui.game.number(ui.view.temporary_mana)]),"DISPLAY present resources syncs the hero mana label with the temporary pool have="+String(mana_value.text))
+ t.check(String(mana_value.text)==("%s+%s/%s" % [ui.game.number(ui.view.mana),ui.game.number(ui.view.temporary_mana),ui.game.number(ui.view.mana_max)]),"DISPLAY present resources syncs the hero mana label with the temporary pool have="+String(mana_value.text))
  t.check(ui.find_child("GameHeader",true,false)==header,"DISPLAY present resources keeps GameHeader while syncing the hero-stage meters")
  ui.view.pressure.value=maxf(0.0,float(ui.view.pressure.value)-5.0)
  ui.view.temporary_mana=0.0
@@ -2341,9 +2343,10 @@ static func present_hand_rows(ui) -> Dictionary:
 
 # 行几何（与 ui/main.gd::_hand_place_row 同一公式；测试侧独立复算，用于槽位断言）。
 static func present_hand_slot(index: int, count: int) -> Vector2:
+ # The desktop band between the piles: 808 wide about x 992.
  var dimensions=preload("res://ui/card_face.gd").dimensions(252)
- var step=minf(dimensions.x+8,746.0/maxi(1,count-1))
- var start=850.0-(float(count-1)*step+dimensions.x)/2
+ var step=minf(dimensions.x+8,(808.0-dimensions.x)/maxi(1,count-1))
+ var start=992.0-(float(count-1)*step+dimensions.x)/2
  var mid=float(index)-float(count-1)/2
  return Vector2(start+index*step,630+absf(mid)*4)
 
@@ -2482,6 +2485,11 @@ static func battle_metrics_geometry(t) -> void:
   for d in [-3,-1,0,1,2,3,4,7]: ring_bad.append_array(battle_metrics_v2_conflicts(regions,d,true))
   ring_bad.append_array(battle_metrics_v2_conflicts(regions,0,false))
   t.check(ring_bad.is_empty(),"METRICS v2 "+tag+"resident rects are inside 1600x900, disjoint (piles inside hand band), controls >= hit, and the hero rect and status row stay inside stage and clear of the rest at wall distance -3, -1, 0..4, 7 and no wall: "+str(ring_bad))
+  # The transitional hand band holds the cards at their present size above and beside everything that
+  # takes the pointer at the foot of the page, and the transitional powers key stands clear of the energy.
+  var cut=["energy","mana_bottle","mana_stock","mana_deposit","mana_withdraw","draw_pile","discard_pile","action_caption","action_orb","end_turn","surrender"].filter(func(key):return regions.hand_transit.intersects(regions[key]))
+  cut.append_array(["energy","mana_bottle","mana_stock","mana_deposit","card_band","portrait_column"].filter(func(key):return regions.powers_transit.intersects(regions[key])))
+  t.check(cut.is_empty() and Rect2(0,0,1600,900).encloses(regions.hand_transit) and regions.powers_transit.size.x>=regions.hit and regions.powers_transit.size.y>=regions.hit,"METRICS v2 "+tag+"the transitional hand band and powers key meet no control of the foot: "+str(cut))
   var x0=BattleMetrics.hero_rect(regions,0,true).get_center().x
   var step=BattleMetrics.hero_rect(regions,1,true).get_center().x-x0
   t.check(is_equal_approx(x0,560.0) and is_equal_approx(step,30.0 if not regions.coarse else 36.0),"METRICS v2 "+tag+"hero centre is 560 plus one wall step per cell: "+str([x0,step]))
@@ -2996,8 +3004,8 @@ static func palette_override_reaches_built_colours(t) -> void:
 
 # Resident leaf rects of layout v2 at one wall position; containers (portrait_column, top_bar,
 # stage, tree_bounds, filter, detail_overlay) only bound their children and join no pair.
-const V2_LEAVES=["body_plus","vitals","items","nav","relics","enemy_stage","ribbon","energy","mana","card_band","draw_pile","discard_pile","action_orb","end_turn","surrender"]
-const V2_CONTROLS=["body_plus","items","nav","relics","energy","mana","draw_pile","discard_pile","action_orb","end_turn","surrender"]
+const V2_LEAVES=["body_plus","vitals","items","nav","relics","enemy_stage","ribbon","energy","mana_bottle","mana_stock","mana_deposit","mana_withdraw","action_caption","card_band","draw_pile","discard_pile","action_orb","end_turn","surrender"]
+const V2_CONTROLS=["body_plus","items","nav","relics","energy","mana_deposit","mana_withdraw","draw_pile","discard_pile","action_orb","end_turn","surrender"]
 # Keys of BattleMetrics.regions at commit eb0559b, before the layout v2 keys were added.
 const V2_SUPERSEDED=["canvas","hero_stage","hero_status","enemy_stage_left","enemy_stage_width","hand_band","hand_card_height","side_dock","overlay","hit"]
 const V2_NESTED={"body_plus":"portrait_column","vitals":"portrait_column","items":"top_bar","nav":"top_bar","draw_pile":"card_band","discard_pile":"card_band","hero":"stage","hero_status":"stage"}
@@ -3224,7 +3232,7 @@ static func palette_contrast_floors(t) -> void:
  ui.selected_character="original";ui.restart(42);await t.frames()
 
 # Mana displays read resource.mana under both character tables, never the focus colour: the
-# portrait-column meter (HeroMana) and the flask value (FlaskManaValue) on the battle page, and the
+# meter under the hero (HeroMana) and the liquid of the bottle (ManaFlask) on the battle page, and the
 # resource-frame meter and its caption (MainMana, MainManaCaption) on a page without the battle
 # scene. Nearest counterexample: under a distinct injected resource.mana all four repaint to it after
 # a full render, while a distinct injected accent.focus reaches none of them. Shop prices that quote a
@@ -3272,9 +3280,10 @@ static func mana_reads_resource_colour(t) -> void:
   for id in ["HeroMana","MainMana"]:
    var bar=ui.find_child(id,true,false)
    if bar!=null: out[id]=bar.get_theme_stylebox("fill").bg_color
-  for id in ["FlaskManaValue","MainManaCaption"]:
-   var label=ui.find_child(id,true,false)
-   if label!=null: out[id]=label.get_theme_color("font_color")
+  var caption=ui.find_child("MainManaCaption",true,false)
+  if caption!=null: out["MainManaCaption"]=caption.get_theme_color("font_color")
+  var bottle=ui.find_child("ManaFlask",true,false)
+  if bottle!=null and bottle.has_method("layers"): out["ManaFlask"]=Palette.color(bottle.layers()[0].token)
   return out
  var both_pages=func() -> Dictionary:
   ui.show_route=false;ui.render(ui.view);await t.frames(4)
@@ -3287,7 +3296,7 @@ static func mana_reads_resource_colour(t) -> void:
   ui.selected_character=id;ui.restart(42);await t.frames(4)
   var colours: Dictionary=await both_pages.call()
   var mana=Palette.color(&"resource.mana");var focus=Palette.color(&"accent.focus")
-  t.check(ui.applied_palette==id and colours.size()==4 and colours.values().all(func(c):return c==mana) and mana!=focus,"MANA COLOUR "+id+": the mana meters, caption and flask value read resource.mana, not accent.focus: "+str(colours))
+  t.check(ui.applied_palette==id and colours.size()==4 and colours.values().all(func(c):return c==mana) and mana!=focus,"MANA COLOUR "+id+": the mana meters, caption and bottle read resource.mana, not accent.focus: "+str(colours))
   var shop: Array=await shop_prices.call()
   t.check(shop[0].size()==5 and shop[0].values().all(func(c):return c==mana) and shop[1]==Palette.color(&"text.muted") and shop[2]==Palette.color(&"state.danger") and shop[3]==Palette.color(&"text.muted") and shop[4]==Palette.color(&"state.danger"),"MANA COLOUR mana_reads_resource_colour "+id+": payable card, tool and relic prices and the remove-service note and price read resource.mana; a sold-out tool and card read text.muted and an unpayable relic and card state.danger: "+str(shop))
   ui.selected_character=id;ui.restart(42);await t.frames(4)
@@ -3924,16 +3933,15 @@ static func present_hand_incremental(t) -> void:
  for key in ui.card_buttons: hover_ids[key]=ui.card_buttons[key].get_instance_id()
  t.check(is_same(ui._hand_layout,hover_layout) and hover_ids==hover_rows,"DISPLAY hand refresh ten hovers never call _hand_place_row and keep every hand card instance")
 
-# docs/spec/release-interface.md「卡面尺寸与图鉴预览」: hand fan slots. Positive (5 cards side by
-# side), boundary (10 cards overlap inside the band, each still showing cost and title start),
+# docs/spec/release-interface.md「卡面尺寸与图鉴预览」: hand fan slots between the two piles. Positive (5
+# cards side by side), boundary (10 cards overlap inside the band of either density, each still showing its
+# cost and the start of its title),
 # nearest negative (1 card centred at angle 0, 0 cards no slots), and the live hand row is written
 # from the same slots by ui/main.gd::_hand_place_row.
 static func hand_fan_slots(t) -> void:
  var fan=HandFan
  var table=BattleMetrics.regions(Vector2(1600,900),BattleMetrics.tokens(1.0))
- t.check(table.has("hand_band"),"FAN the region table carries the hand_band")
- if not table.has("hand_band"): return
- var band: Rect2=table.hand_band
+ var band: Rect2=table.hand_transit
  var card=preload("res://ui/card_face.gd").dimensions(table.hand_card_height)
  var five=fan.slots(5,band,card)
  var apart=five.size()==5
@@ -3943,19 +3951,21 @@ static func hand_fan_slots(t) -> void:
  var highest=true
  for i in [0,1,3,4]: highest=highest and five[2].position.y<five[i].position.y
  t.check(highest,"FAN the middle card of five is the highest: "+str(five.map(func(s):return s.position.y)))
- var ten=fan.slots(10,band,card)
- var inside=ten.size()==10
- var overlapped=true
- var exposed=true
- for i in range(ten.size()):
-  inside=inside and band.encloses(Rect2(ten[i].position,card))
-  if i<ten.size()-1:
-   var step=ten[i+1].position.x-ten[i].position.x
-   overlapped=overlapped and step<card.x
-   # Cost medallion and the start of the title sit in the left half of the face.
-   exposed=exposed and step>=card.x/2
- t.check(inside,"FAN ten cards stay inside the hand band "+str(band)+": "+str(ten.map(func(s):return s.position)))
- t.check(overlapped and exposed,"FAN ten cards overlap yet each shows at least half a face (cost and title): "+str(ten.map(func(s):return s.position.x)))
+ for area in [band,BattleMetrics.regions(Vector2(1600,900),BattleMetrics.tokens(BattleMetrics.dp_per_logical(1080,405))).hand_transit]:
+  var ten=fan.slots(10,area,card)
+  var inside=ten.size()==10
+  var overlapped=true
+  var exposed=true
+  for i in range(ten.size()):
+   inside=inside and area.encloses(Rect2(ten[i].position,card))
+   if i<ten.size()-1:
+    var step=ten[i+1].position.x-ten[i].position.x
+    overlapped=overlapped and step<card.x
+    # The cost medallion ends 32 from the left edge and the title starts at 35, one character wide 17
+    # (ui/card_face.gd::_layout_header).
+    exposed=exposed and step>=52.0
+  t.check(inside,"FAN ten cards stay inside the hand band "+str(area)+": "+str(ten.map(func(s):return s.position)))
+  t.check(overlapped and exposed,"FAN ten cards overlap yet each shows its cost and the start of its title: "+str(ten.map(func(s):return s.position.x)))
  var one=fan.slots(1,band,card)
  t.check(one.size()==1 and is_equal_approx(one[0].position.x+card.x/2,band.get_center().x) and is_zero_approx(one[0].rotation) and one[0].position.is_finite(),"FAN one card is centred at angle 0 without dividing by zero: "+str(one))
  t.check(fan.slots(0,band,card).is_empty(),"FAN zero cards yield no slots")
@@ -3963,12 +3973,12 @@ static func hand_fan_slots(t) -> void:
  ui.restart(42);await t.frames(8)
  ui.render(ui.view);await t.frames()
  var order=ui._hand_layout
- var live=fan.slots(order.size(),ui.battle_regions.hand_band,card)
+ var live=fan.slots(order.size(),ui.battle_regions.hand_transit,card)
  var placed=order.size()==ui.view.hand.size() and order.size()>0
  for i in range(order.size()):
   var button=ui.card_buttons.get(String(order[i]))
   placed=placed and is_instance_valid(button) and button.home==live[i].position and is_equal_approx(button.resting_angle,live[i].rotation)
- t.check(placed,"FAN the live battle hand row is placed from hand_fan slots over the cached hand_band")
+ t.check(placed,"FAN the live battle hand row is placed from hand_fan slots over the cached hand_transit")
 
 # 源文本判据（裁定 9）：手牌行只有一条例程，建卡只有一个构造点。
 static func present_hand_source_text(t) -> void:
@@ -4036,7 +4046,7 @@ static func submit_full_fallback_uses_source(t) -> void:
 # Actual leaf observations only; policy and independent oracle never generate UI read coverage.
 const ReadQueries=preload("res://ui/target_queries.gd")
 const EXTERNAL_READ_OWNERS={
- "ui/mana_flask.gd":["resources",["build"]],
+ "ui/mana_flask.gd":["resources",["build","_row"]],
  "ui/quick_release_bar.gd":["body_bar",["_usable_targets"]],
  "ui/event_screen.gd":["page",["build","drawer"]],
  "ui/shop_screen.gd":["page",["_ready","_card_offer","_offer","services"]],
