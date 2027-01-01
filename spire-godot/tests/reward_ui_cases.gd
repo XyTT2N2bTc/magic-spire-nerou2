@@ -587,8 +587,9 @@ const TIME_COPY={
  "ja_JP":{"title":"何をしようかな……","spent":"消費時間：%dターン","by_rarity":"消費時間：コモン%dターン・レア%dターン","left":"残り時間：%dターン"},
 }
 
+# A label counts as far as its text goes: a wrapping label keeps the height it had before it got its width.
 static func area(control: Control) -> Rect2:
- return control.get_global_transform()*Rect2(Vector2.ZERO,control.size)
+ return inked(control) if control is Label else control.get_global_transform()*Rect2(Vector2.ZERO,control.size)
 
 static func shown(root: Node, pattern: String, type: String="") -> Array:
  return root.find_children(pattern,type,true,false).filter(func(node):return node.is_visible_in_tree())
@@ -602,13 +603,14 @@ static func inked(label: Label) -> Rect2:
  elif label.horizontal_alignment==HORIZONTAL_ALIGNMENT_RIGHT: left=label.size.x-width
  return label.get_global_transform()*Rect2(left,0,width,lines*label.get_line_height())
 
-# A time caption of `holder`: one clock, then `wanted` on one line and as bright as body text.
+# A time caption of `holder`: one clock from the shared entry, then `wanted` on one line and as bright as body text.
 static func caption_faults(holder: Node, caption: String, wanted: String) -> Array:
  var found=shown(holder,caption)
  if found.size()!=1: return [[holder.name,caption,"shown",found.size()]]
  var clock=found[0].find_child("Clock",true,false);var words=found[0].find_child("Words",true,false)
  if clock==null or words==null: return [[holder.name,caption,"clock or words missing"]]
  var out=[]
+ if clock.get_script()!=preload("res://ui/time_caption.gd"): out.append([holder.name,caption,"clock drawn elsewhere"])
  if words.text!=wanted or words.get_line_count()!=1: out.append([holder.name,words.text,"wanted",wanted])
  if words.get_theme_color("font_color")!=preload("res://ui/visual_theme.gd").color(&"text.body"): out.append([holder.name,caption,"not in body colour"])
  if minf(clock.size.x,clock.size.y)<16.0 or area(clock).end.x>inked(words).position.x: out.append([holder.name,caption,"clock",area(clock),"words",inked(words)])
@@ -619,7 +621,7 @@ static func cover_faults(ui, boxes: Array) -> Array:
  var out=[];var outer=boxes.map(func(box):return [box.name,area(box)])
  for i in range(boxes.size()):
   if not ui.get_viewport_rect().encloses(outer[i][1]): out.append(["off canvas",outer[i]])
-  var inner=(shown(boxes[i],"*","Label")+([boxes[i]] if boxes[i] is Label else [])).filter(func(node):return node.text!="").map(func(node):return [node.text,inked(node)])
+  var inner=shown(boxes[i],"*","Label").filter(func(node):return node.text!="").map(func(node):return [node.text,inked(node)])
   inner.append_array(shown(boxes[i],"Clock").map(func(node):return ["clock",area(node)]))
   for j in range(inner.size()):
    if not outer[i][1].grow(0.5).encloses(inner[j][1]): out.append(["cut",outer[i],inner[j]])
@@ -640,6 +642,7 @@ static func rest_page_faults(ui, locale: String) -> Array:
  if lines!=[copy.title]: out.append(["lines beside the rows",lines])
  var title=root.find_child("RewardTitle",true,false);var left=root.find_child("TimeLeft",true,false)
  if title==null or left==null: return out+["no title or no time left"]
+ if title.get_line_count()!=1: out.append(["title lines",title.get_line_count()])
  if area(left).position.y<area(title).end.y or area(left).end.y>area(rows[0]).position.y: out.append(["time left stands at",area(left)])
  return out+cover_faults(ui,[title,left]+rows+[root.find_child("RewardContinue",true,false)])
 
