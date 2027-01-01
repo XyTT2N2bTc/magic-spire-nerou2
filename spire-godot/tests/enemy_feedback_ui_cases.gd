@@ -89,13 +89,14 @@ static func run(t) -> void:
  await t.frames()
 
 # A real end of turn with the given intents (the last one goes to every enemy left over), stopped before its
-# first frame: a check moves the clock itself, in seconds of a standard step. `seen` is taken before the turn.
-static func held_turn(t, intents: Array) -> Dictionary:
+# first frame: a check moves the clock itself, in seconds of a step. `speed` is the feedback speed (0 keeps a
+# standard step). `seen` is taken before the turn.
+static func held_turn(t, intents: Array, speed: float=0.0) -> Dictionary:
  var ui=t.ui
  var living=ui.game.state.enemies.filter(func(e):return not e.gone)
  for i in range(living.size()): living[i].intent=intents[mini(i,intents.size()-1)].duplicate(true)
  ui.render();await t.frames()
- ui.feedback_duration=Motion.ENEMY_STEP
+ ui.feedback_duration=speed if speed>0.0 else Motion.ENEMY_STEP
  var seen={"page":ui.layout.position,"arts":{},"layers":{}}
  for e in living:
   var art=ui.layout.find_child("EnemyArt_"+e.id,true,false)
@@ -105,8 +106,9 @@ static func held_turn(t, intents: Array) -> Dictionary:
  if is_instance_valid(presenter): presenter.set_process(false)
  return {"presenter":presenter,"seen":seen,"committed":ui.game.export_snapshot()}
 
-static func application(t, count: int=1) -> Dictionary:
- return t.ui.game.EnemyPlans.application(["rope"],1,1,count)
+# A final application is a departure: it lands and the enemy leaves with that commit (core/enemy_plans.gd).
+static func application(t, final: bool=false) -> Dictionary:
+ return t.ui.game.EnemyPlans.application(["rope"],1,1,1,final)
 
 # Everything a step moves, against the values from before the turn.
 static func displaced(ui, seen: Dictionary) -> Array:
@@ -161,6 +163,40 @@ static func step_motion(t) -> void:
   t.check(art.position==home[0] and art.scale==home[1],tag+"the portrait is home before the step ends")
   while is_instance_valid(ui.enemy_feedback): presenter._process(presenter.duration)
   t.check(displaced(ui,turn.seen).is_empty() and ui.game.export_snapshot()==turn.committed,tag+"afterwards portrait, layers and page equal the ones before bit for bit and no state changed: "+str(displaced(ui,turn.seen)))
+ # The clock of a step runs at the feedback speed: the shake and the return fall at the same share of the step at a
+ # fast and at a slow setting, and the portrait is home before the step ends.
+ for speed in [0.8,1.8]:
+  ui.restart(42,true,"guard");await t.frames()
+  var paced=await held_turn(t,[application(t)],speed);var pace=paced.presenter
+  var tag="ENEMY SPEED %.1f: " % speed
+  var paced_ok=is_instance_valid(pace) and pace.current.band=="apply" and is_equal_approx(pace.duration,speed)
+  t.check(paced_ok,tag+"the real turn plays an apply step at this speed")
+  if not paced_ok: presenter_done(ui);continue
+  var pace_art=pace.actor;var pace_home=paced.seen.arts[pace.current.enemy_id]
+  var at=func(standard: float) -> float: return standard*speed/Motion.ENEMY_STEP
+  pace._process(at.call(Motion.ENEMY_HIT)-0.01-pace.elapsed)
+  t.check(shaking(ui)==0,tag+"nothing shakes before the portrait arrives")
+  pace._process(0.02)
+  t.check(shaking(ui)==1,tag+"the screen shakes once when the step lands, at its own share of the step")
+  var home_at=at.call(Motion.ENEMY_OUT+Motion.ENEMY_HOLD+Motion.ENEMY_BACK)
+  pace._process(home_at-0.02-pace.elapsed)
+  t.check(pace_art.position!=pace_home[0],tag+"the portrait is still on its way just before it gets home")
+  pace._process(0.02)
+  t.check(pace_art.position.is_equal_approx(pace_home[0]) and pace_art.scale.is_equal_approx(pace_home[1]) and pace.index==0,tag+"the portrait is home before the step ends")
+  presenter_done(ui)
+  t.check(displaced(ui,paced.seen).is_empty() and ui.game.export_snapshot()==paced.committed,tag+"nothing stays displaced and no state changed")
+ # An enemy whose final application lands leaves with that commit and has no portrait left: the hit of its step
+ # still shakes the screen once, and the step moves nothing (core/enemy_plans.gd: a final application sets gone).
+ ui.restart(42,true,"guard");await t.frames()
+ var left_turn=await held_turn(t,[application(t,true)]);var left=left_turn.presenter
+ var leavers=ui.game.state.enemies.filter(func(e):return e.gone)
+ var left_ok=is_instance_valid(left) and left.current.band=="apply" and leavers.size()==1
+ t.check(left_ok,"ENEMY LEAVING the final application lands and its enemy leaves with the same commit: "+str(leavers.size()))
+ if left_ok:
+  left._process(Motion.ENEMY_HIT+0.01)
+  t.check(left.actor==null and shaking(ui)==1,"ENEMY LEAVING the step that lands shakes the screen once though its portrait is gone")
+ presenter_done(ui)
+ t.check(displaced(ui,left_turn.seen).is_empty(),"ENEMY LEAVING nothing stays displaced after the step of the enemy that left")
  ui.display_settings.reduced_card_motion=still;ui.feedback_duration=0.04;await t.frames()
 
 static func presenter_done(ui) -> void:
@@ -193,6 +229,15 @@ static func step_force(t) -> void:
   var move=Motion.enemy_move(step.band,step.pieces,0)
   loads.append([step.pieces,move.pulses,snappedf(move.swing/Motion.ENEMY_FORCE,0.001)])
  t.check(loads==[[1,1,apply.swing],[2,1,apply.swing+apply.per_piece],[apply.many,apply.many_pulses,apply.swing+apply.per_piece*(apply.many-1)],[12,apply.many_pulses,apply.most]],"ENEMY FORCE each piece after the first adds to the swing up to its cap, several shake twice, and a second record of one piece counts once: "+str(loads))
+ # A step that names no piece counts the pieces its turn shows new, but never one that another record of the same
+ # turn already names: the view-counted kinds have no record of their own to name it.
+ var view_before={"body_groups":[{"slots":["neck"],"targets":{"old":{"tier":1}}}],"logs":[]}
+ var view_after={"body_groups":[{"slots":["neck"],"targets":{"old":{"tier":1},"new":{"tier":1}}}]}
+ var installing={"text":"施加了","data":{"enemy_action":{"enemy_id":"probe","sequence":1,"kind":"install","actor":"probe","slots":["neck"]}}}
+ var named_elsewhere={"text":"另一件","data":{"equipment":"new"}}
+ var alone=Feedback.steps(view_before,view_after.merged({"logs":[installing]}))
+ var shared=Feedback.steps(view_before,view_after.merged({"logs":[installing,named_elsewhere]}))
+ t.check(alone.size()==1 and alone[0].pieces==1 and shared.size()==1 and shared[0].pieces==0,"ENEMY FORCE a piece that another record of the turn names is not counted again by a step that names none: "+str([alone.map(func(s):return s.pieces),shared.map(func(s):return s.pieces)]))
 
 static func made_step(kind: String, slots: Array, records: Array, before: Dictionary, after: Dictionary) -> Dictionary:
  var action={"enemy_id":"probe","sequence":1,"kind":kind,"actor":"probe","slots":slots}
@@ -283,14 +328,14 @@ static func skip_restores(t) -> void:
  t.check(not is_instance_valid(ui.enemy_feedback) and displaced(ui,turn.seen).is_empty() and layer.shake_pulses==0,"ENEMY SKIP place, size, layer and page are exact again within the same frame: "+str(displaced(ui,turn.seen)))
  await t.frames(12,false)
  t.check(displaced(ui,turn.seen).is_empty() and ui.game.export_snapshot()==turn.committed,"ENEMY SKIP nothing moves again afterwards and no state changed")
- # Touch sizes: the button is at least one hit area and hides no part of the title that is still there.
+ # Touch layout: the button hides no part of the title that is still there (its size is checked in display_ui_cases).
  var desk=ui.battle_regions;var Metrics=preload("res://ui/battle/battle_metrics.gd")
  ui.restart(42);await t.frames()
  ui.battle_regions=Metrics.regions(desk.canvas,Metrics.tokens(Metrics.dp_per_logical(1080,405)))
  presenter=(await held_turn(t,[application(t)])).presenter
  await t.process_frame
  skip=presenter.find_child("SkipEnemyFeedback",true,false);banner=presenter.find_child("EnemyActionBanner",true,false)
- t.check(ui.battle_regions.coarse and minf(skip.size.x,skip.size.y)>=ui.battle_regions.hit and not skip.get_rect().intersects(banner.get_rect()),"ENEMY SKIP the touch button is one hit area and leaves the title readable: "+str([skip.get_rect(),banner.get_rect()]))
+ t.check(ui.battle_regions.coarse and not skip.get_rect().intersects(banner.get_rect()),"ENEMY SKIP the touch button leaves the title readable: "+str([skip.get_rect(),banner.get_rect()]))
  presenter.finish();ui.battle_regions=desk;ui.render(ui.view)
  ui.display_settings.reduced_card_motion=still;ui.feedback_duration=0.04;await t.frames()
 
