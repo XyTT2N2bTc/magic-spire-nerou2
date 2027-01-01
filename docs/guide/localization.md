@@ -53,6 +53,16 @@
 
 条目数（共用语义 ID 数、兼容目录条数、覆盖的中文串数）用上面两条命令复算，不写死在本文。
 
+## 日志句元与尖括号
+
+日志的显示句仍是纯中文整句；同一条日志的 `data.words` 另存模板与参数，供按类别分色。接口见 `data/log_words.gd`（`plain`、`split`、`key`）。
+
+- 句元是 `[模板, 参数…]`，`words` 是句元数组。占位符名即类别：`{who}`、`{gear}`、`{power}`、`{part}`、`{num}`，同类第二个起写 `{num2}`；其它名字没有类别。固定的行为词写 `<施加>`。
+- 产生处经 `core/game.gd::_emit_words` 写入，句子只由 `plain(words)` 生成；`core/game.gd::_emit` 发现 `words` 与显示句不同时报错并丢弃 `words`。没有 `words` 的记录（含旧存档）按原句显示。
+- 兼容目录的 `source` 写 `data/log_words.gd::key` 的结果（参数一律 `{pN}`），`source` 与 `text` 都用尖括号标行为词；`ui/localization.gd::install_legacy_translation` 登记时去掉尖括号。
+- 由两个句元拼成的句子另登记一条整句词条。只用作参数的短词登记整词条目，并列入 `ui/localization.gd::WHOLE_ONLY`，使它不在更长的文字里做片段替换。
+- `tools/localization_inventory.py` 在盘点结果里给日志模板标出 `catalog_source`。
+
 ## 日文固定用词
 
 同一个词全表用同一译法；改译文时按下表写，生成脚本的对照表里直接写成这些词。标点用全角 `。、！`，参数、换行、图标码位原样保留。
