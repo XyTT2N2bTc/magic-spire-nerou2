@@ -708,6 +708,11 @@ static func rest_reward_layout(t) -> void:
    left_faults.append_array(enchantment_page_faults(ui,"zh_CN"))
    await Pointer.press(t,ui.find_child("EnchantmentBack",true,false));await t.frames()
    t.check(left_faults.is_empty() and ui.game.state.rest_left==expected,"REST UI the time left falls with the choice on the rest page and on the enchantment page: "+kind+" "+str(left_faults))
+   # A taken row stays on the page with its price, and the price dims with the row.
+   var taken=ui.find_child({"rest_card":"Reward_card_uncommon","rest_rare":"Reward_card_rare","rest_flask":"Reward_item_flask"}[kind],true,false)
+   var price=taken.find_child("TimeSpent",true,false) if taken!=null else null
+   var words=price.find_child("Words",true,false) if price!=null else null
+   t.check(taken!=null and taken.disabled and words!=null and words.get_theme_color("font_color")==preload("res://ui/visual_theme.gd").color(&"text.muted") and price.find_child("Clock",true,false).ink==&"text.muted","REST UI a taken row keeps its price and dims the price with the row: "+kind)
   if kind=="rest_rare": t.check(ui.game.state.deck.size()==before.deck.size()+1 and ui.game.Cards.Rules.SPECS[ui.game.state.deck[-1].type].rarity=="rare","REST UI random card row grants one actual rare card")
   elif kind=="rest_card": t.check(ui.game.state.deck.size()==before.deck.size()+1 and ui.game.state.deck[-1].type==selection.type and ui.game.state.flask_mana==before.flask_mana,"REST UI grants exactly the selected uncommon card without changing the flask")
   elif kind=="rest_flask": t.check(ui.game.state.flask_mana==before.flask_mana+50 and ui.game.state.deck==before.deck,"REST UI flask row adds fifty only to flask and leaves deck unchanged")
