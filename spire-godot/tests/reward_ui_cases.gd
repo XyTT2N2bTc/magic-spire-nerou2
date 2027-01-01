@@ -601,7 +601,7 @@ static func inked(label: Label) -> Rect2:
  var left=0.0
  if label.horizontal_alignment==HORIZONTAL_ALIGNMENT_CENTER: left=(label.size.x-width)/2.0
  elif label.horizontal_alignment==HORIZONTAL_ALIGNMENT_RIGHT: left=label.size.x-width
- return label.get_global_transform()*Rect2(left,0,width,lines*label.get_line_height())
+ return label.get_global_transform()*Rect2(left,0,width,lines*label.get_line_height()+(lines-1)*label.get_theme_constant("line_spacing"))
 
 # A time caption of `holder`: one clock from the shared entry, then `wanted` on one line and as bright as body text.
 static func caption_faults(holder: Node, caption: String, wanted: String) -> Array:
@@ -747,14 +747,19 @@ static func rest_reward_layout(t) -> void:
     var seen={"rest":rest_page_faults(ui,locale)}
     await Pointer.press(t,ui.find_child("Reward_enchant_enchant",true,false));await t.frames()
     seen.offers=enchantment_page_faults(ui,locale)
-    var offer=ui.view.reward_panel.enchantments.offers.filter(func(entry):return not entry.cards.is_empty())[-1]
-    await Pointer.press(t,ui.find_child("EnchantmentOffer_"+offer.id,true,false));await t.frames()
-    seen.chosen=enchantment_page_faults(ui,locale) if ui.selected_enchantment==offer.id else ["the offer did not open"]
-    for i in range(2): await Pointer.press(t,ui.find_child("EnchantmentBack",true,false));await t.frames()
+    # The two rarities cost different times, so one of each is opened.
+    for rarity in ["common","rare"]:
+     var found=ui.view.reward_panel.enchantments.offers.filter(func(entry):return entry.rarity==rarity and not entry.cards.is_empty())
+     if found.is_empty(): seen["chosen "+rarity]=["no such offer to open"];continue
+     await Pointer.press(t,ui.find_child("EnchantmentOffer_"+found[-1].id,true,false));await t.frames()
+     if ui.selected_enchantment!=found[-1].id: seen["chosen "+rarity]=["the offer did not open"];continue
+     seen["chosen "+rarity]=enchantment_page_faults(ui,locale)
+     await Pointer.press(t,ui.find_child("EnchantmentBack",true,false));await t.frames()
+    await Pointer.press(t,ui.find_child("EnchantmentBack",true,false));await t.frames()
     for page in seen: if not seen[page].is_empty(): faults.append([role,port,locale,page,seen[page]])
    if ui.game.state!=start: faults.append([role,port,"reading the pages changed the game"])
  t.root.size=size;ui.selected_character=character;ui._set_language("zh_CN")
- t.check(faults.is_empty(),"REST UI title, clocks, prices and time left fit, apart from each other, on the rest page, the offers and the chosen affix for both characters, three languages, 1600x900 and 1280x720: "+str(faults))
+ t.check(faults.is_empty(),"REST UI title, clocks, prices and time left fit, apart from each other, on the rest page, the offers and a chosen common and rare affix for both characters, three languages, 1600x900 and 1280x720: "+str(faults))
  # Nearest counterexample: a battle's rewards cost no time.
  ui.restart(42);ui.game._finish_battle();ui.render();await t.frames()
  var rewards=ui.find_child("BattleRewards",true,false)
