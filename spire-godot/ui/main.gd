@@ -3699,9 +3699,6 @@ func _pick_usable_parts() -> Dictionary:
  for body in view.body_groups: usable[body.id]=not _usable_part_rows(body.id,player_pick_data,buckets[body.id]).is_empty()
  return usable
 
-func _body_equipment_entries(body: Dictionary) -> Dictionary:
- return TargetQueries.equipment_entries(body)
-
 func _single_body_card_action(slot: String, uid: String) -> Dictionary:
  return TargetQueries.single_body_card(view,_body_at(slot),uid,card_faces.get(uid,false))
 

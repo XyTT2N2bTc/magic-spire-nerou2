@@ -124,8 +124,6 @@ static func display_facts_match_determination(t) -> void:
 
 # docs/spec/candidate-removal.md「接口」判据真源（r4_display_points_do_not_read_rows；批 R4 的装备／快捷解除／拖放／道具域）。
 # 夹具与 R3 相同，并补上商店／事件／监狱（该节 Given 的其余阶段）。文本基线按同一批已批准文案冻结，取证见R3说明。
-# 冻结基线的前缀（View 键名）；事实组名由 R4_POINT_GROUPS 声明。
-const R4_FACT_GROUPS=["equipment","hooks","items","chain","retain"]
 const R4_G5_CELLS=[["battle",0],["battle",12],["battle",26],["battle",44],["prepare",0],["prepare",12],["prepare",26],["prepare",44],["rest",0],["rest",12],["rest",26],["rest",44],["shop",0],["shop",12],["shop",26],["shop",44],["event",0],["event",12],["event",26],["event",44],["prison",0],["prison",12],["prison",26],["prison",44]]
 const R4_G5_BASELINE={
  "battle:0":"99941294bdf2fb752519832979fe4dcc","battle:12":"938e675f1d07aea4bfc78d3889936de8","battle:26":"cdf5a77e83664ccc473cd741cf7423a8","battle:44":"2edd15efcf08137961d0fc96e79d8974",
