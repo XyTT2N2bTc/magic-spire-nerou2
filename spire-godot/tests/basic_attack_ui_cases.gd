@@ -503,14 +503,17 @@ static func action_tree_dim_exits(t) -> void:
  keys.push(t,KEY_E,false)
  await t.frames()
  t.check(fading==[true,true,true,true] and ended==[true,true,true],"ACTION TREE action_tree_dim: a submit takes the fading picture of a tree folded just before with it, in its frame: "+str([fading,ended]))
- # A leaf on oneself, refused and then settled.
- ui.restart(42);ui.game.state.pressure=40;ui.render();await t.frames()
- var breath=t.action_button("DeepBreath","node")
- wheel=ui._action_tree();ui.game.state.version+=1;stamp=int(ui.game.state.version)
- var refused=[t.tap(breath),ui.action_menu_open and is_equal_approx(strength.call(),1.0),wheel.node("DeepBreath")==breath,int(ui.game.state.version)==stamp,ui.notice!="" and is_instance_valid(ui.term_popup) and t.visible_text(ui.term_popup).contains(ui.notice)]
- var settled=[t.tap(breath),int(ui.game.state.version)==stamp+1,not ui.action_menu_open and bare.call(),ui._action_tree()==wheel]
- t.check(refused.all(func(step):return step) and settled.all(func(step):return step),"ACTION TREE action_tree_dim: a refused leaf on oneself leaves the tree and its dim and says why; the same leaf folds them in the frame it settles: "+str([refused,settled]))
- await t.frames()
+ # A leaf on oneself, refused and then settled: a breath, and a preparation of the witch, which is an attack row.
+ var own={}
+ for row in [["original","DeepBreath"],["witch","BasicAttack_witch_hand_0"]]:
+  ui.selected_character=row[0];ui.restart(42);ui.game.state.pressure=40;ui.game.state.energy=6;ui.render();await t.frames()
+  var node=t.action_button(row[1],"node")
+  wheel=ui._action_tree();ui.game.state.version+=1;stamp=int(ui.game.state.version)
+  var refused=[t.tap(node),ui.action_menu_open and is_equal_approx(strength.call(),1.0),wheel.node(row[1])==node,int(ui.game.state.version)==stamp,ui.notice!="" and is_instance_valid(ui.term_popup) and t.visible_text(ui.term_popup).contains(ui.notice)]
+  var settled=[t.tap(node),int(ui.game.state.version)==stamp+1,not ui.action_menu_open and bare.call(),ui._action_tree()==wheel]
+  own[row[0]]=[refused,settled]
+  await t.frames()
+ t.check(own.values().all(func(steps):return steps[0]==[true,true,true,true,true] and steps[1]==[true,true,true,true]),"ACTION TREE action_tree_dim: a refused leaf on oneself leaves the tree and its dim and says why; the same leaf folds them in the frame it settles: "+str(own))
  ui.display_settings.reduced_card_motion=still;ui.selected_character=character
  ui.restart(42);await t.frames()
 
