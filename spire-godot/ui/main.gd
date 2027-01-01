@@ -299,6 +299,7 @@ func _ready() -> void:
  get_viewport().size_changed.connect(_refresh_battle_metrics)
  if OS.has_feature("android"): get_tree().quit_on_go_back=false
  touch_input=preload("res://ui/touch_input.gd").new();touch_input.host=self;add_child(touch_input)
+ touch_input.selection_changed.connect(_repick_action_tree)
  keyboard_input=preload("res://ui/keyboard_input.gd").new();keyboard_input.host=self;add_child(keyboard_input)
  feedback_report=preload("res://ui/feedback_report.gd").new();feedback_report.host=self;add_child(feedback_report)
  takeover_presenter=preload("res://ui/first_turn_presenter.gd").new();takeover_presenter.host=self;add_child(takeover_presenter)
@@ -1828,6 +1829,12 @@ func _action_rail_phase() -> bool:
 # The tree on the page, or null.
 func _action_tree() -> Control:
  return layout.get_node_or_null("AttackActions/ActionTree") if is_instance_valid(layout) else null
+
+# The touch bridge's selection changed: the tree asks for it anew (ui/battle/action_tree.gd::repick). Neither
+# knows the other.
+func _repick_action_tree() -> void:
+ var tree=_action_tree()
+ if tree!=null: tree.repick()
 
 # Plays the change the rail has just shown (ui/battle/action_tree.gd::play); no tree means nothing to play.
 func _play_action_tree(opening: bool) -> void:

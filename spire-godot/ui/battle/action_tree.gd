@@ -43,8 +43,8 @@ const SEGMENTS={"orb":Motion.TREE_MOVE,"inner":Motion.TREE_INNER,"outer":Motion.
 # on_leaf(leaf, version), on_category(id), on_orb(), dismiss(fade), blocked() -> bool (a modal, a drawer
 # or a takeover owns the input), reduced() -> bool (the reduced-motion preference, read at every step so
 # turning it on lands a motion under way and stills the icons), picked() -> Control (what a finger has
-# selected, a node of the tree or not, or null), label(text, size, colour) -> Label, shaded() (`shade`
-# changed).
+# selected, a node of the tree or not, or null; the host calls `repick` when the answer changed),
+# label(text, size, colour) -> Label, shaded() (`shade` changed).
 var on_leaf: Callable
 var on_category: Callable
 var on_orb: Callable
@@ -97,8 +97,8 @@ class Disc extends DropTarget:
  # The engine asks what the pointer is over only when the pointer moves, so a node that moved away from
  # under it still counts as hovered. This tells such a node, until the pointer leaves it or reaches it anew.
  var left=false
- # Selected by a finger, whose next tap executes it: it stays pointed at after the finger is gone. Written
- # by `stir` alone, so a node at rest (folded, reduced motion) wears none of it.
+ # Selected by a finger, whose next tap executes it: it stays pointed at after the finger is gone, with
+ # reduced motion too. Written by `mark` alone.
  var picked=false
  # Edge at rest; the ring the orb leaves behind and the afterimages wear it too.
  static func edge_colour() -> Color:
@@ -121,17 +121,18 @@ class Disc extends DropTarget:
   if event is InputEventMouse: left=false
  func _notification(what: int) -> void:
   if what==NOTIFICATION_MOUSE_ENTER or what==NOTIFICATION_MOUSE_EXIT: left=false
+ func mark(on: bool) -> void:
+  if picked==on: return
+  picked=on;queue_redraw()
  # The picture of a moment: the icon of a usable node sways and the node pointed at grows.
- func stir(at: float, selected: bool) -> void:
-  if picked!=selected: picked=selected;queue_redraw()
+ func stir(at: float) -> void:
   if not greyed: glyph.drift=Vector3(1,0,0).lerp(Motion.tree_float(at,phase),Motion.ease_out((at-born)/Motion.TREE_FLOAT_IN))
   var want=1.0 if hot() else 0.0
   if want!=heat_to: heat_from=heat;heat_to=want;heat_at=at
   _grow(lerpf(heat_from,heat_to,Motion.ease_out((at-heat_at)/Motion.TREE_HOT)))
- # Back to rest at once.
+ # Back to rest at once: no sway and no growth. A node pointed at keeps its lit edge.
  func settle(at: float) -> void:
   glyph.drift=Vector3(1,0,0);born=at
-  if picked: picked=false;queue_redraw()
   heat_from=0.0;heat_to=0.0
   _grow(0.0)
  # A grown node is drawn over its neighbours.
@@ -262,6 +263,11 @@ func shade() -> Dictionary:
  if bool(_spec.get("open",false)): return {"share":0.0 if _yielding else _share("orb"),"takes":not _yielding}
  return {} if _fade==null else {"share":1.0-Motion.ease_out(_clock/Motion.TREE_CLOSE),"takes":false}
 
+# ui/main.gd tells that a finger selected something else or nothing. A tree that runs frame by frame finds
+# out in its next step; one at rest marks the node here.
+func repick() -> void:
+ _wake()
+
 # ui/main.gd tells whether an open drawer stands over the tree.
 func cover(on: bool) -> void:
  _covered=on
@@ -269,12 +275,19 @@ func cover(on: bool) -> void:
 
 # The landed tree runs frame by frame only while there is something to see: open, uncovered, no leaf of it
 # on the pointer, no motion under way and no reduced motion. Folded or with reduced motion everything goes
-# back to rest at once; otherwise it stops where it is and goes on from there.
+# back to rest at once, where the lit edge alone tells what a finger has selected; otherwise it stops where
+# it is and goes on from there.
 func _wake() -> void:
  var open=bool(_spec.get("open",false));var still=_still()
  set_process(open and not still and not _covered and not _yielding and _tween==null)
  if not open or still:
   for id in _nodes: _nodes[id].settle(_life)
+  _mark()
+
+# The one place that asks what a finger has selected.
+func _mark() -> void:
+ var selected: Control=picked.call() if picked.is_valid() else null
+ for id in _nodes: _nodes[id].mark(_nodes[id]==selected)
 
 func _process(delta: float) -> void:
  _stir(delta)
@@ -284,8 +297,8 @@ func _stir(delta: float) -> void:
  if _still():
   _wake();return
  _life+=delta
- var selected: Control=picked.call() if picked.is_valid() else null
- for id in _nodes: _nodes[id].stir(_life,_nodes[id]==selected)
+ _mark()
+ for id in _nodes: _nodes[id].stir(_life)
 
 func _still() -> bool:
  return reduced.is_valid() and reduced.call()

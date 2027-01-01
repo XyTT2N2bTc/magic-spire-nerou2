@@ -13,6 +13,8 @@ const ACTION_NODES=["EndTurnButton","SurrenderButton"]
 # Actions confirmed in place: executing keeps them selected while the view stays the same, so
 # the next tap reaches their own confirmation step.
 const CONFIRM_NODES=["SurrenderButton"]
+# What `armed_control` answers changed. The host passes it on; this bridge knows no presenter.
+signal selection_changed
 var host
 var finger=-1
 var origin=Vector2.ZERO
@@ -64,10 +66,11 @@ func _context() -> Array:
  return [host.view.get("version",-1),host.DRAWERS.any(func(field):return bool(host.get(field))),host.action_menu_open,host.action_tree_category,host.selected_card,host.player_pick,host.show_body]
 
 func arm(control: Control) -> void:
- armed=weakref(control);armed_context=_context()
+ armed=weakref(control);armed_context=_context();selection_changed.emit()
 
 func disarm() -> void:
- armed=null;armed_context=[]
+ if armed==null: return
+ armed=null;armed_context=[];selection_changed.emit()
 
 func armed_control() -> Control:
  var control=armed.get_ref() if armed!=null else null
