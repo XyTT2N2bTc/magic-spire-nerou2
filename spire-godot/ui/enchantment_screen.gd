@@ -41,7 +41,7 @@ static func offers(ui, root: Control, panel: Dictionary) -> void:
   var spent=TimeCaption.spent(ui,offer,19);spent.alignment=BoxContainer.ALIGNMENT_CENTER
   ui._place(spent,Rect2(16,122,298,30),button)
   var detail=ui._label(offer.detail,21,Palette.color(&"text.body"));detail.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-  ui._place(detail,Rect2(28,170,274,145),button)
+  ui._place(detail,Rect2(28,160,274,192),button)
   for child in button.get_children(): ui._ignore_mouse(child)
  for i in range(panel.get("refresh_keys",[]).size()):
   var fact=Queries.fact_by_key(ui.view,panel.refresh_keys[i])
