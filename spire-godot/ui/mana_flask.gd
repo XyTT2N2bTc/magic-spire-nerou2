@@ -107,16 +107,20 @@ static func transfer_key(ui, parent: Control, op: String, rect: Rect2) -> Button
  key.disc=30.0 if bool(ui.battle_regions.coarse) else 18.0
  key.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
  ui._place(key,rect,parent)
- key.pressed.connect(func():_press(ui,op))
+ key.pressed.connect(func():_press(ui,op,key))
  DetailHint.attach(key,func():return _key_entry(ui,op),&"action")
  return key
 
 static func _row(ui, op: String) -> Dictionary:
  return Queries.find(ui.view,"flask",{"op":op})
 
-static func _press(ui, op: String) -> void:
+static func _press(ui, op: String, key: Button) -> void:
  var row=_row(ui,op)
- if not row.is_empty() and row.valid: ui.command_router.emit(String(row.payload.get("kind","")),row)
+ if row.is_empty() or not row.valid: return
+ ui.command_router.emit(String(row.payload.get("kind","")),row)
+ # A commit closes every detail panel. The key outlives it under the same pointer or keyboard focus, so it
+ # tells anew what it can do now; a finger that lifts leaves the key and takes the panel along.
+ if is_instance_valid(key) and key.is_inside_tree() and (key.is_hovered() or key.has_focus(true)): DetailHint.open(key)
 
 # A usable key tells what the transfer does, a greyed one the row's reason and, where a turn has a limit, how
 # many are left. Without a row (the enemies act, something resolves) only the title stands.

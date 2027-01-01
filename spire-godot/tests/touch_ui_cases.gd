@@ -383,10 +383,10 @@ static func transfer_taps(t) -> void:
  await tap(t,key)
  t.check(armed_control(ui)==key and is_instance_valid(ui.term_popup) and ui.term_anchor==key and ui.game.export_snapshot()==before,"SECOND TAP transfer_taps: the first tap shows the details and submits nothing")
  await tap(t,key);await t.frames(4)
- var once=[ui.game.state.version-before.version,ui.view.mana,ui.view.mana_flask.mana]
+ var once=[ui.game.state.version-before.version,ui.view.mana,ui.view.mana_flask.mana,is_instance_valid(ui.term_popup)]
  before=ui.game.export_snapshot()
  await tap(t,ui.find_child("FlaskDeposit",true,false))
- t.check(once==[1,40.0,50.0] and ui.game.export_snapshot()==before,"SECOND TAP transfer_taps: the second tap stores once, and the tap after it only tells again: "+str(once))
+ t.check(once==[1,40.0,50.0,false] and ui.game.export_snapshot()==before,"SECOND TAP transfer_taps: the second tap stores once and closes the details, and the tap after it only tells again: "+str(once))
  ui.density_override=0.0;ui.get_viewport().size_changed.emit()
  ui.restart(42);await t.frames(4)
 

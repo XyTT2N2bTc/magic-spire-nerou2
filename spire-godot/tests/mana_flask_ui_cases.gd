@@ -76,7 +76,7 @@ static func transfers_beside_bottle(t) -> void:
  var ui=t.ui
  var key=func(op):return ui.find_child({"deposit":"FlaskDeposit","withdraw":"FlaskWithdraw"}[op],true,false)
  var row=func(op):return Queries.find(ui.view,"flask",{"op":op})
- var page=func():return ui.layout.get_children().map(func(node):return String(node.name)).filter(func(id):return not id.begins_with("@"))
+ var page=func():return ui.layout.get_children().map(func(node):return String(node.name)).filter(func(id):return not id.begins_with("@") and not id.contains("TermExplanation"))
  var placed=func():return ["deposit","withdraw"].all(func(op):return key.call(op).is_visible_in_tree() and key.call(op).get_global_rect()==ui.battle_regions["mana_"+op])
  ui.restart(42);ui.game.state.mana=50.0;ui.game.state.flask_mana=40.0;ui.render();await t.frames()
  var before=ui.game.export_snapshot();var stood=page.call()
@@ -93,9 +93,10 @@ static func transfers_beside_bottle(t) -> void:
  t.check(pressed and said.contains("取出") and said.contains("取出10魔力，恢复自身10魔力，本回合剩余3次。") and now==[2,50.0,40.0,[["mana",0.0,0.5]],["50","","40","50/100"]] and ui.resource_feedback.active.is_empty() and ui.resource_feedback.pending.is_empty(),"FLASK UI transfers_beside_bottle: the other key takes back what its row says, without floats: "+str([said,now]))
  for _time in range(2): await Pointer.press(t,key.call("deposit"))
  before=ui.game.export_snapshot()
- said=await t.hover_detail(key.call("deposit"))
+ # The pointer has not left the key since the press that spent the last use.
+ said=t.visible_text(ui.term_popup) if is_instance_valid(ui.term_popup) and ui.term_anchor==key.call("deposit") else "no details"
  await Pointer.press(t,key.call("deposit"))
- t.check(key.call("deposit").disabled and said.contains("本回合已存入3次。") and said.contains("本回合可存入0次") and ui.game.export_snapshot()==before and not key.call("withdraw").disabled and placed.call(),"FLASK UI transfers_beside_bottle: with its uses spent the key greys in its place, says why and submits nothing, the other one stays usable: "+said)
+ t.check(key.call("deposit").disabled and said.contains("本回合已存入3次。") and said.contains("本回合可存入0次") and ui.game.export_snapshot()==before and not key.call("withdraw").disabled and placed.call(),"FLASK UI transfers_beside_bottle: with its uses spent the key greys in its place, says why to the pointer still on it and submits nothing, the other one stays usable: "+said)
  t.check(await t.click("end") and ui.view.phase=="battle" and not key.call("deposit").disabled and DetailHint.entry(key.call("deposit")).detail.contains("本回合剩余3次"),"FLASK UI transfers_beside_bottle: the next turn gives the uses back")
  # Own mana, stock, and which of the two keys is usable.
  for amounts in [[0,40,false,true],[50,0,true,false],[100,40,true,false]]:
