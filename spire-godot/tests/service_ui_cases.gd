@@ -296,7 +296,7 @@ static func shop_presentation(t) -> void:
  await t.capture("ui-shop-sidebar.png")
  var dock=ui.find_child("BodyEquipmentPanel",true,false)
  t.check(dock.find_children("BodyBadge_*","Button",true,false).size()==4 and not dock.get_node("Canvas/BodyPlus").visible and String(ui.body_buttons.wrist.name)=="BodyBadge_"+ui._body_region_for("wrist"),"SHOP off-battle dock keeps its four region badges and no + entry")
- # Nothing of the page under the dim layer acts, a key that would spend mana least of all.
+ # The page's own keys stand under the dim layer of a look: a press on one closes it and moves no mana.
  for name in ["FlaskDeposit","ShopSidebarToggle"]:
   await t.look_body()
   var under=ui.find_child(name,true,false)
