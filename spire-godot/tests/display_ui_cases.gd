@@ -4501,7 +4501,10 @@ static func present_demand_recorder(t) -> void:
   ui.show_body=true;ui.render(ui.view);await t.frames(2)
   present_demand_recorder_snapshot(session,fixture.export_snapshot())
   present_demand_recorder_end(t,session)
-  ui._close_drawers();ui.show_body=false
+  ui._close_drawers()
+  # Closed like its own key does it: left on stage, the dim layer of the look takes the next native click.
+  if ui._close_body_overlay():
+   ui.render(ui.view);await t.frames(2)
  await _record_hook_pick(t)
  section_read_sets_runtime(t)
  ui.game_factory=preload("res://tests/game_fixture.gd")
