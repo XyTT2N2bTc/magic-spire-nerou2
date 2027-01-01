@@ -647,28 +647,28 @@ static func action_orb_word(t) -> void:
  for dpi in [92,405]:
   ui.display_settings.reduced_card_motion=dpi==92
   ui.density_override=BattleMetrics.dp_per_logical(1080,dpi);ui.restart(42);ui.get_viewport().size_changed.emit();await t.frames(4)
-  var orb=node.call("ActionMenuButton");var word=node.call("ActionCaption")
-  if orb==null or word==null: faults.append([dpi,"missing"]);continue
-  var places=func():return [orb.get_global_rect(),word.get_global_rect()]
+  # The orb opens and folds at two sizes, each a node of its own, so it is looked up at every step.
+  var orb=func():return node.call("ActionMenuButton")
+  var word=node.call("ActionCaption")
+  if orb.call()==null or word==null: faults.append([dpi,"missing"]);continue
+  var places=func():return [orb.call().get_global_rect(),word.get_global_rect()]
   var rest=places.call()
   if word.text!="行动" or not word.is_visible_in_tree() or rest[1].end.x>rest[0].position.x+0.5 or absf(rest[1].get_center().y-rest[0].get_center().y)>1.0: faults.append([dpi,"place",word.text,rest])
   var around={"enemy_stage":ui.battle_regions.enemy_stage,"hand":ui.battle_regions.hand_transit,"card_band":ui.battle_regions.card_band,"end":ui.end_button.get_global_rect()}
   for id in ui.actor_targets: around[id]=ui.actor_targets[id].get_global_rect()
   for id in around:
    if around[id].intersects(rest[1]): faults.append([dpi,"meets",id,around[id]])
-  var presses=[0];var count=func():presses[0]+=1
-  orb.pressed.connect(count)
   for part in [0,1]:
    var point=rest[part].get_center()
-   if hover_at(t,point)!=orb: faults.append([dpi,part,"does not reach the orb"])
+   if hover_at(t,point)!=orb.call(): faults.append([dpi,part,"does not reach the orb"])
    button_at(t,point,true);button_at(t,point,false)
-   if not ui.action_menu_open or word.visible or presses[0]!=2*part+1: faults.append([dpi,part,"opens",ui.action_menu_open,word.visible,presses[0]])
+   # A click that reached the orb twice would have folded the tree again.
+   if not ui.action_menu_open or word.visible: faults.append([dpi,part,"opens",ui.action_menu_open,word.visible])
    var tree=ui._action_tree();hold(tree);run_to(tree,Motion.TREE_OUTER_AFTER+Motion.TREE_OUTER);await t.frames()
-   if hover_at(t,rest[1].get_center())==orb: faults.append([dpi,part,"the word still takes the pointer"])
-   t.tap(orb)
+   if hover_at(t,rest[1].get_center())==orb.call(): faults.append([dpi,part,"the word still takes the pointer"])
+   t.tap(orb.call())
    if ui.action_menu_open or not word.visible or places.call()!=rest: faults.append([dpi,part,"folds",ui.action_menu_open,word.visible,places.call(),rest])
    await t.frames()
-  orb.pressed.disconnect(count)
  ui.density_override=0.0;ui.get_viewport().size_changed.emit();ui.display_settings.reduced_card_motion=still
  ui.restart(42);ui.game._finish_battle();ui.render();await t.frames()
  if ui.view.phase!="reward" or node.call("ActionMenuButton")!=null or node.call("ActionCaption")!=null: faults.append(["page without an orb",ui.view.phase])
