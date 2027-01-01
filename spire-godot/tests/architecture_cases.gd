@@ -4272,7 +4272,7 @@ const SECTION_BODIES={
  "hand":{"adj":["_hand","_hand_presentation_key","_hand_card_key","_hand_choice"],"extra":["_activate_card"]},
  "actions":{"adj":["_build_action_rail","_action_presentation_key","_attack_rows","_action_leaves"],"extra":[]},
  "posture":{"adj":["_refresh_posture_section","_posture_presentation_key","_posture_controls","_posture_leaves","_wall_leaves"],"extra":["_posture_key_hit","_self_action","_player_drag_preview"]},
- "resources":{"adj":["_refresh_resource_section","_resource_presentation_key","_build_resource_bar","_build_turn_keys"],"extra":["_resource_key_hit","_press_flow","_press_surrender"]},
+ "resources":{"adj":["_refresh_resource_section","_resource_presentation_key","_build_resource_bar","_build_turn_keys"],"extra":["_resource_key_hit",{"file":"ui/main.gd","function":"_press_flow"},{"file":"ui/main.gd","function":"_press_surrender"}]},
  "show_log":{"adj":[],"extra":[]},
  "body_bar":{"adj":[],"extra":["_free_player_candidate","_can_drop_on_player"]},
  "body_details":{"adj":["_refresh_body_details_section","_body_details_presentation_key","_body_details"],"extra":["_refresh_body_details","_body_card_actions","_single_body_card_action","_player_picker","_equipment_tile","_equipment_actions","_card_target",{"file":"ui/battle/body_overlay.gd","function":"card_part_entry"},{"file":"ui/main.gd","function":"_pick_player_part"},{"file":"ui/main.gd","function":"_pick_usable_parts"},{"file":"ui/main.gd","function":"_restraint_offers"},{"file":"ui/main.gd","function":"_restraint_mixed_targets"},{"file":"ui/main.gd","function":"_restraint_door"}]},
