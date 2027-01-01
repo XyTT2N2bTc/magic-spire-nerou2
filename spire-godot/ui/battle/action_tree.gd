@@ -246,6 +246,11 @@ func _finish() -> void:
  _pose()
  _wake()
 
+# The tree is folded and the page must show nothing of it: a picture of it still fading ends now. Without
+# one nothing happens.
+func end_fade() -> void:
+ if _fade!=null: _finish()
+
 func _drop_fade() -> void:
  if _fade==null: return
  remove_child(_fade);_fade.queue_free();_fade=null

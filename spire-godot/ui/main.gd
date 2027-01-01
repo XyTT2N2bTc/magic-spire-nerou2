@@ -1789,11 +1789,14 @@ func _set_action_tree_category(shown: String, remembered: String) -> void:
 # drops the other two first (a chosen card or an open layer needs a full render to leave the page).
 # Otherwise only the actions and posture sections are rebuilt. The flag, the nodes and their places are
 # final when this returns; opening is then played on them (ui/battle/action_tree.gd::play). `fade`: the
-# player folded the tree itself (the orb, a blank press, Esc or back), so it fades. Any other fold (a leaf,
-# a committed action, the release, a target choice, a drag, a layer, another scene) takes it off the page
-# at once.
+# player folded the tree itself (the orb, a blank press, Esc or back), so it fades. Any other fold (a
+# committed action, the release, a target choice, a drag, a layer, another scene) takes it off the page
+# at once, and with it the picture of a tree the player folded just before.
 func _set_action_menu(open: bool, fade: bool=false) -> void:
- if action_menu_open==open: return
+ if action_menu_open==open:
+  var folded=_action_tree() if not open and not fade else null
+  if folded!=null: folded.end_fade()
+  return
  var layered=open and (show_body or player_pick or selected_card!="")
  if open and is_instance_valid(keyboard_input): keyboard_input.clear()
  action_menu_open=open
