@@ -380,20 +380,15 @@ func collect_focus(node: Node, controls: Array) -> void:
   if child is Control and child.name!="DismissDrawer" and child.is_visible_in_tree() and child.focus_mode!=Control.FOCUS_NONE and (not child is BaseButton or not child.disabled): controls.append(child)
   collect_focus(child,controls)
 
-# ←/→ cycle the restraints of the region the body overlay browses.
-func cycle_region() -> String:
- if host._body_overlay_mode()=="browse": return host._body_overlay_region()
- return ""
-
 # The open restraint picker, or null.
 func restraint_picker() -> Control:
- # A pinned detail card goes first, whatever else is chosen.
- if host._unpin_restraint(): return
  if host._body_overlay_mode()!="restraint" or not is_instance_valid(host.layout): return null
  return host.layout.get_node_or_null("RestraintPicker")
 
 func cancel() -> void:
  end_hold={}
+ # A pinned detail card goes first, whatever else is chosen.
+ if host._unpin_restraint(): return
  # A parked fireball steps back one layer per press through the shared dismiss entry: its picker
  # first (the fireball stays parked), then the fireball itself (ui/main.gd::_dismiss_top_layer).
  if not fireball_source().is_empty() and host._dismiss_top_layer(): return

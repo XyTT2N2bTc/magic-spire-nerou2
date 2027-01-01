@@ -548,11 +548,6 @@
       "text": " · Tighten by {p0} tiers"
     },
     {
-      "id": "legacy.hd8f43f648366aefcf589f098",
-      "source": " · 可一键解除",
-      "text": "• Disable by one key"
-    },
-    {
       "id": "legacy.h3412f2ad28ec8f351ae3bbe5",
       "source": " · 可上锁",
       "text": "• Locked"
@@ -2636,11 +2631,6 @@
       "id": "legacy.h9a1174978e920ee598ea6893",
       "source": "一级牢房，躺姿、靠墙，巡视周期%d回合。携带基础卡组，手腕和大腿各有一件1档装备。",
       "text": "First-class cells, Lie down, against the wall, Visiting cycle {p0} turn. Carrying the base Deck,The wrists and thighs were each equipped with a single set of equipment."
-    },
-    {
-      "id": "legacy.h84c059d9e90b44fbeda04091",
-      "source": "一键解除 · %d能量",
-      "text": "One-inch release.{p0} Energy"
     },
     {
       "id": "legacy.h7a215b18f2859c72e0c8b0f8",
@@ -16868,11 +16858,6 @@
       "text": "Collection relics shall be marked with a boolean value."
     },
     {
-      "id": "legacy.h8a2807664ca5fe8ed1f9176b",
-      "source": "收起详情 −",
-      "text": "Collapse Details -"
-    },
-    {
       "id": "legacy.hd1f5a4946f203af97a20b657",
       "source": "收起身体与状态",
       "text": "Put your body and your state together."
@@ -19486,11 +19471,6 @@
       "id": "legacy.h592550eb06a3a721d40d6166",
       "source": "查看 ›",
       "text": "View ⁇"
-    },
-    {
-      "id": "legacy.hde3be6c2c900e7be715fc058",
-      "source": "查看详情 ＋",
-      "text": "View Details +"
     },
     {
       "id": "legacy.hb8cd629a9956b922f8ede39c",
@@ -27391,11 +27371,6 @@
       "id": "legacy.hf1f438b511ac329548c1a2e5",
       "source": "装备记录缺损。",
       "text": "Equipment records are incomplete."
-    },
-    {
-      "id": "legacy.h8f1f5016bca6f5258828b522",
-      "source": "装备说明 ＋",
-      "text": "Equipment info +"
     },
     {
       "id": "legacy.h78d008b81576063e38872803",
