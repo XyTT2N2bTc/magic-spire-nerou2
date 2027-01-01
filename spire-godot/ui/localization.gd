@@ -20,6 +20,9 @@ const KEEP_CLOSE="\U0F0003"
 # A text without a record is a source the walk has not met yet, or one its pack leaves as it is.
 const SHOWN={&"text":&"shown_text",&"placeholder_text":&"shown_placeholder_text",&"tooltip_text":&"shown_tooltip_text"}
 const SHOWN_ITEMS=&"shown_items"
+# Catalog words that name one argument of a log sentence. They translate that argument as a whole and
+# never replace the same word inside a longer text.
+const WHOLE_ONLY=["中级假阳具口球","肩部拘束","原定装备","准备就绪","收束","狂躁","仪式"]
 const UNSHOWN=["",null]
 var _display_cache: Dictionary={}
 var _display_cache_characters=0
@@ -233,13 +236,17 @@ func install_legacy_translation(language: String, document: Variant) -> bool:
  if not supported(language) or language==DEFAULT_LOCALE or not _shape(document,["schema_version","locale","messages"]) or document.schema_version!=1 or document.locale!=language or not document.messages is Array:
   _record("invalid_legacy_translation");return false
  var exact={};var patterns=[];var prefixes={};var ids={}
+ # <word> marks an action word for colouring (data/log_words.gd); displayed sentences carry no marks.
+ var marked=RegEx.create_from_string(r"<([^<>\n]+)>")
  for entry in document.messages:
   if not _shape(entry,["id","source","text"]) or not _identifier(entry.id) or ids.has(entry.id) or not entry.source is String or not entry.text is String or entry.source.is_empty() or entry.text.strip_edges().is_empty():
    _record("invalid_legacy_entry");return false
   ids[entry.id]=true
-  var parsed=_legacy_source(entry.source)
+  var source=marked.sub(entry.source,"$1",true)
+  var shown=marked.sub(entry.text,"$1",true)
+  var parsed=_legacy_source(source)
   if parsed.dynamic:
-   var target=_template(entry.text)
+   var target=_template(shown)
    var expected={}
    for name in parsed.names: expected[name]=expected.get(name,0)+1
    if not target.ok or target.parameters!=expected:
@@ -248,13 +255,13 @@ func install_legacy_translation(language: String, document: Variant) -> bool:
     var regex=RegEx.new()
     if regex.compile(parsed.pattern)!=OK:
      _record("legacy_pattern",entry.id);return false
-    patterns.append({"regex":regex,"names":parsed.names,"tokens":target.tokens,"weight":entry.source.length()})
+    patterns.append({"regex":regex,"names":parsed.names,"tokens":target.tokens,"weight":source.length()})
   else:
-   exact[entry.source]=entry.text
-   if entry.source.unicode_at(0)>=0x3400 and entry.source.unicode_at(0)<=0x9fff:
-    var first=entry.source[0]
+   exact[source]=shown
+   if source.unicode_at(0)>=0x3400 and source.unicode_at(0)<=0x9fff and source not in WHOLE_ONLY:
+    var first=source[0]
     if not prefixes.has(first): prefixes[first]=[]
-    prefixes[first].append({"source":entry.source,"text":entry.text})
+    prefixes[first].append({"source":source,"text":shown})
  patterns.sort_custom(func(a,b):return a.weight>b.weight)
  for first in prefixes: prefixes[first].sort_custom(func(a,b):return a.source.length()>b.source.length())
  _legacy[language]=exact;_legacy_patterns[language]=patterns;_legacy_prefixes[language]=prefixes

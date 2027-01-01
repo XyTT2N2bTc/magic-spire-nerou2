@@ -33891,6 +33891,286 @@
       "id": "legacy.h5214d2b6aeb3be0a46c4a494",
       "source": "；请换用兼容的工具。",
       "text": "; Please switch to compatible tools."
+    },
+    {
+      "id": "legacy.h5141b18cde731d67bdeee995",
+      "source": "{p0}<施加>了{p1}。",
+      "text": "{p0} <applied> {p1}."
+    },
+    {
+      "id": "legacy.he98cc717883e65506cc9543e",
+      "source": "{p0}在{p1}<施加>了{p2}（{p3}），紧度{p4}档。",
+      "text": "{p0} <applied> {p2} ({p3}) to the {p1}, Tightness {p4}."
+    },
+    {
+      "id": "legacy.h83d7b53b016ce86d22e40871",
+      "source": "{p0}在{p1}<施加>了{p2}（{p3}），无紧度，已上锁。",
+      "text": "{p0} <applied> {p2} ({p3}) to the {p1}, no Tightness, locked."
+    },
+    {
+      "id": "legacy.h31e6d8f10d044bd2c5bbcba1",
+      "source": "{p0}<施加>了中级{p1}，各组件紧度{p2}档。",
+      "text": "{p0} <applied> intermediate {p1}, each part at Tightness {p2}."
+    },
+    {
+      "id": "legacy.h53cf2dcb3f1091eddb3637c2",
+      "source": "{p0}<施加>了一对肩部拘束，左右分别连接到{p1}。",
+      "text": "{p0} <applied> a pair of shoulder restraints, each linked to {p1}."
+    },
+    {
+      "id": "legacy.hefec9e2e974a4d81eac01ef6",
+      "source": "{p0}<替换>了{p1}处原有拘束具。",
+      "text": "{p0} <replaced> existing restraints in {p1} places."
+    },
+    {
+      "id": "legacy.hf32aa3bd53e037162f5fbef8",
+      "source": "{p0}<加固>了{p1}，紧度升至{p2}档。",
+      "text": "{p0} <tightened> {p1} to Tightness {p2}."
+    },
+    {
+      "id": "legacy.h1c788c6c4b439fe22abf1b07",
+      "source": "{p0}<加固>了{p1}并<上锁>，耐久恢复至上限。",
+      "text": "{p0} <tightened> and <locked> {p1}, restoring full Durability."
+    },
+    {
+      "id": "legacy.h242be1e6f0b63f075ecb89b7",
+      "source": "{p0}<加固>落空：{p1}无法加固。",
+      "text": "{p0} failed to <tighten>: {p1} cannot be tightened."
+    },
+    {
+      "id": "legacy.h54f6d3296a025871b5816b88",
+      "source": "{p0}给{p1}<上锁>。",
+      "text": "{p0} <locked> {p1}."
+    },
+    {
+      "id": "legacy.h13402227ed541e519aa74f7f",
+      "source": "{p0}<上锁>落空：原定目标无法上锁。",
+      "text": "{p0} failed to <lock>: the target cannot be locked."
+    },
+    {
+      "id": "legacy.h0e0d76a65a9738caab672e6f",
+      "source": "{p0}<加固>落空：原定目标已解除。",
+      "text": "{p0} failed to <tighten>: the target was already removed."
+    },
+    {
+      "id": "legacy.hc7afac80343e5c06fa26889d",
+      "source": "{p0}<加固>落空：没有可加固的拘束具。",
+      "text": "{p0} failed to <tighten>: no valid restraint."
+    },
+    {
+      "id": "legacy.h5a78c8a9191b2822892b64ad",
+      "source": "{p0}<上锁>落空：没有可上锁的拘束具。",
+      "text": "{p0} failed to <lock>: no valid restraint."
+    },
+    {
+      "id": "legacy.heeacbf6153810c93b16839c9",
+      "source": "{p0}<施加>落空：没有可用位置。",
+      "text": "{p0} failed to <apply>: no open position."
+    },
+    {
+      "id": "legacy.h1d7f2a75c30b7b6edbab93fa",
+      "source": "{p0}<施加>{p1}落空：{p2}",
+      "text": "{p0} failed to <apply> {p1}: {p2}"
+    },
+    {
+      "id": "legacy.he11e6ec890c701342cefbfe2",
+      "source": "{p0}<施加>链接绳落空：连接位置已失效。",
+      "text": "{p0} failed to <apply> a link rope: the link points are no longer valid."
+    },
+    {
+      "id": "legacy.h2c4a523b830878bbc9f111c4",
+      "source": "{p0}<施加>了{p1}件，其余落空：没有可用位置。",
+      "text": "{p0} <applied> {p1}; the rest failed: no open position."
+    },
+    {
+      "id": "legacy.hfa268318aba4d89bdd8f453a",
+      "source": "{p0}<施加>了{p1}件拘束具，其余{p2}次没有可用位置，改为<加固>。",
+      "text": "{p0} <applied> {p1} restraints; the other {p2} became <tightening>: no open position."
+    },
+    {
+      "id": "legacy.hb63af57b4dbb01825acd4de9",
+      "source": "{p0}<加固>了{p1}次，其余落空：没有可用目标。",
+      "text": "{p0} <tightened> {p1} times; the rest failed: no valid target."
+    },
+    {
+      "id": "legacy.h4006d3169280c13e6d303df8",
+      "source": "{p0}<施加>了{p1}次，其余落空：没有可用目标。",
+      "text": "{p0} <applied> {p1} times; the rest failed: no valid target."
+    },
+    {
+      "id": "legacy.h3c2c37933cbb483c97c63023",
+      "source": "{p0}共<加固>{p1}档，其余{p2}档落空：没有可用目标。",
+      "text": "{p0} <tightened> by {p1} in total; {p2} failed: no valid target."
+    },
+    {
+      "id": "legacy.hef5395834e4c5fe77f33f045",
+      "source": "{p0}扫过{p1}，落空：没有可施加或可加固的目标。",
+      "text": "{p0} swept the {p1} but failed: nothing to apply or tighten."
+    },
+    {
+      "id": "legacy.h40cf3cf6bc289c80c084f59c",
+      "source": "{p0}<施加>了捕缚，进度＋{p1}，现为{p2}/100。",
+      "text": "{p0} <applied> Capture: progress +{p1}, now {p2}/100."
+    },
+    {
+      "id": "legacy.h09ef3c30cfa52e601aa68b72",
+      "source": "{p0}<施加>了捕缚，进度＋{p1}，现为{p2}/100。你被固定为{p3}。",
+      "text": "{p0} <applied> Capture: progress +{p1}, now {p2}/100. You are held in this pose: {p3}"
+    },
+    {
+      "id": "legacy.hb1ab853fce3b710a4937eff1",
+      "source": "你被固定为{p0}。",
+      "text": "You're fixed to {p0}."
+    },
+    {
+      "id": "legacy.h168ed2269cdb67f1d9f53992",
+      "source": "{p0}：捕缚进度＋{p1}，现为{p2}/100。",
+      "text": "{p0}: Capture progress +{p1}, now {p2}/100."
+    },
+    {
+      "id": "legacy.h50ac978310768945a69ee416",
+      "source": "{p0}<施加>捕缚落空：同类捕缚已生效。",
+      "text": "{p0} failed to <apply> Capture: the same kind is already active."
+    },
+    {
+      "id": "legacy.h8f85fe86da71b151d8409bcb",
+      "source": "{p0}<获得>{p1}层「{p2}」，现有{p3}层。",
+      "text": "{p0} <gained> {p1} {p2}, now {p3}."
+    },
+    {
+      "id": "legacy.h12d4a62030d3bf13781ca7de",
+      "source": "{p0}<获得>{p1}点「{p2}」，现有{p3}点。",
+      "text": "{p0} <gained> {p1} points of {p2}, now {p3}."
+    },
+    {
+      "id": "legacy.hd468e3948238ea1ee016b25d",
+      "source": "{p0}对你<施加>了「{p1}」。",
+      "text": "{p0} <inflicted> {p1} on you."
+    },
+    {
+      "id": "legacy.h1efb0ee6d4bfa7743e7976f0",
+      "source": "{p0}对你<施加>了「{p1}」，现有{p2}层。",
+      "text": "{p0} <inflicted> {p1} on you, now {p2}."
+    },
+    {
+      "id": "legacy.h9fe457a245913971a355b43c",
+      "source": "{p0}的「{p1}」生效：施加数量＋{p2}，现为＋{p3}。",
+      "text": "{p0}'s {p1}: +{p2} applied per action, now +{p3}."
+    },
+    {
+      "id": "legacy.h86938ceccf71f0896a5099b0",
+      "source": "{p0}正在<蓄力>。",
+      "text": "{p0} is <charging>."
+    },
+    {
+      "id": "legacy.hca48b60662249eb95b77108d",
+      "source": "{p0}正在准备捕缚。",
+      "text": "{p0} is preparing Capture."
+    },
+    {
+      "id": "legacy.h506da080281b90c206fbc04d",
+      "source": "{p0}展开了法阵。",
+      "text": "{p0} opened a magic circle."
+    },
+    {
+      "id": "legacy.h730491d129e361fe5d10040d",
+      "source": "{p0}的行动已隐藏：视线受阻。",
+      "text": "{p0}'s action is hidden: your view is blocked."
+    },
+    {
+      "id": "legacy.h6a9f2960bc9acfda593b4186",
+      "source": "{p0}<停顿>。",
+      "text": "{p0} <paused>."
+    },
+    {
+      "id": "legacy.hdf1ec68e2e0372385671085f",
+      "source": "{p0}<离场>。",
+      "text": "{p0} <left> the battle."
+    },
+    {
+      "id": "legacy.h0893bb7bfa9484cf4b7bbc41",
+      "source": "{p0}偷取落空：魔瓶是空的，改为多<施加>一件拘束具。",
+      "text": "{p0} failed to steal: the flask is empty; <applies> one more restraint instead."
+    },
+    {
+      "id": "legacy.hc9a4910cec8e70304c1ac3d4",
+      "source": "{p0}<施加>了{p1}，紧度{p2}档。",
+      "text": "{p0} <applied> {p1}, Tightness {p2}."
+    },
+    {
+      "id": "legacy.h43a703895d3a4cf4b97cc607",
+      "source": "{p0}<替换>上{p1}，紧度{p2}档。",
+      "text": "{p0} <fitted a replacement> {p1}, Tightness {p2}."
+    },
+    {
+      "id": "legacy.h00e0a49531d8b2c5956a1239",
+      "source": "{p0}<施加>了{p1}并<上锁>。",
+      "text": "{p0} <applied> and <locked> {p1}."
+    },
+    {
+      "id": "legacy.hac833ffb11c569cd2392b393",
+      "source": "{p0}：快感＋{p1}。",
+      "text": "{p0}: Arousal +{p1}."
+    },
+    {
+      "id": "legacy.h50d7b0edd8a3df4b7f057808",
+      "source": "高潮{p0}次：魔力－{p1}，快感降至{p2}。",
+      "text": "Climaxed {p0} times: Mana -{p1}, Arousal down to {p2}."
+    },
+    {
+      "id": "legacy.h280632d21626e5c476404764",
+      "source": "滑精{p0}次：魔力－{p1}，快感降至{p2}。",
+      "text": "Leaking Climax {p0} times: Mana -{p1}, Arousal down to {p2}."
+    },
+    {
+      "id": "legacy.h669389afd3db7e67b62009de",
+      "source": "蓄力{p0} → {p1}。",
+      "text": "Charge {p0} → {p1}."
+    },
+    {
+      "id": "legacy.h8a0a85889c9bcbe7969f34c1",
+      "source": "高潮{p0}次：魔力－{p1}，快感降至{p2}。蓄力{p3} → {p4}。",
+      "text": "Climaxed {p0} times: Mana -{p1}, Arousal down to {p2}. Charge {p3} → {p4}."
+    },
+    {
+      "id": "legacy.h2b60652f0b90015a004fc696",
+      "source": "滑精{p0}次：魔力－{p1}，快感降至{p2}。蓄力{p3} → {p4}。",
+      "text": "Leaking Climax {p0} times: Mana -{p1}, Arousal down to {p2}. Charge {p3} → {p4}."
+    },
+    {
+      "id": "legacy.hb5b81796ff257a470f24e02f",
+      "source": "中级假阳具口球",
+      "text": "intermediate dildo gag"
+    },
+    {
+      "id": "legacy.h59d83c93f420e09591bc8c20",
+      "source": "肩部拘束",
+      "text": "shoulder restraint"
+    },
+    {
+      "id": "legacy.h962e9d90fc1a6ccbedc22fc4",
+      "source": "原定装备",
+      "text": "the planned restraint"
+    },
+    {
+      "id": "legacy.h1bd1893c09003d8ac1da3fb5",
+      "source": "准备就绪",
+      "text": "Ready"
+    },
+    {
+      "id": "legacy.h16c15f5a5438fbe895ce74c5",
+      "source": "收束",
+      "text": "Constriction"
+    },
+    {
+      "id": "legacy.h7268f30a5ab9e53bc5f22f6f",
+      "source": "狂躁",
+      "text": "Frenzy"
+    },
+    {
+      "id": "legacy.hd41be15e315b2f19e5eca002",
+      "source": "仪式",
+      "text": "Ritual"
     }
   ]
 }

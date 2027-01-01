@@ -14,6 +14,9 @@ CATALOGS = ROOT / "assets/localization"
 CJK = re.compile(r"[\u3400-\u9fff]")
 KEY = re.compile(r"[a-z_][a-z_0-9]*(?:\.[a-z_][a-z_0-9]*)*\Z")
 CALL = re.compile(r'(?<!\w)_text\(\s*"([a-z_0-9.]+)"\s*,\s*$')
+# Log sentence templates (data/log_words.gd): named placeholders and <action words>.
+PLACEHOLDER = re.compile(r"\{[a-z_][a-z_0-9]*\}")
+ACTION = re.compile(r"<[^<>\n]*[\u3400-\u9fff][^<>\n]*>")
 ESCAPES = {"n": "\n", "r": "\r", "t": "\t", "b": "\b", "f": "\f"}
 
 
@@ -52,6 +55,12 @@ def parameters(text):
         counts[key] += 1
         i = end + 1
     return dict(counts)
+
+
+def catalog_source(text):
+    """The legacy catalog source of a log template: placeholders numbered, marks kept."""
+    index = iter(range(len(text)))
+    return PLACEHOLDER.sub(lambda _: "{p%d}" % next(index), text)
 
 
 def strings(source):
@@ -171,6 +180,8 @@ def collect(messages):
             # Stable within the same file/text, occurrence positions remain separate.
             entry["review_id"] = "review." + sha256((relative + "\0" + text).encode()).hexdigest()[:20]
             entry["legacy_format"] = bool(re.search(r"%[-+0-9.]*[sdf]|\{", text))
+            if relative.startswith("core/") and (PLACEHOLDER.search(text) or ACTION.search(text)):
+                entry["catalog_source"] = catalog_source(text)
             entries.append(entry)
     return entries
 
@@ -180,6 +191,7 @@ def sanity_checks():
     assert [v for _, v in strings("var a='甲';var b=\"\"\"乙\n丙\"\"\"")] == ["甲", "乙\n丙"]
     assert parameters("{{标签}}{name}{count}{name}") == {"name": 2, "count": 1}
     assert list(json_strings({"a/b": ["中文"]})) == [("/a~1b/0", "中文")]
+    assert catalog_source("{who}<施加>了{gear}，<0.1{num2}。") == "{p0}<施加>了{p1}，<0.1{p2}。"
 
 
 def main():
