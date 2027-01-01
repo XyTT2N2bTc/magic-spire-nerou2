@@ -1,9 +1,9 @@
 # 战斗界面第二版方案：按人的草图改版——立绘列与人像并存、顶栏图标、行动树、快捷键与逐角色换色
 
 状态：**部分落地**（规划者契约：方案、切片、Gherkin、验收流程与依赖草案；不代表当前界面契约）。
-日期：2026-12-10（同日按人的草图与逐条裁定修订两次：第二次写入修订稿待裁项的裁定与晚到裁定）。标记：`needs-human-review`（新增 `ui/battle/` 模块与依赖边；
+日期：2026-12-10（同日按人的草图与逐条裁定修订两次：第二次写入修订稿待裁项的裁定与晚到裁定；2027-01-01 按人看过落地界面后的裁定修订左列、魔瓶、主动查看、非战斗页左栏与剩余切片）。标记：`needs-human-review`（新增 `ui/battle/` 模块与依赖边；
 键位文件读取规则变化属持久化迁移；第 12 节仍有待裁项）。
-域：`spire-godot/ui/` 战斗页表现层（`ui/main.gd` 战斗相关节、`ui/battle/`、`ui/shell/`、`ui/mana_flask.gd`、`ui/quick_release_bar.gd`、
+域：`spire-godot/ui/` 战斗页表现层与非战斗页的左栏（`ui/main.gd` 战斗相关节与左栏、`ui/battle/`、`ui/shell/`、`ui/mana_flask.gd`、`ui/resource_feedback.gd`、`ui/release_details.gd`、`ui/quick_release_bar.gd`、
 `ui/keyboard_input.gd`、`ui/key_bindings.gd`、`ui/target_queries.gd`、`ui/command_routes.gd`（仅第 11.2 节八三的待批删除）、`ui/display_settings.gd`、`ui/visual_theme.gd`、`ui/drag_targets.gd`、`ui/touch_input.gd`），
 以及配色令牌层迁移涉及的 `ui/` 绘制代码（第 10.4 节清单）。
 现行界面契约仍以 `docs/spec/release-interface.md`、`docs/spec/response-pipeline.md`、`docs/spec/battle-ui-dependencies.md` 为准；
@@ -21,6 +21,11 @@
 - **人的逐条裁定**（2026-12-10，含修订稿待裁项的裁定与晚到裁定）已全部写进正文；第 12 节只保留仍未定的项。被裁定推翻的旧推荐
   （立绘合并为一幅、自动三段展开两圈、每个行动类型一叶并在停放处切形态、停放在立绘列右缘、触屏长按看详情、0.30 秒计时双击、
   钉组 Alt+1…8、「生命＋护甲」槽、能量与牌堆贴手牌两端、投降进菜单、以立绘色相定主题色）已从正文删除。
+- **看过落地界面后的裁定**（2027-01-01，人原话）：
+  - 「蓝条只显示在角色下面不太显眼，参考最初的mockup，通过魔瓶可视化角色的当前魔力，满溢程度+数字叠化显示，临时魔力颜色不同。保留角色下面的条，但改为a+b/max，不要·临时，很难看。虽然最开始画魔瓶并不是用来做这个的，但是这样更符合直觉」——落在第 6.1 节；
+  - 「快感条可以改成屏幕最左侧（人像左边的）竖柱，刚好解决小魔女吃立绘的问题，同时做点装饰，不要光一根柱子」——落在第 5.1 节；
+  - 「被拘束时主动查看详情还是老ui，做了新ui要用啊」——落在第 7.2.3 节；
+  - 「ui布局什么时候落地？」——剩余切片按「最显眼、最常看的先做」重排，见第 11.2 节。
 - 仍然有效的早先要求：处理排布过密；改善手感；安卓兼容。
 - **范围**（人原话「这次基本算重构了，一定会动底层」）：界面底层——主题与配色令牌、区划、输入分类——可以重构；
   规则内核、`data/`、存档语义与指令路由不改，只消费现有查询与提交入口（`ui/command_router.gd::emit`、`ui/target_queries.gd`、`ui/main.gd::_submit`）；
@@ -50,7 +55,7 @@
 - 不改规则判定、候选资格、费用、数值、随机与存档；不新增 `GameView` 字段。
 - 不切换 `stretch/aspect`；宽屏仍是第一版待裁项。
 - 不改手牌卡面内容（卡名、费用、正文照旧）；静止手牌只缩放、不压缩卡面内容（人已裁定）。
-- 不改非战斗页（地图、事件、商店、宝箱、监狱检视）的布局；警戒度只在地图与监狱页显示（现有位置不动）。非战斗页的颜色迁到令牌但取值不变（第 10.4 节）。
+- 非战斗页（地图、事件、商店、宝箱、收押与巡视）只统一左栏（第 5.7 节），不改各页主体；商店外观已定稿，只换侧栏展开后的内容。警戒度只在地图与监狱页显示（现有位置不动）。非战斗页的颜色迁到令牌但取值不变（第 10.4 节）。
 - 本轮不定角色主题色的具体色值与对应关系（人原话「先搁置，反正变量化」）。
 
 ## 2. 信息清点与减量口径
@@ -90,12 +95,12 @@
 | 13 | 问题与建议 `OpenFeedback` | `ui/main.gd::_feedback_entry` | 舞台右上 | 5 | 进设置菜单 | 0 |
 | 14 | 立绘坞立绘 `PortraitEntry` | `ui/shell/body_sidebar.gd::configure` | 左栏上 | 1 图 | 放大为满高立绘列（与 15 并存） | 1 图 |
 | 15 | 舞台人物 `HeroArt` | `ui/main.gd::_battle_scene` | 舞台左 | 1 图 | 保留为战斗区「人像」 | 1 图 |
-| 16 | 四区角标 `BodyBadge_*` | `ui/shell/body_sidebar.gd::configure` | 左栏 | 4 个，约 24 字 | 删除常驻；立绘列右上「+」打开身体详情层（新拘束提示点挂在「+」上） | 1 控件 |
+| 16 | 四区角标 `BodyBadge_*` | `ui/shell/body_sidebar.gd::configure` | 左栏 | 4 个，约 24 字 | 删除常驻；立绘区右上「+」打开全身拘束界面（新拘束提示点挂在「+」上） | 1 控件 |
 | 17 | 左栏资源框 `MainResourcePanel`（快感／魔力两行） | `ui/main.gd::_build_resource_bar` | 左栏中 | 2 条，约 16 字 | 删除 | 0 |
-| 18 | 舞台资源条 `HeroOverload`／`HeroMana` | `ui/main.gd::_sync_hero_stage_meters` | 舞台 | 2 条，12 字 | 快感→立绘列底部「快感」行（条＋数值，为 0 时隐藏）；魔力→魔瓶块数值 | 2＋2 字，1 条 |
+| 18 | 舞台资源条 `HeroOverload`／`HeroMana` | `ui/main.gd::_sync_hero_stage_meters` | 舞台 | 2 条，12 字 | 快感→屏幕最左的竖柱（第 5.1 节）；魔力条留在人像下方，文字 `a+b/max`，只显示、不接鼠标（详情在魔瓶上） | 约 6＋7 字，1 控件 |
 | 19 | 施法率 `HeroCastingChance` | 同上 | 舞台 | 10 | 缎带框，只在选中法术卡时出现，过低字变红 | 0（非常驻） |
 | 20 | 我方状态 `StatusIcon_*` | `ui/main.gd::_status_strip` | 舞台人物旁 | 2 图标 | 人像下方一排；点按打开全部状态列表并选中该状态 | 2 图标 |
-| 21 | 魔瓶 `ManaFlask`（6 控件） | `ui/mana_flask.gd::build` | 左下坞 | 6 控件，约 13 字 | 动态魔瓶（液面＝当前魔力／上限）＋上方魔力数值，一块；点按打开存取面板 | 1 控件，2 字 |
+| 21 | 魔瓶 `ManaFlask`（6 控件） | `ui/mana_flask.gd::build` | 左下坞 | 6 控件，约 13 字 | 动态魔瓶（液面＝当前魔力，数字叠在瓶身），瓶下一行小字「存量 n」，一块；点按打开存取面板 | 1 控件，约 7 字 |
 | 22 | 能量 `EnergyMedallion` | `ui/main.gd::_build_resource_bar` | 左下坞 | 1 字 | 左下圆章（魔瓶块上方） | 1 字 |
 | 23 | 能力区 `OpenPowers` | 同上 | 左下坞 | 5 | 每张能力一个球，散布在人像周围预设位置；P 键照旧打开能力区抽屉 | 2 图标 |
 | 24 | 抽牌堆 `DrawPileButton` | 同上 | 左下坞 | 5 | 手牌带内左下，图标＋张数 | 2 字 |
@@ -111,8 +116,8 @@
 | 34 | 键盘角标 `KeyboardHint` | `ui/keyboard_input.gd::refresh_hints` | 各按钮 | 约 13 字（仅桌面） | 只保留手牌与结束回合；行动树叶上的 Z／X／V／F 与叶键角标只在树展开时显示；安卓不显示（现状已如此） | 单列口径 |
 
 改前合计（静态估计，不含手牌卡面与第 34 项）：常驻文字约 160 字、常驻可交互控件约 44 个、界面框面积约 29%。
-改后估计：常驻文字约 36 字（结束回合 8、敌人生命 10、快感 4、魔力 2、能量 1、两个牌堆 3、投降 2、意图与状态角标约 6）、
-控件约 26 个（「+」1、道具 1、导航 3、遗物 3、我方状态 2、能力球 2、意图 2、敌人状态 2、敌人生命 2、能量 1、魔瓶块 1、两个牌堆 2、圆钮 1、结束回合 1、投降 1、快感条 1）、
+改后估计：常驻文字约 50 字（结束回合 8、敌人生命 10、快感 6、人像魔力条 7、瓶身数字 3、存量 4、能量 1、两个牌堆 3、投降 2、意图与状态角标约 6；验收线约 64）、
+控件约 26 个（「+」1、道具 1、导航 3、遗物 3、我方状态 2、能力球 2、意图 2、敌人状态 2、敌人生命 2、能量 1、魔瓶块 1、两个牌堆 2、圆钮 1、结束回合 1、投降 1、快感竖柱 1）、
 界面框面积约 9%。控件数估计 26／44＝59%，贴近验收线，片十三实测不过线时由协调者决定是否把投降改为图标或把道具并为一个图标。
 
 ### 2.3 可量化口径（headless 测量）
@@ -134,17 +139,20 @@
 
 ### 3.1 版面要点
 
-- **立绘列**（左，满高）：立绘区占整列；右上角「+」打开身体详情层（解拘束入口）；底部「快感」「捕缚」两行无框，叠在立绘下部，
-  每行是图标字＋条＋数值，数值为 0 时整行隐藏。捕缚行同时是捕缚拖放目标（原 `GuardBindTarget`）。
-- **人像与立绘并存**：立绘列是大立绘（`ui/shell/body_sidebar.gd` 的立绘，放大满高）；战斗区人像仍是 `ui/shell/game_layout.gd::hero_portrait` 的实例，
-  由 `ui/arena.gd::configure_hero` 按姿势、驷马缚专图与装备差分切换。人像仍是拖放目标（原 `hero` 接收器）。
-- **详情层** `overlay`：只覆盖立绘列以外的战斗区（x 360—1600），不遮立绘列。
+- **左列**（x 0—360，满高）自左向右是快感竖柱、立绘；立绘下方留一行「列底行」。三者两两不重叠，只有「+」按草图压在立绘区右上角：
+  - 竖柱 `pleasure_pillar`：屏幕最左，从上到下一整根，带柱头、刻度与柱座（第 5.1 节）；
+  - 立绘区 `portrait_art`：竖柱右边，立绘在区内等比缩放、贴底居中，任何读数与拖放目标都不再压住它；
+  - 列底行 `column_foot`：战斗中放捕缚行（为 0 时隐藏），捕缚行整行仍是捕缚拖放目标（原 `GuardBindTarget`）；没有能量与魔瓶块的页面放魔力行（第 5.7 节）；
+  - 「+」`body_plus`：打开全身拘束界面的只看模式（第 7.2.3 节）。
+- **人像与立绘并存**：左列是大立绘（`ui/shell/body_sidebar.gd` 的立绘）；战斗区人像仍是 `ui/shell/game_layout.gd::hero_portrait` 的实例，
+  由 `ui/arena.gd::configure_hero` 按姿势、驷马缚专图与装备差分切换。人像仍是拖放目标（原 `hero` 接收器），脚下是魔力条 `hero_mana`，再下是状态一排。
+- **详情层** `overlay`：只供选牌与选位两种模式，覆盖左列以外的战斗区（x 360—1600），不遮左列。
 - **顶栏**（立绘列右侧）：中右道具图标（每件一个，节点名沿用 `OpenItems` 作容器）；右端「地图」「卡组」「设置」三个代码绘制的矢量图标
   （`ui/battle/nav_icons.gd`，新增）；左段不放控件（草图的「生命＋护甲」槽已删）。
 - **遗物**：顶栏下方左侧一排，超出时末位显示「+n」球，点按打开遗物详情。
 - **战斗区**：人像在左、敌人在右，各自下方一排状态；能力球散布在人像周围（第 5.3 节）；台词气泡在说话者头顶（第 5.5 节）。
 - **缎带框**：手牌带上方居中，只在选中法术卡（原 `HeroCastingChance` 的出现条件加上「选中牌是法术卡」）时出现；成功率低于 50% 时字用危险色。
-- **底部左**：能量圆章；其下魔力数值与动态魔瓶是同一块（`ui/mana_flask.gd::build` 改为这块，点按打开存取面板）。
+- **底部左**：能量圆章；其下是动态魔瓶，液面与瓶身上的数字都是当前魔力，瓶下一行小字是存量（第 6.1 节；`ui/mana_flask.gd::build` 改为这块，点按打开存取面板）。
 - **手牌带**：抽牌堆在带内左下，弃牌堆在带内右下；牌在两者之间排扇形（第 6 节）。
 - **右列**：行动圆钮、结束回合（「结束回合」大字＋「第n回合」小字，英文「Nth Turn」）、投降。
 
@@ -152,21 +160,26 @@
 
 | 区划键 | 桌面（`hit` 56） | 粗粒度（`hit` 102） | 内容 |
 | --- | --- | --- | --- |
-| `portrait_column` | (0, 0, 360, 900) | (0, 0, 360, 900) | 满高立绘 |
-| `body_plus` | (296, 8, 56, 56) | (252, 6, 102, 102) | 「+」，身体详情层入口 |
-| `vitals` | (8, 784, 344, 112)，两行各 56 | (6, 692, 348, 204)，两行各 102 | 快感、捕缚（叠在立绘下部，无框） |
+| `portrait_column` | (0, 0, 360, 900) | (0, 0, 360, 900) | 左列整体（下面四行都在其内） |
+| `pleasure_pillar`（拟增） | (8, 8, 48, 884) | (8, 8, 64, 884) | 快感竖柱，含柱头与柱座 |
+| `portrait_art`（拟增） | (64, 0, 296, 828) | (80, 0, 280, 784) | 立绘，等比、贴底、水平居中 |
+| `column_foot`（拟增） | (64, 836, 296, 56) | (80, 792, 280, 102) | 列底行：战斗中是捕缚，无魔瓶块的页面是魔力 |
+| `body_plus` | (296, 8, 56, 56) | (252, 6, 102, 102) | 「+」，主动查看拘束的入口 |
 | `top_bar` | (360, 0, 1240, 72) | (360, 0, 1240, 108) | 顶栏 |
 | `items` | (1056, 8, 312, 56)，最多 5 件 | (620, 3, 558, 102) | 道具图标 |
 | `nav` | (1400, 8, 184, 56) | (1258, 3, 330, 102) | 地图、卡组、设置 |
 | `relics` | (376, 80, 560, 56)，8 个 | (372, 114, 444, 102)，4 个 | 遗物一排 |
 | `stage` | (360, 72, 1240, 652) | (360, 108, 1240, 592) | 战斗区 |
-| `hero_stage(d)` | 中心 x＝560＋30·d，(x−100, 236, 200, 300) | 中心 x＝560＋36·d，(x−90, 230, 180, 280) | 人像，`d`＝距墙格数（第 5.2 节） |
+| `hero_stage(d)` | 中心 x＝560＋30·d，(x−100, 236, 200, 300) | 中心 x＝560＋36·d，(x−90, 222, 180, 258) | 人像，`d`＝距墙格数（第 5.2 节） |
+| `hero_mana`（拟增） | 宽 180、高 18，y 542，随人像中心 | 宽 190、高 28，y 486，随人像中心 | 人像下方魔力条，文字 `a+b/max` |
 | `hero_status` | 宽 360、高 56，y 566，随人像中心 | 宽 330、高 102，y 520，随人像中心 | 我方状态一排 |
-| `ability_ring` | 圆心 (人像中心 x, 386)，半径 150，8 个预设角 | 圆心 (人像中心 x, 370)，半径 160，6 个预设角 | 能力球 |
+| `ability_ring` | 圆心 (人像中心 x, 386)，半径 150，8 个预设角 | 圆心 (人像中心 x, 406)，半径 158，6 个预设角 | 能力球 |
 | `enemy_stage` | x 860—1580；立绘 y 230—520，生命条 y 526，状态 y 566 | x 950—1590；立绘 y 226—446，生命条 y 450，状态 y 476 | 敌人（宽屏时只伸展此区） |
 | `ribbon` | (764, 640, 352, 60) | (780, 626, 340, 66) | 施法成功率缎带框 |
 | `energy` | (372, 648, 80, 80) | (366, 628, 102, 102) | 能量圆章 |
-| `mana` | (372, 736, 80, 160) | (366, 736, 102, 162) | 魔力数值＋动态魔瓶 |
+| `mana` | (372, 736, 80, 160) | (366, 736, 102, 162) | 魔瓶块，整块是一个可点控件 |
+| `mana_bottle`（拟增，`mana` 内） | (372, 736, 80, 132) | (366, 736, 102, 126) | 动态魔瓶＋叠在瓶身的数字 |
+| `mana_stock`（拟增，`mana` 内） | (372, 872, 80, 24) | (366, 866, 102, 32) | 小字「存量 n」 |
 | `hand_band` | (464, 724, 1000, 176) | (474, 700, 990, 200) | 手牌带 |
 | `draw_pile` | (468, 836, 56, 56) | (480, 794, 102, 102) | 带内左下 |
 | `discard_pile` | (1404, 836, 56, 56) | (1356, 794, 102, 102) | 带内右下 |
@@ -179,16 +192,23 @@
 | `tree_radii` | 里圈 142，外圈 262 | 里圈 158，外圈 292 | 第 7.3 节；外圈是起点，叶多时加大 |
 | `park` | 中心 (980, 152) | 中心 (880, 165) | 选中节点停放处：战斗区顶部居中偏上 |
 | `filter` | (360, 0, 1240, 900) | 同左 | 滤镜：立绘列以外全部区域 |
-| `overlay` | (360, 72, 1240, 652) | (360, 108, 1240, 592) | 身体详情层 |
+| `overlay` | (360, 72, 1240, 652) | (360, 108, 1240, 592) | 身体详情层（选牌、选位） |
+| `inspect_plate`（拟增，只在只看模式出现） | (16, 16, 200, 264) | (24, 24, 236, 356) | 总览牌，占选择界面的来源位（第 7.2.3 节） |
 
 - 判据（片二）：常驻矩形两两不重叠（牌堆在手牌带内除外）、全部在画布内、操作件宽高不小于 `hit`、整树外接圆在 `tree_bounds` 内；
-  距墙 0—4 格五个人像位置都满足。示意图生成脚本按同一张表做了这些检查，两套令牌均无冲突（每套 23 个常驻矩形）。
-- 尺寸理由（草图不定尺寸，第 1 节）：立绘列宽 360 取画布宽的 22.5%，使 1280×720 下立绘仍有 288 物理像素宽；顶栏高＝`hit`＋两侧各 8（粗粒度 `hit`＋6）；
+  「+」压在立绘区右上角（草图如此）、魔瓶块的两个子矩形在块内，二者除外；距墙 0—4 格五个人像位置都满足。线框图脚本直接从本表读坐标做了这些检查，两套令牌的重叠数均为 0；能力球按直径 `hit` 的命中圆一并检查（彼此不相交，不碰除人像外的任何常驻矩形）。
+- 左列尺寸理由：竖柱宽 48 容下三位数字（桌面 18 号），粗粒度 64 容下 24 号的「/100」。立绘区宽 296，三种底图按文件尺寸等比放入后为：
+  小魔女 920×2304 → 296×741（原占满 360×900，且被资源行盖住下部 112），原角色自由底图 621×2098 → 245×828（原 266×900），束缚底图 740×2214 → 277×828（原 301×900）。
+  小魔女受宽度限制，列底行不再使其变小；粗粒度依次为 280×701、232×784、262×784。
+- 顶栏未移出左列的页面（非战斗页；战斗页在片六合入前）左列顶边从 0 改为 64：竖柱从 y 72 起，立绘区从 y 64 起，「+」下移 64，其余不变；
+  由拟增的纯函数 `ui/battle/battle_metrics.gd::left_column(regions, top)` 一处给出，立绘贴底，因此换页时脚底位置不动。
+- 尺寸理由（草图不定尺寸，第 1 节）：左列宽 360 取画布宽的 22.5%；顶栏高＝`hit`＋两侧各 8（粗粒度 `hit`＋6）；
   手牌带高 176 容下 0.82 倍静止卡面的可见部分（第 6 节）；右列三键宽 116／124，大于 `hit` 以容下「结束回合」四个大字；
   其余操作件取正好 `hit`。尺寸变化只改本表与 `ui/battle/battle_metrics.gd::regions`，不改相对位置。
+- 粗粒度人像与能力球的位置让出了魔力条与遗物行：人像缩到高 258，能力球圆心下移到 y 406。
 - 粗粒度停放处左移到 x 880，是为了避开第一个敌人的意图图标（粗粒度意图在 y 118 起）；桌面停放处在战斗区水平中线上。
 - 三视口对照：1920×1080 与 1280×720 用桌面列（物理坐标＝逻辑坐标 × 1.20 或 × 0.80）；2400×1080 用粗粒度列（× 1.20＋左侧 240）。
-- 被取代的旧键 `hero_stage`、`hero_status`、`action_panel`、`action_menu_button`、`side_dock`、`overlay`（旧值）保留到片十三再删。
+- `vitals` 与过渡键 `portrait_transit` 在片十八删除。被取代的旧键 `hero_stage`、`hero_status`、`hand_band`（代码中的旧值，本表的手牌带在代码里叫 `card_band`）、`side_dock`、`overlay`（旧值，本表的详情层在代码里叫 `detail_overlay`）保留到片十三再删。
 
 ## 4. 统一详情入口与触屏「第二次点按即执行」
 
@@ -200,9 +220,9 @@
 
 | 类 | 成员 | 桌面 | 触屏 |
 | --- | --- | --- | --- |
-| 信息件 `info` | 能量、快感／捕缚行、魔力数值、能力球、意图、遗物、敌人生命、人像（距墙与姿势）、敌人（名字） | 悬停显示 | 点按显示（固定，点别处收起） |
-| 导航件 `nav` | 地图、卡组、设置、道具图标、「+」、牌堆、魔瓶块、我方状态球、行动圆钮、行动树的类节点 | 单击执行；悬停显示 | 点按即执行（打开抽屉、面板或展开下一层，不是游戏行动）；类节点点按同时显示其定位提示 |
-| 操作件 `action` | 手牌、行动树的叶、结束回合、投降、魔瓶面板的存入／取出 | 单击执行；悬停显示 | **首次点按显示详情并选中，再点同一项执行** |
+| 信息件 `info` | 能量、快感竖柱、捕缚行、能力球、意图、遗物、敌人生命、人像（距墙与姿势）、敌人（名字） | 悬停显示 | 点按显示（固定，点别处收起） |
+| 导航件 `nav` | 地图、卡组、设置、道具图标、「+」、牌堆、魔瓶块（悬停详情写当前魔力、临时魔力与存量）、我方状态球、行动圆钮、行动树的类节点、只看模式的束具框 | 单击执行；悬停显示 | 点按即执行（打开抽屉、面板或展开下一层，不是游戏行动）；类节点点按同时显示其定位提示 |
+| 操作件 `action` | 手牌、行动树的叶、结束回合、投降、魔瓶面板的存入／取出、只看模式详情卡里的「解下」（详情已常驻，触屏一次点按即执行） | 单击执行；悬停显示 | **首次点按显示详情并选中，再点同一项执行** |
 
 - 触屏点合法目标一次即确认。敌人、可选束具框等最终落点直接提交。挣扎牌是来源，火球自解的人像是选件入口，二者均须再确认具体束具。
 - 拖牌期间不显示信息件详情；拖牌本身就是执行，触屏拖牌照旧。
@@ -216,26 +236,45 @@
 | 点按 | 按下到松开 < `HOLD_SECONDS`（0.4 秒）且位移 < 拖动阈值（`ui/touch_input.gd::tap_slop`） | 操作件：若它不是 `armed`，显示详情并把它写为 `armed`（不执行）；若它就是 `armed`，执行一次（等同桌面单击）、收起详情、清空 `armed`。信息件与导航件：按第 4.1 节，并清空 `armed` |
 | 长按 | 按住 ≥ `HOLD_SECONDS` | 显示详情，不执行（沿用）；长按操作件同样把它写为 `armed`，松开后再点它即执行 |
 | 拖动 | 位移 ≥ 拖动阈值 | 取消本次点按判定，清空 `armed`；手牌照旧开始拖牌 |
-| 停留 | 拖牌经过目标 0.35 秒（`ui/main.gd::BODY_OVERLAY_DWELL`） | 只在拖牌中生效，与点按无关；停留目标从立绘坞角标改为「+」 |
 
 - **不计时**：两次点按之间没有时间窗；间隔多久都算第二次点按。取代修订稿的 0.30 秒计时双击，因此不再有 `DOUBLE_TAP_SECONDS`。
 - 清空 `armed` 的事件（唯一写入 `ui/touch_input.gd::arm`／`disarm`）：点按其它控件或空白、开始拖动、视图版本变化、打开抽屉／详情层／行动树、进入或离开选目标态、Esc 与安卓返回键。
   因此局面一变，旧的选中失效，第二次点按不会执行已经不同的东西。
 - 与长按 0.4 秒的关系：点按与长按以按住时长二分，互不重叠；二者都只「显示并选中」，执行永远来自对已选中项的一次点按。
 - 与拖牌的关系：手牌首次点按放大显示（原悬停放大，`ui/card_face.gd::_hover`）并选中；再点同一张等于桌面单击（选中出牌；自身目标牌直接打出）；拖动照旧，拖动开始即清空 `armed`。
-- 与停留 0.35 秒的关系：停留只看拖牌经过的目标，`armed` 在拖动开始时已清空，二者不同时生效。
 - 投降：第一次点按显示详情并选中，第二次点按得到第一次确认文案，第三次点按提交（两次确认不变）。
 - `_show_term` 现有守卫「手指按下且未长按时不显示」改为按 `detail_kind` 放行触屏点按；键盘与鼠标路径不变。
 - **动画期间不锁输入**：行动树、滤镜等动画进行中的点按，先把动画跳到终态，再按终态的命中处理这次点按（第 7.4 节）。
 
-## 5. 立绘列与战斗区
+## 5. 左列与战斗区
 
-### 5.1 立绘列
+### 5.1 左列：快感竖柱、立绘与列底行
 
-- 立绘：`ui/shell/body_sidebar.gd` 的立绘放大到整列（360×900 内按高度受限缩放）；不再显示四区角标文字。
-- 「+」：唯一常驻的身体入口，打开详情层浏览模式（`ui/main.gd::_open_body_overlay`）；有新拘束时「+」右上角显示提示点；
-  混合目标牌拖到「+」上停留 0.35 秒打开详情层（`ui/main.gd::_dwell_body_overlay` 的停留目标改为它）。
-- 快感行与捕缚行：`ui/main.gd::_sync_hero_stage_meters` 改为写这两行；数值为 0 时隐藏整行；上限、临时值与说明进详情。
+**快感竖柱**（拟增 `ui/battle/pleasure_pillar.gd`，只绘制；数值由 `ui/main.gd::_sync_hero_stage_meters` 交入 `view.pressure` 的 `value`、`maximum`、`stage`、`overloaded`，不自算阈值）。节点名沿用 `HeroOverload`、`HeroOverloadValue`，删 `HeroOverloadCaption`。
+
+| 部分（柱内坐标，自上而下） | 桌面 48×884 | 粗粒度 64×884 | 画法 |
+| --- | --- | --- | --- |
+| 柱头 | y 0—28 | y 0—32 | 菱形宝石嵌在横檐上，描边 `accent.primary` |
+| 数值牌 | y 32—76 | y 36—100 | 上行当前值（18／24 号粗体），下行「/上限」（14／24 号），深色描边沿用 `resource_bar.number_shadow` |
+| 柱身 | x 12—36，y 84—836 | x 16—48，y 108—832 | 底 `surface.input`，液体 `resource.pleasure` 自下而上，液面一条亮线 |
+| 刻度 | 柱身右侧 | 同左 | 每 10% 一道短线（4），每 50% 一道长线（8）；只是标尺，不标规则阈值 |
+| 装饰 | 柱身两侧 | 同左 | 两条细边轨，每 25% 一个小环扣，用 `line.border` 与 `accent.primary` |
+| 柱座 | y 844—884 | y 840—884 | 两级台座，中间一枚代码绘制的心形；不写「快感」二字，名称在详情里 |
+
+- 框、宝石、环扣取界面令牌，两名角色随各自配色变化；液体是规则色，两名角色相同。全部用折线、圆弧与填充绘制，不用着色器与图片。
+- 状态：**0** 时只留空柱与装饰，液体与数值隐藏，宝石变暗（柱子是左列的固定边饰，隐去会留下空列）；**`stage` 1—2** 为常态；
+  **`stage` 3**（超过上限的 80%，由规则给出）时描边与宝石改用快感色，宝石缓慢明暗（周期写入 `ui/battle/battle_motion.gd`；减弱动效时常亮）；
+  **`overloaded`** 时柱身满液、描边用 `state.danger`，数值仍写实数（余数照规则保留）。
+- 液面变化按 `SHORT` 缓出补间，减弱动效时当帧到位；越过上限时先到顶，再落到余数。
+- 详情（信息件）：「快感 x/上限」与原快感说明；整根柱是一个命中区。
+
+**立绘**：在 `portrait_art` 内等比缩放、贴底居中，不裁切、不改图。束缚底图与自由底图切换时脚底不动。`RestraintPicker` 打开时照旧隐藏左列立绘；竖柱与捕缚行留在原位、压在压暗层下，只有所选的牌能削减捕缚时捕缚行抬到其上。
+
+**列底行**（战斗）：捕缚行，条＋`x/上限`，左侧一枚锁链图标；为 0 时整行隐藏，此处留空，立绘不随之移动。
+推荐放在这里而不放人像脚下或另起一根竖柱：它是拖放目标，须有不小于 `hit` 的整行热区，而人像脚下已有魔力条与状态行，且与人像自身的接收器相邻，容易投错；
+另起竖柱要再让出一列立绘宽度。节点名 `HeroGuardBind`、`HeroGuardBindCaption`、`HeroGuardBindValue`、`GuardBindTarget` 不变，因此 `ui/main.gd::RESTRAINT_MIXED_NODES` 的混合目标抬层照用。
+
+**「+」**：主动查看拘束的唯一常驻入口（`ui/main.gd::_toggle_body_overlay`），有新拘束时右上角显示提示点。
 
 ### 5.2 距墙：人像位移为主，地面格为辅
 
@@ -252,7 +291,7 @@
 ### 5.3 能力球
 
 - 每张已打出的能力（`GameView.powers`）一个球，按预设位置在人像周围均匀散布：桌面 8 个角（200°、225°、250°、290°、315°、340°、160°、20°，0° 朝右、顺时针），
-  粗粒度 6 个角（200°、235°、305°、340°、160°、20°）。超出时末位显示「+n」球，点按打开能力区抽屉（`OpenPowers` 节点名保留在该球上）。
+  粗粒度 6 个角（200°、239°、301°、340°、160°、20°）。超出时末位显示「+n」球，点按打开能力区抽屉（`OpenPowers` 节点名保留在该球上）。
 - 球面（人已采纳）：外圈颜色表示能力类型（取配色令牌 `power.<类型>`，第 10.2 节）；中心显示层数；有能力图标时图标作底纹，
   没有就裁该卡的卡面插画（圆形遮罩，取插画中心）只作底纹；不使用图像生成。
 - 球是信息件：悬停或触屏点按显示该能力的卡面说明。
@@ -264,8 +303,8 @@
 
 ### 5.5 台词气泡
 
-- 现状：`ui/main.gd::_speech_bubble` 把主角气泡放在固定矩形 `Rect2(408,82,300,96)`，`ui/main.gd::_npc_speech_bubble` 另放。
-- 方案：气泡锚在说话者头顶——主角锚 `hero_stage(d)` 顶边中点，敌人锚该敌人立绘顶边中点（在意图图标之上）；
+- 现状：`ui/main.gd::_speech_bubble` 把主角气泡放在固定矩形 `Rect2(408,82,300,96)`；`ui/main.gd::_npc_speech_bubble` 对在场敌人已锚在其立绘上，只有不在场的说话者用固定矩形。
+- 方案：主角气泡也锚在头顶——`hero_stage(d)` 顶边中点；敌人气泡保持现状；
   靠近画布边缘时水平夹到 `stage` 内，尾巴始终指向说话者。气泡不拦截输入，规则不变。
 
 ### 5.6 状态行与全部状态列表（原 S 键抽屉）
@@ -276,12 +315,64 @@
 - 状态球因此是导航件（第 4.1 节）：桌面悬停仍经 `_show_term` 显示单个状态详情，单击打开列表；触屏点按打开列表。
 - 状态的右键切换（`status_toggle` 候选）不变；敌人状态球仍是信息件，点按只显示详情。
 
+### 5.7 非战斗页的左栏
+
+战斗、整备、休息、休息选择、监狱探索、驷马恢复与战利品都经 `ui/main.gd::_battle_scene`，左列随战斗切片一起变，不另做。仍用旧左栏（`side_dock`、`MainResourcePanel`、`ResourceToolsPanel`、`PortraitEntry`、`BodyBadge_*`）的是下表各页，由片十九统一。
+
+统一后的左栏只有一种：竖柱、立绘、「+」与战斗页同一组函数、同一组坐标（顶边 64），列底行改放**魔力行**。魔力行自左至右是小号动态魔瓶（与第 6.1 节同一绘制函数）、`a+b/max` 条、条下小字「存量 n」；
+节点名沿用 `ManaFlask`、`MainMana`、`MainManaValue`、`FlaskManaValue`，点按打开同一存取面板。捕缚只在战斗中存在，列底行不会同时被两者占用。
+
+| 页面 | 左栏内容 | 页面主体与冲突 |
+| --- | --- | --- |
+| 地图、途中、通关、整理（`_route_screen`） | 竖柱、立绘、「+」、魔力行；战斗中打开地图时列底行仍是捕缚 | `RouteWorkspace` x 376 起，无冲突；警戒度在顶栏，不动 |
+| 事件（`EventScreen.build`） | 竖柱、立绘、「+」、魔力行 | `EventPanel` x 405 起，无冲突 |
+| 宝箱（`_rewards`） | 同上 | 有冲突：`BattleRewards` 整屏盖 0.90 暗底。本页暗底改从 x 360 起，奖励列表在 x 410 起，不动；战斗后的战利品页仍整屏 |
+| 商店（`_service_screen`） | 默认不显示左栏，商人立绘在此；展开侧栏后显示竖柱、立绘、「+」，不放魔力行 | 侧栏展开时商人立绘照旧隐藏，货墙在 x 380 以右，无冲突。余额已由顶部两枚付款胶囊显示，不重复 |
+| 收押（`_capture_screen`） | 竖柱、立绘、「+」、魔力行 | 面板 x 405 起，无冲突 |
+| 巡视、监狱结束、狱中整理（`_inspection_screen`） | 同上 | 面板 x 397 或 405 起，无冲突；警戒度不动 |
+| 休息、整备、监狱探索 | 已是战斗左列；能量、魔瓶块在 x 366—468 | `_rest_controls` 与 `_prison_controls` 在 x 803 起，无冲突；列底行为空 |
+| 试玩结束、遗物整包 | 不显示左栏 | 前者是单独的结束面板，后者主体从 x 54 铺到 1546，左栏放不下 |
+| 出发（`departure`） | 不显示左栏（现状如此） | — |
+
+部位入口只有「+」；四区角标与立绘点击入口随旧左栏删除。本节单独成片，不做也不影响战斗：旧左栏继续可用，其魔力文字已随片十六改为 `a+b/max`，其「查看」已随片十七进入新界面。
+
 ## 6. 底部与手牌持握
 
+### 6.1 魔瓶＝当前魔力
+
+**一只瓶子只说一件事：现在能用多少魔力。** 瓶身绘制拟增 `ui/battle/mana_bottle.gd`（轮廓沿 `assets/ui/mana-flask.svg` 的瓶形用代码画；该图片的液面是画死的，只留给商店胶囊与存取面板标题）。
+
+设自身魔力 a（`view.mana`）、临时魔力 b（`view.temporary_mana`，无上限）、上限 m（`view.mana_max`）。瓶身内有一条**满线**，在瓶颈根部；瓶底到满线＝m。
+
+| 局面 | 液体 | 瓶口 |
+| --- | --- | --- |
+| a＝0、b＝0 | 空瓶，只有玻璃与瓶底一道反光 | 塞子在位 |
+| 0＜a＜m、b＝0 | 自身液面高 a／m，色 `resource.mana` | 塞子在位 |
+| a＝m、b＝0 | 液面正好到满线；瓶颈空着 | 塞子在位 |
+| b＞0、a＋b≤m | 临时层叠在自身液面之上，高 b／m，色拟增 `resource.mana_temporary` | 塞子在位 |
+| a＋b＞m | 临时层越过满线进入瓶颈；超出量 e＝(a＋b−m)／m，e 从 0 到 0.25 填满瓶颈 | e＞0.25 起塞子弹开，临时色沿瓶肩两侧溢下，溢流长度随 e 增长，e≥1 后不再变长 |
+
+- 临时层在上，与规则一致：耗魔先扣临时魔力（`docs/design/game-design.md` 第 2 节），施法时上层先降。
+- 临时色初值取卡面已有的 `card.mana_temporary`（淡紫），同一含义全局同色；是规则色，不随角色变。它与 `resource.mana` 的明度对比只有 1.3:1，不能单靠颜色区分，
+  因此两层之间画一道 2（粗粒度 3）宽的深色分界线，临时层内加上升气泡点。
+- **数字叠在瓶身**：自身魔力大字居瓶腹中央（桌面 26 号、粗粒度 30 号）；有临时魔力时其上方另起一行 `+b`（16／24 号，临时色）。两行都用 `ui/main.gd::_outline_bar_number` 的粗体与整圈深色描边，因此液面从字的任何高度经过都读得清；瓶身不写上限。
+- 溢流是图形，准确量只看数字；b 再大也不会让瓶子变形或挤占相邻控件。a 大于 m 的局面按满线画、数字写实数。
+- 液面随 `ui/resource_feedback.gd` 现有的 `mana` 补间变化，与条同一时机；减弱动效时当帧到位、气泡静止、溢流为静止形状。
+
+**存量**（贴身魔瓶里存着的魔力，`view.mana_flask.mana`）不再用液面表示，改为瓶下常驻小字「存量 n」（`FlaskManaValue`，桌面 14 号、粗粒度 24 号，`text.muted`），为 0 时写「存量 0」。
+一行放不下时数字取整，准确值在面板里。每回合次数不常驻，只在面板与瓶的悬停详情里。
+
+**存取面板**：点魔瓶块打开，宽 320（粗粒度 420），贴在 `mana` 右侧、手牌带之上，点面板外只收起。标题「魔瓶存取」，两行并列「自身魔力 a/max」与「魔瓶存量 n」，下方 `FlaskDeposit`、`FlaskWithdraw` 与次数点阵 `FlaskDepositUses`、`FlaskWithdrawUses`；
+候选、原因与提交沿用 `ui/mana_flask.gd` 与 `command_router`。没有次数上限时不画点阵。
+
+**人像下方的条与左栏魔力行**写 `a+b/max`，没有临时魔力时写 `a/max`，不再出现「·临时」。现在 `ui/main.gd::_meter_value_text` 与 `ui/resource_feedback.gd::update_numbers` 各拼一次同一文字，收成一个拟增函数 `ui/main.gd::_mana_text(own, temporary, maximum)`，两处都调它。
+条长只表示 a／max；临时魔力在条上以同一临时色画一段，接在 a 之后，到条尾为止。
+
+**商店**：付款胶囊里的魔瓶仍指存量。区分靠三点：胶囊写全名「魔瓶魔力 n」，与并排的「自身魔力 n」成对；胶囊用静态瓶图标，不画液面、不叠数字；商店默认页上没有动态魔瓶，展开侧栏也不放魔力行（第 5.7 节）。`ui/mana_flask.gd::build` 的 `shop_capsule` 分支与 `ui/shop_screen.gd` 的几何不改。
+
+### 6.2 能量、牌堆与手牌
+
 - 能量：圆章 `energy`；详情写上限与每回合恢复规则（原 `tooltip_text` 文案改走 `_show_term`）。
-- 魔力与魔瓶：`mana` 块上方是当前魔力数值，下方竖瓶液面高度＝当前魔力 ÷ 魔力上限（临时魔力画在液面上方一截浅色）；
-  液面变化走 `ui/resource_feedback.gd` 既有的资源反馈时机，按第 7.4 节 `SHORT` 缓入缓出补间（减弱动效时当帧到位）。
-  点按瓶身打开存取面板：`FlaskDeposit`、`FlaskWithdraw`、次数点阵与魔瓶余额沿用 `ui/mana_flask.gd` 的控件与候选；点面板外只收起面板。
 - 牌堆：带内左下、右下，图标＋张数；点按打开对应抽屉（A／D 键照旧）。
 - **手牌持握**（参考真实扑克牌，可以重叠遮挡）：`ui/battle/hand_fan.gd::slots` 的参数改法——
   - 牌区改为手牌带去掉两侧牌堆后的部分（桌面 x 532—1396）；静止牌缩放 `REST_SCALE` 0.82（桌面卡面 129×207）；
@@ -362,6 +453,52 @@
 
 5. **选择与返回。** 桌面单击、触屏轻点可选框或展开项、键盘确认都经 `_press` 交原行。灰框只看原因。悬停、聚焦或触屏长按叠框展开，外点先收叠层且不穿透。Esc、右键、安卓返回、点遮罩空白或来源图标经 `_dismiss_top_layer` 离开徒手选择，回本相位常态。打开、查看与取消均无提交。
 6. **结算。** `_restraint_choose` 校验回调仍属本次呈现者和来源版本，过期回调直接丢弃，不改投别件、不补新版本。沿用 `command_router.emit("manual", row, 打开版本)`，`ui/command_routes.gd::_battle` 经 `_box` 仅装箱既有 `target`。以 `_submit` 的成功分支清除 `show_body` 为准，不能用路由的 `ok` 或版本变化单独判成功。成功只扣该行费用一次，当帧关闭，即使只松一档也不连选。`leave` 将所点框描线从旧比例退到提交后同 id 的实际 `durability/maximum`，件消失退到零，再开按新值显示。减弱动效当帧移除。拒绝不播离场、不扣费，同版本由 `_body_overlay_sync` 重建，换版本清来源与压暗层。
+
+### 7.2.3 主动查看：同一界面的只看模式
+
+**一条路径**：`「+」／B 键 → _toggle_body_overlay → _open_body_overlay → _restraint_source → _body_overlay_mode（restraint） → _body_overlay_sync → _restraint_frames → RestraintPicker.configure`。
+与「解下」、挣扎牌、火球共用同一个 `RestraintPicker`，只是来源不同；旧的浏览面板（模式 `browse`）取消，不另造选择器。
+
+1. **来源**。`show_body` 为真且没有手牌、徒手版本、停放火球可用时，`ui/main.gd::_restraint_source` 返回拟增来源 `{kind:"inspect", version:view.version}`，`_body_overlay_mode` 因此得到 `restraint`；火球没有任何束具行时也落到这里。
+   版本始终取当前视图，局面变化时界面不关，按新视图重配。任何相位都能打开（除主页与没有「+」的页面），不看 `_action_rail_phase`。
+2. **取行**。`_restraint_offers` 对 `inspect` 与 `manual` 走同一分支，交回同一批 `manual` 组的行。没有行的相位（地图、事件、商店等，`core/game.gd::manual_facts` 不产出）得到空表，所有框只能看。界面不重算资格、费用与松解量。
+3. **框**。`_restraint_frames` 不变：每件一框、链接每端一框、被盖住的沿 `host` 叠在外层框后显示「+n」。`inspect` 下每个框都用拟增等级 `view` 绘制：名字、耐久描边、锁形角标照常，**不因能否解下而变灰**，靶环只随焦点出现。
+4. **点框**。悬停仍是短详情。点框（桌面单击、触屏轻点、键盘确认）不提交，在框旁固定一张**详情卡**（拟增 `ui/battle/restraint_detail.gd`，宽 320／420，落点由 `ui/battle/callout_layout.gd::detail_place` 算），写：
+   名称、所在部位、层次与材质、锁、耐久 `x/y`、紧度、覆盖在外层的束具、共享耐久、牌对它的状态，以及装备说明。字段全部取 `equipment_entries` 的现有投影。再点同一框或点空白收起，点另一框换内容，同时只有一张。
+5. **能直接从那里徒手解下。** 详情卡底部按该件的 `manual` 行给一个「解下」键，写行内的费用与结果（整件取下，或松到几成耐久）；无效时灰显并写该行 `reason`；没有行则不出现按钮，战斗、整备、休息、监狱四相位中写「这件拘束具需用其他方式解除。」
+   按下走第 7.2.2 节第 6 步同一提交：`choose → _restraint_choose → command_router.emit("manual", row, version)`，只提交一次；成功后描线退场并关闭，与「解下」一致。原角色的火球自解行存在时另给「火球术」键，照旧以火球来源重开同一界面并聚焦该件，不在此提交。
+6. **总览牌**。选择界面左上的来源位（`card_fn`）改画总览牌 `inspect_plate`（拟增 `ui/battle/restraint_summary.gd`）：标题「拘束」；四个区域各一行「区域名＋件数＋严重度 n/4」（文字取 `ui/main.gd::_body_region_text`）；一行「自由：…」列出没有束具的部位；教程图标键；关闭键。
+   框多到分页时，四行就是页签（沿用 `RestraintRegion_*`），不再另列一排；没有束具时只有立绘与总览牌，牌上写「身上没有拘束具」。
+7. **返回**。Esc、右键、安卓返回键先收详情卡，再关界面；点空白同理；再按 B 或「+」直接关闭。打开、翻看、关闭都不提交，不改快照。
+
+旧浏览面板现在能做、选择界面原先做不到的事，逐项去处：
+
+| 旧面板功能 | 去处 |
+| --- | --- |
+| 四区页签，带件数与严重度 | 总览牌四行；一屏同时看到全身，不必换页，分页时四行兼作页签 |
+| 逐部位查看（`BodySlot_*`） | 框按部位连线到立绘；框本身就是入口 |
+| 没有束具的部位（「自由：…」） | 总览牌「自由」行 |
+| 插画、名称、所在部位、层次、材质 | 详情卡；插画不再重复，框已连到立绘上的实际部位 |
+| 锁 | 框上的锁形角标，详情卡写明 |
+| 耐久条与数值、无耐久 | 框的耐久描边；详情卡写 `x/y` 或「无耐久」 |
+| 紧度、无紧度 | 详情卡 |
+| 外层覆盖、共享耐久、牌的状态 | 详情卡；覆盖关系同时由「+n」叠框表达 |
+| 装备说明折叠 | 详情卡末段，默认展开，过长时卡内滚动 |
+| 一键解除 `QuickRelease_<id>` | 详情卡「解下」键（行的 `after` 为 0，写「整件取下」） |
+| 手动松解行与失败原因 | 同一个「解下」键（`after` 大于 0 写松到的耐久；无效写原因） |
+| 火球自解 `EquipmentSpell_<id>` | 详情卡「火球术」键，转火球来源 |
+| 教程 `EquipmentTutorial` | 总览牌教程键，仍打开 `_open_tutorial("equipment")` |
+| ←／→ 逐件查看 | 桌面 ←／→ 与 Tab 都走 `RestraintPicker.cycle`；分页时到头换页 |
+| 休息房说明「休息房只能使用卡牌拘束效果。」 | 总览牌末行，只在 `rest` 出现；徒手行仍以行为准 |
+| 监狱与其它相位能否操作 | 有行就有按钮，没行就只看 |
+| 道具、挂钩 | 旧面板也没有；道具在顶栏与道具抽屉，挂钩在休息房面板与选位模式（`pick`），不变 |
+| 触屏 | 轻点出详情卡，按钮不小于 `hit`；长按展开叠框照旧 |
+| 新拘束提示点 | 打开即全部清除；分页时只清看过的页（`expanded_body_regions` 仍是唯一记录） |
+| B、Esc、关闭键 | 第 7 步 |
+
+**随之删除**：`ui/main.gd` 的 `_inspect_overlay_body`、`_equipment_grid`、`_equipment_tile`、`_equipment_actions`、`quick_release_inspected`，以及 `_body_details`、`_body_card_column` 中没有选牌时的分支；
+`ui/quick_release_bar.gd` 的 `cycle`、`select`、`reveal`、`ordered_equipment`、`_usable_targets`；`ui/keyboard_input.gd::cycle_region`；`ui/release_details.gd` 的 `region_summary`、`equipment_header`；`ui/battle/body_overlay.gd` 中只服务 `browse` 的分支。
+**保留**：`_body_overlay_mode` 的 `card`、`pick` 两种模式及其 `EquipmentDetails`、`BodyCardColumn`、`BodyRegion_*`、`BodySlot_*`；`ui/main.gd::_equipment_card_face`（道具选目标也用）；`_ordered_equipment`、`release_standing`、`release_after`（框的排序与分级在用）；`ui/release_details.gd::preview`。
 
 ### 7.3 布局（拟增 `ui/battle/radial_layout.gd`，纯函数）
 
@@ -505,7 +642,7 @@
 
 ### 9.1 层级（自下而上）
 
-1. `ui/shell/game_layout.tscn` 的 `MoonlitGallery`、战斗布局、静止手牌、即时记录与气泡。片五至七完成前沿用现有位置。
+1. `ui/shell/game_layout.tscn` 的 `MoonlitGallery`、战斗布局、左列、静止手牌、即时记录与气泡。各区在对应切片合入前沿用现有位置。
 2. 身体详情 `BodyOverlay`、行动树 `AttackActions`、行动选目标三种前景只激活一种。树层居画布正中，压暗盖住整张画布，点树以外只收起、不穿透。行动选目标从片八的 `KeyboardTargets` 过渡到片九的行动滤镜。
 3. 脱缚选择优先。`BattleFilter` 在 `RestraintPicker` 下，混合目标经 `_battle_filter_sync` 抬起开孔。被压住的行动宿主经 `_battle_filter_place` 降层并停收输入。解下只用本层，火球可保留逻辑选择，隐藏行动目标层。`RestraintPickerLeaving` 只画不接输入。
 4. 抬起的手牌与拖动图像、`TermExplanation`、抽屉与模态依次在上。
@@ -521,8 +658,10 @@
 | `ui/touch_input.gd` 的 `armed`、`armed_context` | `arm`／`disarm`，换类、回收叶、选择改变或版本变化即失效，防池化控件沿用旧选择 |
 | 拟增 `ui/battle/action_tree.gd` 的 `phase` | 拟增 `_advance` 管 `moving/inner/outer/open/closed`，`_finish` 也经它跳段。淡出只留画面，逻辑已关闭 |
 | `ui/keyboard_input.gd::selection` | 攻击与火球只经 `park_attack` 武装，牌经 `select_card`，`clear` 清除。版本变化或拖动等沿用 `_process` 失效 |
-| `quick_release_inspected` | 仅供身体详情浏览。`ui/quick_release_bar.gd::select` 统一设置或清空当前件，退出浏览或复位时只清值，不打开详情。树与出牌均不读取 |
-| 拟增 `manual_pick_version` | 拟增 `_set_manual_pick_version` 唯一写入，空为非徒手。`_open_restraint_pick` 进入记版本，切其它来源、`_close_body_overlay`、`_submit` 成功、换版本或相位、接管与 `_reset_interface` 均经此清除。失效同步撤焦点、选择层与压暗，禁止沿用至下次浏览 |
+| `quick_release_inspected` | 仅供旧浏览面板，片十七随之删除；当前件改由 `restraint_focus` 表示 |
+| 拟增 `ui/battle/restraint_picker.gd::pinned` | 拟增 `_set_pinned` 唯一写入，值为固定详情卡的框 id，空为没有。只在 `inspect` 来源下可非空；换框、收卡、该框消失、换来源、关层均经此清除。耐久与行变化时按新值重画，不清除 |
+| 拟增 `flask_panel_open` | 拟增 `_set_flask_panel` 唯一写入；打开抽屉、行动树、选择界面、换相位与 `_reset_interface` 经此关闭 |
+| 拟增 `manual_pick_version` | 拟增 `_set_manual_pick_version` 唯一写入，空为非徒手。`_open_restraint_pick` 进入记版本，切其它来源、`_close_body_overlay`、`_submit` 成功、换版本或相位、接管与 `_reset_interface` 均经此清除。失效同步撤焦点、选择层与压暗，禁止沿用至下次查看 |
 | `restraint_focus`、`ui/battle/restraint_picker.gd::expanded` | `_set_restraint_focus` 与 `_set_expanded` 各管一项，关层失效 |
 | `attack_forms` | 拟增 `_set_attack_form` 收口点叶、`_build_action_rail` 的姿势回落、`_submit` 的魔女释放复位与 `ui/first_turn_presenter.gd::_step` 的接管选形态，`_reset_interface` 清表。`flip` 原来只转发右键 |
 | 压暗层与停放图标 | `_battle_filter_sync` 由选择派生，切模式恢复旧层次与鼠标行为，不另存开关 |
@@ -535,11 +674,11 @@
 | 入口 | 处理 |
 | --- | --- |
 | `_dismiss_top_layer` | 沿用模态优先、抽屉 → 身体或脱缚选择 → 行动选择 → 单独展开的一类外圈 → 整树，每次只退一级。全开直接收树。解下一次退出，无停放层。有人像的火球第一次退自解并恢复高亮，第二次退火球。无人像直接进自解时一次退出 |
-| `_open_body_overlay`／`_close_body_overlay`／`_body_overlay_sync` | 已有浏览、选位、选牌与脱缚选择，`_body_overlay_area` 改用正常关闭面板时的矩形，不再为旧行留空。`_body_overlay_sync` 按第 7.2.2 节传入徒手来源、原因与图标，`_body_details_presentation_key` 在徒手模式区分来源并跳过未展示的详情列逐件查行，火球图标须在移除 `ActionMenu.icon` 前移交 `ui/battle/action_icons.gd` |
+| `_open_body_overlay`／`_close_body_overlay`／`_body_overlay_sync` | 已有选位、选牌与脱缚选择；旧浏览由第 7.2.3 节的只看模式取代，`_body_overlay_area` 改用正常关闭面板时的矩形，不再为旧行留空。`_body_overlay_sync` 按第 7.2.2 节传入徒手来源、原因与图标，`_body_details_presentation_key` 在徒手模式区分来源并跳过未展示的详情列逐件查行，火球图标须在移除 `ActionMenu.icon` 前移交 `ui/battle/action_icons.gd` |
 | `_build_action_rail`、`_action_presentation_key`、`_action_key_hit` | `actions` 节提供攻击、施法、解下入口、深呼吸和预备，核对宿主与叶集。键含语言、相位、角色、预览敌人、各目标行展示差异、形态、开合、类别、两圈设置和区划。解下只加有无束具这一位，不把装备表放进键，版本变化更新载荷和选择 |
 | `_refresh_posture_section`、`_posture_controls`、`_wall_controls` | `posture` 节按 `_posture_presentation_key`、`_posture_key_hit` 增量交付姿态与墙行，`_unload_posture_section` 只撤该组，淘汰 `_posture_layout` 旧面板几何。两节共享一棵树，任一组变动只更新该组，叶集或几何变化才重排 |
 | `_show_term` | 已经 `ui/touch_input.gd::allows_detail` 放行，复用 `attach` |
-| `_menu_drawer`、`_drawer_key_hit`、`_speech_bubble`、`_npc_speech_bubble` | 函数仍在。迁菜单与重定位气泡留片六、五 |
+| `_menu_drawer`、`_drawer_key_hit`、`_speech_bubble` | 函数仍在。迁菜单留片六，主角气泡重定位留片五；`_npc_speech_bubble` 已锚在敌人立绘上，不再改 |
 
 ## 10. 界面换色：配色令牌层
 
@@ -658,13 +797,16 @@
 | --- | --- |
 | `ui/battle/action_menu.gd`（面板、行、格、页签与收起手势） | `ui/battle/action_tree.gd`＋`ui/battle/radial_layout.gd` |
 | 面板 `BasicActionRail`、切页键 `ActionRailToggle` | 树的四个类 |
-| 旧挣脱格 `QuickRelease_region_head`、`QuickRelease_region_upper`、`QuickRelease_region_intimate`、`QuickRelease_region_lower`，格内 `QuickEquipmentPrevious_*`／`QuickEquipmentNext_*`、左右切换、右键循环、拖牌接收、⇄ 翻页 | 全部撤下。查看走「+」或 B，徒手走解下，牌走手牌。保留装备详情 `QuickRelease_<装备 id>` 与手动松解，禁止按前缀整删 |
+| 旧挣脱格 `QuickRelease_region_head`、`QuickRelease_region_upper`、`QuickRelease_region_intimate`、`QuickRelease_region_lower`，格内 `QuickEquipmentPrevious_*`／`QuickEquipmentNext_*`、左右切换、右键循环、拖牌接收、⇄ 翻页 | 全部撤下。查看走「+」或 B，徒手走解下，牌走手牌。装备详情里的 `QuickRelease_<装备 id>` 与手动松解由片十七改为只看模式详情卡的「解下」键 |
+| 旧浏览面板（模式 `browse`）：`_equipment_tile`、`_equipment_actions`、`_inspect_overlay_body`、`quick_release_inspected`、`ui/keyboard_input.gd::cycle_region` 等 | 第 7.2.3 节只看模式（片十七；逐项去处与保留项见该节） |
 | `ui/main.gd::_basic_action_tile` 及行动格文字（`_fit_action_line`、`_action_line`、`_attack_tile_labels`） | 树节点：图标＋能量角标＋锁形角标；说明走 `_show_term` |
 | 右键切形态（行动格）、`ui/keyboard_input.gd::flip` 对基础动作的形态切换 | 每形态一叶；`_set_attack_form` |
-| 区划键 `action_panel`、`action_menu_button`、`side_dock`、旧 `hero_stage`、`hero_status` | 第 3.2 节新键 |
-| 四区角标 `BodyBadge_*` 常驻文字 | 「+」与详情层 |
-| 左栏 `MainResourcePanel`、`MainOverload`、`MainMana`、`MainGuardBind`、`SidebarGuardBindTarget`、`ResourceToolsPanel`、`ResourceTurnDivider` | 立绘列快感／捕缚行；魔瓶块 |
-| 舞台 `HeroOverload`、`HeroMana`、`HeroCastingChance` | 快感行、魔瓶块、缎带框 |
+| 区划键 `side_dock`、`vitals`、`portrait_transit`、旧 `hero_stage`、`hero_status`、`hand_band`、`overlay` | 第 3.2 节新键 |
+| 四区角标 `BodyBadge_*`、立绘点击入口 `PortraitEntry` | 「+」与只看模式（战斗页已撤，非战斗页在片十九） |
+| 左栏 `MainResourcePanel`、`MainOverload`、`MainMana`、`MainGuardBind`、`SidebarGuardBindTarget`、`ResourceToolsPanel`、`ResourceTurnDivider` | 快感竖柱、列底行（捕缚或魔力行）、魔瓶块（战斗页已撤，非战斗页在片十九） |
+| `HeroOverload` 的横条与 `HeroOverloadCaption` | 快感竖柱，节点名 `HeroOverload`、`HeroOverloadValue` 保留 |
+| `HeroCastingChance` | 缎带框 |
+| 魔力文字「 · 临时n」 | `a+b/max`（第 6.1 节） |
 | 顶栏 `HeaderFloor`、`HeaderOrder`、`HeaderSecurity`、`WallPosition`、`HeaderRound`、`OpenTutorial`、`OpenStatus` 文字按钮 | 隐藏或迁出（第 2.2 节）；`HeaderRound` 并入结束回合 |
 | `OpenFeedback`（舞台右上） | 设置菜单行 |
 | 敌名条 `EnemySelect_*` | 选中环＋详情 |
@@ -688,41 +830,39 @@
   九个截图名与产出它们的测试方法由片零新增；之后改变「展开」「选目标」到达方式的切片（片八、片九）同批改该方法的输入路径；需要新增截图名的切片在本片内登记（片十二的小魔女常态 `ui-v2-<视口>-idle-witch.png`）。
   截图随切片报告交协调者，人看过后才合入；截图不入库。
 
+已落地：片零、一、二、三、四、八、十、十二、十四、十五。剩余切片的顺序与依赖：
+
 ```mermaid
 flowchart LR
-  S0[片零 配色令牌层（首片）] --> S2[片二 区划 v2]
-  S0 --> S3[片三 详情入口与第二次点按]
-  S0 --> S10[片十 设置键与键位表]
-  S0 --> S12[片十二 调亮与逐角色色值（待定色）]
-  S0 --> S14[片十四 非战斗页颜色迁移]
-  S1[片一 测量口径] --> S13[片十三 收尾与验收线]
-  S2 --> S4[片四 立绘列]
-  S2 --> S5[片五 战斗区]
-  S2 --> S6[片六 顶栏与设置迁入]
-  S2 --> S7[片七 底部与手牌持握]
-  S2 --> S8[片八 环形行动树]
-  S3 --> S4
-  S3 --> S5
-  S3 --> S7
-  S3 --> S8
-  S15[片十五 脱缚选择] --> Motion[脱缚选择动效] --> S8
-  S10 --> S8
-  S8 --> S9[片九 选目标态]
-  S8 --> S11[片十一 页键钉住与叶快捷键]
-  S10 --> S11
-  S4 --> S13
+  S16[片十六 底部换位与魔瓶] --> S18[片十八 快感竖柱与左列]
+  S17[片十七 主动查看改用新界面]
+  S16 --> S7[片七 手牌持握]
+  S18 --> S5[片五 战斗区]
+  S18 --> S6[片六 顶栏与设置迁入]
+  S16 --> S19[片十九 非战斗页左栏统一（可选）]
+  S17 --> S19
+  S18 --> S19
+  S9[片九 选目标态] --> S13[片十三 收尾与验收线]
+  S11[片十一 页键钉住与叶快捷键] --> S13
+  S17 --> S13
   S5 --> S13
   S6 --> S13
   S7 --> S13
-  S9 --> S13
-  S11 --> S13
+  S19 -.可缺席.-> S13
 ```
 
-- 片零是首个实现片：其余改产品代码的切片都在片零合入后开始，新写代码只用令牌，不写颜色字面量（片零的检查判红）。
-- 片一只改测试，可与片零并行。
-- 片零之后：片二、三、十、十四互不相交，可并行；片十二等人定色后再开始。
-- 片八另依赖片十、片十五及其动效表。与片五至七共用 `ui/main.gd`，按函数交接，片七的 `refresh_hints` 与片八串行；
-  片九与片十一都在片八之后，二者同改 `ui/keyboard_input.gd` 的不同函数，可并行但合入时按并集合并后重跑 `-Suite architecture`。
+| 批次 | 切片 | 人看到什么 | 能否并行 |
+| --- | --- | --- | --- |
+| 一 | 片十六、片十七 | 魔瓶液面就是当前魔力、条写 `a+b/max`；主动查看进新界面 | 可并行：前者改资源节、手牌横向范围与魔瓶，后者改身体层与选择界面，`ui/main.gd` 内函数不相交 |
+| 二 | 片十八、片七 | 快感竖柱、立绘不再被压；手牌像真实持牌 | 可并行：前者只动 x 360 以左，后者只动手牌带 |
+| 三 | 片五、片六 | 人像随距墙移动、能力球、缎带框；顶栏图标 | 可并行：舞台与顶栏不相交 |
+| 四 | 片十九（可选）、片九、片十一 | 各页左栏一致；选目标滤镜；快捷键 | 可并行；片十九不做时不影响其余任何一片 |
+| 五 | 片十三 | 验收线与旧键清理 | 最后 |
+
+共九片，不含片十九为八片。并行的两片同改 `ui/main.gd`，后合入者按函数并集合并，再跑 `-Suite architecture` 与自己那片的门禁。
+
+- 各片新写代码只用令牌，不写颜色字面量（`palette_tokens_only` 判红）。
+- 片九与片十一同改 `ui/keyboard_input.gd` 的不同函数，合入规则同上。
 
 #### 片零：配色令牌层（首片）
 
@@ -819,10 +959,10 @@ flowchart LR
     那么 显示意图详情；轻点道具图标直接打开道具抽屉；拖牌经过意图图标时不显示意图详情
 ```
 
-#### 片四：立绘列（依赖片二、三）
+#### 片四：立绘列（已落地；快感行与捕缚行的位置由片十八改）
 
 - 域：`ui/shell/body_sidebar.gd`／`.tscn`（满高立绘、「+」、删四区角标文字）；`ui/main.gd::_sync_hero_stage_meters`、`_sync_stage_meter`（改写快感／捕缚行）、
-  `_build_resource_bar` 中左栏资源框的删除、`_dwell_body_overlay` 的停留目标；`ui/battle/body_overlay.gd` 的 `detail_rect`／`card_rect`（不盖立绘列）。
+  `_build_resource_bar` 中左栏资源框的删除；`ui/battle/body_overlay.gd` 的 `detail_rect`／`card_rect`（不盖立绘列）。
 - 依赖表：上列文件；`tests/body_layout_ui_cases.gd`、`tests/guard_ui_cases.gd`、`tests/hero_art_ui_cases.gd`、`tests/ui_smoke.gd`（`inspect_body`、`reveal_body`）；
   `docs/spec/release-interface.md`（第 11.3 节点名段落）、`docs/spec/battle-ui-dependencies.md`。
 - 门禁：`& tools/check.ps1 -Suite runner,architecture -UI -UISuite all`；`& tools/check-docs.ps1`。
@@ -831,24 +971,133 @@ flowchart LR
 功能: 立绘列
   场景: 开局（正例）
     那么 立绘列满高显示大立绘，战斗区另有人像，两幅同时可见；不存在 BodyBadge 文字与 MainResourcePanel
-  场景: 快感为 0（边界）
-    假如 快感 0、无捕缚
-    那么 快感行与捕缚行都隐藏；快感升到 1 时快感行出现并显示 1
-  场景: 「+」（正例）
-    当 点「+」
-    那么 打开详情层浏览模式，详情层不覆盖立绘列，快照不变
   场景: 拖牌到捕缚行（最近反例）
     假如 存在捕缚
     当 把非捕缚目标牌拖到捕缚行松手
     那么 不提交；捕缚目标牌拖到同处提交一次
 ```
 
-#### 片五：战斗区（依赖片二、三）
+#### 片十六：底部换位与魔瓶（第一批；依赖已落地的片二、三）
 
-- 域：`ui/main.gd::_battle_scene`、`_place_enemy_row`、`_status_strip`（两排状态的放置）、`_sync_enemy_select`（名字条改选中环）、`_speech_bubble`、`_npc_speech_bubble`；
-  人像位移（`ui/shell/game_layout.gd::hero_portrait` 的放置矩形改由 `hero_rect` 给出）；地面格与墙（新 `ui/battle/wall_marker.gd`，只绘制）；能力球（新 `ui/battle/power_orbs.gd`，呈现者）。
-- 依赖表：上列文件；`tests/hero_art_ui_cases.gd`、`tests/enemy_ui_cases.gd`、`tests/wall_ui_cases.gd`、`tests/card_power_ui_cases.gd`、`tests/display_ui_cases.gd`；`docs/spec/release-interface.md`。
+- 域：有战斗场景的页面（战斗、整备、休息、监狱探索、驷马恢复）的底部左块、牌堆、右列与魔瓶；全部页面的魔力文字。
+- 改：`ui/main.gd::_build_resource_bar`、`_refresh_resource_section`、`_resource_presentation_key`、`_resource_key_hit`（能量、牌堆、结束回合两行字、投降、流程键迁到区划 v2；`FlowButton_*` 与投降沿用同一槽位），
+  `_meter_value_text`（改调拟增 `_mana_text`）、`_hand_place_row`（横向范围）；`ui/mana_flask.gd::build`（魔瓶块、存取面板；`shop_capsule` 分支与非战斗页面板几何不动）；
+  `ui/resource_feedback.gd::update_numbers`（同一格式函数，并喂给瓶身液面）；新 `ui/battle/mana_bottle.gd`；`ui/visual_theme.gd` 登记 `resource.mana_temporary`（初值同 `card.mana_temporary`）与瓶体所需令牌；`ui/battle/battle_metrics.gd::regions`。
+- 过渡（本片引入，写明谁删）：手牌仍是现有大小与弧度，只把横向范围收到两个牌堆之间，键拟增 `hand_transit`（桌面 (532, 630, 864, 270)、粗粒度 (588, 630, 762, 270)），片七删；
+  `OpenPowers` 移到能量上方（桌面 (372, 584, 80, 56)、粗粒度 (366, 520, 102, 102)），片五换成能力球；人像条仍在旧人像下方，片五移到 `hero_mana`。
+- 依赖表：上列文件；`tests/mana_flask_ui_cases.gd`、`tests/interface_ui_cases.gd`、`tests/keyboard_ui_cases.gd`、`tests/service_ui_cases.gd`、`tests/display_ui_cases.gd`、`tests/ui_smoke.gd`；`docs/spec/release-interface.md`、`docs/spec/battle-ui-dependencies.md`、`docs/spec/response-pipeline.md`（`resources`）、`docs/design/input-controls.md`。
+- 依赖边：`ui/mana_flask.gd` → `ui/battle/mana_bottle.gd`、`ui/battle/detail_hint.gd`；`ui/battle/mana_bottle.gd` → `ui/visual_theme.gd`。不得：绘制文件读 View、候选或提交；商店外观变化。
+- 交给后片：`mana_bottle.gd` 的绘制函数（片十九的魔力行复用）；左列 y 692 以下已空（片十八需要）。
+- 门禁：`& tools/check.ps1 -Suite runner,architecture -UI -UISuite all`；`& tools/check-docs.ps1`。配色截图（两名角色，含带临时魔力与满溢各一张）交人过目。
+
+```gherkin
+功能: 魔瓶表示当前魔力
+  场景: 液面（正例）
+    假如 自身魔力 50、上限 100、临时魔力 0、存量 40
+    那么 瓶中液面在瓶底到满线的一半，瓶身数字 50，瓶下小字「存量 40」，人像条写「50/100」
+  场景: 临时魔力（正例）
+    假如 自身魔力 50、上限 100、临时魔力 20
+    那么 自身液面之上另有临时色一层，高为满线的 20%；瓶身数字 50 与 +20 两行；人像条写「50+20/100」，界面任何处都没有「临时」二字拼在条上
+    当 施放耗魔 30 的法术
+    那么 临时层消失，自身液面降到 40%，人像条写「40/100」
+  场景: 满溢（边界）
+    假如 自身魔力 100、上限 100、临时魔力 10、30、200 依次出现
+    那么 10 时只进瓶颈；30 时瓶颈满且塞子弹开；200 时溢流为最长且瓶块矩形不变、与相邻控件不重叠
+  场景: 空瓶与满瓶（边界）
+    那么 0 时没有液体、数字为 0；等于上限且无临时魔力时液面正好在满线、瓶颈为空
+  场景: 存量不冒充当前魔力（最近反例）
+    当 存入 10
+    那么 液面降、存量升，两处数字同帧更新；只有存量变化（离场补充）时液面不动
+  场景: 商店（最近反例）
+    当 进入商店
+    那么 付款胶囊仍写「自身魔力 n」「魔瓶魔力 n」，没有液面，页面上没有动态魔瓶
+  场景: 存取面板
+    当 点魔瓶块，再点存入
+    那么 提交一次、次数点阵减一；点面板外只收起面板，不触发其下控件；快照只经该指令改变
+```
+
+#### 片十七：主动查看改用新界面（第一批；依赖已落地的片八、十五）
+
+- 域：「+」与 B 键打开的主动查看，全部有身体入口的页面；第 7.2.3 节全文。
+- 改：`ui/main.gd::_restraint_source`、`_restraint_offers` 的来源判定、`_body_overlay_mode`、`_body_overlay_sync`、`_open_body_overlay`、`_toggle_body_overlay`、`_restraint_choose`（接纳 `inspect`）、`_body_details`、`_body_card_column`、`_body_details_presentation_key`；
+  `ui/target_queries.gd::release_offers`（`inspect` 与 `manual` 同一分支）；`ui/battle/restraint_picker.gd`（`view` 等级、固定详情卡、`_press` 分派）；新 `ui/battle/restraint_detail.gd`、`ui/battle/restraint_summary.gd`；
+  `ui/keyboard_input.gd`（←／→ 改走 `cycle`，删 `cycle_region`）；`ui/quick_release_bar.gd`、`ui/release_details.gd`、`ui/battle/body_overlay.gd`（只删第 7.2.3 节所列）。
+- 依赖表：上列文件；`tests/body_layout_ui_cases.gd`、`tests/basic_attack_ui_cases.gd`、`tests/guard_ui_cases.gd`、`tests/localization_ui_cases.gd`、`tests/display_ui_cases.gd`、`tests/special_equipment_ui_cases.gd`、`tests/architecture_cases.gd`、`tests/mutations.json`、`tests/ui_smoke.gd`；
+  `docs/spec/release-interface.md`、`docs/spec/battle-ui-dependencies.md`、`docs/spec/response-pipeline.md`（`body_details`）、`docs/design/input-controls.md`。
+- 依赖边：`ui/battle/restraint_picker.gd` → `ui/battle/restraint_detail.gd`；`ui/main.gd` → `ui/battle/restraint_summary.gd`；两个新文件 → `ui/visual_theme.gd`。不得：新文件读候选或提交；新增第二个选择器；按手臂、锁、能量自行判断能否解下。
+- 交给后片：「+」是唯一入口，旧角标与立绘点击仍可用且进同一界面（片十九删）。
+- 门禁：同上两条；改 `tests/mutations.json` 时加跑 `-Suite architecture`。
+
+```gherkin
+功能: 主动查看
+  场景: 被拘束时点「+」（正例）
+    假如 战斗中身上有 3 件束具，其中 1 件上锁
+    当 点「+」
+    那么 出现全身选择界面，3 个框都不灰，左上是总览牌（四区严重度与自由部位）；不存在 EquipmentDetails；快照不变
+    当 点上锁那件
+    那么 只固定一张详情卡，写锁、耐久、紧度、层次与说明；「解下」键灰显并写该行原因；没有提交
+  场景: 从查看直接解下（正例）
+    当 点一件可徒手取下的框，再点卡内「解下」
+    那么 经 command_router 提交 manual 行一次，扣该行费用，界面关闭；结果与经圆钮「解下」选同一件完全相同
+  场景: 只点框（最近反例）
+    当 连点同一框两次
+    那么 详情卡打开再收起，没有提交
+  场景: 没有徒手行的相位（边界）
+    假如 在地图页打开查看
+    那么 框与详情可看，没有「解下」键，也没有报错提示
+  场景: 空身（边界）
+    那么 只有立绘与总览牌，写「身上没有拘束具」
+  场景: 超过 14 件（边界）
+    那么 总览牌四行作页签，←／→ 到页末换页，每件恰好出现一次
+  场景: 局面变化
+    假如 详情卡打开时该件因其它原因松了一档
+    那么 卡上数值当帧更新；该件消失时卡收起、界面不关
+  场景: 其它来源不受影响（最近反例）
+    当 用圆钮「解下」打开
+    那么 点可选框仍直接提交，没有详情卡；选牌与选位模式照旧
+```
+
+#### 片十八：快感竖柱与左列（第二批；依赖片十六）
+
+- 域：有战斗场景的页面 x 0—360 的全部内容。
+- 改：`ui/main.gd::_sync_hero_stage_meters`、`_sync_stage_meter`（快感改交竖柱，捕缚改到列底行）、`ui/shell/body_sidebar.gd::_layout`／`.tscn`（立绘改放 `portrait_art`）；新 `ui/battle/pleasure_pillar.gd`；
+  `ui/battle/battle_metrics.gd`（新键、拟增 `left_column(regions, top)`；删 `vitals`、`portrait_transit`）；`ui/battle/battle_motion.gd`（宝石明暗周期）；`ui/visual_theme.gd`（竖柱所需令牌）。
+- 依赖表：上列文件；`tests/body_layout_ui_cases.gd`、`tests/guard_ui_cases.gd`、`tests/hero_art_ui_cases.gd`、`tests/display_ui_cases.gd`、`tests/ui_smoke.gd`；`docs/spec/release-interface.md`、`docs/spec/battle-ui-dependencies.md`。
+- 依赖边：`ui/main.gd` → `ui/battle/pleasure_pillar.gd` → `ui/visual_theme.gd`、`ui/battle/battle_motion.gd`。不得：竖柱自算分档；改立绘差分与底图；为迁就某一角色写死偏移。
+- 交给后片：`left_column(regions, top)`，片六把战斗页的 top 由 64 改为 0，片十九以 64 复用。
+- 门禁：`& tools/check.ps1 -Suite runner,architecture -UI -UISuite all`；`& tools/check-docs.ps1`。截图加小魔女与原角色、快感 0／50／90 各一张。
+
+```gherkin
+功能: 左列
+  场景: 立绘不被遮（正例）
+    假如 小魔女，快感 50、存在捕缚
+    那么 竖柱、立绘、捕缚行三个矩形两两不重叠，立绘完整可见；换成原角色与束缚底图同样成立，脚底 y 不变
+  场景: 数值（正例）
+    当 快感由 50 升到 73
+    那么 竖柱液面与数值牌同帧到 73；刻度不变
+  场景: 为 0（边界）
+    那么 柱框与装饰仍在，没有液体与数值；捕缚为 0 时列底行整行隐藏，立绘不移动
+  场景: 接近上限（边界）
+    假如 快感 80 与 81
+    那么 80 为常态，81 时描边与宝石改用快感色（取 view.pressure.stage）；减弱动效时不明暗
+  场景: 越过上限
+    当 快感从 95 增加 10
+    那么 液面先到顶再落到余数 5，数值为 5/100
+  场景: 拖到捕缚行（最近反例）
+    当 把不能削减捕缚的牌拖到捕缚行松手
+    那么 不提交；能削减的牌提交一次；两档令牌下该行高均不小于 hit
+  场景: 换角色
+    那么 柱框与宝石随角色配色变，液体颜色不变
+```
+
+#### 片五：战斗区（第三批；依赖片十八）
+
+- 域：`ui/main.gd::_battle_scene`、`_place_enemy_row`、`_status_strip`（人像状态由竖排改一排）、`_sync_enemy_select`（名字条改选中环）、`_speech_bubble`（主角气泡改锚人像）、`_sync_hero_stage_meters` 的 `HeroMana`（移到 `hero_mana`）与 `HeroCastingChance`（改为缎带框及其显示条件）；
+  人像位移（`ui/shell/game_layout.gd::hero_portrait` 的放置矩形改由 `hero_rect` 给出，`HERO_STAGE_RECT` 的其余读者 `_refresh_scene_instances_section`、`HeroDropTarget` 同改）；地面格与墙（新 `ui/battle/wall_marker.gd`，只绘制）；能力球（新 `ui/battle/power_orbs.gd`，呈现者，取代片十六的过渡 `OpenPowers`）。
+  `_npc_speech_bubble` 已锚在敌人立绘上，不改。
+- 依赖表：上列文件；`tests/hero_art_ui_cases.gd`、`tests/enemy_ui_cases.gd`、`tests/wall_ui_cases.gd`、`tests/card_power_ui_cases.gd`、`tests/casting_ui_cases.gd`、`tests/display_ui_cases.gd`；`docs/spec/release-interface.md`。
 - 不得：改 `ui/arena.gd::configure_hero` 的姿势与差分规则；用本地化文本判断贴墙。
+- 与前片的接口：只读 `hero_rect`、`hero_status_rect`、`hero_mana`、`ribbon`、`ability_ring`；不动 x 360 以左与底部。
 - 门禁：`& tools/check.ps1 -Suite runner,architecture -UI -UISuite all`；`& tools/check-docs.ps1`。
 
 ```gherkin
@@ -856,7 +1105,7 @@ flowchart LR
   场景: 向墙移动（正例）
     假如 距墙 3 格
     当 提交向墙移动 2 格
-    那么 人像中心左移 2 个 wall_step，地面格高亮移到第 1 格，快照只经该指令改变
+    那么 人像、其魔力条与状态行一起左移 2 个 wall_step，地面格高亮移到第 1 格，快照只经该指令改变
   场景: 遗物视为贴墙（最近反例）
     假如 持有视为贴墙的遗物、距墙 2 格
     那么 人像仍画在第 2 格，详情写「视为贴墙」
@@ -872,62 +1121,88 @@ flowchart LR
   场景: 状态球打开全部列表
     当 点按人像下方任一状态球
     那么 打开全部状态列表并选中该状态；敌人状态球只显示详情（最近反例）；S 键照旧打开列表
-  场景: 台词
-    当 敌人 2 说话
-    那么 气泡尾巴指向敌人 2 立绘顶边中点，气泡在 stage 内
-```
+  场景: 主角台词
+    当 主角说话且距墙 0 格
+    那么 气泡尾巴指向人像顶边中点，气泡在 stage 内；敌人气泡位置与改前相同（最近反例）
 
-#### 片六：顶栏与设置迁入（依赖片二）
-
-- 域：`ui/shell/header.gd`／`.tscn`（隐藏层数、先后手、警戒、距墙文字；道具图标行；三个导航图标；节点名 `OpenItems`、`OpenDeck`、`OpenMap`、`OpenMenu` 保留）；
-  新 `ui/battle/nav_icons.gd`（地图、卡组、设置三个代码绘制的矢量图标）；`ui/main.gd::_relic_row`（宿主移到 `relics`）、`_feedback_entry`（移入菜单）、`_menu_drawer`、`_drawer_key_hit`。
-- 依赖表：上列文件；`tests/interface_ui_cases.gd`、`tests/service_ui_cases.gd`、`tests/item_inventory_ui_cases.gd`、`tests/display_ui_cases.gd`、`tests/route_ui_cases.gd`；`docs/design/input-controls.md`、`docs/spec/release-interface.md`、`docs/spec/run-review.md`（入口位置）。
-- 门禁：`& tools/check.ps1 -Suite runner,architecture -UI -UISuite all`；`& tools/check-docs.ps1`。
-
-```gherkin
-功能: 顶栏与设置
-  场景: 战斗常态（正例）
-    那么 顶栏不显示层数、先后手、警戒度、距墙文字与教程书，左段没有控件；道具每件一个图标；地图、卡组、设置三个图标
-  场景: 设置菜单（正例）
-    当 点设置图标
-    那么 菜单抽屉含教程、行动日志、存档、本局回顾、种子、问题与建议、重开
-  场景: 地图页（最近反例）
-    当 离开战斗进入地图
-    那么 警戒度与层数照旧显示
-  场景: 存档失败（边界）
-    假如 存档失败
-    那么 设置图标显示为危险色
-```
-
-#### 片七：底部与手牌持握（依赖片二、三）
-
-- 域：`ui/main.gd::_build_resource_bar`、`_refresh_resource_section`、`_resource_presentation_key`（能量、牌堆、结束回合两行、投降、缎带框的显示条件）、`_hand_place_row`；
-  `ui/mana_flask.gd::build`（动态魔瓶块＋存取面板，控件名保留）；`ui/battle/hand_fan.gd`（第 6 节参数）；`ui/keyboard_input.gd::refresh_hints`（角标只留手牌与结束回合）。
-- 依赖表：上列文件；`tests/mana_flask_ui_cases.gd`、`tests/interface_ui_cases.gd`、`tests/keyboard_ui_cases.gd`、`tests/casting_ui_cases.gd`、`tests/display_ui_cases.gd`；`docs/design/input-controls.md`、`docs/spec/release-interface.md`。
-- 门禁：`& tools/check.ps1 -Suite runner,architecture -UI -UISuite all`；`& tools/check-docs.ps1`。
-
-```gherkin
-功能: 底部
-  场景: 缎带框（正例）
+功能: 缎带框
+  场景: 法术卡（正例）
     当 选中一张法术卡
     那么 缎带框出现并显示施法成功率；成功率低于 50% 时字为危险色
   场景: 非法术卡（最近反例）
     当 选中一张攻击卡
     那么 缎带框不出现
-  场景: 魔瓶
-    当 点瓶身，再点存入
-    那么 魔力数值与液面同帧更新，次数点阵减一；点面板外只收起面板
+```
+
+#### 片六：顶栏与设置迁入（第三批；依赖片十八）
+
+- 域：`ui/shell/header.gd`／`.tscn`（战斗中隐藏层数、先后手、警戒、距墙、回合与教程、状态文字键；道具图标行；三个导航图标；节点名 `OpenItems`、`OpenDeck`、`OpenMap`、`OpenMenu` 保留；战斗页顶栏收到 x 360 以右，左列 top 改为 0）；
+  新 `ui/battle/nav_icons.gd`（地图、卡组、设置三个代码绘制的矢量图标）；`ui/main.gd::_relic_row`（宿主移到 `relics`；地图页 `_route_screen` 借用该行的做法不变）、`_feedback_entry`（战斗中移入菜单）、`_menu_drawer`（补教程、问题与建议、本局回顾三行，行动日志已在）、`_drawer_key_hit`。
+  监狱探索虽用战斗场景，警戒度仍显示在顶栏左段。
+- 依赖表：上列文件；`tests/interface_ui_cases.gd`、`tests/service_ui_cases.gd`、`tests/item_inventory_ui_cases.gd`、`tests/display_ui_cases.gd`、`tests/route_ui_cases.gd`、`tests/prison_ui_cases.gd`；`docs/design/input-controls.md`、`docs/spec/release-interface.md`、`docs/spec/run-review.md`（入口位置）。
+- 与前片的接口：只改 `left_column` 的实参，不改左列内容。
+- 门禁：`& tools/check.ps1 -Suite runner,architecture -UI -UISuite all`；`& tools/check-docs.ps1`。
+
+```gherkin
+功能: 顶栏与设置
+  场景: 战斗常态（正例）
+    那么 顶栏不显示层数、先后手、警戒度、距墙文字与教程书，左段没有控件；道具每件一个图标；地图、卡组、设置三个图标；左列从画布顶边开始
+  场景: 设置菜单（正例）
+    当 点设置图标
+    那么 菜单抽屉含教程、行动日志、存档、本局回顾、种子、问题与建议、重开
+  场景: 地图页与监狱（最近反例）
+    当 离开战斗进入地图，或在监狱探索
+    那么 警戒度照旧显示；地图页另有层数
+  场景: 存档失败（边界）
+    假如 存档失败
+    那么 设置图标显示为危险色
+```
+
+#### 片七：手牌持握（第二批；依赖片十六）
+
+- 域：`ui/main.gd::_hand_place_row`；`ui/battle/hand_fan.gd`（第 6.2 节参数，手牌带改 `card_band`，删 `hand_transit`）；`ui/card_face.gd::_hover` 的抬起目标；`ui/keyboard_input.gd::refresh_hints`（角标只留手牌与结束回合）。
+- 依赖表：上列文件；`tests/interface_ui_cases.gd`、`tests/keyboard_ui_cases.gd`、`tests/card_interaction_ui_cases.gd`、`tests/touch_ui_cases.gd`、`tests/display_ui_cases.gd`；`docs/design/input-controls.md`、`docs/spec/release-interface.md`。
+- 与前片的接口：两个牌堆已在带内；本片只在它们之间排牌。
+- 门禁：`& tools/check.ps1 -Suite runner,architecture -UI -UISuite all`；`& tools/check-docs.ps1`。
+
+```gherkin
+功能: 手牌持握
   场景: 十张手牌（边界）
     假如 手牌 10 张
     那么 每张至少露出卡宽的 38% 以上且不越过牌堆；静止时下缘低于画布底边、可见高度不小于 hit；悬停任一张时整张在画布内
   场景: 没入部分的悬停（边界）
     当 指针停在某张静止牌可见部分的最下一行
     那么 该牌抬起后指针仍在其矩形内，连续 30 帧不出现收起再抬起
-  场景: 重叠处归上层（最近反例）
-    当 点按两张牌重叠的区域
-    那么 选中的是右邻（上层）那张
-  场景: 结束回合
-    那么 结束回合键显示「结束回合」与「第n回合」，英文显示「End Turn」与序数「Nth Turn」
+  场景: 三张手牌（正例）
+    那么 牌按共圆弧排开、左右对称，角标只出现在手牌与结束回合上
+  场景: 拖出后放回（最近反例）
+    当 拖起一张牌后在原处松手
+    那么 不出牌，扇形回到拖动前的位置
+```
+
+#### 片十九：非战斗页左栏统一（第四批，可选；依赖片十六、十七、十八）
+
+- 域：第 5.7 节表中仍用旧左栏的页面。不做时旧左栏照旧可用，其余切片不受影响。
+- 改：`ui/main.gd::_build_resource_bar`、`_bottom_controls`（非战斗分支改为竖柱＋魔力行，删 `MainResourcePanel`、`ResourceToolsPanel`、`MainOverload`、`MainGuardBind`、`SidebarGuardBindTarget`）；`ui/shell/body_sidebar.gd`（非战斗改走战斗布局，删 `PortraitEntry`、`_build_badges`）；
+  `ui/mana_flask.gd::build`（第三种宿主：魔力行）；`ui/reward_screen.gd` 与 `ui/reward_backdrop.gd::build`（宝箱页暗底左界 360）；`ui/battle/battle_metrics.gd`（删 `side_dock`）。
+- 依赖表：上列文件；`tests/body_layout_ui_cases.gd`、`tests/event_ui_cases.gd`、`tests/route_ui_cases.gd`、`tests/reward_ui_cases.gd`、`tests/service_ui_cases.gd`、`tests/prison_ui_cases.gd`、`tests/mana_flask_ui_cases.gd`、`tests/ui_smoke.gd`；`docs/spec/release-interface.md`、`docs/spec/battle-ui-dependencies.md`。
+- 不得：改各页主体的位置、文字与流程；改商店默认页。
+- 门禁：`& tools/check.ps1 -Suite runner,architecture -UI -UISuite all`；`& tools/check-docs.ps1`。截图为事件、地图、宝箱、商店侧栏、收押各一张，两名角色。
+
+```gherkin
+功能: 非战斗页左栏
+  场景: 事件页（正例）
+    假如 从战斗进入事件，快感 30、自身魔力 60/100、存量 40
+    那么 竖柱、立绘、「+」、魔力行的 x 与战斗页相同，立绘脚底 y 相同；魔力行写「60/100」「存量 40」；不存在 MainResourcePanel 与 BodyBadge
+  场景: 各页不重叠（边界）
+    那么 第 5.7 节每页的左栏矩形与该页主体矩形重叠为 0，两档令牌都成立
+  场景: 商店（最近反例）
+    那么 默认页与改前逐像素相同；展开侧栏后有竖柱与立绘，没有魔力行，付款胶囊仍写自身与魔瓶两项
+  场景: 从非战斗页查看
+    当 在事件页点「+」
+    那么 打开只看模式，没有「解下」键；关闭后回到事件页，快照不变
+  场景: 宝箱
+    那么 暗底不盖左栏；战斗后的战利品页仍整屏变暗（最近反例）
 ```
 
 #### 片八：环形行动树（含片十五动效前置）
@@ -1161,9 +1436,9 @@ flowchart LR
     那么 回落 default
 ```
 
-#### 片十三：收尾与验收线（依赖片一、四至九、十一）
+#### 片十三：收尾与验收线（依赖片五至七、九、十一、十六至十八；片十九做了就在其后）
 
-- 域：删除 `battle_metrics` 旧键；`docs/spec/battle-ui-dependencies.md` 收为索引；`docs/spec/release-interface.md` 被取代段落改写或删除；`battle_info_budget` 改为按第 2.3 节验收线判定。
+- 域：删除 `battle_metrics` 旧键（片十九未做时保留 `side_dock`）；`docs/spec/battle-ui-dependencies.md` 收为索引；`docs/spec/release-interface.md` 被取代段落改写或删除；`battle_info_budget` 改为按第 2.3 节验收线判定。
 - 门禁：`& tools/check.ps1 -Suite runner,architecture -UI -UISuite all`；`& tools/check-docs.ps1`；
   合入后 `& tools/check.ps1 -Suite recipe -TimeoutSeconds 1800`。
 
@@ -1205,14 +1480,15 @@ flowchart LR
 
 | 文件与段落 | 处理 | 切片 |
 | --- | --- | --- |
-| `docs/spec/release-interface.md`「场景结构」立绘坞与左栏三框几何 | 改为立绘列、顶栏、底部与区划 v2 | 片四、六、七 |
-| 同上「界面状态」详情层打开方式 | 改为「+」；停留目标改为「+」 | 片四 |
-| 同上「身体入口、区域与详情卡」「耐久条与严密度显示」 | 删四区角标常驻文字；详情层不盖立绘列 | 片四 |
+| `docs/spec/release-interface.md`「场景结构」立绘坞与左栏三框几何 | 改为竖柱、立绘区、列底行、顶栏、底部与区划 v2；非战斗页左栏的例外段改为第 5.7 节 | 片十六、十八、五、六、七、十九 |
+| 同上「界面状态」详情层打开方式与模式表 | 删 `browse`，加 `inspect` 来源、固定详情卡与关闭次序 | 片十七 |
+| 同上「身体入口、区域与详情卡」「耐久条与严密度显示」「徒手解下」「逐件查看」「非战斗页的提示与道具」 | 改为第 7.2.3 节：总览牌、详情卡、从查看直接解下、←／→ 走选择界面；旧面板段落删除 | 片十七 |
+| 同上「失败语义」「输入域」中的提示点与查看 | 提示点打开即清；查看覆盖的相位 | 片十七 |
 | 同上「行动菜单（行动页／挣脱页）」及「快捷目标循环、详情联动与探索火球术」相关句 | 移除旧页与格，接圆钮、环形树、徒手来源与选目标态，保留独立详情和探索火球 | 片八、九 |
-| 同上「捕缚条接收拖牌」 | 改为立绘列捕缚行＋详情层捕缚行 | 片四 |
+| 同上「捕缚条接收拖牌」 | 改为列底行＋选牌详情层的捕缚行；非战斗页那一处随旧左栏删除 | 片十八、十九 |
 | 同上「输入域」 | 改为第 4、7.6、8 节 | 片三、八、十一 |
-| `docs/spec/response-pipeline.md` 节键表 `actions`、`posture`、`resources`、`body_bar` 与 `body_details` | 键内容随树与底部改写，写明减弱动效覆盖范围 | 片四、七、八 |
-| `docs/spec/battle-ui-dependencies.md` | 第 11.4 节条目 | 片二至十三 |
+| `docs/spec/response-pipeline.md` 节键表 `actions`、`posture`、`resources`、`body_bar` 与 `body_details` | 键内容随底部、左列、只看模式与左栏改写，写明减弱动效覆盖范围 | 片十六至十九 |
+| `docs/spec/battle-ui-dependencies.md` | 第 11.4 节条目 | 剩余各片 |
 | `docs/design/input-controls.md` 第 1.1、2、3、5 节 | 圆钮、触屏首次点按与再点、解下、退役旧键、页键与钉住、叶键、角标、安卓隐藏快捷键界面、减弱动效 | 片三、七、八、十、十一 |
 | `docs/spec/battle-ui-dependencies.md` 配色读取与写入面 | 新增配色令牌层的读取边与唯一写入 `use_palette` | 片零 |
 | `docs/spec/save-fixed-points.md`「旧目录导入」 | 键位文件按新读取规则导入 | 片十、八三 |
@@ -1228,7 +1504,11 @@ flowchart LR
 | `ui/battle/action_tree.gd` | 拟增行动树呈现者，只调用 `ui/main.gd` 交来的拟增回调 `on_leaf`、`on_category`（含解下）、`dismiss`，`on_pin` 留片十一 |
 | `ui/battle/radial_layout.gd` | 拟增纯静态布局函数 |
 | `ui/battle/motion_trail.gd` | 拟增残影与拉伸，只绘制 |
-| `ui/quick_release_bar.gd` | 退出旧页呈现与拖放，仅留详情浏览、共用排序与探索火球辅助 |
+| `ui/quick_release_bar.gd` | 片十七后只留共用排序、分级与文案辅助 |
+| `ui/battle/mana_bottle.gd` | 拟增（片十六）：动态魔瓶，只绘制，数值由调用者交入 |
+| `ui/battle/pleasure_pillar.gd` | 拟增（片十八）：快感竖柱，只绘制，数值与分档由 `ui/main.gd` 交入 |
+| `ui/battle/restraint_detail.gd` | 拟增（片十七）：只看模式的固定详情卡；字段与行由选择器交入，按下只回调 |
+| `ui/battle/restraint_summary.gd` | 拟增（片十七）：总览牌；区域文字与自由部位由 `ui/main.gd` 交入 |
 | `ui/main.gd`、`ui/target_queries.gd`、`ui/battle/restraint_picker.gd` | 沿第 7.2.2 节既有依赖方向增徒手来源。选择器只读交入的框和回调，不直查候选或提交 |
 | `ui/battle/battle_filter.gd` | 片十五已有，片九扩展行动模式与抬层 |
 | `ui/battle/battle_motion.gd` | 拟增纯数值表，不读控件、View 或规则 |
@@ -1236,7 +1516,7 @@ flowchart LR
 | `ui/battle/nav_icons.gd` | 新增：地图、卡组、设置矢量图标，只绘制 |
 | `ui/battle/power_orbs.gd` | 新增：能力球呈现者；行由 `ui/main.gd` 交入 |
 | `ui/battle/wall_marker.gd` | 新增：墙与地面格，只绘制 |
-| `ui/battle/battle_metrics.gd` | 片二已有第 3.2 节树区划和 `hero_rect`，旧键待消费者退出再删 |
+| `ui/battle/battle_metrics.gd` | 已有第 3.2 节大部分键和 `hero_rect`；片十六至十八加拟增键与 `left_column`，旧键待消费者退出再删 |
 | `ui/battle/hand_fan.gd` | 第 6 节持握参数（含 `REST_SCALE`、`SINK_MAX`） |
 | `ui/visual_theme.gd` | 已有配色令牌层：`TOKENS`、`PALETTES`、`palette`、`color`、`use_palette`（片零） |
 
@@ -1248,12 +1528,17 @@ flowchart LR
 | `ui/battle/action_tree.gd` | `ui/battle/radial_layout.gd`、`ui/battle/motion_trail.gd`、`ui/battle/action_icons.gd`、`ui/battle/detail_hint.gd`、`ui/visual_theme.gd` | 布局、动画、图标、详情、配色 |
 | `ui/battle/restraint_picker.gd`、`ui/battle/action_tree.gd`、`ui/battle/battle_filter.gd` | `ui/battle/battle_motion.gd` | 甲、片八、片九各自引入，供绘制计时 |
 | `ui/shell/body_sidebar.gd`、`ui/shell/header.gd`、`ui/mana_flask.gd` | `ui/battle/detail_hint.gd` | 常驻控件挂详情 |
+| `ui/mana_flask.gd` | `ui/battle/mana_bottle.gd` | 魔瓶块与魔力行 |
+| `ui/main.gd` | `ui/battle/pleasure_pillar.gd`、`ui/battle/restraint_summary.gd` | 竖柱与总览牌 |
+| `ui/battle/restraint_picker.gd` | `ui/battle/restraint_detail.gd` | 只看模式详情卡 |
+| `ui/battle/mana_bottle.gd`、`ui/battle/pleasure_pillar.gd` | `ui/visual_theme.gd`、`ui/battle/battle_motion.gd` | 配色与时长 |
+| `ui/battle/restraint_detail.gd`、`ui/battle/restraint_summary.gd` | `ui/visual_theme.gd` | 配色 |
 | `ui/shell/header.gd` | `ui/battle/nav_icons.gd` | 导航图标 |
 | `ui/battle/power_orbs.gd`、`ui/battle/wall_marker.gd`、`ui/battle/nav_icons.gd` | `ui/visual_theme.gd` | 配色 |
 | `ui/home_screen.gd` | `ui/visual_theme.gd` | 角色配色预览（只读令牌；预览经 `ui/main.gd::_apply_character_palette`） |
 | `ui/` 下全部绘制代码 | `ui/visual_theme.gd::color` | 取色只经令牌（第 10.4 节） |
 
-「禁止的边」新增：`ui/battle/radial_layout.gd` → 任何控件或 View；`ui/battle/action_tree.gd`、`ui/battle/battle_filter.gd`、`ui/battle/detail_hint.gd`、`ui/battle/power_orbs.gd` → `ui/target_queries.gd`、`ui/command_router.gd`、`ui/key_bindings.gd`、core、data；
+「禁止的边」新增：`ui/battle/radial_layout.gd` → 任何控件或 View；`ui/battle/action_tree.gd`、`ui/battle/battle_filter.gd`、`ui/battle/detail_hint.gd`、`ui/battle/power_orbs.gd`、`ui/battle/mana_bottle.gd`、`ui/battle/pleasure_pillar.gd`、`ui/battle/restraint_detail.gd`、`ui/battle/restraint_summary.gd` → `ui/target_queries.gd`、`ui/command_router.gd`、`ui/key_bindings.gd`、core、data；
 任何文件为战斗页常驻控件设 `tooltip_text`（判据：`tests/architecture_cases.gd` 方向判据加源文本检查，片三落地）；
 `ui/main.gd::_apply_character_palette` 以外调用 `ui/visual_theme.gd::use_palette`；`ui/visual_theme.gd::PALETTES` 以外写颜色字面量（判据：`palette_tokens_only`，片零落地）。
 
@@ -1271,6 +1556,8 @@ flowchart LR
 | 2 | 小魔女的默认页（小魔女没有四种攻击，Z／X／V／F 在默认页无叶可指） | A 小魔女的默认页＝施法类四个释放叶；B 默认页为空，需右键钉住后页键才生效 | **A**：页键开箱即用，预备仍可从自身或独立叶键进入；只是 `page_leaf` 的默认页按角色取，不加新键 | 片十一 |
 | 3 | 解下没有叶后，桌面是否需要独立快捷键或钉页 | A 仅用圆钮与焦点确认，旧 `release` 钉页回默认。B 拟增单独可配的解下键，默认未绑定。C 可钉解下，仅第一个页键跳转，其余空 | **A** 保持页键只指向叶，不擅自挪用旧键。各案均无外圈，进入后仍须选件 | 八三、片十一 |
 | 4 | 允许删除 `ui/command_routes.gd::_card_intent` 中旧页专属分支吗 | A 仅批准删除该分支。B 暂缓八三，先另批收掉旧分支及其调用 | **A** 该分支直接读待删字段，和旧页同批撤下可避免悬空引用。分类、指令形状与提交路径不变 | 八三写面 |
+| 5 | 非战斗页左栏是否统一成战斗页的样子（第 5.7 节） | A 做：事件、地图、宝箱、收押与巡视、商店侧栏换成竖柱＋立绘＋魔力行。B 不做：保留旧左栏，只改魔力文字与查看界面 | **A**，排在战斗页之后。两套左栏并存时，同一份快感与魔力在换页时换形状换位置；不做不影响其余切片 | 片十九 |
+| 6 | 快感为 0 时竖柱怎样显示（此前「为 0 则隐藏」针对的是立绘上的一行） | A 液体与数值隐藏，空柱与装饰保留。B 整根隐藏，左边留空 | **A**：柱子兼作左列边饰，隐去会露出一条空列，快感一动又整根跳出来 | 片十八 |
 
 ## 13. 示意图
 
@@ -1283,7 +1570,7 @@ flowchart LR
 | 1280×720 | [常态](battle-rewrite-v2/1280x720-idle.svg) | [里圈](battle-rewrite-v2/1280x720-inner.svg) | [外圈](battle-rewrite-v2/1280x720-outer.svg) | [选目标](battle-rewrite-v2/1280x720-target.svg) |
 | 2400×1080 | [常态](battle-rewrite-v2/2400x1080-idle.svg) | [里圈](battle-rewrite-v2/2400x1080-inner.svg) | [外圈](battle-rewrite-v2/2400x1080-outer.svg) | [选目标](battle-rewrite-v2/2400x1080-target.svg) |
 
-示意图只表达区划与树形，不是美术稿；文字标签是图注，不是界面文案；配色是示意、待定。与人的草图并排的对照图（三视口常态各一张）与 PNG 预览不入库，随规划报告交协调者；
+这些图早于第 3.2 节的竖柱、立绘区、列底行、人像魔力条与瓶身数字，左列与魔瓶只看第 3.2、5.1、6.1 节。示意图只表达区划与树形，不是美术稿；文字标签是图注，不是界面文案；配色是示意、待定。与人的草图并排的对照图（三视口常态各一张）与 PNG 预览不入库，随规划报告交协调者；
 对照只核对相对位置与归属（第 1 节「草图比例」），不核对尺寸。
 
 ## 14. 验收流程（验收者，像人一样操作）
@@ -1292,8 +1579,8 @@ flowchart LR
 每步截图 `<视口>-<步骤号>-<名称>.png`；结论逐视口逐步写通过、失败或未验证；桌面触屏模拟不得写成安卓真机验收。
 片八的步骤 4–9 分别用原角色与小魔女、桌面鼠标和键盘与触屏、减弱动效开与关。步骤 9 在战斗、整备、休息、监狱各走一次。缺少对应行动行的局面检查缺席或原因，不强造行动。
 
-1. 开局第一场战斗：截图与第 13 节常态图对照——立绘列满高与人像同时可见；顶栏无层数、先后手、警戒度；遗物一排在顶栏下方左侧；右列自上而下为圆钮、结束回合（含「第n回合」）、投降。
-2. ★ 信息件：悬停（触屏点按）能量、快感行、能力球、意图、敌人，各出现详情；敌人详情含名字；点别处收起；快照不变。点按我方任一状态球打开全部状态列表并选中该状态。
+1. 开局第一场战斗：截图与第 3.2 节区划对照——最左是快感竖柱，立绘在其右且不被任何读数压住，人像同时可见；顶栏无层数、先后手、警戒度；遗物一排在顶栏下方左侧；右列自上而下为圆钮、结束回合（含「第n回合」）、投降。
+2. ★ 信息件：悬停（触屏点按）能量、快感竖柱、能力球、意图、敌人，各出现详情；敌人详情含名字；点别处收起；快照不变。点按我方任一状态球打开全部状态列表并选中该状态。
 3. ★ 操作件：触屏首次点按结束回合只出详情；隔几秒再点同一处才结束回合；首次点按后点别处再点结束回合仍只出详情；长按 0.4 秒只出详情。
 4. ★ 行动树：关闭默认展开，点圆钮。八三先看静态里圈，八四再看先快后慢与拖尾。悬停或聚焦各类读定位，触屏点可展开类看定位。原角色点「攻击」逐形态核对，小魔女点「施法」看四个释放叶。再点「自身」。
    收起后再点圆钮：自动展开「自身」外圈（同场记忆）；打完这一场进入下一场，再点圆钮只有里圈。动画进行中点击，动画当帧到终态并按终态响应。
@@ -1303,31 +1590,35 @@ flowchart LR
 8. ★ 自身：点深呼吸，小魔女再逐部位试预备。触屏首次点叶看详情，再点确认。核对预备立即提交，按施法结果核对层数，没有选敌或滤镜，释放仍须选敌。
 9. ★ 解下：在没有挣扎牌时点解下（键盘聚焦后确认，触屏轻点一次）。先看树已收、全身只开一层、能量与版本未变。点唯一可选框，核对扣一次费用并关层。换链接两端各试，换只能松一档的件看描线退至新比例，重开查耐久，另在战斗核对原记忆。
    - 空身查灰节点及原因。全锁、能量不足、项圈开锁前后、可取与无行的特殊装备、外层覆盖逐一查框，分别核对可选与禁用原因。悬停、长按或 Tab 展开「+n」，试点灰框，点外收层，再分别试 Esc、返回、遮罩取消。确认灰框与取消无扣费、无残留。
-   - 另从手牌点、数字键选、拖到战场松手。先看选择器和费用，再选具体件。检查旧页、四格、切换箭头和接牌热点均消失。从「+」或 B 查看装备，分别试一键解除、手动松解和施法，核对原候选与结果。
+   - 另从手牌点、数字键选、拖到战场松手。先看选择器和费用，再选具体件。检查旧页、四格、切换箭头和接牌热点均消失。从「+」或 B 查看，按步骤 13 试从详情卡解下与施法，核对结果与圆钮「解下」相同。
 10. ★ 距墙：向墙移动，确认人像向墙平移、地面格高亮随之变化；人像详情写距墙全文。
 11. ★ 手牌：静止手牌下缘没入画布底边；悬停（触屏首次点按）一张时整张抬起完整可见，指针停在原处不闪动；两张重叠处点到的是右边那张。
-    ★ 魔瓶：确认魔力数值在瓶上方、液面随魔力变化；点瓶身存入、取出各一次；点面板外只收起面板。
+    ★ 魔瓶：确认瓶身数字与液面都是当前魔力，瓶下另有「存量 n」；取得临时魔力后看到另一种颜色叠在上面，超过上限时从瓶口溢出，人像条写 `a+b/max`；施法后上层先降。点瓶存入、取出各一次；点面板外只收起面板。进商店核对两枚付款胶囊仍分写自身与魔瓶。
 12. ★ 缎带框：选中一张法术卡，缎带框出现；选中攻击卡时不出现；把成功率压低时字变红。
-13. ★ 身体：点「+」打开详情层，确认不遮立绘列；按 B 收起。
+13. ★ 主动查看：被拘束时点「+」，确认出现的是全身选择界面而不是旧面板；点上锁的与可取的各一件，读详情卡，再从卡上解下可取的那件；用 ←／→ 逐件翻看；按 B 收起。在地图或事件页重做一次，确认只能看。另用小魔女与原角色各看快感 0、中段、超过 80% 时的竖柱，把削减捕缚的牌拖到列底行。
 14. 快捷键（桌面）：原角色未钉住时按 Z 进入肘击选目标态；右键「自身」钉住，收起树按 Z 执行自身类第一片叶；再右键「自身」取消，Z 回到肘击；按 Ctrl+Q 深呼吸直接提交；在键位页把某叶改为已占用的键，看到冲突提示且未改。 旧版改键文件分别启动与导入，按第 8.3 节逐项对照再保存重启。
     2400×1080 触屏：设置里没有「键位」页签，树上没有键名角标。
 15. 减弱动效：开启后树、选择框和选敌滤镜当帧到位，收层及成功提交无残影。关闭后在移动、里圈、外圈中途点解下终位，各只开一次选择器，下一次按下无需等待。
 16. 换色：片零后原角色与小魔女各开一局，界面与改前一致；片十二（定色后）再对照人定的配色截图，主页切换角色时配色随之预览。
 17. 台词：敌人说话时气泡在其头顶；主角说话时在人像头顶。
-18. 2400×1080：确认令牌为粗粒度（圆钮、节点、牌堆命中区 ≥ 96 逻辑像素），树不越出画布，两侧留边内无控件被裁切。
+18. 非战斗页（做了片十九时）：依次进事件、地图、宝箱、商店侧栏、收押，确认左栏位置与战斗页一致、不盖主体。
+19. 2400×1080：确认令牌为粗粒度（圆钮、节点、牌堆命中区 ≥ 96 逻辑像素），树不越出画布，两侧留边内无控件被裁切。
 
 片十三的 `battle_info_budget` 判第 2.3 节三条验收线；验收者在报告中引用该运行号，不另行目测计数。
 每片合入前另有三视口 × 三状态九张截图交人看过（第 11.2 节）；本流程是全部切片合入后的整体验收，不替代逐片截图。
 
 ## 15. 复杂度标记与假设（交协调者）
 
-标记 `needs-human-review`：新增 `ui/battle/` 文件与依赖边；配色令牌层改动 `ui/` 下 39 个文件的取色方式（片零、片十四）；
+标记 `needs-human-review`：新增 `ui/battle/` 文件与依赖边（含片十六至十八的四个新文件）；竖柱、魔瓶与临时色的观感靠截图人审；配色令牌层改动 `ui/` 下 39 个文件的取色方式（片零、片十四）；
 键位文件读取规则变化与四个键名改名（持久化迁移）；手感（动画、滤镜、第二次点按、手牌没入）无法只靠 Gherkin 覆盖，靠逐片截图人审与验收流程；
 第 12 节的解下键与旧分支删除影响八三，魔女默认页影响片十一拟增的 `page_leaf`，色值影响片十二。
 
 假设（可能爆雷）：
 
-- 第 2.2 节改前与改后数字是静态估计；控件数估计 59% 贴近验收线，实测不过线时按第 2.2 节末的两条退路交协调者，不改比例。
+- 选择界面在没有任何框时也能正常布局，且来源位由 170×230 放大到 `inspect_plate` 后左侧仍排得下同样多的框；两点都未运行，片十七先以布局实测确认，放不下时缩总览牌，不改框的尺寸。
+- 立绘缩放尺寸按底图文件的宽高计算，没有看图；图内透明边多少未知，视觉上的间距以片十八截图为准。
+- 片十六先移底部、片五后移人像，中间几片人像仍在旧位置：人像条与状态竖排不与新的能量、魔瓶块相交（旧状态列 x 386—438、y 196—502，新块自 y 584 起）。
+- 第 2.2 节改前与改后数字是静态估计；控件数估计 59%（人像魔力条不接鼠标、不计入）贴近验收线，实测不过线时按第 2.2 节末的两条退路交协调者，不改比例。
 - 「第二次点按即执行」放在 `ui/touch_input.gd` 一处即可覆盖手牌、树叶、结束回合与魔瓶面板；若 Godot 原生拖放在手牌上吞掉第二次按下，手牌的判定改在 `ui/card_interaction.gd`，仍只一处。
 - 不计时的选中靠「局面一变即清空」防止误执行；若人试玩觉得隔很久后再点仍执行不直观，只需在 `disarm` 的触发事件里加一条，不改判定结构。
 - 人像位移只改放置矩形，不影响 `ui/arena.gd` 的姿势切换与驷马缚专图；距墙超过 4 格的局面极少，按 4 画、详情写实数。
@@ -1344,3 +1635,7 @@ flowchart LR
 - 第 10.4 节 C 组文件已迁到令牌，`ui/key_bindings.gd`、`ui/keyboard_input.gd` 两个键位文件除外。
 - 证据：HEAD `ad4785a` 上 `tests/architecture_cases.gd::PALETTE_PENDING_LITERALS` 为 `{}`、`PALETTE_PENDING_LITERAL_FILES` 为 `[]`；`PALETTE_PENDING_ALIASES` 只剩 `ui/key_bindings.gd`（2 处）与 `ui/keyboard_input.gd`（3 处）。现行契约见 `docs/spec/battle-ui-dependencies.md`「配色令牌层」。
 - 未跑：本条只读源码核对，没有运行 Godot 门禁。
+
+### 2027-01-01 · 域：左列、魔瓶、主动查看、非战斗页左栏与剩余切片的方案
+- 以 `62ff33d6` 核对：片零、一、二、三、四、八、十、十二、十四、十五已落地；片五、六、七、九、十一、十三未落地。休息、整备与监狱探索已用战斗场景的左列，旧左栏只剩第 5.7 节表中的页面。
+- 只改方案，未运行 Godot 门禁；线框图按第 3.2 节坐标绘制并检查常驻矩形重叠为 0，随规划报告交协调者，不入库。
