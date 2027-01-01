@@ -6,6 +6,7 @@ const Piece=preload("res://tests/follow_through_cases.gd")
 const TYPE="liberating_grace"
 
 static func run(t) -> void:
+ outcome_extra_segments(t)
  var g=Fixture.setup()
  var rules=g.Cards.Rules
  t.check(TYPE in g.Character.pool(g,rules.RARE,"original") and TYPE not in g.Character.pool(g,rules.RARE,"witch") and rules.energy_label(TYPE)=="X","GRACE original rare X-cost pool")
@@ -108,3 +109,21 @@ static func run(t) -> void:
  var durability=body.durability
  g.Cards.hit(g,bonus,true)
  t.check(body.durability>0 and body.durability<durability,"GRACE extra segment damages the glove while preserving its remaining durability")
+
+# The appended segment and the extra replay both belong to the answer of the read-only outcome.
+static func outcome_extra_segments(t) -> void:
+ for extra in ["","grace_bound","echo_cast_bound"]:
+  var g=Fixture.setup()
+  var wrist=Piece.piece(g,"wrist","wrist",90,100)
+  var leg=Piece.piece(g,"thigh","mid_thigh",90,100)
+  if extra!="": g.Cards.grant_buff(g,extra)
+  g.state.energy=2
+  var row=Piece.escape(t,g)
+  var shown=g.release_outcome(row.payload)
+  t.check(shown.valid and shown.complete and Piece.submit(t,g,row) and Piece.lands(g,shown,true),"OUTCOME matches the real play with "+extra)
+  var base=Fixture.setup()
+  var plain_wrist=Piece.piece(base,"wrist","wrist",90,100)
+  var plain_leg=Piece.piece(base,"thigh","mid_thigh",90,100)
+  base.state.energy=2
+  var plain=base.release_outcome(Piece.escape(t,base).payload)
+  if extra!="": t.check(shown.pieces[wrist.id].low+shown.pieces[leg.id].low<plain.pieces[plain_wrist.id].low+plain.pieces[plain_leg.id].low,"OUTCOME counts the added hits of "+extra)

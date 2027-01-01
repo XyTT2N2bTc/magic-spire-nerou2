@@ -14,6 +14,7 @@ static func use(t,g,type: String,free: bool) -> Dictionary:
  return t.action(g,"card",{"uid":card.uid,"free":free})
 
 static func run(t) -> void:
+ outcome_henshin(t)
  var g=setup();var count=g.state.deck.size()
  for stage in range(1,5):
   var type="hannya_%d" % stage
@@ -151,3 +152,29 @@ static func gifts(t) -> void:
  t.check(not t.action(g,"card",{"uid":card.uid,"free":true}).ok and g.state==before,"HANNYA perfect and original henshin share nonstacking source")
  g=setup();g.state.mana=100;g.add_fixture("wrist",4)
  t.check(Give.play(t,g,"hannya_henshin",false).ok and g.state.mana==80 and g.state.energy==40 and g.state.equipment.is_empty(),"HANNYA perfect bound henshin retains actual release effect for zero energy")
+
+# Both henshin cards and both characters: the answer is the successful cast, with the shown chance.
+static func outcome_henshin(t) -> void:
+ var Piece=preload("res://tests/follow_through_cases.gd")
+ for role in ["original","witch"]:
+  for type in ["henshin","hannya_henshin"]:
+   for collar in [false,true]:
+    var g=setup() if role=="original" else Piece.witch()
+    g.state.equipment=[];g.state.composites=[];g.state.special_equipment=[];g.state.relics=[]
+    g.state.energy=20;g.state.mana=100;g.state.pressure=60
+    var belt=g._install_template("belt","thigh",8.0,10.0,true,"fixture",1,0,0,"thigh_root")
+    var cuffs=preload("res://tests/shackle_cases.gd").install(g,"handcuffs")
+    var blindfold=g.add_fixture("eyes",8.0)
+    g.state.relics=["cursed_blindfold"]
+    if collar: g._install_template("restriction_collar","neck",8.0,10.0,true,"fixture",3,0)
+    var card=Give.give(g,type)
+    var row=t.find_action(g,"card",{"uid":card.uid,"free":false})
+    var shown=g.release_outcome(row.payload)
+    if collar and type=="henshin":
+     t.check(not shown.valid and shown.reason==row.reason and shown.pieces.is_empty(),"OUTCOME ordinary henshin keeps the collar refusal "+role)
+     continue
+    var chance=g.Cards.metadata(g,type,card.uid).face_casting.bound.chance
+    t.check(shown.valid and shown.complete and is_equal_approx(shown.chance,chance) and chance<1.0 and chance>0.0,"OUTCOME henshin reports the shown cast chance "+role+type+": "+str(shown.chance))
+    t.check(shown.pieces[belt.id].high==0.0 and shown.pieces[cuffs.id].high==0.0 and shown.pieces[blindfold.id].low==8.0,"OUTCOME henshin releases all but the cursed blindfold "+role+type+str(collar))
+    g.state.sure_cast=true
+    t.check(Piece.submit(t,g,row) and Piece.lands(g,shown,true),"OUTCOME henshin equals the successful real play "+role+type+str(collar))

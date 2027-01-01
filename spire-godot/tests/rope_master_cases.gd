@@ -455,6 +455,7 @@ static func capture_evasion(t) -> void:
  t.check(g.state.evasion==2 and g.state.witch_charges.hand==0 and boss.rope_art.total==4,"CAPTURE EVASION witch hand preparation can intercept one initial rope independently")
 
 static func run(t) -> void:
+ preview_landing(t)
  capture_evasion(t)
  var g=encounter()
  var boss=g.RopeArt.master(g)
@@ -520,3 +521,26 @@ static func run(t) -> void:
  hogtie_action_overrides(t)
  hogtie_recovery(t)
  reported_turn_sequence(t)
+
+# The target preview lands where settlement does: sealed rope keeps a sliver and a card block stops the hit.
+static func preview_landing(t) -> void:
+ var Release=preload("res://core/release_view.gd")
+ var Give=preload("res://tests/curse_cases.gd")
+ for case in ["open","seal","submission","drunk"]:
+  var g=encounter()
+  var boss=g.RopeArt.master(g)
+  g.state.equipment=[];g.state.composites=[];g.state.links=[];g.state.special_equipment=[]
+  g.state.relics=[];g.state.energy=20
+  var rope=g._install_template("rope","calf",0.5,10.0,false,"fixture",1,0,0,"mid_calf")
+  boss.rope_art.seal=case=="seal"
+  boss.rope_art.submission=1 if case=="submission" else 0
+  boss.rope_art.drunk=1 if case=="drunk" else 0
+  var card=Give.give(g,"strain")
+  var row=t.find_action(g,"card",{"uid":card.uid,"target":rope.id,"free":false})
+  var spent=[boss.rope_art.submission,boss.rope_art.drunk]
+  var shown=Release.preview(g,row)
+  t.check(row.valid and [boss.rope_art.submission,boss.rope_art.drunk]==spent,"PREVIEW asking about the block spends nothing "+case)
+  t.check(g.dispatch(g.command(row.payload,g.state.version),g.state.version).ok,"PREVIEW real play commits "+case)
+  var item=g._equipment(rope.id)
+  var now=0.0 if item.is_empty() else item.durability
+  t.check(is_equal_approx(shown.after,now) and (now==0.0)==(case=="open") and (case in ["open","seal"] or now==0.5),"PREVIEW after equals the settled durability "+case+": "+str([shown.after,now]))

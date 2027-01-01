@@ -13,6 +13,7 @@ static func play(t,g,type: String,free: bool=false) -> Dictionary:
  return t.action(g,"card",{"uid":card.uid,"free":free})
 
 static func run(t) -> void:
+ outcome_authority(t)
  _patience_turn_window(t)
  var g=fresh()
  t.check(g.state.deck.size()==11 and g.state.deck.filter(func(c):return c.type=="witch_slip").size()==3 and g.state.deck.any(func(c):return c.type=="witch_magic_slip") and g.state.deck.any(func(c):return c.type=="witch_escape_practice") and not g.state.deck.any(func(c):return c.type=="witch_magic_hand"),"WITCH expansion exact eleven-card starter")
@@ -153,3 +154,30 @@ static func _training(t) -> void:
    t.check(Game.new(42).restore_snapshot(saved).ok,"WITCH training evolution restores consistently "+str([count,free]))
    g.Cards.end_powers(g);g._reset_piles()
    t.check(g.state.draw.any(func(item):return item.uid==card.uid and item.practice_plays==count+1),"WITCH training persists through session cleanup "+str([count,free]))
+
+# A rope master fight holding an ordinary, a locked, a shackled and a cursed piece, sealed rope and a bind.
+static func outcome_room():
+ var g=Game.new(42,false,"equipment",true,false,25,false,false,"witch")
+ g.state.room_encounters.entrance="rope_master_solo";g._start_battle()
+ g.state.equipment=[];g.state.composites=[];g.state.links=[];g.state.special_equipment=[]
+ g.state.relics=[];g.state.temporary_mana=0.0;g.state.mana=100.0;g.state.mana_max=100.0;g.state.energy=30
+ return g
+
+static func outcome_authority(t) -> void:
+ var Piece=preload("res://tests/follow_through_cases.gd")
+ var g=outcome_room()
+ var belt=g._install_template("belt","thigh",8.0,10.0,false,"fixture",1,0,0,"thigh_root")
+ var locked=g._install_template("belt","thigh",8.0,10.0,true,"fixture",1,0,0,"mid_thigh")
+ var cuffs=preload("res://tests/shackle_cases.gd").install(g,"handcuffs")
+ var blindfold=g.add_fixture("eyes",8.0)
+ g.state.relics=["cursed_blindfold"]
+ var rope=g._install_template("rope","calf",8.0,10.0,false,"fixture",1,0,0,"mid_calf")
+ var boss=g.RopeArt.master(g)
+ boss.rope_art.seal=true
+ g.state.guard_bind={"progress":30.0,"sources":{g.RopeArt.MASTER:{"enemy":boss.id,"energy":0}}}
+ var card=Give.give(g,"witch_authority")
+ var row=t.find_action(g,"card",{"uid":card.uid,"free":false})
+ var shown=g.release_outcome(row.payload)
+ t.check(shown.valid and shown.complete and shown.chance==1.0 and shown.pieces.size()==5,"OUTCOME authority answers for every piece: "+str(shown))
+ t.check([belt,locked,cuffs,blindfold].all(func(item):return shown.pieces[item.id].high==0.0) and shown.pieces[rope.id].low>0.0 and shown.bind=={"before":30.0,"low":0.0,"high":0.0},"OUTCOME authority takes everything but the sealed rope and clears the bind: "+str(shown))
+ t.check(Piece.submit(t,g,row) and Piece.lands(g,shown,true) and g.state.guard_bind.get("progress",0.0)==0.0,"OUTCOME authority equals the real play")
