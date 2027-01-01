@@ -306,9 +306,11 @@ static func lands(g, out: Dictionary, exact: bool) -> bool:
   if now<row.low-0.000001 or now>row.high+0.000001 or (exact and (not is_equal_approx(row.low,row.high) or not is_equal_approx(row.low,now))): return false
  return true
 
-# A tight cover over two equal pieces at one point: it must be worked first, and its removal leaves a tie.
-static func tie_group(g, slot: String, point: String) -> Array:
- return [piece(g,slot,point,6,10),piece(g,slot,point,6,10),piece(g,slot,point,1,1,1)]
+# A cover over two equal pieces at one point: it must be worked first, and its removal leaves a tie.
+# Strain takes the tightest first, so its cover is at full tightness; full tightness is immune to slip,
+# so a slip face needs a looser cover or nothing comes off.
+static func tie_group(g, slot: String, point: String, cover: float=1.0) -> Array:
+ return [piece(g,slot,point,6,10),piece(g,slot,point,6,10),piece(g,slot,point,cover,1,1)]
 
 static func escape(t, g, free: bool=false) -> Dictionary:
  var card=Give.give(g,"full_escape")
@@ -328,19 +330,19 @@ static func outcome_tied(t) -> void:
    var first={};var hit={}
    for seed_value in range(1,41):
     var g=fresh(seed_value) if character=="original" else witch(seed_value)
-    var pieces=tie_group(g,"thigh","thigh_root")
+    var pieces=tie_group(g,"thigh","thigh_root",0.5 if free else 1.0)
     g.state.energy=2
     var row=escape(t,g,free)
     var shown=g.release_outcome(row.payload)
     if seed_value==1:
      first=shown
      var a=shown.pieces[pieces[0].id];var b=shown.pieces[pieces[1].id]
-     if not free: t.check(shown.valid and shown.complete and shown.chance==1.0 and shown.pieces[pieces[2].id].high==0.0 and a.low<a.high and a.high==a.before and a.low==b.low and a.high==b.high,"OUTCOME tied follow-through reports both ends for each of the equal pieces "+character+str(free)+": "+str(shown))
+     t.check(shown.valid and shown.complete and shown.chance==1.0 and shown.pieces[pieces[2].id].high==0.0 and a.low<a.high and a.high==a.before and a.low==b.low and a.high==b.high,"OUTCOME tied follow-through reports both ends for each of the equal pieces "+character+str(free)+": "+str(shown))
     t.check(shown==first,"OUTCOME tied answer does not depend on the seed "+str(seed_value))
     t.check(submit(t,g,row) and lands(g,shown,false),"OUTCOME tied real play lands inside the answer "+str(seed_value))
     for i in range(2):
      if left(g,pieces[i].id)<6.0: hit[i]=true
-   if not free: t.check(hit.size()==2,"OUTCOME tied seeds really reach both equal pieces "+character+str(free)+": "+str(hit))
+   t.check(hit.size()==2,"OUTCOME tied seeds really reach both equal pieces "+character+str(free)+": "+str(hit))
 
 # Every script member of the run, so a member the trial forgets to put back shows up by itself.
 static func members(g) -> Dictionary:

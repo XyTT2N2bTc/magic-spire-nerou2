@@ -2896,7 +2896,7 @@ const VERDICT_REASON_CARRIERS=[
 # 也不改任何行的判定；表外写点、表内多写或少写一处都红。
 const VERDICT_UI_REASONS={"ui/main.gd::_action_tree_spec":1,"ui/main.gd::_manual_refusals":1}
 
-# Read-only answers that report in the verdict's shape (battle-rewrite-v2 section 7.2.5): they hand back the
+# Read-only answers that report in the verdict's shape (docs/spec/ondemand-copy.md): they hand back the
 # command row's verdict, or say that a payload has no preview. Nothing dispatches from them. Two-way.
 const VERDICT_ANSWERS=["core/release_view.gd::outcome","core/release_view.gd::_refused"]
 

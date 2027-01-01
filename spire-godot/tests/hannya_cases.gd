@@ -167,12 +167,12 @@ static func outcome_henshin(t) -> void:
     var blindfold=g.state.equipment.filter(func(item):return item.slot=="eyes")[0]
     var belt=g._install_template("belt","thigh",8.0,10.0,true,"fixture",1,0,0,"thigh_root")
     var cuffs=preload("res://tests/shackle_cases.gd").install(g,"handcuffs")
-    if collar: g._install_template("restriction_collar","neck",g.Equipment.maximum(3),g.Equipment.maximum(3),true,"fixture",3,0)
+    if collar: t.check(not g._install_template("restriction_collar","neck",1,1,true,"fixture",3).is_empty(),"OUTCOME fixture really wears the restriction collar "+role+type)
     var card=Give.give(g,type)
     var row=t.find_action(g,"card",{"uid":card.uid,"free":false})
     var shown=g.release_outcome(row.payload)
     if collar and type=="henshin":
-     t.check(not shown.valid and shown.reason==row.reason and shown.pieces.is_empty(),"OUTCOME ordinary henshin keeps the collar refusal "+role+": "+str([shown,row.valid,row.get("reason","")]))
+     t.check(not row.valid and not shown.valid and shown.reason==row.reason and shown.pieces.is_empty(),"OUTCOME ordinary henshin keeps the collar refusal "+role+": "+str([shown,row.valid,row.get("reason","")]))
      continue
     var chance=g.Cards.metadata(g,type,card.uid).face_casting.bound.chance
     t.check(shown.valid and shown.complete and is_equal_approx(shown.chance,chance) and chance<1.0,"OUTCOME henshin reports the shown cast chance "+role+type+": "+str([shown.chance,chance,shown.reason]))
