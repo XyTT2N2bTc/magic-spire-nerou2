@@ -2,6 +2,128 @@ extends RefCounted
 
 # Read-only presentation of existing physical layers and action previews.
 const REGIONS=preload("res://data/equipment.gd").PANEL_REGIONS
+const Replacement=preload("res://core/equipment_replacement.gd")
+
+# Escape cards that release restraints without asking for a target, and the faces that do.
+const OUTCOME_FACES={"full_escape":[false,true],"henshin":[false],"hannya_henshin":[false],"witch_authority":[false]}
+# One trial per tie branch. Past this the untried pieces are reported as undetermined.
+const OUTCOME_BRANCHES=32
+# Every Game member a card resolution may write besides `state`; each one is set aside for the trial.
+const TRIAL_MEMBERS=["_resource_feedback","_card_feedback","_card_notices","_equipment_read","_equipment_index_issues","copy_router_failures","debug_check_failures","_rope_observing","_rope_trial","_capture_onset_equipment","_copy_context","_recovery_target","_transition_log","_transition_written","_energy_pressure_pending","_card_energy_pressure_pending","_capture_energy_pending","_magic_failed","_scene_start"]
+
+# {valid, reason, chance, complete, pieces:{id:{before,low,high}}, bind:{before,low,high}}. A fresh
+# container that never depends on the seed and leaves no trace: ties are tried branch by branch, not
+# rolled. low==high is a certain result and 0 means taken off. `chance` is the casting success chance and
+# the durabilities are those of a successful cast.
+static func outcome(g, payload: Dictionary) -> Dictionary:
+ if payload.get("kind","")!="card" or bool(payload.get("free",false)) not in OUTCOME_FACES.get(payload.get("type",""),[]): return _refused("这张牌没有结果预览。")
+ var chosen=g.command_fact({"kind":"card","params":payload})
+ if chosen.is_empty(): return _refused("该行动已经失效，请重新选择。")
+ if not chosen.valid: return _refused(chosen.reason)
+ var chance=_cast_chance(g,chosen)
+ var before=_durabilities(g)
+ var bind_before=float(g.state.guard_bind.get("progress",0.0))
+ var path: Array=[]
+ var low={};var high={};var bind_low=bind_before;var bind_high=0.0
+ var gone: Array=[]
+ var complete=true
+ for branch in range(OUTCOME_BRANCHES):
+  var trial={"start":before,"path":path,"sizes":[],"stopped":false,"blocked_at":null,"gone":null}
+  var end=_trial(g,chosen,trial)
+  # A roll nobody enumerates matters only if some piece changed after it.
+  var cut=trial.stopped or (trial.blocked_at!=null and trial.blocked_at!=end.pieces)
+  if cut:
+   complete=false
+   gone=trial.gone
+  for id in before:
+   var left=float(end.pieces.get(id,0.0))
+   low[id]=minf(low.get(id,left),left);high[id]=maxf(high.get(id,left),left)
+  bind_low=minf(bind_low,end.bind);bind_high=maxf(bind_high,end.bind)
+  var sizes: Array=trial.sizes
+  var last=sizes.size()-1
+  while last>=0 and path[last]+1>=sizes[last]: last-=1
+  if last<0: break
+  path.resize(last+1);path[last]+=1
+  if branch==OUTCOME_BRANCHES-1:
+   complete=false
+   gone=trial.gone
+ var pieces={}
+ for id in before:
+  # Only what was already off before the first open choice is certain in an incomplete answer.
+  var settled=complete or id in gone
+  pieces[id]={"before":before[id],"low":low[id] if settled else 0.0,"high":high[id] if settled else before[id]}
+ if not complete: bind_low=0.0;bind_high=bind_before
+ return {"valid":true,"reason":"","chance":chance,"complete":complete,"pieces":pieces,"bind":{"before":bind_before,"low":bind_low,"high":bind_high}}
+
+static func _refused(reason: String) -> Dictionary:
+ return {"valid":false,"reason":reason,"chance":0.0,"complete":true,"pieces":{},"bind":{}}
+
+static func _cast_chance(g, chosen: Dictionary) -> float:
+ var p=chosen.payload
+ if not g.Cards.uses_magic(p): return 1.0
+ return g.cast_view(g.Cards.cast_profile(g,p.type,chosen.mana>0,p.get("free"),p.get("uid",""))).chance
+
+static func _durabilities(g) -> Dictionary:
+ var result={}
+ for item in g.action_targets(): result[item.id]=float(item.durability)
+ return result
+
+# One branch on a copy of the run: pay, settle the card, clean up, read. Nothing here returns early, and
+# the caller of _run continues even if the card code fails, so the members are always put back.
+static func _trial(g, chosen: Dictionary, trial: Dictionary) -> Dictionary:
+ var original=g.state
+ var saved={}
+ for name in TRIAL_MEMBERS: saved[name]=g.get(name)
+ g.state=Replacement.trial_copy(original)
+ g._resource_feedback=null
+ g._card_feedback=[];g._card_notices=[];g._equipment_read={};g._copy_context={};g._capture_energy_pending={}
+ g._equipment_index_issues=g._equipment_index_issues.duplicate()
+ g.copy_router_failures=g.copy_router_failures.duplicate()
+ g.debug_check_failures=g.debug_check_failures.duplicate()
+ g._transition_log=g._transition_log.duplicate()
+ g._transition_written=g._transition_written.duplicate(true)
+ g._recovery_target="";g._magic_failed=false;g._energy_pressure_pending=false;g._card_energy_pressure_pending=0.0
+ g._rope_observing=false;g._rope_trial=true;g._capture_onset_equipment=false
+ g._outcome_trial=trial
+ _run(g,chosen.duplicate(true))
+ var end={"pieces":_durabilities(g),"bind":float(g.state.guard_bind.get("progress",0.0))}
+ # Pieces the branch removed are reported as 0, so compare them in the same form.
+ if trial.blocked_at!=null:
+  for id in trial.blocked_at:
+   if not end.pieces.has(id): end.pieces[id]=0.0
+ g._outcome_trial={}
+ g.state=original
+ for name in TRIAL_MEMBERS: g.set(name,saved[name])
+ return end
+
+static func _run(g, c: Dictionary) -> void:
+ g.state.energy-=c.cost
+ g._pay_mana(c.mana_payment)
+ g.Cards.settle(g,c,g._card(c.payload.uid),true)
+ g._cleanup()
+
+# The first point where a branch leaves the certain path: remember what is already off.
+static func _mark_open(g) -> void:
+ if g._outcome_trial.gone!=null: return
+ var left=_durabilities(g)
+ g._outcome_trial.gone=g._outcome_trial.start.keys().filter(func(id):return left.get(id,0.0)<=0.0)
+
+static func trial_pick(g, size: int) -> int:
+ var trial=g._outcome_trial
+ if trial.blocked_at!=null:
+  trial.stopped=true
+  return -1
+ if size<=1: return 0
+ _mark_open(g)
+ var depth=trial.sizes.size()
+ trial.sizes.append(size)
+ if depth==trial.path.size(): trial.path.append(0)
+ return trial.path[depth]
+
+static func trial_blocked(g) -> void:
+ if g._outcome_trial.blocked_at!=null: return
+ _mark_open(g)
+ g._outcome_trial.blocked_at=_durabilities(g)
 
 static func regions(g, bodies: Array) -> Array:
  var result=[]
@@ -52,6 +174,8 @@ static func preview(g, c: Dictionary) -> Dictionary:
   if p.kind=="manual": result.headline="整件取下"
   return result
  var damage=0.0
+ var released={}
+ var direct=false
  if p.has("preview"):
   var source=p.preview
   damage=source.damage+p.get("tool_bonus",{}).get("damage",0.0)
@@ -91,8 +215,6 @@ static func preview(g, c: Dictionary) -> Dictionary:
   if before_tier!=after_tier: result.note=(result.note+" · " if result.note!="" else "")+"紧度 %d档 → %d档" % [before_tier,after_tier]
  if c.mana>0: result.note=(result.note+" · " if result.note!="" else "")+"施法成功时"
  return result
- var released={}
- var direct=false
 
 # Where the row's damage leaves the piece: the same delivery, block and landing rules settlement uses,
 # applied to a copy. Only a card in play can be blocked, and one block covers all of its hits.

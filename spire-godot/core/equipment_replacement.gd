@@ -8,7 +8,7 @@ static func plan(g, requests: Array, source: String, protected_ids: Array=[]) ->
  var art_trial=g._rope_trial;g._rope_trial=true
  var feedback=g._resource_feedback
  g._resource_feedback=null
- g.state=_trial_copy(original)
+ g.state=trial_copy(original)
  var result=_plan(g,requests,source,protected_ids)
  # Factories can displace equipment without explicit removal units in a direct plan.
  if result.ok and (result.removed+result.lost_links).any(func(id):return id in protected_ids):
@@ -108,7 +108,7 @@ static func _force_special_live(g, type: String, tier: int, source: String) -> D
 # Trial copies own a shallow log array: appends during a trial land in the draft,
 # never in the live array, while _after/_commit_changes still carry the wording.
 # Entries stay shared because trial code only appends, it never rewrites history.
-static func _trial_copy(state: Dictionary) -> Dictionary:
+static func trial_copy(state: Dictionary) -> Dictionary:
  var copy={}
  for key in state:
   var value=state[key]
@@ -308,7 +308,7 @@ static func _plan(g, requests: Array, source: String, protected_ids: Array) -> D
  var normalized=_normalize(g,requests)
  if not normalized.ok: return normalized
  var specs=normalized.requests
- var before=_trial_copy(g.state)
+ var before=trial_copy(g.state)
  var mandatory=[]
  var mandatory_ids=[]
  for request in specs:
@@ -325,7 +325,7 @@ static func _plan(g, requests: Array, source: String, protected_ids: Array) -> D
  if direct.ok: return direct
  # Factory-made prototypes, solely for capacity demand and comparison geometry.
  # This scratch state is discarded, including any factory RNG and emitted text.
- g.state=_trial_copy(before)
+ g.state=trial_copy(before)
  g.state.equipment=[];g.state.composites=[];g.state.special_equipment=[];g.state.links=[]
  var new_pieces=[]
  var prototypes=[]
@@ -340,7 +340,7 @@ static func _plan(g, requests: Array, source: String, protected_ids: Array) -> D
   var incoming=new_pieces.filter(func(piece):return g.SpecialEquipment.is_special(piece) and g.SpecialEquipment.exclusive_family(piece.type)==family)
   if incoming.is_empty() or replacement_value(g,incoming[0])<replacement_value(g,old): return _fail("替换需要更高品质的同族新装备。")
  var demand=_counts(g,new_pieces)
- g.state=_trial_copy(before)
+ g.state=trial_copy(before)
  var existing=_counts(g,g.physical_pieces()+g.state.special_equipment)
  var mandatory_counts={}
  for unit in mandatory:
@@ -429,7 +429,7 @@ static func _sets(units: Array, remaining: Dictionary, chosen: Array, search: Di
   _sets(units,next,chosen+[i],search)
 
 static func _trial(g, before: Dictionary, specs: Array, source: String, units: Array, deficit: Dictionary={}, forced: bool=false) -> Dictionary:
- g.state=_trial_copy(before)
+ g.state=trial_copy(before)
  # Only ids, templates and the shoulder flag are read back, and all three
  # survive the removal, so the trial keeps references instead of a deep copy.
  var old_targets=g.action_targets()
@@ -487,7 +487,7 @@ static func _trial(g, before: Dictionary, specs: Array, source: String, units: A
  for link in g.state.links:
   if g.Links.validate(link,anchors,g.state.links)!="": return _fail("替换后的链接结构校验失败。")
  if not forced and not units.is_empty() and _same_loadout(before,g.state): return _fail("替换后装备没有变化。")
- return {"ok":true,"reason":"","requests":specs,"removed":removed,"installed":installed.duplicate(true),"lost_links":lost,"comparisons":comparison.rows,"score":comparison.score,"_after":_trial_copy(g.state)}
+ return {"ok":true,"reason":"","requests":specs,"removed":removed,"installed":installed.duplicate(true),"lost_links":lost,"comparisons":comparison.rows,"score":comparison.score,"_after":trial_copy(g.state)}
 
 static func _transfer(g, links: Array, anchors: Array) -> Array:
  var options=[]

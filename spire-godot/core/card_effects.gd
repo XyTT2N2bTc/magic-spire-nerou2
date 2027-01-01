@@ -1745,7 +1745,9 @@ static func _resolve_sweep(g, p: Dictionary, extra_hit: bool=false) -> void:
 static func _sweep_hit(g, chain: Dictionary, reserved: Dictionary, number: int, damage_only: bool) -> bool:
  var choices=_follow_through_targets(g,chain,reserved)
  if choices.is_empty(): return false
- var choice=choices[g._random_index("card_target",choices.size()) if choices.size()>1 else 0]
+ var index=g._tie_index(choices.size())
+ if index<0: return false
+ var choice=choices[index]
  var target=g._equipment(choice.target)
  chain.slot=choice.slot;chain.target=choice.target
  chain.points=continuation_points(g,target,choice.slot)
