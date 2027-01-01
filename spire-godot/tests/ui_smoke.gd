@@ -151,8 +151,13 @@ func close_reveal() -> void:
  await mouse_button(beside,MOUSE_BUTTON_LEFT,false)
  check(not ui.show_card_reveal and ui.view.version==version,"REVEAL a click beside the cards closes them before the next step")
 
+# Back to the page and its cards, the way a player gets there: the look at what is worn closed by its own key,
+# then an open drawer by its own.
 func close_information() -> void:
  await close_reveal()
+ if looking():
+  await click_control(ui.find_child("RestraintClose",true,false))
+  check(not looking(),"PANEL the look at what is worn closes before returning to cards")
  var close=ui.find_child("CloseDrawer",true,false)
  if close==null: return
  var point=close.get_global_rect().get_center()
@@ -168,8 +173,9 @@ func looking() -> bool:
 # Looks at what is worn by a real click on the body entry ("+"), unless the look-only picker is already
 # open. Returns that picker, null when none opened.
 func look_body() -> Control:
+ if looking(): return ui.find_child("RestraintPicker",true,false)
  await close_information()
- if not looking(): await click_control(ui.body_buttons.region_head)
+ await click_control(ui.body_buttons.region_head)
  check(looking(),"BODY a click on the body entry opens the look-only restraint picker")
  return ui.find_child("RestraintPicker",true,false) if looking() else null
 
