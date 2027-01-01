@@ -1891,8 +1891,8 @@
     },
     "restraint_expand_overlay": {
       "file": "ui/battle/restraint_picker.gd",
-      "find": "if expanded!=\"\" and not Rect2(_layout.expand[expanded].stay).grow(0.5).has_point(point):",
-      "replace": "if expanded!=\"\" and (move or not Rect2(_layout.expand[expanded].stay).grow(0.5).has_point(point)):",
+      "find": "if expanded!=\"\" and not on_detail and not Rect2(_layout.expand[expanded].stay).grow(0.5).has_point(point):",
+      "replace": "if expanded!=\"\" and not on_detail and (move or not Rect2(_layout.expand[expanded].stay).grow(0.5).has_point(point)):",
       "suite": "body_layout",
       "execution": "ui"
     },
@@ -1933,8 +1933,8 @@
     },
     "restraint_pick_pages": {
       "file": "ui/battle/restraint_picker.gd",
-      "find": "func():page=String(region);_key=[];",
-      "replace": "func():_key=[];",
+      "find": " page=region;_key=[];configure(_ui,_data)",
+      "replace": " _key=[];configure(_ui,_data)",
       "suite": "body_layout",
       "execution": "ui"
     },
