@@ -55,12 +55,62 @@ static func card_result(ui, before: Dictionary, payload: Dictionary, result: Dic
 
 const ACTION_NAMES={"carried_apply":"施加备用装备","apply":"施加装备","turn_install":"持续施加","equipment_batch":"连续施加","split_burst":"全身施加","split":"分裂","special_install":"佩戴装备","pause":"停顿","install":"施加装备","assembly":"施加整套装备","tighten_budget":"加固","tighten":"加固","lock":"上锁","charge":"蓄力","bind_prepare":"准备捕缚","bind_apply":"施加捕缚","bind_gain":"推进捕缚","capture":"执行收押","six_prepare":"展开六缚阵","six_opening":"六重束装","six_tease":"戏弄封缚","six_tune":"调教升温","six_composite":"复合束装","six_finale":"六缚齐收","iron_stunned":"系统失灵","iron_bind_gain":"推进捕缚","iron_restraints":"皮革束缚","iron_composite":"复合束装","iron_recharge":"补充电量","iron_upgrade":"强化系统","art_intro":"隆重介绍","art_domain":"领域展开","art_sweep":"看我手速","art_tighten":"收紧！","art_tightest":"收到最紧！","art_refill":"补充绳索","art_weave":"编织绳网","art_enchant":"绳索附魔","art_admire":"欣赏作品并指指点点","art_seal":"我已探明施加","art_grief":"悲伤逆流成河","art_revive":"回来吧我亲爱的手","art_prepare":"跃跃欲试","art_status":"硬上弓","art_patch":"查漏补缺","art_respect":"你必须尊重艺术","art_play":"调弄","art_rest":"手累了歇会","art_help":"我来帮忙","delayed":"行动被打断","leave":"离场","idle":"停顿","unseen":"视线受阻","guard_sequence":"连续施加"}
 
+# Motion band of an enemy step, a row of ui/battle/battle_motion.gd ENEMY_BANDS, by its kind. A kind left out
+# plays as "apply" when its step changed restraints and as "self" when not: a move made of several operations
+# plays each of them as a step of its own kind, so what is left under its own name often changes nothing.
+const MOVES={
+ "charge":"self","bind_prepare":"self","six_prepare":"self","art_prepare":"self","art_refill":"self","art_respect":"self","art_rest":"self","art_help":"self",
+ "iron_recharge":"self","iron_upgrade":"self","iron_stunned":"self","puppet_awaken":"self","puppet_mend":"self","delayed":"self","unseen":"self","pause":"self",
+ "idle":"miss",
+ "tighten":"tighten","tighten_budget":"tighten","art_tighten":"tighten","bind_gain":"tighten","iron_bind_gain":"tighten",
+ "lock":"lock","art_seal":"lock",
+ "apply":"apply","carried_apply":"apply","turn_install":"apply","install":"apply","special_install":"apply","equipment_batch":"apply","iron_restraints":"apply","debuff":"apply",
+ "assembly":"set","iron_composite":"set","six_composite":"set","six_finale":"set","split_burst":"set","art_tightest":"set",
+ "bind_apply":"bind","capture":"capture",
+}
+# What proves that a step landed, besides the pieces its records name: one of these fields; a kind the rules
+# only record once it took effect; a target to tighten or lock; for a kind that names no piece, the worn
+# pieces or the tiers that differ between the two sides of the commit.
+const LANDED_FIELDS=["guard_bind","flask_theft","temporary_curse"]
+const LANDED_ALWAYS=["debuff","capture","turn_install","art_seal"]
+const LANDED_BY_SLOT=["tighten","lock"]
+const LANDED_BY_VIEW={"assembly":"worn","install":"worn","iron_restraints":"worn","iron_composite":"worn","detective_tighten":"tier"}
+
+# How many pieces a step put on or changed, 0 for a miss. `records` are the data of its log entries; their
+# sentences are never read.
+static func landed(step: Dictionary, records: Array, before: Dictionary, after: Dictionary) -> int:
+ var named={};var unnamed=0
+ for data in records:
+  if data.has("equipment"): named[data.equipment]=true
+  elif data.has("installed_name"): unnamed+=1
+ if named.size()+unnamed>0: return named.size()+unnamed
+ if step.kind in LANDED_ALWAYS or records.any(func(data):return LANDED_FIELDS.any(func(field):return data.has(field))): return 1
+ if step.kind in LANDED_BY_SLOT: return mini(step.slots.size(),1)
+ return changed_by_view(step,before,after) if LANDED_BY_VIEW.has(step.kind) else 0
+
+static func changed_by_view(step: Dictionary, before: Dictionary, after: Dictionary) -> int:
+ var old={};var named={};var changed={}
+ for body in before.get("body_groups",[]): old.merge(body.targets)
+ for i in range(before.logs.size(),after.logs.size()): named[after.logs[i].data.get("equipment","")]=true
+ for body in after.get("body_groups",[]):
+  if not step.slots.is_empty() and not step.slots.any(func(slot):return slot in body.slots): continue
+  for id in body.targets:
+   if LANDED_BY_VIEW[step.kind]=="tier":
+    if old.has(id) and body.targets[id].tier>old[id].tier: changed[id]=true
+   elif not old.has(id) and not named.has(id): changed[id]=true
+ return changed.size()
+
+static func motion_band(kind: String, pieces: int) -> String:
+ var band=String(MOVES.get(kind,"apply" if pieces>0 else "self"))
+ return band if band=="self" or pieces>0 else "miss"
+
 # Group committed events by exact enemy instance and operation; never parse names.
 static func enemy_key(action: Dictionary) -> String:
  return "" if action.is_empty() else "%s:%s:%s" % [action.enemy_id,action.sequence,action.kind]
 
 static func steps(before: Dictionary, after: Dictionary, sounds: Array=[], entry_binds: Array=[]) -> Array:
  var result=[]
+ var records=[]
  var scoped={}
  for sound in sounds:
   if not sound is Dictionary: continue
@@ -87,10 +137,15 @@ static func steps(before: Dictionary, after: Dictionary, sounds: Array=[], entry
       if cue not in cues: cues.append(cue)
      scoped.erase(hidden_key)
    result.append({"key":key,"enemy_id":action.enemy_id,"actor":action.actor,"kind":action.kind,"title":ACTION_NAMES.get(action.kind,"行动"),"slots":[],"texts":[],"sound_feedback":cues,"binds":[]})
+   records.append([])
   if bind: result.back().binds.append(i)
   for slot in action.slots:
    if slot not in result.back().slots: result.back().slots.append(slot)
   result.back().texts.append(log.text)
+  records.back().append(log.data)
+ for i in range(result.size()):
+  result[i].pieces=landed(result[i],records[i],before,after)
+  result[i].band=motion_band(result[i].kind,result[i].pieces)
  return result
 
 static func equipment_changes(before: Dictionary, after: Dictionary) -> Array:

@@ -76,6 +76,54 @@ const TRAIL_LAGS=[0.008,0.016,0.024]
 const TRAIL_ALPHAS=[0.35,0.2,0.1]
 const TRAIL_STRETCH=0.35
 
+# Enemy action. One row per band of ui/combat_feedback.gd MOVES, in canvas pixels before ENEMY_FORCE: the way
+# the portrait goes towards the hero, its lift and growth in place, and the swing and count of the screen
+# shake when it lands (per_piece: what each piece after the first adds, up to most; from `many` pieces on
+# the shake counts many_pulses). ENEMY_FORCE scales every distance and swing, never a count or a length.
+const ENEMY_FORCE=0.6
+const ENEMY_BANDS={
+ "self":{"forward":0.0,"lift":14.0,"growth":0.05,"swing":0.0,"pulses":0},
+ "miss":{"forward":28.0,"lift":0.0,"growth":0.0,"swing":0.0,"pulses":0},
+ "tighten":{"forward":56.0,"lift":0.0,"growth":0.0,"swing":5.0,"pulses":1},
+ "lock":{"forward":56.0,"lift":0.0,"growth":0.0,"swing":6.0,"pulses":1},
+ "apply":{"forward":72.0,"lift":0.0,"growth":0.0,"swing":6.0,"pulses":1,"per_piece":1.0,"most":9.0,"many":3,"many_pulses":2},
+ "set":{"forward":96.0,"lift":0.0,"growth":0.0,"swing":8.0,"pulses":2},
+ "bind":{"forward":96.0,"lift":0.0,"growth":0.0,"swing":9.0,"pulses":2},
+ "capture":{"forward":120.0,"lift":0.0,"growth":0.0,"swing":10.0,"pulses":3},
+}
+# Its clock, for a step of ENEMY_STEP seconds; another feedback speed scales all of it alike. Out, a stop, back,
+# both ways on ease_out; the shake starts ENEMY_HIT after the start, when nearly all of the way is done.
+const ENEMY_STEP=1.3
+const ENEMY_OUT=0.18
+const ENEMY_HOLD=0.08
+const ENEMY_BACK=0.34
+const ENEMY_HIT=0.11
+# Steps of one enemy in a row: the way and the swing of the second, and of every later one, are these shares
+# of a first step's; such a step shakes once at most and takes ENEMY_REPEAT_STEP of the length.
+const ENEMY_REPEAT=[1.0,0.6,0.4]
+const ENEMY_REPEAT_STEP=0.6
+# The front edge of a moving portrait stops this far past the hero picture's right edge; with reduced motion
+# a still outline of ENEMY_OUTLINE marks the acting enemy instead.
+const ENEMY_HERO_GAP=16.0
+const ENEMY_OUTLINE=4.0
+
+# What a step plays: `repeat` steps of the same enemy came right before it and `pieces` restraints changed.
+# length is its share of a full step.
+static func enemy_move(band: String, pieces: int, repeat: int) -> Dictionary:
+ var row=ENEMY_BANDS[band]
+ var share=ENEMY_FORCE*float(ENEMY_REPEAT[mini(repeat,ENEMY_REPEAT.size()-1)])
+ var swing=float(row.swing);var pulses=int(row.pulses)
+ if row.has("per_piece"):
+  swing=minf(swing+float(row.per_piece)*maxi(0,pieces-1),float(row.most))
+  if pieces>=int(row.many): pulses=int(row.many_pulses)
+ return {"forward":float(row.forward)*share,"lift":float(row.lift)*ENEMY_FORCE,"growth":float(row.growth)*ENEMY_FORCE,
+  "swing":swing*share,"pulses":mini(pulses,1) if repeat>0 else pulses,"length":ENEMY_REPEAT_STEP if repeat>0 else 1.0}
+
+# How far along its way the portrait is `at` seconds into a step of ENEMY_STEP: 0 -> 1, a stop, 1 -> 0.
+static func enemy_way(at: float) -> float:
+ if at<ENEMY_OUT: return ease_out(at/ENEMY_OUT)
+ return 1.0-ease_out((at-ENEMY_OUT-ENEMY_HOLD)/ENEMY_BACK)
+
 # Scale (about 1), turn and rise of a floating icon at a moment, for a node `phase` radians along.
 static func tree_float(at: float, phase: float) -> Vector3:
  return Vector3(1.0+TREE_FLOAT_SCALE*sin(at*TREE_FLOAT_SPEEDS.x+phase),TREE_FLOAT_TURN*sin(at*TREE_FLOAT_SPEEDS.y+phase),TREE_FLOAT_RISE*sin(at*TREE_FLOAT_SPEEDS.z+2.0*phase))
