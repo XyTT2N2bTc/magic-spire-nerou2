@@ -15,6 +15,8 @@
 - 不含：规则数值与候选资格语义本身、存档与随机、`ui/main.gd` 的展示编排（见 `docs/spec/response-pipeline.md`）。
 - 明文口径：提交身份＝指令形状（`kind`＋`params`）＋`expected_version`；`kind` 与 `params` 只用稳定 ID，
   不含候选提交身份 id；任何地方重算 `valid`／`reason` 的第二份判定实现都算未完成。
+  只读答复（`Game.release_outcome`，见 `docs/spec/ondemand-copy.md`）沿用 `valid`／`reason` 的字段形状：
+  只搬运判定行的结论或说明没有预览，不派发任何指令；声明表＝`tests/architecture_cases.gd::VERDICT_ANSWERS`。
 
 ## 接口
 
