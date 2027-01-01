@@ -362,7 +362,7 @@ func start_drag(uid: String, slot: String) -> void:
  if ui._close_body_overlay(): ui.render();await frames()
  await lift(card_point(uid))
  check(root.gui_is_dragging(),"native card drag starts")
- check(ui.active_drag.get("card_uid","")==uid and ui.find_child("BodyOverlay",true,false)==null,"DRAG a body card drag keeps its target context and opens no body layer")
+ check(ui.active_drag.get("card_uid","")==uid and ui.find_child("BodyOverlay",true,false)==null and not looking(),"DRAG a body card drag keeps its target context and opens no body layer")
  var zone=ui.find_child("BodyCardPlayArea",true,false)
  if zone==null: return
  var version=ui.view.version
