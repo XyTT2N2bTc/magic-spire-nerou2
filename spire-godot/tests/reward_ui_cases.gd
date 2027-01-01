@@ -619,7 +619,7 @@ static func cover_faults(ui, boxes: Array) -> Array:
  var out=[];var outer=boxes.map(func(box):return [box.name,area(box)])
  for i in range(boxes.size()):
   if not ui.get_viewport_rect().encloses(outer[i][1]): out.append(["off canvas",outer[i]])
-  var inner=shown(boxes[i],"*","Label").filter(func(node):return node.text!="").map(func(node):return [node.text,inked(node)])
+  var inner=(shown(boxes[i],"*","Label")+([boxes[i]] if boxes[i] is Label else [])).filter(func(node):return node.text!="").map(func(node):return [node.text,inked(node)])
   inner.append_array(shown(boxes[i],"Clock").map(func(node):return ["clock",area(node)]))
   for j in range(inner.size()):
    if not outer[i][1].grow(0.5).encloses(inner[j][1]): out.append(["cut",outer[i],inner[j]])
