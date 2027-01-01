@@ -597,7 +597,7 @@ static func shown(root: Node, pattern: String, type: String="") -> Array:
 # The part of a label its text covers.
 static func inked(label: Label) -> Rect2:
  var width=label.size.x;var lines=label.get_line_count()
- if lines==1: width=label.get_theme_font("font").get_string_size(label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,label.get_theme_font_size("font_size")).x
+ if lines==1: width=preload("res://tests/service_ui_cases.gd")._text_width(label)
  var left=0.0
  if label.horizontal_alignment==HORIZONTAL_ALIGNMENT_CENTER: left=(label.size.x-width)/2.0
  elif label.horizontal_alignment==HORIZONTAL_ALIGNMENT_RIGHT: left=label.size.x-width
@@ -660,12 +660,17 @@ static func enchantment_page_faults(ui, locale: String) -> Array:
  if chosen!="" and area(root.find_child("EnchantmentCards",true,false)).position.y<area(boxes[0]).end.y: out.append("time left over the cards")
  return out+cover_faults(ui,boxes)
 
+# Enters the rest page of a fresh run and lets it draw before the caller reads it.
+static func enter_rest(t) -> void:
+ var ui=t.ui
+ ui.restart(42);ui.game.state.room="rest";ui.game._start_rest();ui.render();await t.frames()
+
 static func rest_reward_layout(t) -> void:
  var ui=t.ui
  var Pointer=preload("res://tests/target_sidebar_ui_cases.gd")
  var Localized=preload("res://tests/localization_ui_cases.gd")
  for kind in ["rest_rare","rest_card","rest_flask","rest_begin"]:
-  ui.restart(42);ui.game.state.room="rest";ui.game._start_rest();ui.render();await t.frames()
+  await enter_rest(t)
   var before=ui.game.export_snapshot()
   var controls=[ui.find_child("Reward_card_uncommon",true,false),ui.find_child("Reward_card_rare",true,false),ui.find_child("Reward_item_flask",true,false)]
   t.check(controls.all(func(button):return button!=null and button.size==Vector2(656,94)) and controls.all(func(button):return button.position.x==controls[0].position.x),"REST UI three options share reward-card width, height and alignment")
@@ -730,7 +735,7 @@ static func rest_reward_layout(t) -> void:
  for role in ["original","witch"]:
   ui.selected_character=role
   for port in [Vector2i(1600,900),Vector2i(1280,720)]:
-   t.root.size=port;ui.restart(42);ui.game.state.room="rest";ui.game._start_rest();ui.render();await t.frames()
+   t.root.size=port;await enter_rest(t)
    var start=ui.game.export_snapshot()
    for locale in TIME_COPY:
     ui._set_language(locale);await t.frames()
