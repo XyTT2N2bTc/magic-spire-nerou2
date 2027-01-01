@@ -45,12 +45,12 @@ static func build(ui, shop_capsule: Rect2=Rect2()) -> void:
    uses.name="FlaskDepositUses" if op=="deposit" else "FlaskWithdrawUses"
    uses.tooltip_text=("本回合可存入%d次" if op=="deposit" else "本回合可取出%d次") % left;uses.mouse_filter=Control.MOUSE_FILTER_STOP
    ui._place(uses,Rect2(123,50 if op=="deposit" else 66,91,18),panel)
-  var choice=Queries.find(ui.view,"flask",{"op":op})
+  var choice=_row(ui,op)
   if choice.is_empty(): continue
   var label="存入" if op=="deposit" else "取出"
-  var button=ui._button(label,func():ui.command_router.emit(String(choice.payload.get("kind","")),choice),Palette.color(&"accent.focus"))
+  var button=ui._button(label,func():_send(ui,choice),Palette.color(&"accent.focus"))
   button.name="FlaskDeposit" if op=="deposit" else "FlaskWithdraw"
-  button.disabled=not choice.valid;button.tooltip_text=ui.detail_of(choice) if choice.valid else choice.reason
+  button.disabled=not choice.valid;button.tooltip_text=_words(ui,choice)
   button.add_theme_font_size_override("font_size",14 if in_shop else 13);button.custom_minimum_size.y=28
   ui.Palette.style_button(button,Palette.color(&"accent.focus"),"quiet")
   for state in ["normal","hover","pressed","focus","disabled"]:
@@ -114,10 +114,18 @@ static func transfer_key(ui, parent: Control, op: String, rect: Rect2) -> Button
 static func _row(ui, op: String) -> Dictionary:
  return Queries.find(ui.view,"flask",{"op":op})
 
+# Every transfer, whichever page it is on, is submitted by its row's own command with the row as payload.
+static func _send(ui, row) -> void:
+ ui.command_router.emit(String(row.payload.get("kind","")),row)
+
+# What a key says about its row: the detail while the row can be used, its reason while it cannot.
+static func _words(ui, row):
+ return ui.detail_of(row) if row.valid else String(row.reason)
+
 static func _press(ui, op: String, key: Button) -> void:
  var row=_row(ui,op)
  if row.is_empty() or not row.valid: return
- ui.command_router.emit(String(row.payload.get("kind","")),row)
+ _send(ui,row)
  # A commit closes every detail panel. The key outlives it under the same pointer or keyboard focus, so it
  # tells anew what it can do now; a finger that lifts leaves the key and takes the panel along.
  if is_instance_valid(key) and key.is_inside_tree() and (key.is_hovered() or key.has_focus(true)): DetailHint.open(key)
@@ -129,7 +137,7 @@ static func _key_entry(ui, op: String) -> Dictionary:
  var row=_row(ui,op)
  var detail=""
  if not row.is_empty():
-  detail=ui.detail_of(row) if row.valid else String(row.reason)
+  detail=_words(ui,row)
   if not row.valid and ui.view.mana_flask[key.limited]: detail+="\n"+key.left % int(ui.view.mana_flask[key.remaining])
  return {"label":key.title,"detail":detail}
 

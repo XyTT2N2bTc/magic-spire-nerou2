@@ -43,11 +43,9 @@ static func regions(canvas: Vector2, tokens: Dictionary) -> Dictionary:
   "hero_status":Rect2(386,196,52,306),
   "enemy_stage_left":788.0,
   "enemy_stage_width":780.0+wide,
-  # The superseded hand fan band; the fan stands in hand_transit.
-  "hand_band":Rect2(398.0,630.0,904.0,270.0),
   "hand_card_height":252.0,
   # Body entry dock (left column below the header) and the body detail overlay: full width from the
-  # header down to y=546, above hand_band (630). The action tree is folded while the overlay shows.
+  # header down to y=546, above the hand row (y 630). The action tree is folded while the overlay shows.
   # Layer order (ui/main.gd z_index): overlay 170 (detail columns 180) < folded action tree 190 <
   # raised hand card 200 < the dim of the open action tree 205 < that tree 206 < drawers and modals.
   "side_dock":Rect2(0,64,260,531),
@@ -64,8 +62,8 @@ static func regions(canvas: Vector2, tokens: Dictionary) -> Dictionary:
  # Layout v2 keys (docs/record/proposals/battle-rewrite-v2.md §3.2). A key without a reader yet keeps
  # its value here; the superseded keys above keep their values until their readers move. The table has
  # one desktop and one coarse column; extra width only widens enemy_stage.
- # hand_band and overlay already name the superseded rects, so the v2 hand band is card_band
- # and the v2 body detail layer is detail_overlay.
+ # overlay names the superseded body detail rect: the v2 hand band is card_band and the v2 body
+ # detail layer is detail_overlay.
  # mana_stock, mana_deposit and mana_withdraw stand in one column right of mana_bottle, each key a whole
  # hit square, so card_band starts right of them.
  # Transitional keys: hand_transit holds the fan at its present card size between the two piles until the
