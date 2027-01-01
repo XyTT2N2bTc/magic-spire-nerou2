@@ -67,6 +67,25 @@ static func bottle_shows_current_mana(t) -> void:
   presenter.set_process(true)
   var paid=["45","","10","45/100"]
   t.check(cast and first==[paid,[["mana",0.0,0.45 if reduced else 0.5]]] and last==[paid,[["mana",0.0,0.45]]],"FLASK UI bottle_shows_current_mana: a spell takes the temporary part first and the liquid lands on the own part, at once with reduced motion: "+str([reduced,cast,first,last]))
+ # The bubbles of the temporary part stand still under reduced motion and rise when it is off. Real frames drive
+ # the page; the bubble phase is read off the bottle node, which only its own frame step writes.
+ var bubbles=[]
+ for reduced in [true,false]:
+  ui.restart(42);ui.game.state.temporary_mana=20.0;ui.display_settings.reduced_card_motion=reduced;ui.render();await t.frames()
+  var glass=ui.find_child("ManaFlask",true,false)
+  var bubble_phase=glass._bubbling
+  await t.frames(5)
+  bubbles.append([reduced,glass._bubbling!=bubble_phase])
+ t.check(bubbles==[[true,false],[false,true]],"FLASK UI bottle_shows_current_mana: the temporary bubbles stand still under reduced motion and rise when it is off: "+str(bubbles))
+ # A short stock keeps the font size it is drawn at. A 13-digit one is wider than the stock place at that size, so it
+ # takes a smaller font and stays inside the place; the floor size still fits it.
+ var stock=[]
+ for amount in [40.0,1234567890123.0]:
+  ui.restart(42);ui.game.state.flask_mana=amount;ui.render();await t.frames()
+  var stock_label=ui.find_child("FlaskManaValue",true,false)
+  var font_now=stock_label.get_theme_font_size("font_size")
+  stock.append([stock_label.text,font_now==int(stock_label.get_meta(&"font_from")),stock_label.get_theme_font("font").get_string_size(stock_label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_now).x<=ui.battle_regions.mana_stock.size.x])
+ t.check(stock==[["40",true,true],["1234567890123",false,true]],"FLASK UI bottle_shows_current_mana: a short stock keeps its font size and a long one shrinks to stay in its place: "+str(stock))
  ui.display_settings.reduced_card_motion=still
  ui.restart(42);await t.frames()
 
@@ -105,6 +124,13 @@ static func transfers_beside_bottle(t) -> void:
   var greyed="withdraw" if amounts[2] else "deposit"
   said=await t.hover_detail(key.call(greyed))
   t.check(usable==[amounts[2],amounts[3]] and row.call(greyed).reason!="" and said.contains(row.call(greyed).reason) and placed.call(),"FLASK UI transfers_beside_bottle: an empty or full side greys only the key it stops, in its place and with its reason: "+str([amounts,usable,said]))
+ # The rules give no transfer row while the climax runs: both keys grey in their places. Once it is over the same
+ # board lights them again. Both states are read off the page's own view.
+ ui.restart(42);ui.game.state.mana=50.0;ui.game.state.flask_mana=40.0;ui.game.state.overloaded=true;ui.render();await t.frames()
+ var climax=[ui.view.pressure.overloaded,["deposit","withdraw"].map(func(op):return row.call(op).is_empty()),["deposit","withdraw"].map(func(op):return not key.call(op).disabled),placed.call()]
+ ui.game.state.overloaded=false;ui.render();await t.frames()
+ var calm=["deposit","withdraw"].map(func(op):return not key.call(op).disabled)
+ t.check(climax==[true,[true,true],[false,false],true] and calm==[true,true],"FLASK UI transfers_beside_bottle: on the climax no transfer row is given and both keys grey in their places, and both light again once it is over: "+str([climax,calm]))
  ui.restart(42);await t.frames()
 
 # Shown portrait column rows: caption and value centred on their bar, all inside the column and
