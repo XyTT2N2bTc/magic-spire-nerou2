@@ -2991,7 +2991,7 @@ func _add_round_line(button: Button, coarse: bool) -> void:
  var line=_label("",font_size,Palette.color(&"text.on_accent"));line.name="EndTurnRound"
  line.autowrap_mode=TextServer.AUTOWRAP_OFF;line.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;line.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
  var tall=line.get_theme_font("font").get_height(font_size)
- _place(line,Rect2(0,button.size.y-tall-(14.0 if coarse else 5.0),button.size.x,tall),button)
+ _place(line,Rect2(0,button.size.y-tall-(14.0 if coarse else 3.0),button.size.x,tall),button)
  # The words of the key stand in what the round leaves above it.
  for state in ["normal","hover","pressed","focus","disabled"]: button.get_theme_stylebox(state).content_margin_bottom=button.size.y-line.position.y
  button.get_theme_stylebox("normal").content_margin_top=4
