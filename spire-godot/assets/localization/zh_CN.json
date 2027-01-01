@@ -408,6 +408,18 @@
       "text": "复制本局标识",
       "context": "标识块的复制按钮；点击调用 ui.copy_seed()，「已复制」分支复用 ui.map.seed_copied"
     },
+    "ui.rest.time_spent": {
+      "text": "花费{turns}回合时间",
+      "context": "休息处选择页与附魔页的花费，跟在钟表图标后面；{turns} 为该项花费的休息回合"
+    },
+    "ui.rest.time_spent_by_rarity": {
+      "text": "普通花费{common}回合时间 · 稀有花费{rare}回合时间",
+      "context": "休息处附魔一行的花费，按词条稀有度分别写出，跟在钟表图标后面"
+    },
+    "ui.rest.time_left": {
+      "text": "剩余时间 {turns}回合",
+      "context": "休息处选择页与附魔页标题下方的剩余休息回合，跟在钟表图标后面"
+    },
     "ui.card_reveal.title.gained": {
       "text": "获得卡牌",
       "context": "得牌展示的标题：本次提交只获得了卡牌"

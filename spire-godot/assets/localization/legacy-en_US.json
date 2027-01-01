@@ -3753,6 +3753,11 @@
       "text": "Critical"
     },
     {
+      "id": "legacy.h3bc3d5ae583c0271353fb137",
+      "source": "为1张卡牌附魔",
+      "text": "Enchant 1 card"
+    },
+    {
       "id": "legacy.h05b8fa69f8c6cc88cd63c9f9",
       "source": "为一件拘束具上锁",
       "text": "Lock for a Restraint"
@@ -4486,11 +4491,6 @@
       "id": "legacy.h99b2ee0c9cff88f9eb4e1f12",
       "source": "休息基础为%d回合。入场选择一项：\n花%d回合，随机获得1张稀有卡；\n花%d回合，从3张罕见卡选1张；\n花%d回合，魔瓶＋%d；\n跳过奖励，保留全部回合。\n休息仅限拘束面，挂钩3次；魔力由道具与卡牌补充。另可使用火堆附魔。",
       "text": "Base rest time: {p0} turns. Choose one on arrival:\nSpend {p1} turns for a random Rare card.\nSpend {p2} turns to choose one of three Uncommon cards.\nSpend {p3} turns to add {p4} mana to the flask.\nSkip the reward to keep all turns.\nDuring rest, only bound faces are available. The hook has 3 uses. Items and cards can restore mana. You can also enchant a card at the campfire."
-    },
-    {
-      "id": "legacy.h6aa77094855e44ce6d152e4f",
-      "source": "休息奖励",
-      "text": "Rest incentive."
     },
     {
       "id": "legacy.hb65ab5bf0b7eaa8ed05f94ff",
@@ -11476,6 +11476,11 @@
       "id": "legacy.h6e151040fe06ae47996af553",
       "source": "存入%s魔力，本回合剩余%d次。",
       "text": "Put it in {p0} Mana, with the remaining {p1} times in this turn."
+    },
+    {
+      "id": "legacy.hcffd365c29d6b2331f50ca78",
+      "source": "存入贴身魔瓶",
+      "text": "Stored in your Mana Flask"
     },
     {
       "id": "legacy.h601fb111e8869d5c15526413",
@@ -26343,21 +26348,6 @@
       "text": "Mana-Saving Scroll"
     },
     {
-      "id": "legacy.h06c7573aa9bcec1841446314",
-      "source": "花费%d回合 · 存入贴身魔瓶",
-      "text": "Cost {p0} turn..to put in a close-up vial."
-    },
-    {
-      "id": "legacy.h0f41f29123932423b0fa0ab6",
-      "source": "花费%d回合 · 选择1张加入卡组",
-      "text": "Cost {p0} turn. Select one to add Deck"
-    },
-    {
-      "id": "legacy.h9599dcf10619917f37114efc",
-      "source": "花费%d回合 · 随机加入卡组",
-      "text": "Spend {p0} turn. Randomly join Deck"
-    },
-    {
       "id": "legacy.h9c7d75b8d9ce4cada8d05bf7",
       "source": "花费%d回合。%s",
       "text": "Costs {p0} turns. {p1}"
@@ -27108,9 +27098,9 @@
       "text": "Refill"
     },
     {
-      "id": "legacy.h38276975e0a273ece06db222",
-      "source": "补充%d魔瓶魔力，花费%d回合休息时间。",
-      "text": "Complementing {p0} Flask Mana, spending {p1}'s break."
+      "id": "legacy.hb608fdb3ee4bf5c4ba0a17f3",
+      "source": "补充%d魔瓶魔力，花费%d回合时间。",
+      "text": "Add {p0} Mana to your flask. Time cost: {p1} turns."
     },
     {
       "id": "legacy.ha000cf5ac014dfe213b6375b",
@@ -27426,6 +27416,11 @@
       "id": "legacy.h1fdb83f31be268d5040782fb",
       "source": "西兰花",
       "text": "Orchids."
+    },
+    {
+      "id": "legacy.h31d139f94a3436c0a857c5af",
+      "source": "要做些什么呢……",
+      "text": "What should I do…"
     },
     {
       "id": "legacy.h9aab0244e03c3241467f5fb6",
@@ -29678,6 +29673,11 @@
       "text": "Choose 1 body region: every position in the group can Slip tightness 3 restraints, and final Slip damage ×{p0}. Expires when the battle or preparation ends. Does not stack on the same part."
     },
     {
+      "id": "legacy.hc0c150ed8749acf10f03987d",
+      "source": "选择1张加入卡组",
+      "text": "Choose 1 to add to your deck"
+    },
+    {
       "id": "legacy.h7bbe7e34d048e5066fb4b06a",
       "source": "选择1张要移除的牌。",
       "text": "Select a card to remove."
@@ -31123,6 +31123,11 @@
       "text": "Equip one random basic toy."
     },
     {
+      "id": "legacy.h23b0662576533693a0c22905",
+      "source": "随机加入卡组",
+      "text": "Random card added to your deck"
+    },
+    {
       "id": "legacy.h2124c65fca9d1a56de6f3a75",
       "source": "随机增加1件皮带 · 初级3档／中级2档／高级1档，并上锁",
       "text": "Randomly equip and lock 1 belt: basic tier 3 / medium tier 2 / advanced tier 1"
@@ -31258,9 +31263,9 @@
       "text": "randomly get a Rare card less {p0} turn"
     },
     {
-      "id": "legacy.h6a1032fe9e141e108c30018c",
-      "source": "随机获得1张稀有卡，花费%d回合休息时间。",
-      "text": "A Rare card is obtained at random and spends a break on {p0}."
+      "id": "legacy.hdfd63aabfc01e8f377159c54",
+      "source": "随机获得1张稀有卡，花费%d回合时间。",
+      "text": "Gain 1 random Rare card. Time cost: {p0} turns."
     },
     {
       "id": "legacy.h1a9aa3f650977d5f78abfcc7",

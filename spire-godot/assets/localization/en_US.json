@@ -408,6 +408,18 @@
       "source": "复制本局标识",
       "text": "Copy Run ID"
     },
+    "ui.rest.time_spent": {
+      "source": "花费{turns}回合时间",
+      "text": "Time cost: {turns} turns"
+    },
+    "ui.rest.time_spent_by_rarity": {
+      "source": "普通花费{common}回合时间 · 稀有花费{rare}回合时间",
+      "text": "Time cost: Common {common} turns · Rare {rare} turns"
+    },
+    "ui.rest.time_left": {
+      "source": "剩余时间 {turns}回合",
+      "text": "Time left: {turns} turn(s)"
+    },
     "ui.card_reveal.title.gained": {
       "source": "获得卡牌",
       "text": "Card Gained"
