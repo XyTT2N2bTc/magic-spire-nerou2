@@ -3408,7 +3408,10 @@ func _restraint_frames(source: Dictionary) -> Array:
    if looking: grade="view"
    elif not row.is_empty() and bool(row.valid): grade="clears" if quick.release_after(row)==0.0 else "open"
    var frame={"id":key,"target":target,"link":target if link else "","part":String(body.id),"slots":body.get("slots",[String(body.id)]),"region":BodyOverlay.region_for(view,String(body.id)),"name":name,"durability":e.get("durability",0),"maximum":e.get("maximum",0),"row":row,"grade":grade,"tier":int(e.get("tier",0)),"host":""}
-   if looking: frame.merge({"piece":e,"places":places.get(id,[]),"fire":fire.get(target,{})})
+   if looking:
+    frame.merge({"piece":e,"places":places.get(id,[]),"fire":fire.get(target,{})})
+    # A lock-only piece has no durability (its 1 / 1 is a placeholder): the frame draws no stroke.
+    if bool(e.get("lock_only",false)): frame.maximum=0
    if link: ends.append(frame)
    else:
     own[target]=frame;ranked[target]=e
