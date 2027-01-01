@@ -378,20 +378,20 @@ static func outcome_traceless(t) -> void:
  t.check(submit(t,g,row) and submit(t,twin,runs[1][1]) and g.export_snapshot()==twin.export_snapshot(),"OUTCOME play after queries equals a run that never asked")
 
 static func outcome_branch_cap(t) -> void:
- var groups=[["wrist","wrist"],["thigh","thigh_root"],["thigh","mid_thigh"],["thigh","above_knee"],["calf","mid_calf"],["ankle","ankle"]]
- for count in [5,6]:
+ var groups=[["wrist","wrist"],["thigh","thigh_root"],["ankle","ankle"]] # far apart, so no group can reach another
+ for count in [2,3]:
   var g=fresh(11)
   var pieces=[]
   for i in range(count): pieces.append(tie_group(g,groups[i][0],groups[i][1]))
   g.state.energy=2
   var row=escape(t,g)
   var shown=g.release_outcome(row.payload)
-  t.check(shown.valid and pieces.all(func(group):return group.all(func(item):return shown.pieces.has(item.id))) and shown.complete==(count==5),"OUTCOME exactly thirty-two branches is complete and one more tie is not: "+str(count)+" "+str([shown.valid,shown.complete,shown.pieces.size(),shown.reason]))
+  t.check(shown.valid and pieces.all(func(group):return group.all(func(item):return shown.pieces.has(item.id))) and shown.complete==(count==2),"OUTCOME exactly four branches is complete and one more tie is not: "+str(count)+" "+str([shown.valid,shown.complete,shown.pieces.size(),shown.reason]))
   for group in pieces:
    var inner=shown.pieces[group[0].id]
    var certain=shown.pieces[group[2].id]
-   if count==6: t.check(inner.low==0.0 and inner.high==inner.before,"OUTCOME untried piece spans nothing to its current durability")
-   else: t.check(inner.low<inner.high and inner.high==inner.before,"OUTCOME tried piece keeps its two real ends: "+str(inner))
+   if count==3: t.check(inner.low==0.0 and inner.high==inner.before,"OUTCOME untried piece spans nothing to its current durability")
+   else: t.check(inner.low<inner.high and inner.high==inner.before,"OUTCOME tried piece keeps its two real ends: "+str([count,pieces.find(group),inner,shown.pieces]))
    t.check(certain.high<=certain.before,"OUTCOME cover stays bounded")
   t.check(shown.pieces[pieces[0][2].id].high==0.0,"OUTCOME piece removed before the first open tie stays certain")
   t.check(submit(t,g,row) and lands(g,shown,false),"OUTCOME capped answer still holds the real result "+str(count))

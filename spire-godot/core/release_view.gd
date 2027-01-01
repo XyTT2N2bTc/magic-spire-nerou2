@@ -6,8 +6,9 @@ const Replacement=preload("res://core/equipment_replacement.gd")
 
 # Escape cards that release restraints without asking for a target, and the faces that do.
 const OUTCOME_FACES={"full_escape":[false,true],"henshin":[false],"hannya_henshin":[false],"witch_authority":[false]}
-# One trial per tie branch. Past this the untried pieces are reported as undetermined.
-const OUTCOME_BRANCHES=32
+# One trial per tie branch, each a whole card resolution: a fully dressed run costs about 40 ms a branch, so
+# this is what keeps one query under a quarter second. Past it the untried pieces are undetermined.
+const OUTCOME_BRANCHES=4
 # Every Game member a card resolution may write besides `state`; each one is set aside for the trial.
 const TRIAL_MEMBERS=["_resource_feedback","_card_feedback","_card_notices","_equipment_read","_equipment_index_issues","copy_router_failures","debug_check_failures","_rope_observing","_rope_trial","_capture_onset_equipment","_copy_context","_recovery_target","_transition_log","_transition_written","_energy_pressure_pending","_card_energy_pressure_pending","_capture_energy_pending","_magic_failed","_scene_start"]
 
