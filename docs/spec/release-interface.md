@@ -73,6 +73,15 @@ flowchart LR
 
 - 战斗界面最右侧用 `ui/battle_feed.gd` 播放即时记录：新条目从底部加入，旧条目上移，每条按折行后的实际高度排版，空间不足时移除最早的整条，最多同时显示6条。同一敌人同一行动的连续装备安装记录合为数量与装备名两行，完整日志保留逐件记录；先显示图标，再显出文字，停留后淡出。末条图标保留为行动日志入口，菜单入口及L快捷键仍打开同一窗口。
 - 敌方行动提示位于战场顶部中央，仅显示橙色“敌人 · 行动”标题；详细结果由右侧即时记录播放。记录沿 `CombatFeedback.play` 消费已提交 View 的新增日志，敌人实例与动作序号经 `CombatFeedback.enemy_key` 关联，在 `EnemyFeedback._next` 展示该动作时开放其结果；跳过展示开放剩余记录，不重复结算。纯计算日志仍收在详细记录中。
+- 敌方每一步由行动者的立绘演出（`ui/enemy_feedback.gd`），画面在命中时振动；没有底色、方框或连线。
+  - 档位：`ui/combat_feedback.gd::steps` 给每步写 `band` 与 `pieces`。种类归档只有 `ui/combat_feedback.gd::MOVES` 一张表：自身（原地抬高并略放大再落回）、落空（探出一点就退回）、加固、上锁、施加、整套、捕缚、收押（前移再回原位，命中时振动）。表外种类有束具变化按施加，没有按自身。
+  - 命中：`ui/combat_feedback.gd::landed` 只读记录的结构化字段与步骤部位；`LANDED_ALWAYS` 列出只在生效后才记录的种类，`LANDED_BY_VIEW` 列出记录不带束具字段的种类，后者比对提交前后 View 的束具或紧度。不读句子。命中类档位没有依据就按落空演，闪避抵消也是落空。
+  - 数值：距离、振幅、次数、时长、连续步骤的比例与总倍率 `ENEMY_FORCE` 都在 `ui/battle/battle_motion.gd`，由 `ui/battle/battle_motion.gd::enemy_move` 与 `ui/battle/battle_motion.gd::enemy_way` 给出；时钟以 `ENEMY_STEP` 为一步，随「敌方行动展示速度」同比缩放。一步施加多件时振幅逐件加大、封顶，达到 `many` 件改为多次。
+  - 同一敌人紧接着的步骤按 `ENEMY_REPEAT` 减小前移与振幅，至多振动一次，时长取 `ENEMY_REPEAT_STEP`；换一名敌人恢复全幅。
+  - 只移立绘 `EnemyArt_<id>`，意图、生命与状态留在原位。移动期间其它敌人组的 `z_index` 临时加 1，立绘从邻人身后经过；前沿不越过人像右缘加 `ENEMY_HERO_GAP`，超出就截短。已随这次提交离场的敌人没有立绘，只振动。
+  - 振动经 `ui/main.gd::_impact_feedback` 进入 `ui/impact_feedback.gd::play`，不另有第二处。
+  - 「跳过展示」位于区划 `skip_show`；该处与顶部标题相交时（触屏列）移到标题左侧。跳过在同一次调用内还原立绘的位置、缩放、层次与画面偏移（`ui/enemy_feedback.gd::finish`、`ui/impact_feedback.gd::settle`）。
+  - 减弱动效：不移、不放大、不振动；行动的敌人整步带一圈静止描边（`enemy_fx.action_ink`，宽 `ENEMY_OUTLINE`），步骤时长不变。
 - 即时层独立于场景重建，最多保留6个显示节点；普通重绘不重播，按日志索引去重。换场、重新开始、读档回退或返回主页清理队列；战后整备保留本场未播完的结果。收押或试炼结束时，最后一次提交的记录播完并淡出后隐藏，进入监狱等下一页面清理。文本层不拦截战场输入，只有日志图标接收点击；完整抽屉覆盖即时层。
 - `show_log → _log_drawer` 只读展示 `view.action_log` 的角色、回合与行动结果；原 `view.logs` 最近记录收在“详细记录”折叠区。
 - 复用单一抽屉及遮罩，支持返回菜单、关闭与 Esc；遮罩点击只关闭窗口，不触发背后的行动。查看日志不改状态、随机、手牌或场景实例。
@@ -81,12 +90,13 @@ flowchart LR
 flowchart LR
   Commit[提交后的 View 日志增量] --> Feedback[CombatFeedback.play]
   Feedback --> Feed[battle_feed: 排队 / 去重 / 六条淡出]
-  Feedback --> Enemy[enemy_feedback: 顶部行动名]
+  Feedback --> Enemy[enemy_feedback: 顶部行动名 / 立绘动作]
+  Enemy -->|命中| Shake[impact_feedback: 画面振动]
   Enemy -->|当前动作开放记录| Feed
   Feed -->|图标点击| Log[既有 show_log 抽屉]
 ```
 
-验证入口：`tests/enemy_feedback_ui_cases.gd::live_feed` 覆盖真实结束回合的播放顺序、尚未展示的敌方结果、跳过、去重、淡出、日志点击及重开清理；`run` 验证紧凑标题与原有行动高亮。
+验证入口：`tests/enemy_feedback_ui_cases.gd::live_feed` 覆盖真实结束回合的播放顺序、尚未展示的敌方结果、跳过、去重、淡出、日志点击及重开清理；`run` 验证紧凑标题、由行动者的立绘演出与一批多件只命中一次。`step_motion` 覆盖施加、蓄力、落空与加固各自的位移、振动与逐位还原，`step_force` 覆盖种类归档、命中依据与多件加力，`repeated_steps` 覆盖连续步骤减弱、振动间隔与总时长，`covers_nobody` 覆盖多名敌人的层次与人像前的截短，`skip_restores` 覆盖振动最大时真实点击跳过的同帧还原与按钮位置，`reduced_motion` 覆盖静止描边。
 
 ### 共享目标查询（`ui/target_queries.gd`）
 

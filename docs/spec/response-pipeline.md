@@ -64,8 +64,8 @@
 | `card_motion.positions(ui)`／`enqueue(events, before)` | 抓取当前手牌按钮位置／角度／牌面；core 的 `card_feedback` 事件＋提交前快照 | `_submit`：`positions` 在 `dispatch` 前，`enqueue` 在 ok 分支且展示更新之后 | 只读；不改状态；不推进随机；幽灵卡不持有牌、不接鼠标也不取焦点，因此从不打开详情（`ui/main.gd::_card_tooltip` 对两者都不接的牌面直接返回）；`pending_draws` 隐藏新抽牌按钮的规则必须被手牌节尊重 |
 | `resource_feedback.enqueue(events, point, instant_fields)` | core 的 `resource_feedback` 事件＋锚点 | `_submit` ok 分支 | 只消费已提交差值；`show_home` 时自毁 |
 | `combat_feedback.play(ui, before, payload)` | 提交前 View＋已提交 payload | `_submit` ok 分支 | 敌人伤害与连续解除逐击读已提交日志的 `damage`／`follow_through_hit`，装备汇总仍读耐久差分；不预测、不改伤害／意图／资源／时机 |
-| `impact_feedback.play(events, payload, snapshot)` | `dispatch` 返回的 `resource_feedback` 事件（可为空数组）；本次已提交候选的载荷；提交后 View | `_submit` ok 分支（经 `ui/main.gd` 的节内助手按 `will_play` 预判后才创建节点） | 只消费已提交数据：不读 `state`／`state.logs`，不预测、不改数值／候选／存档／随机；无效果可播时空操作；层内节点 `MOUSE_FILTER_IGNORE`、无 `_process`，一次性 Tween 后 `hide()` 并 `set_process(false)`；效果族由已提交事实唯一决定（`pressure` 净涨出滤镜、`charge`／`next_energy` 净涨出黄边框、`mana`／`temporary_mana`／`witch_focus` 任一净变化出蓝边框、载荷 `kind=="calm"` 出白边框，多族命中按白＞黄＞蓝取一；攻击／挣扎／滑脱出震动）；蓝边框 gain／loss 只由净增量符号决定，强度按字段参考尺度归一化，无最小增量门槛 |
-| `enemy_feedback.finish()` | 清 `ui.enemy_feedback` 并释放 | `_return_home`、`_reset_interface`、播报结束 | 节点存在即「播报期」：提交入口守卫与 `blocked()` 都据此吃输入（产品决策）；全屏 `MOUSE_FILTER_STOP` 不得被 `render` 提前回收 |
+| `impact_feedback.play(events, payload, snapshot)` | `dispatch` 返回的 `resource_feedback` 事件（可为空数组）；本次已提交候选的载荷；提交后 View | `_submit` ok 分支；敌方步骤命中时的 `ui/enemy_feedback.gd::_play`（事件为空数组，载荷为 `{kind:"enemy_action",pulses,amplitude}`）。两处都经 `ui/main.gd::_impact_feedback` 按 `will_play` 预判后才创建节点 | 只消费已提交数据：不读 `state`／`state.logs`，不预测、不改数值／候选／存档／随机；无效果可播时空操作；层内节点 `MOUSE_FILTER_IGNORE`、无 `_process`，一次性 Tween 后 `hide()` 并 `set_process(false)`；效果族由已提交事实唯一决定（`pressure` 净涨出滤镜、`charge`／`next_energy` 净涨出黄边框、`mana`／`temporary_mana`／`witch_focus` 任一净变化出蓝边框、载荷 `kind=="calm"` 出白边框，多族命中按白＞黄＞蓝取一；攻击／挣扎／滑脱与敌方步骤出震动，敌方步骤的振幅与次数由载荷给出，不套用按伤害换算的下限）；`settle()` 在本次调用内停掉进行中的震动并精确还原；蓝边框 gain／loss 只由净增量符号决定，强度按字段参考尺度归一化，无最小增量门槛 |
+| `enemy_feedback.finish()` | 还原行动者立绘的位置、缩放与各敌人组的层次，经 `impact_feedback.settle()` 还原画面偏移，清 `ui.enemy_feedback` 并释放 | `_return_home`、`_reset_interface`、播报结束 | 节点存在即「播报期」：提交入口守卫与 `blocked()` 都据此吃输入（产品决策）；全屏 `MOUSE_FILTER_STOP` 不得被 `render` 提前回收 |
 
 ### 卡牌表现的职责与时序
 
@@ -182,7 +182,8 @@ func render(snapshot: Dictionary = {}) -> void
   `expected_version` 为 UI 当前 `view.version`，调用方传 `-1` 时由 UI 补。
 - `get_view`：输入为组需求，缺省为空即全组；调用点必须落在唯一集合内（`_resume_snapshot`／`render` 空快照／`_submit`／`restart`），各点的需求分支见接缝 A。
 - `impact_feedback.play`：`events` 只接受 `dispatch` 返回值的 `resource_feedback` 数组；`payload` 只接受本次已提交
-  候选的载荷（普攻读扁平 `damage`，伤害卡读 `preview.damage` 与 `mode`）；`snapshot` 只接受提交后 View。
+  候选的载荷（普攻读扁平 `damage`，伤害卡读 `preview.damage` 与 `mode`），或敌方步骤的
+  `{kind:"enemy_action",pulses,amplitude}`；`snapshot` 只接受提交后 View。
   三条输入都不是资格判定来源：与当前 View 不一致时按「照实表现已提交结果」处理，不做规则推演、不重算、不拒绝。
 - 选择类点击（`_activate_card`、`_select_enemy`、`_player_picker`、
   `_hand_target_picker`、`body_sidebar._toggle`、`keyboard_input` 的 `select_card`／`cancel`、`quick_release_bar.select`、进入脱缚选择界面的 `_open_restraint_pick`，含装备详情施法行）：
