@@ -58,7 +58,7 @@ static func run(t) -> void:
   ui.render();await t.frames()
   var card=await t.inspect_body(item.slot,item.id)
   var row=ui._body_at(item.slot).targets[item.id]
-  t.check(row.no_tightness and row.tier==0 and t.visible_text(card).contains("无紧度") and not t.visible_text(card).contains("紧度3档"),"SHACKLE the detail card shows no-tightness status")
+  t.check(row.no_tightness and row.tier==0 and t.visible_text(card).contains("无紧度") and not t.visible_text(card).contains("紧度 3档"),"SHACKLE the detail card shows no-tightness status")
   t.check(ResourceLoader.exists(row.image) and row.image==images.path({"template":"fine_belt" if item.slot in ["fingers","toes"] else "belt","slot":item.slot,"material":"leather","grade":1,"variant":0}),"SHACKLE panel reuses corresponding leather item image")
   var materials=ui.game.View.portrait_materials(ui.game,[item])
   if item.slot in ["wrist","fingers"]: t.check(materials.upper=="leather","SHACKLE upper portrait reuses leather layer")

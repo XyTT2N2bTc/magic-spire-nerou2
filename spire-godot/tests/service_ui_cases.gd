@@ -126,7 +126,7 @@ static func run(t) -> void:
  var single=ui.view.bodies.filter(func(body):return body.id=="wrist")[0].equipment[0].id
  var detail=await t.inspect_body("wrist",single)
  var text=t.visible_text(detail)
- t.check(text.contains("耐久 3.2 / 8") and text.contains("紧度1档"),"BODY UI equipment keeps explicit basic labels")
+ t.check(text.contains("耐久 3.2 / 8") and text.contains("紧度 1档"),"BODY UI equipment keeps explicit basic labels")
  # An unavailable manual release keeps its key gray over the exact reason (ui/battle/restraint_detail.gd).
  var blocked=Queries.find(ui.view,"manual",{"target":single})
  var gray=detail.find_child("RestraintRelease",true,false) if detail!=null else null
