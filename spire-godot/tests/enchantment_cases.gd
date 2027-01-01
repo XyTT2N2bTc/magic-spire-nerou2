@@ -380,7 +380,7 @@ static func preview_toughness(t) -> void:
  for tough in [false,true]:
   var g=game()
   g.state.equipment=[]
-  var target=g.add_fixture("ankle",1.0,10.0)
+  var target=g.add_fixture("ankle",6.0,10.0)
   if tough: t.check(g.EquipmentEnchantments.attach(g,target,"tough","fixture"),"PREVIEW toughness attaches")
   var card=Cards.give(g,"strain")
   var row=t.find_action(g,"card",{"uid":card.uid,"free":false,"target":target.id})

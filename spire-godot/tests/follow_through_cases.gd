@@ -306,9 +306,9 @@ static func lands(g, out: Dictionary, exact: bool) -> bool:
   if now<row.low-0.000001 or now>row.high+0.000001 or (exact and (not is_equal_approx(row.low,row.high) or not is_equal_approx(row.low,now))): return false
  return true
 
-# A fragile cover over two equal pieces at one point: removing the cover leaves a tie for the next segment.
+# A tight cover over two equal pieces at one point: it must be worked first, and its removal leaves a tie.
 static func tie_group(g, slot: String, point: String) -> Array:
- return [piece(g,slot,point,10,10),piece(g,slot,point,10,10),piece(g,slot,point,0.1,10,1)]
+ return [piece(g,slot,point,6,10),piece(g,slot,point,6,10),piece(g,slot,point,1,1,1)]
 
 static func escape(t, g, free: bool=false) -> Dictionary:
  var card=Give.give(g,"full_escape")
@@ -339,7 +339,7 @@ static func outcome_tied(t) -> void:
     t.check(shown==first,"OUTCOME tied answer does not depend on the seed "+str(seed_value))
     t.check(submit(t,g,row) and lands(g,shown,false),"OUTCOME tied real play lands inside the answer "+str(seed_value))
     for i in range(2):
-     if left(g,pieces[i].id)<10.0: hit[i]=true
+     if left(g,pieces[i].id)<6.0: hit[i]=true
    t.check(hit.size()==2,"OUTCOME tied seeds really reach both equal pieces "+character+str(free)+": "+str(hit))
 
 # Every script member of the run, so a member the trial forgets to put back shows up by itself.
@@ -403,7 +403,7 @@ static func outcome_unlisted_roll(t) -> void:
  g.state.discard.append_array(g.state.draw);g.state.draw.clear()
  var rng=g.state.rng.duplicate()
  var shown=g.release_outcome(row.payload)
- t.check(shown.valid and not shown.complete and g.state.rng==rng and shown.pieces[pieces[2].id].high==0.0 and shown.pieces[pieces[0].id].low==0.0 and shown.pieces[pieces[0].id].high==10.0,"OUTCOME a shuffle in mid sweep stops the branch without rolling: "+str(shown))
+ t.check(shown.valid and not shown.complete and g.state.rng==rng and shown.pieces[pieces[2].id].high==0.0 and shown.pieces[pieces[0].id].low==0.0 and shown.pieces[pieces[0].id].high==6.0,"OUTCOME a shuffle in mid sweep stops the branch without rolling: "+str(shown))
  t.check(submit(t,g,row) and g.state.rng.deck>rng.deck and lands(g,shown,false),"OUTCOME real play does shuffle and stays inside the answer")
 
 static func outcome_refused(t) -> void:

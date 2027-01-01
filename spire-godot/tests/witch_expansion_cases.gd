@@ -170,7 +170,6 @@ static func outcome_authority(t) -> void:
  var locked=g._install_template("belt","thigh",8.0,10.0,true,"fixture",1,0,0,"mid_thigh")
  var cuffs=preload("res://tests/shackle_cases.gd").install(g,"handcuffs")
  var blindfold=g.add_fixture("eyes",8.0)
- g.state.relics=["cursed_blindfold"]
  var rope=g._install_template("rope","calf",8.0,10.0,false,"fixture",1,0,0,"mid_calf")
  var boss=g.RopeArt.master(g)
  boss.rope_art.seal=true
