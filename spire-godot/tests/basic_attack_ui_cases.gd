@@ -433,7 +433,7 @@ static func action_tree_dim_layers(t) -> void:
  ui.display_settings.reduced_card_motion=still;ui.selected_character=character
  ui.restart(42);await t.frames()
 
-# A target choice, a submit, a dragged leaf and another phase take the dim away at once, with motion on. A submit folds the tree wherever it was sent from: a leaf, the end-turn key, pressed or held, and a drawer over the tree. It projects the page no more often than with the tree folded. A refused one is the nearest counterexample: the tree stays.
+# A target choice, a submit, a dragged leaf and another phase take the dim away at once, with motion on. A submit folds the tree wherever it was sent from: a leaf, the end-turn key, pressed or held, and a drawer over the tree. It projects the page no more often than with the tree folded, and the tree on the page stays the same one: a page rebuilt from a View it already has would show in neither count but in that. A tree folded by the player just before leaves no picture behind either. A refused one, from a key or from a leaf on oneself, is the nearest counterexample: the tree stays.
 static func action_tree_dim_exits(t) -> void:
  var ui=t.ui
  var keys=preload("res://tests/keyboard_ui_cases.gd")
@@ -444,6 +444,8 @@ static func action_tree_dim_exits(t) -> void:
  ui.display_settings.reduced_card_motion=false
  ui.restart(42);ui.game.state.pressure=40;ui.render();await t.frames()
  var gone={}
+ # Neither the dim nor the picture of a folded tree is on the page.
+ var bare=func() -> bool: return dims.call().is_empty() and ui.find_child("ActionTreeFade",true,false)==null
  t.tap(t.action_button("BasicAttack_strike_0","node"));gone.target=dims.call().is_empty()
  await keys.tap(t,KEY_ESCAPE)
  t.tap(t.action_button("DeepBreath","node"));gone.submit=dims.call().is_empty()
@@ -462,6 +464,7 @@ static func action_tree_dim_exits(t) -> void:
   reads[way]=[]
   for opened in [false,true]:
    ui.restart(42);ui.game._gain_tool("saw");ui.render();await t.frames()
+   var standing=ui._action_tree()
    if opened: t.tap(tree_entry(ui))
    if way=="item": await keys.tap(t,KEY_I)
    var version=int(ui.view.version);var read=ui.game.view_reads
@@ -475,7 +478,7 @@ static func action_tree_dim_exits(t) -> void:
     input._process(0.5)
     input.settings.hold_end=false;input.set_process(true)
    reads[way].append(ui.game.view_reads-read)
-   var at_once=not ui.action_menu_open and dims.call().is_empty() and ui.find_child("ActionTreeFade",true,false)==null
+   var at_once=not ui.action_menu_open and bare.call() and ui._action_tree()==standing
    if way!="item": keys.push(t,KEY_E,false)
    await t.frames()
    sent[way+(" open" if opened else " folded")]=[ready,int(ui.view.version)>version,at_once,not ui.action_menu_open and dims.call().is_empty()]
@@ -485,6 +488,29 @@ static func action_tree_dim_exits(t) -> void:
  var held_version=int(ui.game.state.version)
  keys.push(t,KEY_E);keys.push(t,KEY_E,false)
  t.check(ui.action_menu_open and is_equal_approx(strength.call(),1.0) and int(ui.game.state.version)==held_version and ui.notice!="","ACTION TREE action_tree_dim: a refused submit leaves the tree and its dim")
+ # Folded by the player while the end-turn key is held: the commit finds the picture of it half gone.
+ ui.restart(42);await t.frames()
+ var wheel=ui._action_tree();var stamp=int(ui.view.version)
+ t.tap(tree_entry(ui))
+ input.settings.hold_end=true;input.set_process(false)
+ keys.push(t,KEY_E);input._process(0.49)
+ for down in [true,false]: button_at(t,Vector2(3,897),down)
+ hold(wheel);run_to(wheel,Motion.TREE_CLOSE/2.0)
+ var fading=[not ui.action_menu_open,is_equal_approx(strength.call(),0.125),not bare.call(),int(ui.view.version)==stamp]
+ input._process(0.02)
+ var ended=[int(ui.view.version)>stamp,ui._action_tree()==wheel,bare.call()]
+ input.settings.hold_end=false;input.set_process(true)
+ keys.push(t,KEY_E,false)
+ await t.frames()
+ t.check(fading==[true,true,true,true] and ended==[true,true,true],"ACTION TREE action_tree_dim: a submit takes the fading picture of a tree folded just before with it, in its frame: "+str([fading,ended]))
+ # A leaf on oneself, refused and then settled.
+ ui.restart(42);ui.game.state.pressure=40;ui.render();await t.frames()
+ var breath=t.action_button("DeepBreath","node")
+ wheel=ui._action_tree();ui.game.state.version+=1;stamp=int(ui.game.state.version)
+ var refused=[t.tap(breath),ui.action_menu_open and is_equal_approx(strength.call(),1.0),wheel.node("DeepBreath")==breath,int(ui.game.state.version)==stamp,ui.notice!="" and is_instance_valid(ui.term_popup) and t.visible_text(ui.term_popup).contains(ui.notice)]
+ var settled=[t.tap(breath),int(ui.game.state.version)==stamp+1,not ui.action_menu_open and bare.call(),ui._action_tree()==wheel]
+ t.check(refused.all(func(step):return step) and settled.all(func(step):return step),"ACTION TREE action_tree_dim: a refused leaf on oneself leaves the tree and its dim and says why; the same leaf folds them in the frame it settles: "+str([refused,settled]))
+ await t.frames()
  ui.display_settings.reduced_card_motion=still;ui.selected_character=character
  ui.restart(42);await t.frames()
 

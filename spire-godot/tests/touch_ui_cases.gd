@@ -29,6 +29,13 @@ static func hold(t, position: Vector2) -> void:
  await t.create_timer(0.56).timeout
  await t.frames()
 
+# A finger held on a control for exactly the hold time, then lifted.
+static func hold_tap(t, control: Control) -> void:
+ var bridge=t.ui.touch_input;var point=control.get_global_rect().get_center()
+ bridge.set_process(false)
+ await finger(t,point,true);bridge._process(bridge.HOLD_SECONDS);await t.frames(1);await finger(t,point,false)
+ bridge.set_process(true)
+
 static func full_hand_flip(t) -> void:
  var ui=t.ui
  ui.restart(42);await t.frames();ui.game._discard_end()
@@ -247,7 +254,8 @@ static func second_tap_executes(t) -> void:
 # leaf shows its details first and executes on the next tap on the same leaf. Nearest counterexamples:
 # after a category switch the leaf that comes back starts over with its details, and an unusable leaf
 # never executes, however often it is tapped. A leaf selected by holding it stays grown once the finger is
-# gone, and goes back when another leaf takes the selection.
+# gone, and goes back when another leaf takes the selection. With reduced motion it wears the lit edge
+# instead, for as long as it is selected, and the next tap submits it once.
 static func leaf_taps(t) -> void:
  var ui=t.ui
  var wheel=preload("res://tests/basic_attack_ui_cases.gd");var motion=preload("res://ui/battle/battle_motion.gd")
@@ -289,14 +297,31 @@ static func leaf_taps(t) -> void:
  var grown=func() -> Array:
   tree._stir(0.0);tree._stir(motion.TREE_HOT)
   return tree._nodes.keys().filter(func(id):return is_equal_approx(node.call(id).offset_transform_scale.x,motion.TREE_HOT_SCALE))
- var bridge=ui.touch_input;var point=node.call("DeepBreath").get_global_rect().get_center()
- bridge.set_process(false)
- await finger(t,point,true);bridge._process(bridge.HOLD_SECONDS);await t.frames(1);await finger(t,point,false)
- bridge.set_process(true)
+ await hold_tap(t,node.call("DeepBreath"))
  var held=[armed_control(ui)==node.call("DeepBreath"),grown.call()]
  await tap(t,node.call("Posture_sit"))
  var passed=[armed_control(ui)==node.call("Posture_sit"),grown.call()]
  t.check(held==[true,["DeepBreath"]] and passed==[true,["Posture_sit"]] and ui.action_menu_open and ui.game.export_snapshot()==before,"LEAF TAPS leaf_taps: a held leaf stays grown after the finger is gone, until another one is selected: "+str([held,passed]))
+ ui.display_settings.reduced_card_motion=true
+ ui.restart(42);ui.game.state.pressure=40.0;ui.render();await t.frames()
+ before=ui.game.export_snapshot()
+ await tap(t,ui.find_child("ActionMenuButton",true,false));await tap(t,node.call("ActionCategory_self"))
+ tree=ui._action_tree()
+ # What each node last drew: the edge of one pointed at, or the plain one.
+ var drawn={}
+ for id in tree._nodes: node.call(id).draw.connect(func():drawn[id]=tree.node(id).hot())
+ var lit=func() -> Array: return tree._nodes.keys().filter(func(id):return drawn.get(id,false))
+ var resting=func() -> bool: return not tree.is_processing() and tree._nodes.values().all(func(disc):return disc.offset_transform_scale==Vector2.ONE and disc.z_index==0 and disc.get_node("ActionIcon").drift==Vector3(1,0,0))
+ var chosen=func(id: String) -> bool: return armed_control(ui)==node.call(id) and resting.call()
+ await hold_tap(t,node.call("DeepBreath"))
+ var shows=[[chosen.call("DeepBreath") and not is_instance_valid(ui.term_popup),lit.call()]]
+ await tap(t,node.call("Posture_sit"));shows.append([chosen.call("Posture_sit"),lit.call()])
+ var point=node.call("Posture_sit").get_global_rect().get_center()
+ await finger(t,point,true);await finger(t,point,false,0,true);shows.append([armed_control(ui)==null and resting.call(),lit.call()])
+ await hold_tap(t,node.call("DeepBreath"));shows.append([chosen.call("DeepBreath") and ui.game.export_snapshot()==before,lit.call()])
+ await tap(t,node.call("DeepBreath"));await t.frames(4)
+ var once=not ui.action_menu_open and armed_control(ui)==null and ui.game.state.version==before.version+1
+ t.check(shows==[[true,["DeepBreath"]],[true,["Posture_sit"]],[true,[]],[true,["DeepBreath"]]] and once,"LEAF TAPS leaf_taps: with reduced motion the edge alone tells the selected leaf, until another or none is selected, and the next tap submits it once: "+str([shows,once]))
  ui.display_settings.reduced_card_motion=still
  ui.restart(42);await t.frames()
 
