@@ -55,7 +55,7 @@
 第二版区划键（`docs/record/proposals/battle-rewrite-v2.md` 第 3.2、5.2 节）与上面的旧键并存；旧键在其读者迁走前保持原值。
 - 两列共用：`portrait_column`、`hero_x0`、`filter`、`tree_center`、`tree_bounds`。按 `coarse` 分桌面列与粗粒度列：`body_plus`、`vitals`、`top_bar`、`items`、`nav`、`relics`、`stage`、`wall_step`、`hero_box`、`hero_status_box`、`ability_ring`、`enemy_stage`、`enemy_rows`、`ribbon`、`energy`、`powers_transit`、`mana_bottle`、`mana_stock`、`mana_deposit`、`mana_withdraw`、`card_band`、`draw_pile`、`discard_pile`、`hand_transit`、`action_caption`、`action_orb`、`end_turn`、`surrender`、`tree_hit`、`tree_radii`、`park`。
 - 派生：`detail_overlay` 两列都等于 `stage`。画布变宽只伸展 `enemy_stage`。
-- 第二版手牌带叫 `card_band`、身体详情层叫 `detail_overlay`（`hand_band`、`overlay` 是旧键，`hand_band` 已无产品读者）。
+- 第二版手牌带叫 `card_band`、身体详情层叫 `detail_overlay`（`overlay` 是旧键）。
 - 过渡键：`hand_transit` 让现有大小的手牌排在两个牌堆之间，手牌改用 `card_band` 的尺寸后删除；`powers_transit` 把能力区放在能量上方，能力改为环绕人像后删除。
 - 人像中心 x＝`hero_x0`＋`wall_step`×clamp(距墙格数, 0, 4)，无墙按 2 格；矩形为 `hero_box` 平移到该中心。状态行取同一中心 x，尺寸与 y 取 `hero_status_box`。两者只由 `ui/battle/battle_metrics.gd::hero_rect`、`ui/battle/battle_metrics.gd::hero_status_rect` 计算。
 - 判据：`tests/display_ui_cases.gd::battle_metrics_geometry`（状态行与人像同中心；其辅助 `tests/display_ui_cases.gd::battle_metrics_v2_conflicts` 判常驻矩形两两不重叠、人像与状态行在每个距墙档位都落在 `stage` 内）。
