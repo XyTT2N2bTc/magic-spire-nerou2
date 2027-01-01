@@ -118,9 +118,9 @@
   "generated_from": {
     "cells": 1448,
     "fields": 123,
-    "files": 169,
-    "inputs_sha256": "f6742c106b365023c31c13a597270378dc1813a3b53606be8ce5cc3901cce4cc",
-    "sites": 2389,
+    "files": 170,
+    "inputs_sha256": "7be70c44548cba90648c1eb2e6c9d653e0264b33b2be0164069c75592d6fddd3",
+    "sites": 2388,
     "ui_reads": 0,
     "whole_state": 67
   },
@@ -1626,7 +1626,7 @@
       "phase": 7,
       "relic_bundle": 1,
       "rest_cards": 1,
-      "rest_left": 2,
+      "rest_left": 1,
       "reward_claimed": 1,
       "room": 2,
       "room_event": 1
