@@ -68,7 +68,7 @@ static func apply_bind(g, enemy: Dictionary, restored_value: float=0.0) -> void:
  var source_kind=kind(g,enemy)
  enemy.guard.bind_ready=false
  if has_bind(g,source_kind):
-  g._emit("event",enemy.name+"的同类捕缚已经生效，没有重复叠加。")
+  g._emit_words([["{who}<施加>捕缚落空：同类捕缚已生效。",enemy.name]])
   return
  var initial=initial_value(g,enemy)
  var amount=restored_value if restored_value>0.0 else (initial*0.5 if has_bind(g) else initial)
@@ -83,8 +83,9 @@ static func apply_bind(g, enemy: Dictionary, restored_value: float=0.0) -> void:
  if fixed!="": g.state.posture=fixed
  # Requery after correction: multiple legal poses do not mean a fixed posture.
  fixed=fixed_posture(g)
- var pose_text="你被固定为%s。" % g.B.POSE_NAMES[fixed] if fixed!="" else ""
- g._emit("event",enemy.name+"施加捕缚，进度增加%s，现为%s/100。" % [g.number(g.state.guard_bind.progress-before),g.number(g.state.guard_bind.progress)]+pose_text,{"guard_bind":{"action":"apply","source":enemy.id,"before":before,"value":g.state.guard_bind.progress}})
+ var words=[["{who}<施加>了捕缚，进度＋{num}，现为{num2}/100。",enemy.name,g.number(g.state.guard_bind.progress-before),g.number(g.state.guard_bind.progress)]]
+ if fixed!="": words.append(["你被固定为{pose}。",g.B.POSE_NAMES[fixed]])
+ g._emit_words(words,{"guard_bind":{"action":"apply","source":enemy.id,"before":before,"value":g.state.guard_bind.progress}})
  var previous_onset=g._capture_onset_equipment
  g._capture_onset_equipment=true
  if source_kind=="iron_man": g.IronMan.apply_capture_equipment(g,enemy,true)
@@ -128,7 +129,7 @@ static func gain_bind(g, amount: float, source: String) -> void:
  if not has_bind(g) or amount<=0: return
  var before=float(g.state.guard_bind.progress)
  g.state.guard_bind.progress=minf(BIND_MAXIMUM,before+amount)
- g._emit("event",source+"使捕缚进度增加%s，现为%s/100。" % [g.number(g.state.guard_bind.progress-before),g.number(g.state.guard_bind.progress)],{"guard_bind":{"action":"gain","before":before,"value":g.state.guard_bind.progress}})
+ g._emit_words([["{from}：捕缚进度＋{num}，现为{num2}/100。",source,g.number(g.state.guard_bind.progress-before),g.number(g.state.guard_bind.progress)]],{"guard_bind":{"action":"gain","before":before,"value":g.state.guard_bind.progress}})
  observe(g)
 
 static func damage_bind(g, amount: float, source: String) -> void:

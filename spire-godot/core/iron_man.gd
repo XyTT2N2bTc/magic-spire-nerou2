@@ -140,7 +140,8 @@ static func apply_capture_equipment(g, e: Dictionary, capture_onset: bool=true) 
  var spec=cup_spec(e)
  var replaced=Replacement.force_special(g,spec.type,spec.tier,e.id,not capture_onset)
  if replaced.ok:
-  g._emit("event",e.name+"佩戴／替换了"+g.SpecialEquipment.TYPES[spec.type].name+"，紧度%d档。" % spec.tier,{"iron_capture_equipment":{"enemy":e.id,"installed":replaced.installed[0].id,"removed":replaced.removed}})
+  var words=[["{who}<施加>了{gear}，紧度{num}档。" if replaced.removed.is_empty() else "{who}<替换>上{gear}，紧度{num}档。",e.name,g.SpecialEquipment.TYPES[spec.type].name,"%d" % spec.tier]]
+  g._emit_words(words,{"iron_capture_equipment":{"enemy":e.id,"installed":replaced.installed[0].id,"removed":replaced.removed}})
 
 static func active_special(g) -> Array:
  return g.state.special_equipment.filter(func(item):

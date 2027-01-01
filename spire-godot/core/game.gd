@@ -1278,7 +1278,7 @@ func _finish_if_saturated() -> bool:
    if not Enemies.TYPES[enemy.type].get("humanoid",false):
     _depart_enemy(enemy)
     enemy.intent={}
-    _emit("event",enemy.name+"离开战场。",{"long_battle_departure":enemy.id})
+    _emit_words([["{who}<离场>。",enemy.name]],{"long_battle_departure":enemy.id})
    elif CaptureBind.kind(self,enemy)=="" and enemy.intent.get("kind","")!="capture":
     # Switching to arrest must not undo an interruption already paid for this turn.
     var delayed=enemy.intent.get("delayed",false)
@@ -1746,12 +1746,16 @@ func physical_hand_cast_reason() -> String:
 func can_observe_intents() -> bool:
  return not occupied("eyes")
 
-func _enemy_preparation(e: Dictionary, text: String) -> void:
+# `line` is a sentence, or the words of one. A hidden preparation logs one fixed sentence without
+# words, because the drawer shows yet another one for it.
+func _enemy_preparation(e: Dictionary, line: Variant) -> void:
  var previous=_copy_context
  if not can_observe_intents():
   _copy_context=previous.duplicate(true)
   _copy_context.cue="enemy.unseen";_copy_context.actor=e.name
- _emit("event",text if can_observe_intents() else "视线受阻，行动已隐藏。")
+ if not can_observe_intents(): _emit("event",LogWords.plain([["{who}的行动已隐藏：视线受阻。",e.name]]))
+ elif line is Array: _emit_words(line)
+ else: _emit("event",line)
  _copy_context=previous
 
 func jointly_bound(slot: String) -> bool:
@@ -1829,7 +1833,7 @@ func _enemy_phase() -> void:
    break
   if intent.get("pressure",0)>0: Pressure.gain(self,intent.pressure,e.name+"的贴身摩擦")
   if intent.has("pressure_effect"): Pressure.attach(self,intent.pressure_effect,"",e.id)
-  if e.gone and intent.kind not in ["leave","smuggler_leave"]: _emit("event",e.name+"离开战场。")
+  if e.gone and intent.kind not in ["leave","smuggler_leave"]: _emit_words([["{who}<离场>。",e.name]])
   EnemyPlans.end_turn(self,e)
   RelicEffects.flush(self)
   if intent.has("move"):
@@ -1908,21 +1912,21 @@ func _execute_enemy_operation(e: Dictionary, intent: Dictionary, capture_onset: 
      for slot in affected:
       if slot not in slots: slots.append(slot)
     _copy_context.slots=slots
-    _emit("event",e.name+"施加了"+item.name+"。",{"equipment":item.id,"installed_name":item.name})
+    _emit_words([["{who}<施加>了{gear}。",e.name,item.name]],{"equipment":item.id,"installed_name":item.name})
    if not result.get("removed",[]).is_empty():
-    _emit("event",e.name+"替换了%d处原有装备。" % result.removed.size(),{"replaced":result.removed,"lost_links":result.get("lost_links",[])})
+    _emit_words([["{who}<替换>了{num}处原有拘束具。",e.name,"%d" % result.removed.size()]],{"replaced":result.removed,"lost_links":result.get("lost_links",[])})
    var missing=spec.count-int(result.get("count",0))-int(result.get("evaded",0))
    if missing>0:
     if intent.get("tighten_missing",false):
-     _emit("event",e.name+"施加了%d件拘束具，剩余%d次没有合法新增位置，改为加固。" % [result.count,missing])
+     _emit_words([["{who}<施加>了{num}件拘束具，其余{num2}次没有可用位置，改为<加固>。",e.name,"%d" % result.count,"%d" % missing]])
      var completed=0
      var required_slots=intent.get("required_slots",[])
      while completed<missing and not EnemyPlans.targets(self,e,"tighten",required_slots).is_empty():
       _enemy_operation(e,{"kind":"tighten","text":"加固拘束具","delayed":false,"required_slots":required_slots})
       completed+=1
-     if completed<missing: _emit("event",e.name+"完成%d次加固，其余%d次没有可加固的目标而落空。" % [completed,missing-completed])
-    else: _emit("event",e.name+"本次仅施加%d件，其余没有合法位置。" % int(result.get("count",0)))
-   if intent.get("ready_gain",0)>0: _emit("event",e.name+"获得「准备就绪」，现有%d层。" % e.ready_layers)
+     if completed<missing: _emit_words([["{who}<加固>了{num}次，其余落空：没有可用目标。",e.name,"%d" % completed]])
+    else: _emit_words([["{who}<施加>了{num}件，其余落空：没有可用位置。",e.name,"%d" % int(result.get("count",0))]])
+   if intent.get("ready_gain",0)>0: _emit_words([["{who}<获得>{num}层「{power}」，现有{num2}层。",e.name,"%d" % intent.ready_gain,"准备就绪","%d" % e.ready_layers]])
    if intent.get("tighten_after",false):
     _enemy_operation(e,{"kind":"tighten","tier":3,"random_target":true,"text":"翻卷收紧","delayed":false})
    Mechs.on_application(self,e,result)
@@ -1930,14 +1934,14 @@ func _execute_enemy_operation(e: Dictionary, intent: Dictionary, capture_onset: 
   "debuff":
    if intent.effect=="weakness":
     state.weakness_turns=maxi(state.weakness_turns,intent.turns)
-    _emit("event",e.name+"对你施加了「无力化」。")
+    _emit_words([["{who}对你<施加>了「{power}」。",e.name,"无力化"]])
   "capture": Guard.capture(self,e)
   "bind_prepare":
    e.guard.bind_ready=true
-   _enemy_preparation(e,"准备捕缚。")
+   _enemy_preparation(e,[["{who}正在准备捕缚。",e.name]])
   "bind_apply": CaptureBind.apply_bind(self,e)
   "bind_gain": CaptureBind.gain_bind(self,CaptureBind.gain_amount(self,e),e.name)
-  "six_prepare": _enemy_preparation(e,"展开法阵。")
+  "six_prepare": _enemy_preparation(e,[["{who}展开了法阵。",e.name]])
   "six_opening":
    _six_area_sweep(e,1,2)
    _enemy_operation(e,EnemyPlans.six_special(Enemies.TYPES[e.type],1,1,true))
@@ -1948,7 +1952,7 @@ func _execute_enemy_operation(e: Dictionary, intent: Dictionary, capture_onset: 
    _enemy_operation(e,EnemyPlans.six_special(Enemies.TYPES[e.type],intent.grade,intent.count,true))
    EnemyPlans.execute_tighten_budget(self,e,{"budget":intent.count})
    e.constriction+=1
-   _emit("event",e.name+"获得1层「收束」，现有%d层。" % e.constriction,{"constriction":{"enemy":e.id,"layers":e.constriction}})
+   _emit_words([["{who}<获得>{num}层「{power}」，现有{num2}层。",e.name,"1","收束","%d" % e.constriction]],{"constriction":{"enemy":e.id,"layers":e.constriction}})
   "six_composite":
    var plan=EnemyPlans.six_composite(2,2,true)
    if Application.can_apply(self,EnemyPlans.application_spec(self,e,plan),e.id): _enemy_operation(e,plan)
@@ -1969,60 +1973,68 @@ func _execute_enemy_operation(e: Dictionary, intent: Dictionary, capture_onset: 
    _split_enemy(e,e.max_hp*Enemies.TYPES[e.type].split_threshold)
   "link":
    var rope=applied.installed[0] if applied.ok else {}
-   if not rope.is_empty(): _emit("event",e.name+"施加了"+rope.name+"，紧度%d档。" % intent.tier,{"equipment":rope.id,"template":rope.template})
-   else: _emit("event",e.name+"链接绳施加失败，连接位置已失效。")
+   if not rope.is_empty(): _emit_words([["{who}<施加>了{gear}，紧度{num}档。",e.name,rope.name,"%d" % intent.tier]],{"equipment":rope.id,"template":rope.template})
+   else: _emit_words([["{who}<施加>链接绳落空：连接位置已失效。",e.name]])
    if intent.get("final",false): e.gone=true
   "shoulder":
    var target=_equipment(intent.target)
-   if applied.ok: _emit("event",e.name+"给"+_equipment_name(target)+"连接了一对肩部拘束，左右分别固定。")
-   else: _emit("event",e.name+"肩部拘束施加失败："+applied.reason)
+   if applied.ok: _emit_words([["{who}<施加>了一对肩部拘束，左右分别连接到{gear}。",e.name,_equipment_name(target)]])
+   else: _emit_words([["{who}<施加>{gear}落空：{why}",e.name,"肩部拘束",applied.reason]])
   "assembly":
    var root=applied.installed[0] if applied.ok else {}
-   if not root.is_empty(): _emit("event",e.name+"施加了中级"+root.name+"，各组件紧度%d档。" % intent.tier)
+   if not root.is_empty(): _emit_words([["{who}<施加>了中级{gear}，各组件紧度{num}档。",e.name,root.name,"%d" % intent.tier]])
    else:
-    _emit("event",e.name+"没有装上原定的"+intent.name+"："+applied.reason)
+    _emit_words([["{who}<施加>{gear}落空：{why}",e.name,intent.name,applied.reason]])
   "install":
    var installed=applied.installed[0] if applied.ok else {}
    if not installed.is_empty():
-    var condition="无紧度，已上锁。" if Equipment.is_shackle(installed) else "紧度"+str(intent.tier)+"档。"
-    _emit("event",e.name+"在"+Equipment.position_text(installed)+"施加了"+installed.name+"（"+Equipment.material_name(installed)+"），"+condition,{"equipment":installed.id,"template":installed.template})
+    var words=[["{who}在{part}<施加>了{gear}（{material}），无紧度，已上锁。",e.name,Equipment.position_text(installed),installed.name,Equipment.material_name(installed)]]
+    if not Equipment.is_shackle(installed): words=[["{who}在{part}<施加>了{gear}（{material}），紧度{num}档。",e.name,Equipment.position_text(installed),installed.name,Equipment.material_name(installed),str(intent.tier)]]
+    _emit_words(words,{"equipment":installed.id,"template":installed.template})
    else:
-    _emit("event",e.name+"没有装上原定装备："+applied.reason)
+    _emit_words([["{who}<施加>{gear}落空：{why}",e.name,"原定装备",applied.reason]])
    if intent.get("final",false): e.gone = true
   "tighten":
    var target = _equipment(intent.target)
    if not target.is_empty():
-    var change=_reinforce_equipment(target,intent.get("tier",0))
-    _emit("event",e.name+"将"+_equipment_name(target)+change+"。")
-   else: _emit("event",e.name+"要加固的装备已经解除，这次动作落空。")
+    var shackle=Equipment.is_shackle(target)
+    var locks=not shackle and _reinforcement_locks(target)
+    _reinforce_equipment(target,intent.get("tier",0))
+    var gear_name=_equipment_name(target)
+    if shackle: _emit_words([["{who}<加固>落空：{gear}无法加固。",e.name,gear_name]])
+    elif locks: _emit_words([["{who}<加固>了{gear}并<上锁>，耐久恢复至上限。",e.name,gear_name]])
+    else: _emit_words([["{who}<加固>了{gear}，紧度升至{num}档。",e.name,gear_name,"%d" % tier(target.durability,target.maximum)]])
+   else: _emit_words([["{who}<加固>落空：原定目标已解除。",e.name]])
   "lock":
    var target = _equipment(intent.target)
    if not target.is_empty() and Equipment.allows(target,"lock") and not target.locked:
     target.locked = true
-    _emit("event",e.name+"锁住了"+target.name+"。")
-   else: _emit("event",e.name+"没有锁住原定目标。")
+    _emit_words([["{who}给{gear}<上锁>。",e.name,target.name]])
+   else: _emit_words([["{who}<上锁>落空：原定目标无法上锁。",e.name]])
    if intent.get("final",false): e.gone = true
   "charge":
    if intent.get("quantity_gain",0)>0:
     e.application_bonus+=intent.quantity_gain
-    _emit("event",e.name+"获得%d层「狂躁」，现有%d层。" % [intent.quantity_gain,e.application_bonus])
+    _emit_words([["{who}<获得>{num}层「{power}」，现有{num2}层。",e.name,"%d" % intent.quantity_gain,"狂躁","%d" % e.application_bonus]])
    if intent.get("ritual_gain",0)>0:
     e.ritual+=intent.ritual_gain
-    _emit("event",e.name+"获得%d点「仪式」，现有%d点。" % [intent.ritual_gain,e.ritual])
-   _enemy_preparation(e,"蓄力。")
+    _emit_words([["{who}<获得>{num}点「{power}」，现有{num2}点。",e.name,"%d" % intent.ritual_gain,"仪式","%d" % e.ritual]])
+   _enemy_preparation(e,[["{who}正在<蓄力>。",e.name]])
   "special_install":
    var item=applied.installed[0] if applied.ok else {}
-   if item.is_empty(): _emit("event",e.name+"本次佩戴失败："+applied.reason)
-   else: _emit("event",e.name+"佩戴了"+item.name+"。",{"equipment":item.id,"type":item.type})
+   if item.is_empty(): _emit_words([["{who}<施加>{gear}落空：{why}",e.name,"原定装备",applied.reason]])
+   else: _emit_words([["{who}<施加>了{gear}。",e.name,item.name]],{"equipment":item.id,"type":item.type})
   "pause":
-   _emit("event","停顿。")
+   _emit_words([["{who}<停顿>。",e.name]])
   "leave":
    _depart_enemy(e,false)
    if e.type==ReinforcedRope.TYPE:
-    _emit("event",e.name+"离开战场。")
+    _emit_words([["{who}<离场>。",e.name]])
     return
    _emit("event",e.name+("的原定装备施加失败（"+B.SLOT_NAMES[Enemies.TYPES[e.type].attachment_slot]+"），随后离场。" if Enemies.behavior(e.type)=="attachment" else "附着位置已满，散去并离场。"))
-  "idle": _emit("event",intent.text)
+  "idle":
+   if intent.has("words"): _emit_words(intent.words)
+   else: _emit("event",intent.text)
 
 func _six_area_sweep(e: Dictionary, grade: int, tightness: int) -> void:
  var definition=Enemies.TYPES[e.type]
@@ -2036,7 +2048,7 @@ func _six_area_sweep(e: Dictionary, grade: int, tightness: int) -> void:
    continue
   var choices=EnemyPlans.six_area_targets(self,e,area.slots)
   if choices.is_empty():
-   _emit("event",e.name+"扫过"+area.name+"，这里没有可以新增或加固的目标。")
+   _emit_words([["{who}扫过{part}，落空：没有可施加或可加固的目标。",e.name,area.name]])
   else:
    var target=choices[_random_index("enemy",choices.size())]
    _enemy_operation(e,{"kind":"tighten","target":target.id,"text":"加固"+area.name,"delayed":false})

@@ -166,7 +166,7 @@ static func install(g, e: Dictionary, request: Dictionary, capture_onset: bool=f
  for item in result.installed:
   if own: e.rope_art.stock-=g.RestraintValue.from_profile(item.grade,g.equipment_tier(item))
   track(g,item)
-  g._emit("event",e.name+"施加了"+item.name+"。",{"installed_name":item.name,"enemy_action":{"enemy_id":e.id,"actor":e.name,"sequence":g.state.logs.size(),"kind":e.intent.get("kind","apply"),"slots":g.Equipment.coverage(item)}})
+  g._emit_words([["{who}<施加>了{gear}。",e.name,item.name]],{"installed_name":item.name,"enemy_action":{"enemy_id":e.id,"actor":e.name,"sequence":g.state.logs.size(),"kind":e.intent.get("kind","apply"),"slots":g.Equipment.coverage(item)}})
  g._cleanup(false)
  if own and e.rope_art.stock<2: e.rope_art.refill=true
  observe(g)
@@ -343,7 +343,7 @@ static func hogtie(g, boss: Dictionary, grade: int) -> void:
   var item=result.installed[0]
   boss.rope_art.stock-=cost
   track(g,item)
-  g._emit("event",boss.name+"施加了"+item.name+"。",{"installed_name":item.name,"enemy_action":{"enemy_id":boss.id,"actor":boss.name,"sequence":g.state.logs.size(),"kind":boss.intent.get("kind","apply"),"slots":g.Equipment.coverage(item)}})
+  g._emit_words([["{who}<施加>了{gear}。",boss.name,item.name]],{"installed_name":item.name,"enemy_action":{"enemy_id":boss.id,"actor":boss.name,"sequence":g.state.logs.size(),"kind":boss.intent.get("kind","apply"),"slots":g.Equipment.coverage(item)}})
   g._cleanup(false)
  boss.rope_art.hogtie_pending=0
  observe(g)

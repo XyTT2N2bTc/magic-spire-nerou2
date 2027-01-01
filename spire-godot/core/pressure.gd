@@ -158,7 +158,7 @@ static func gain(g, amount: float, source: String, fixed: bool=false, source_slo
  var limit=maximum(g)
  var count=overloads_at(g,total)
  g.state.pressure=maxf(0.0,total-count*limit)
- g._emit("event",source+"使快感增加%s。" % g.number(actual),{"pressure_before":old,"base_gain":base,"gain_multiplier":multiplier,"gain":actual,"source":source,"fixed_gain":fixed})
+ g._emit_words([["{from}：快感＋{num}。",source,g.number(actual)]],{"pressure_before":old,"base_gain":base,"gain_multiplier":multiplier,"gain":actual,"source":source,"fixed_gain":fixed})
  _apply_overloads(g,count)
  g.Cards.pressure_gained(g,actual)
 
@@ -238,8 +238,9 @@ static func _apply_overloads(g, count: int, scripted: bool=false, preserve_press
   if not masochist: g.state.chastity_climax_factor=mini(g.state.chastity_climax_factor,g.SpecialEquipment.CHASTITY_CLIMAX_FACTOR_LIMIT)
  if climax_equipment_released: g._cleanup()
  g.RelicEffects.climax(g,count)
- var charge_text="蓄力%d → %d。" % [charge_before,g.state.charge] if charge_before>0 else ""
- g._emit("event",("滑精" if slip_ejaculation else "高潮")+"%d次，损失%s魔力，快感回落至%s。" % [count,g.number(lost),g.number(g.state.pressure)]+charge_text,{"overloads":count,"mana_before":mana_before,"mana_lost":lost,"mana_after":g.state.mana,"charge_before":charge_before,"charge_after":g.state.charge,"remainder":g.state.pressure,"energy_penalty":g.state.overload_energy,"slip_ejaculation":slip_ejaculation,"scripted":scripted,"continued_turn":continue_turn,"half_pressure":half_pressure})
+ var words=[["滑精{num}次：魔力－{num2}，快感降至{num3}。" if slip_ejaculation else "高潮{num}次：魔力－{num2}，快感降至{num3}。","%d" % count,g.number(lost),g.number(g.state.pressure)]]
+ if charge_before>0: words.append(["蓄力{num} → {num2}。","%d" % charge_before,"%d" % g.state.charge])
+ g._emit_words(words,{"overloads":count,"mana_before":mana_before,"mana_lost":lost,"mana_after":g.state.mana,"charge_before":charge_before,"charge_after":g.state.charge,"remainder":g.state.pressure,"energy_penalty":g.state.overload_energy,"slip_ejaculation":slip_ejaculation,"scripted":scripted,"continued_turn":continue_turn,"half_pressure":half_pressure})
 
 static func settle_maximum(g, source: String) -> void:
  g.state.pressure=g.RelicEffects.cap_pressure(g,g.state.pressure)

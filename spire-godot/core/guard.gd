@@ -68,7 +68,7 @@ static func execute(g, e: Dictionary, intent: Dictionary) -> void:
  match intent.kind:
   "bind_prepare":
    e.guard.bind_ready=true
-   g._enemy_preparation(e,"准备捕缚。")
+   g._enemy_preparation(e,[["{who}正在准备捕缚。",e.name]])
   "bind_apply": Bind.apply_bind(g,e)
   "bind_gain": Bind.gain_bind(g,Bind.BIND_GAIN,e.name)
   "capture": capture(g,e)

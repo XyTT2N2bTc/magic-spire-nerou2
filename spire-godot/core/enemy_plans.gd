@@ -284,12 +284,12 @@ static func build(g, e: Dictionary) -> Dictionary:
 static func end_turn(g, e: Dictionary) -> void:
  if g.state.phase!="battle" or e.gone or e.get("ritual",0)<=0: return
  e.application_bonus+=e.ritual
- g._emit("event",e.name+"的仪式生效，施加数量加成增加%d件，现为＋%d件。" % [e.ritual,e.application_bonus],{"ritual":{"enemy":e.id,"gain":e.ritual,"bonus":e.application_bonus}})
+ g._emit_words([["{who}的「{power}」生效：施加数量＋{num}，现为＋{num2}。",e.name,"仪式","%d" % e.ritual,"%d" % e.application_bonus]],{"ritual":{"enemy":e.id,"gain":e.ritual,"bonus":e.application_bonus}})
 
 static func activate_install(g, e: Dictionary) -> void:
  var effect=g.Enemies.TYPES[e.type].turn_install_effect
  e.turn_install_layers=e.get("turn_install_layers",0)+1 if effect.stack else 1
- g._emit("event",e.name+"施加「%s」，现有%d层。" % [effect.name,e.turn_install_layers],{"turn_install":{"enemy":e.id,"layers":e.turn_install_layers,"timing":effect.timing}})
+ g._emit_words([["{who}对你<施加>了「{power}」，现有{num}层。",e.name,effect.name,"%d" % e.turn_install_layers]],{"turn_install":{"enemy":e.id,"layers":e.turn_install_layers,"timing":effect.timing}})
 
 static func tick_install(g, timing: String) -> void:
  if g.state.phase!="battle": return
@@ -329,7 +329,8 @@ static func resolve(g, e: Dictionary, original: Dictionary) -> Dictionary:
   elif not choices.is_empty():
    p.target=choices[g._random_index("enemy",choices.size()) if p.get("random_target",false) else 0].id
    return p
-  return {"kind":"idle","text":"没有可以加固的拘束具，这次动作落空。" if p.kind=="tighten" else "没有可以上锁的拘束具，这次动作落空。","delayed":false}
+  var words=[["{who}<加固>落空：没有可加固的拘束具。" if p.kind=="tighten" else "{who}<上锁>落空：没有可上锁的拘束具。",e.name]]
+  return {"kind":"idle","text":g.LogWords.plain(words),"words":words,"delayed":false}
  return p
 
 static func positions(g, p: Dictionary) -> Array:
@@ -366,9 +367,9 @@ static func execute_batch(g, e: Dictionary, p: Dictionary) -> void:
   if g.state.evasion==evasion_before: used.append_array(points)
   completed+=1
  if completed==0:
-  g._emit("event",e.name+("没有可以加固的拘束具，这次动作落空。" if p.tighten else "没有可以施加的位置，这次动作落空。"))
+  g._emit_words([["{who}<加固>落空：没有可加固的拘束具。" if p.tighten else "{who}<施加>落空：没有可用位置。",e.name]])
  elif p.count>0 and completed<p.count:
-  g._emit("event",e.name+"完成%d次%s，其余动作没有合法目标而落空。" % [completed,"加固" if p.tighten else "施加"])
+  g._emit_words([["{who}<加固>了{num}次，其余落空：没有可用目标。" if p.tighten else "{who}<施加>了{num}次，其余落空：没有可用目标。",e.name,"%d" % completed]])
 
 static func execute_tighten_budget(g, e: Dictionary, p: Dictionary) -> void:
  var completed=0
@@ -378,7 +379,7 @@ static func execute_tighten_budget(g, e: Dictionary, p: Dictionary) -> void:
   var target=choices[g._random_index("enemy",choices.size())]
   g._enemy_operation(e,{"kind":"tighten","target":target.id,"text":"收紧拘束具","delayed":false})
   completed+=1
- if completed<p.budget: g._emit("event",e.name+"加固了%d档拘束具，剩余%d档没有可用目标。" % [completed,p.budget-completed])
+ if completed<p.budget: g._emit_words([["{who}共<加固>{num}档，其余{num2}档落空：没有可用目标。",e.name,"%d" % completed,"%d" % (p.budget-completed)]])
 
 static func carried_intents(g, e: Dictionary) -> Array:
  var definitions=g.Enemies.TYPES[e.type].carried_composites
