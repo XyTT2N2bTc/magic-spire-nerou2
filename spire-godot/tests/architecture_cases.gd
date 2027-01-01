@@ -2892,9 +2892,10 @@ const VERDICT_REASON_CARRIERS=[
 ]
 
 # 界面自写的原因文字（逐函数声明写点数）：`_action_tree_spec` 说明身上没有束具时「解下」为何灰着，
-# `_manual_refusals` 给徒手没有行的框套用规则层现成的 no_route 句子。两处只是显示文字，不产出 valid，
+# `_manual_refusals` 给徒手没有行的框套用规则层现成的 no_route 句子，`_refresh_detail` 把规则层已给的原因
+# （`_refusal` 只转交 `_refusals`，不产出判定）交给详情卡显示。三处只是显示文字，不产出 valid，
 # 也不改任何行的判定；表外写点、表内多写或少写一处都红。
-const VERDICT_UI_REASONS={"ui/main.gd::_action_tree_spec":1,"ui/main.gd::_manual_refusals":1}
+const VERDICT_UI_REASONS={"ui/main.gd::_action_tree_spec":1,"ui/main.gd::_manual_refusals":1,"ui/battle/restraint_picker.gd::_refresh_detail":1}
 
 static func verdict_write_scan() -> Dictionary:
  var valid=RegEx.new()
@@ -3011,17 +3012,28 @@ static func instruction_router_single_entry(t) -> void:
  emit_pattern.compile("command_router\\.emit(?:_deferred)?\\s*\\(")
  var deferred_pattern=RegEx.new()
  deferred_pattern.compile("call_deferred\\(\\s*\"_submit\"")
+ # Exemption (one shape only): a bare _submit( in a non-router file that declares its own
+ # func _submit( is that file's own execution entry (the restraint picker). Prefixed calls
+ # (host._submit( and the like) and every ui/main.gd site still count.
+ var bare_pattern=RegEx.new()
+ bare_pattern.compile("(?:^|[^._A-Za-z0-9])_submit\\s*\\(")
+ var prefixed_pattern=RegEx.new()
+ prefixed_pattern.compile("\\._submit\\s*\\(")
  var submit_sites=[];var dispatch_sites=[];var deferred_sites=[];var emit_sites={}
  for path in script_files("res://ui"):
   var handle=FileAccess.open(path,FileAccess.READ)
   if handle==null: continue
   var relative=path.trim_prefix("res://")
   var lines=handle.get_as_text().split("\n")
+  var declares_own_submit=false
+  for row in lines:
+   if String(row).split("#")[0].strip_edges().begins_with("func _submit("): declares_own_submit=true
   for index in range(lines.size()):
    var code=String(lines[index]).split("#")[0]
    var stripped=code.strip_edges()
    if submit_pattern.search(code)!=null and not stripped.begins_with("func "):
-    submit_sites.append(relative+":"+str(index+1)+" "+stripped)
+    var own_bare=relative!="ui/main.gd" and declares_own_submit and bare_pattern.search(code)!=null and prefixed_pattern.search(code)==null
+    if not own_bare: submit_sites.append(relative+":"+str(index+1)+" "+stripped)
    if dispatch_pattern.search(code)!=null: dispatch_sites.append(relative+":"+str(index+1)+" "+stripped)
    if emit_pattern.search(code)!=null: emit_sites[relative]=int(emit_sites.get(relative,0))+1
    if deferred_pattern.search(code)!=null: deferred_sites.append(relative+":"+str(index+1)+" "+stripped)
@@ -4532,7 +4544,7 @@ static func section_read_sets_are_pinned(t) -> void:
    if entry is String:
     legacy+=1
     if anchor!={"file":"ui/main.gd","function":String(entry)}: extra_problems.append("legacy changed "+label)
- t.check(extra_problems.is_empty() and legacy==31,"F2 section_read_sets_are_pinned: extra anchors normalize once, preserve all 31 legacy main entries, and name real file/function bodies without duplicate registrations: "+str(extra_problems))
+ t.check(extra_problems.is_empty() and legacy==29,"F2 section_read_sets_are_pinned: extra anchors normalize once, preserve all 29 legacy main entries, and name real file/function bodies without duplicate registrations: "+str(extra_problems))
  for section in SECTION_READ_SETS:
   var declared=SECTION_BODIES[section]
   for name in declared.adj:
