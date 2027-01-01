@@ -525,6 +525,7 @@ const Relics=preload("res://data/relics.gd")
 const Prison = preload("res://core/prison.gd")
 const Snapshot=preload("res://core/snapshot.gd")
 const ActionCopy=preload("res://core/action_copy.gd")
+const LogWords=preload("res://data/log_words.gd")
 var _copy_context: Dictionary={}
 # Pins the rope until multi-hit resolution finishes, including the breaking hit.
 var _recovery_target: String=""
@@ -775,8 +776,18 @@ func _emit(kind: String, message: String, data: Dictionary = {}) -> void:
   if _copy_context.has("enemy_id"):
    recorded.enemy_action={"enemy_id":_copy_context.enemy_id,"actor":_copy_context.actor,"kind":_copy_context.cue.trim_prefix("enemy."),"sequence":_copy_context.sequence,"slots":_copy_context.get("slots",[]).duplicate()}
    if recorded.enemy_action.kind in ["charge","bind_prepare"] and not can_observe_intents(): recorded.enemy_action.kind="unseen"
+ # Colouring data may never say more, or other, than the sentence the log shows.
+ if recorded.has("words") and LogWords.plain(recorded.words)!=ActionCopy.result({"text":message,"data":recorded}):
+  push_error("Log words do not spell the shown sentence: %s" % message)
+  recorded.erase("words")
  state.logs.append({"kind":kind,"text":message,"round":display_round(),"phase":state.phase,"data":recorded})
  state.summary = recorded.get("passive_slip",{}).get("summary",message)
+
+# An event whose sentence is spelled from its words, see data/log_words.gd.
+func _emit_words(words: Array, data: Dictionary={}) -> void:
+ var recorded=data.duplicate()
+ recorded.words=words
+ _emit("event",LogWords.plain(words),recorded)
 
 func _draw(amount: int, filter: Dictionary={}) -> void:
  for i in range(amount):
