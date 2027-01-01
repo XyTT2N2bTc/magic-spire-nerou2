@@ -2,8 +2,9 @@ extends RefCounted
 # Pure layout of the restraint picker (docs/spec/release-interface.md「脱缚选择界面」): the centred
 # portrait, the played card corner and the arc template of callout frames around the portrait.
 # Static, no nodes, no reads, no randomness and no clock: the caller passes the tokens (hit,
-# gap_s, gap_m, gap_l, coarse, optional region order), the portrait and card rects, the items
-# (id, part, region, anchor in canvas coordinates, grade clears|open|blocked, read only to pick the
+# gap_s, gap_m, gap_l, coarse, optional region order, `plate` when the corner holds the overview plate
+# of a look-only source), the portrait and card rects, the items
+# (id, part, region, anchor in canvas coordinates, grade clears|open|blocked|view, read only to pick the
 # default page, link: the link id of a link end frame or "", host: the frame id a covered piece
 # stacks behind or "") and the avoid
 # rects (canvas rects of the mixed targets raised in place for this choice, clipped to what shows;
@@ -77,6 +78,17 @@ static func portrait_rect(canvas: Vector2, tokens: Dictionary, aspect: float) ->
 # The played card at the top left corner, gap_l from both edges.
 static func card_rect(tokens: Dictionary, card_size: Vector2) -> Rect2:
  return Rect2(Vector2(float(tokens.gap_l),float(tokens.gap_l)),card_size)
+
+# The overview plate of a look-only source (ui/battle/restraint_summary.gd) in the same corner, for
+# `tabs` of its region lines standing as page tabs, 0 while one screen holds every frame. Desktop or
+# coarse size PLATE, never narrower than its two hit-wide keys side by side; a tab is a hit high
+# where a line is PLATE_LINE, so a paged plate grows by the difference.
+const PLATE={false:Vector2(200,264),true:Vector2(236,356)}
+const PLATE_LINE={false:24.0,true:28.0}
+static func plate_rect(tokens: Dictionary, tabs: int=0) -> Rect2:
+ var coarse=bool(tokens.get("coarse",false));var hit=float(tokens.hit)
+ var size: Vector2=PLATE[coarse]
+ return card_rect(tokens,Vector2(maxf(size.x,hit*2.0+float(tokens.gap_l)),size.y+float(tabs)*(hit-float(PLATE_LINE[coarse]))))
 
 # Slot size (click area: SLOT_W x SLOT_H, the height raised to hit), row pitch floor and rows per side for
 # the tokens.
@@ -193,7 +205,8 @@ static func _once(items: Array, portrait: Rect2, card: Rect2, tokens: Dictionary
   for part in pieces:
    if region[part]==page: units[part]=1
   links=links.filter(func(l):return link_items[l].any(func(it):return String(it.region)==page))
-  band=card.end.y+gm+float(pages.size())*hit+float(pages.size()-1)*gm
+  # The tabs stand under the played card, or are lines of the overview plate, which grows for them.
+  band=plate_rect(tokens,pages.size()).end.y if bool(tokens.get("plate",false)) else card.end.y+gm+float(pages.size())*hit+float(pages.size()-1)*gm
   res=_sides(units,links,link_items,anchor,rank,mid,room.caps,false)
   if res.is_empty(): res=_sides_forced(units,links,link_items,anchor,rank,mid)
  else: page=""

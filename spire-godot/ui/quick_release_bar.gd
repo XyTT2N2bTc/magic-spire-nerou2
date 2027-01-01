@@ -1,7 +1,7 @@
 extends RefCounted
 const Queries=preload("res://ui/target_queries.gd")
 
-# Release order, the browsed piece of the body details and the words of the exploration fireball.
+# Release order and the words of the exploration fireball.
 # Targets, damage and availability always come from the current display facts.
 
 # Finished words in `localization.keep`, ready to be written or joined with other pieces.
@@ -37,13 +37,9 @@ static func release_standing(rows: Array) -> Dictionary:
   standing[target]=merged
  return standing
 
-static func ordered_equipment(ui, body: Dictionary) -> Array:
- return _ordered_equipment(body,_usable_targets(ui))
-
-# The one restraint order, shared by browsing the body details and the restraint picker
-# (ui/main.gd::_restraint_frames). Five keys form a total order (ids are unique), so the result
-# depends neither on the input order nor on sort stability: 1) 0 usable (in standing) and
-# uncovered, 1 usable but covered, 2 unusable; 2) 0 when this release clears it (after == 0);
+# The one restraint order (ui/main.gd::_restraint_frames). Five keys form a total order (ids are
+# unique), so the result depends neither on the input order nor on sort stability: 1) 0 usable (in
+# standing) and uncovered, 1 usable but covered, 2 unusable; 2) 0 when this release clears it (after == 0);
 # 3) remaining ratio, after / maximum when usable, durability / maximum otherwise (maximum <= 0
 # counts as 1), snapped to 1e-6; 4) sort_order; 5) id. The tightness tier is not a key.
 static func _ordered_equipment(body: Dictionary, standing: Dictionary) -> Array:

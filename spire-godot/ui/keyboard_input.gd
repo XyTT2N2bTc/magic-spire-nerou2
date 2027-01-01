@@ -75,8 +75,9 @@ func handle(event: InputEvent) -> bool:
  if base==KEY_ESCAPE:
   cancel();return true
  if text_entry(): return false
- if base in [KEY_LEFT,KEY_RIGHT] and event.get_modifiers_mask()==0 and not blocked() and selection.is_empty() and cycle_region()!="" and not host.show_route and not host._selecting_hand() and not get_viewport().gui_is_dragging():
-  preload("res://ui/quick_release_bar.gd").cycle(host,cycle_region(),-1 if base==KEY_LEFT else 1)
+ # Looking at what is worn, the arrows walk the same way as next and previous.
+ if base in [KEY_LEFT,KEY_RIGHT] and event.get_modifiers_mask()==0 and not blocked() and not get_viewport().gui_is_dragging() and host._restraint_source().get("kind","")=="inspect" and restraint_picker()!=null:
+  cycle(-1 if base==KEY_LEFT else 1)
   return true
  var action=settings.match_key(key)
  if action=="": return not selection.is_empty() and base in [KEY_SPACE,KEY_ENTER,KEY_KP_ENTER,KEY_TAB]
@@ -350,9 +351,8 @@ func navigate(action: String) -> void:
   press(node)
  elif action in ["items","status","map"]: press({"items":"OpenItems","status":"OpenStatus","map":"OpenMap"}[action])
  elif action=="body":
-  host.show_body=not body_was_open;host.selected_card=""
-  if host.show_body: host._set_action_menu(false)
-  host._refresh_body_details()
+  # The one body entry; the lines above already closed a layer that was open.
+  if not body_was_open: host._toggle_body_overlay()
  elif action=="log": host._open_drawer("show_log")
 
 func press(name: String) -> void:
@@ -387,6 +387,8 @@ func cycle_region() -> String:
 
 # The open restraint picker, or null.
 func restraint_picker() -> Control:
+ # A pinned detail card goes first, whatever else is chosen.
+ if host._unpin_restraint(): return
  if host._body_overlay_mode()!="restraint" or not is_instance_valid(host.layout): return null
  return host.layout.get_node_or_null("RestraintPicker")
 
@@ -412,13 +414,13 @@ func _index_of_selected() -> int:
  return -1
 
 # keep_selection: only drop held shortcuts and the end-turn hold; the chosen card, its
-# candidates and the target panel stay (browsing the body keeps the keyboard choice).
+# candidates and the target panel stay (looking at the body keeps the keyboard choice).
 func clear(release_keys: bool=false,keep_selection: bool=false) -> void:
  if release_keys: held_keys.clear()
  if keep_selection:
   end_hold={};return
  # The layer a parked fireball opened leaves with it (Esc on a page without the hero, a stale
- # view, a drawer, another choice): no browse or dim layer stays open on its own.
+ # view, a drawer, another choice): no look or dim layer stays open on its own.
  var fire_open=host.show_body and host.selected_card=="" and not fireball_source().is_empty()
  if not selection.is_empty() and host.active_drag.is_empty(): host.DragTargets.clear(host)
  selection={};choices=[];end_hold={}

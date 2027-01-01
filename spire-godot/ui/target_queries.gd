@@ -159,15 +159,16 @@ static func drag_facts(view: Dictionary, data: Dictionary, version: int) -> Arra
 
 # Restraints a source can aim at (the one "targets a restraint" judgement): a card source
 # ({card_uid, free, version}) reads its card rows once, a fireball source ({action_type:"fireball",
-# form, version}) its drag facts once, a bare-hand source ({kind:"manual", version}) the manual group
-# once; a stale version gives none. Each source reads only its own group, so no source ever offers
-# another one's rows. The prison door's unlock rows are never read here.
+# form, version}) its drag facts once, a bare-hand source ({kind:"manual", version}) and a look-only
+# one ({kind:"inspect", version}) the manual group once; a stale version gives none. Each source reads
+# only its own group, so no source ever offers another one's rows. The prison door's unlock rows are
+# never read here.
 static func release_offers(view: Dictionary, source: Dictionary, version: int) -> Array:
  if source.get("version",-1)!=version: return []
  var ids=restraint_ids(view)
  var links=link_ids(view)
  if source.has("card_uid"): return release_offers_from(select(view,"card",{"uid":source.card_uid,"free":source.get("free",false)}),ids,links)
- if source.get("kind","")=="manual": return release_offers_from(facts(view,"manual"),ids,links)
+ if source.get("kind","") in ["manual","inspect"]: return release_offers_from(facts(view,"manual"),ids,links)
  return release_offers_from(drag_facts(view,source,version),ids,links)
 
 # Restraint ids on the body: the keys of every body group's targets (equipment and link ids only,

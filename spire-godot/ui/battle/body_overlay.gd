@@ -1,15 +1,15 @@
 extends Control
 # Body detail overlay (docs/spec/release-interface.md「身体入口与详情层」). The on-demand layer that
-# covers the battle stage with four region tabs and the precise part buttons of one region; the
-# detail column next to it hosts ui/main.gd's EquipmentDetails / drop-target panels. Presenter
-# only: rows, queries and callbacks come from ui/main.gd.
+# covers the battle stage with four region tabs and the precise part buttons of one region for a
+# chosen card, or the pick grid of another source (looking at what is worn is
+# ui/battle/restraint_picker.gd's); the detail column next to it hosts ui/main.gd's EquipmentDetails /
+# drop-target panels. Presenter only: rows, queries and callbacks come from ui/main.gd.
 # It never submits, never reads game state and never preloads core or data.
 #
 # Reuse and invalidation: configure() rebuilds tabs and parts only when presentation_key changes
 # (region facts, the region on show, the inspected body, pick mode with its source and part
-# usability, locale, the overlay rect and the hit token, and whether card mode is on). Card mode
-# parts pick for the chosen card (ui/main.gd::_pick_player_part) and carry target details, so card
-# mode rebuilds them. A drag never opens the overlay.
+# usability, locale, the overlay rect and the hit token). Card mode parts pick for the chosen card
+# (ui/main.gd::_pick_player_part) and carry target details. A drag never opens the overlay.
 #
 # Row height is the host's hit token (regions.hit), never a constant: every tab, part and pick
 # button is at least one hit high; rows that do not fit scroll inside their column.
@@ -38,7 +38,7 @@ static func detail_rect(regions: Dictionary, area: Rect2) -> Rect2:
  return Rect2(left,top,DETAIL_WIDTH,area.end.y-top-GAP)
 
 # Card column right of the parts column (detail, parts, card from left to right): the selected
-# card's large face and cancel, or the region summary and tutorial while browsing.
+# card's large face and cancel.
 static func card_rect(regions: Dictionary, area: Rect2) -> Rect2:
  var detail=detail_rect(regions,area)
  var left=detail.end.x+GAP+PARTS_WIDTH+GAP
@@ -100,8 +100,7 @@ func configure(ui, next_mode: String, shown_region: String, rect: Rect2, usable:
  mode=next_mode;region_id=shown_region;row=row_height(ui.battle_regions)
  position=rect.position;size=rect.size
  mouse_filter=Control.MOUSE_FILTER_IGNORE
- # Card mode parts pick and carry target details, so entering or leaving card mode rebuilds them.
- var key=presentation_key(ui,mode=="pick",shown_region,rect,usable)+[mode=="card"]
+ var key=presentation_key(ui,mode=="pick",shown_region,rect,usable)
  if key==_key and get_child_count()>0:
   _apply_mode()
   return
@@ -170,27 +169,24 @@ func _build_regions(ui, left: float) -> void:
  var selected=ui._body_at(ui.selected_slot).id
  for body in shown.members:
   var body_id=body.id
-  # Card mode: a click picks the part for the chosen card; browsing only inspects it.
-  var press=(func():ui._pick_player_part(body_id)) if mode=="card" else (func():ui._inspect_overlay_body(body_id))
-  var button=ui._button(body.name+("  "+str(body.count) if body.occupied else "")+("·链" if not body.links.is_empty() else ""),press,Palette.color(&"accent.focus") if body.id==selected else (Palette.color(&"accent.primary") if body.occupied else Palette.color(&"text.muted").darkened(0.5)),true)
+  # A click picks the part for the chosen card.
+  var button=ui._button(body.name+("  "+str(body.count) if body.occupied else "")+("·链" if not body.links.is_empty() else ""),func():ui._pick_player_part(body_id),Palette.color(&"accent.focus") if body.id==selected else (Palette.color(&"accent.primary") if body.occupied else Palette.color(&"text.muted").darkened(0.5)),true)
   button.name="BodySlot_"+body.id;button.custom_minimum_size=Vector2(0,row);button.clip_text=true
   Palette.style_button(button,Palette.color(&"accent.focus"),"quiet")
   button.add_theme_font_size_override("font_size",16)
-  var tip=body.name+(" · %d件" % body.count if body.occupied else " · 自由")
   if body.can_release:
    var style=button.get_theme_stylebox("normal").duplicate()
    style.bg_color=Palette.color(&"body_overlay.region_bg");style.border_color=Palette.color(&"accent.focus")
-   button.add_theme_stylebox_override("normal",style);tip+=" · 可一键解除"
+   button.add_theme_stylebox_override("normal",style)
   if body.id==selected:
    var selected_style=button.get_theme_stylebox("normal").duplicate()
    selected_style.bg_color=Palette.color(&"body_overlay.region_selected_bg");selected_style.border_color=Palette.color(&"accent.focus")
    selected_style.border_width_left=3
    button.add_theme_stylebox_override("normal",selected_style)
   button.set_meta("can_release",body.can_release)
-  # Card mode: hover, focus and a touch hold only show the part's equipment and the card's rows
+  # Hover, focus and a touch hold only show the part's equipment and the card's rows
   # (no pick, no selected_slot write) through the detail panel, never a native tooltip.
-  if mode=="card": DetailHint.attach(button,func():return card_part_entry(ui,body_id),&"target")
-  else: button.tooltip_text=tip
+  DetailHint.attach(button,func():return card_part_entry(ui,body_id),&"target")
   button.set_meta("body_id",body.id);column.add_child(button)
   var outer=outer_item(body)
   if not outer.is_empty() and not outer.get("lock_only",false) and outer.maximum>0:
