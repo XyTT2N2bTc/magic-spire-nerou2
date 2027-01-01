@@ -6,8 +6,10 @@ const Palette=preload("res://ui/visual_theme.gd")
 # committed-feedback effects (pleasure filter, coloured border, impact shake).
 #
 # Contract: inputs are the committed dispatch receipt (`resource_feedback`), the
-# committed payload and the post-commit View. The layer never reads state.logs, never
-# writes game state, display facts, saves or randomness, and it owns no rule decision.
+# committed payload and the post-commit View. The enemy presenter enters with no receipt
+# and a payload of its own when a step lands: {"kind":"enemy_action","pulses","amplitude"}.
+# The layer never reads state.logs, never writes game state, display facts, saves or
+# randomness, and it owns no rule decision.
 # Invariants: no _process (one-shot tweens only, hidden when idle) and mouse_filter
 # stays IGNORE on every node here, so ordinary clicks keep reaching the layout below.
 # The shake displaces main.gd's GameLayout (the container that carries every committed
@@ -18,7 +20,8 @@ const Palette=preload("res://ui/visual_theme.gd")
 # -> pink filter; charge / next_energy rise -> yellow border; mana / temporary_mana /
 # witch_focus change (gain or loss) -> blue border, with the gain and loss envelopes and
 # bands drawn differently and the peak scaled by the size of the change; payload
-# kind=="calm" -> white border; attack / strain / slip payload -> shake. A failed cast
+# kind=="calm" -> white border; attack / strain / slip payload -> shake; payload
+# kind=="enemy_action" -> shake of the swing and count it carries. A failed cast
 # needs no flag: it nets its mana (and, on the witch, one focus layer) down, so the same
 # delta rule selects the blue loss variant.
 
@@ -155,9 +158,13 @@ static func damage_of(payload: Dictionary) -> float:
  if payload.has("preview"): return float(payload.preview.get("damage",0.0))
  return float(payload.get("damage",0.0))
 
-## Shake shape per committed payload, empty when this action has no impact.
+## Shake shape per committed payload, empty when this action has no impact. An enemy step brings
+## its own amplitude: the floor of shake_amplitude_for belongs to damage and would lift it.
 static func shake_spec(payload: Dictionary) -> Dictionary:
  var kind=String(payload.get("kind",""))
+ if kind=="enemy_action":
+  var pulses=int(payload.get("pulses",0))
+  return {"pulses":pulses,"step":FEEDBACK_SHAKE_ATTACK_STEP,"amplitude":float(payload.get("amplitude",0.0))} if pulses>0 else {}
  if kind=="attack": return {"pulses":FEEDBACK_SHAKE_ATTACK_PULSES,"step":FEEDBACK_SHAKE_ATTACK_STEP,"damage":damage_of(payload)}
  if kind!="card": return {}
  var damage=damage_of(payload)
@@ -308,7 +315,7 @@ func _play_shake(spec: Dictionary) -> void:
  # A shake arriving inside a running one merges: keep the recorded origin so the
  # restore below stays the pre-effect position, and drop the old pulse timeline.
  var continuing=shake_pulses>0
- shake_amplitude=shake_amplitude_for(float(spec.get("damage",0.0)))
+ shake_amplitude=float(spec.amplitude) if spec.has("amplitude") else shake_amplitude_for(float(spec.get("damage",0.0)))
  shake_pulses=int(spec.get("pulses",1))
  shake_step=float(spec.get("step",FEEDBACK_SHAKE_ATTACK_STEP))
  if continuing:
@@ -330,6 +337,12 @@ func _shake_finished() -> void:
  shake_pulses=0
  shake_amplitude=0.0
  _hide_when_idle()
+
+## End a running shake at once, restored exactly within this call; no shake running is a no-op.
+func settle() -> void:
+ if shake_pulses<=0: return
+ if shake_tween!=null and shake_tween.is_valid(): shake_tween.kill()
+ _shake_finished()
 
 func _exit_tree() -> void:
  # A teardown mid-shake (restart, demo exit) must not leave the content container
