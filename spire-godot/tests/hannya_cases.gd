@@ -158,6 +158,7 @@ static func outcome_henshin(t) -> void:
  var Piece=preload("res://tests/follow_through_cases.gd")
  for role in ["original","witch"]:
   for type in ["henshin","hannya_henshin"]:
+   if role=="witch" and type=="hannya_henshin": continue # the witch pool has no hannya cards
    for collar in [false,true]:
     var g=setup() if role=="original" else Piece.witch()
     g.state.equipment=[];g.state.composites=[];g.state.special_equipment=[];g.state.relics=[]
@@ -171,7 +172,7 @@ static func outcome_henshin(t) -> void:
     var row=t.find_action(g,"card",{"uid":card.uid,"free":false})
     var shown=g.release_outcome(row.payload)
     if collar and type=="henshin":
-     t.check(not shown.valid and shown.reason==row.reason and shown.pieces.is_empty(),"OUTCOME ordinary henshin keeps the collar refusal "+role)
+     t.check(not shown.valid and shown.reason==row.reason and shown.pieces.is_empty(),"OUTCOME ordinary henshin keeps the collar refusal "+role+": "+str([shown,row.valid,row.get("reason","")]))
      continue
     var chance=g.Cards.metadata(g,type,card.uid).face_casting.bound.chance
     t.check(shown.valid and shown.complete and is_equal_approx(shown.chance,chance) and chance<1.0,"OUTCOME henshin reports the shown cast chance "+role+type+": "+str([shown.chance,chance,shown.reason]))

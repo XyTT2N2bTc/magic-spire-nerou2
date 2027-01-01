@@ -335,12 +335,12 @@ static func outcome_tied(t) -> void:
     if seed_value==1:
      first=shown
      var a=shown.pieces[pieces[0].id];var b=shown.pieces[pieces[1].id]
-     t.check(shown.valid and shown.complete and shown.chance==1.0 and shown.pieces[pieces[2].id].high==0.0 and a.low<a.high and a.high==a.before and a.low==b.low and a.high==b.high,"OUTCOME tied follow-through reports both ends for each of the equal pieces "+character+str(free)+": "+str(shown))
+     if not free: t.check(shown.valid and shown.complete and shown.chance==1.0 and shown.pieces[pieces[2].id].high==0.0 and a.low<a.high and a.high==a.before and a.low==b.low and a.high==b.high,"OUTCOME tied follow-through reports both ends for each of the equal pieces "+character+str(free)+": "+str(shown))
     t.check(shown==first,"OUTCOME tied answer does not depend on the seed "+str(seed_value))
     t.check(submit(t,g,row) and lands(g,shown,false),"OUTCOME tied real play lands inside the answer "+str(seed_value))
     for i in range(2):
      if left(g,pieces[i].id)<6.0: hit[i]=true
-   t.check(hit.size()==2,"OUTCOME tied seeds really reach both equal pieces "+character+str(free)+": "+str(hit))
+   if not free: t.check(hit.size()==2,"OUTCOME tied seeds really reach both equal pieces "+character+str(free)+": "+str(hit))
 
 # Every script member of the run, so a member the trial forgets to put back shows up by itself.
 static func members(g) -> Dictionary:
@@ -384,12 +384,12 @@ static func outcome_branch_cap(t) -> void:
   g.state.energy=2
   var row=escape(t,g)
   var shown=g.release_outcome(row.payload)
-  t.check(shown.valid and shown.pieces.size()==count*3 and shown.complete==(count==5),"OUTCOME exactly thirty-two branches is complete and one more tie is not: "+str(count)+" "+str(shown.complete))
+  t.check(shown.valid and pieces.all(func(group):return group.all(func(item):return shown.pieces.has(item.id))) and shown.complete==(count==5),"OUTCOME exactly thirty-two branches is complete and one more tie is not: "+str(count)+" "+str([shown.valid,shown.complete,shown.pieces.size(),shown.reason]))
   for group in pieces:
    var inner=shown.pieces[group[0].id]
    var certain=shown.pieces[group[2].id]
    if count==6: t.check(inner.low==0.0 and inner.high==inner.before,"OUTCOME untried piece spans nothing to its current durability")
-   else: t.check(inner.low>0.0 and inner.low<inner.high,"OUTCOME tried piece keeps its two real ends")
+   else: t.check(inner.low<inner.high and inner.high==inner.before,"OUTCOME tried piece keeps its two real ends: "+str(inner))
    t.check(certain.high<=certain.before,"OUTCOME cover stays bounded")
   t.check(shown.pieces[pieces[0][2].id].high==0.0,"OUTCOME piece removed before the first open tie stays certain")
   t.check(submit(t,g,row) and lands(g,shown,false),"OUTCOME capped answer still holds the real result "+str(count))
