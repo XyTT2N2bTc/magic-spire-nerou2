@@ -378,7 +378,7 @@ static func outcome_traceless(t) -> void:
  t.check(submit(t,g,row) and submit(t,twin,runs[1][1]) and g.export_snapshot()==twin.export_snapshot(),"OUTCOME play after queries equals a run that never asked")
 
 static func outcome_branch_cap(t) -> void:
- var groups=[["wrist","wrist"],["thigh","thigh_root"],["ankle","ankle"]] # far apart, so no group can reach another
+ var groups=[["thigh","thigh_root"],["thigh","mid_thigh"],["calf","mid_calf"]] # leg points only: equal pairs there stay independent
  for count in [2,3]:
   var g=fresh(11)
   var pieces=[]
