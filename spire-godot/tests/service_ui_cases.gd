@@ -296,9 +296,19 @@ static func shop_presentation(t) -> void:
  await t.capture("ui-shop-sidebar.png")
  var dock=ui.find_child("BodyEquipmentPanel",true,false)
  t.check(dock.find_children("BodyBadge_*","Button",true,false).size()==4 and not dock.get_node("Canvas/BodyPlus").visible and String(ui.body_buttons.wrist.name)=="BodyBadge_"+ui._body_region_for("wrist"),"SHOP off-battle dock keeps its four region badges and no + entry")
- await t.look_body()
- await Pointer.press(t,ui.find_child("ShopSidebarToggle",true,false))
- t.check(ui.shop_sidebar_open and ui.find_child("RestraintPicker",true,false)==null,"SHOP the edge toggle under the dim layer first closes the look at what is worn")
+ # Nothing of the page under the dim layer acts, a key that would spend mana least of all.
+ for name in ["FlaskDeposit","ShopSidebarToggle"]:
+  await t.look_body()
+  var under=ui.find_child(name,true,false)
+  var dim=ui.layout.get_node_or_null("BattleFilter")
+  if under==null or dim==null:
+   t.check(false,"SHOP the look at what is worn dims the page over its key: "+name)
+   continue
+  var top=under
+  while top.get_parent()!=ui.layout: top=top.get_parent()
+  var dimmed=top.z_index<dim.z_index
+  await Pointer.press(t,under)
+  t.check(dimmed and ui.shop_sidebar_open and ui.find_child("RestraintPicker",true,false)==null and ui.game.export_snapshot()==snapshot,"SHOP a press on the page under the dim layer only closes the look at what is worn: "+name)
  await Pointer.press(t,ui.find_child("ShopSidebarToggle",true,false))
  t.check(not ui.shop_sidebar_open and ui.find_child("BodyEquipmentPanel",true,false)==null,"SHOP edge toggle collapses sidebar")
  await Pointer.press(t,ui.find_child("ShopPayment_flask",true,false))
