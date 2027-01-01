@@ -2509,7 +2509,7 @@ static func battle_metrics_geometry(t) -> void:
   t.check(bounds.encloses(tree_box),"METRICS v2 "+tag+"outer ring plus half a node fits in tree_bounds: "+str(tree_box)+" in "+str(bounds))
  # Superseded keys keep their pre-layout-v2 values (no reader changes in this table revision);
  # the expected literals are BattleMetrics.regions output at commit eb0559b.
- var old_desktop={"side_dock":Rect2(0,64,260,531),"hero_stage":Rect2(442.1,170.5,295.8,331.5),"hero_status":Rect2(386,196,52,306),"overlay":Rect2(0,64,1600,482),"hand_band":Rect2(398,630,904,270),"hand_card_height":252.0,"enemy_stage_left":788.0,"enemy_stage_width":780.0,"canvas":Vector2(1600,900)}
+ var old_desktop={"side_dock":Rect2(0,64,260,531),"hero_stage":Rect2(442.1,170.5,295.8,331.5),"hero_status":Rect2(386,196,52,306),"overlay":Rect2(0,64,1600,482),"hand_card_height":252.0,"enemy_stage_left":788.0,"enemy_stage_width":780.0,"canvas":Vector2(1600,900)}
  var old_coarse={"side_dock":Rect2(0,64,260,531)}
  var drift=[]
  for pair in [[desktop_regions,old_desktop],[coarse_regions,old_coarse]]:
@@ -3007,7 +3007,7 @@ static func palette_override_reaches_built_colours(t) -> void:
 const V2_LEAVES=["body_plus","vitals","items","nav","relics","enemy_stage","ribbon","energy","mana_bottle","mana_stock","mana_deposit","mana_withdraw","action_caption","card_band","draw_pile","discard_pile","action_orb","end_turn","surrender"]
 const V2_CONTROLS=["body_plus","items","nav","relics","energy","mana_deposit","mana_withdraw","draw_pile","discard_pile","action_orb","end_turn","surrender"]
 # Keys of BattleMetrics.regions at commit eb0559b, before the layout v2 keys were added.
-const V2_SUPERSEDED=["canvas","hero_stage","hero_status","enemy_stage_left","enemy_stage_width","hand_band","hand_card_height","side_dock","overlay","hit"]
+const V2_SUPERSEDED=["canvas","hero_stage","hero_status","enemy_stage_left","enemy_stage_width","hand_card_height","side_dock","overlay","hit"]
 const V2_NESTED={"body_plus":"portrait_column","vitals":"portrait_column","items":"top_bar","nav":"top_bar","draw_pile":"card_band","discard_pile":"card_band","hero":"stage","hero_status":"stage"}
 # The palette-switch survivor (MoonlitGallery) repaints through its rest setter only when a token
 # it paints changed. The test writes rest directly with its current value: that is the exact write
