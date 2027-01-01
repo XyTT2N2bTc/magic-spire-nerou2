@@ -36,7 +36,7 @@ static func timing_cases(t) -> void:
  var h=Save.roundtrip(t,g,"targetless published reinforcement")
  Save.step_both(t,g,h,"end")
  t.check(g.physical_pieces().is_empty() and g._enemy(e.id).stage==3 and not g._enemy(e.id).gone,"TIMING execution whiffs without application and still advances")
- t.check(g.state.logs.any(func(l):return l.text.contains("这次动作落空")),"TIMING whiff has an actual result message")
+ t.check(g.state.logs.any(func(l):return l.text==g._enemy(e.id).name+"加固落空：没有可加固的拘束具。"),"TIMING whiff has an actual result message")
 
  g=timing_battle(2);e=g.state.enemies[0]
  piece=g._install_template("rope","wrist",4,10,false,e.id)

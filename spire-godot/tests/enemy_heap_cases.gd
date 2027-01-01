@@ -49,12 +49,12 @@ static func run(t) -> void:
  e.stage=4;e.intent=g._plan(e)
  twin=Save.roundtrip(t,g,"heap one reinforcement available")
  Save.step_both(t,g,twin,"end")
- t.check(g.tier(g._equipment(piece.id).durability,piece.maximum)==3 and g.physical_pieces().size()==1 and g._enemy(id).stage==5 and g.state.logs.any(func(l):return l.text.contains("完成1次加固")),"HEAP one available piece goes directly to tier three and the remaining attempt misses")
+ t.check(g.tier(g._equipment(piece.id).durability,piece.maximum)==3 and g.physical_pieces().size()==1 and g._enemy(id).stage==5 and g.state.logs.any(func(l):return l.text==g._enemy(id).name+"加固了1次，其余落空：没有可用目标。"),"HEAP one available piece goes directly to tier three and the remaining attempt misses")
  g=Game.new(42,true,"rope_heap_solo");id=g.state.enemies[0].id
  piece=g.add_fixture("wrist",4,10,false,0,"rope")
  e=g._enemy(id);e.stage=4;e.intent=g._plan(e)
  piece.durability=0;g._cleanup()
- t.check(t.action(g,"end").ok and g.physical_pieces().is_empty() and g._enemy(id).stage==5 and g.state.logs.any(func(l):return l.text.contains("这次动作落空")),"HEAP removing the last piece makes the whole declared reinforcement batch miss")
+ t.check(t.action(g,"end").ok and g.physical_pieces().is_empty() and g._enemy(id).stage==5 and g.state.logs.any(func(l):return l.text==g._enemy(id).name+"加固落空：没有可加固的拘束具。"),"HEAP removing the last piece makes the whole declared reinforcement batch miss")
  g=Game.new(42,true,"rope_heap_solo");id=g.state.enemies[0].id
  e=g._enemy(id);e.stage=4;e.intent=g._plan(e)
  t.check(e.intent.kind=="apply","HEAP no reinforcement target at generation selects its existing pair application")

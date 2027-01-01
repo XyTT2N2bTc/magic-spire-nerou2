@@ -228,7 +228,7 @@ static func ordinary_cases(t) -> void:
  g.state.equipment[0].durability=0;g._cleanup()
  var h=Save.roundtrip(t,g,"reinforcement after last piece removed")
  Save.step_both(t,g,h,"end")
- t.check(g.physical_pieces().is_empty() and g._enemy(id).stage==3 and g.state.logs.any(func(l):return l.text.contains("没有可以加固")),"WEAK targetless execution consumes its step and reports the missed reinforcement")
+ t.check(g.physical_pieces().is_empty() and g._enemy(id).stage==3 and g.state.logs.any(func(l):return l.text==g._enemy(id).name+"加固落空：没有可加固的拘束具。"),"WEAK targetless execution consumes its step and reports the missed reinforcement")
  # With no target at generation, the monster draws one of its existing apply actions.
  for seed_value in t.seed_values("enemy_cycle"):
   g=encounter("rope_solo",seed_value);id=g.state.enemies[0].id

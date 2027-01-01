@@ -26,7 +26,7 @@ static func run(t) -> void:
  g.state.equipment[0].durability=0;g._cleanup()
  twin=Save.roundtrip(t,g,"mass last reinforcement piece removed")
  Save.step_both(t,g,twin,"end")
- t.check(g.physical_pieces().is_empty() and g._enemy(id).stage==4 and g._enemy(id).intent.kind=="charge" and g.state.logs.any(func(l):return l.text.contains("没有可以加固")),"MASS empty reinforcement completes its step and returns to preparation")
+ t.check(g.physical_pieces().is_empty() and g._enemy(id).stage==4 and g._enemy(id).intent.kind=="charge" and g.state.logs.any(func(l):return l.text==g._enemy(id).name+"加固落空：没有可加固的拘束具。"),"MASS empty reinforcement completes its step and returns to preparation")
 
  # No target when building reinforcement draws this monster's middle-grade application.
  g=Game.new(42,true,"rope_mass_solo");id=g.state.enemies[0].id
