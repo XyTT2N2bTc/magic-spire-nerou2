@@ -1864,7 +1864,7 @@ func _action_presentation_key() -> Array:
  for c in TargetQueries.facts(view,"pressure"):
   if String(c.payload.get("kind",""))!="calm": continue
   calms.append(_action_fact_slice(c))
- return [localization.locale,String(view.phase),String(view.get("character_id","")),String(selected_enemy),attack_forms.duplicate(true),bool(action_menu_open),action_tree_category,bool(display_settings.action_tree_both_rings),_has_restraints(),bool(view.get("equipment_fireball_unlocked",false)),battle_regions.get("action_orb"),battle_regions.get("tree_bounds"),battle_regions.get("tree_center"),battle_regions.get("tree_radii"),battle_regions.get("tree_hit"),battle_regions.get("hit"),attacks,calms]
+ return [localization.locale,String(view.phase),String(view.get("character_id","")),String(selected_enemy),attack_forms.duplicate(true),bool(action_menu_open),action_tree_category,bool(display_settings.action_tree_both_rings),_has_restraints(),bool(view.get("equipment_fireball_unlocked",false)),battle_regions.get("action_orb"),battle_regions.get("action_caption"),battle_regions.get("tree_bounds"),battle_regions.get("tree_center"),battle_regions.get("tree_radii"),battle_regions.get("tree_hit"),battle_regions.get("hit"),attacks,calms]
 
 func _action_fact_slice(c: Dictionary) -> Array:
  var casting=c.get("casting",{})
@@ -1934,7 +1934,8 @@ func _raise_action_tree() -> void:
  _action_tree().cover(covered)
 
 # Geometry and words of the tree. The closed orb keeps the region's place and grows to the hit token
-# towards the canvas, so it never reaches the turn buttons under it; the open nodes have their own size.
+# towards the canvas, so it never reaches the turn buttons under it, and the word beside it moves as far; the
+# open nodes have their own size.
 func _action_tree_spec() -> Dictionary:
  var orb: Rect2=battle_regions.action_orb
  var side=maxf(orb.size.x,float(battle_regions.hit))
@@ -1943,6 +1944,7 @@ func _action_tree_spec() -> Dictionary:
  return {"open":action_menu_open,"expanded":action_tree_category,"both_rings":display_settings.action_tree_both_rings,
   "tokens":{"hit":float(battle_regions.tree_hit),"coarse":bool(battle_regions.coarse),"tree_radii":battle_regions.tree_radii},
   "center":battle_regions.tree_center,"bounds":battle_regions.tree_bounds,"orb":orb,"orb_entry":func():return {"label":"行动","detail":""},
+  "caption":{"text":"行动","rect":Rect2(battle_regions.action_caption.position-Vector2(side-battle_regions.action_orb.size.x,0),battle_regions.action_caption.size),"size":24 if battle_regions.coarse else 20},
   "categories":[
    {"id":"attack","icon":"attack","text":_kept("ui.battle.tree.category.attack.name","攻击"),"role":_kept("ui.battle.tree.category.attack.role","用肘击、踢击或近身短打伤害敌人。")},
    {"id":"cast","icon":"witch" if witch else "cast","text":_kept("ui.battle.tree.category.cast.name","施法"),"role":_kept("ui.battle.tree.category.cast.role_witch","释放手、嘴、腿或精神法术。") if witch else _kept("ui.battle.tree.category.cast.role","用火球术攻击敌人，习得自解后也能烧开束具。")},
