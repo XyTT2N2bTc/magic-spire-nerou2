@@ -123,22 +123,24 @@ static func run(t) -> void:
  await release_service(t)
  await payment_dialogues(t)
  ui.restart(42,true,"equipment");await t.frames()
- await t.inspect_body("wrist")
- var text=t.visible_text(ui.find_child("EquipmentDetails",true,false))
- t.check(text.contains("耐久 3.2 / 8") and text.contains("紧度1档"),"BODY UI equipment keeps explicit basic labels")
  var single=ui.view.bodies.filter(func(body):return body.id=="wrist")[0].equipment[0].id
- # An unavailable manual release shows only its reason, without a button (ui/main.gd::_equipment_actions).
+ var detail=await t.inspect_body("wrist",single)
+ var text=t.visible_text(detail)
+ t.check(text.contains("耐久 3.2 / 8") and text.contains("紧度1档"),"BODY UI equipment keeps explicit basic labels")
+ # An unavailable manual release keeps its key gray over the exact reason (ui/battle/restraint_detail.gd).
  var blocked=Queries.find(ui.view,"manual",{"target":single})
- t.check(not blocked.valid and text.contains(blocked.reason) and t.candidate_button(blocked)==null,"BODY UI single equipment opens its unavailable action and exact reason")
+ var gray=detail.find_child("RestraintRelease",true,false) if detail!=null else null
+ t.check(not blocked.valid and text.contains(blocked.reason) and gray!=null and gray.disabled,"BODY UI a piece a bare hand cannot release shows its gray key and exact reason")
  # A free-handed legal target exposes the same formal command.
  ui.restart(42,true,"equipment")
  ui.game.state.equipment=[];ui.game.add_fixture("thigh",4)
- ui.render();await t.frames();await t.inspect_body("thigh")
+ ui.render();await t.frames()
  var target=ui.view.bodies.filter(func(b):return b.id=="thigh")[0].equipment[0].id
  var c=Queries.find(ui.view,"manual",{"target":target})
- t.check(c.valid and ui.candidate_buttons.has(c.key),"BODY UI eligible manual command stays visible")
- await Pointer.press(t,ui.find_child("EquipmentCardDetailsToggle",true,false))
- await Pointer.press(t,ui.candidate_buttons[c.key])
+ detail=await t.inspect_body("thigh",target)
+ var key=detail.find_child("RestraintRelease",true,false) if detail!=null else null
+ t.check(c.valid and key!=null and not key.disabled,"BODY UI eligible manual command stays visible")
+ if key!=null: await Pointer.press(t,key)
  t.check(ui.game._equipment(target).is_empty() and ui.view.energy==2,"BODY UI visible quick release pays and removes actual target")
 
 static func dismiss_payment(t) -> void:
@@ -294,10 +296,11 @@ static func shop_presentation(t) -> void:
  await t.capture("ui-shop-sidebar.png")
  var dock=ui.find_child("BodyEquipmentPanel",true,false)
  t.check(dock.find_children("BodyBadge_*","Button",true,false).size()==4 and not dock.get_node("Canvas/BodyPlus").visible and String(ui.body_buttons.wrist.name)=="BodyBadge_"+ui._body_region_for("wrist"),"SHOP off-battle dock keeps its four region badges and no + entry")
- await t.inspect_body("wrist")
- t.check(ui.find_child("EquipmentDetails",true,false)!=null,"SHOP expanded sidebar opens existing body details")
+ await t.look_body()
  await Pointer.press(t,ui.find_child("ShopSidebarToggle",true,false))
- t.check(not ui.shop_sidebar_open and ui.find_child("BodyEquipmentPanel",true,false)==null and ui.find_child("EquipmentDetails",true,false)==null,"SHOP edge toggle collapses sidebar and its open details")
+ t.check(ui.shop_sidebar_open and ui.find_child("RestraintPicker",true,false)==null,"SHOP the edge toggle under the dim layer first closes the look at what is worn")
+ await Pointer.press(t,ui.find_child("ShopSidebarToggle",true,false))
+ t.check(not ui.shop_sidebar_open and ui.find_child("BodyEquipmentPanel",true,false)==null,"SHOP edge toggle collapses sidebar")
  await Pointer.press(t,ui.find_child("ShopPayment_flask",true,false))
  t.check(ui.shop_payment=="flask" and not ui.find_child("ShopkeeperSpeech",true,false).visible and ui.game.export_snapshot()==snapshot,"SHOP sidebar and payment toggles cannot revive dismissed speech or alter game state")
  await Pointer.press(t,ui.find_child("ShopPayment_self",true,false))

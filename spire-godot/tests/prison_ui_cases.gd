@@ -177,11 +177,11 @@ static func run(t) -> void:
  t.check(ui.view.phase=="prison" and ui.view.prison.left==8 and not ui.view.display_facts.is_empty(),"TERMINAL UI five opens the ordinary cell with the shortest patrol and live actions")
  t.check(t.visible_text(ui.layout).contains("巡视剩余 8 回合") and not t.visible_text(ui.layout).contains("本次逃脱失败") and not t.visible_text(ui.layout).contains("高安全监室"),"TERMINAL UI five shows the cell screen without the removed ending")
  await t.capture("ui-65-security-five.png")
- await t.inspect_body("neck")
  var collar=ui._body_at("neck").equipment.filter(func(e):return e.lock_only)[0]
- var tile=ui.find_child("EquipmentCard_"+collar.id,true,false)
- t.check(tile!=null and t.visible_text(tile).contains("无耐久") and not t.visible_text(tile).contains("紧度") and not t.visible_text(tile).contains("耐久 1"),"COLLAR UI neck card shows lock state without numeric durability or tier")
- t.check(tile!=null and tile.find_children("*","ProgressBar",true,false).is_empty(),"COLLAR UI no durability progress bar")
+ var tile=await t.inspect_body("neck",collar.id)
+ t.check(tile!=null and t.visible_text(tile).contains("无耐久") and not t.visible_text(tile).contains("紧度") and not t.visible_text(tile).contains("耐久 1"),"COLLAR UI the detail card shows lock state without numeric durability or tier")
+ var collar_frame=t.restraint_frame("neck",collar.id)
+ t.check(collar_frame!=null and collar_frame.get_node("RestraintFrameArt/DurabilityStroke").ratio<=0.0,"COLLAR UI its frame draws no durability stroke")
 
 static func practice_cases(t) -> void:
  var ui=t.ui

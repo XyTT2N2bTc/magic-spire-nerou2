@@ -1630,10 +1630,38 @@
       "replace": " return true\n",
       "suite": "architecture"
     },
-    "card_menu_pick": {
-      "file": "ui/main.gd",
-      "find": " if rows.size()==1:\n  command_router.emit(String(rows[0].payload.get(\"kind\",\"\")),rows[0],int(data.get(\"version\",view.version)))",
-      "replace": " if rows.size()>=1:\n  command_router.emit(String(rows[0].payload.get(\"kind\",\"\")),rows[0],int(data.get(\"version\",view.version)))",
+    "card_part_list": {
+      "file": "ui/battle/body_overlay.gd",
+      "find": "   selected_style.border_width_left=3\n",
+      "replace": "   selected_style.border_width_left=1\n",
+      "suite": "body_layout",
+      "execution": "ui"
+    },
+    "look_frames": {
+      "file": "ui/battle/restraint_picker.gd",
+      "find": " if String(f.get(\"grade\",\"\"))==\"view\": return \"view\"\n",
+      "replace": " if String(f.get(\"grade\",\"\"))==\"view\" and bool(f.get(\"row\",{}).get(\"valid\",false)): return \"view\"\n",
+      "suite": "body_layout",
+      "execution": "ui"
+    },
+    "look_detail": {
+      "file": "ui/battle/restraint_picker.gd",
+      "find": "  _toggle_pin(id);return\n",
+      "replace": "  _submit(id);return\n",
+      "suite": "body_layout",
+      "execution": "ui"
+    },
+    "look_follow": {
+      "file": "ui/battle/restraint_picker.gd",
+      "find": " if pinned!=\"\" and not _has(pinned):\n",
+      "replace": " if pinned!=\"\" and not _has(pinned):\n  _ui._toggle_body_overlay.call_deferred()\n",
+      "suite": "body_layout",
+      "execution": "ui"
+    },
+    "look_view_pages": {
+      "file": "ui/battle/restraint_detail.gd",
+      "find": " if not row.is_empty():\n",
+      "replace": " if true:\n",
       "suite": "body_layout",
       "execution": "ui"
     },
@@ -1688,8 +1716,8 @@
     },
     "fireball_gap": {
       "file": "ui/main.gd",
-      "find": "  _action_row(details,c)\n  candidate_buttons[TargetQueries.fact_key(c)].name=\"EquipmentSpell_\"+e.id\n",
-      "replace": "  _action_row(details,c)\n  candidate_buttons[TargetQueries.fact_key(c)].name=\"EquipmentSpell_\"+e.id\n  candidate_buttons[TargetQueries.fact_key(c)].disabled=true\n",
+      "find": "  for c in _restraint_offers({\"action_type\":\"fireball\",\"form\":int(attack_forms.get(\"fireball\",0)),\"version\":int(source.version)}):\n",
+      "replace": "  for c in []:\n",
       "suite": "basic_attacks",
       "execution": "ui"
     },
@@ -2060,10 +2088,10 @@
       "replace": "func _toggle_body_overlay() -> void:\n manual_pick_version=-1\n",
       "suite": "architecture"
     },
-    "browsed_piece_single_writer": {
+    "pinned_card_single_writer": {
       "file": "ui/main.gd",
       "find": "func _toggle_body_overlay() -> void:\n",
-      "replace": "func _toggle_body_overlay() -> void:\n quick_release_inspected=\"\"\n",
+      "replace": "func _toggle_body_overlay() -> void:\n restraint_pinned=\"\"\n",
       "suite": "architecture"
     },
     "action_tree_leaves": {

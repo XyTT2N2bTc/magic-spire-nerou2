@@ -280,7 +280,6 @@ static func run(t) -> void:
  t.check(prison_exit.contains("レアカード3枚から1枚") and prison_exit.contains("魔瓶魔力60") and prison_exit.contains("10～11層"),"LOCALE Japanese prison exit reward preserves one-of-three rare cards, flask mana and starting floors")
  var prison_capture=l.display("收押至监狱，保留原装备与传送符、没收其他道具并追加装备；随后榨精一次，立即损失最多20魔力。无战斗奖励，战斗结束遗物照常触发。")
  t.check(prison_capture.contains("転送符は保持") and prison_capture.contains("搾精を1回") and prison_capture.contains("最大20") and prison_capture.contains("戦闘報酬はなく"),"LOCALE Japanese prison capture result preserves the talisman, milking, mana loss and absent battle reward")
- t.check(l.display("一键解除 · %d能量" % 3)=="一括解除・エネルギー3","LOCALE Japanese one-click release label keeps both the action and dynamic energy cost")
  for growth_source in ["挣扎{base}。打出后，本场两面伤害＋{damage_growth}。","滑脱{base}。打出后，本场两面伤害＋{damage_growth}。"]:
   var growth_copy=l.display(growth_source.format({"base":8,"damage_growth":2}))
   t.check(growth_copy.contains("8") and growth_copy.contains("両面") and growth_copy.contains("＋2"),"LOCALE Japanese escape growth rules keep action value, both faces and growth")

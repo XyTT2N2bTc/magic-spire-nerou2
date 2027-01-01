@@ -35,9 +35,9 @@ static func run(t) -> void:
    if ui.show_items and p.has("item"): ui.selected_item=p.item
    ui.show_pressure=false
    if p.kind=="attack": ui.selected_enemy=p.enemy
-   if p.kind in ["manual","retain","retain_skip"]:
-    ui.show_body=true;ui.selected_card=""
-    if p.has("target"): ui.selected_slot=Normal.target(v,p.target).slot
+   # The release key and the retain rows are drawn only when no card is being aimed;
+   # a bare-hand release then opens the look at what is worn by itself (tests/ui_smoke.gd::click).
+   if p.kind in ["manual","retain","retain_skip"]: ui.show_body=false;ui.selected_card=""
    ui.render();await t.frames(1)
    if p.kind=="attack":
     var before=ui.game.export_snapshot()

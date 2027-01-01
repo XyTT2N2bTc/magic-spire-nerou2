@@ -119,8 +119,8 @@ static func reinforcements(t) -> void:
 
 
 # Portrait column (start, pleasure and capture rows, the "+", dropping on the capture row): the
-# large portrait beside the stage hero, rows hidden at 0, the "+" opening the browse overlay
-# right of the column, and the capture row submitting only capture cards, once each.
+# large portrait beside the stage hero, rows hidden at 0, the "+" opening the look at what is worn
+# over the stage, and the capture row submitting only capture cards, once each.
 static func portrait_column_rows(t) -> void:
  var ui=t.ui
  ui.restart(42,true,"guard")
@@ -136,13 +136,12 @@ static func portrait_column_rows(t) -> void:
  ui.game.state.pressure=1;ui.render();await t.frames()
  var pleasure=ui.find_child("HeroOverload",true,false)
  t.check(pleasure.is_visible_in_tree() and ui.find_child("HeroOverloadCaption",true,false).is_visible_in_tree() and ui.find_child("HeroOverloadValue",true,false).text.begins_with(ui.game.number(1)+"/") and stage_column.encloses(pleasure.get_global_rect()),"COLUMN pleasure 1 shows the pleasure row with 1 inside the column")
- # The "+" opens the browse overlay right of the column; the snapshot does not change.
+ # The "+" opens the look at what is worn and stays pressable under its dim layer; the snapshot does not change.
  var frozen=ui.game.export_snapshot()
  await Pointer.press(t,plus)
- var overlay=ui.find_child("BodyOverlay",true,false)
- t.check(overlay!=null and ui._body_overlay_mode()=="browse" and overlay.get_global_rect().position.x>=stage_column.end.x and overlay.get_node("BodyOverlayBackdrop").get_global_rect().position.x>=stage_column.end.x and ui.game.export_snapshot()==frozen,"COLUMN + opens the browse overlay without covering the column or changing state")
+ t.check(t.looking() and ui.game.export_snapshot()==frozen,"COLUMN + opens the look at what is worn without changing state")
  await Pointer.press(t,plus)
- t.check(ui.find_child("BodyOverlay",true,false)==null and ui.game.export_snapshot()==frozen,"COLUMN second + press closes the overlay")
+ t.check(ui.find_child("RestraintPicker",true,false)==null and ui.game.export_snapshot()==frozen,"COLUMN second + press closes it")
  # Capture row: the whole row receives drops and overlaps none of the left-column bottom controls.
  # Strain, slip and ease remove 12+12+16 progress, so the bind starts high enough to survive all three.
  preload("res://tests/guard_cases.gd").bind(ui.game,ui.game.state.enemies[0],60.0)

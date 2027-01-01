@@ -91,11 +91,9 @@ static func run(t) -> void:
  var p=ui.find_child("EquipmentPortrait",true,false)
  t.check(p.variant==-1 and p.get_node("Overlay_mouth").visible and p.get_node("Overlay_eyes").visible,"PORTRAIT both face overlays work on the free-body base")
  await t.capture("ui-89-equipment-free-face.png")
- await t.inspect_body("eyes")
  t.check(await t.click("manual",{"target":eye.id}),"PORTRAIT remove eye equipment through actual action")
  p=ui.find_child("EquipmentPortrait",true,false)
  t.check(not p.get_node("Overlay_eyes").visible and p.get_node("Overlay_mouth").visible,"PORTRAIT removing eyes preserves independent mouth layer")
- await t.inspect_body("mouth")
  t.check(await t.click("manual",{"target":mouth.id}),"PORTRAIT remove mouth equipment through actual action")
  p=ui.find_child("EquipmentPortrait",true,false)
  t.check(not p.get_node("Overlay_eyes").visible and not p.get_node("Overlay_mouth").visible and p.texture==Portrait.FREE,"PORTRAIT clearing face slots restores base without stale patches")
@@ -107,7 +105,6 @@ static func run(t) -> void:
  t.check(p.variant==0 and p.active_leg_layers.size()==4 and p.equipped_eyes and p.equipped_mouth,"PORTRAIT body variant composes with both actual face slots")
  await t.capture("ui-90-equipment-bound-face.png")
  var thigh=ui.game.equipment_at("thigh")[0]
- await t.inspect_body("thigh")
  t.check(await t.click("manual",{"target":thigh.id}),"PORTRAIT actual release changes leg restriction level")
  p=ui.find_child("EquipmentPortrait",true,false)
  t.check(ui.view.legs==3 and not "thigh_root" in p.active_leg_layers and not "mid_thigh" in p.active_leg_layers and not "above_knee" in p.active_leg_layers and "ankle" in p.active_leg_layers and p.equipped_eyes and p.equipped_mouth,"PORTRAIT body reduction refreshes variant without clearing face equipment")
@@ -206,7 +203,7 @@ static func run(t) -> void:
  p=ui.find_child("EquipmentPortrait",true,false)
  t.check(p.active_composite_layers.is_empty() and not p.get_node("Overlay_single_leg_upper").visible,"PORTRAIT real sleeve removal clears its supplied difference")
  t.check("thigh_root" in p.active_leg_layers and "above_knee" in p.active_leg_layers and not "mid_thigh" in p.active_leg_layers,"PORTRAIT real independent thigh bands exclude middle layer")
- await t.close_information();await t.inspect_body("thigh")
+ await t.close_information()
  var band=root.components.filter(func(e):return e.part=="thigh_root")[0]
  t.check(await t.click("manual",{"target":band.id}),"PORTRAIT actual root-band removal")
  p=ui.find_child("EquipmentPortrait",true,false)

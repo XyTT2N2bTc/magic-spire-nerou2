@@ -28,10 +28,8 @@ static func run(t) -> void:
  t.fold_action_tree()
  await t.start_practice("StartShortGlovePractice")
  before=ui.game.export_snapshot()
- await t.inspect_body("neck")
- var neck_text=t.visible_text(ui.find_child("EquipmentDetails",true,false))
- t.check(neck_text.contains("脖颈") and neck_text.contains("左肩") and neck_text.contains("左肩带"),"BODY UI compact neck shows empty neck and real shoulder equipment")
- t.check(ui.game.export_snapshot()==before,"BODY UI inspecting neck consumes nothing")
+ var neck_text=await t.inspect_texts("neck")
+ t.check(neck_text.contains("左肩") and neck_text.contains("左肩带") and ui.game.export_snapshot()==before,"BODY UI the neck part shows its real shoulder equipment, and looking consumes nothing: "+neck_text)
  await t.capture("ui-106-neck-and-wall.png")
  var card=ui.view.hand.filter(func(c):return c.type=="slip")[0]
  if ui.card_faces.get(card.uid,card.draw_free):
@@ -47,9 +45,6 @@ static func run(t) -> void:
   var index=await t.reveal_drop_target(choices[0].key)
   await t.release_target(index)
   t.check(ui.game._equipment(id).is_empty() or ui.game._equipment(id).durability<durability,"BODY real drag to shoulder damages the selected component")
- await t.inspect_body("thigh")
- var thigh_text=t.visible_text(ui.find_child("EquipmentDetails",true,false))
- t.check(thigh_text.contains("大腿根") and thigh_text.contains("大腿中部") and thigh_text.contains("膝盖上方"),"BODY empty thigh compact list retains all three subsections")
 
 
  await t.close_information()

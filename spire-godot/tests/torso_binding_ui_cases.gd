@@ -9,9 +9,8 @@ static func run(t) -> void:
  ui.game=Cases.sample("linked");ui.render();await t.frames()
  var host=ui.game.state.equipment[0]
  var target=host.binding.id
- await t.inspect_body("forearm")
- var details=ui.find_child("EquipmentDetails",true,false)
- t.check(t.visible_text(details).contains("躯干固缚") and t.visible_text(details).contains("独立连接耐久"),"BIND UI attachment and independent durability are visible")
+ var text=await t.inspect_texts("forearm")
+ t.check(text.contains("躯干固缚") and text.contains("独立连接耐久"),"BIND UI attachment and independent durability are visible: "+text)
  await t.capture("ui-111-torso-binding-cards.png")
  var uid=ui.view.hand.filter(func(c):return c.type=="strain")[0].uid
  if ui.card_faces.get(uid,false): await t.flip(uid)

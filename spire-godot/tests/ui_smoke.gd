@@ -161,19 +161,66 @@ func close_information() -> void:
  await mouse_button(point,MOUSE_BUTTON_LEFT,false)
  check(ui.find_child("InformationDrawer",true,false)==null,"PANEL close information before returning to cards")
 
-func inspect_body(slot: String) -> void:
- await close_information()
- if ui.show_body and ui._body_at(ui.selected_slot).id==ui._body_at(slot).id: return
- await reveal_body(slot)
- var point=ui.body_buttons[slot].get_global_rect().get_center()
- await move_mouse(point)
- await mouse_button(point,MOUSE_BUTTON_LEFT,true)
- await mouse_button(point,MOUSE_BUTTON_LEFT,false)
- check(ui.show_body and ui._body_at(ui.selected_slot).id==ui._body_at(slot).id and ui.find_child("EquipmentDetails",true,false)!=null,"BODY native click opens selected body details")
+# Whether the restraint picker is open and only looks (docs/spec/release-interface.md「主动查看」).
+func looking() -> bool:
+ return ui._body_overlay_mode()=="restraint" and String(ui._restraint_source().get("kind",""))=="inspect"
 
-# Real clicks from the portrait column "+" (opens the overlay) through the region tab to the point
-# where body_buttons[slot] is the part itself; at most the "+" and one tab are pressed, and the
-# same control is never pressed twice (a second "+" press would close a page without the overlay).
+# Looks at what is worn by a real click on the body entry ("+"), unless the look-only picker is already
+# open. Returns that picker, null when none opened.
+func look_body() -> Control:
+ await close_information()
+ if not looking(): await click_control(ui.body_buttons.region_head)
+ check(looking(),"BODY a click on the body entry opens the look-only restraint picker")
+ return ui.find_child("RestraintPicker",true,false) if looking() else null
+
+# What the look-only picker says of one restraint: real presses bring its frame up (its page tab, the
+# stack that holds it) and pin its detail card. The restraint is `id`, or the first one on the part
+# holding `slot` ("" with an id: wherever it is). Returns the card, null when no such restraint is worn.
+func inspect_body(slot: String, id: String="") -> Control:
+ var picker=await look_body()
+ if picker==null: return null
+ var body: Dictionary=ui._body_at(slot) if slot!="" else {}
+ var found=picker._data.frames.filter(func(f):return (id=="" or String(f.target)==id) and (slot=="" or body.targets.has(f.target)))
+ var own=found.filter(func(f):return slot!="" and String(f.part)==String(body.id))
+ if not own.is_empty(): found=own
+ if found.is_empty(): return null
+ var key=String(found[0].id)
+ if picker.pinned==key: return picker.find_child("RestraintDetail",true,false)
+ if picker.pages().size()>1 and picker.page!=String(found[0].region): await click_control(picker.find_child("RestraintRegion_"+String(found[0].region),true,false))
+ # The card pinned before may stand over the frame.
+ if picker.pinned!="": await preload("res://tests/keyboard_ui_cases.gd").tap(self,KEY_ESCAPE)
+ if picker._host_of.has(key): await move_mouse(picker._frames[picker._host_of[key]].get_global_rect().get_center())
+ var frame: Control=picker._node(key)
+ if frame!=null:
+  var window=frame.get_parent()
+  while window!=picker and not window is ScrollContainer: window=window.get_parent()
+  if window is ScrollContainer: window.ensure_control_visible(frame);await frames()
+  await click_control(frame)
+ var card=picker.find_child("RestraintDetail",true,false) if is_instance_valid(picker) else null
+ check(card!=null and picker.pinned==key,"BODY a real press on a frame of the look-only picker pins its detail card: "+key)
+ return card
+
+# The detail cards of every restraint on the part holding `slot`, one after the other, as shown text.
+func inspect_texts(slot: String) -> String:
+ var text=""
+ for id in ui._body_at(slot).targets.keys():
+  var card=await inspect_body(slot,String(id))
+  if card!=null: text+=visible_text(card)
+ return text
+
+# Opens the part menu (card mode) on `slot` for a hand card with a face that aims at no restraint, so the
+# menu stands whatever is worn. Returns the card's uid, "" when the hand has none.
+func open_part_menu(slot: String) -> String:
+ for card in ui.view.hand:
+  for free in [false,true]:
+   if not ui._restraint_offers({"card_uid":card.uid,"free":free,"version":ui.view.version}).is_empty(): continue
+   ui.card_faces[card.uid]=free;ui.selected_card=card.uid;ui.selected_slot=slot;ui.show_body=true
+   ui.render(ui.view);await frames()
+   if ui._body_overlay_mode()=="card": return card.uid
+ return ""
+
+# With a chosen card's part menu open: a real click on the region tab, so that body_buttons[slot] is the
+# part itself. The same control is never pressed twice.
 func reveal_body(slot: String) -> void:
  var pressed=null
  for step in 2:
@@ -246,6 +293,14 @@ func click(kind: String, extra: Dictionary={}, settle_feedback: bool=true) -> bo
     if ui.view.version==version and ui.drop_targets.has(Queries.fact_key(c)): await click_control(ui.drop_targets[Queries.fact_key(c)])
     await frames(2,settle_feedback)
     return ui.view.version!=version
+  # A bare-hand release is a key of the piece's detail card.
+  if matches and kind=="manual":
+   var version=ui.view.version
+   var card=await inspect_body("",String(c.payload.target))
+   var key=card.find_child("RestraintRelease",true,false) if card!=null else null
+   if key!=null: await click_control(key)
+   await frames(2,settle_feedback)
+   return ui.view.version!=version
   var button=candidate_button(c)
   if matches and button!=null:
    button.pressed.emit()
@@ -614,8 +669,7 @@ func finish_ui_room() -> void:
    await play_body_card(p.uid,p.slot,preparation.key)
    check(not ui.card_buttons.has(p.uid),"UI ROUTE preparation consumes actual escape card")
   else:
-   if p.kind=="manual":
-    ui.selected_card="";await inspect_body("mouth")
+   if p.kind=="manual": ui.selected_card=""
    check(await click(p.kind,{"target":p.target} if p.has("target") else {}),"UI ROUTE actual preparation action")
  if ui.view.phase=="prepare": check(await click("finish_prepare"),"finish preparation early")
  while ui.view.phase=="pack":
@@ -856,6 +910,7 @@ func _index_boundary_tests() -> void:
 
 func visible_text(node: Node) -> String:
  var result=""
+ if node==null: return result
  if node is Control and not node.is_visible_in_tree(): return result
  if node is Label or node is Button: result+=node.text+"\n"
  for child in node.get_children(): result+=visible_text(child)
@@ -878,8 +933,8 @@ func _equipment_practice_tests() -> void:
  await frames()
  check(ui.view.practice and ui.view.phase=="rest" and ui.view.rest_left==6 and ui.view.items.size()==2,"real practice button starts configured room")
  check(ui.view.encounter==0 and ui.view.reward_count==0 and ui.view.route.is_empty(),"practice UI isolated from tower progress")
- await inspect_body("calf")
- check(visible_text(ui.layout).contains("纸质胶带") and visible_text(ui.layout).contains("胶带请使用适用的解除牌或工具。"),"single equipment details retain material and exact unavailable manual reason")
+ var taped=await inspect_texts("calf")
+ check(taped.contains("纸质胶带") and taped.contains("胶带请使用适用的解除牌或工具。"),"a detail card keeps the material and the exact reason a bare hand cannot release the piece")
  await capture("ui-14-equipment-practice.png")
  var plastic=ui.game.state.equipment.filter(func(e):return e.template=="cable_tie")[0].id
  var stone=ui.view.items[0].id

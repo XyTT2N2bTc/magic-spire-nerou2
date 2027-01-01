@@ -1387,7 +1387,7 @@ static func run(t) -> void:
  action_menu_open_single_writer(t)
  action_tree_memory_single_writer(t)
  manual_pick_single_writer(t)
- browsed_piece_single_writer(t)
+ pinned_card_single_writer(t)
  attack_forms_single_writer(t)
  dismiss_top_layer_callers(t)
  battle_presenters_never_write_host_fields(t)
@@ -4275,7 +4275,7 @@ const SECTION_BODIES={
  "resources":{"adj":["_refresh_resource_section","_resource_presentation_key","_build_resource_bar"],"extra":["_resource_key_hit"]},
  "show_log":{"adj":[],"extra":[]},
  "body_bar":{"adj":[],"extra":["_free_player_candidate","_can_drop_on_player"]},
- "body_details":{"adj":["_refresh_body_details_section","_body_details_presentation_key","_body_details"],"extra":["_refresh_body_details","_body_card_actions","_single_body_card_action","_player_picker","_equipment_tile","_equipment_actions","_card_target",{"file":"ui/battle/body_overlay.gd","function":"card_part_entry"},{"file":"ui/main.gd","function":"_pick_player_part"},{"file":"ui/main.gd","function":"_pick_usable_parts"},{"file":"ui/main.gd","function":"_restraint_offers"},{"file":"ui/main.gd","function":"_restraint_mixed_targets"},{"file":"ui/main.gd","function":"_restraint_door"}]},
+ "body_details":{"adj":["_refresh_body_details_section","_body_details_presentation_key","_body_details"],"extra":["_refresh_body_details","_body_card_actions","_single_body_card_action","_player_picker","_card_target",{"file":"ui/battle/body_overlay.gd","function":"card_part_entry"},{"file":"ui/main.gd","function":"_pick_player_part"},{"file":"ui/main.gd","function":"_pick_usable_parts"},{"file":"ui/main.gd","function":"_restraint_offers"},{"file":"ui/main.gd","function":"_restraint_mixed_targets"},{"file":"ui/main.gd","function":"_restraint_door"}]},
  "pickers":{"adj":[],"extra":["_hand_target_picker"]},
  "speech":{"adj":[],"extra":[]},
  "notice":{"adj":[],"extra":[]},
@@ -4285,7 +4285,7 @@ const SECTION_BODIES={
  "target_drag":{"adj":[],"extra":["_begin_target_drag",{"file":"ui/drag_targets.gd","function":"focus_bodies"},{"file":"ui/keyboard_input.gd","function":"select_attack"}]},
 }
 # 组字面在外部 ui 文件里的包装调用（判据侧声明；包装体本身在 ui/main.gd 内无组字面）。
-const QUERY_WRAPPER_GROUPS={"_build_resource_bar":["flask"],"_pick_usable_parts":["hook"],"_restraint_door":["prison"]}
+const QUERY_WRAPPER_GROUPS={"_build_resource_bar":["flask"],"_pick_usable_parts":["hook"],"_restraint_door":["prison"],"_restraint_offers":["attack","card","manual"]}
 # 各节构建器（PRESENT_ADJACENCY 的归属根；header／body_bar 的构建器在 ui/shell/ 外部文件，本表只扫 main.gd）。
 const SECTION_BUILDERS={
  "relics":"_relic_row","hand":"_hand","actions":"_build_action_rail","posture":"_refresh_posture_section",
@@ -7091,10 +7091,10 @@ static func manual_pick_single_writer(t) -> void:
  var sites=write_site_names(declaration_text(source_write_sites(["res://ui"],"(?<![A-Za-z0-9_])manual_pick_version\\s*=(?!=)"),"var "))
  t.check(sites==["ui/main.gd::_set_manual_pick_version"],"DEP manual_pick_single_writer: ui/main.gd::manual_pick_version is assigned only in _set_manual_pick_version: "+str(sites))
 
-# docs/spec/battle-ui-dependencies.md「写入面」: the browsed piece is written only by the browser.
-static func browsed_piece_single_writer(t) -> void:
- var sites=write_site_names(declaration_text(source_write_sites(["res://ui"],"(?<![A-Za-z0-9_])quick_release_inspected\\s*=(?!=)"),"var "))
- t.check(sites==["ui/quick_release_bar.gd::select"],"DEP browsed_piece_single_writer: ui/main.gd::quick_release_inspected is assigned only in ui/quick_release_bar.gd::select: "+str(sites))
+# docs/spec/battle-ui-dependencies.md「写入面」: the host's copy of the pinned detail card has one writer.
+static func pinned_card_single_writer(t) -> void:
+ var sites=write_site_names(declaration_text(source_write_sites(["res://ui"],"(?<![A-Za-z0-9_])restraint_pinned\\s*=(?!=)"),"var "))
+ t.check(sites==["ui/main.gd::_set_restraint_pinned"],"DEP pinned_card_single_writer: ui/main.gd::restraint_pinned is assigned only in _set_restraint_pinned: "+str(sites))
 
 # docs/spec/battle-ui-dependencies.md「写入面」: the form table is written only by its setter and
 # cleared only by the restart reset; an assignment, an indexed or member write or a mutating call on

@@ -316,20 +316,17 @@ static func flame_flourish(t) -> void:
   await t.flip(card.uid)
  await preload("res://tests/curse_ui_cases.gd").click_card(t,card.uid)
  t.check(ui.game.state.powers.any(func(c):return c.type=="flame_flourish" and c.power_face=="bound"),"FLAME UI real card click activates bound face")
- await t.inspect_body("thigh")
- var tile=ui.find_child("EquipmentCard_"+target.id,true,false)
- if not tile.find_child("EquipmentActions",true,false).visible:
-  await Click.press(t,tile.find_child("EquipmentCardDetailsToggle",true,false));await t.frames()
- var spell=ui.find_child("EquipmentSpell_"+target.id,true,false)
- t.check(spell!=null and spell.is_visible_in_tree() and not spell.disabled,"FLAME UI equipment details expose usable self spell")
+ var detail=await t.inspect_body("thigh",target.id)
+ var spell=detail.find_child("RestraintFireball",true,false) if detail!=null else null
+ t.check(spell!=null and spell.is_visible_in_tree() and not spell.disabled,"FLAME UI the detail card exposes the usable self spell")
  var candidate=Queries.find(ui.view,"attack",{"target":target.id})
  var durability=target.durability
  var version=ui.view.version
  await Click.press(t,spell);await t.frames()
- # The spell row enters the restraint picker with no command; a real click on the restraint's frame
+ # The fireball key turns the picker to the fireball with no command; a real click on the restraint's frame
  # submits.
  var frame=ui.find_child("RestraintFrame_"+target.id,true,false)
- t.check(ui.view.version==version and ui._body_overlay_mode()=="restraint" and frame!=null,"FLAME UI the spell row enters the restraint picker without a command")
+ t.check(ui.view.version==version and ui._body_overlay_mode()=="restraint" and frame!=null,"FLAME UI the fireball key enters the restraint picker without a command")
  if frame!=null: await Click.press(t,frame);await t.frames()
  t.check(is_equal_approx(ui.game._equipment(target.id).durability,durability-candidate.payload.damage) and ui.game.BasicAttacks.usage(ui.game,"fireball").used==1 and ui.game.state.mana==90,"FLAME UI click damages selected equipment and spends mana plus shared use")
  await t.close_information()

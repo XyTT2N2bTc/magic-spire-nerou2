@@ -16,78 +16,39 @@ static func run(t) -> void:
  var slots=["region_head","region_upper","region_intimate","region_lower"]
  var plus=panel.get_node("Canvas/BodyPlus")
  t.check(slots.all(func(slot):return ui.body_buttons[slot]==plus) and panel.get_global_rect().encloses(plus.get_global_rect()) and plus.get_global_rect().end.y<panel.get_global_rect().get_center().y,"BODY the four regions index the + entry at the top of the column")
- t.check(ui.find_child("EquipmentDetails",true,false)==null,"BODY compact sidebar starts without large details overlay")
+ t.check(ui.find_child("RestraintPicker",true,false)==null and ui.find_child("EquipmentDetails",true,false)==null,"BODY compact sidebar starts with no layer over the stage")
  await t.capture("ui-83-portrait-equipment-sidebar.png")
- var before=ui.game.export_snapshot()
- await t.inspect_body("toes")
- var selected_style=ui.body_buttons.toes.get_theme_stylebox("normal")
- var idle_style=ui.body_buttons.ankle.get_theme_stylebox("normal")
- t.check(selected_style.bg_color!=idle_style.bg_color and selected_style.border_width_left>idle_style.border_width_left,"BODY selected subslot retains a visible marker without mouse hover")
- await t.inspect_body("ankle")
- t.check(ui.body_buttons.ankle.get_theme_stylebox("normal").border_width_left>ui.body_buttons.toes.get_theme_stylebox("normal").border_width_left and ui.game.export_snapshot()==before,"BODY inspection moves the selection marker and preserves gameplay")
- await t.inspect_body("toes")
- t.check(ui.game.export_snapshot()==before and t.visible_text(ui.find_child("EquipmentDetails",true,false)).contains("脚趾"),"BODY inspecting lowest free slot spends no resources or turn")
- await Pointer.press(t,ui.find_child("CloseEquipmentDetails",true,false))
- t.check(ui.find_child("EquipmentDetails",true,false)==null and ui.view.body_groups.size()==14,"BODY closing details preserves all body targets")
  await t.start_practice("Practice_head_harness")
- before=ui.game.export_snapshot()
- await t.inspect_body("eyes")
- t.check(ui.game.export_snapshot()==before and t.visible_text(ui.find_child("EquipmentDetails",true,false)).contains("眼罩"),"BODY head details show actual equipment without action")
- var cards=ui.find_child("EquipmentDetails",true,false).find_children("EquipmentCard_*","PanelContainer",true,false)
- t.check(cards.size()==2 and cards[0].get_parent() is GridContainer and cards[0].get_parent().columns==1,"BODY masks use one readable vertical layer sequence")
- var outer=ui._body_at("eyes").sections[0].equipment[0]
- var meter=ui.body_buttons.eyes.get_node("BodyDurability")
- t.check(is_equal_approx(meter.value,outer.durability) and is_equal_approx(meter.max_value,outer.maximum) and meter.mouse_filter==Control.MOUSE_FILTER_IGNORE,"BODY sidebar meter reflects the outer equipment without intercepting clicks")
- var art=cards[0].find_child("EquipmentArtwork",true,false)
- t.check(art!=null and art.size.x>=96 and art.stretch_mode==TextureRect.STRETCH_KEEP_ASPECT_CENTERED,"BODY artwork leads the compact tile at its original aspect ratio")
- var first_rect=cards[0].get_global_rect()
- var second_rect=cards[1].get_global_rect()
- t.check(first_rect.end.y<=second_rect.position.y and is_equal_approx(first_rect.position.x,second_rect.position.x),"BODY layer rows follow vertically without overlap")
- var toggle=cards[0].find_child("EquipmentCardDetailsToggle",true,false)
- t.check(cards.all(func(card):return card.find_child("EquipmentActions",true,false).get_child_count()==0),"BODY collapsed equipment does not build hidden action trees")
- await Pointer.press(t,toggle)
- t.check(toggle.tooltip_text.contains("收起") and cards[0].find_child("EquipmentActions",true,false).visible and ui.game.export_snapshot()==before,"BODY expanding equipment reveals methods without state changes")
- var action_panel=cards[0].find_child("EquipmentActions",true,false)
- var retained_children=action_panel.get_children()
- toggle.pressed.emit();toggle.pressed.emit();await t.frames()
- t.check(action_panel.get_children()==retained_children and ui.game.export_snapshot()==before,"BODY reopening details reuses their controls without duplicating actions or spending resources")
- await Pointer.press(t,toggle)
- t.check(toggle.tooltip_text.contains("查看") and not t.visible_text(cards[0]).contains("视觉受阻") and ui.game.export_snapshot()==before,"BODY closing card details stays local and preserves gameplay")
+ var before=ui.game.export_snapshot()
+ var masks=ui._body_at("eyes").sections[0].equipment
+ var told=[]
+ for piece in masks: told.append(t.visible_text(await t.inspect_body("eyes",piece.id)))
+ t.check(told.size()==2 and range(2).all(func(i):return told[i].contains(masks[i].name) and told[i].contains(masks[i].layer_label+" · "+masks[i].material_name)) and ui.game.export_snapshot()==before,"BODY each of two masks on one part has a detail card of its own with its name, layer and material, and reading them changes nothing: "+str(told))
  await t.capture("ui-84-body-equipment-details.png")
+ await Pointer.press(t,ui.layout.body.get_node("Canvas/BodyPlus"))
  var uid=ui.view.hand.filter(func(c):return c.type=="slip")[0].uid
  var held=t.card_point(uid)
  await t.lift(held)
  t.check(ui.find_child("EquipmentPortrait",true,false).is_visible_in_tree(),"BODY existing portrait stays visible while dragging to equipment")
  await t.capture("ui-85-body-card-drop.png")
  await t.move_mouse(Vector2(1100,90),true)
- await t.mouse_button(Vector2(1100,90),MOUSE_BUTTON_LEFT,false)
- t.check(ui.game.export_snapshot()==before,"BODY cancelling drag out of target spends nothing")
+ await t.move_mouse(held,true)
+ await t.mouse_button(held,MOUSE_BUTTON_LEFT,false)
+ t.check(ui.game.export_snapshot()==before and ui._body_overlay_mode()=="","BODY a card dragged over the stage and back to the hand spends nothing and opens nothing")
  await t.start_practice("Practice_jacket")
- await t.inspect_body("hands")
- var detail=ui.find_child("EquipmentDetails",true,false)
- cards=detail.find_children("EquipmentCard_*","PanelContainer",true,false)
- t.check(cards.size()==1 and t.visible_text(cards[0]).contains("左手掌、右手掌"),"BODY shared jacket appears once with both palm locations")
- t.check(cards[0].size.x>detail.size.x*0.8 and detail.size.x<=preload("res://ui/battle/body_overlay.gd").DETAIL_WIDTH and cards[0].get_parent().columns==1,"BODY single card uses available width instead of leaving an empty column")
- t.check(cards[0].find_child("EquipmentActions",true,false).visible,"BODY shared physical equipment opens actions once despite covering several subslots")
+ var jacket=await t.inspect_body("hands")
+ var shared=ui.find_child("RestraintPicker",true,false)
+ t.check(jacket!=null and t.visible_text(jacket).contains("左手掌、右手掌") and shared._data.frames.filter(func(f):return f.target==shared._data.frames.filter(func(g):return g.id==shared.pinned)[0].target).size()==1,"BODY a shared jacket has one frame, and its card names both palms: "+t.visible_text(jacket))
  await t.capture("ui-109-compact-jacket-card.png")
- ui.game=preload("res://tests/game_fixture.gd").new(42)
- ui.game.add_fixture("palm",4)
- ui.game.add_fixture("fingers",4)
- ui.render();await t.frames();await t.inspect_body("hands")
- detail=ui.find_child("EquipmentDetails",true,false)
- cards=detail.find_children("EquipmentCard_*","PanelContainer",true,false)
- t.check(cards.size()==2 and cards[0].get_parent()==cards[1].get_parent() and cards[0].position.y<cards[1].position.y,"BODY different hand subslots keep separate labeled rows")
- t.check(t.visible_text(cards[0]).contains("手掌") and t.visible_text(cards[1]).contains("手指"),"BODY packed cards retain their exact subslot labels")
- await t.capture("ui-110-compact-cross-slot-cards.png")
+ await Pointer.press(t,ui.layout.body.get_node("Canvas/BodyPlus"))
  await shared_hand_target(t)
  await selection_focus(t)
  await single_click_play(t)
  await release_preview(t)
- await adaptive_regions(t)
  await portrait_resize(t)
  await applied_regions(t)
- await portrait_zoom(t)
- await card_menu_pick(t)
+ await look_layer(t)
+ await card_part_list(t)
  await drag_overlay(t)
  await hero_scope(t)
  await fireball_hero_pick(t)
@@ -110,6 +71,13 @@ static func run(t) -> void:
  await restraint_pick_settle(t)
  await restraint_witch_picker(t)
  await restraint_pick_pages(t)
+ await look_frames(t)
+ await look_detail(t)
+ await look_release(t)
+ await look_follow(t)
+ await look_view_pages(t)
+ await look_pages(t)
+ await look_words(t)
  var link_fix=await restraint_link_ends(t)
  if link_fix.picker!=null:
   restraint_link_wired(t,link_fix)
@@ -135,11 +103,6 @@ static func run(t) -> void:
  await restraint_detail_clear(t)
  restraint_durability_stroke(t)
  await restraint_name_wrap(t)
- if "ui-compact-glove-art.png" in t.screenshots:
-  await t.start_practice("StartShortGlovePractice")
-  await t.inspect_body("upper_arm")
-  await t.move_mouse(Vector2(1080,82))
-  await capture_panel(t,"ui-compact-glove-art.png")
 
 static func portrait_resize(t) -> void:
  var ui=t.ui
@@ -157,8 +120,9 @@ static func portrait_resize(t) -> void:
  t.check(portrait.stretch_mode==TextureRect.STRETCH_KEEP_ASPECT_CENTERED,"PORTRAIT shortened image preserves its full aspect and keeps the + entry on it")
  await t.capture("ui-body-short.png")
  await Pointer.press(t,entry)
- t.check(ui.find_child("BodyOverlay",true,false)!=null,"PORTRAIT shortened column still opens the body overlay")
- await Pointer.press(t,ui.find_child("CloseEquipmentDetails",true,false))
+ t.check(t.looking(),"PORTRAIT shortened column still opens the look at what is worn")
+ if t.looking(): await Pointer.press(t,ui.find_child("RestraintClose",true,false))
+ t.check(ui.find_child("RestraintPicker",true,false)==null,"PORTRAIT the close key of the overview plate closes it")
  panel.size=original.size;ui.render(ui.view);await t.frames(5)
  t.check(parts.map(func(node):return node.get_global_rect())==rectangles and ui.game.export_snapshot()==before,"PORTRAIT restoring dock height restores all artwork geometry without gameplay changes")
  await t.capture("ui-body-restored.png")
@@ -173,100 +137,87 @@ static func nipple_region(t) -> void:
  var nipple=ui.view.body_groups.filter(func(body):return body.id=="special_1")[0]
  t.check(not upper.members.any(func(body):return body.id=="special_1") and intimate.members.map(func(body):return body.id)==["special_1","special_2","special_3"],"BODY nipple group belongs to genital region")
  t.check(intimate.targets.keys()==nipple.targets.keys() and not upper.targets.keys().any(func(id):return nipple.targets.has(id)),"BODY nipple equipment and release targets project only through genital region")
- await t.inspect_body("special_1")
- t.check(ui._body_overlay_region()=="region_intimate","BODY nipple inspection opens genital region")
+ var nipple_card=await t.inspect_body("special_1")
+ t.check(nipple_card!=null and ui.find_child("RestraintPicker",true,false)._data.frames.all(func(f):return f.part!="special_1" or f.region=="region_intimate"),"BODY a nipple piece is looked at under the genital region")
  ui.restart(42);await t.frames()
 
-# Browse mode of the body overlay: real portrait entry, B, Esc, Android back, touch, redraw.
-static func portrait_zoom(t) -> void:
+# The look at what is worn as a layer over the stage: the "+", the body key and a touch open it; the
+# "+" and the body key close it at once, pinned detail card or not; Escape, a right click, the Android back
+# key and a blank press take the detail card first and the layer next, and only then does the back key reach the
+# menu. A drawer or a new game closes it, and it cancels a held end turn. Nothing of this changes the game.
+static func look_layer(t) -> void:
  var ui=t.ui
  var keys=preload("res://tests/keyboard_ui_cases.gd")
- ui.restart(42);await t.frames()
+ var touch_input=preload("res://tests/touch_ui_cases.gd")
+ empty_body(t)
+ ui.game.add_fixture("thigh",60,100);ui.game.add_fixture("ankle",4,10)
+ ui.render();await t.frames()
  var panel=ui.layout.body
  var portrait=panel.get_node("Canvas/EquipmentPortrait")
  var entry=panel.get_node("Canvas/BodyPlus")
  var compact=panel.get_global_rect()
  var before=ui.game.export_snapshot()
- t.check(entry.get_global_rect().size.y>=56 and entry.get_global_rect().size.x>=56,"PORTRAIT + entry meets the hit floor")
+ var shut=func():return not t.looking() and not ui.show_body and ui.find_child("RestraintPicker",true,false)==null and ui.find_child("BattleFilter",true,false)==null and portrait.visible and ui.game.export_snapshot()==before
+ t.check(entry.get_global_rect().size.y>=56 and entry.get_global_rect().size.x>=56,"LOOK look_layer: the + entry meets the hit floor")
  await Pointer.press(t,entry)
- var overlay=ui.find_child("BodyOverlay",true,false)
- var area: Rect2=ui._body_overlay_area()
- t.check(overlay!=null and ui.show_body and overlay.get_global_rect()==area and overlay.get_global_rect().encloses(ui.layout.hero.get_global_rect()),"PORTRAIT pointer opens the overlay over the battle stage")
- var parts_column=overlay.find_children("BodyRegionContent_*","ScrollContainer",true,false)
- t.check(parts_column.size()==1 and not parts_column[0].get_global_rect().intersects(ui.actor_targets.hero.get_global_rect()) and not ui.battle_regions.portrait_column.intersects(overlay.get_global_rect()),"PORTRAIT overlay parts column clears the hero drop target and the layer clears the portrait column")
- var tabs=overlay.find_children("BodyRegion_*","Button",true,false)
- var shown=ui._body_overlay_region()
- var region=ui.view.body_regions.filter(func(r):return r.id==shown)[0]
- t.check(tabs.size()==4 and region.members.all(func(body):return overlay.find_child("BodySlot_"+body.id,true,false)!=null) and ui.find_children("BodySlot_*","",true,false).size()==region.members.size(),"PORTRAIT overlay shows four region tabs and only the shown region's parts")
- # The floor is the live HIT token; a phone density (1080 high, 405 dpi: HIT 102) goes through
- # the same pure token and region functions the host caches, then the host table is restored.
- var desk_hit=BattleMetrics.tokens(BattleMetrics.dp_per_logical(float(DisplayServer.screen_get_size().y),float(DisplayServer.screen_get_dpi()))).hit
- var short_desk=overlay.find_children("*","Button",true,false).filter(func(button):return button.is_visible_in_tree() and button.size.y<desk_hit).map(func(b):return [String(b.name),b.size.y])
- var desk_table=ui.battle_regions
- var phone_hit=BattleMetrics.tokens(BattleMetrics.dp_per_logical(1080,405)).hit
- ui.battle_regions=BattleMetrics.regions(desk_table.canvas,BattleMetrics.tokens(BattleMetrics.dp_per_logical(1080,405)))
- ui.render(ui.view);await t.frames()
- var phone_overlay=ui.find_child("BodyOverlay",true,false)
- var short_phone=[] if phone_overlay==null else phone_overlay.find_children("*","Button",true,false).filter(func(button):return button.is_visible_in_tree() and button.size.y<phone_hit).map(func(b):return [String(b.name),b.size.y])
- var phone_open=phone_overlay!=null
- ui.battle_regions=desk_table;ui.render(ui.view);await t.frames()
- overlay=ui.find_child("BodyOverlay",true,false)
- t.check(phone_hit>56 and phone_open and short_desk.is_empty() and short_phone.is_empty(),"PORTRAIT overlay tabs and parts meet the hit floor: desktop "+str(desk_hit)+" "+str(short_desk)+" phone "+str(phone_hit)+" "+str(short_phone))
- t.check(overlay.get_node("BodyOverlayBackdrop").color.a>=0.9 and overlay.z_index>ui.layout.hero.z_index,"PORTRAIT opaque overlay backdrop covers stage controls")
- t.check(portrait.is_visible_in_tree() and panel.get_global_rect()==compact and ui.game.export_snapshot()==before,"PORTRAIT column portrait stays as the large view beside the overlay without state changes")
- ui.render(ui.view);await t.frames()
- t.check(ui.layout.body==panel and panel.get_node("Canvas/EquipmentPortrait")==portrait and ui._body_overlay_region()==shown and ui.find_child("BodyOverlay",true,false)!=null,"PORTRAIT refresh reuses the portrait and keeps the shown region")
+ t.check(t.looking() and ui.find_child("RestraintPlate",true,false)!=null and ui.find_child("BodyOverlay",true,false)==null and not portrait.visible and ui.game.export_snapshot()==before,"LOOK look_layer: the + opens the picker with its own portrait in place of the column's, without a command")
  await t.capture("ui-portrait-expanded.png")
- # A stage point under the overlay that none of its columns covers (the backdrop's bottom-right
- # margin); the enemy's centre may lie under the parts column.
- var enemy=ui.find_child("BodyOverlayBackdrop",true,false).get_global_rect().end-Vector2(3,3)
- var selected_enemy=ui.selected_enemy
- await t.mouse_button(enemy,MOUSE_BUTTON_LEFT,true);await t.mouse_button(enemy,MOUSE_BUTTON_LEFT,false)
- t.check(ui.find_child("BodyOverlay",true,false)!=null and ui.selected_enemy==selected_enemy and ui.game.export_snapshot()==before,"PORTRAIT click on the covered stage keeps inspection without click-through")
- motion_touch(t,enemy,true);await t.frames()
- motion_touch(t,enemy,false);await t.frames()
- t.check(ui.find_child("BodyOverlay",true,false)!=null and ui.game.export_snapshot()==before,"PORTRAIT touch on the covered stage keeps inspection without actions")
- await keys.tap(t,KEY_ESCAPE)
- t.check(ui.find_child("BodyOverlay",true,false)==null and not ui.show_body and not ui.show_menu and ui.game.export_snapshot()==before,"PORTRAIT Escape closes the overlay before any menu")
- await keys.tap(t,KEY_B)
- t.check(ui.find_child("BodyOverlay",true,false)!=null and ui.game.export_snapshot()==before,"PORTRAIT B opens the overlay")
- var column=ui.find_child("BodyCardColumn",true,false)
- var card_area=preload("res://ui/battle/body_overlay.gd").card_rect(ui.battle_regions,ui._body_overlay_area())
- t.check(column!=null and card_area.encloses(column.get_global_rect()) and column.find_child("RegionSeverity",true,false)!=null and column.find_child("EquipmentTutorial",true,false)!=null and column.find_child("BodyCardFace",true,false)==null,"PORTRAIT browsing card column shows the region summary and the tutorial")
- await keys.tap(t,KEY_B)
- t.check(ui.find_child("BodyOverlay",true,false)==null and ui.find_child("BodyCardColumn",true,false)==null,"PORTRAIT second B closes the overlay")
- await keys.tap(t,KEY_B)
- await keys.tap(t,KEY_L)
- t.check(ui.show_log and ui.find_child("BodyOverlay",true,false)==null and ui.find_child("EquipmentDetails",true,false)==null and not ui.show_body and ui.game.export_snapshot()==before,"PORTRAIT opening a drawer closes the overlay")
+ var at_once=[]
+ for way in ["plus","key"]:
+  for pin in [false,true]:
+   if pin: await t.inspect_body("thigh")
+   elif not t.looking(): await keys.tap(t,KEY_B)
+   var was=[t.looking(),(ui.find_child("RestraintDetail",true,false)!=null)==pin]
+   if way=="plus": await Pointer.press(t,entry)
+   else: await keys.tap(t,KEY_B)
+   at_once.append(was+[shut.call()])
+ t.check(at_once.all(func(r):return not false in r),"LOOK look_layer: a second press of the + or of the body key closes the layer at once, pinned card or not: "+str(at_once))
+ var steps={}
+ for way in ["escape","right","back","blank"]:
+  await t.inspect_body("thigh")
+  var out=[ui.find_child("RestraintDetail",true,false)!=null]
+  for i in 2:
+   var filter=ui.find_child("BattleFilter",true,false)
+   if filter==null: break
+   var corner=filter.get_global_rect().end-Vector2(12,12)
+   if way=="escape": await keys.tap(t,KEY_ESCAPE)
+   elif way=="back": ui._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST);await t.frames()
+   else:
+    var button=MOUSE_BUTTON_RIGHT if way=="right" else MOUSE_BUTTON_LEFT
+    await t.move_mouse(corner);await t.mouse_button(corner,button,true);await t.mouse_button(corner,button,false)
+   out.append(t.looking() and ui.find_child("RestraintDetail",true,false)==null if i==0 else shut.call() and not ui.show_menu)
+  steps[way]=out
+ t.check(steps.values().all(func(r):return r==[true,true,true]),"LOOK look_layer: each way back takes the detail card first and the layer next: "+str(steps))
+ ui._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST);await t.frames()
+ t.check(ui.show_menu,"LOOK look_layer: the next Android back reaches the menu")
  ui._close_drawers();ui._refresh_drawers();await t.frames()
  await keys.tap(t,KEY_B)
- ui._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST);await t.frames()
- t.check(ui.find_child("BodyOverlay",true,false)==null and not ui.show_menu and ui.game.export_snapshot()==before,"PORTRAIT Android back closes the overlay first")
- ui._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST);await t.frames()
- t.check(ui.show_menu,"PORTRAIT next Android back reaches the menu")
+ await keys.tap(t,KEY_L)
+ t.check(ui.show_log and shut.call(),"LOOK look_layer: opening a drawer closes the layer")
  ui._close_drawers();ui._refresh_drawers();await t.frames()
  ui.keyboard_input.settings.hold_end=true
  await keys.key(t,KEY_E)
- t.check(not ui.keyboard_input.end_hold.is_empty(),"PORTRAIT fixture arms actual end-turn hold")
+ t.check(not ui.keyboard_input.end_hold.is_empty(),"LOOK look_layer: fixture arms an actual end-turn hold")
  await Pointer.press(t,entry)
  await keys.key(t,KEY_E,false)
  await t.create_timer(0.6).timeout;await t.frames()
- t.check(ui.keyboard_input.end_hold.is_empty() and ui.keyboard_input.held_keys.is_empty() and ui.game.export_snapshot()==before,"PORTRAIT inspection cancels pending hold and clears held shortcuts")
+ t.check(ui.keyboard_input.end_hold.is_empty() and ui.keyboard_input.held_keys.is_empty() and ui.game.export_snapshot()==before,"LOOK look_layer: looking cancels the pending hold and clears held shortcuts")
  await keys.tap(t,KEY_ESCAPE)
  await keys.key(t,KEY_E)
- t.check(not ui.keyboard_input.end_hold.is_empty(),"PORTRAIT released shortcut works again after inspection")
+ t.check(not ui.keyboard_input.end_hold.is_empty(),"LOOK look_layer: the released shortcut works again afterwards")
  await keys.key(t,KEY_E,false)
  ui.keyboard_input.settings.hold_end=false
  await Pointer.press(t,entry)
  ui.restart(42);await t.frames()
- t.check(ui.find_child("BodyOverlay",true,false)==null and ui.layout.body.get_global_rect()==compact,"PORTRAIT new session restores the closed overlay")
+ t.check(ui.find_child("RestraintPicker",true,false)==null and ui.layout.body.get_global_rect()==compact,"LOOK look_layer: a new game starts with the layer closed")
+ ui.game.state.equipment.clear();ui.game.add_fixture("thigh",60,100);ui.render();await t.frames()
+ before=ui.game.export_snapshot()
  ui.layout.scale=Vector2(0.85,0.85);ui.layout.position=Vector2(35,25);await t.frames()
- var touch_input=preload("res://tests/touch_ui_cases.gd")
  await touch_input.tap(t,ui.layout.body.get_node("Canvas/BodyPlus"))
- t.check(ui.find_child("BodyOverlay",true,false)!=null,"PORTRAIT touch opens the overlay in scaled layout")
- var inside=ui.find_child("BodyOverlayBackdrop",true,false).get_global_rect().get_center()
- await touch_input.finger(t,inside,true);await touch_input.finger(t,inside,false)
- t.check(ui.find_child("BodyOverlay",true,false)!=null and ui.game.export_snapshot()==before,"PORTRAIT scaled touch inside the overlay keeps inspection without actions")
+ var touched=t.looking()
+ var frame=t.restraint_frame("thigh")
+ if frame!=null: await touch_input.tap(t,frame)
+ t.check(touched and ui.find_child("RestraintDetail",true,false)!=null and ui.game.export_snapshot()==before,"LOOK look_layer: in a scaled layout a touch opens the layer and a tap on a frame pins its card, without a command")
  ui.layout.scale=Vector2.ONE;ui.layout.position=Vector2.ZERO
  ui.restart(42);await t.frames()
 
@@ -288,9 +239,7 @@ static func applied_regions(t) -> void:
  t.check(not ui.show_body and ui.find_child("BodyOverlay",true,false)==null and ui.find_child("EquipmentDetails",true,false)==null,"AUTO REGION does not force an inspection overlay")
  var region_id=ui.expanded_body_regions.back()
  await Pointer.press(t,plus)
- t.check(ui._body_overlay_region()==region_id and ui.find_child("BodyOverlay",true,false)!=null,"AUTO REGION hinted + opens the overlay on the newest hinted region")
- for region in affected:
-  if region.id in ui.expanded_body_regions: await Pointer.press(t,ui.body_buttons[region.id])
+ t.check(t.looking() and ui.expanded_body_regions.is_empty() and not plus.get_meta("hinted"),"AUTO REGION the hinted + shows every piece at once, so every hint is seen")
  before=ui.game.export_snapshot()
  ui.show_body=false;ui.render();await t.frames()
  t.check(ui.expanded_body_regions.is_empty() and not plus.get_meta("hinted") and not plus.get_node("BodyPlusHint").visible and ui.game.export_snapshot()==before,"AUTO REGION seen hints survive redraw without gameplay changes")
@@ -309,38 +258,6 @@ static func applied_regions(t) -> void:
  sidebar.expand_applied(ui,old,updated)
  t.check(ui.expanded_body_regions.is_empty(),"AUTO REGION nonbattle actions do not mark regions")
  ui.restart(42);await t.frames()
-
-static func adaptive_regions(t) -> void:
- var ui=t.ui
- ui.restart(42);await t.frames()
- var panel=ui.find_child("BodyEquipmentPanel",true,false)
- var before=ui.game.export_snapshot()
- t.check(Rect2(panel.position,panel.size)==ui.battle_regions.portrait_transit,"REGIONS portrait column body fills its transitional rect")
- await Pointer.press(t,ui.body_buttons.region_head)
- await Pointer.press(t,ui.body_buttons.region_lower)
- var overlay=ui.find_child("BodyOverlay",true,false)
- t.check(ui._body_overlay_region()=="region_lower" and overlay.find_child("BodyRegionContent_region_lower",true,false)!=null and overlay.find_child("BodyRegionContent_region_head",true,false)==null,"REGIONS the overlay shows one region at a time")
- t.check(ui.body_buttons.thigh.get_theme_font_size("font_size")>=14,"REGIONS precise body labels keep the enlarged font")
- var scroll=overlay.find_child("BodyRegionContent_region_lower",true,false)
- scroll.size.y=ui.body_buttons.thigh.size.y*1.5;await t.frames(3)
- t.check(scroll.get_v_scroll_bar().max_value>scroll.size.y,"REGIONS a region taller than its column scrolls locally")
- for button in overlay.find_children("*","Button",true,false):
-  if button.is_visible_in_tree() and not scroll.is_ancestor_of(button): t.check(overlay.get_global_rect().encloses(button.get_global_rect()),"REGIONS every visible tab stays within the overlay")
- ui.render(ui.view);await t.frames()
- t.check(ui._body_overlay_region()=="region_lower" and ui.game.export_snapshot()==before,"REGIONS refresh preserves the shown region without changing gameplay")
- await Pointer.press(t,ui.body_buttons.region_upper)
- t.check(ui._body_overlay_region()=="region_upper" and ui.find_child("BodyRegionContent_region_lower",true,false)==null,"REGIONS switching tabs replaces the shown region")
- ui.game.state.equipment.clear();ui.game.state.composites.clear();ui.game.state.links.clear()
- ui.game.add_fixture("upper_arm",4,10)
- ui.selected_slot="region_upper";ui.show_body=true;ui.render();await t.frames()
- var severity=ui.view.body_regions.filter(func(region):return region.id=="region_upper")[0].severity
- t.check(severity.value==ui.game.restraint_degree("arms") and severity.value==0.5,"REGIONS severity preserves authoritative fractional degree instead of rounded level")
- t.check(t.visible_text(ui.find_child("RegionSeverity",true,false)).contains("0.5 / 4") and ui.find_child("BodyRegion_region_upper",true,false).text.contains("0.5/4"),"REGIONS current degree appears beside its meter and on the tab")
- t.check(ui.view.body_regions.filter(func(region):return region.id in ["region_head","region_intimate"]).all(func(region):return region.severity.is_empty()),"REGIONS no invented overall degree for head or special equipment")
- await Pointer.press(t,ui.body_buttons.region_intimate)
- await Pointer.press(t,ui.body_buttons.region_upper)
- await Pointer.press(t,ui.body_buttons.upper_arm)
- await capture_panel(t,"ui-release-adaptive-panel.png")
 
 static func release_preview(t) -> void:
  var ui=t.ui
@@ -375,16 +292,6 @@ static func release_preview(t) -> void:
  t.check(body.sections[0].equipment[0].id==outer.id and body.targets[inner.id].covers==[ui.game._equipment_name(outer)],"RELEASE same-point layer order and covering label use actual equipment facts")
  t.check(ui.game.export_snapshot()==before and ui.view.body_regions.size()==4,"RELEASE region inspection remains read-only and preserves all four entrances")
  await t.capture("ui-release-region-layers.png")
- await capture_panel(t,"ui-release-region-panel.png")
-
-static func capture_panel(t, filename: String) -> void:
- if filename not in t.screenshots: return
- await RenderingServer.frame_post_draw
- var x=t.ui.body_buttons.region_head.get_global_rect().position.x-8
- var details=t.ui.find_child("EquipmentDetails",true,false).get_global_rect()
- var sidebar=t.ui.find_child("BodyEquipmentPanel",true,false).get_global_rect()
- var rect=Rect2i(int(x),int(sidebar.position.y),int(details.end.x-x+4),int(sidebar.size.y))
- t.check(t.root.get_texture().get_image().get_region(rect).save_png("res://build/"+filename)==OK,"RELEASE focused UI screenshot "+filename)
 
 # Only one selectable restraint (the single-equipment shortcut is gone): a click on the card enters
 # the restraint picker with that frame focused and sends nothing; the frame click submits once with
@@ -560,15 +467,48 @@ static func shared_hand_target(t) -> void:
  if outer_frame!=null: await t.click_control(outer_frame);await t.frames()
  t.check(is_equal_approx(ui.game._equipment(body.id).get("durability",0),maxf(0,durability-damage)) and ui.view.energy==energy-shell.cost,"BODY deduplicated glove target still commits the original candidate once")
 
-# Browsing (no card): a part click only inspects, never submits.
-static func card_menu_pick(t) -> void:
+# The part menu of a chosen card whose face aims at no restraint: four region tabs with the worn count and
+# severity, the parts of the one region on show, a meter for an occupied part's outer piece, every
+# button at least a hit tall on both grains, and a region taller than its column scrolling in place. Turning the
+# tabs and drawing again submit nothing.
+static func card_part_list(t) -> void:
  var ui=t.ui
- var keys=preload("res://tests/keyboard_ui_cases.gd")
- var card=await menu_fixture(t,["wrist","ankle"])
+ await menu_fixture(t,["upper_arm","ankle"])
+ var panel=ui.layout.body
+ t.check(Rect2(panel.position,panel.size)==ui.battle_regions.portrait_transit,"PART MENU card_part_list: the portrait column body fills its transitional rect")
  var before=ui.game.export_snapshot()
- await t.inspect_body("wrist")
- t.check(ui._body_overlay_mode()=="browse" and ui.game.export_snapshot()==before and ui.card_buttons.has(card.uid),"MENU PICK card_menu_pick: browsing a part never submits")
- await keys.tap(t,KEY_ESCAPE)
+ var uid=await t.open_part_menu("upper_arm")
+ var overlay=ui.find_child("BodyOverlay",true,false)
+ t.check(uid!="" and overlay!=null and ui.find_child("EquipmentDetails",true,false)!=null,"PART MENU card_part_list: fixture opens the part menu of a card that aims at no restraint")
+ if overlay==null: return
+ var region=ui.view.body_regions.filter(func(r):return r.id=="region_upper")[0]
+ t.check(overlay.find_children("BodyRegion_*","Button",true,false).size()==4 and ui.find_children("BodySlot_*","",true,false).size()==region.members.size() and region.members.all(func(body):return overlay.find_child("BodySlot_"+body.id,true,false)!=null) and overlay.get_node("BodyOverlayBackdrop").color.a>=0.9 and not ui.battle_regions.portrait_column.intersects(overlay.get_global_rect()),"PART MENU card_part_list: four tabs and only the shown region's parts over an opaque backdrop clear of the portrait column")
+ # Severity: the fractional degree of the rules, not the rounded level; the head and the intimate region have none.
+ t.check(region.severity.value==ui.game.restraint_degree("arms") and region.severity.value==0.5 and overlay.find_child("BodyRegion_region_upper",true,false).text.contains("0.5/4") and ui.view.body_regions.filter(func(r):return r.id in ["region_head","region_intimate"]).all(func(r):return r.severity.is_empty()),"PART MENU card_part_list: a region tab keeps the fractional severity, and the regions without a degree invent none")
+ var outer=ui._body_at("upper_arm").sections.filter(func(s):return not s.equipment.is_empty())[0].equipment[0]
+ var meter=ui.body_buttons.upper_arm.get_node("BodyDurability")
+ t.check(is_equal_approx(meter.value,outer.durability) and is_equal_approx(meter.max_value,outer.maximum) and meter.mouse_filter==Control.MOUSE_FILTER_IGNORE,"PART MENU card_part_list: a part's meter shows its outer piece and takes no clicks")
+ uid=await t.open_part_menu("ankle")
+ t.check(uid!="" and ui._body_overlay_region()=="region_lower" and ui.find_child("BodySlot_upper_arm",true,false)==null and ui.body_buttons.thigh.get_theme_font_size("font_size")>=14,"PART MENU card_part_list: the menu opens on the region of the chosen part, its names at a readable size")
+ # The floor is the live HIT token; a phone density (1080 high, 405 dpi: HIT 102) goes through
+ # the same pure token and region functions the host caches, then the host table is restored.
+ var desk_table=ui.battle_regions
+ var short={}
+ for dpi in [float(DisplayServer.screen_get_dpi()),405.0]:
+  var tokens=BattleMetrics.tokens(BattleMetrics.dp_per_logical(1080 if dpi==405.0 else float(DisplayServer.screen_get_size().y),dpi))
+  ui.battle_regions=BattleMetrics.regions(desk_table.canvas,tokens)
+  ui.render(ui.view);await t.frames()
+  var layer=ui.find_child("BodyOverlay",true,false)
+  short[tokens.hit]=["closed"] if layer==null else layer.find_children("*","Button",true,false).filter(func(b):return b.is_visible_in_tree() and b.size.y<tokens.hit).map(func(b):return [String(b.name),b.size.y])
+ ui.battle_regions=desk_table;ui.render(ui.view);await t.frames()
+ t.check(short.values().all(func(r):return r.is_empty()) and short.keys().max()>56,"PART MENU card_part_list: tabs and parts meet the hit floor on both grains: "+str(short))
+ overlay=ui.find_child("BodyOverlay",true,false)
+ var scroll=overlay.find_child("BodyRegionContent_region_lower",true,false)
+ scroll.size.y=ui.body_buttons.thigh.size.y*1.5;await t.frames(3)
+ t.check(scroll.get_v_scroll_bar().max_value>scroll.size.y and overlay.find_children("*","Button",true,false).all(func(b):return not b.is_visible_in_tree() or scroll.is_ancestor_of(b) or overlay.get_global_rect().encloses(b.get_global_rect())),"PART MENU card_part_list: a region taller than its column scrolls in place and every tab stays inside the layer")
+ await Pointer.press(t,ui.body_buttons.region_upper)
+ t.check(ui._body_overlay_region()=="region_upper" and ui.find_child("BodyRegionContent_region_lower",true,false)==null and ui.find_child("BodyRegionContent_region_upper",true,false)!=null and ui.selected_card==uid and ui.game.export_snapshot()==before,"PART MENU card_part_list: a tab replaces the shown region, keeps the chosen card and submits nothing")
+ await preload("res://tests/keyboard_ui_cases.gd").tap(t,KEY_ESCAPE)
 
 # Battle fixture for the body menu: equipment on `slots`, one `type` card in hand (bound face).
 static func menu_fixture(t, slots: Array, type: String="strain") -> Dictionary:
@@ -1473,7 +1413,8 @@ static func restraint_pick_gray(t) -> void:
 # Hand tint: under the dim layer the whole hand wears hand.restraint_tint, darker than every other
 # hand tint, over a deeper dim; a card drawn while open wears it too; every close (Escape, the dim
 # layer, the played card, the rebuild when the card leaves the hand) gives the idle tint back.
-# Nearest counterexample: another overlay mode (browse) keeps the idle tint. The confirm close
+# Looking at what is worn tints it the same way. Nearest counterexample: the part menu of a card, an overlay
+# without the dim layer, never does. The confirm close
 # repaints through the same picker flag (submit clears the choice and the played card leaves the
 # hand), so it carries no assertion of its own.
 static func restraint_pick_tint(t) -> void:
@@ -1491,10 +1432,15 @@ static func restraint_pick_tint(t) -> void:
  t.check(hand_dark and Palette.color(&"filter.dim").a>0.70,"RESTRAINT PICK restraint_pick_tint: the open picker tints every hand card with hand.restraint_tint over a deeper dim: "+str([pick_tint,ui.card_buttons.values().map(func(b):return b.modulate),Palette.color(&"filter.dim")]))
  await keys.tap(t,KEY_ESCAPE)
  t.check(idle_kept.call(),"RESTRAINT PICK restraint_pick_tint: closing the picker gives every hand card its idle tint back")
- ui.show_body=true;ui.render();await t.frames()
- var browse_kept=ui._body_overlay_mode()=="browse" and idle_kept.call()
- ui.show_body=false;ui.render();await t.frames()
- t.check(browse_kept,"RESTRAINT PICK restraint_pick_tint: another overlay mode keeps the idle hand tint")
+ await t.look_body()
+ var look_dark=ui.card_buttons.values().all(func(b):return b.modulate==pick_tint)
+ await keys.tap(t,KEY_ESCAPE)
+ t.check(look_dark and idle_kept.call(),"RESTRAINT PICK restraint_pick_tint: looking at what is worn tints the hand the same way and closing gives it back")
+ var menu=await t.open_part_menu("wrist")
+ var menu_light=ui.card_buttons.values().all(func(b):return b.modulate!=pick_tint)
+ if menu!="": ui.card_faces.erase(menu)
+ ui.card_faces[card.uid]=false;ui._close_body_overlay();ui.render();await t.frames()
+ t.check(menu!="" and menu_light,"RESTRAINT PICK restraint_pick_tint: the part menu of a card leaves the hand out of the dim tint")
  await curse.click_card(t,card.uid)
  await t.click_control(ui.find_child("BattleFilter",true,false))
  t.check(idle_kept.call(),"RESTRAINT PICK restraint_pick_tint: a dim layer exit gives every hand card its idle tint back")
@@ -1554,8 +1500,8 @@ static func restraint_pick_confirm(t) -> void:
  t.check(not open_frames.is_empty() and ui.find_child("RestraintPicker",true,false)==null and ui.game.state.version==confirm_version+1,"RESTRAINT PICK restraint_pick_confirm: a confirmed frame submits once and closes the picker")
 
 # Offer reuse: within one view the restraint offers of one source are read once and shared by
-# every reader (mode, frames, presentation key, sync); another source or a new view reads again
-# (one slot: switching sources back reads again too). The rows always equal release_offers.
+# every reader (mode, frames, presentation key, sync), also after another source was read in between;
+# another source or a new view reads for itself. The rows always equal release_offers.
 static func restraint_offer_reuse(t) -> void:
  var ui=t.ui
  var curse=preload("res://tests/curse_ui_cases.gd")
@@ -1570,12 +1516,12 @@ static func restraint_offer_reuse(t) -> void:
  var shared=not first.is_empty() and is_same(first,ui._restraint_offers(source)) and first==Queries.release_offers(ui.view,source,ui.view.version)
  var moved=ui._restraint_offers({"card_uid":other.uid,"free":false,"version":ui.view.version})
  var back=ui._restraint_offers(source)
- var swapped=not moved.is_empty() and not is_same(moved,first) and not is_same(back,first) and back==first
+ var swapped=not moved.is_empty() and not is_same(moved,first) and is_same(back,first)
  ui.game.state.energy=0;ui.render();await t.frames()
  var renewed=ui._restraint_source()
  var after=ui._restraint_offers(renewed)
  var reread=not is_same(after,back) and not after.is_empty() and after.all(func(c):return not c.valid) and after==Queries.release_offers(ui.view,renewed,ui.view.version)
- t.check(shared and swapped and reread and ui._body_overlay_mode()=="restraint","RESTRAINT REUSE restraint_offer_reuse: one view and one source read the offers once for every reader; another source or a new view reads again: "+str([shared,swapped,reread]))
+ t.check(shared and swapped and reread and ui._body_overlay_mode()=="restraint","RESTRAINT REUSE restraint_offer_reuse: one view reads the offers of each source once for every reader; another source or a new view reads for itself: "+str([shared,swapped,reread]))
  await preload("res://tests/keyboard_ui_cases.gd").tap(t,KEY_ESCAPE)
 
 # One open picker synced again (ui/main.gd::_body_overlay_sync on a new view, no render): after a
@@ -1695,8 +1641,8 @@ static func restraint_rebuild_lookup(t) -> void:
 # then sort_order, then id. Each key decides one pair against every later key (the old tightness
 # tier is set against the expected order); the nearest counterexample is four tied keys ordered by
 # id; boundaries are 0 and 12 usable on one part. Every case sorts two insertion orders and must
-# get the same result. Last, the picker frames and the detail browse order are one order for the
-# same strain rows on a real part, for both characters.
+# get the same result. Last, the picker frames stand in that order for real strain rows on a real
+# part, for both characters.
 static func restraint_rank_order(t) -> void:
  var ui=t.ui
  var quick=preload("res://ui/quick_release_bar.gd")
@@ -1735,8 +1681,8 @@ static func restraint_rank_order(t) -> void:
  var reversed=rows.duplicate();reversed.reverse()
  var standing=quick.release_standing(rows)
  t.check(standing==quick.release_standing(reversed) and standing.keys().size()==2 and is_equal_approx(float(standing.x.after),2.0) and not standing.has("y") and standing.has("z") and not standing.z.has("after"),"RESTRAINT RANK restraint_rank_order: release_standing keeps valid rows, the least after per target, independent of row order: "+str(standing))
- # One order in both places: the picker frames of a part and the detail browse order (strain rows of
- # the only card in hand) on three thigh restraints installed out of rank order.
+ # The picker frames of a part (strain rows of the only card in hand) on three thigh restraints
+ # installed out of rank order.
  var saved=ui.selected_character
  for character in ["original","witch"]:
   ui.selected_character=character
@@ -1748,13 +1694,12 @@ static func restraint_rank_order(t) -> void:
   var body=ui._body_at("thigh")
   var source={"card_uid":card.uid,"free":false,"version":ui.view.version}
   var frames=ui._restraint_frames(source).filter(func(f):return f.link=="" and body.targets.has(f.target)).map(func(f):return String(f.target))
-  var bar=quick.ordered_equipment(ui,body).map(func(e):return String(e.id))
   var ranked=quick._ordered_equipment(body,quick.release_standing(ui._restraint_offers(source))).map(func(e):return String(e.id))
-  var durability=bar.map(func(id):return float(body.targets[id].durability))
-  t.check(frames.size()==3 and frames==bar and bar==ranked and durability==[2.0,6.0,9.0],"RESTRAINT RANK restraint_rank_order: picker frames and the detail browse order are the same ("+character+"): frames="+str(frames)+" bar="+str(bar)+" durability="+str(durability))
+  var durability=frames.map(func(id):return float(body.targets[id].durability))
+  t.check(frames.size()==3 and frames==ranked and durability==[2.0,6.0,9.0],"RESTRAINT RANK restraint_rank_order: picker frames stand in the one order ("+character+"): frames="+str(frames)+" ranked="+str(ranked)+" durability="+str(durability))
   # Link ends: a weak rope from a crotch rope to a thigh piece (the first that takes it; a
-  # fourth thigh piece as in restraint_link_ends otherwise). The thigh's own pieces keep the same
-  # order in both places, the rope's end frame follows them, and reading twice gives the same order.
+  # fourth thigh piece as in restraint_link_ends otherwise). The thigh's own pieces keep the one
+  # order, the rope's end frame follows them, and reading twice gives the same order.
   var crotch=ui.game._install_special("crotch_rope_low","special_3_a")
   var rope={}
   for piece in ui.game.state.equipment.filter(func(e):return e.slot=="thigh"):
@@ -1767,9 +1712,9 @@ static func restraint_rank_order(t) -> void:
   var part_frames=ui._restraint_frames(source).filter(func(f):return String(f.part)==String(body.id))
   var own=part_frames.filter(func(f):return f.link=="").map(func(f):return String(f.target))
   var tail=part_frames.map(func(f):return String(f.link)).slice(own.size())
-  var bar_own=quick.ordered_equipment(ui,body).map(func(e):return String(e.id)).filter(func(id):return id in own)
+  var ranked_own=quick._ordered_equipment(body,quick.release_standing(ui._restraint_offers(source))).map(func(e):return String(e.id)).filter(func(id):return id in own)
   var again=ui._restraint_frames(source).filter(func(f):return String(f.part)==String(body.id)).map(func(f):return String(f.id))
-  t.check(not rope.is_empty() and own==bar_own and own.size()==3 and tail==[String(rope.id)] and again==part_frames.map(func(f):return String(f.id)),"RESTRAINT RANK restraint_rank_order: with a link end on the part both places keep one order of its own pieces and the end frame follows them ("+character+"): own="+str(own)+" bar="+str(bar_own)+" tail="+str(tail)+" rope="+str(not rope.is_empty()))
+  t.check(not rope.is_empty() and own==ranked_own and own.size()==3 and tail==[String(rope.id)] and again==part_frames.map(func(f):return String(f.id)),"RESTRAINT RANK restraint_rank_order: with a link end on the part its own pieces keep the one order and the end frame follows them ("+character+"): own="+str(own)+" ranked="+str(ranked_own)+" tail="+str(tail)+" rope="+str(not rope.is_empty()))
  ui.selected_character=saved
 
 # Link restraints (a link rope whose two ends sit on different parts): one frame per end, named
@@ -2520,23 +2465,8 @@ static func restraint_pick_pages(t) -> void:
   return [rebuilt,arc_alive(t,live),page!=asked,(tabs!=null and page in live._layout.pages) if paged else (tabs==null and page==""),not built.is_empty(),String(live.page)==page and live._frames.values()==built and is_same(read,live._refusals)]
  for coarse in [false,true]:
   await arc_viewport(t,coarse)
-  # Eight parts: the eyes (two pieces) and the mouth (one) full, three pieces on each limb part.
-  var slots={"eyes":[4,4],"mouth":[4],"upper_arm":[4,4,4],"forearm":[4,4,4],"wrist":[4,4,4],"thigh":[4,4,4],"calf":[4,4,4],"ankle":[4,4,4]}
-  var card=await arc_fixture(t,slots)
-  var crotch=ui.game._install_special("crotch_rope_low","special_3_a")
-  var thigh=ui.game.state.equipment.filter(func(e):return e.slot=="thigh")[0]
-  var wrist=ui.game.state.equipment.filter(func(e):return e.slot=="wrist")[0]
-  ui.game._install_link(crotch.id,thigh.id,8,"fixture")
-  ui.game._install_link(crotch.id,wrist.id,8,"fixture")
-  # More links push touch past what both sides hold, so it pages. The crotch rope only reaches
-  # the wrist and the thigh, so these join plain pieces of adjacent parts.
-  var extra=0
-  for pair in [["calf","ankle"],["thigh","calf"],["upper_arm","forearm"],["forearm","wrist"],["ankle","feet"],["neck","upper_arm"]]:
-   if extra>=2: break
-   var a=ui.game.state.equipment.filter(func(e):return e.slot==pair[0])
-   var b=ui.game.state.equipment.filter(func(e):return e.slot==pair[1])
-   if a.is_empty() or b.is_empty(): continue
-   if not ui.game._install_link(a.back().id,b.back().id,8,"fixture").is_empty(): extra+=1
+  var paged=await paged_fixture(t)
+  var card: Dictionary=paged[0];var extra=int(paged[1])
   ui.render();await t.frames()
   var before=ui.game.export_snapshot()
   var picker=null
@@ -2616,6 +2546,295 @@ static func restraint_pick_pages(t) -> void:
  t.check(relanded.size()==3 and relanded.values().all(func(r):return r.size()>=4 and not r.has(false)),"RESTRAINT PAGES restraint_pick_pages: after a tab switch, or a content change that takes away the page shown (rebuilt once onto another tab) or the need to page (onto no tab), the build lands on a page with frames and the next sync of the same content keeps that page, every frame node and the refusals: "+str([relanded,landed_at]))
  t.check(exits.size()==3 and exits.all(func(e):return e[1]),"RESTRAINT PICK restraint_pick_pages: a right click on a region tab, the dim layer or the played card exits without a command: "+str(exits))
  t.check(looks.size()==2 and looks.all(func(l):return l[0]),"RESTRAINT PAGES restraint_pick_pages: the tab of the page on show has a fill of its own while the other tabs share one look, and the look moves with a tab switch: "+str(looks))
+
+# A body that pages on touch and fits one screen on the desktop: more than fourteen pieces and links between
+# parts, with a strain card in hand. Returns [the card, how many of the extra links the rules took].
+static func paged_fixture(t) -> Array:
+ var ui=t.ui
+ # Eight parts: the eyes (two pieces) and the mouth (one) full, three pieces on each limb part.
+ var slots={"eyes":[4,4],"mouth":[4],"upper_arm":[4,4,4],"forearm":[4,4,4],"wrist":[4,4,4],"thigh":[4,4,4],"calf":[4,4,4],"ankle":[4,4,4]}
+ var card=await arc_fixture(t,slots)
+ var crotch=ui.game._install_special("crotch_rope_low","special_3_a")
+ var thigh=ui.game.state.equipment.filter(func(e):return e.slot=="thigh")[0]
+ var wrist=ui.game.state.equipment.filter(func(e):return e.slot=="wrist")[0]
+ ui.game._install_link(crotch.id,thigh.id,8,"fixture")
+ ui.game._install_link(crotch.id,wrist.id,8,"fixture")
+ # More links push touch past what both sides hold, so it pages. The crotch rope only reaches
+ # the wrist and the thigh, so these join plain pieces of adjacent parts.
+ var extra=0
+ for pair in [["calf","ankle"],["thigh","calf"],["upper_arm","forearm"],["forearm","wrist"],["ankle","feet"],["neck","upper_arm"]]:
+  if extra>=2: break
+  var a=ui.game.state.equipment.filter(func(e):return e.slot==pair[0])
+  var b=ui.game.state.equipment.filter(func(e):return e.slot==pair[1])
+  if a.is_empty() or b.is_empty(): continue
+  if not ui.game._install_link(a.back().id,b.back().id,8,"fixture").is_empty(): extra+=1
+ return [card,extra]
+
+# A body to look at, on the same seed every time: a thigh piece, a mouth piece and a locked ankle piece, the
+# arms free. Returns {loose, whole, locked} ids.
+static func look_fixture(t) -> Dictionary:
+ var ui=t.ui
+ empty_body(t)
+ ui.game.state.wall="normal";ui.game.state.wall_distance=0;ui.game.state.energy=5
+ var out={"loose":ui.game.add_fixture("thigh",60,100).id,"whole":ui.game.add_fixture("mouth",4,10,false,0,"mouth_band").id,"locked":ui.game.add_fixture("ankle",8,10,true).id}
+ ui.render();await t.frames()
+ return out
+
+# The picker on the bare-hand source, by the release node of the action tree.
+static func look_other_way(t) -> Control:
+ t.tap(t.ui.find_child("ActionMenuButton",true,false));t.tap(t.ui._action_tree().node("ManualRelease"));await t.frames(2)
+ return t.ui.find_child("RestraintPicker",true,false)
+
+# Looking at what is worn (docs/spec/release-interface.md「主动查看」): one frame per piece, none gray whatever
+# its row says, a lock badge on the locked one, and the overview plate in the played card's corner with every
+# region's count and severity and the parts that carry nothing; the old detail panel does not exist and nothing is
+# submitted. Nearest counterexample: the same body opened by the release node grays the locked piece.
+# Boundary: an empty body shows the portrait and the plate alone, saying so.
+static func look_frames(t) -> void:
+ var ui=t.ui
+ var keys=preload("res://tests/keyboard_ui_cases.gd")
+ var worn=await look_fixture(t)
+ ui.game.add_fixture("upper_arm",4,10);ui.render();await t.frames()
+ var before=ui.game.export_snapshot()
+ var gray=func(picker) -> Array:
+  if picker==null: return ["no picker"]
+  return picker.find_children("RestraintFrame_*","",true,false).filter(func(f):return f.get_node("RestraintFrameArt/DurabilityStroke").blocked).map(func(f):return String(f.get_meta("target")))
+ var picker=await t.look_body()
+ var frames=picker.find_children("RestraintFrame_*","",true,false) if picker!=null else []
+ var badges=frames.filter(func(f):return f.get_node_or_null("RestraintFrameArt/RestraintFrameLock")!=null).map(func(f):return String(f.get_meta("target")))
+ var refused=Queries.find(ui.view,"manual",{"target":worn.locked})
+ var looked=gray.call(picker)
+ t.check(frames.size()==4 and not refused.is_empty() and not refused.valid and looked.is_empty() and badges==[String(worn.locked)] and ui.find_child("EquipmentDetails",true,false)==null and ui.find_child("RestraintDetail",true,false)==null and ui.game.export_snapshot()==before,"LOOK look_frames: one frame per piece, none gray, the lock badge on the locked one, no old panel and no command: "+str([frames.size(),looked,badges]))
+ var plate=ui.find_child("RestraintPlate",true,false)
+ var missing=[]
+ for region in ui.view.body_regions:
+  var line=plate.find_child("RestraintRegionLine_"+String(region.id),true,false) if plate!=null else null
+  var degree="" if region.severity.is_empty() else ui.game.number(region.severity.value)+"/4"
+  if line==null or not line.text.contains(region.name) or not line.text.contains(str(region.count)) or (degree!="" and not line.text.contains(degree)): missing.append(region.id)
+ var free=plate.find_child("RestraintPlateFree",true,false) if plate!=null else null
+ var bare=ui.view.body_groups.filter(func(body):return body.targets.is_empty()).map(func(body):return String(body.name))
+ var said=Array(String(free.text).trim_prefix("自由：").split("、")) if free!=null else []
+ t.check(missing.is_empty() and ui.view.body_regions.any(func(r):return not r.severity.is_empty() and r.severity.value==0.5) and bare.size()==ui.view.body_groups.size()-4 and said==bare and plate.find_child("RestraintPlateEmpty",true,false)==null,"LOOK look_frames: the overview plate says each region's count and severity and names every part that carries nothing: "+str([missing,said]))
+ await keys.tap(t,KEY_ESCAPE)
+ var other=await look_other_way(t)
+ var hand=gray.call(other)
+ await keys.tap(t,KEY_ESCAPE)
+ t.check(String(worn.locked) in hand and ui.find_child("RestraintPlate",true,false)==null and ui.game.export_snapshot()==before,"LOOK look_frames: the release node's picker on the same body grays the locked piece and has no overview plate: "+str(hand))
+ empty_body(t);ui.render();await t.frames()
+ before=ui.game.export_snapshot()
+ picker=await t.look_body()
+ plate=ui.find_child("RestraintPlate",true,false)
+ var empty=plate.find_child("RestraintPlateEmpty",true,false) if plate!=null else null
+ t.check(picker!=null and picker.has_node("RestraintPortrait") and picker.find_children("RestraintFrame_*","",true,false).is_empty() and empty!=null and empty.text=="身上没有拘束具" and plate.find_child("RestraintPlateFree",true,false)==null and ui.game.export_snapshot()==before,"LOOK look_frames: an empty body shows the portrait and the plate alone, saying nothing is worn")
+ await keys.tap(t,KEY_ESCAPE)
+
+# A frame of the look-only picker is read, not used: a click pins one detail card with the piece's lock,
+# durability, tightness, layer, parts and description, and a release key that a refused row leaves gray over its reason; a
+# click on another frame changes the card and a second click on the same one takes it away. None of it, nor a
+# press on the gray key, submits anything.
+static func look_detail(t) -> void:
+ var ui=t.ui
+ var worn=await look_fixture(t)
+ var before=ui.game.export_snapshot()
+ var cards=func():return ui.find_children("RestraintDetail","",true,false).filter(func(n):return not n.is_queued_for_deletion())
+ var card=await t.inspect_body("",worn.locked)
+ var piece: Dictionary=ui._body_at("ankle").targets[worn.locked]
+ var row=Queries.find(ui.view,"manual",{"target":worn.locked})
+ var text=t.visible_text(card)
+ var wanted=[piece.name,piece.layer_label,piece.material_name,"已上锁","耐久 8 / 10","紧度 %d档" % int(piece.tier),piece.description,row.reason]
+ var absent=wanted.filter(func(w):return w=="" or not text.contains(w))
+ var lock=card.find_child("EquipmentLock_"+String(worn.locked),true,false) if card!=null else null
+ var key=card.find_child("RestraintRelease",true,false) if card!=null else null
+ if key!=null: await t.click_control(key)
+ t.check(cards.call().size()==1 and absent.is_empty() and lock!=null and lock.locked and not row.valid and key!=null and key.disabled and ui.game.export_snapshot()==before,"LOOK look_detail: the locked piece pins one card with its facts and a gray release key over the row's reason, and nothing is submitted: missing="+str(absent)+" text="+text)
+ var picker=ui.find_child("RestraintPicker",true,false)
+ var swapped=[]
+ if picker!=null and card!=null:
+  for id in [worn.loose,worn.whole]:
+   var frame=t.restraint_frame("",id)
+   if frame==null or card.get_global_rect().has_point(frame.get_global_rect().get_center()): continue
+   await t.click_control(frame)
+   swapped=[cards.call().size()==1,picker.pinned==String(id),t.visible_text(ui.find_child("RestraintDetail",true,false)).contains(ui.game._equipment(id).name)]
+   await t.click_control(frame)
+   swapped.append_array([cards.call().is_empty(),picker.pinned=="",t.looking()])
+   break
+ t.check(swapped==[true,true,true,true,true,true] and ui.game.export_snapshot()==before,"LOOK look_detail: another frame changes the one card, and a second click on the same frame takes it away, with no command: "+str(swapped))
+ if t.looking(): await Pointer.press(t,ui.find_child("RestraintClose",true,false))
+
+# A release from the detail card is the release of the orb: on the same seed both leave the same run, one
+# version on, the row's own cost paid and the layer closed; the key says the cost and what the row leaves. Both
+# a piece that comes off whole (free arms) and one that is only loosened (a piece on the upper arm). Nearest counterexample: on the release node's picker
+# a click on the frame itself submits and no detail card ever shows.
+static func look_release(t) -> void:
+ var ui=t.ui
+ for piece in ["loose","whole"]:
+  var ends=[];var notes=[]
+  for way in ["look","orb"]:
+   var worn=await look_fixture(t)
+   if piece=="loose": ui.game.add_fixture("upper_arm",4,10);ui.render();await t.frames()
+   var row=Queries.find(ui.view,"manual",{"target":worn[piece]})
+   var before=ui.game.export_snapshot()
+   var pressed: Control=null
+   if way=="look":
+    var card=await t.inspect_body("",worn[piece])
+    pressed=card.find_child("RestraintRelease",true,false) if card!=null else null
+    var left="整件取下" if piece=="whole" else String(row.release_preview.headline)
+    notes.append(pressed!=null and not pressed.disabled and left!="" and pressed.text.contains(str(row.cost)+"能量") and pressed.text.contains(left) and (float(row.payload.after)==0.0)==(piece=="whole"))
+   else:
+    await look_other_way(t)
+    pressed=t.restraint_frame("",worn[piece])
+    notes.append(pressed!=null and String(pressed.get_meta("frame_kind",""))=="open")
+   var still=ui.game.export_snapshot()==before
+   if pressed!=null: await t.click_control(pressed);await t.frames(2)
+   var after=ui.game.export_snapshot()
+   notes.append(still and after.version==before.version+1 and after.energy==before.energy-row.cost and not ui.show_body and ui.find_child("RestraintPicker",true,false)==null and ui.find_child("RestraintDetail",true,false)==null)
+   ends.append(after)
+  t.check(ends[0]==ends[1] and not false in notes,"LOOK look_release: releasing the "+piece+" piece from its detail card submits its row once and leaves the run the orb's release leaves: "+str(notes))
+
+# The card follows its piece: a tighter or looser piece changes the numbers on the card in the same frame, on a
+# section refresh and on a full render alike, the card staying pinned; a piece that is gone takes its card with it and
+# leaves the picker open. None of it is a command.
+static func look_follow(t) -> void:
+ var ui=t.ui
+ var worn=await look_fixture(t)
+ await t.inspect_body("",worn.loose)
+ var tier=int(ui._body_at("thigh").targets[worn.loose].tier)
+ var seen=[]
+ for way in ["section","render"]:
+  ui.game._equipment(worn.loose).durability=20.0 if way=="section" else 90.0
+  if way=="section": ui.present(["body_details"],ui.game.get_view())
+  else: ui.render()
+  var now=int(ui._body_at("thigh").targets[worn.loose].tier)
+  var card=ui.find_child("RestraintDetail",true,false)
+  seen.append([t.looking(),now!=tier,t.visible_text(card).contains("耐久 %s / 100" % ui.game.number(ui.game._equipment(worn.loose).durability)),t.visible_text(card).contains("紧度 %d档" % now)])
+  tier=now
+ t.check(seen.all(func(r):return not false in r),"LOOK look_follow: the pinned card shows the piece's new durability and tightness in the same frame: "+str(seen))
+ var picker=ui.find_child("RestraintPicker",true,false)
+ ui.game.state.equipment=ui.game.state.equipment.filter(func(e):return e.id!=worn.loose)
+ var before=ui.game.export_snapshot()
+ ui.present(["body_details"],ui.game.get_view());await t.frames()
+ t.check(t.looking() and arc_alive(t,picker) and ui.find_child("RestraintDetail",true,false)==null and ui.restraint_pinned=="" and t.restraint_frame("",worn.loose)==null and t.restraint_frame("",worn.locked)!=null and ui.game.export_snapshot()==before,"LOOK look_follow: a piece that is gone takes its card away and leaves the picker open on the rest")
+ if t.looking(): await Pointer.press(t,ui.find_child("RestraintClose",true,false))
+
+# Every page with a body entry can look, whether or not it lets a bare hand act: on the map the same body shows
+# its frames and cards with no release key, no reason and no notice. Nearest counterexample: the rest room has the
+# rows, so its cards carry the key, and its plate says what works there.
+static func look_view_pages(t) -> void:
+ var ui=t.ui
+ var faults=[]
+ for phase in ["map","rest"]:
+  var worn=await look_fixture(t)
+  ui.game.state.phase=phase
+  if phase=="rest": ui.game.state.rest_left=3
+  ui.render();await t.frames()
+  var rows=Queries.facts(ui.view,"manual")
+  if rows.is_empty()!=(phase=="map"): faults.append(phase+": rows "+str(rows.size()))
+  var before=ui.game.export_snapshot()
+  for id in worn.values():
+   var card=await t.inspect_body("",id)
+   var key=card.find_child("RestraintRelease",true,false) if card!=null else null
+   if card==null or not t.visible_text(card).contains(ui.game._equipment(id).name): faults.append(phase+": no card for "+String(id))
+   elif (key!=null)!=(phase=="rest"): faults.append(phase+": release key "+str(key!=null))
+   elif phase=="map" and card.find_child("RestraintDetailRoute",true,false)!=null: faults.append("map: a reason with nothing to refuse")
+  var note=ui.find_child("RestraintPlateNote",true,false)
+  if (note!=null)!=(phase=="rest"): faults.append(phase+": note "+str(note!=null))
+  if ui.notice!="" or ui.game.export_snapshot()!=before: faults.append(phase+": notice or command: "+ui.notice)
+  if t.looking(): await Pointer.press(t,ui.find_child("RestraintClose",true,false))
+  if ui.find_child("RestraintPicker",true,false)!=null: faults.append(phase+": not closed")
+ t.check(faults.is_empty(),"LOOK look_view_pages: the map shows frames and cards without a release key, the rest room with one: "+str(faults))
+
+# More pieces than one screen holds: the region lines of the overview plate are the page tabs, and the walk turns
+# the page at its ends, so one lap meets every frame exactly once, stacked ones included, and the walk back meets them in
+# reverse. Opening sees only the new-restraint hint of the page on show; turning sees the next one's. Boundary: the same
+# body on the desktop fits one screen, so the lines stay plain and every hint is seen at once.
+static func look_pages(t) -> void:
+ var ui=t.ui
+ var keys=preload("res://tests/keyboard_ui_cases.gd")
+ var old_size=t.root.size
+ var seen={}
+ for coarse in [false,true]:
+  await arc_viewport(t,coarse)
+  await paged_fixture(t)
+  ui.render();await t.frames()
+  var hinted=ui.view.body_regions.filter(func(r):return not r.targets.is_empty()).map(func(r):return String(r.id))
+  ui.expanded_body_regions.assign(hinted);ui.render();await t.frames()
+  var before=ui.game.export_snapshot()
+  var picker=await t.look_body()
+  if picker==null: seen[coarse]=["no picker"];continue
+  await motion_rest(t,picker)
+  var all=picker._data.frames.map(func(f):return String(f.id))
+  var tabs=picker.find_children("RestraintRegion_*","Button",true,false).map(func(b):return String(b.name).trim_prefix("RestraintRegion_"))
+  var plate=ui.find_child("RestraintPlate",true,false)
+  var out={"pieces":all.size(),"tabs":tabs==Array(picker.pages()) and tabs.size()+plate.find_children("RestraintRegionLine_*","",true,false).size()==4 and picker.find_children("RestraintRegion_*","Button",true,false).all(func(b):return plate.is_ancestor_of(b) and b.size.y>=ui.battle_regions.hit),"paged":picker.pages().size()>1}
+  out.hints=ui.expanded_body_regions.duplicate()==hinted.filter(func(id):return out.paged and id!=picker.page)
+  var walk=[]
+  var turned=[String(picker.page)]
+  for i in all.size()+1:
+   await keys.tap(t,KEY_RIGHT)
+   walk.append(String(picker.focus_id))
+   if String(picker.page)!=turned.back(): turned.append(String(picker.page))
+  var lap=walk.slice(0,all.size());var sorted=lap.duplicate();sorted.sort();all.sort()
+  out.lap=sorted==all and walk.back()==lap[0]
+  out.turned=turned.size()==(picker.pages().size()+1 if out.paged else 1)
+  out.seen=ui.expanded_body_regions.is_empty()
+  # The last step stands on the first frame again: one step back is the last one of the lap.
+  await keys.tap(t,KEY_LEFT)
+  out.back=String(picker.focus_id)==lap.back()
+  out.still=arc_alive(t,picker) and ui.game.export_snapshot()==before
+  if not false in out.values() and tabs.size()>1:
+   var other=picker.find_child("RestraintRegion_"+tabs.filter(func(id):return id!=picker.page)[0],true,false)
+   var want=String(other.name).trim_prefix("RestraintRegion_")
+   await t.click_control(other)
+   out.tab=picker.page==want and region_tab_look(ui.find_child("RestraintRegions",true,false),want)[0]
+   var id=String(picker._layout.frames.keys()[0])
+   await t.click_control(picker._frames[id])
+   ui.render(ui.view);await t.frames()
+   var again=ui.find_child("RestraintPicker",true,false)
+   out.render=again!=null and again!=picker and again.page==want and again.pinned==id and again.find_child("RestraintDetail",true,false)!=null
+  seen[coarse]=out
+  if t.looking(): await Pointer.press(t,ui.layout.body.get_node("Canvas/BodyPlus"))
+ ui.density_override=0.0
+ t.root.size=old_size;await t.frames(8)
+ ui.render();await t.frames()
+ t.check(seen.values().all(func(o):return o is Dictionary and o.pieces>14 and not false in [o.tabs,o.hints,o.lap,o.turned,o.seen,o.back,o.still]) and not seen[false].paged and seen[true].paged and seen[true].get("tab",false) and seen[true].get("render",false),"LOOK look_pages: past one screen the plate's lines are the tabs, the arrows turn the page at its ends and one lap meets every piece once; a full render keeps the page and the card: "+str(seen))
+
+# Nothing on the plate or on a detail card is cut, in the three languages, on both grains, for both characters:
+# every text line fits its own width and height, every key holds its words, and plate and card stand on the canvas
+# clear of each other.
+static func look_words(t) -> void:
+ var ui=t.ui
+ var old_size=t.root.size;var saved=ui.selected_character;var faults=[]
+ for character in ["original","witch"]:
+  ui.selected_character=character
+  for coarse in [false,true]:
+   await arc_viewport(t,coarse)
+   for locale in ["zh_CN","en_US","ja_JP"]:
+    ui.localization.set_locale(locale)
+    var worn=await look_fixture(t)
+    var at="%s/%s/%s " % [character,"coarse" if coarse else "desktop",locale]
+    for id in worn.values():
+     var card=await t.inspect_body("",id)
+     var plate=ui.find_child("RestraintPlate",true,false)
+     if card==null or plate==null: faults.append(at+"no card");continue
+     var canvas: Rect2=ui.layout.get_global_rect()
+     if not canvas.encloses(card.get_global_rect()) or not canvas.encloses(plate.get_global_rect()) or card.get_global_rect().intersects(plate.get_global_rect()): faults.append(at+"place "+str([card.get_global_rect(),plate.get_global_rect()]))
+     for box in [card,plate]:
+      for label in box.find_children("*","Label",true,false):
+       var need=label.get_minimum_size()
+       if need.x>label.size.x+0.5 or need.y>label.size.y+0.5 or label.text_overrun_behavior!=TextServer.OVERRUN_NO_TRIMMING: faults.append(at+String(label.name)+" "+str([need,label.size]))
+      for button in box.find_children("*","Button",true,false):
+       var font: Font=button.get_theme_font("font")
+       var words=font.get_multiline_string_size(button.text,HORIZONTAL_ALIGNMENT_LEFT,-1,button.get_theme_font_size("font_size"))
+       if words.x>button.size.x+0.5 or words.y>button.size.y+0.5 or button.size.y<ui.battle_regions.hit: faults.append(at+String(button.name)+" "+str([words,button.size]))
+      for child in box.find_children("*","Control",true,false):
+       if child.is_visible_in_tree() and not child.get_parent() is ScrollContainer and not box.find_children("*","ScrollContainer",true,false).any(func(s):return s.is_ancestor_of(child)) and not box.get_global_rect().grow(0.5).encloses(child.get_global_rect()): faults.append(at+String(child.name)+" outside")
+    if t.looking(): await Pointer.press(t,ui.find_child("RestraintClose",true,false))
+ ui.localization.set_locale("zh_CN")
+ ui.selected_character=saved
+ ui.density_override=0.0
+ t.root.size=old_size;await t.frames(8)
+ ui.restart(42);await t.frames()
+ t.check(faults.is_empty(),"LOOK look_words: no word of the plate or a detail card is cut in any language, grain or character: "+str(faults.slice(0,6)))
 
 # The page on show told apart at a glance: its tab's normal style has a fill of its own and the
 # other tabs share one look. Returns [told apart, fill by page].
