@@ -513,11 +513,6 @@
       "text": " ・ロックアップ×{p0}"
     },
     {
-      "id": "legacy.h93bcce53092d3c031b88c59b",
-      "source": " · 临时",
-      "text": " • 暫定"
-    },
-    {
       "id": "legacy.h1528a6f807f6242e3aadc89d",
       "source": " · 从弃牌堆选1张",
       "text": "・捨て札から1枚選択"
@@ -13188,11 +13183,6 @@
       "text": "捨て札"
     },
     {
-      "id": "legacy.hc28a6e318b676d3d15acdc86",
-      "source": "弃牌堆\n%d",
-      "text": "捨て札\n{p0}"
-    },
-    {
       "id": "legacy.h9a0f0a69fd69cba8c962527d",
       "source": "弃置其余手牌。",
       "text": "保留手札"
@@ -15706,11 +15696,6 @@
       "id": "legacy.h77ccf08d07eba33cf89d439a",
       "source": "抽牌堆",
       "text": "山札"
-    },
-    {
-      "id": "legacy.h40fd4d9bbbbf3ad9c3d27214",
-      "source": "抽牌堆  %d",
-      "text": "山札 {p0}"
     },
     {
       "id": "legacy.hbecd3a4711fc55382dafc257",

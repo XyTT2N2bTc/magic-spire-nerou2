@@ -1072,14 +1072,18 @@ const PRESENT_ADJACENCY={
  "_posture_presentation_key":[],
  "_posture_key_hit":["display_key"],
  "_refresh_resource_section":["_resource_presentation_key","_resource_key_hit","_unload_resource_section","_build_resource_bar","_sync_hero_stage_meters"],
- "_build_resource_bar":["_resource_presentation_key","_guard_bind_drop_target","_resource_meter","_label","_place","display_key"],
+ "_build_resource_bar":["_resource_presentation_key","_guard_bind_drop_target","_resource_meter","_show_mana","_label","_place","display_key"],
  "_resource_presentation_key":[],
  "_resource_key_hit":["display_key"],
  "_unload_resource_section":["_unload_resource_direct"],
- "_sync_hero_stage_meters":["_stage_control","_resource_meter","_sync_stage_meter","_meter_value_text","_guard_bind_drop_target","_unload_resource_direct","_hero_casting_text","_label","_place"],
+ "_sync_hero_stage_meters":["_stage_control","_resource_meter","_sync_stage_meter","_meter_value_text","_show_mana","_guard_bind_drop_target","_unload_resource_direct","_hero_casting_text","_label","_place"],
  "_sync_stage_meter":["_stage_control","_resource_meter","_meter_value_text"],
  "_hero_casting_text":[],
- "_meter_value_text":[],
+ "_meter_value_text":["_mana_text"],
+ "_show_mana":["_mark_temporary_mana","_mana_text"],
+ "_mark_temporary_mana":[],
+ "_mana_text":["_mana_parts"],
+ "_mana_parts":[],
  "_stage_control":[],
  "_resource_meter":["_meter_value_text","_label","_place"],
  "_guard_bind_drop_target":["_actor_drop_area"],
@@ -1561,6 +1565,7 @@ func _sync_hero_stage_meters() -> void:
  for node in [pleasure_caption,_stage_control("HeroOverload"),_stage_control("HeroOverloadValue")]:
   if is_instance_valid(node): node.visible=pleasure_shown;node.z_index=row_z
  _sync_stage_meter("HeroMana",Rect2(meter_x,520,160,13),view.mana,view.mana_max,Palette.color(&"resource.mana"))
+ _show_mana(view.mana)
  var mana_bar=_stage_control("HeroMana")
  if is_instance_valid(mana_bar):
   mana_bar.mouse_filter=Control.MOUSE_FILTER_STOP;mana_bar.tooltip_text="嘴部施法成功率 · "+view.casting.percent+"\n临时魔力优先抵扣法术和卡牌耗魔，上限无限；存瓶使用自身魔力；购物使用自身或魔瓶魔力。本场结束清空。"
@@ -2856,6 +2861,7 @@ func _build_resource_bar(include_tools: bool=true) -> void:
    if meter.id=="MainGuardBind": _guard_bind_drop_target(Rect2(12,center-14,351,28),"SidebarGuardBindTarget")
   var mana_bar=find_child("MainMana",true,false)
   mana_bar.mouse_filter=Control.MOUSE_FILTER_STOP;mana_bar.tooltip_text="嘴部施法成功率 · "+view.casting.percent+"\n临时魔力优先抵扣法术和卡牌耗魔，上限无限；存瓶使用自身魔力；购物使用自身或魔瓶魔力。本场结束清空。"
+  _show_mana(view.mana)
  if include_tools: preload("res://ui/mana_flask.gd").build(self)
  if not has_turn_controls:
   _resource_key=_resource_presentation_key()
@@ -2915,9 +2921,44 @@ func _bottom_controls(include_tools: bool=true) -> void:
  if not show_route and _action_rail_phase(): _refresh_posture_section()
 
 func _meter_value_text(id: String, value: float, maximum: float) -> String:
- var text="%s/%s" % [game.number(value),game.number(maximum)]
- if id in ["MainMana","HeroMana"] and view.temporary_mana>0: text+=" · 临时"+game.number(view.temporary_mana)
- return text
+ if id in MANA_BARS: return _mana_text(value,view.temporary_mana,maximum)
+ return "%s/%s" % [game.number(value),game.number(maximum)]
+
+# The mana bars: in the resource frame and under the hero.
+const MANA_BARS=["MainMana","HeroMana"]
+
+# The one wording of a mana amount: the own part and, only while there is any, "+" the temporary part. The
+# bottle writes the two on lines of their own, a bar writes them before its maximum (_mana_text).
+func _mana_parts(own: float, temporary: float) -> Array:
+ return [game.number(own),"+"+game.number(temporary) if temporary>0 else ""]
+
+func _mana_text(own: float, temporary: float, maximum: float) -> String:
+ return "".join(_mana_parts(own,temporary))+"/"+game.number(maximum)
+
+# The one writer of every mana display on the page: the bars and the bottle (ui/mana_flask.gd::show_mana).
+# `shown` is where the number animation stands (ui/resource_feedback.gd) and moves fills and liquid; the
+# words and the temporary part state the committed amounts.
+func _show_mana(shown: float) -> void:
+ if not is_instance_valid(layout): return
+ for id in MANA_BARS:
+  var bar=layout.get_node_or_null(id)
+  if bar==null: continue
+  bar.value=shown
+  _mark_temporary_mana(bar)
+  layout.get_node(id+"Value").text=_mana_text(view.mana,view.temporary_mana,view.mana_max)
+ preload("res://ui/mana_flask.gd").show_mana(self,shown)
+
+# The temporary part of a mana bar follows the own part in its own colour and ends with the bar.
+func _mark_temporary_mana(bar: ProgressBar) -> void:
+ var part=bar.get_node_or_null("TemporaryMana")
+ if part==null:
+  part=Panel.new();part.name="TemporaryMana";part.mouse_filter=Control.MOUSE_FILTER_IGNORE
+  var fill=StyleBoxFlat.new();fill.bg_color=Palette.color(&"resource.mana_temporary");fill.set_corner_radius_all(3)
+  part.add_theme_stylebox_override("panel",fill)
+  bar.add_child(part)
+ var unit=bar.size.x/maxf(bar.max_value,0.001)
+ part.visible=view.temporary_mana>0 and bar.value<bar.max_value
+ part.position=Vector2(bar.value*unit,0);part.size=Vector2(minf(view.temporary_mana,bar.max_value-bar.value)*unit,bar.size.y)
 
 func _resource_meter(id: String, rect: Rect2, value: float, maximum: float, color: Color, caption: String="") -> void:
  if caption!="":

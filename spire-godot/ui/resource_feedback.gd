@@ -65,16 +65,8 @@ func start_next() -> void:
    relic.modulate=Palette.color(&"resource_fx.relic_flash")
    relic.create_tween().tween_property(relic,"modulate",Color.WHITE,0.8)
 
+# Hands the mana this animation stands at to the one writer of the mana displays (ui/main.gd::_show_mana);
+# with reduced motion they stand at the committed amount from the first frame.
 func update_numbers() -> void:
  if host==null or not is_instance_valid(host.layout): return
- var mana=shown.get("mana",host.view.mana)
- var flask=host.layout.find_child("FlaskManaValue",true,false)
- if flask!=null: flask.text=host.game.number(host.view.mana_flask.mana)
- for id in ["MainMana","HeroMana"]:
-  var bar=host.layout.find_child(id,true,false)
-  var label=host.layout.find_child(id+"Value",true,false)
-  if bar!=null: bar.value=mana
-  if label!=null:
-   label.text="%s/%s" % [host.game.number(host.view.mana),host.game.number(host.view.mana_max)]
-   var temporary=host.view.temporary_mana
-   if temporary>0: label.text+=" · 临时"+host.game.number(temporary)
+ host._show_mana(host.view.mana if host.display_settings.reduced_card_motion else shown.get("mana",host.view.mana))

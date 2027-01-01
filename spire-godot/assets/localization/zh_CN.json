@@ -156,6 +156,14 @@
       "text": "放大立绘",
       "context": "身体栏立绘右下角按钮"
     },
+    "ui.battle.flask.stock": {
+      "text": "存储",
+      "context": "战斗场景魔瓶旁的标签，下一行写贴身魔瓶存量"
+    },
+    "ui.battle.mana.detail": {
+      "text": "自身魔力 {own}\n临时魔力 {temporary}\n魔力上限 {maximum}\n存储 {stock}",
+      "context": "战斗场景魔瓶的说明"
+    },
     "ui.flask.deposit_uses": {
       "text": "存 {dots}",
       "context": "魔瓶战斗存取独立剩余次数"
