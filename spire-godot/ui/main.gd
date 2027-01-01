@@ -826,7 +826,7 @@ func render(snapshot: Dictionary={}) -> void:
   toggle.tooltip_text="收起身体与状态" if shop_sidebar_open else "展开身体与状态"
   _place(toggle,Rect2(shop_origin+ShopScreen.SIDEBAR_TOGGLE.position,ShopScreen.SIDEBAR_TOGGLE.size))
  elif view.phase!="departure":
-  _bottom_controls(not view.hogtie_recovery)
+  _bottom_controls()
   _body_drawer()
  if not show_route and view.phase in ["battle","prepare","rest","prison","event","shop","treasure"]: _feedback_entry()
  _npc_speech_bubble()
@@ -861,7 +861,7 @@ const PRESENT_SECTIONS: Array[String]=["header","relics","hand","actions","postu
 #   hand——_hand_choice 取 card 组（承接组，不声明）；手牌可用性由 View 的 hand[].availability 承载；
 #   actions——行动栏与节键读 attack／pressure；
 #   posture——姿态／墙面控制与节键读 posture（承接组）／wall_move（声明）；
-#   resources——资源栏与键命中读 flow（承接组）／surrender；_build_resource_bar 经 ui/mana_flask.gd::build 读 flask；
+#   resources——节键读 flow（承接组）／flask／surrender；_build_turn_keys 读 flow／surrender，_build_resource_bar 经 ui/mana_flask.gd::build 读 flask；
 #   body_details——身体详情与节键读 manual／attack／card（后两者属承接组或已声明），_body_details 另读 retain；
 #   drawers——道具／挂钩／角色状态抽屉读 item（承接组，pack 开抽屉由 _submit_opens 的 open_items 分支承载）
 #           ／hook／status_toggle，装备条读 manual（承接组）；
@@ -1071,19 +1071,25 @@ const PRESENT_ADJACENCY={
  "_wall_leaves":[],
  "_posture_presentation_key":[],
  "_posture_key_hit":["display_key"],
- "_refresh_resource_section":["_resource_presentation_key","_resource_key_hit","_unload_resource_section","_build_resource_bar","_sync_hero_stage_meters"],
- "_build_resource_bar":["_resource_presentation_key","_guard_bind_drop_target","_resource_meter","_show_mana","_label","_place","display_key"],
+ "_refresh_resource_section":["_resource_presentation_key","_resource_key_hit","_resource_controls_stand","_unload_resource_section","_build_resource_bar","_sync_hero_stage_meters"],
+ "_build_resource_bar":["_resource_presentation_key","_guard_bind_drop_target","_resource_meter","_show_mana","_build_energy_and_piles","_build_turn_keys","_label","_place"],
+ "_build_energy_and_piles":["_bottom_key","_write_key","_label","_place"],
+ "_build_turn_keys":["_bottom_key","_write_key","_write_surrender","_unload_resource_direct","_place","display_key"],
+ "_bottom_key":["_place"],
+ "_write_key":[],
+ "_write_surrender":["_write_key"],
+ "_show_mana":["_mark_temporary_mana","_mana_text"],
+ "_mark_temporary_mana":[],
+ "_mana_text":["_mana_parts"],
+ "_mana_parts":[],
  "_resource_presentation_key":[],
- "_resource_key_hit":["display_key"],
+ "_resource_controls_stand":[],
+ "_resource_key_hit":["_resource_controls_stand","display_key"],
  "_unload_resource_section":["_unload_resource_direct"],
  "_sync_hero_stage_meters":["_stage_control","_resource_meter","_sync_stage_meter","_meter_value_text","_show_mana","_guard_bind_drop_target","_unload_resource_direct","_hero_casting_text","_label","_place"],
  "_sync_stage_meter":["_stage_control","_resource_meter","_meter_value_text"],
  "_hero_casting_text":[],
  "_meter_value_text":["_mana_text"],
- "_show_mana":["_mark_temporary_mana","_mana_text"],
- "_mark_temporary_mana":[],
- "_mana_text":["_mana_parts"],
- "_mana_parts":[],
  "_stage_control":[],
  "_resource_meter":["_meter_value_text","_label","_place"],
  "_guard_bind_drop_target":["_actor_drop_area"],
@@ -2668,7 +2674,7 @@ func _hand_reset_row(state: String) -> void:
   node.queue_free()
  if state=="empty":
   var empty=_label("手牌已用完",19,Palette.color(&"text.muted"));empty.name="EmptyHand"
-  _place(empty,Rect2(570,749,780,45))
+  _place(empty,Rect2(battle_regions.hand_transit.position.x,749,battle_regions.hand_transit.size.x,45))
  elif state=="climax": _climax_narration()
  _hand_layout=[]
 
@@ -2729,7 +2735,7 @@ func _hand() -> void:
 # 行几何与位置的唯一写入点：顺序／张数／（常量）卡面尺寸未变 ⇒ 调用方连这一步都不走。
 func _hand_place_row(order) -> void:
  var dimensions=CardFace.dimensions(battle_regions.hand_card_height)
- var slots=HandFan.slots(order.size(),battle_regions.hand_band,dimensions)
+ var slots=HandFan.slots(order.size(),battle_regions.hand_transit,dimensions)
  for index in range(order.size()):
   var button=card_buttons.get(String(order[index]))
   if not is_instance_valid(button): continue
@@ -2742,8 +2748,14 @@ func _hand_place_row(order) -> void:
   button.hover_zoom=CardFace.HOVER_ZOOM
  _hand_layout=order.duplicate()
 
+# A panel over the hand area keeps its right edge and starts no further left than the hand band, clear of
+# the bottle and the keys beside it.
+func _beside_bottle(rect: Rect2) -> Rect2:
+ var left=maxf(rect.position.x,battle_regions.card_band.position.x)
+ return Rect2(left,rect.position.y,rect.end.x-left,rect.size.y)
+
 func _climax_narration() -> void:
- var panel=_panel(Rect2(530,636,790,138));panel.name="ClimaxNarration"
+ var panel=_panel(_beside_bottle(Rect2(530,636,790,138)));panel.name="ClimaxNarration"
  var style=_style(Palette.color(&"narration.climax_bg"),Palette.color(&"resource.pleasure").darkened(0.35),12);style.shadow_size=5
  panel.add_theme_stylebox_override("panel",style)
  var column=VBoxContainer.new();column.add_theme_constant_override("separation",9);panel.add_child(column)
@@ -2759,36 +2771,32 @@ func _resource_presentation_key() -> Array:
   bind=[true]
  else:
   bind=[false,view.guard_bind.value,view.guard_bind.maximum,String(view.guard_bind.get("detail",""))]
- return [view.energy,view.mana,view.temporary_mana,view.mana_max,view.pressure.value,view.pressure.maximum,bind,view.powers.size(),view.draw_count,view.discard_count,String(view.phase),surrender_version,String(view.casting.percent)]
+ var turn=TargetQueries.facts(view,"flow").map(func(c):return [String(c.payload.kind),String(c.label),bool(c.valid),String(c.reason)])
+ var transfers=TargetQueries.facts(view,"flask").map(func(c):return [String(c.payload.op),bool(c.valid),String(c.reason)])
+ var surrender=[] if TargetQueries.find(view,"surrender").is_empty() else [surrender_version==view.version]
+ return [localization.locale,view.energy,view.mana,view.temporary_mana,view.mana_max,view.pressure.value,view.pressure.maximum,bind,view.powers.size(),view.draw_count,view.discard_count,String(view.phase),String(view.casting.percent),
+  bool(view.mana_flask.available),view.mana_flask.mana,transfers,turn,String(view.run_header.turn),bool(view.end_turn_locked),surrender]
 
-func _resource_live_count(node_name: String) -> int:
- var n=0
- if not is_instance_valid(layout): return 0
- for node in layout.find_children(node_name,"",true,false):
-  if is_instance_valid(node) and node.is_inside_tree(): n+=1
- return n
+# The controls the section always has on this page stand where they belong: a refresh then writes into
+# them. The turn keys come and go with their rows and are settled by _build_turn_keys.
+func _resource_controls_stand() -> bool:
+ if not is_instance_valid(layout): return false
+ var stage=actor_targets.has("hero")
+ var wanted={"MainResourcePanel":not stage,"ResourceToolsPanel":not stage}
+ if _has_turn_controls():
+  for id in ["EnergyMedallion","EnergyMedallion/EnergyValue","DrawPileButton","DiscardPileButton"]: wanted[id]=true
+  wanted["OpenPowers"]=view.phase=="battle"
+ if stage:
+  for id in ["ManaFlask","ManaFlask/FlaskManaValue","ManaFlask/FlaskDeposit","ManaFlask/FlaskWithdraw"]: wanted[id]=bool(view.mana_flask.available)
+ if wanted.keys().any(func(id):return layout.has_node(id)!=wanted[id]): return false
+ return not is_instance_valid(end_button) or end_button==layout.get_node_or_null("EndTurnButton")
 
 func _resource_key_hit(key) -> bool:
- if _resource_key!=key: return false
- if not is_instance_valid(layout): return false
- for node_name in ["EnergyMedallion","EnergyValue","DrawPileButton","DiscardPileButton","OpenPowers"]:
-  if _resource_live_count(node_name)!=1: return false
- # The left resource frame exists only off the battle scene (_build_resource_bar).
- var frames=0 if actor_targets.has("hero") else 1
- for node_name in ["MainResourcePanel","ResourceToolsPanel"]:
-  if _resource_live_count(node_name)!=frames: return false
- var ends=layout.find_children("EndTurnButton","",true,false)
- if ends.size()>1: return false
- if not ends.is_empty():
-  if not ends[0].is_inside_tree() or end_button!=ends[0]: return false
- for node_name in ["SurrenderButton","ManaFlask","MainGuardBind","SidebarGuardBindTarget"]:
-  if _resource_live_count(node_name)>1: return false
+ if _resource_key!=key or not _resource_controls_stand(): return false
  for c in TargetQueries.facts(view,"flow"):
-  var node_name="EndTurnButton" if String(c.payload.kind)=="end" else "FlowButton_"+String(c.payload.kind)
-  var nodes=layout.find_children(node_name,"",true,false)
-  if nodes.size()!=1 or not nodes[0].is_inside_tree(): return false
-  if candidate_buttons.get(display_key(c.payload))!=nodes[0]: return false
- return true
+  var button=layout.get_node_or_null(_flow_node(String(c.payload.kind)))
+  if button==null or candidate_buttons.get(display_key(c.payload))!=button: return false
+ return layout.has_node("SurrenderButton")!=TargetQueries.find(view,"surrender").is_empty()
 
 func _unload_resource_direct(node: Node) -> void:
  if not is_instance_valid(node): return
@@ -2813,21 +2821,24 @@ func _unload_resource_section() -> void:
   _unload_resource_direct(node)
  if not is_instance_valid(end_button): end_button=null
 
+# A commit changes numbers, words and which key is greyed: those are written into the standing controls,
+# so hover, focus and a touch selection outlive it. Only a damaged section is taken down and built anew.
 func _refresh_resource_section() -> void:
- var key=_resource_presentation_key()
- if _resource_key_hit(key):
+ if _resource_key_hit(_resource_presentation_key()):
   return
- _unload_resource_section()
+ if not _resource_controls_stand(): _unload_resource_section()
  _build_resource_bar(true)
  # Hero-stage meters stay outside the sidebar unload set; the same routine the full
  # battle scene calls keeps them current instead of a second creation site.
  _sync_hero_stage_meters()
 
+func _has_turn_controls() -> bool:
+ return view.hogtie_recovery or (not show_route and view.phase in ["battle","prepare","rest","prison"])
+
 func _build_resource_bar(include_tools: bool=true) -> void:
- var has_turn_controls=view.hogtie_recovery or (not show_route and view.phase in ["battle","prepare","rest","prison"])
  # The left resource frame stays on every page without the battle scene (map, event, shop
  # sidebar, inspection); the battle scene (its hero drop target registered this render) shows
- # pleasure and capture in the portrait column instead (_sync_hero_stage_meters).
+ # pleasure and capture in the portrait column (_sync_hero_stage_meters) and its mana in the bottle.
  if not actor_targets.has("hero"):
   var resource_back=Panel.new();resource_back.mouse_filter=Control.MOUSE_FILTER_IGNORE
   resource_back.name="MainResourcePanel"
@@ -2840,7 +2851,7 @@ func _build_resource_bar(include_tools: bool=true) -> void:
    tool_back.add_theme_stylebox_override("panel",tool_style)
    tool_back.name="ResourceToolsPanel"
    _place(tool_back,Rect2(0,699,375,201))
-  if has_turn_controls:
+  if _has_turn_controls():
    var divider=ColorRect.new();divider.name="ResourceTurnDivider";divider.color=Palette.color(&"resource_bar.turn_divider");divider.mouse_filter=Control.MOUSE_FILTER_IGNORE
    _place(divider,Rect2(160,781,199,1))
   var meters=[
@@ -2863,58 +2874,148 @@ func _build_resource_bar(include_tools: bool=true) -> void:
   mana_bar.mouse_filter=Control.MOUSE_FILTER_STOP;mana_bar.tooltip_text="嘴部施法成功率 · "+view.casting.percent+"\n临时魔力优先抵扣法术和卡牌耗魔，上限无限；存瓶使用自身魔力；购物使用自身或魔瓶魔力。本场结束清空。"
   _show_mana(view.mana)
  if include_tools: preload("res://ui/mana_flask.gd").build(self)
- if not has_turn_controls:
-  _resource_key=_resource_presentation_key()
-  return
- var orb=TextureRect.new();orb.name="EnergyMedallion";orb.mouse_filter=Control.MOUSE_FILTER_PASS
- orb.tooltip_text="能量上限：%d。每回合恢复至上限，再结算额外能量与惩罚。" % view.energy_max
- orb.texture=preload("res://assets/ui/energy-medallion.svg");orb.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;orb.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
- _place(orb,Rect2(44,782,102,102))
- var energy=_label(str(view.energy),43,Palette.color(&"text.body")); energy.name="EnergyValue";energy.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
- _place(energy,Rect2(5,17,92,64),orb)
- if view.phase=="battle":
-  var powers=_button("能力区 · %d" % view.powers.size(),func():_open_drawer("show_deck","powers"),Palette.color(&"accent.primary"))
-  powers.name="OpenPowers";powers.add_theme_font_size_override("font_size",15);_place(powers,Rect2(161,790,198,36));Palette.fit_button(powers,198,15,BUTTON_FONT_FLOOR)
- var draw_button=_button("抽牌堆  %d" % view.draw_count,func():_open_drawer("show_deck","draw"));draw_button.name="DrawPileButton"
- draw_button.icon=preload("res://assets/ui/draw-pile.svg");draw_button.add_theme_constant_override("h_separation",12)
- _place(draw_button,Rect2(161,835,198,42));Palette.fit_button(draw_button,198,16,BUTTON_FONT_FLOOR)
- var discard_button=_button("弃牌堆\n%d" % view.discard_count,func():_open_drawer("show_deck","discard"));discard_button.name="DiscardPileButton"
- _place(discard_button,Rect2(1327,786,82,70));Palette.fit_button(discard_button,82,16,BUTTON_FONT_FLOOR)
- for c in TargetQueries.facts(view,"flow"):
-  var b=_button(c.label,func(): command_router.emit(String(c.payload.get("kind","")),c),Palette.color(&"accent.focus") if c.payload.kind=="end" else Palette.color(&"accent.primary"))
-  _place(b,Rect2(1424,735 if c.payload.kind=="end" else 837,155,90 if c.payload.kind=="end" else 38))
-  candidate_buttons[display_key(c.payload)]=b
-  if c.payload.kind=="end":
-   end_button=b;b.name="EndTurnButton"
-   Palette.style_button(b,Palette.color(&"accent.primary"),"primary")
-   Palette.fit_button(b,155,24,BUTTON_FONT_FLOOR)
-   b.disabled=not c.valid;b.tooltip_text=c.reason
-   if view.end_turn_locked:
-    var seal=TextureRect.new();seal.name="EndTurnLockPattern"
-    seal.texture=preload("res://assets/ui/end-turn-locked.svg")
-    seal.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;seal.stretch_mode=TextureRect.STRETCH_SCALE
-    seal.mouse_filter=Control.MOUSE_FILTER_IGNORE
-    _place(seal,Rect2(0,0,155,90),b)
-  else:
-   b.name="FlowButton_"+String(c.payload.kind);Palette.fit_button(b,155,16,BUTTON_FONT_FLOOR)
- var surrender=TargetQueries.find(view,"surrender")
- if not surrender.is_empty():
-  var button=_button("",func():pass,Palette.color(&"state.danger"))
-  button.name="SurrenderButton"
-  Palette.style_button(button,Palette.color(&"state.danger"),"quiet")
-  button.add_theme_color_override("font_color",Palette.color(&"state.danger"))
-  # The one source of both captions. The first press changes the standing button without a render,
-  # so it runs this too: the question is translated and fitted like a built caption.
-  var caption=func():
-   localization.write(button,&"text","确定要投降吗" if surrender_version==view.version else "投降")
-   Palette.fit_button(button,155,16,BUTTON_FONT_FLOOR)
-  button.pressed.connect(func():
-   if surrender_version==view.version:
-    surrender_version=-1;command_router.emit(String(surrender.payload.get("kind","")),surrender)
-   else:
-    surrender_version=view.version;caption.call())
-  _place(button,Rect2(1424,833,155,44));caption.call()
+ if _has_turn_controls():
+  _build_energy_and_piles()
+  _build_turn_keys()
  _resource_key=_resource_presentation_key()
+
+# Energy, the powers key and the two piles of the battle scene. Details go through
+# ui/battle/detail_hint.gd::attach; every rect comes from battle_regions.
+func _build_energy_and_piles() -> void:
+ var coarse=bool(battle_regions.coarse)
+ var orb=layout.get_node_or_null("EnergyMedallion")
+ if orb==null:
+  orb=TextureRect.new();orb.name="EnergyMedallion";orb.mouse_filter=Control.MOUSE_FILTER_STOP
+  orb.texture=preload("res://assets/ui/energy-medallion.svg");orb.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;orb.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+  _place(orb,battle_regions.energy)
+  var energy=_label("",43 if coarse else 34,Palette.color(&"text.body"));energy.name="EnergyValue"
+  energy.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;energy.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+  _place(energy,Rect2(Vector2.ZERO,orb.size),orb)
+  DetailHint.attach(orb,func():return {"label":"能量","detail":"能量上限：%d。每回合恢复至上限，再结算额外能量与惩罚。" % view.energy_max},&"info")
+ orb.get_node("EnergyValue").text=str(view.energy)
+ if view.phase=="battle":
+  var powers=layout.get_node_or_null("OpenPowers")
+  if powers==null:
+   powers=_bottom_key("OpenPowers",battle_regions.powers_transit,func():_open_drawer("show_deck","powers"),Palette.color(&"accent.primary"))
+  _write_key(powers,"能力区 · %d" % view.powers.size(),20 if coarse else 15)
+ for pile in [["DrawPileButton","抽牌堆","draw",view.draw_count,battle_regions.draw_pile],["DiscardPileButton","弃牌堆","discard",view.discard_count,battle_regions.discard_pile]]:
+  var button=layout.get_node_or_null(pile[0])
+  if button==null:
+   button=_bottom_key(pile[0],pile[4],func():_open_drawer("show_deck",pile[2]),Palette.color(&"accent.primary"))
+   button.icon=preload("res://assets/ui/draw-pile.svg");button.expand_icon=true
+   button.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER;button.vertical_icon_alignment=VERTICAL_ALIGNMENT_TOP
+   button.add_theme_constant_override("icon_max_width",52 if coarse else 28)
+   # The one picture of a pile: full colour for the cards to come, muted for the spent ones.
+   if pile[2]=="discard":
+    for state in ["normal","hover","pressed","hover_pressed","focus"]: button.add_theme_color_override("icon_%s_color" % state,Palette.color(&"text.muted"))
+   DetailHint.attach(button,func():return {"label":pile[1],"detail":"%d张" % (view.draw_count if pile[2]=="draw" else view.discard_count)},&"nav")
+  _write_key(button,str(pile[3]),24 if coarse else 16)
+
+# The right column: the turn key with the round under its words, and below it either another way on
+# (ending a preparation or a rest) or the surrender, which never stand together. A key whose row is gone goes too.
+func _build_turn_keys() -> void:
+ var coarse=bool(battle_regions.coarse)
+ var standing=[]
+ for c in TargetQueries.facts(view,"flow"):
+  var kind=String(c.payload.kind);var ends=kind=="end";var id=_flow_node(kind)
+  standing.append(id)
+  var button=layout.get_node_or_null(id)
+  if button==null:
+   button=_bottom_key(id,battle_regions.end_turn if ends else battle_regions.surrender,func():_press_flow(kind),Palette.color(&"accent.focus") if ends else Palette.color(&"accent.primary"))
+   if ends: _add_round_line(button,coarse)
+  candidate_buttons[display_key(c.payload)]=button
+  _write_key(button,c.label,(24 if coarse else 20) if ends else (22 if coarse else 16))
+  if not ends: continue
+  end_button=button
+  button.disabled=not c.valid;button.tooltip_text=c.reason
+  var turn=button.get_node("EndTurnRound")
+  localization.write(turn,&"text",String(view.run_header.turn))
+  turn.add_theme_color_override("font_color",Palette.color(&"button.disabled_text") if button.disabled else Palette.color(&"text.on_accent"))
+  var seal=button.get_node_or_null("EndTurnLockPattern")
+  if view.end_turn_locked and seal==null:
+   seal=TextureRect.new();seal.name="EndTurnLockPattern"
+   seal.texture=preload("res://assets/ui/end-turn-locked.svg")
+   seal.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;seal.stretch_mode=TextureRect.STRETCH_SCALE
+   seal.mouse_filter=Control.MOUSE_FILTER_IGNORE
+   _place(seal,Rect2(Vector2.ZERO,button.size),button)
+  elif not view.end_turn_locked and seal!=null:
+   button.remove_child(seal);seal.queue_free()
+ if not TargetQueries.find(view,"surrender").is_empty():
+  standing.append("SurrenderButton")
+  if not layout.has_node("SurrenderButton"):
+   var button=_bottom_key("SurrenderButton",battle_regions.surrender,_press_surrender,Palette.color(&"state.danger"),"quiet")
+   button.add_theme_color_override("font_color",Palette.color(&"state.danger"))
+  _write_surrender()
+ for node in layout.get_children():
+  var id=String(node.name)
+  if (id in ["EndTurnButton","SurrenderButton"] or id.begins_with("FlowButton_")) and id not in standing: _unload_resource_direct(node)
+
+func _flow_node(kind: String) -> String:
+ return "EndTurnButton" if kind=="end" else "FlowButton_"+kind
+
+# A press acts on the row of the View on the page: the standing key outlives the rows it was built with.
+func _press_flow(kind: String) -> void:
+ var row=TargetQueries.find(view,"flow",{"kind":kind})
+ if not row.is_empty(): command_router.emit(kind,row)
+
+# The first press only asks: it changes the standing key without a commit or a render.
+func _press_surrender() -> void:
+ if surrender_version!=view.version:
+  surrender_version=view.version
+  _write_surrender()
+  return
+ surrender_version=-1
+ var row=TargetQueries.find(view,"surrender")
+ if not row.is_empty(): command_router.emit(String(row.payload.get("kind","")),row)
+
+func _write_surrender() -> void:
+ _write_key(layout.get_node("SurrenderButton"),"确定要投降吗" if surrender_version==view.version else "投降",22 if battle_regions.coarse else 16)
+
+# A key of the bottom area keeps the whole rect of its region whatever its words: narrow side margins
+# leave the room to them.
+func _bottom_key(id: String, rect: Rect2, fn: Callable, color: Color, role: String="default") -> Button:
+ var button=_button("",fn,color);button.name=id
+ if id=="EndTurnButton": Palette.style_button(button,Palette.color(&"accent.primary"),"primary")
+ elif role!="default": Palette.style_button(button,color,role)
+ for state in ["normal","hover","pressed","focus","disabled"]:
+  var style=button.get_theme_stylebox(state)
+  style.content_margin_left=4;style.content_margin_right=4;style.content_margin_top=4;style.content_margin_bottom=4
+ button.clip_text=true
+ _place(button,rect)
+ return button
+
+func _add_round_line(button: Button, coarse: bool) -> void:
+ var font_size=18 if coarse else 13
+ var line=_label("",font_size,Palette.color(&"text.on_accent"));line.name="EndTurnRound"
+ line.autowrap_mode=TextServer.AUTOWRAP_OFF;line.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;line.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+ var tall=line.get_theme_font("font").get_height(font_size)
+ _place(line,Rect2(0,button.size.y-tall-(14.0 if coarse else 5.0),button.size.x,tall),button)
+ # The words of the key stand in what the round leaves above it.
+ for state in ["normal","hover","pressed","focus","disabled"]: button.get_theme_stylebox(state).content_margin_bottom=button.size.y-line.position.y
+ button.get_theme_stylebox("normal").content_margin_top=4
+
+# Writes the words of a bottom key and fits them to its room: one line while the font stays readable,
+# otherwise the largest font whose wrapped lines fit, never below the floor. Words that did not change
+# keep their fit.
+func _write_key(button: Button, words: String, from: int) -> void:
+ var before=button.text
+ localization.write(button,&"text",words)
+ if button.text==before: return
+ var place=Rect2(button.position,button.size)
+ var margins=button.get_theme_stylebox("normal")
+ var room=place.size-Vector2(margins.get_margin(SIDE_LEFT)+margins.get_margin(SIDE_RIGHT),margins.get_margin(SIDE_TOP)+margins.get_margin(SIDE_BOTTOM))
+ var font=button.get_theme_font("font");var least=maxi(BUTTON_FONT_FLOOR,roundi(from*0.75))
+ var fitted=Palette.fit_font_size(font,button.text,room.x,from,least)
+ var wraps=font.get_string_size(button.text,HORIZONTAL_ALIGNMENT_LEFT,-1,fitted).x>room.x
+ if wraps:
+  fitted=from
+  while fitted>BUTTON_FONT_FLOOR:
+   var block=font.get_multiline_string_size(button.text,HORIZONTAL_ALIGNMENT_CENTER,room.x,fitted)
+   if block.x<=room.x and block.y<=room.y: break
+   fitted-=1
+ button.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART if wraps else TextServer.AUTOWRAP_OFF
+ button.add_theme_font_size_override("font_size",fitted)
+ button.size=place.size;button.position=place.position
 
 func _bottom_controls(include_tools: bool=true) -> void:
  _build_resource_bar(include_tools)
@@ -5801,7 +5902,7 @@ func _event_screen() -> void:
  EventScreen.build(self)
 
 func _chain_screen() -> void:
- var panel=_panel(Rect2(450,420,1060,325))
+ var panel=_panel(_beside_bottle(Rect2(450,420,1060,325)))
  var content=_scroll(panel)
  var prompt=" · 选择要消耗的牌" if view.card_chain.get("selection",false) else " · 选择下一段目标"
  if view.card_chain.has("hand_source"): prompt=" · 从抽牌堆选1张" if view.card_chain.hand_source=="draw" else " · 从弃牌堆选1张"
