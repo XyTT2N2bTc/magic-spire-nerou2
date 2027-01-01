@@ -2784,6 +2784,8 @@ static func look_pages(t) -> void:
   if not false in out.values() and tabs.size()>1:
    var other=picker.find_child("RestraintRegion_"+tabs.filter(func(id):return id!=picker.page)[0],true,false)
    var want=String(other.name).trim_prefix("RestraintRegion_")
+   # The walk may have ended on a stacked piece, whose open overlay takes the first press beside it.
+   await t.click_control(ui.find_child("RestraintPlateTitle",true,false))
    await t.click_control(other)
    out.tab=picker.page==want and region_tab_look(ui.find_child("RestraintRegions",true,false),want)[0]
    var id=String(picker._layout.frames.keys()[0])
@@ -2841,7 +2843,8 @@ static func look_words(t) -> void:
 static func region_tab_look(tabs: Control, page: String) -> Array:
  if tabs==null: return [false,"no tabs"]
  var fills={}
- for tab in tabs.get_children():
+ # The overview plate of a look keeps its plain lines in the same column.
+ for tab in tabs.find_children("RestraintRegion_*","Button",false,false):
   var style=tab.get_theme_stylebox("normal")
   fills[String(tab.name).trim_prefix("RestraintRegion_")]=style.bg_color if style is StyleBoxFlat else null
  var mine=fills.get(page)

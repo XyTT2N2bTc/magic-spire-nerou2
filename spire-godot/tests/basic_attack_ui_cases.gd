@@ -1578,9 +1578,9 @@ static func look_navigation(t) -> void:
  ui.restart(42);ui.game.state.equipment.clear();ui.game._discard_end();ui.game.state.energy=8
  var worn=[ui.game.add_fixture("thigh",60,100),ui.game.add_fixture("calf",30,100),ui.game.add_fixture("mouth",4,10,false,0,"mouth_band")].map(func(e):return String(e.id))
  ui.render();await t.frames()
- var frozen=ui.game.export_snapshot()
+ var frozen=ui.game.export_snapshot();var focus=ui.restraint_focus
  await keys.tap(t,KEY_RIGHT)
- t.check(not ui.show_body and ui.restraint_focus=="","LOOK KEYS the arrow keys do nothing with the layer closed")
+ t.check(not ui.show_body and ui.restraint_focus==focus and ui.game.export_snapshot()==frozen,"LOOK KEYS the arrow keys do nothing with the layer closed")
  await keys.tap(t,KEY_B)
  var picker=ui.find_child("RestraintPicker",true,false)
  if picker==null: t.check(false,"LOOK KEYS the body key opens the look at what is worn");return
