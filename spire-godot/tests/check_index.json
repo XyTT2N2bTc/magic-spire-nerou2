@@ -3,8 +3,7 @@
     "spire-godot/core/item_presentation.gd",
     "spire-godot/core/tool_rules.gd",
     "spire-godot/data/phases.gd",
-    "spire-godot/ui/legacy_import.gd",
-    "spire-godot/ui/time_caption.gd"
+    "spire-godot/ui/legacy_import.gd"
   ],
   "case_files": {
     "spire-godot/tests/action_copy_cases.gd": {
@@ -761,7 +760,7 @@
     },
     "spire-godot/tests/reward_ui_cases.gd": {
       "owner": "ui:rewards",
-      "signals": 6
+      "signals": 7
     },
     "spire-godot/tests/rolling_log_cases.gd": {
       "owner": "rule:relics",
@@ -1000,7 +999,7 @@
       "signals": 2
     }
   },
-  "digest": "6f0aa241fb32e6b7dd3abaeeaca67d8fc2fa8961c54cf162a4592a2f183534ac",
+  "digest": "4b09a8a8f568bac17466a428e3e3a62026e7f4e63ad91217a1d79f4ecd22abe0",
   "domain_words": {
     "ACTION": [
       "ui:basic_attacks",
@@ -2152,7 +2151,7 @@
       ]
     }
   },
-  "generated_from": "04e03623f6a0195b526d9a71decc3b1f0b24316c9fc0352490b302aa4b86f400",
+  "generated_from": "9c6d73d8b9bd3655ad5d0f14c22bcceb09d808837dde248e3643e37777524e14",
   "registries": {
     "rule": [
       "drone_operator",
@@ -2274,7 +2273,7 @@
   },
   "schema": 1,
   "stats": {
-    "blind": 5,
+    "blind": 4,
     "blind_by_design": 4,
     "case_files": 248,
     "domains": 76,
@@ -2283,8 +2282,8 @@
     "inputs": 423,
     "rule_suites": 61,
     "source_files": 170,
-    "sources_with_edges": 166,
-    "suite_edges": 687,
+    "sources_with_edges": 167,
+    "suite_edges": 688,
     "suites_with_edges": 110,
     "ui_suites": 52,
     "widen": 1
@@ -4334,6 +4333,9 @@
         "domain"
       ],
       "spire-godot/ui/target_queries.gd": [
+        "preload"
+      ],
+      "spire-godot/ui/time_caption.gd": [
         "preload"
       ],
       "spire-godot/ui/visual_theme.gd": [
