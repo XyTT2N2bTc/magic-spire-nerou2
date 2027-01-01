@@ -354,10 +354,10 @@ static func members(g) -> Dictionary:
 static func outcome_traceless(t) -> void:
  var runs=[]
  for i in range(2):
-  var run=fresh(7)
-  tie_group(run,"thigh","thigh_root")
-  run.state.energy=2
-  runs.append([run,escape(t,run)])
+  var one=fresh(7)
+  tie_group(one,"thigh","thigh_root")
+  one.state.energy=2
+  runs.append([one,escape(t,one)])
  var g=runs[0][0];var row: Dictionary=runs[0][1];var twin=runs[1][0]
  g._card_feedback=[{"probe":1}];g._card_notices=[{"how":"probe"}];g._copy_context={"probe":1};g._capture_energy_pending={"probe":1}
  g._transition_log.append("probe");g._transition_written["probe"]=true
