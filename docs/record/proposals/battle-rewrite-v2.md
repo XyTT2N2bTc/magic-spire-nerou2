@@ -1,7 +1,7 @@
 # 战斗界面第二版方案：按人的草图改版——立绘列与人像并存、顶栏图标、行动树、快捷键与逐角色换色
 
 状态：**部分落地**（规划者契约：方案、切片、Gherkin、验收流程与依赖草案；不代表当前界面契约）。
-日期：2026-12-10（同日按人的草图与逐条裁定修订两次：第二次写入修订稿待裁项的裁定与晚到裁定；2027-01-01 按人看过落地界面后的裁定修订左列、魔瓶、主动查看、非战斗页左栏、挣脱预览、行动日志、即时记录与剩余切片）。标记：`needs-human-review`（新增 `ui/battle/` 模块与依赖边；
+日期：2026-12-10（同日按人的草图与逐条裁定修订两次：第二次写入修订稿待裁项的裁定与晚到裁定；2027-01-01 按人看过落地界面后的裁定修订左列、魔瓶、主动查看、非战斗页左栏、挣脱预览、行动日志与剩余切片；2027-01-02 按人看过演示后的裁定重写敌方行动反馈）。标记：`needs-human-review`（新增 `ui/battle/` 模块与依赖边；
 键位文件读取规则变化属持久化迁移；第 12 节仍有待裁项）。
 域：`spire-godot/ui/` 战斗页表现层与非战斗页的左栏（`ui/main.gd` 战斗相关节与左栏、`ui/battle/`、`ui/shell/`、`ui/mana_flask.gd`、`ui/resource_feedback.gd`、`ui/release_details.gd`、`ui/quick_release_bar.gd`、
 `ui/keyboard_input.gd`、`ui/key_bindings.gd`、`ui/target_queries.gd`、`ui/command_routes.gd`（仅第 11.2 节八三的待批删除）、`ui/display_settings.gd`、`ui/visual_theme.gd`、`ui/drag_targets.gd`、`ui/touch_input.gd`）与行动日志抽屉，
@@ -31,13 +31,16 @@
   - 「优化挣脱预览，悬停时耐久的条在打出后和打出前的长度闪烁，显示，能解掉整个块变得半透明」——落在第 7.2.4 节；
   - 「不用选的挣脱卡拖出手牌区就出ui，预览显示挣脱后的结果，松手前可以看」——落在第 7.2.5 节；
   - 「优化一下日志的显示」；看过两种抽屉排法后选时间线，并说「真正的问题是第一次显示的时候，因为几乎不会有人去看这个，都是跳出来的时候看一眼」
-    ——战斗中跳出来的即时记录落在第 5.9 节，先做；翻开的日志落在第 5.8 节，后做；
+    ——翻开的日志落在第 5.8 节；
+  - 看过三种即时记录的演示后：「两点，第一，敌人行动要有反馈，哪怕只是敌人立绘平移再移回去，然后带点屏幕振动」「第二，内容是不用换的，但描述有待规范，需要分颜色，束具，buff，行为之类的关键字要有自己的颜色，」「第三，主要不要靠文字显示，敌人行动完后如果束具状态有更新，直接用拘束ui表现变化」——落在第 5.9 节；
+  - 不用选目标的挣脱牌，先打开预览、再确认一次才打出——落在第 7.2.5 节；允许规则内核多给一个只读查询——落在片二十一；
   - 事件、地图、宝箱、收押与巡视、商店侧栏的左栏一起换成新的——落在第 5.7 节，片十九为必做；快感为 0 时空柱与装饰保留——落在第 5.1 节。
 - 仍然有效的早先要求：处理排布过密；改善手感；安卓兼容。
 - **范围**（人原话「这次基本算重构了，一定会动底层」）：界面底层——主题与配色令牌、区划、输入分类——可以重构；
   规则内核、`data/`、存档语义与指令路由不改，只消费现有查询与提交入口（`ui/command_router.gd::emit`、`ui/target_queries.gd`、`ui/main.gd::_submit`）；
   实现中发现必须动这些时，先列给人。
-  已知一处：第 7.2.5 节的预览需要规则内核多给一个只读查询（片二十一），只加读取、不改任何结算结果，列在第 12 节。
+  已知一处：第 7.2.5 节的预览需要规则内核多给一个只读查询（片二十一），只加读取、不改任何结算结果，人已允许。
+  第 5.9.3 节改日志的措辞并给参数标类别，只变文字，不变字段与数值。
 - 第一版方案 `docs/record/proposals/battle-rewrite.md` 已落地区划令牌、身体折叠与详情层、行动菜单、手牌扇形；其中「舞台、顶栏与坞」一片未实现，由本方案取代。
 - 人已批准的新增持久化面：行动树「默认展开行动」设置键；快捷键键位（钉住的类与逐叶键位）；「减弱卡牌动效」改名「减弱动效」（玩家可见文案变化）。
   其余仍不在授权内：改 `core/`、`content/`、`data/` 语义；新运行时依赖；新增 `GameView` 字段；数值与玩法。
@@ -120,7 +123,7 @@
 | 30 | 敌人生命 `EnemyHp_*` | `ui/main.gd::_sync_enemy_stage` | 敌人脚下 | 2×5 字 | 保留 | 10 字 |
 | 31 | 敌人意图 `IntentIcon_*` | `ui/main.gd::_sync_enemy_intent_icons` | 敌人头顶 | 2 图标 | 保留 | 2 图标 |
 | 32 | 敌人状态 `StatusIcon_*` | `ui/main.gd::_status_strip` | 敌人脚下 | 2 图标 | 敌人下方一排 | 2 图标 |
-| 33 | 即时记录末条图标 | `ui/battle_feed.gd` | 舞台右上 | 1 图标 | 删除常驻入口；行动日志进设置菜单；即时记录按第 5.9 节重做，仍是淡出的非常驻内容 | 0 |
+| 33 | 即时记录末条图标 | `ui/battle_feed.gd` | 舞台右上 | 1 图标 | 删除常驻入口；行动日志进设置菜单；即时记录按第 5.9.3 节换位置、分颜色，仍是淡出的非常驻内容 | 0 |
 | 34 | 键盘角标 `KeyboardHint` | `ui/keyboard_input.gd::refresh_hints` | 各按钮 | 约 13 字（仅桌面） | 只保留手牌与结束回合；行动树叶上的 Z／X／V／F 与叶键角标只在树展开时显示；安卓不显示（现状已如此） | 单列口径 |
 
 改前合计（静态估计，不含手牌卡面与第 34 项）：常驻文字约 160 字、常驻可交互控件约 44 个、界面框面积约 29%。
@@ -182,7 +185,8 @@
 | `hero_stage(d)` | 中心 x＝560＋30·d，(x−100, 236, 200, 300) | 中心 x＝560＋36·d，(x−90, 222, 180, 258) | 人像，`d`＝距墙格数（第 5.2 节） |
 | `hero_mana`（拟增） | 宽 180、高 18，y 542，随人像中心 | 宽 190、高 28，y 486，随人像中心 | 人像下方魔力条，文字 `a+b/max` |
 | `hero_status` | 宽 360、高 56，y 566，随人像中心 | 宽 330、高 102，y 520，随人像中心 | 我方状态一排 |
-| `result_card`（拟增） | (944, 76, 640, 84) | (584, 626, 780, 66) | 即时记录（第 5.9 节），非常驻，不接鼠标 |
+| `battle_log`（拟增） | (944, 76, 640, 84)，3 行 | (584, 626, 780, 66)，2 行 | 即时记录（第 5.9.3 节），非常驻，不接鼠标 |
+| `skip_show`（拟增） | (1212, 640, 160, 56) | (826, 114, 118, 102) | 「跳过展示」，只在敌方行动演出时出现 |
 | `ability_ring` | 圆心 (人像中心 x, 386)，半径 150，8 个预设角 | 圆心 (人像中心 x, 406)，半径 158，6 个预设角 | 能力球 |
 | `enemy_stage` | x 860—1580；立绘 y 230—520，生命条 y 526，状态 y 566 | x 950—1590；立绘 y 226—446，生命条 y 450，状态 y 476 | 敌人（宽屏时只伸展此区） |
 | `ribbon` | (816, 640, 352, 60) | (853, 626, 340, 66) | 施法成功率缎带框 |
@@ -209,8 +213,8 @@
 
 - 判据（片二）：常驻矩形两两不重叠（牌堆在手牌带内除外）、全部在画布内、操作件宽高不小于 `hit`、整树外接圆在 `tree_bounds` 内；
   「+」压在立绘区右上角（草图如此），除外；距墙 0—4 格五个人像位置都满足。线框图脚本直接从本表读坐标做了这些检查，两套令牌的重叠数均为 0；能力球按直径 `hit` 的命中圆一并检查（彼此不相交，不碰除人像外的任何常驻矩形）。
-- `result_card` 不是常驻件，但同样不得碰常驻矩形与意图：桌面在遗物行右侧、意图（y 168 起）上方；粗粒度在两排状态与手牌带之间，
-  只与缎带框相交，缎带出现时它缩到 (584, 626, 262, 66)。意图排成两行时会顶到 y 118，片五须让意图不高于 y 164，放不下就横排。
+- `battle_log` 与 `skip_show` 不是常驻件，但同样不得碰常驻矩形与意图：桌面在遗物行右侧、意图（y 168 起）上方；粗粒度在两排状态与手牌带之间，
+  只与缎带框相交，缎带出现时记录缩到 (584, 626, 262, 66)，只留最新一行。意图排成两行时会顶到 y 118，片五须让意图不高于 y 164，放不下就横排。
 - 底部左块的让位：「＋」「－」各要一个完整的 `hit`，叠成一列后列宽为 `hit`，手牌带左界因此右移（桌面 464→520，粗粒度 474→582），抽牌堆随之右移，弃牌堆与右列不动，缎带框改按新的手牌带居中。
   粗粒度的列高 258 放不进 162 高的瓶旁，「存储 n」放在列顶、能量圆章右侧的空地上，「＋」「－」与瓶身并排；桌面同样自上而下排「存储 n」「＋」「－」，两档只有尺寸不同。能量仍在魔瓶上方，位置不动。
   旧键 `mana`（一个外接矩形）拆成上面四个键后删除：在粗粒度下它会罩住能量圆章。
@@ -356,7 +360,7 @@
 
 ### 5.8 行动日志的显示
 
-只改 `ui/main.gd::_log_drawer` 的呈现。日志的产生、存档与规则不变；分组与着色只读 `view.action_log` 与同下标的 `view.logs[id]`（`action_log` 每条的 `id` 就是它在 `logs` 里的下标，`core/action_copy.gd::view`），不解析句子文字。
+只改 `ui/main.gd::_log_drawer` 的呈现。日志的产生、存档与规则不变；分组与着色只读 `view.action_log` 与同下标的 `view.logs[id]`（`action_log` 每条的 `id` 就是它在 `logs` 里的下标，`core/action_copy.gd::view`），不在句子里找关键词。
 
 **现在读不出重点的原因**（读 `_log_drawer` 得出）：
 
@@ -374,14 +378,14 @@
 **规则**
 
 - **敌我**：`data.enemy_action` 非空为敌方（◆，左缘色条 `feed.enemy_border`）；有 `player_action` 且 `actor` 不是「回合」、没有 `relic_trigger` 为我方（✦，`feed.player_border`）；其余（回合开始、遗物、事件）为中性（·，`line.hairline`）。
-  形状与颜色同时区分，不只靠颜色。判定在第 5.9.4 节的归并函数里，两处不各写一套。
-- **合并同一行动**：敌方与即时记录相同（同一名敌人在一次提交里的连续步骤）；我方把相邻、`label` 相同且后条没有消耗的合成一组（消耗只记在一次提交的第一条上）。组标题一行，下面逐句列结果，连续的 `installed_name` 合成「施加 n 件」再列名字。
+  形状与颜色同时区分，不只靠颜色。判定在拟增的归并函数 `ui/battle/log_groups.gd` 里，只此一处。
+- **合并同一行动**：敌方把同一名敌人在一次提交里的连续步骤合成一组；我方把相邻、`label` 相同且后条没有消耗的合成一组（消耗只记在一次提交的第一条上）。组标题一行，下面逐句列结果，连续的 `installed_name` 合成「施加 n 件」再列名字。
 - **回合**：`logs[id].round` 或 `phase` 变化处起一个回合头，行内不再写回合。
 - **数值标签**：只由结构化字段产生，写在行右侧，同类同色、带文字：对敌伤害（`damage`＋`enemy`）、耐久前后（`follow_through_hit`、`equipment_spell`、`climax_slip`、`card_splash` 的 `before`／`after`）、捕缚（`guard_bind`）、快感（`gain`／`loss`）、魔力（`mana_lost`、`flask_transfer`）、消耗（`player_action` 的 `cost`／`mana`／`temporary_mana`）。没有字段就没有标签，原句照常显示，不从句子里抠数字。
-- **长句**：正文最宽 560（桌面 15 号约 37 字），按词折行，续行与首行文字左对齐；英文、日文照同一宽度折行，标签换到下一行也不截断。文字仍经 `localization.log_display`，标签与回合头用新的 `ui.log.*` 键，三语齐。
+- **长句**：正文最宽 560（桌面 15 号约 37 字），按词折行，续行与首行文字左对齐；英文、日文照同一宽度折行，标签换到下一行也不截断。句子与即时记录同一种呈现（第 5.9.3 节的 `log_runs` 与 `ui/battle/log_line.gd`，措辞、分色都相同），标签与回合头用新的 `ui.log.*` 键，三语齐。
 - **计算过程**：「详细记录」改成标题栏上的开关「显示计算」（节点名 `LogDetails` 保留），打开后每组下面列出该组下标范围内的 `mechanical` 记录，末尾的第二份列表删除。
 - **触屏**：抽屉可拖动滚动，行不接点击；返回、关闭、开关不小于 `hit`；粗粒度字号用 `font_min`。
-- **与即时记录的关系**：即时记录管「刚刚发生什么」，抽屉管「这几回合怎么走到这里」。两处同图标、同颜色、同一个归并函数（第 5.9.4 节）。打开抽屉时不重播即时记录。
+- **与即时记录的关系**：即时记录管「刚刚发生什么」，抽屉管「这几回合怎么走到这里」。两处同措辞、同分色、同一个呈现控件；归并只在抽屉里做。打开抽屉时不重播即时记录。
 - **时间线**：一列，自上而下就是先后，打开时停在最下面（最新）。回合头通栏、滚动时贴顶；每组左缘一条敌我色条，标题行写「谁 · 做了什么」，右侧是消耗与数值标签，结果句缩进在下。
   桌面抽屉 `Rect2(786,64,800,772)`，粗粒度 `Rect2(376,16,1208,868)`。事件、监狱与商店里打开的是同一版式。
 
@@ -395,92 +399,156 @@
 | 「已解除」是哪一件 | 不能标成「解除」 | `core/game.gd::_cleanup` 的记录带 `removed` 与束具 id |
 | 魔瓶存入、取出的数值 | 只能显示句子 | `core/mana_flask.gd` 两处 `_emit` 带数值 |
 
-### 5.9 即时记录：跳出来时扫一眼就懂
+### 5.9 敌方行动的反馈：动作为主，文字为辅
 
-判据只有一条：**看一眼能不能答出——刚才谁做了什么、结果怎样、对我是好是坏。** 规则、日志的产生与存档都不改。
+人原话：「两点，第一，敌人行动要有反馈，哪怕只是敌人立绘平移再移回去，然后带点屏幕振动」「第二，内容是不用换的，但描述有待规范，需要分颜色，束具，buff，行为之类的关键字要有自己的颜色，」「第三，主要不要靠文字显示，敌人行动完后如果束具状态有更新，直接用拘束ui表现变化」。
+一次结束回合的顺序：敌人逐个行动（前移、振动、同时出一句记录）→ 全部行动完 → 束具有变化就打开全身界面演一遍 → 回到战斗。演出都是提交之后的回放，不改状态，规则与随机不动。
 
-#### 5.9.1 现状
+#### 5.9.1 敌方动作与振动
 
-`ui/battle_feed.gd`：右上 304×256，每条 14 号整句，每 0.22 秒进一条，停 4.5 秒再淡出 0.7 秒，最多六条且总高不过 216。读完要多久按每秒 6 字估（估计值，没有出处，只用来比较各类长短）。
+种类取 `ui/combat_feedback.gd::steps` 每步的 `kind`，按下表归到七档；表写在 `ui/combat_feedback.gd` 的拟增常量 `MOVES`，表外种类有束具变化按「施加」，没有按「自身」，包括 `split`、`guard_sequence`、`six_opening`、`six_tease`、`six_tune`、`art_intro`、`art_domain`、`art_sweep`、`art_weave`、`art_enchant`、`art_admire`、`art_grief`、`art_revive`、`art_status`、`art_patch`、`art_play`（其中成套的行动会再拆成单独的步骤，各按自己的种类演）。数值是推荐的「中」档，最终幅度见第 12 节。
 
-| 记录 | 现在显示的句式 | 字数 | 读完 | 同一件事别处已有 |
-| --- | --- | --- | --- | --- |
-| 我方攻击 | 不进即时记录（`mechanical` 类被 `enqueue` 跳过） | 0 | — | 每一下的 32 号飘字；没有合计 |
-| 我方挣扎、多段 | 耐久变化同样被跳过，只剩「顺延至…」「…已解除」 | 8—11 | 1.3—1.8 秒 | 中部 500×112 面板逐件写耐久，停 2.0 秒 |
-| 施法失败 | 「「…」施法失败（成功率…）。卡牌留在手中。」 | 25 | 4.2 秒 | 中部「施法失败 · 牌名」面板 |
-| 被施加一件／四件 | 「…施加了…。」／合并后数量一行、名字两行 | 13／30 | 2.2／5.0 秒 | 顶部敌方标题「谁 · 施加装备」、敌我连线 |
-| 加固、上锁 | 「…将…收紧到n档。」，每件一条 | 11—16 | 1.8—2.7 秒 | 顶部敌方标题 |
-| 受捕缚、捕缚推进 | 「…使捕缚进度增加n，现为n/100。」 | 24—26 | 4.0—4.3 秒 | 标题、捕缚条；施加时另有束缚动画 |
-| 快感 | 「来源（部位）使快感增加n。」，每个来源一条 | 18 起 | 3.0 秒起 | 粉色滤镜、快感柱；没有数字 |
-| 高潮 | 「高潮n次，损失n魔力，快感回落至n。」 | 20 | 3.3 秒 | 魔力飘字、全屏提示 |
-| 魔力、遗物 | 「遗物名：累计n回合，获得n能量。」 | 12—18 | 2.0—3.0 秒 | 每项 1.15 秒的飘字排队 |
-| 回合开始 | 「第 n 回合 · 你先行动」 | 9 | 1.5 秒 | 结束回合键、收尾标题「轮到你行动」 |
-
-- 一次结束回合：两名敌人各施加四件是 5 条；四次加固、一次捕缚推进、两个快感来源、一个遗物是 9 条（两例按代码里的句式与演出节拍逐帧推算，不是实录）。敌方部分按每步 1.3 秒放行，多数条目停得够；
-  折成三行的合并条只停 1.6 秒，读完要 5.0 秒。不受放行约束的一批（回合初的快感、遗物、能力触发）超过六条就挤：同时来 10 条时最短 1.4 秒，每条折两行时 0.9 秒。
-- 真正的毛病不是时长，是**没有一眼能看的东西**：整句同一种灰白，数字埋在句中，敌我只差一个小符号，好坏完全不分；我方最关心的耐久数字又不在这里。
-- 位置离事情远；第 3.2 节的敌人区伸到 x 1580，原位置会压住靠右的敌人与意图，顶部标题 `Rect2(800,118,380,42)` 会压住遗物行末端。两处都必须搬。
-
-#### 5.9.2 三个方案
-
-共同点：结果都画成「图标＋短词＋大数字」，短词始终在，只有一件束具时数字换成它的名字。**对我不利**＝实底加 ▼，**对我有利**＝描边加 ▲，与数字的正负号无关（快感 +14 是坏事）；**敌方**＝左缘 `feed.enemy_border` 与 ◆，**我方**＝`feed.player_border` 与 ✦，其余 · 与灰色（与行动日志相同）。都不接鼠标，整句只留在行动日志里。
-
-| | 一 结果条 | 二 原地 | 三 结算卡（推荐） |
+| 档 | 种类 | 前移 | 命中时振动 |
 | --- | --- | --- | --- |
-| 一条里写什么 | 一件结果；「谁 · 做了什么」在上方一行标题 | 一件结果，只写短词与数字 | 一次行动一张卡：第一行「谁 · 做了什么」，第二行全部结果 |
-| 位置（桌面） | (944, 76, 640, 84)：标题高 28，下面四格各 154×52 | 对我的在人像上方 (441, 142, 479, 60)；对敌的合计在该敌人立绘上缘；敌方行动名在其立绘下缘 | (944, 76, 640, 84)：单张占满，两张各 316 |
-| 位置（粗粒度） | (584, 626, 780, 66) | 人像上方没有空位，只能放 (584, 626, 262, 66)，最多两枚 | (584, 626, 780, 66)，两张各 386 |
-| 字号（桌面／粗粒度） | 短词 16／24，数字 28／30 | 短词 15／24，数字 28／30 | 标题 17／24，短词 16／24，数字 28／30，合计 32／30 |
-| 同一行动怎样合并 | 同一行动同类并成一条 | 不分行动，同类只有一枚，数字累加 | 同一名敌人在一次提交里的连续步骤并成一张，同类并成一枚 |
-| 同时最多 | 四条 | 对我四枚、每名敌人一枚 | 两张；演出结束换成一张合计 |
-| 停多久 | 好 3.0 秒，坏 4.5 秒 | 好 2.6 秒，坏 4.0 秒 | (1.6＋0.6×结果数) 秒，含坏消息再 ×1.5，封顶 6 秒；敌方的卡至少停到本段演出结束或被第三张替下 |
-| 连着来时 | 满四条后新条等最旧一条显示满 1.2 秒 | 累加，不排队 | 第三张到时先撤没有坏消息的那张，没有就撤最旧的；撤下的数字都进合计 |
-| 三语 | 每格只容短词；名字放不下退回「×1」 | 同左，最怕长词 | 依次省名字、短词、末尾几枚并成「+n 项」；图标、数字、▼▲ 不省；标题超宽时省敌人名 |
-| 减弱动效 | 不滑动，直接换位 | 不放大 | 不缩放、不滑动，时长不变 |
-| 短处 | 结果与起因分两处看，一名敌人两种结果就散成两条；没有合计 | 看不出是谁做的；回合、遗物没有「原地」可放；与主角台词气泡抢同一块地方，台词要推后 | 离人像比方案二远；每件名字只在一件时写 |
+| 自身 | `charge`、`bind_prepare`、`six_prepare`、`art_prepare`、`art_refill`、`art_respect`、`art_rest`、`art_help`、`iron_recharge`、`iron_upgrade`、`iron_stunned`、`puppet_awaken`、`puppet_mend`、`delayed`、`unseen`、`pause`，以及没有束具变化的表外种类 | 不前移；原地抬高 14、放大到 1.05 再落回 | 无 |
+| 落空 | `idle`，以及加固、上锁、施加、整套、捕缚各档里没有成功依据的一步（见下） | 探出 28 就退回 | 无 |
+| 加固 | `tighten`、`tighten_budget`、`art_tighten`、`bind_gain`、`iron_bind_gain` | 56 | 5 像素一次 |
+| 上锁 | `lock`、`art_seal` | 56 | 6 像素一次 |
+| 施加 | `apply`、`carried_apply`、`turn_install`、`install`、`special_install`、`equipment_batch`、`iron_restraints`、`debuff`（削弱，一律算成功）、`leave` 附带施加、有束具变化的表外种类；偷取是施加步里带 `flask_theft` 的记录 | 72 | 6 像素一次；一步三件以上为两次，每多一件加 1，封顶 9 |
+| 整套 | `assembly`、`iron_composite`、`six_composite`、`six_finale`、`split_burst`、`art_tightest` | 96 | 8 像素两次 |
+| 捕缚 | `bind_apply`；`capture`（收押）前移 120、10 像素三次 | 96 | 9 像素两次 |
 
-#### 5.9.3 推荐：结算卡
+- **曲线**：去 0.18 秒、停 0.08 秒、回 0.34 秒，去和回都先快后慢（`ui/battle/battle_motion.gd::ease_out`）。振动从出发后 0.11 秒起，那时已走到九成多，看上去就是撞上的一刻。整个动作 0.60 秒，装在现有每步 1.3 秒里，随「敌方行动展示速度」同比缩放。
+- **什么算成功**：该步有一条记录带 `installed_name`、`equipment`、`guard_bind`、`flask_theft`、`temporary_curse` 之一，或种类为 `tighten`／`lock` 且部位非空。`assembly`、`shoulder`、`iron_*` 没有字段，看提交前后视图有没有多出束具。这几档都没有依据就按落空演。`core/enemy_plans.gd::resolve` 已把没有目标的加固、上锁改成 `idle`，界面不读句子。闪避抵消也按落空。
+- **振动只走现有入口**：`ui/main.gd::_impact_feedback` → `ui/impact_feedback.gd::play`。`shake_spec` 增一条敌方分支（载荷 `{kind:"enemy_action", pulses, amplitude}`），合并、衰减与精确还原沿用 `_play_shake`、`_shake_finished`，不另写第二套。
+- **不盖住别人**：只移立绘 `EnemyArt_<id>`，意图、生命、状态留在原位。移动的那张画在其它敌人**后面**（移动期间把其它敌人组的层次临时抬 1，结束还原），所以最右的敌人前移时是从邻人身后探出。最左的敌人前沿不越过人像右缘加 16，超出就截短。
+- **连续步骤不头晕**：同一敌人紧接着的第二步前移和振幅乘 0.6，第三步起乘 0.4，振动都只剩一次，每步时长也缩到 0.6 倍；换一名敌人恢复全幅。两次振动至少隔 0.7 秒（标准速度）。因此敌方行动段只会比现在短，不会更长。
+- **去掉什么**：全屏薄底、脉动方框、敌我连线，动作本身已说明是谁、对谁。顶部标题留到片二十六乙，由同时出现的那句记录取代。「跳过展示」移到 `skip_show`（第 3.2 节），原位置会压住敌人生命条。
+- **跳过**：立绘位置、缩放、层次与振动在同一帧精确还原。`ui/impact_feedback.gd` 拟增 `settle()`（停补间并走 `_shake_finished`），`ui/enemy_feedback.gd::finish` 与 `_restore_actor` 同时调用。
+- **减弱动效**：不移、不放大、不振动。行动的敌人在整步里加一圈静止的 4 宽描边（`enemy_fx.action_ink`），记录照常出现。
 
-- 三问都在一张卡里答完：第一行是谁、做了什么，第二行是结果，底色与 ▼▲ 是好坏；不必先读标题再找结果，也不必知道是哪个敌人在动。方案一缺合计，方案二缺「谁」。
-- 结束回合最怕一长串：结算卡把它压成每名敌人一张，末了一张合计（例：加固 ×4、捕缚 +10、快感 +14、能量 +1），合计停得最久。
-- 它取代顶部敌方标题、中部行动面板与施法失败面板，四处文字收成一处，战场中间不再被面板盖住。
+#### 5.9.2 束具变化：用全身界面演
 
-规则：
+1. **什么算有更新**。比较提交前后两份视图的 `body_groups` 束具（`ui/target_queries.gd::equipment_entries`）与 `guard_bind`，只在这次提交含敌方步骤时比。下列任一条成立才打开：多了一件（含整套的每个组件、链接的每一端）；少了一件；紧度档变了；由未锁变已锁或相反；某框的「+n」变大；捕缚进度升高。
+   只有耐久数值变、档位没变的不单独触发，免得附魔回复之类每回合都弹；因别的原因打开时照实画出。**没有更新就完全不出现**，仍走现有的收尾停顿。
+2. **什么时候**。在 `ui/enemy_feedback.gd` 最后一步之后、仍由同一个演出对象持有，并取代收尾停顿。多名敌人、敌方先手时一次提交里的两轮，都合成一次，只演净变化；中途加上又被替换的件不演。
+3. **同一个选择界面，又一种来源**。`ui/main.gd::_restraint_source` 增拟增来源 `{kind:"changes", version}`，由拟增字段 `restraint_show` 派生，其余沿 `_body_overlay_mode → _body_overlay_sync → _restraint_frames → RestraintPicker.configure`。框集合是「改变后的全部框＋被移除的框」，**只排一次版**；「改变前」靠画法表现，演的过程只重画变了的框，不进布局。
+   对比由拟增纯函数 `ui/battle/restraint_changes.gd::between(before, after)` 给出，逐框 `{how, from, to}`；它只比字段，不推算规则。框用与只看模式相同的拟增等级 `view`（不因能否解下而变灰）。
+4. **怎么演**（标准速度，秒）：进场 0.20，此时就是改变前的样子 → 停 0.35，同时把没变的框与连线压到 35% → 变化，每件 0.37、依次错开，合计 0.45—0.80 → 停住 0.95—1.40（件数越多越久）→ 退场 0.20。**一页合计 2.2—2.9 秒**，上限 3.0。
 
-1. **谁的卡**。敌方：同一次提交里 `enemy_action.enemy_id` 相同的连续步骤为一张，标题取第一步的 `ui/combat_feedback.gd::ACTION_NAMES`。我方：除结束回合外一次提交一张，标题是牌名、基础动作名或道具名（由提交载荷与提交前的手牌得到，与 `card_result` 同源）。结束回合里既不是敌方也不是我方的（快感来源、遗物、回合开始）不单独出卡，直接进合计。
-2. **什么时候不出卡**。单下攻击不出卡（敌人身上的飘字已说完），多段攻击只写合计；存取魔力不出卡；敌方「停顿」「蓄力」一类没有数值的步骤出卡，但只有标题、没有结果枚。
-3. **合计**。一次结束回合里有两组以上结果，就在演出结束时用一张满宽的合计换掉两张卡，标题「敌方行动结束」，右侧小字「第 n 回合 · 你先行动」；只有一组时不出合计，只有快感来源等中性结果时标题写「回合交替」。高潮单独有一枚「高潮 ×n」，排在快感之后。
-4. **次序**。坏消息在前：施加、加固、上锁、捕缚增、快感增、高潮、失败；再是解除、耐久、捕缚减、快感减、伤害合计、能量、抽牌。
-5. **与演出同步**。沿用 `ui/enemy_feedback.gd::_next` 的逐步放行：第一步放行时出卡，后续步骤只让数字增加；跳过展示时余下各步一次放行，直接出合计。收尾停顿里的「轮到你行动」「高潮 · 先缓过这一回合」写进合计标题右侧，不再另出标题。
-6. **不说两遍**。飘字管「每一下」，卡管「这一次一共」。魔力、临时魔力、蓄力、下回合能量与遗物触发仍归 `ui/resource_feedback.gd`，卡上不写；快感归卡（现在没有数字）。敌方偷走或被追回魔瓶魔力时归卡，该次提交的飘字不再写 `flask_mana`。束缚动画、粉色滤镜、敌人前移照旧，它们不含文字。
-7. **想多看一会儿**。指针停在卡的范围内时停表（每帧只读指针位置，不接收事件）；要看名字与原句按 L 或从菜单打开行动日志，停在最新一组。触屏没有停表，直接开日志。
-8. **让位**。选目标、脱缚选择与行动轮盘打开期间不画、停表，关上后接着显示；抬起的手牌画在它上面。粗粒度选中法术卡时缎带出现，卡缩成只有图标与前两枚数字的窄形。收押与监狱结束时，卡放完再隐藏，与现在相同。
+   | 变化 | 画法 | 框旁短标 |
+   | --- | --- | --- |
+   | 新增 | 连线从部位长出，框弹出，描边从空长到实际长度 | 新增 |
+   | 加固、松开 | 描边从旧长度走到新长度，旧长度留一条细线 | 加固／松开 |
+   | 上锁、开锁 | 锁形角标落下扣住／抬起消失 | 上锁／开锁 |
+   | 只多一层叠着的 | 外层框的「+n」跳一下换成新数；那件的名字写在短标里 | 叠加 |
+   | 被替换、被移除 | 旧框描边退空后淡出；替换上来的按新增画，同部位的先退后进 | 移除 |
+   | 连接件 | 每端一框，两条连线一起长出 | 新增 |
+   | 捕缚升高 | 捕缚条沿用 `_battle_filter_sync` 的抬起，填充从旧值走到新值 | 无 |
 
-#### 5.9.4 数据从哪里来
+   一件同时有两种变化时只写较重的一个，次序为新增、上锁、加固。变了的框另加外圈（`accent.focus`）。左上来源位画一张小牌，标题「拘束变化」，下面每类一行「新增 2 件」，捕缚写「捕缚 ＋10」。
+5. **很多件、超过一页**。没变的压暗，变的带外圈与短标，左右两侧同时有也能一眼找到。超过 `ui/battle/callout_layout.gd::SPREAD_MAX`（14 框）时，先只留变了的框和它们的外层框，其余在小牌末行写「其余 n 件未变」；变了的仍超过一页（全身收紧）才按区域分页，每页停 0.9 秒自动翻，合计上限 4.5 秒。
+6. **跳过与误触**。演出期间不能操作，沿用 `enemy_feedback` 有效时 `_submit`、键盘与触屏都不受理的现有锁。点画面任意处或按任意键：在敌方行动段跳到束具变化，在束具变化段直接回到战斗；「跳过展示」键和 Esc 一次全跳。
+   只认演出开始之后新按下的那一次；那一次的按下、抬起与整段触点都由演出层吃掉，不会落到手牌或结束回合上。触屏同样处理。跳到哪里，战斗画面都与看完全程逐项相同。
+7. **与别的演出的先后**。
 
-归并函数拟增 `ui/battle/log_groups.gd`（纯函数，抽屉与即时记录共用，敌我判定只此一处）。输入是提交前后的视图与提交载荷，**不读 `text`、`action_result`、`summary` 这些句子**；束具的解除与耐久取提交前后对比，与现有 `ui/combat_feedback.gd::equipment_changes` 同一份数据（该函数改为先出结构化结果再拼字）。
+   | 遇到 | 处理 |
+   | --- | --- |
+   | 收押（提交后相位为 `captured`） | 不演，收押页自己有装束演出 |
+   | 战斗结束（敌人离场、进入整备或奖励） | 照演，演完再进下一页的操作 |
+   | 高潮提示 | 在手牌带里，被压暗，演完即可读 |
+   | 得牌展示 | `ui/card_reveal.gd::open` 本就等 `enemy_feedback` 结束，自然排在后面；接管步骤同理 |
+   | 台词气泡 | 被压暗；`speech_deadline` 顺延演出的时长，不会演完就消失 |
+   | 即时记录 | 演出期间隐藏并停表，回来后接着显示 |
+   | 魔力飘字、粉色滤镜、束缚动画 | 不变，在敌方行动段里已经开始 |
 
-| 结果 | 字段 |
-| --- | --- |
-| 施加 | `installed_name`；没有它但有 `equipment` 的算一件，名字按 id 查提交后的视图 |
-| 加固、上锁 | `enemy_action.kind` 为 `tighten`、`lock` 且 `slots` 非空，一条算一件。落空时规则已把种类改成 `idle`，不会误算 |
-| 捕缚 | `guard_bind` 的 `before`、`value` |
-| 快感、高潮 | `gain`、`loss`；`overloads` |
-| 施法失败 | `spell.success` |
-| 解除、耐久 | 提交前后对比（只用于我方提交） |
-| 伤害合计 | `damage`＋`enemy`＋`hits` |
-| 能量、抽牌 | `energy_gain`、`restraint_energy.amount`、`power_draw.drawn` |
-| 魔瓶被偷、追回 | `flask_theft.amount`、`flask_recovery.amount` |
+8. **减弱动效**。没有生长、移动和错开，直接显示一张「前与后同框」的静图：描边停在新长度，旧长度留细线与刻度，新框直接在，被移除的框半透明，短标照写；停留时间不变，出现与消失都不淡。
+9. **会不会烦**。敌人多数回合都会施加，所以时长压在三秒内、随时一点即走、没变化不出现。建议另给一个开关「拘束变化演出」，默认开（第 12 节）；关掉时回到现有收尾停顿。快慢沿用「敌方行动展示速度」，不加第二个速度设置。
 
-缺的字段（都不挡落地；要补须另批）：
+#### 5.9.3 文字：内容照旧，措辞统一，关键字分色
 
-| 缺什么 | 哪一处产生 | 加什么 | 进存档吗、旧存档怎样 | 没有时显示什么 |
+**措辞规则**。敌方做的事：「谁＋行为＋对象，结果」，主语不省。不是谁做的（快感来源、遗物、能力）：「来源：数值变化」。落空一律「谁＋行为＋落空：原因」。行为只用施加、加固、上锁、获得、替换、蓄力、停顿、离场。身上的一律叫「拘束具」。增减写「＋n」「现为 n」，状态名加「」，层数写「n 层，现有 m 层」。
+下表列出要改的句式（`{e}` 敌人，`{X}` 束具，`{P}` 部位，`{r}` 原因）；「原样」的只补译文。`core/` 里其余进即时记录的句子（事件、奖励、我方出牌与遗物等）本次不改措辞，只给参数标类别；片二十六甲逐处核对，发现不合规则的列出交协调者，不自行改写。
+
+| 来源 | 现在 | 改后 | English | 日本語 |
 | --- | --- | --- | --- | --- |
-| 整套、肩部与铁男部分装束是否施加成功 | `core/game.gd::_execute_enemy_operation` 的 `assembly`、`shoulder` 分支，`core/iron_man.gd` | `installed_name` | 进（日志随存档）；旧记录没有它，按右列 | 只有标题，没有结果枚；合计按提交前后对比多出的件数补一枚「施加 ×n」 |
-| 加固前后的紧度 | 同函数 `tighten` 分支 | `{target,tier_before,tier_after}` | 同上 | 「加固 ×n」，不写升到几档 |
-| 无力化、虚弱、状态牌等负面效果 | 同函数 `debuff` 分支等 | `{debuff:{id,amount}}` | 同上 | 只有标题，标题按坏消息着色 |
+| `_execute_enemy_operation` 施加 | {e}施加了{X}。 | 原样 | {e} applied {X}. | {e}が{X}を装着した。 |
+| 同上 `install` | {e}在{P}施加了{X}（{m}），紧度{n}档。 | 原样 | {e} applied {X} ({m}) to the {P}, Tightness {n}. | {e}が{P}に{X}（{m}）を装着した。締め付け{n}段階。 |
+| 同上 `install` 镣铐 | …，无紧度，已上锁。 | 原样 | …, no Tightness, locked. | …。締め付けなし、施錠済み。 |
+| 同上 `special_install` | {e}佩戴了{X}。 | {e}施加了{X}。 | {e} applied {X}. | {e}が{X}を装着した。 |
+| 同上 `assembly` | {e}施加了中级{X}，各组件紧度{n}档。 | 原样 | {e} applied intermediate {X}, each part at Tightness {n}. | {e}が中級{X}を装着した。各部の締め付け{n}段階。 |
+| 同上 `shoulder` | {e}给{X}连接了一对肩部拘束，左右分别固定。 | {e}施加了一对肩部拘束，左右分别连接到{X}。 | {e} applied a pair of shoulder restraints, each linked to {X}. | {e}が肩の拘束具を一対装着し、左右を{X}に連結した。 |
+| 同上 替换 | {e}替换了{n}处原有装备。 | {e}替换了{n}处原有拘束具。 | {e} replaced existing restraints in {n} places. | {e}が元の拘束具を{n}か所交換した。 |
+| 同上 `tighten` | {e}将{X}收紧到{n}档。 | {e}加固了{X}，紧度升至{n}档。 | {e} tightened {X} to Tightness {n}. | {e}が{X}を強化し、締め付けが{n}段階になった。 |
+| 同上 加固并锁 | {e}将{X}加固并上锁，耐久恢复至满值。 | {e}加固了{X}并上锁，耐久恢复至上限。 | {e} tightened and locked {X}, restoring full Durability. | {e}が{X}を強化して施錠し、耐久が全回復した。 |
+| 同上 镣铐被加固 | {e}将{X}无法加固。 | {e}加固落空：{X}无法加固。 | {e} failed to tighten: {X} cannot be tightened. | {e}の強化は失敗：{X}は強化できない。 |
+| 同上 `lock` | {e}锁住了{X}。 | {e}给{X}上锁。 | {e} locked {X}. | {e}が{X}を施錠した。 |
+| 同上 没锁上 | {e}没有锁住原定目标。 | {e}上锁落空：原定目标无法上锁。 | {e} failed to lock: the target cannot be locked. | {e}の施錠は失敗：対象を施錠できない。 |
+| 同上 目标已解除 | {e}要加固的装备已经解除，这次动作落空。 | {e}加固落空：原定目标已解除。 | {e} failed to tighten: the target was already removed. | {e}の強化は失敗：対象は解除済み。 |
+| `enemy_plans.gd::resolve`、`execute_batch` | 没有可以加固（上锁）的拘束具，这次动作落空。 | {e}加固（上锁）落空：没有可加固（上锁）的拘束具。 | {e} failed to tighten (lock): no valid restraint. | {e}の強化（施錠）は失敗：対象の拘束具がない。 |
+| 同上 没有位置 | {e}没有可以施加的位置，这次动作落空。 | {e}施加落空：没有可用位置。 | {e} failed to apply: no open position. | {e}の装着は失敗：装着できる位置がない。 |
+| `_execute_enemy_operation` 装不上 | {e}没有装上原定装备（原定的{X}）：{r}／本次佩戴失败：{r}／肩部拘束施加失败：{r} | {e}施加{X}落空：{r} | {e} failed to apply {X}: {r} | {e}の{X}の装着は失敗：{r} |
+| 同上 `link` | {e}链接绳施加失败，连接位置已失效。 | {e}施加链接绳落空：连接位置已失效。 | {e} failed to apply a link rope: the link points are no longer valid. | {e}の連結ロープの装着は失敗：連結位置が無効。 |
+| 同上 少施加 | {e}本次仅施加{n}件，其余没有合法位置。 | {e}施加了{n}件，其余落空：没有可用位置。 | {e} applied {n}; the rest failed: no open position. | {e}が{n}個装着した。残りは失敗：装着できる位置がない。 |
+| 同上 改为加固 | {e}施加了{n}件拘束具，剩余{m}次没有合法新增位置，改为加固。 | {e}施加了{n}件拘束具，其余{m}次没有可用位置，改为加固。 | {e} applied {n} restraints; the other {m} became tightening: no open position. | {e}が拘束具を{n}個装着した。残り{m}回は装着できる位置がなく、強化に切り替えた。 |
+| 同上、`execute_batch` | {e}完成{n}次加固，其余{m}次没有可加固的目标而落空。／完成{n}次{行为}，其余动作没有合法目标而落空。 | {e}{行为}了{n}次，其余落空：没有可用目标。 | {e} applied (tightened) {n} times; the rest failed: no valid target. | {e}が{n}回装着（強化）した。残りは失敗：対象がない。 |
+| `execute_tighten_budget` | {e}加固了{n}档拘束具，剩余{m}档没有可用目标。 | {e}共加固{n}档，其余{m}档落空：没有可用目标。 | {e} tightened by {n} in total; {m} failed: no valid target. | {e}が合計{n}段階強化した。残り{m}段階は失敗：対象がない。 |
+| `_six_area_sweep` | {e}扫过{P}，这里没有可以新增或加固的目标。 | {e}扫过{P}，落空：没有可施加或可加固的目标。 | {e} swept the {P} but failed: nothing to apply or tighten. | {e}が{P}を掃いたが失敗：装着も強化もできない。 |
+| `capture_bind.gd::apply_bind` | {e}施加捕缚，进度增加{n}，现为{m}/100。 | {e}施加了捕缚，进度＋{n}，现为{m}/100。 | {e} applied Capture: progress +{n}, now {m}/100. | {e}が捕縛を付与した。進度＋{n}、現在{m}/100。 |
+| 同上 `gain_bind` | {源}使捕缚进度增加{n}，现为{m}/100。 | {源}：捕缚进度＋{n}，现为{m}/100。 | {源}: Capture progress +{n}, now {m}/100. | {源}：捕縛進度＋{n}、現在{m}/100。 |
+| 同上 重复 | {e}的同类捕缚已经生效，没有重复叠加。 | {e}施加捕缚落空：同类捕缚已生效。 | {e} failed to apply Capture: the same kind is already active. | {e}の捕縛は失敗：同種の捕縛が発動中。 |
+| `_execute_enemy_operation` 增益 | {e}获得{n}层（点）「{S}」，现有{m}层（点）。 | 原样 | {e} gained {n} {S}, now {m}. | {e}が「{S}」を{n}得た。現在{m}。 |
+| 同上 准备就绪 | {e}获得「准备就绪」，现有{m}层。 | {e}获得{n}层「准备就绪」，现有{m}层。 | 同上 | 同上 |
+| 同上 `debuff`、`activate_install` | {e}对你施加了「无力化」。／{e}施加「{S}」，现有{m}层。 | {e}对你施加了「{S}」（，现有{m}层）。 | {e} inflicted {S} on you (, now {m}). | {e}があなたに「{S}」を付与した（。現在{m}層）。 |
+| `enemy_plans.gd::end_turn` | {e}的仪式生效，施加数量加成增加{n}件，现为＋{m}件。 | {e}的「仪式」生效：施加数量＋{n}，现为＋{m}。 | {e}'s Ritual: +{n} applied per action, now +{m}. | {e}の「儀式」が発動：装着数＋{n}、現在＋{m}。 |
+| `_enemy_preparation` | 蓄力。／准备捕缚。／展开法阵。 | {e}正在蓄力。／{e}正在准备捕缚。／{e}展开了法阵。 | {e} is charging. / {e} is preparing Capture. / {e} opened a magic circle. | {e}が力を溜めている。／{e}が捕縛を準備している。／{e}が魔法陣を展開した。 |
+| 同上 看不见 | 视线受阻，行动已隐藏。 | {e}的行动已隐藏：视线受阻。 | {e}'s action is hidden: your view is blocked. | {e}の行動は不明：視界が遮られている。 |
+| `_execute_enemy_operation` `pause` | 停顿。 | {e}停顿。 | {e} paused. | {e}は動きを止めた。 |
+| 同上 `leave`、`_enemy_phase` | {e}离开战场。 | {e}离场。 | {e} left the battle. | {e}が離脱した。 |
+| `mana_smuggler.gd::execute` | {e}摸了个空，转而多施加一件拘束具。 | {e}偷取落空：魔瓶是空的，改为多施加一件拘束具。 | {e} failed to steal: the flask is empty; applies one more restraint instead. | {e}の窃取は失敗：魔瓶が空。代わりに拘束具を1個追加する。 |
+| `iron_man.gd::apply_capture_equipment` | {e}佩戴／替换了{X}，紧度{n}档。 | {e}施加了{X}，紧度{n}档。有移除件时写「{e}替换上{X}，…」 | {e} applied (fitted a replacement) {X}, Tightness {n}. | {e}が{X}を装着した（交換した）。締め付け{n}段階。 |
+| `anti_mage_drone.gd::opening` | {e}将中级假阳具口球扣紧并上锁。 | {e}施加了中级假阳具口球并上锁。 | {e} applied and locked an intermediate {X}. | {e}が中級{X}を装着して施錠した。 |
+| `pressure.gd::gain` | {源}使快感增加{n}。 | {源}：快感＋{n}。 | {源}: Arousal +{n}. | {源}：快感＋{n}。 |
+| `pressure.gd::_apply_overloads` | 高潮{n}次，损失{m}魔力，快感回落至{k}。 | 高潮{n}次：魔力－{m}，快感降至{k}。 | Climaxed {n} times: Mana -{m}, Arousal down to {k}. | 絶頂{n}回：魔力－{m}、快感は{k}に低下。 |
+| `ui/battle_feed.gd` `ui.feed.installed` | {e}施加了 {n} 件拘束具（换行列名字） | {e}施加了 {n} 件拘束具：{X}、{X} | {e} applied {n} restraints: {X}, {X} | {e}が拘束具を{n}個装着：{X}、{X} |
 
-这些字段会让行为快照多出非文字差别，因此不并入本片。即时记录只在提交当下播放，不从存档重播，旧存档读入后没有影响。
+「{e}加固（上锁）落空」要在 `"idle"` 分支的发出处补敌人名，文字改在 `resolve`。`guard_sequence` 里自定的 `idle` 文字与意图同源，不改。译文落在 `assets/localization/legacy-*.json` 的对应条目，旧条目保留给旧存档。
+
+**分色**。四类有色并加粗，部位与数值只加粗、用正文色，其余是正文。四色是拟增令牌，两名角色取同值，底色 `feed.entry_bg` 的不透明度由 0.78／0.80 提到 0.92：
+
+| 类别 | 令牌（拟增） | 色值 | 三套底色上、背后是纯白时的最低对比度 | 颜色以外的区别 |
+| --- | --- | --- | --- | --- |
+| 束具 | `log.gear` | ffd970 | 8.3 | 加粗 |
+| 增减益状态 | `log.power` | bda2eb | 5.1 | 加粗，始终带「」 |
+| 行为 | `log.act` | 80ffe6 | 9.3 | 加粗，紧跟在人物后 |
+| 人物与敌人 | `log.who` | ff948f | 5.3 | 加粗，始终在句首 |
+| 部位、数值 | `text.body` | 各配色原值 | 10.1 | 加粗 |
+
+下限 4.5。红弱、绿弱、蓝弱模拟下四色两两色差（OKLab×100）不低于 13。加了第五种有色的「部位」后，绿弱下它与增减益只差 1.9，所以部位不单独给色。仓里只有常规字重，粗体用拟增的 `ui/visual_theme.gd::BOLD_FONT`（`FontVariation` 合成加粗），不新增字体文件。
+
+**颜色从哪里来**。仓里卡面词条的做法是：词条来自结构化的 `face_keywords`，`ui/card_face.gd::separate_keywords` 分开成件后按令牌 `card.keyword` 着色，界面不按名字搜。这里沿用同一原则，类别跟着**参数**走：
+
+- 规则端填句子时用拟增 `data/log_words.gd::line(template, params)`，模板写成整句，参数名就是类别，固定的行为词用尖括号标出。例：`LogWords.line("{who}<施加>了{gear}。",{"who":e.name,"gear":item.name})`。
+  它把参数与行为词各包在一对私用区字符里，外加一个类别字符，与 `ui/localization.gd` 的 `KEEP_OPEN`／`KEEP_CLOSE` 同一办法。类别由写句子的人给出，界面不猜；整句留在源码里，`tools/localization_inventory.py` 仍能扫到。
+- 标记进 `logs[].text`，不加字段；旧存档没有标记，按原句单色显示。现有 `keep` 只表示「已翻好、别再翻」，中文下不留痕，`text` 的参数只收字符串和数字，两者都带不了类别，所以另加一种标记而不是改它们的含义。
+- 界面只有一个出口：拟增 `ui/localization.gd::log_runs(text)`，返回 `[{kind, text}]`。它把标记段还原成占位符，得到原来的整句模板，用它查译文（`legacy-*.json` 的 `source` 写同样的模板，译文里也用尖括号标出行为词），各参数单独翻译，再按译文的次序排回。
+  三语同一机制，次序不同也不会错位；查不到译文模板时按标记段直接分段。数字格式沿用 `log_display`。
+- 呈现由拟增 `ui/battle/log_line.gd` 做：`RichTextLabel` 逐段 `push_color`、`push_font`，不拼标签文本，不开启标签解析。即时记录与行动日志抽屉共用它。
+- 其余读者一律经 `LogWords.strip`：`_emit` 写 `state.summary` 与 `action_copy.params.result` 时、`core/action_copy.gd::result`、反馈报告、面板与日志失效键。带标记的文字不得直接进 `Label`。
+
+**会变文字的行为快照**：`tests/frozen-baselines.json` 里含日志文字的 `snapshot`、`view` 两面及其摘要（`logs` 一面只记条数，不变）。差别只许是文字：去掉标记后，旧句与新句按上表一一对应，字段、条数、次序不变；出现别的差别就停下交协调者。
+
+**位置与时长**。新位置 `battle_log`（第 3.2 节）：桌面在遗物行右侧、意图上方，三行 17 号，每行可容约 35 个汉字；粗粒度两行 24 号。行宽随字数，放不下折成两行并占两行的位置。新的在下，满了最旧的先走。停 4.5 秒、淡出 0.4 秒。敌方的句子在命中那一刻出现，我方的在提交时出现；一批同时来时每 0.22 秒进一条。不接鼠标，入口「≡」留到片六。
+
+**同一件事不说两遍**：
+
+| 现有 | 处理 | 理由 |
+| --- | --- | --- |
+| 顶部标题 `EnemyActionBanner` | 删除 | 记录第一段就是「谁＋行为」，动作也指明了是谁；它还会压住遗物行 |
+| 收尾标题「轮到你行动」等 | 删除 | 结束回合键恢复可按，记录末行是「第 n 回合 · 你先行动」 |
+| 中部面板 `PlayerActionFeedback` | 删除，耐久变化改成记录行「{X}：耐久 12 → 8」 | 新布局下它正盖住人像；「已解除」记录里已有，不再出第二行 |
+| 施法失败面板 `CardUseResult` | 删除 | 记录里有同一句；该行左缘改用 `state.danger`，失败不会被漏看 |
+| 伤害飘字、魔力飘字、部位闪烁 | 保留 | 说的是每一下、在原处，记录里没有 |
 
 ## 6. 底部与手牌持握
 
@@ -627,7 +695,7 @@
 1. **来源**。`show_body` 为真且没有手牌、徒手版本、停放火球可用时，`ui/main.gd::_restraint_source` 返回拟增来源 `{kind:"inspect", version:view.version}`，`_body_overlay_mode` 因此得到 `restraint`；火球没有任何束具行时也落到这里。
    版本始终取当前视图，局面变化时界面不关，按新视图重配。任何相位都能打开（除主页与没有「+」的页面），不看 `_action_rail_phase`。
 2. **取行**。`_restraint_offers` 对 `inspect` 与 `manual` 走同一分支，交回同一批 `manual` 组的行。没有行的相位（地图、事件、商店等，`core/game.gd::manual_facts` 不产出）得到空表，所有框只能看。界面不重算资格、费用与松解量。
-3. **框**。`_restraint_frames` 不变：每件一框、链接每端一框、被盖住的沿 `host` 叠在外层框后显示「+n」。`inspect` 下每个框都用拟增等级 `view` 绘制：名字、耐久描边、锁形角标照常，**不因能否解下而变灰**，靶环只随焦点出现。
+3. **框**。`_restraint_frames` 不变：每件一框、链接每端一框、被盖住的沿 `host` 叠在外层框后显示「+n」。`inspect` 下每个框都用拟增等级 `view` 绘制：名字、耐久描边照常，另加拟增的锁形角标（框数据加 `locked`，取束具投影的同名字段；选择器现在没有画锁），**不因能否解下而变灰**，靶环只随焦点出现。
 4. **点框**。悬停仍是短详情。点框（桌面单击、触屏轻点、键盘确认）不提交，在框旁固定一张**详情卡**（拟增 `ui/battle/restraint_detail.gd`，宽 320／420，落点由 `ui/battle/callout_layout.gd::detail_place` 算），写：
    名称、所在部位、层次与材质、锁、耐久 `x/y`、紧度、覆盖在外层的束具、共享耐久、牌对它的状态，以及装备说明。字段全部取 `equipment_entries` 的现有投影。再点同一框或点空白收起，点另一框换内容，同时只有一张。
 5. **能直接从那里徒手解下。** 详情卡底部按该件的 `manual` 行给一个「解下」键，写行内的费用与结果（整件取下，或松到几成耐久）；无效时灰显并写该行 `reason`；没有行则不出现按钮，战斗、整备、休息、监狱四相位中写「这件拘束具需用其他方式解除。」
@@ -716,7 +784,7 @@
    结果不定的框：描边画出最坏与最好两个刻度，中间一段用斜纹，块不变淡，小签写「可能」；合计写成「取下 n 至 m 件」。
 3. **松手前一直看得到**。预览态整层不接鼠标（接收区与手牌保持原样），拖着的牌画在它上面并缩到 0.6，免得挡住框；手牌区一直露着，拖回去就是取消。
 4. **松手**照旧经 `receive_card → command_router.emit` 提交一次，随后各框的描边从打出前退到实际耐久，与现有离场一致。拖回手牌区、Esc、右键、抽屉打开或版本变化都收起，不改状态。
-5. **单击、键盘、触屏**：见第 12 节待裁项。推荐的做法是单击、数字键、触屏再点都先打开同一个预览，左上牌面下方给一个「打出」键（不小于 `hit`，默认焦点），再点它、按 Enter 或再按同一数字键才提交；与选目标的牌「先打开、再确认」同一手势。
+5. **单击、键盘、触屏**：单击、数字键、触屏再点都先打开同一个预览，不直接打出。左上牌面下方给一个「打出」键（不小于 `hit`，默认焦点），再点它、按 Enter 或再按同一数字键才提交；与选目标的牌「先打开、再确认」同一手势。
 
 **只读出口**（拟增 `Game.release_outcome(payload)`，实现放 `core/release_view.gd`，与 `Game.target_refusals`、`Game.candidate_detail` 同列于 `docs/spec/ondemand-copy.md`「只读入口」）
 
@@ -896,7 +964,8 @@
 | 拟增 `ui/battle/restraint_picker.gd::preview_id`、`preview_from` | 拟增 `_set_preview` 唯一写入：悬停、焦点或长按落到可选框时记框 id 与起拍时刻，离开、换来源、关层清除。只影响绘制，不进 `presentation_key` |
 | 拟增 `release_preview_source`、`release_preview_outcome` | 拟增 `ui/main.gd::_set_release_preview` 唯一写入，由 `ui/card_interaction.gd` 在 `accepted` 变化时调用；版本变化、拖动结束、`_submit` 成功、`_reset_interface` 均经此清除。结果按版本、牌 uid、面缓存一份，不进快照 |
 | `attack_forms` | 拟增 `_set_attack_form` 收口点叶、`_build_action_rail` 的姿势回落、`_submit` 的魔女释放复位与 `ui/first_turn_presenter.gd::_step` 的接管选形态，`_reset_interface` 清表。`flip` 原来只转发右键 |
-| `ui/battle_feed.gd` 的 `cards`、`released`（拟增、已有） | `enqueue` 建组，`release_step`／`release_remaining` 放行，`clear` 清空；换场、读档回退与 `_reset_interface` 失效。不进快照 |
+| `ui/battle_feed.gd` 的 `rows`、`released` | `enqueue` 入队，`release_step`／`release_remaining` 放行，`clear` 清空；换场、读档回退与 `_reset_interface` 失效。束具变化演出期间隐藏并停表。不进快照 |
+| 拟增 `restraint_show` | 拟增 `_set_restraint_show` 唯一写入：`ui/enemy_feedback.gd` 在最后一步之后交入前后对比，演完、跳过、`_return_home`、`_reset_interface` 清空。非空时 `_restraint_source` 返回 `changes` 来源，优先于其它来源。不进快照 |
 | 压暗层与停放图标 | `_battle_filter_sync` 由选择派生，切模式恢复旧层次与鼠标行为，不另存开关 |
 | `ui/visual_theme.gd::_active` | `_apply_character_palette` 调 `ui/visual_theme.gd::use_palette`，树只消费令牌 |
 
@@ -1046,7 +1115,8 @@
 | `OpenFeedback`（舞台右上） | 设置菜单行 |
 | 敌名条 `EnemySelect_*` | 选中环＋详情 |
 | 即时记录末条图标 | 设置菜单的行动日志（片六；在那之前「≡」留在原位） |
-| 即时记录的整句行、顶部敌方标题 `EnemyActionBanner`、中部 `PlayerActionFeedback` 与 `CardUseResult` | 结算卡（第 5.9 节，片二十四乙） |
+| 敌方演出的全屏薄底、脉动方框、敌我连线 | 敌方立绘前移与振动（第 5.9.1 节，片二十四） |
+| 顶部敌方标题 `EnemyActionBanner`、中部 `PlayerActionFeedback` 与 `CardUseResult` | 分色的即时记录（第 5.9.3 节，片二十六乙） |
 | 战斗页常驻控件上的 `tooltip_text` | `ui/battle/detail_hint.gd::attach` → `_show_term` |
 | `ui/main.gd` 的 `const GOLD=Palette.GOLD` 等颜色别名与各文件的颜色字面量 | `ui/visual_theme.gd::color(token)`（片零、片十四） |
 | 键名 `strike`、`kick`、`heavy`、`fireball` | `page_1`…`page_4`（第 8.3 节迁移；默认键不变） |
@@ -1089,23 +1159,27 @@ flowchart LR
   S21[片二十一 挣脱结果的只读查询] --> S20
   S20 --> S22[片二十二 挣脱预览：不用选目标]
   S21 --> S22
-  S24A[片二十四甲 日志归并函数] --> S24B[片二十四乙 即时记录]
-  S24B --> S5
-  S24B --> S23[片二十三 行动日志的显示]
+  S24[片二十四 敌方动作与振动] --> S25[片二十五 束具变化演出]
+  S17 --> S25
+  S26A[片二十六甲 记录的措辞] --> S26B[片二十六乙 记录的分色与位置]
+  S24 --> S26B
+  S26B --> S5
+  S26B --> S23[片二十三 行动日志的显示]
   S6 --> S23
   S22 --> S13
   S23 --> S13
+  S25 --> S13
 ```
 
 | 批次 | 切片 | 人看到什么 | 能否并行 |
 | --- | --- | --- | --- |
-| 一 | 片十六、片十七、片二十一、片二十四 | 魔瓶液面就是当前魔力、条写 `a+b/max`；主动查看进新界面；跳出来的记录扫一眼就懂；（片二十一与二十四甲看不到变化） | 可并行：片十六改资源节、手牌横向范围与魔瓶，片十七改身体层与选择界面，片二十一只改 `core/`，片二十四只改提交后的反馈文件 |
-| 二 | 片十八、片七、片二十 | 快感竖柱、立绘不再被压；手牌像真实持牌；选目标时看得到打出后的结果 | 可并行：分别只动 x 360 以左、手牌带、选择界面的绘制 |
+| 一 | 片二十四（最先）、片十六、片十七、片二十一、片二十六甲 | 敌人行动会前移并带振动；魔瓶液面就是当前魔力、条写 `a+b/max`；主动查看进新界面；记录的措辞统一（片二十一看不到变化） | 可并行：片二十四只改提交后的演出文件，片十六改资源节、手牌横向范围与魔瓶，片十七改身体层与选择界面，片二十一与二十六甲都改 `core/`，动到同一函数时片二十六甲后合 |
+| 二 | 片二十五、片十八、片七、片二十、片二十六乙 | 敌人行动完直接看到束具怎么变；快感竖柱、立绘不再被压；手牌像真实持牌；选目标时看得到打出后的结果；记录分颜色 | 片二十五与片二十同改选择界面与描边，先合片二十五；片二十五与二十六乙同改敌方演出的不同函数；其余不相交 |
 | 三 | 片五、片六、片二十二 | 人像随距墙移动、能力球、缎带框；顶栏图标；不用选目标的牌拖出来就有预览 | 可并行：舞台、顶栏、拖动与预览不相交 |
 | 四 | 片十九、片九、片十一、片二十三 | 各页左栏一致；选目标滤镜；快捷键；日志分回合、分敌我 | 可并行 |
 | 五 | 片十三 | 验收线与旧键清理 | 最后 |
 
-共十五片。片二十四甲不等裁定、不等别的片，可以立刻开工；乙只等甲与第 12 节的三选一。并行的两片同改 `ui/main.gd`，后合入者按函数并集合并，再跑 `-Suite architecture` 与自己那片的门禁。
+共十七片。片二十四最小，不等别的片，立刻开工。并行的两片同改 `ui/main.gd`，后合入者按函数并集合并，再跑 `-Suite architecture` 与自己那片的门禁。
 
 - 各片新写代码只用令牌，不写颜色字面量（`palette_tokens_only` 判红）。
 - 片九与片十一同改 `ui/keyboard_input.gd` 的不同函数，合入规则同上。
@@ -1360,7 +1434,7 @@ flowchart LR
     那么 柱框与宝石随角色配色变，液体颜色不变
 ```
 
-#### 片五：战斗区（第三批；依赖片十八、二十四）
+#### 片五：战斗区（第三批；依赖片十八、二十六）
 
 - 域：`ui/main.gd::_battle_scene`、`_place_enemy_row`、`_status_strip`（人像状态由竖排改一排）、`_sync_enemy_select`（名字条改选中环）、`_speech_bubble`（主角气泡改锚人像）、`_sync_hero_stage_meters` 的 `HeroMana`（移到 `hero_mana`）与 `HeroCastingChance`（改为缎带框及其显示条件）；
   人像位移（`ui/shell/game_layout.gd::hero_portrait` 的放置矩形改由 `hero_rect` 给出，`HERO_STAGE_RECT` 的其余读者 `_refresh_scene_instances_section`、`HeroDropTarget` 同改）；地面格与墙（新 `ui/battle/wall_marker.gd`，只绘制）；能力球（新 `ui/battle/power_orbs.gd`，呈现者，取代片十六的过渡 `OpenPowers`）。
@@ -1515,7 +1589,7 @@ flowchart LR
 
 #### 片二十一：挣脱结果的只读查询（第一批；只改内核，无界面变化）
 
-- 域：第 7.2.5 节「只读出口」与「顺带改准」。输入域：`full_escape`、`henshin`、`hannya_henshin`、`witch_authority` 的拘束束具面在 `battle`、`prepare`、`rest`、`prison` 可打出的各相位；其它载荷返回 `valid=false`。
+- 域：第 7.2.5 节「只读出口」与「顺带改准」；人已允许规则内核加这个只读查询。输入域：`full_escape`、`henshin`、`hannya_henshin`、`witch_authority` 的拘束束具面在 `battle`、`prepare`、`rest`、`prison` 可打出的各相位；其它载荷返回 `valid=false`。
 - 改：`core/card_effects.gd`（`play` 抽出 `settle`，`_sweep_hit` 收 `pick`）；`core/release_view.gd`（拟增 `outcome`，`preview` 加 `also` 并改用共用的耐久落点函数）；`core/game.gd`（拟增 `release_outcome` 转发、试算期的 `_random_index` 守卫、从 `_apply_equipment_damage` 抽出不改状态的落点计算）；`core/rope_master.gd::card_damage`（查询与消耗分开）。
 - 依赖表：上列文件；`tests/follow_through_cases.gd`、`tests/hannya_cases.gd`、`tests/liberating_grace_cases.gd`、`tests/witch_expansion_cases.gd`、`tests/rope_master_cases.gd`、`tests/enchantment_cases.gd`、`tests/architecture_cases.gd`、`tests/mutations.json`；`docs/spec/ondemand-copy.md`（只读入口表）、`docs/spec/equipment-query-seam.md`（作用域清单）。
 - 依赖边：`core/release_view.gd` → `core/card_effects.gd`、`core/equipment_replacement.gd::_trial_copy`（改为公开名时同批改调用处）。不得：改任何结算数值、随机域与掷骰次序；在 View 里调用 `release_outcome`；另写伤害公式。
@@ -1546,8 +1620,8 @@ flowchart LR
 
 #### 片二十二：挣脱预览——不用选目标的牌（第三批；依赖片二十、二十一）
 
-- 域：第 7.2.5 节第 1—5 步。四张牌的拖动预览；单击、键盘、触屏的打开方式按第 12 节裁定。
-- 改：`ui/card_interaction.gd`（`accepted` 变化时回调，拖着的牌缩到 0.6）；`ui/main.gd`（`_restraint_source` 接纳 `preview`、拟增 `_set_release_preview`、`_body_overlay_sync`、`_restraint_frames`、`_activate_card` 的打开方式）；`ui/command_routes.gd::_card_intent`（单击先开预览，裁定为乙时不改）；`ui/battle/restraint_picker.gd`（预览态不接鼠标、范围画法、合计行、「打出」键）；`ui/battle/durability_stroke.gd`（范围斜纹）；`ui/keyboard_input.gd`、`ui/touch_input.gd`（再按与再点）；`assets/localization/`。
+- 域：第 7.2.5 节第 1—5 步。四张牌的拖动预览；单击、键盘、触屏都先打开预览，再确认一次才打出。
+- 改：`ui/card_interaction.gd`（`accepted` 变化时回调，拖着的牌缩到 0.6）；`ui/main.gd`（`_restraint_source` 接纳 `preview`、拟增 `_set_release_preview`、`_body_overlay_sync`、`_restraint_frames`、`_activate_card` 的打开方式）；`ui/command_routes.gd::_card_intent`（单击先开预览）；`ui/battle/restraint_picker.gd`（预览态不接鼠标、范围画法、合计行、「打出」键）；`ui/battle/durability_stroke.gd`（范围斜纹）；`ui/keyboard_input.gd`、`ui/touch_input.gd`（再按与再点）；`assets/localization/`。
 - 依赖表：上列文件；`tests/card_interaction_ui_cases.gd`、`tests/card_power_ui_cases.gd`、`tests/keyboard_ui_cases.gd`、`tests/touch_ui_cases.gd`、`tests/witch_character_ui_cases.gd`、`tests/body_layout_ui_cases.gd`、`tests/architecture_cases.gd`；`docs/spec/release-interface.md`、`docs/spec/response-pipeline.md`、`docs/spec/battle-ui-dependencies.md`、`docs/design/input-controls.md`。
 - 依赖边：`ui/main.gd` → `Game.release_outcome`（唯一调用处 `_set_release_preview`）。不得：`ui/battle/` 下文件调用它；每帧或每次 `render` 调用它；预览态接收鼠标或改变接收区；为预览新增第二个选择器。
 - 门禁：同片二十。截图另加：拖出时的预览、浑身解数有并列时的范围，两档令牌，两名角色各一张牌。
@@ -1574,61 +1648,125 @@ flowchart LR
   场景: 其它自身牌不受影响（最近反例）
     当 拖动震荡波或能力牌
     那么 没有全身界面，松手照旧打出
-  场景: 键盘与触屏（按裁定）
-    当 按数字键或触屏再点这张牌
+  场景: 单击、键盘与触屏（正例）
+    当 单击、按数字键或触屏再点这张牌
     那么 出现同一预览；按 Enter、再按数字键或点「打出」提交一次，Esc 或返回键收起且不提交
 ```
 
-#### 片二十四：即时记录（第一批；甲不等任何片，乙依赖甲与第 12 节三选一）
+#### 片二十四：敌方动作与振动（第一批，最先做；不依赖任何片）
 
-- 域：第 5.9 节。战斗、整备、战利品、收押与监狱结束各相位里一次提交后播放的记录；两名角色、两档令牌、三语、减弱动效开与关。不含日志的产生、存档、`view.action_log`、飘字与动画。下面按推荐的结算卡写；改选方案一或二时只换乙的呈现与截图，甲不变。
-- **甲（只加纯函数，界面不变）**：新 `ui/battle/log_groups.gd`（拟增：第 5.9.4 节的归并，含敌我、好坏、次序与合计）；`ui/combat_feedback.gd::equipment_changes` 拆出结构化结果，原文字不变。
-  依赖表：这两个文件；`tests/action_log_cases.gd`、`tests/architecture_cases.gd`；`docs/spec/battle-ui-dependencies.md`。门禁：`& tools/check.ps1 -Suite runner,architecture,action_copy -UI -UISuite enemy_feedback`。
-- **乙（呈现）**：改 `ui/battle_feed.gd`（行改为卡，留 `sync`、`clear`、`enqueue`、`release_step`、`release_remaining` 与「≡」入口）；`ui/enemy_feedback.gd`（删标题面板，留连线、前移与跳过键）；`ui/combat_feedback.gd`（删 `play_player` 的面板与 `card_result`，留部位闪烁与飘字）；`ui/resource_feedback.gd` 的调用处 `ui/main.gd::_submit`（魔瓶被偷时不出该项飘字）；`ui/battle/battle_metrics.gd`（`result_card`）；`ui/visual_theme.gd`（拟增 `feed.good`、`feed.bad`，含逐角色覆盖与对比度检查）；`assets/localization/` 的 `ui.feed.*` 三语。
-  依赖表：上列文件；`tests/enemy_feedback_ui_cases.gd`、`tests/display_ui_cases.gd`、`tests/card_interaction_ui_cases.gd`、`tests/slip_motion_ui_cases.gd`、`tests/enemy_ui_cases.gd`、`tests/localization_ui_cases.gd`、`tests/architecture_cases.gd`；`docs/spec/release-interface.md`、`docs/spec/response-pipeline.md`、`docs/spec/battle-ui-dependencies.md`。门禁：同片二十。截图：我方多段、敌方两名连续施加、合计、解除成功，三视口；英文与日文各一张合计。
-- 先于片五合入：片五之前敌人还没移到 x 1580，`result_card` 桌面与粗粒度都暂取现有即时记录内的 (1280, 188, 304, 172)，两张上下排，合计占满；片五把它改成第 3.2 节的值，卡按区域的长宽比自己决定并排或上下。
-- 依赖边：`ui/battle_feed.gd` → `ui/battle/log_groups.gd`、`ui/battle/battle_motion.gd`、`ui/visual_theme.gd`；`ui/battle/log_groups.gd` → `ui/combat_feedback.gd`（只用 `enemy_key`、`equipment_changes` 的结构化部分与 `ACTION_NAMES`）。不得：读取句子；在 `ui/battle_feed.gd` 里另写敌我或好坏判定；改 `core/`；接收鼠标；普通重绘时重播。
+- 域：第 5.9.1 节。战斗中全部敌方行动种类；一至四名敌人、两名角色、两档令牌、减弱动效开与关。不含束具变化演出与文字；顶部标题与收尾停顿本片不动。
+- 改：`ui/enemy_feedback.gd`（`_process` 的位移改为去停回三段，`_draw` 只留减弱动效时的静止描边，`_restore_actor` 加还原缩放与层次，跳过键移位）；`ui/combat_feedback.gd`（拟增 `MOVES` 与判定成功的 `landed`）；`ui/impact_feedback.gd`（`shake_spec` 增敌方分支，拟增 `settle`）；`ui/battle/battle_motion.gd`（时长常量）；`ui/battle/battle_metrics.gd`（`skip_show`）。
+- 删：全屏薄底、脉动方框、敌我连线及其字段 `highlights`；没有别的读者时删令牌 `enemy_fx.backdrop`、`enemy_fx.charge_ink`。
+- 依赖表：上列文件；`tests/enemy_feedback_ui_cases.gd`、`tests/enemy_ui_cases.gd`、`tests/equipment_audio_ui_cases.gd`、`tests/display_ui_cases.gd`、`tests/architecture_cases.gd`；`docs/spec/release-interface.md`、`docs/spec/battle-ui-dependencies.md`。
+- 依赖边：`ui/enemy_feedback.gd` → `ui/battle/battle_motion.gd`；振动经 `ui/main.gd::_impact_feedback`。不得：另写振动；读句子判断落空；移动意图、生命与状态；在 `ui/impact_feedback.gd` 里读日志。
+- 门禁：`& tools/check.ps1 -Suite runner,architecture -UI -UISuite all`；`& tools/check-docs.ps1`。截图：命中一刻（一名、三名敌人各一张）、减弱动效，三视口。
+
+```gherkin
+功能: 敌方动作与振动
+  场景: 施加（正例）
+    当 一名敌人施加一件束具
+    那么 它的立绘前移到 72 再回原位，命中时画面振动一次；结束后立绘与 GameLayout 的位置与之前逐位相同，快照不变
+  场景: 蓄力与增益（最近反例）
+    那么 立绘原地抬起再落下，没有水平位移，画面不振动
+  场景: 落空（最近反例）
+    假如 敌人要加固而身上没有可加固的束具
+    那么 立绘只探出一点就退回，画面不振动
+  场景: 同一敌人连续三步（边界）
+    那么 前移依次为全幅、六成、四成，每步至多振动一次；敌方行动段总时长不超过改动前
+  场景: 三名敌人中最右的行动（边界）
+    那么 它画在邻人后面，邻人的立绘、意图与生命都没有被遮住
+  场景: 中途跳过（边界）
+    当 在振动最大的那一帧跳过
+    那么 同一帧内位置、缩放、层次与画面偏移全部还原
+  场景: 减弱动效（边界）
+    那么 没有位移、缩放与振动，行动的敌人有静止描边，步骤时长不变
+```
+
+#### 片二十五：束具变化演出（第二批；依赖片十七、二十四）
+
+- 域：第 5.9.2 节。含敌方步骤的一次提交；相位为战斗、整备、奖励；两名角色、两档令牌、减弱动效开与关、鼠标键盘触屏。
+- 技术上不等片十七也能做：来源、`view` 等级与锁形角标都可以由本片先加。但两片同改 `_restraint_source`、`_body_overlay_mode`、`_restraint_frames` 与选择器的画框，片十七已在实现，所以排在它合入之后，直接用它加好的 `view` 与角标。
+- 改：`ui/enemy_feedback.gd`（最后一步后进入演出、两段跳过、吃掉整段触点）；`ui/main.gd`（`_restraint_source`、`_body_overlay_mode`、`_restraint_frames`、`_body_overlay_sync`，拟增 `_set_restraint_show`）；`ui/battle/restraint_picker.gd`（逐框变化的画法、短标、压暗、自动翻页）；`ui/battle/durability_stroke.gd`（旧长度细线，与片二十共用）；`ui/battle_feed.gd`（隐藏与停表）；新 `ui/battle/restraint_changes.gd`（拟增）；`ui/battle/battle_motion.gd`；`assets/localization/`。
+  开关获批时另改 `ui/display_settings.gd` 与 `ui/main.gd::_options_drawer`。
+- 依赖表：上列文件；`tests/enemy_feedback_ui_cases.gd`、`tests/body_layout_ui_cases.gd`、`tests/display_ui_cases.gd`、`tests/card_interaction_ui_cases.gd`、`tests/keyboard_ui_cases.gd`、`tests/touch_ui_cases.gd`、`tests/localization_ui_cases.gd`、`tests/architecture_cases.gd`；`docs/spec/release-interface.md`、`docs/spec/response-pipeline.md`、`docs/spec/battle-ui-dependencies.md`。
+- 依赖边：`ui/main.gd` → `ui/battle/restraint_changes.gd` → `ui/target_queries.gd::equipment_entries` 与 `link_frame_id`（只读交入的视图）。不得：读日志或句子判断变化；演出中再次排版；另造选择器；演出写游戏状态或提交。
+- 门禁：同片二十四。截图：改变前、改变后、十三件时新增一件、超过一页、减弱动效，三视口。
+
+```gherkin
+功能: 束具变化演出
+  场景: 一名敌人施加两件（正例）
+    当 敌人全部行动完
+    那么 全身界面只打开一次，先是改变前的样子，再长出两个新框；没变的框压暗；随后自动收起，快照不变
+  场景: 两名敌人施加、加固、上锁（正例）
+    那么 三处变化合在一次演出里，分别写「新增」「加固」「上锁」
+  场景: 没有束具变化（最近反例）
+    假如 敌人只蓄力，或加固落空
+    那么 全身界面完全不出现
+  场景: 只有耐久数值变了（最近反例）
+    假如 紧度档、锁与件数都没变
+    那么 不出现
+  场景: 被替换（边界）
+    那么 旧框退空淡出，新框随后长出，框的位置在整段演出里不变
+  场景: 只多一层叠着的（边界）
+    那么 外层框的「+n」变大并写出新那件的名字
+  场景: 件数超过一页（边界）
+    假如 身上 16 件，只新增 1 件
+    那么 只画变了的框与它的外层框，小牌写「其余 n 件未变」，不翻页
+  场景: 跳过不误触（边界）
+    当 演出中点手牌所在位置，或按数字键 1
+    那么 立刻回到战斗，没有打出牌也没有选中牌；画面与看完全程逐项相同
+  场景: 先后（边界）
+    假如 同一次提交还有得牌展示与台词
+    那么 先演束具变化，再出得牌展示；台词气泡仍有完整的显示时间
+  场景: 收押（最近反例）
+    那么 不演，直接进收押页
+  场景: 减弱动效（边界）
+    那么 一张静图同时看得出旧长度与新长度，没有移动与淡入淡出
+```
+
+#### 片二十六：即时记录的措辞与分色（甲第一批，不依赖任何片；乙第二批，依赖甲与片二十四）
+
+- 域：第 5.9.3 节。进即时记录的全部句式、三语、两套角色配色、两档令牌；旧存档的日志。不含日志的条数、次序与字段。
+- **甲（措辞与标记，界面样子不变）**：新 `data/log_words.gd`（拟增：`line`、`strip`、`split`）；第 5.9.3 节表中各产生处所在的 `core/` 文件，以及其余 `_emit("event", …)` 的参数标类别；`core/game.gd::_emit`；`core/action_copy.gd::result`；`ui/battle_feed.gd`、`ui/combat_feedback.gd`、`ui/main.gd::_log_presentation_key` 读文字处先经 `strip`；`assets/localization/legacy-en_US.json`、`assets/localization/legacy-ja_JP.json`（新模板条目；旧条目保留给旧存档）；`tools/localization_inventory.py`（认得尖括号与具名参数）；`tests/frozen-baselines.json` 重冻文字。
+  依赖表另含：`tests/action_log_cases.gd`、`tests/action_copy_cases.gd`、`tests/localization_ui_cases.gd`、`tests/persistence_cases.gd`、`tests/event_flow_cases.gd`、`tests/architecture_cases.gd`；`docs/guide/action-copy-guide.md`、`docs/guide/localization.md`。
+  门禁：`& tools/check.ps1 -Suite runner,architecture,action_copy,localization,enemies,guard,pressure,persistence,rope_master,iron_man -UI -UISuite all`；`& tools/check-docs.ps1`。另附句式清单与快照差别的逐条对照。
+- **乙（分色、位置与去重）**：新 `ui/battle/log_line.gd`（拟增）；`ui/localization.gd`（拟增 `log_runs` 与模板索引）；`ui/battle_feed.gd`（行的呈现、位置、行数）；`ui/visual_theme.gd`（四个 `log.*` 令牌、`feed.entry_bg` 的不透明度、`BOLD_FONT`）；`ui/battle/battle_metrics.gd`（`battle_log`）；`ui/enemy_feedback.gd`（删标题面板）；`ui/combat_feedback.gd`（删 `play_player` 的面板与 `card_result`，`equipment_changes` 改出结构化结果）；`ui/main.gd::_submit`。
+  依赖表另含：`tests/enemy_feedback_ui_cases.gd`、`tests/display_ui_cases.gd`（配色下限加四对）、`tests/card_interaction_ui_cases.gd`、`tests/slip_motion_ui_cases.gd`、`tests/localization_ui_cases.gd`、`tests/architecture_cases.gd`；`docs/spec/release-interface.md`、`docs/spec/response-pipeline.md`、`docs/spec/battle-ui-dependencies.md`。门禁：同片二十四。截图：三语、两名角色的分色记录，三视口。
+- 乙先于片五合入时，`battle_log` 暂取现有的 (1280, 148, 304, 256)，六行；片五换成第 3.2 节的值。
+- 依赖边：`core/` 与 `ui/localization.gd` → `data/log_words.gd`；`ui/battle_feed.gd` → `ui/battle/log_line.gd` → `ui/visual_theme.gd`。不得：在成句里按名字或关键词找颜色；`data/log_words.gd` 读状态；用标签语法拼颜色；带标记的文字直接进 `Label`。
 
 ```gherkin
 功能: 即时记录
-  场景: 敌方连续施加（正例）
-    假如 两名敌人本回合各施加 4 件束具
-    当 结束回合
-    那么 每名敌人一张卡，标题是名字与行动名，各有一枚「施加 ×4」，实底带 ▼；演出结束后换成一张合计「施加 ×8」
-  场景: 同一名敌人多步（正例）
-    假如 一名敌人连续加固 4 件，演出分 4 步
-    那么 始终只有一张卡，数字随每步从 ×1 增到 ×4
-  场景: 两名敌人同名（最近反例）
-    那么 是两张卡，数字不并到一起
-  场景: 我方多段挣扎（正例）
-    当 打出一张三段的牌，解除第一件并削减第二件
-    那么 一张我方卡，写「解除」与那件的名字、「耐久 a→b」，描边带 ▲；战场中部没有面板
+  场景: 加固（正例）
+    当 敌人把一件束具加固到 3 档
+    那么 记录写「{敌人}加固了{束具}，紧度升至3档。」，敌人、加固、束具三段各用自己的颜色并加粗，「3」加粗
+  场景: 换语言（正例）
+    当 切到英文或日文
+    那么 同一类词颜色相同，即使次序与中文不同
+  场景: 束具名里含有行为词（最近反例）
+    假如 一件束具的名字里带「锁」字
+    那么 整个名字都是束具的颜色，不被拆成两段
+  场景: 旧存档（边界）
+    假如 读入没有标记的旧日志
+    那么 抽屉里照原句单色显示，没有方框或乱码
+  场景: 标记不外漏（边界）
+    那么 三语的全部可见文字、反馈报告与摘要里都没有标记字符
+  场景: 只变文字（边界）
+    那么 去掉标记后，快照的差别只在第 5.9.3 节表列的句子，字段、条数、次序、随机计数不变
   场景: 不说两遍（最近反例）
-    当 单下攻击命中，或存入魔力
-    那么 没有卡，只有原来的飘字；同一个数字不同时出现在卡与飘字上
-  场景: 加固落空（边界）
-    那么 卡只有标题，没有「加固 ×n」
-  场景: 三名以上敌人（边界）
-    那么 同时不超过两张卡，被撤下的数字都包含在合计里
-  场景: 跳过展示（边界）
-    当 演出中途点「跳过展示」
-    那么 立刻出合计，数字与看完全程相同；快照不变
-  场景: 让位与停表（边界）
-    当 卡还在时打开行动轮盘再关上，或把指针停在卡上
-    那么 期间计时不走，之后接着显示；点卡所在位置等同点它下面的东西
-  场景: 缺字段与旧存档（边界）
-    假如 记录没有任何可用字段
-    那么 卡只写标题，不空白、不报错；读入旧存档不播放历史记录
-  场景: 三语与减弱动效（边界）
-    那么 中英日下没有文字越出卡，图标、数字与 ▼▲ 都在；减弱动效时当帧到位，停留时长不变
+    当 敌人施加束具，或我方施法失败
+    那么 这件事只在记录里写一次，顶部没有标题，中部没有面板
+  场景: 一次来很多条（边界）
+    那么 桌面同时不超过三行，新的在下，不压住意图与遗物行
 ```
 
-#### 片二十三：行动日志的显示（第四批，最后做；依赖片六、二十四）
+#### 片二十三：行动日志的显示（第四批，最后做；依赖片六、二十六）
 
 - 域：第 5.8 节。`show_log` 抽屉的呈现；不含日志的产生、存档、`view.action_log` 的字段与条数。
-- 改：`ui/main.gd::_log_drawer`；`ui/battle/log_groups.gd`（片二十四甲已建；加回合头与逐组下标范围，敌我、好坏与归并沿用）；`ui/visual_theme.gd`（标签色沿用片二十四的令牌，缺的再加）；`assets/localization/` 的 `ui.log.*`。
+- 改：`ui/main.gd::_log_drawer`；新 `ui/battle/log_groups.gd`（拟增：归并、敌我、回合头与逐组下标范围）；`ui/visual_theme.gd`（句子的分色沿用片二十六的令牌，标签色缺的再加）；`assets/localization/` 的 `ui.log.*`。
 - 依赖表：上列文件；`tests/display_ui_cases.gd`、`tests/interface_ui_cases.gd`、`tests/action_copy_ui_cases.gd`、`tests/localization_ui_cases.gd`、`tests/target_sidebar_ui_cases.gd`、`tests/architecture_cases.gd`；`docs/spec/release-interface.md`「行动日志」、`docs/spec/battle-ui-dependencies.md`。
-- 依赖边：`ui/main.gd` → `ui/battle/log_groups.gd`。不得：`log_groups` 读取 `text`；在界面里用正则或关键词识别句子；改 `_log_presentation_key` 以外的失效判断。
+- 依赖边：`ui/main.gd` → `ui/battle/log_groups.gd`、`ui/battle/log_line.gd`。不得：`log_groups` 读取 `text`；在界面里用正则或关键词识别句子；改 `_log_presentation_key` 以外的失效判断。
 - 门禁：同片二十。截图：一场打过三回合的日志，三视口、三语各一张。
 
 ```gherkin
@@ -1885,7 +2023,7 @@ flowchart LR
     那么 回落 default
 ```
 
-#### 片十三：收尾与验收线（依赖片五至七、九、十一、十六至二十、二十二至二十四）
+#### 片十三：收尾与验收线（依赖片五至七、九、十一、十六至二十、二十二、二十三、二十五、二十六）
 
 - 域：删除 `battle_metrics` 旧键；`docs/spec/battle-ui-dependencies.md` 收为索引；`docs/spec/release-interface.md` 被取代段落改写或删除；`battle_info_budget` 改为按第 2.3 节验收线判定。
 - 门禁：`& tools/check.ps1 -Suite runner,architecture -UI -UISuite all`；`& tools/check-docs.ps1`；
@@ -1944,8 +2082,11 @@ flowchart LR
 | `docs/spec/run-review.md` 入口位置 | 战斗内入口改为设置菜单 | 片六 |
 | `docs/spec/release-interface.md`「脱缚选择界面」 | 加悬停预览的画法、节奏与减弱动效；加 `preview` 来源与范围画法 | 片二十、二十二 |
 | `docs/spec/release-interface.md`「行动日志」 | 改为回合头、分组、敌我、标签与「显示计算」；「完整日志保留逐件记录」改为组内逐件列名 | 片二十三 |
-| 同上两段即时记录与敌方行动提示（「战斗界面最右侧用…」「敌方行动提示位于…」）及其流程图 | 改为第 5.9 节：一次行动一张卡、合计、停留时长、与飘字的分工；删顶部标题与中部面板 | 片二十四乙 |
-| `docs/spec/response-pipeline.md` 即时记录一条 | 归并在提交时算一次，只随演出增量更新；停表与失效条件 | 片二十四乙 |
+| 同上「敌方行动提示位于…」一段及其流程图 | 改为第 5.9.1 节：前移、振动、连续步骤减弱、跳过与减弱动效；删方框、连线 | 片二十四 |
+| 同上「脱缚选择界面」 | 加 `changes` 来源：何时出现、画法、时长、跳过、与别的演出的先后 | 片二十五 |
+| 同上「战斗界面最右侧用…」一段 | 改为第 5.9.3 节：位置、行数、分色；删顶部标题、中部面板与施法失败面板 | 片二十六乙 |
+| `docs/guide/action-copy-guide.md`、`docs/guide/localization.md` | 加日志措辞规则与参数标类别的写法 | 片二十六甲 |
+| `docs/spec/response-pipeline.md` 即时记录一条 | 束具前后对比在提交时算一次；记录在束具变化演出期间停表；失效条件 | 片二十五、二十六乙 |
 | `docs/spec/ondemand-copy.md`「只读入口」 | 加 `Game.release_outcome`：输入、返回、不掷随机、不留痕、谁能调 | 片二十一 |
 | `docs/spec/response-pipeline.md`「卡牌表现的职责与时序」 | 拖入接收区时查询一次、按版本复用的时机与失效 | 片二十二 |
 
@@ -1964,7 +2105,9 @@ flowchart LR
 | `ui/battle/pleasure_pillar.gd` | 拟增（片十八）：快感竖柱，只绘制，数值与分档由 `ui/main.gd` 交入 |
 | `ui/battle/restraint_detail.gd` | 拟增（片十七）：只看模式的固定详情卡；字段与行由选择器交入，按下只回调 |
 | `ui/battle/restraint_summary.gd` | 拟增（片十七）：总览牌；区域文字与自由部位由 `ui/main.gd` 交入 |
-| `ui/battle/log_groups.gd` | 拟增（片二十四甲，片二十三扩展）：归并、敌我、好坏与数值的纯函数，只读交入的视图与载荷，不读句子 |
+| `ui/battle/log_groups.gd` | 拟增（片二十三）：归并、敌我与数值的纯函数，只读交入的视图，不读句子 |
+| `ui/battle/restraint_changes.gd` | 拟增（片二十五）：两份视图的束具对比，纯函数 |
+| `ui/battle/log_line.gd` | 拟增（片二十六乙）：一条分色记录，只绘制，段由调用者交入 |
 | `ui/battle/durability_stroke.gd` | 已有；片二十加打出后长度、细线与刻度，片二十二加范围斜纹，仍只绘制 |
 | `ui/main.gd`、`ui/target_queries.gd`、`ui/battle/restraint_picker.gd` | 沿第 7.2.2 节既有依赖方向增徒手来源。选择器只读交入的框和回调，不直查候选或提交 |
 | `ui/battle/battle_filter.gd` | 片十五已有，片九扩展行动模式与抬层 |
@@ -1989,9 +2132,14 @@ flowchart LR
 | `ui/main.gd` | `ui/battle/pleasure_pillar.gd`、`ui/battle/restraint_summary.gd` | 竖柱与总览牌 |
 | `ui/battle/restraint_picker.gd` | `ui/battle/restraint_detail.gd` | 只看模式详情卡 |
 | `ui/main.gd::_set_release_preview` | `Game.release_outcome` | 唯一调用处，按版本、牌、面缓存 |
-| `ui/main.gd`、`ui/battle_feed.gd` | `ui/battle/log_groups.gd` | 抽屉与即时记录共用分组和敌我判定 |
-| `ui/battle/log_groups.gd` | `ui/combat_feedback.gd` 的 `enemy_key`、`ACTION_NAMES` 与 `equipment_changes` 的结构化部分 | 演出步骤键、行动名、束具前后对比 |
-| `ui/battle_feed.gd` | `ui/battle/battle_motion.gd`、`ui/visual_theme.gd` | 时长与配色 |
+| `ui/main.gd` | `ui/battle/log_groups.gd` | 抽屉的分组和敌我判定 |
+| `ui/main.gd`、`ui/battle_feed.gd` | `ui/battle/log_line.gd` | 抽屉与即时记录共用分色呈现 |
+| `ui/main.gd` | `ui/battle/restraint_changes.gd` | 束具变化演出的前后对比 |
+| `ui/battle/restraint_changes.gd` | `ui/target_queries.gd::equipment_entries`、`link_frame_id` | 只读交入的视图 |
+| `core/`、`ui/localization.gd` | `data/log_words.gd` | 给参数标类别、去掉或拆开标记 |
+| `ui/enemy_feedback.gd` | `ui/battle/battle_motion.gd` | 前移时长与缓动 |
+| `ui/battle/log_groups.gd` | `ui/combat_feedback.gd` 的 `enemy_key`、`ACTION_NAMES` | 演出步骤键与行动名 |
+| `ui/battle/log_line.gd` | `ui/visual_theme.gd` | 配色与粗体 |
 | `ui/battle/mana_bottle.gd`、`ui/battle/pleasure_pillar.gd` | `ui/visual_theme.gd`、`ui/battle/battle_motion.gd` | 配色与时长 |
 | `ui/battle/restraint_detail.gd`、`ui/battle/restraint_summary.gd` | `ui/visual_theme.gd` | 配色 |
 | `ui/shell/header.gd` | `ui/battle/nav_icons.gd` | 导航图标 |
@@ -1999,7 +2147,7 @@ flowchart LR
 | `ui/home_screen.gd` | `ui/visual_theme.gd` | 角色配色预览（只读令牌；预览经 `ui/main.gd::_apply_character_palette`） |
 | `ui/` 下全部绘制代码 | `ui/visual_theme.gd::color` | 取色只经令牌（第 10.4 节） |
 
-「禁止的边」新增：`ui/battle/radial_layout.gd` → 任何控件或 View；`ui/battle/action_tree.gd`、`ui/battle/battle_filter.gd`、`ui/battle/detail_hint.gd`、`ui/battle/power_orbs.gd`、`ui/battle/mana_bottle.gd`、`ui/battle/pleasure_pillar.gd`、`ui/battle/restraint_detail.gd`、`ui/battle/restraint_summary.gd`、`ui/battle/log_groups.gd` → `ui/target_queries.gd`、`ui/command_router.gd`、`ui/key_bindings.gd`、core、data；
+「禁止的边」新增：`ui/battle/radial_layout.gd` → 任何控件或 View；`ui/battle/action_tree.gd`、`ui/battle/battle_filter.gd`、`ui/battle/detail_hint.gd`、`ui/battle/power_orbs.gd`、`ui/battle/mana_bottle.gd`、`ui/battle/pleasure_pillar.gd`、`ui/battle/restraint_detail.gd`、`ui/battle/restraint_summary.gd`、`ui/battle/log_groups.gd`、`ui/battle/log_line.gd` → `ui/target_queries.gd`、`ui/command_router.gd`、`ui/key_bindings.gd`、core、data；
 任何文件为战斗页常驻控件设 `tooltip_text`（判据：`tests/architecture_cases.gd` 方向判据加源文本检查，片三落地）；
 `ui/main.gd::_apply_character_palette` 以外调用 `ui/visual_theme.gd::use_palette`；`ui/visual_theme.gd::PALETTES` 以外写颜色字面量（判据：`palette_tokens_only`，片零落地）。
 
@@ -2009,7 +2157,7 @@ flowchart LR
 
 已被裁定覆盖并从本表删除（2026-12-10 两轮）：里圈外圈的出现方式、叶的粒度、滤镜范围与过程、停放位置、自身行动、触屏区分（第二次点按即执行）、
 左下坞各元素去向、立绘合并、教程等迁出、减弱动效、敌名、「生命＋护甲」槽（删除）、Z／X／V／F（保留为页键，默认四种攻击形态 0）、钉快捷键（钉四个页键）、
-触屏选目标（点一下提交）、行动日志的排法（时间线）、角色状态抽屉（点状态球打开全部列表）、静止手牌没入底边与不压缩卡面、记住上次展开的类（同场显示态）、类节点提示写定位、安卓隐藏快捷键界面。
+触屏选目标（点一下提交）、行动日志的排法（时间线）、跳出来的记录用哪种样子（动作为主、文字为辅）、不用选目标的挣脱牌怎样预览（先打开再确认）、规则内核多一个只读查询（允许）、角色状态抽屉（点状态球打开全部列表）、静止手牌没入底边与不压缩卡面、记住上次展开的类（同场显示态）、类节点提示写定位、安卓隐藏快捷键界面。
 
 | # | 问题 | 选项 | 推荐与理由 | 影响 |
 | --- | --- | --- | --- | --- |
@@ -2017,9 +2165,9 @@ flowchart LR
 | 2 | 小魔女的默认页（小魔女没有四种攻击，Z／X／V／F 在默认页无叶可指） | A 小魔女的默认页＝施法类四个释放叶；B 默认页为空，需右键钉住后页键才生效 | **A**：页键开箱即用，预备仍可从自身或独立叶键进入；只是 `page_leaf` 的默认页按角色取，不加新键 | 片十一 |
 | 3 | 解下没有叶后，桌面是否需要独立快捷键或钉页 | A 仅用圆钮与焦点确认，旧 `release` 钉页回默认。B 拟增单独可配的解下键，默认未绑定。C 可钉解下，仅第一个页键跳转，其余空 | **A** 保持页键只指向叶，不擅自挪用旧键。各案均无外圈，进入后仍须选件 | 八三、片十一 |
 | 4 | 允许删除 `ui/command_routes.gd::_card_intent` 中旧页专属分支吗 | A 仅批准删除该分支。B 暂缓八三，先另批收掉旧分支及其调用 | **A** 该分支直接读待删字段，和旧页同批撤下可避免悬空引用。分类、指令形状与提交路径不变 | 八三写面 |
-| 5 | 战斗中跳出来的记录用哪种样子（第 5.9 节，有可播放演示） | 一 结果条：右上，一件结果一条，图标加大数字。二 原地：结果直接出现在人像与敌人身上。三 结算卡：一次行动一张卡写清谁做了什么、结果、好坏，末了一张合计 | **三**：只有它一眼答全三问，长串也有合计；一缺合计，二看不出是谁做的 | 片二十四乙、片五的 `result_card` 取值；片二十四甲不等它 |
-| 6 | 不用选目标的挣脱牌，单击、数字键与触屏再点时怎样看到预览（拖动已定） | 甲 先打开预览，再点「打出」、按 Enter 或再按数字键才提交。乙 照旧直接打出，只有拖动时有预览 | **甲**：与选目标的牌同一手势，也防止误点花掉全部能量；代价是多一步。只影响第 7.2.5 节的四张牌 | 片二十二的第 5 步；拖动部分不等它 |
-| 7 | 允许规则内核多一个只读查询吗（第 7.2.5 节「只读出口」，片二十一） | 甲 允许：只加读取并让预览与结算共用同一段代码，数值、随机与存档不变。乙 不允许：拖出时只显示哪些件会被波及，不显示结果 | **甲**：要求是「预览显示挣脱后的结果」，界面自己算就会有第二套公式，迟早与结算不一致 | 片二十一、二十二；片二十的「坚韧」与封绳改准 |
+| 5 | 敌方前移与振动的幅度（第 5.9.1 节，演示页可切） | 轻：六成。中：施加前移 72、振动 6 像素。重：一倍半 | **中**：看得清是谁、有分量；我方攻击的振动是 4—9 像素，中档与它相当 | 片二十四的常量 |
+| 6 | 束具变化演出多久（第 5.9.2 节，演示页可切） | 快：约 1.5 秒。标准：约 2.2—2.9 秒。慢：约 3—4 秒 | **标准**，并跟随现有的「敌方行动展示速度」，不另加设置 | 片二十五的常量 |
+| 7 | 有更新的每个回合都演吗，要不要能关 | A 每次都演，给开关「拘束变化演出」，默认开。B 每次都演，不给开关。C 只在新增、整套、上锁时演，加固不演 | **A**：符合原话「如果束具状态有更新，直接用拘束ui表现变化」，嫌频繁的人可以关；代价是多一个设置项 | 片二十五；新增一个持久化的显示设置 |
 
 ## 13. 示意图
 
@@ -2032,7 +2180,7 @@ flowchart LR
 | 1280×720 | [常态](battle-rewrite-v2/1280x720-idle.svg) | [里圈](battle-rewrite-v2/1280x720-inner.svg) | [外圈](battle-rewrite-v2/1280x720-outer.svg) | [选目标](battle-rewrite-v2/1280x720-target.svg) |
 | 2400×1080 | [常态](battle-rewrite-v2/2400x1080-idle.svg) | [里圈](battle-rewrite-v2/2400x1080-inner.svg) | [外圈](battle-rewrite-v2/2400x1080-outer.svg) | [选目标](battle-rewrite-v2/2400x1080-target.svg) |
 
-这些图早于第 3.2 节的竖柱、立绘区、列底行、人像魔力条与瓶身数字，左列与魔瓶只看第 3.2、5.1、6.1 节。挣脱预览、行动日志与即时记录的示意图和演示页随规划报告交协调者，不入库。示意图只表达区划与树形，不是美术稿；文字标签是图注，不是界面文案；配色是示意、待定。与人的草图并排的对照图（三视口常态各一张）与 PNG 预览不入库，随规划报告交协调者；
+这些图早于第 3.2 节的竖柱、立绘区、列底行、人像魔力条与瓶身数字，左列与魔瓶只看第 3.2、5.1、6.1 节。挣脱预览、行动日志与敌方行动反馈的示意图和演示页随规划报告交协调者，不入库。示意图只表达区划与树形，不是美术稿；文字标签是图注，不是界面文案；配色是示意、待定。与人的草图并排的对照图（三视口常态各一张）与 PNG 预览不入库，随规划报告交协调者；
 对照只核对相对位置与归属（第 1 节「草图比例」），不核对尺寸。
 
 ## 14. 验收流程（验收者，像人一样操作）
@@ -2065,7 +2213,9 @@ flowchart LR
 17. 台词：敌人说话时气泡在其头顶；主角说话时在人像头顶。
 18. 非战斗页：依次进事件、地图、宝箱、商店侧栏、收押，确认左栏位置与战斗页一致、不盖主体。
     ★ 挣脱预览：选一张挣扎牌，指针依次停在解不掉的、能解掉的、上锁的、灰的框上，对照第 7.2.4 节逐项看；开减弱动效再看一遍。把窃取权柄（小魔女）、henshin 与浑身解数各拖进战场停三秒，截图后松手，逐件核对实际结果；再拖一次，拖回手牌区，确认没有打出。
-    ★ 即时记录：旁边的人只看屏幕一眼就移开，说出刚才谁做了什么、结果、对我是好是坏；分别在我方打出多段牌、两名敌人连续施加、一名敌人连续加固、解除成功之后各做一次。再试跳过展示、指针停在卡上、打开轮盘再关上。
+    ★ 敌方行动：让两名敌人先后施加、加固、上锁，不读文字，说出是哪名敌人动的手；确认立绘回到原位、画面不再偏移。再看蓄力与落空各一次，确认没有振动。
+    ★ 束具变化：敌人行动完后只看全身界面，说出多了哪件、哪件变紧、哪件上了锁；身上十件以上时重做一次；演出中点手牌所在位置，确认只是跳过、没有出牌；没有变化的回合确认界面不出现。
+    ★ 即时记录：三语各看一次，确认束具、状态、行为、敌人各是一种颜色，敌人和意图没有被压住，同一件事没有写两遍。
     ★ 行动日志：打过三个回合后打开，不看句子只看图标与颜色说出哪些是敌方做的；找出上回合受到的束缚；打开「显示计算」再关掉；切到英文与日文各看一次。
 19. 2400×1080：确认令牌为粗粒度（圆钮、节点、牌堆命中区 ≥ 96 逻辑像素），树不越出画布，两侧留边内无控件被裁切。
 
@@ -2074,7 +2224,7 @@ flowchart LR
 
 ## 15. 复杂度标记与假设（交协调者）
 
-标记 `needs-human-review`：新增 `ui/battle/` 文件与依赖边（含片十六至十八的四个新文件与片二十四的一个）；片二十一改动规则内核的结算结构（数值不变）；竖柱、魔瓶与临时色的观感靠截图人审；配色令牌层改动 `ui/` 下 39 个文件的取色方式（片零、片十四）；
+标记 `needs-human-review`：新增 `ui/battle/` 文件与依赖边（含片十六至十八的四个新文件与片二十三、二十五、二十六的四个）；片二十一改动规则内核的结算结构（数值不变）；竖柱、魔瓶与临时色的观感靠截图人审；配色令牌层改动 `ui/` 下 39 个文件的取色方式（片零、片十四）；
 键位文件读取规则变化与四个键名改名（持久化迁移）；手感（动画、滤镜、第二次点按、手牌没入）无法只靠 Gherkin 覆盖，靠逐片截图人审与验收流程；
 第 12 节的解下键与旧分支删除影响八三，魔女默认页影响片十一拟增的 `page_leaf`，色值影响片十二。
 
@@ -2092,8 +2242,11 @@ flowchart LR
 - 不计时的选中靠「局面一变即清空」防止误执行；若人试玩觉得隔很久后再点仍执行不直观，只需在 `disarm` 的触发事件里加一条，不改判定结构。
 - 人像位移只改放置矩形，不影响 `ui/arena.gd` 的姿势切换与驷马缚专图；距墙超过 4 格的局面极少，按 4 画、详情写实数。
 - 静止手牌下缘低于画布时，Godot 按控件变换后矩形判定命中，画布外部分没有指针能到达；抬起量按新缩放重算，抬起后卡底边贴画布底边，指针不会因抬起移出。
-- 即时记录的停留时长、字号与「▼▲」是否一眼分得清，只在演示页的几何块上看过，没有在游戏里看；时长按每秒 6 字估，靠片二十四乙的截图与试玩调，只改常量。
-- 敌方加固以「种类为 `tighten` 且部位非空」算成功，依据是 `core/enemy_plans.gd::resolve` 会把落空的改成 `idle`；铐具被加固时规则回「无法加固」，是否会被选为目标没有逐一核对，片二十四甲先用负例确认。
+- 前移距离、振幅、演出时长与四种颜色只在演示页的几何块上看过，没有在游戏里看；立绘的透明边多少未知，前移后看上去离人像多近以片二十四的截图与试玩为准，只调常量。
+- 敌方加固以「种类为 `tighten` 且部位非空」算成功，依据是 `core/enemy_plans.gd::resolve` 会把落空的改成 `idle`；镣铐会不会被选为加固目标没有逐一核对，片二十四先用负例确认。
+- 演出时选择界面居中立绘与左列立绘的切换、压暗层与演出对象的层次（170 与 250）只读了代码，没有运行；片二十五先验证演出对象透明时下面的选择界面能完整看到、且收不到输入。
+- `RichTextLabel` 在 gl_compatibility 下的合成粗体清晰度没有实测；不清楚时粗体改为同字体加描边，不引入新字体。
+- 给全部进即时记录的句子标类别涉及约三百处，工作量是估计；做不完时未标的句子照旧单色，不影响已标的。
 - 粗粒度手牌十张时每张只露出 57（手牌带让出了存取键的 108），比换位前窄 12；首次点按会整张抬起，仍可能点错邻牌，以片七触屏试玩为准。
 - 安卓全屏时底部系统手势区可能吃掉贴底边的点按；可见部分高度不小于 `hit` 是缓解，真机效果只能在安卓真机验收中确认。
 - 树层的透明输入层不吞拖牌（树展开时开始拖牌即收起树）。
@@ -2119,3 +2272,7 @@ flowchart LR
 ### 2027-01-01 · 域：即时记录的重做方案，行动日志定为时间线
 - 以 `420b57ac` 的源码核对：即时记录跳过没有敌方行动的 `mechanical` 类，所以我方伤害、耐久与捕缚削减不在其中；整句之外另有顶部敌方标题、中部行动面板、施法失败面板与两种飘字。
 - 新增片二十四，排在行动日志之前；剩余共十五片。只改方案，未运行 Godot 门禁；演示页与静态图不入库。
+
+### 2027-01-02 · 域：敌方行动反馈改为动作为主、束具变化演出、记录的措辞与分色
+- 以 `e5032976` 的源码核对：敌方立绘现在只左移 18 像素且没有振动；振动入口 `ui/impact_feedback.gd` 只认我方攻击、挣扎与滑脱；选择界面没有锁形角标；`core/` 里 `_emit("event", …)` 共 319 处。
+- 片二十四改为敌方动作，新增片二十五、二十六，结算卡的方案撤销；剩余共十七片。只改方案，未运行 Godot 门禁；演示页与静态图不入库。
