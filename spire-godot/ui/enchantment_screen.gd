@@ -17,7 +17,7 @@ static func build(ui) -> void:
  else:
   ui.selected_enchantment=""
   offers(ui,root,panel)
- ui._place(TimeCaption.left(ui,22),Rect2(400,184 if selected.is_empty() else 204,800,34),root)
+ ui._place(TimeCaption.time_left(ui,22),Rect2(400,184 if selected.is_empty() else 204,800,34),root)
  var back=ui._button("‹ 返回",func():
   if ui.selected_enchantment!="": ui.selected_enchantment=""
   else: ui.show_enchantments=false

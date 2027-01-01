@@ -35,8 +35,9 @@ static func build(ui) -> void:
  var top=284 if rows.size()<=3 else 260
  var footer_gap=614
  if ui.view.phase=="rest_choice":
-  # Time pays for every row, so what is left stands above them; the line under the rows goes unused.
-  ui._place(TimeCaption.left(ui,22),Rect2(472,254,656,34),root)
+  # The time left takes a line above the rows: the rows move down 40 and the footer gap with them,
+  # so the footer stays where it was.
+  ui._place(TimeCaption.time_left(ui,22),Rect2(472,254,656,34),root)
   top=300;footer_gap=654
  var footer_shift=maxi(0,top+rows.size()*stride-footer_gap)
  for i in range(rows.size()): row(ui,root,rows[i],Rect2(472,top+i*stride,656,94))

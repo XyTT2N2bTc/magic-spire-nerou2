@@ -22,7 +22,7 @@ static func spent(ui, entry: Dictionary, font_size: int, muted: bool=false) -> H
  var words=ui._kept("ui.rest.time_spent_by_rarity","普通花费{common}回合时间 · 稀有花费{rare}回合时间",entry.turns_by_rarity) if entry.has("turns_by_rarity") else ui._kept("ui.rest.time_spent","花费{turns}回合时间",{"turns":entry.turns})
  return _line(ui,"TimeSpent",words,font_size,muted)
 
-static func left(ui, font_size: int) -> HBoxContainer:
+static func time_left(ui, font_size: int) -> HBoxContainer:
  var line=_line(ui,"TimeLeft",ui._kept("ui.rest.time_left","剩余时间 {turns}回合",{"turns":ui.view.rest_left}),font_size,false)
  line.alignment=BoxContainer.ALIGNMENT_CENTER
  return line
