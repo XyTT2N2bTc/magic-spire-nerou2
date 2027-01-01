@@ -816,8 +816,6 @@ func render(snapshot: Dictionary={}) -> void:
   if shop_sidebar_open:
    _bottom_controls(false)
    _body_drawer()
-  # The body key also works with the column folded away.
-  elif show_body: _body_overlay_sync()
   # The shop page owns the rects of its flask capsule and edge toggle (ui/shop_screen.gd).
   var shop_origin=_shop_origin()
   preload("res://ui/mana_flask.gd").build(self,Rect2(shop_origin+ShopScreen.FLASK_CAPSULE.position,ShopScreen.FLASK_CAPSULE.size))
@@ -828,6 +826,9 @@ func render(snapshot: Dictionary={}) -> void:
   toggle.name="ShopSidebarToggle";toggle.z_index=200
   toggle.tooltip_text="收起身体与状态" if shop_sidebar_open else "展开身体与状态"
   _place(toggle,Rect2(shop_origin+ShopScreen.SIDEBAR_TOGGLE.position,ShopScreen.SIDEBAR_TOGGLE.size))
+  # After the toggle, which goes under the dim layer like the rest of the page; the body key also works
+  # with the column folded away.
+  if show_body: _body_overlay_sync()
  elif view.phase!="departure":
   _bottom_controls(not view.hogtie_recovery)
   _body_drawer()
