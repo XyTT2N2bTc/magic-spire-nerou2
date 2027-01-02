@@ -3992,17 +3992,23 @@ func _body_card_column() -> void:
  var cancel=_button("取消",func():_close_body_overlay();render(view),Palette.color(&"text.muted"))
  cancel.name="BodyCardCancel";row.add_child(cancel)
 
-# In the coarse column the bar stands on the top edge of the powers key and grows upwards with its content, so
-# it never covers that key. Skipping takes rows of its own there: inside the row of cards its words wrap to one
-# character a line and would push the cards off the page.
+# The bar stands on the top edge of the powers key and grows upwards with its content, so it never covers that
+# key. Skipping takes rows of its own: inside the row of cards its words wrap to one character a line and would
+# push the cards off the page. Cards that do not fit side by side overlap as in the hand, the right one over the
+# left: the step between them shrinks until the row ends inside the bar, and each keeps a strip one step wide.
 func _retain_bar() -> void:
  if not view.pending_retain: return
  var panel=_panel(Rect2(384,battle_regions.powers_transit.position.y-126,1195,126));panel.name="RetainSelectionBar";panel.z_index=180
  panel.grow_vertical=Control.GROW_DIRECTION_BEGIN
+ var room=panel.size.x-panel.get_theme_stylebox("panel").get_minimum_size().x
  var v=VBoxContainer.new();v.add_theme_constant_override("separation",6);panel.add_child(v)
  v.add_child(_label("还可保留%d张，保留至下回合结束" % view.retain_left,16,Palette.color(&"accent.focus")))
  var row=HBoxContainer.new();row.add_theme_constant_override("separation",8);v.add_child(row)
  for c in TargetQueries.facts(view,"retain"): _action_row(v if c.payload.kind=="retain_skip" else row,c)
+ var cards=row.get_child_count()
+ if cards<2: return
+ var width=row.get_child(0).get_combined_minimum_size().x
+ row.add_theme_constant_override("separation",mini(8,floori((room-width)/(cards-1)-width)))
 
 func _equipment_grid(parent: Node) -> GridContainer:
  var grid=GridContainer.new();grid.columns=1
