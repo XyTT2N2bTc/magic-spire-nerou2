@@ -8,10 +8,10 @@ extends PanelContainer
 # side dock those pages keep: the portrait is one button that opens the overlay and four region
 # badges (count, degree, new-restraint dot) open it on their region. Region tabs and part buttons
 # live only in the overlay (ui/battle/body_overlay.gd).
-# Reuse and invalidation: the "+" is built once and only its hint dot and drop wiring follow the
-# view; badges and the index are rebuilt only when _presentation_key changes (scene, region
-# facts, the hint set, locale, dock size); the portrait is reconfigured from its own display fields
-# and placed again only when its picture or its area changed.
+# Reuse and invalidation: the "+" is built once, its hint dot and drop wiring follow the view and its
+# place the density of the page; badges and the index are rebuilt only when _presentation_key changes
+# (scene, region facts, the hint set, locale, dock size); the portrait is reconfigured from its own
+# display fields and placed again only when its picture or its area changed.
 
 const Palette=preload("res://ui/visual_theme.gd")
 const PLUS_NAME="BodyPlus"
@@ -26,6 +26,8 @@ var _plus: Button
 var _battle=false
 # The picture and the area the portrait was last placed for.
 var _stood: Array=[]
+# Where the "+" was last placed.
+var _plus_rect=Rect2()
 
 static func expand_applied(ui, before: Dictionary, after: Dictionary) -> void:
  # Only committed battle actions call this. Compare projected physical IDs,
@@ -105,10 +107,10 @@ func _layout(ui) -> void:
   $Canvas/Badges.position=Vector2(0,portrait_height+BADGE_GAP);$Canvas/Badges.size=Vector2(canvas.x,badges_height)
   return
  stand_portrait()
- var plus_rect: Rect2=ui._left_column().body_plus
- _plus.position=plus_rect.position-_origin();_plus.size=plus_rect.size
+ _plus_rect=ui._left_column().body_plus
+ _plus.position=_plus_rect.position-_origin();_plus.size=_plus_rect.size
  var dot=_plus.get_node("BodyPlusHint")
- dot.position=Vector2(plus_rect.size.x-16,0);dot.size=Vector2(16,16)
+ dot.position=Vector2(_plus_rect.size.x-16,0);dot.size=Vector2(16,16)
 
 # Where the panel's content starts on the page.
 func _origin() -> Vector2:
@@ -134,9 +136,11 @@ func configure(ui) -> void:
  if not is_instance_valid(_plus): _build_plus(ui)
  if _paint(): _slots_key=[]
  var battle=ui.actor_targets.has("hero")
- var rect: Rect2=ui._left_column().column if battle else ui.battle_regions.side_dock
- # The scene's default offsets are not the laid-out geometry: lay out on the first configure too.
- if battle!=_battle or position!=rect.position or size!=rect.size or _slots_key.is_empty():
+ var places: Dictionary=ui._left_column()
+ var rect: Rect2=places.column if battle else ui.battle_regions.side_dock
+ # The scene's default offsets are not the laid-out geometry: lay out on the first configure too. The
+ # density columns share the panel's rect and differ in the place of the "+".
+ if battle!=_battle or position!=rect.position or size!=rect.size or (battle and _plus_rect!=places.body_plus) or _slots_key.is_empty():
   _battle=battle
   # The battle column lets presses through its empty area to the stage rows drawn above it.
   mouse_filter=Control.MOUSE_FILTER_IGNORE if battle else Control.MOUSE_FILTER_STOP
