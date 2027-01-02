@@ -38,6 +38,10 @@ var _log_decimal: RegEx
 # Persisted logs can already contain formatted prose. Only normalize their
 # rendered copy, after translation, without touching identifiers or versions.
 func log_display(source: String) -> String:
+ # A record can carry appended lines (the payment summary). Sentence patterns do not cross a newline,
+ # so each line is translated on its own.
+ if locale!=DEFAULT_LOCALE and source.contains("\n"):
+  return "\n".join(Array(source.split("\n")).map(log_display))
  var rendered=display(source.replace("小于0.01","<0.1"))
  if not rendered.contains("."): return rendered
  if _log_decimal==null:
