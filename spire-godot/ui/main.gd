@@ -829,7 +829,7 @@ func render(snapshot: Dictionary={}) -> void:
   # works with the column folded away.
   if shop_sidebar_open: _body_drawer()
   elif show_body: _body_overlay_sync()
- elif view.phase!="departure":
+ elif _has_body_layer():
   _bottom_controls(not view.hogtie_recovery)
   _body_drawer()
  if not show_route and view.phase in ["battle","prepare","rest","prison","event","shop","treasure"]: _feedback_entry()
@@ -3074,7 +3074,7 @@ func _body_overlay_sync(usable=null) -> void:
    "pin_changed":func(id):_set_restraint_pinned(id),"page_shown":func(region):_see_body_regions(region),
    # The card's fireball key opens the same picker for the fireball, on that frame; it sends nothing.
    "cast":func(id):_open_restraint_pick({"action_type":"fireball","form":int(attack_forms.get("fireball",0)),"version":int(source.version)},id),
-   "refusals_fn":func():return (_manual_refusals(frames) if manual or _action_rail_phase() else {}) if manual or looking else (game.target_refusals("card",{"uid":String(source.card_uid),"free":bool(source.free),"ends":true}) if source.has("card_uid") else game.target_refusals("attack",{"type":String(source.action_type),"form":int(source.form)})),
+   "refusals_fn":func():return (_manual_refusals(frames) if manual or _bare_hand_open() else {}) if manual or looking else (game.target_refusals("card",{"uid":String(source.card_uid),"free":bool(source.free),"ends":true}) if source.has("card_uid") else game.target_refusals("attack",{"type":String(source.action_type),"form":int(source.form)})),
    "end_key":game.Cards.link_end_key,
    "choose":func(row):_restraint_choose(row,picker,int(source.version)),
    "dismiss":func():_dismiss_top_layer(),
@@ -3138,6 +3138,11 @@ func _see_body_regions(page: String) -> void:
 # Identity of a picker source: a card uid, an attack type, "manual", "inspect" or "" without a source.
 func _restraint_source_id(source: Dictionary) -> String:
  return String(source.get("card_uid",source.get("action_type",source.get("kind",""))))
+
+# Whether the rules let a bare hand act at this moment. A climax, an unfinished card chain, a choice of cards to
+# keep and the hogtie recovery close it for every piece at once, so no piece is without a row for a reason of its own.
+func _bare_hand_open() -> bool:
+ return game.command_tail() and not view.hogtie_recovery
 
 # Reasons of the frames a bare hand has no row on, by target id. The core only explains cards and
 # attacks, so these take its general no-route line; no rule is guessed here.
@@ -3588,11 +3593,17 @@ func _dismiss_top_layer() -> bool:
   return true
  return false
 
+# Whether the page on show draws the body column and its layer; the opening room has neither.
+func _has_body_layer() -> bool:
+ return view.phase!="departure"
+
 # The body entry of every page ("+", dock portrait, the body key): looks at what is worn, or closes the
 # layer when one is open, pinned detail card and all.
 func _toggle_body_overlay() -> void:
  if _close_body_overlay():
   render(view);return
+ # A look nobody sees would still take the next Escape.
+ if not _has_body_layer(): return
  # Opening the body cancels a pending end-turn hold and held shortcuts; like a region
  # badge it leaves the selected card and its chosen target untouched.
  if is_instance_valid(keyboard_input): keyboard_input.clear(true,true)
