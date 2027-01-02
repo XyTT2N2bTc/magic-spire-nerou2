@@ -570,6 +570,10 @@
       "source": "慢速",
       "text": "低速"
     },
+    "ui.settings.restraint_change_show": {
+      "source": "拘束变化演出",
+      "text": "拘束変化の演出"
+    },
     "ui.settings.music_enabled": {
       "source": "出牌音乐",
       "text": "カード使用時BGM"

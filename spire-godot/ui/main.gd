@@ -5829,6 +5829,10 @@ func _options_drawer() -> void:
  speed.select(0 if feedback_duration<1.0 else (1 if feedback_duration<1.6 else 2))
  speed.item_selected.connect(func(index):feedback_duration=[0.8,1.3,1.8][index])
  content.add_child(speed)
+ var changes=CheckButton.new();changes.name="RestraintChangeShow"
+ localization.write(changes,&"text",_kept("ui.settings.restraint_change_show","拘束变化演出"));changes.button_pressed=display_settings.restraint_change_show
+ changes.toggled.connect(func(enabled):display_settings.restraint_change_show=enabled;display_settings.save())
+ content.add_child(changes)
 
 func _audio_options(content: Control) -> void:
  content=_scroll(content)

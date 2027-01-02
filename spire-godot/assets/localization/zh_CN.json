@@ -408,6 +408,10 @@
       "text": "慢速",
       "context": "慢速度"
     },
+    "ui.settings.restraint_change_show": {
+      "text": "拘束变化演出",
+      "context": "显示偏好：敌方行动后用拘束界面演出束具的变化"
+    },
     "ui.settings.music_enabled": {
       "text": "出牌音乐",
       "context": "卡牌音乐开关"

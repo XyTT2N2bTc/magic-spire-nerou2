@@ -108,6 +108,9 @@ var vsync_enabled=true
 var reduced_card_motion=false
 # Open both rings of the action tree at once; a stored non-bool reads as the default.
 var action_tree_both_rings=false
+# What the enemies changed on the body is shown after their last step; a file without the key, or with a
+# non-bool, keeps it on.
+var restraint_change_show=true
 # docs/spec/update-check.md「开关」: the startup update check defaults on and the
 # player can turn it off. The value lives in this file only — no second settings store.
 var update_check_enabled=true
@@ -151,6 +154,7 @@ func initialize(target: Window, persist: bool=true) -> void:
  frame_limit=60;vsync_enabled=true
  reduced_card_motion=false
  action_tree_both_rings=false
+ restraint_change_show=true
  update_check_enabled=true
  update_auto_download=true
  _apply_frame_settings()
@@ -227,6 +231,8 @@ func _read_settings(file: String) -> bool:
  if saved_motion is bool: reduced_card_motion=saved_motion
  var saved_rings=config.get_value("display","action_tree_both_rings",action_tree_both_rings)
  if saved_rings is bool: action_tree_both_rings=saved_rings
+ var saved_changes=config.get_value("display","restraint_change_show",restraint_change_show)
+ if saved_changes is bool: restraint_change_show=saved_changes
  var saved_update=config.get_value("update","check_on_start",true)
  if saved_update is bool: update_check_enabled=saved_update
  var saved_auto_download=config.get_value("update","auto_download",true)
@@ -303,6 +309,7 @@ func save() -> void:
  config.set_value("display","vsync_enabled",vsync_enabled)
  config.set_value("display","reduced_card_motion",reduced_card_motion)
  config.set_value("display","action_tree_both_rings",action_tree_both_rings)
+ config.set_value("display","restraint_change_show",restraint_change_show)
  config.set_value("localization","locale",locale)
  config.set_value("display","resolution",resolution)
  config.set_value("art","choices",art_choices)

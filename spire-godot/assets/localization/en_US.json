@@ -408,6 +408,10 @@
       "source": "慢速",
       "text": "Slow"
     },
+    "ui.settings.restraint_change_show": {
+      "source": "拘束变化演出",
+      "text": "Restraint Change Display"
+    },
     "ui.settings.music_enabled": {
       "source": "出牌音乐",
       "text": "Card Music"

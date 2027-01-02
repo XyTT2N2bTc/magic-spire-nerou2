@@ -255,7 +255,7 @@ static func play(ui, before: Dictionary, payload: Dictionary={}, sounds: Array=[
  presenter.name="EnemyActionFeedback"
  presenter.ui=ui;presenter.queue=queue;presenter.duration=ui.feedback_duration
  # The one comparison of this commit: every step of every round in it makes one net change.
- if ui.view.phase in CHANGE_PHASES: presenter.changes=RestraintChanges.between(before,ui.view)
+ if ui.display_settings.restraint_change_show and ui.view.phase in CHANGE_PHASES: presenter.changes=RestraintChanges.between(before,ui.view)
  ui.enemy_feedback=presenter
  ui.add_child(presenter)
  if is_instance_valid(ui.battle_feed): ui.battle_feed.entry.disabled=true
