@@ -136,8 +136,6 @@ var _fold_host=""
 # Process frame of the last press outside the stay area that closed the overlay, -1 none (see the
 # end of _input).
 var _swallow_frame=-1
-# Whether this picker has met a mouse button or touch press yet (see the double click in _input).
-var _pointed=false
 var _key: Array=[]
 var _frames: Dictionary={}
 var _cards: Dictionary={}
@@ -910,13 +908,6 @@ func _input(event: InputEvent) -> void:
   if pressed: _leaving.kill();queue_free()
   return
  if pressed: _settle()
- # The second press of a double click or tap whose first one opened this picker was aimed at what stood
- # there before (the fireball key of a detail card): it chooses nothing. A press of its own chooses.
- if pressed and not event is InputEventKey:
-  var second=not _pointed and bool(event.double_tap if event is InputEventScreenTouch else event.double_click)
-  _pointed=true
-  if second and _chooses_at(make_input_local(event).position):
-   get_viewport().set_input_as_handled();return
  # One stay-area hit test for a mouse move (touch opens by a hold, not a move) and a press: outside
  # it the open overlay closes, and a press that closed it does nothing else (also off the canvas).
  # A mouse move that leaves no overlay open then opens the overlay of the stacked frame under it.
@@ -942,11 +933,6 @@ func _input(event: InputEvent) -> void:
  # mouse twin: emulate_mouse_from_touch is off.
  if press and _swallow_frame==Engine.get_process_frames():
   get_viewport().set_input_as_handled()
-
-# Whether a selectable frame, or a selectable card of the open overlay, stands at `point` (picker space).
-func _chooses_at(point: Vector2) -> bool:
- var own=get_global_transform().affine_inverse()
- return (_frames.values()+_cards.values()).any(func(node):return String(node.get_meta("frame_kind",""))=="open" and Rect2(own*node.global_position,node.size).has_point(point))
 
 # The one pointer close of the overlay `layer` (callers: _input, and the layer's gui_input deferred;
 # keyboard moves and rebuilds close through _set_focus and configure): keyboard focus on a closed

@@ -347,7 +347,7 @@ flowchart LR
 - 详情卡的键，用语、费用、结果与原因都取行自己的字段，界面不判定：
   - 「解下」`RestraintRelease`：该件有 `manual` 组的行才有。可用时写费用与结果，按下经 `ui/main.gd::_restraint_choose` 提交这一行一次，与轮盘「解下」里单击该框相同，成功即关闭；不可用时变灰，原因写在键下。
   - 该件没有行时不画键；只有规则层此刻开放徒手（`ui/main.gd::_bare_hand_open`：`core/game.gd::command_tail` 为真且不在驷马缚恢复）才写徒手不能解的原因 `RestraintDetailRoute`。不能徒手解的页面，以及高潮、连锁出牌未结束、正在选保留手牌、驷马缚恢复时两者都没有，只供查看。
-  - 「火球术」`RestraintFireball`：该件有炫火自解行才有。按下换成火球来源并聚焦该件，不提交、不扣费；同一次双击（触屏双点）的第二下不选中新界面上的框，单独再点一次照常选中。
+  - 「火球术」`RestraintFireball`：该件有炫火自解行才有。按下换成火球来源并聚焦该件，不提交、不扣费。
 - 左上角打出的牌的位置换成总览牌 `RestraintPlate`（`ui/battle/restraint_summary.gd`，矩形取 `ui/battle/callout_layout.gd::plate_rect`，放不下时牌内滚动）：「教程」`RestraintTutorial`、「关闭」`RestraintClose`，四区各一行 `RestraintRegionLine_<区域>`（名称、件数、严密度，严密度到 3 标红），没有束具的部位合成一行「自由」；一件都没有时这一行改写「身上没有拘束具」；休息房另写只能使用卡牌拘束效果。
 - 放不下一屏时按区分页：总览牌上有束具的区域行换成页签 `RestraintRegion_<区域>`，译文比页签宽时字号收到放得下、牌宽不变，每件在自己区域的页上；两端分属两区的连接件在两页都画出，键盘只在各端自己的那一页停。先开最新提示的区域，没有提示时开默认区域（`ui/main.gd::_body_overlay_region`）。
 - 键盘：←／→ 与 Tab／Shift+Tab 走同一圈，前后两个方向都逐件经过，叠在后面的件也在内；固定着详情卡的框之后接着走它的可用键；分页时越过一页两端翻到相邻页，走完一圈每件恰好一次。空格与 Enter 固定或收起该框的卡，焦点在键上时按下该键。
