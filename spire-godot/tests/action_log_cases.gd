@@ -19,6 +19,7 @@ static func run(t) -> void:
  log_words_guard(t)
  log_words_producers(t)
  log_words_restraints(t)
+ log_words_battle(t)
  log_words_rope_moves(t)
  log_words_lines(t)
  log_words_catalog(t)
@@ -237,6 +238,67 @@ static func log_words_restraints(t) -> void:
  loose.durability=0.0
  m=g.state.logs.size();g._cleanup();logged(t,g,m,loose.name+"已解除。",["gear"])
 
+# Domain: the card, relic, witch, item and battle sentences, one real producer call per file that has a kind to mark.
+static func log_words_battle(t) -> void:
+ var g=Game.new(42)
+ var m=g.state.logs.size();g.Cards.add_weakness(g,"测试来源");logged(t,g,m,"测试来源使你获得2层虚弱。",["act","num","power"])
+ var grown=preload("res://tests/curse_cases.gd").give(g,"concentration")
+ m=g.state.logs.size();g.Cards.grow(g,grown.type,grown.uid)
+ logged(t,g,m,"「%s」本场两面基础伤害＋%d，当前%s。" % [g.B.CARD_NAMES[grown.type],g.Cards.Rules.SPECS[grown.type].damage_growth,g.number(g.Cards.base_damage(g,grown.type,grown.uid))],["num","num"])
+ var wand=g.Relics.TYPES.keys().filter(func(id):return g.Relics.TYPES[id].modifiers.get("skill_mana_cap",0)>0)[0]
+ g.state.relics.append(wand);g.state.relic_counters[wand]=3;g.state.mana=1.0
+ m=g.state.logs.size();g.RelicEffects.discharge(g,wand);logged(t,g,m,"%s：消耗3点，恢复3魔力。" % g.Relics.TYPES[wand].name,["num","num"])
+ m=g.state.logs.size();preload("res://core/mana_flask.gd").execute(g,{"op":"deposit"})
+ logged(t,g,m,"向贴身魔瓶存入%s魔力。" % g.number(g.state.flask_mana),["num"])
+ g.state.mana=1.0
+ m=g.state.logs.size();preload("res://core/consumables.gd").apply(g,"mana_potion","")
+ logged(t,g,m,"使用%s，恢复%s魔力。" % [g.Tools.TYPES.mana_potion.name,g.number(g.state.mana-1.0)],["num"])
+ var cutter=g.Tools.TYPES.keys().filter(func(id):return g.Tools.operation(id)=="cut" and g.Cards.Rules.SPECS.has(id))[0]
+ var cut=g.add_fixture("wrist",8.0,10.0,false,0,"rope")
+ m=g.state.logs.size();preload("res://core/item_cards.gd").resolve(g,{"type":cutter,"target":cut.id})
+ logged(t,g,m,"%s对%s造成%s点切割伤害。" % [g.B.CARD_NAMES[cutter],cut.name,g.number(g.Cards.Rules.SPECS[cutter].get("tool_damage",g.Tools.TYPES[cutter].damage)*g.Cards.damage_multiplier(g,"equipment"))],["gear","num"])
+ g.room_data(g.state.room).enchantments={"used":false}
+ var enchantment=preload("res://core/card_enchantments.gd").Data.TYPES.keys()[0]
+ m=g.state.logs.size();preload("res://core/card_enchantments.gd").execute(g,{"op":"apply","enchantment":enchantment,"uid":grown.uid})
+ logged(t,g,m,"附魔完成：%s。" % preload("res://core/card_enchantments.gd").Data.TYPES[enchantment].name,["power"])
+ m=g.state.logs.size();g.Cards.Hannya.resolve(g,{"type":"hannya","replay":true});logged(t,g,m,"般若汤每级升级奖励仅领取1次。",["num"])
+ m=g.state.logs.size();g.Character.Expansion.evolve(g,{"uid":"practice","type":"","practice_plays":0});logged(t,g,m,"脱缚练习：本局累计打出1次。",["num"])
+ var tape={"id":"tape","name":"胶带团","type":preload("res://core/tape_mass.gd").TYPE,"flex_next":2,"mech_armor":0.0}
+ m=g.state.logs.size();preload("res://core/tape_mass.gd").after_hit(g,tape,"physical",{"attack":true});logged(t,g,m,"柔韧使胶带团获得2点格挡。",["who","act","num"])
+ m=g.state.logs.size();g._absorb_enemy_hit(tape,1.0,"physical");logged(t,g,m,"胶带团的格挡吸收1点伤害，剩余1。",["who","num","num"])
+ var witch=preload("res://tests/witch_character_cases.gd").fresh()
+ witch.state.witch_focus=3
+ m=witch.state.logs.size();witch.Character.lose_focus(witch,2,"测试来源");logged(t,witch,m,"测试来源：精神集中－2。",["num"])
+ var follow=preload("res://tests/follow_through_cases.gd")
+ g=follow.fresh();g.state.wall="rough";g.state.wall_distance=0
+ var main=follow.piece(g,"thigh","thigh_root",80,100)
+ follow.piece(g,"thigh","thigh_root",60,100)
+ var struck=preload("res://tests/curse_cases.gd").give(g,"concentration")
+ var c=t.find_action(g,"card",{"uid":struck.uid,"target":main.id,"free":false},true)
+ m=g.state.logs.size();t.check(g.dispatch(g.command(c.payload,g.state.version),g.state.version).ok,"WORDS a splashing strike commits")
+ for key in ["action_result","card_splash"]:
+  var rows=g.state.logs.slice(m).filter(func(row):return row.data.has("action_result") and row.data.has("card_splash")==(key=="card_splash"))
+  t.check(rows.size()>0,"WORDS the strike writes a damage summary: "+key)
+  if rows.is_empty(): continue
+  var words=rows[0].data.get("words",[])
+  t.check(Words.plain(words)==rows[0].data.action_result and Words.split(words).filter(func(run):return run.kind!="").map(func(run):return run.kind)==["gear"],"WORDS a damage summary spells the shown result: "+key)
+ g=Game.new(42);prepare_failure(g)
+ var spell=preload("res://tests/curse_cases.gd").give(g,"ease")
+ var aimed=g.add_fixture("wrist",8.0)
+ var profile=g.cast_view(g.Cards.cast_profile(g,"ease"))
+ for attempt in range(100):
+  var index=g.state.rng.magic
+  if g._random_index("magic",g.B.CAST_ROLL_STEPS)>=profile.winning_rolls:
+   g.state.rng.magic=index
+   break
+ c=t.find_action(g,"card",{"uid":spell.uid,"target":aimed.id},true)
+ m=g.state.logs.size();t.check(g.dispatch(g.command(c.payload,g.state.version),g.state.version).ok,"WORDS a failing cast commits")
+ var casts=g.state.logs.slice(m).filter(func(row):return row.data.has("spell"))
+ t.check(casts.size()==1,"WORDS a cast logs one result sentence")
+ if casts.size()==1:
+  var words=casts[0].data.get("words",[])
+  t.check(Words.plain(words)==casts[0].text and casts[0].text.contains("卡牌留在手中。") and Words.split(words).filter(func(run):return run.kind!="").map(func(run):return run.kind)==["num"],"WORDS a cast keeps its runtime tail: "+casts[0].text)
+
 # A game that keeps no log, to show that writing one changes neither the random state nor the equipment.
 class Quiet extends "res://tests/game_fixture.gd":
  func _emit(_kind: String, _message: String, _data: Dictionary = {}) -> void:
@@ -291,17 +353,21 @@ static func log_words_lines(t) -> void:
 # Every words template written in core/ must be shown through its own catalog entry in both languages,
 # so no wider pattern or older entry takes it over.
 static func log_words_catalog(t) -> void:
- var quoted=RegEx.create_from_string("\"([^\"\\n]*\\{(?:who|gear|power|part|num[0-9]*|material|why|pose|from)\\}[^\"\\n]*)\"")
+ var quoted=RegEx.create_from_string("\"([^\"\\n]*\\{(?:who|gear|power|part|num|card|relic|item|from|when|order|formula|material|why|pose)[0-9]*\\}[^\"\\n]*)\"")
  var templates={}
  for file in DirAccess.get_files_at("res://core"):
   if file.get_extension()!="gd": continue
   for hit in quoted.search_all(FileAccess.get_file_as_string("res://core/"+file)): templates[hit.get_string(1)]=true
- t.check(templates.size()>=126,"WORDS templates are collected from core: %d" % templates.size())
+ t.check(templates.size()>=200,"WORDS templates are collected from core: %d" % templates.size())
  var cases=templates.keys().map(func(template):return [template])
  # Sentences that core composes from two clauses have one catalog entry of their own.
  cases.append(["{who}<施加>了捕缚，进度＋{num}，现为{num2}/100。","你被固定为{pose}。"])
  for climax in ["高潮","滑精"]: cases.append([climax+"{num}次：魔力－{num2}，快感降至{num3}。","蓄力{num} → {num2}。"])
  var marks=RegEx.create_from_string("<([^<>\\n]+)>")
+ var literal=RegEx.create_from_string("\\{[^}]*\\}|[<>]")
+ var han=RegEx.create_from_string("[\\x{3400}-\\x{9fff}]")
+ # Too wide to register as a pattern: each would take over other sentences.
+ const TOO_WIDE=["{power}结束。","在{part}使用{item}。"]
  for locale in ["en_US","ja_JP"]:
   var l=Localizer.new()
   t.check(l.set_locale(locale) and l.diagnostics().is_empty(),"WORDS catalogs load without diagnostics "+locale)
@@ -320,6 +386,10 @@ static func log_words_catalog(t) -> void:
    # The charge clause only ever follows a climax clause; alone, an older wider entry reads it.
    if clauses==["蓄力{num} → {num2}。"]:
     t.check(catalog.has(key),"WORDS %s carries the clause entry: %s" % [locale,key])
+    continue
+   # With under two Chinese characters of its own, or too wide, a template has no entry and its sentences read as before.
+   if clauses.size()==1 and clauses[0]!="{power}＋{num}。" and (clauses[0] in TOO_WIDE or han.search_all(literal.sub(clauses[0],"",true)).size()<2):
+    t.check(not catalog.has(key),"WORDS %s adds no pattern for the template: %s" % [locale,key])
     continue
    # A template with no Chinese of its own cannot be a pattern; each sentence it spells has an entry.
    if clauses==["{power}＋{num}。"]:
