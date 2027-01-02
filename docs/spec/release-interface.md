@@ -260,7 +260,7 @@ flowchart LR
 - 魔瓶表示现在能用的魔力：自瓶底到满线（瓶颈根部）是自身魔力占上限的份额，临时魔力是压在其上的另一种颜色，交界有一道暗线，层内有气泡。越过满线的部分先进瓶颈；超出上限的 25% 后瓶塞离口，其余沿两肩溢下，超出一倍时溢流最长。
   瓶身写自身魔力，有临时魔力时其上另写「+n」。存储只是瓶旁的「存储 n」，不画进瓶里。
 - 魔力文字只有一种写法：`ui/main.gd::_mana_parts` 给出自身部分与「+」临时部分，魔瓶分两行写，资源条经 `ui/main.gd::_mana_text` 写成 `a+b/max`，没有临时魔力时是 `a/max`。资源条上临时部分同样另用一种颜色，到条尾为止。
-- 魔瓶与魔力资源条（`MainMana`、`HeroMana`）的动画与每次刷新的末次写入归 `ui/main.gd::_show_mana`；资源条建立与就地更新在它之前由 `ui/main.gd::_resource_meter`、`ui/main.gd::_sync_stage_meter` 写。
+- 魔瓶与魔力资源条（`MainMana`、`HeroMana`）的动画与每次刷新的末次写入归 `ui/main.gd::_show_mana`；资源条建立与就地更新在它之前由 `ui/main.gd::_resource_meter`、`ui/main.gd::_sync_stage_meter` 写（列底捕缚条也经 `_sync_stage_meter`）。
   没有战斗场景的页面上的存储余额由 `ui/mana_flask.gd::build` 写，商店两个余额由 `ui/shop_screen.gd` 写。数值都经同一个格式函数 `core/game.gd::number`。
   填充与液面跟随数字动画（`ui/resource_feedback.gd::update_numbers`），文字与临时部分直接是提交后的数值；开启「减弱卡牌动效」时填充与液面也当帧到位，气泡静止。
 - 「＋」「－」常驻，没有面板与开合状态：能否使用与原因只读 `flask` 事实行，次数只读 `view.mana_flask`。灰显时位置与大小不变，说明里写该行原因，有次数上限时另写本回合还可存取几次。点可用的键提交一次存取，数值、液面与资源条同帧更新；提交后指针或键盘焦点仍在键上时，说明按新的事实行重新显示。
