@@ -34,6 +34,7 @@ var _legacy_patterns: Dictionary={}
 var _legacy_prefixes: Dictionary={}
 var _diagnostics: Array=[]
 var _log_decimal: RegEx
+var _action_marks: RegEx
 
 # Persisted logs can already contain formatted prose. Only normalize their
 # rendered copy, after translation, without touching identifiers or versions.
@@ -236,18 +237,21 @@ static func _legacy_source(value: String) -> Dictionary:
  pattern+=_regex_escape(literal)+"$"
  return {"pattern":pattern,"names":names,"dynamic":not names.is_empty(),"literal_weight":literal_weight,"numeric_only":numeric_only}
 
+# A catalog word marks an action word with angle brackets (data/log_words.gd); the shown sentence has none.
+func unmarked(value: String) -> String:
+ if _action_marks==null: _action_marks=RegEx.create_from_string(r"<([^<>\n]+)>")
+ return _action_marks.sub(value,"$1",true)
+
 func install_legacy_translation(language: String, document: Variant) -> bool:
  if not supported(language) or language==DEFAULT_LOCALE or not _shape(document,["schema_version","locale","messages"]) or document.schema_version!=1 or document.locale!=language or not document.messages is Array:
   _record("invalid_legacy_translation");return false
  var exact={};var patterns=[];var prefixes={};var ids={}
- # <word> marks an action word for colouring (data/log_words.gd); displayed sentences carry no marks.
- var marked=RegEx.create_from_string(r"<([^<>\n]+)>")
  for entry in document.messages:
   if not _shape(entry,["id","source","text"]) or not _identifier(entry.id) or ids.has(entry.id) or not entry.source is String or not entry.text is String or entry.source.is_empty() or entry.text.strip_edges().is_empty():
    _record("invalid_legacy_entry");return false
   ids[entry.id]=true
-  var source=marked.sub(entry.source,"$1",true)
-  var shown=marked.sub(entry.text,"$1",true)
+  var source=unmarked(entry.source)
+  var shown=unmarked(entry.text)
   var parsed=_legacy_source(source)
   if parsed.dynamic:
    var target=_template(shown)
