@@ -5,8 +5,10 @@ extends Control
 # running clockwise for clamp(durability / maximum, 0, 1) of the rounded perimeter, coloured along
 # the line low -> mid -> high (restraint_pick.durability_*). A maximum of zero or less draws no
 # stroke. A gray frame fills and edges in the neutral gray set (frame_colours) and multiplies only
-# its stroke by drag.blocked_tint; the focused frame adds an accent.focus outline. The owner sets
-# the fields and calls queue_redraw only when its value key or the part on show changes.
+# its stroke by drag.blocked_tint; the focused frame adds an accent.focus outline. A second length of
+# the same loop (`trace`) is drawn beside the stroke, so both can be read at once at any moment and
+# without colour: thin against thick, its end marked by a tick. The owner sets the fields and calls
+# queue_redraw only when its value key or the part on show changes.
 
 const Palette=preload("res://ui/visual_theme.gd")
 
@@ -15,11 +17,19 @@ const Palette=preload("res://ui/visual_theme.gd")
 const GLOW_ALPHA=0.55
 # Segments per rounded corner of the stroke path.
 const CORNER_STEPS=6
+# The second length: a line of TRACE_WIDTH of the stroke's at TRACE_ALPHA over text.body, just inside the
+# stroke, and across both at its end an opaque tick TRACE_TICK long.
+const TRACE_WIDTH=0.5
+const TRACE_ALPHA=0.45
+const TRACE_TICK=8.0
 
 var ratio=-1.0
 # Part of that stroke on show, 0..1 along its length (the entrance draws it out); it only cuts the
 # drawing, the ratio, its colours and "no maximum, no stroke" stay as they are.
 var reveal=1.0
+# The length to compare with, as a share of the loop like `ratio` (ratio_of); -1 draws none. Whoever
+# moves `ratio` away from a value and wants that value to stay readable sets it here.
+var trace=-1.0
 var line_width=2.0
 var radius=12.0
 var blocked=false
@@ -112,4 +122,24 @@ func _draw() -> void:
   var colors=PackedColorArray()
   for u in stroke.params: colors.append(color_at(u)*tint)
   draw_polyline_colors(stroke.points,colors,line_width)
+ if trace>=0.0: _draw_trace(rect)
  if focused: draw_polyline(outline(rect.grow(line_width),radius+line_width),Palette.color(&"accent.focus"),line_width)
+
+# The second length and its tick. A length of 0 is the tick alone, at the start of the loop.
+func _draw_trace(rect: Rect2) -> void:
+ var hue=Palette.color(&"text.body")
+ var inset=line_width*(1.0+TRACE_WIDTH/2.0)
+ var line: PackedVector2Array=path(rect.grow(-inset),trace,maxf(0.0,radius-inset)).points
+ if line.size()>=2: draw_polyline(line,Color(hue.r,hue.g,hue.b,TRACE_ALPHA),line_width*TRACE_WIDTH)
+ var tick=trace_tick(rect.grow(-line_width/2.0),trace,maxf(0.0,radius-line_width/2.0))
+ draw_line(tick[0],tick[1],hue,line_width)
+
+# Both ends of the tick where `share` of the loop ends: TRACE_TICK long across the line, half of it on
+# either side.
+static func trace_tick(rect: Rect2, share: float, corner: float) -> PackedVector2Array:
+ var points: PackedVector2Array=path(rect,share,corner).points
+ var loop=outline(rect,corner)
+ var at=points[-1] if points.size()>=2 else loop[0]
+ var along=(at-points[-2] if points.size()>=2 else loop[1]-loop[0]).normalized()
+ var across=Vector2(-along.y,along.x)*TRACE_TICK/2.0
+ return PackedVector2Array([at-across,at+across])

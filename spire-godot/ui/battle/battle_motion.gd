@@ -124,6 +124,50 @@ static func enemy_way(at: float) -> float:
  if at<ENEMY_OUT: return ease_out(at/ENEMY_OUT)
  return 1.0-ease_out((at-ENEMY_OUT-ENEMY_HOLD)/ENEMY_BACK)
 
+# Restraint changes on show, after the enemies' last step, on that step's clock (another feedback speed scales
+# both alike). The page comes in over CHANGE_IN as it was before, stands CHANGE_BEFORE while what stays fades
+# to CHANGE_DIM, then the changes run, CHANGE_STEP each and CHANGE_NEXT apart, all of them within
+# CHANGE_SPAN_MIN to CHANGE_SPAN_MAX; it stands CHANGE_HOLD and CHANGE_HOLD_MORE for each one after the first, up
+# to CHANGE_HOLD_MAX, and goes over CHANGE_OUT. Split over pages, each page takes CHANGE_PAGE with its changes
+# inside, less when the whole would outlast CHANGE_LIMIT. A lock travels CHANGE_LOCK_DROP pixels, a "+n" that grows
+# starts at CHANGE_COUNT_JUMP of its size; reduced motion shows what left at CHANGE_GHOST.
+const CHANGE_IN=EXPAND
+const CHANGE_BEFORE=0.35
+const CHANGE_DIM=0.35
+const CHANGE_STEP=0.37
+const CHANGE_NEXT=0.08
+const CHANGE_SPAN_MIN=CHANGE_STEP+CHANGE_NEXT
+const CHANGE_SPAN_MAX=0.8
+const CHANGE_HOLD=1.0
+const CHANGE_HOLD_MORE=0.05
+const CHANGE_HOLD_MAX=1.35
+const CHANGE_OUT=EXPAND
+const CHANGE_PAGE=0.9
+const CHANGE_LIMIT=4.5
+const CHANGE_LOCK_DROP=14.0
+const CHANGE_COUNT_JUMP=1.5
+const CHANGE_GHOST=0.5
+
+# How long `count` changes of one page run. With `swapped` a piece takes the place of another on its part: the
+# last change then starts only when the first is over.
+static func change_span(count: int, swapped: bool=false) -> float:
+ return CHANGE_SPAN_MAX if swapped else clampf(CHANGE_STEP+CHANGE_NEXT*float(count-1),CHANGE_SPAN_MIN,CHANGE_SPAN_MAX)
+
+static func change_page_seconds(pages: int) -> float:
+ return minf(CHANGE_PAGE,(CHANGE_LIMIT-CHANGE_IN-CHANGE_BEFORE-CHANGE_OUT)/float(pages))
+
+# The page on show `at` seconds in, counted from 0, and the seconds into its changes (below 0 before them).
+static func change_page(at: float, pages: int) -> int:
+ return clampi(floori((at-CHANGE_IN-CHANGE_BEFORE)/change_page_seconds(pages)),0,pages-1) if pages>1 else 0
+
+static func change_into(at: float, pages: int) -> float:
+ return at-CHANGE_IN-CHANGE_BEFORE-(float(change_page(at,pages))*change_page_seconds(pages) if pages>1 else 0.0)
+
+# The whole show: one page of `count` changes running for `span`, or `pages` of them.
+static func change_seconds(count: int, span: float, pages: int) -> float:
+ var middle=change_page_seconds(pages)*float(pages) if pages>1 else span+clampf(CHANGE_HOLD+CHANGE_HOLD_MORE*float(count-1),CHANGE_HOLD,CHANGE_HOLD_MAX)
+ return CHANGE_IN+CHANGE_BEFORE+middle+CHANGE_OUT
+
 # Scale (about 1), turn and rise of a floating icon at a moment, for a node `phase` radians along.
 static func tree_float(at: float, phase: float) -> Vector3:
  return Vector3(1.0+TREE_FLOAT_SCALE*sin(at*TREE_FLOAT_SPEEDS.x+phase),TREE_FLOAT_TURN*sin(at*TREE_FLOAT_SPEEDS.y+phase),TREE_FLOAT_RISE*sin(at*TREE_FLOAT_SPEEDS.z+2.0*phase))

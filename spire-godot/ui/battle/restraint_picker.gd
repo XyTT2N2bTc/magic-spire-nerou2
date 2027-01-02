@@ -18,6 +18,14 @@ extends Control
 # when it pages; and the keyboard walk goes on through the card's keys and over the page ends. The
 # card follows its piece on every sync and goes away with it, never taking the picker along.
 #
+# The show of what the enemies changed (the data carries `show`) draws the same look-only frames as a picture
+# that moves by itself: no control of it takes the pointer or the focus, nothing opens, pins or chooses, and
+# its own clock stands still. The owner of the clock calls `play` with a moment of it, and everything on the page is
+# drawn from that moment alone, so a rebuild in between, a skipped frame or a jump cannot leave it half way. The
+# layout is made once per page from the frames after the change and those of the pieces that left; only the look of a
+# frame says what was before. `show`: pages, rest and counts (ui/battle/restraint_changes.gd::on_show), bind, `still`
+# (reduced motion: one picture holding both sides, for the same time) and `at`, the moment to build at.
+#
 # Frames sit in the slots of ui/battle/callout_layout.gd::layout (slot = click area, never shrunk
 # by the coarse grain), laid out clear of `avoid` (canvas rects of the mixed targets raised in
 # place for this choice, handed in by the same sync; [] when none). Each frame draws a rounded
@@ -168,10 +176,17 @@ var _built=false
 var _slide_from=-1.0
 var _delay: Dictionary={}
 var _wave: Dictionary={}
+# The show: the moment on display in seconds, what each shown frame of the page tells (_mark), when it starts
+# inside the changes, how long those run, and the moment its leaders were last drawn at.
+var _at=0.0
+var _marks: Dictionary={}
+var _starts: Dictionary={}
+var _span=0.0
+var _lines_at=-1.0
 
 func configure(ui, data: Dictionary) -> void:
  _data=data;_ui=ui
- _motion=not bool(data.get("reduced_motion",false))
+ _motion=not bool(data.get("reduced_motion",false)) and not _showing()
  if not _motion: _end_fold();_entering=false;_slide_from=-1.0
  set_process(_motion and _leaving==null)
  position=Vector2.ZERO;size=Layout.CANVAS
@@ -189,6 +204,7 @@ func configure(ui, data: Dictionary) -> void:
    if _motion: _entering=true
    # A full render builds a new picker: the host hands back the page and the card it showed.
    page=String(data.get("page",""));pinned=String(data.get("pinned",""))
+   if _showing(): _at=float(data.show.at);page=_due_page()
   _build(ui)
   # Stored after the build: paging can land on another page than the one asked for (a first opening
   # asks for ""), and the next sync of the same content must match the page shown.
@@ -201,6 +217,8 @@ func configure(ui, data: Dictionary) -> void:
   if _looking(): _data.page_shown.call(page)
  else:
   _update_values()
+ if _showing():
+  _draw_show();return
  if focus_id=="" or not _has(focus_id): _set_focus(String(data.get("focus","")),false)
  _refresh_detail()
  _apply_motion()
@@ -208,6 +226,9 @@ func configure(ui, data: Dictionary) -> void:
 # Whether the source only looks (see the header).
 func _looking() -> bool:
  return bool(_data.get("plate",false))
+
+func _showing() -> bool:
+ return not _data.get("show",{}).is_empty()
 
 # The layout key as it stands (see the header): the sync's key and the region page.
 func _layout_key() -> Array:
@@ -333,7 +354,7 @@ func _build(ui) -> void:
  # Gaps follow ui/battle/battle_metrics.gd::tokens (x1.5 under the coarse grain).
  var coarse=bool(ui.battle_regions.get("coarse",false))
  var grain=1.5 if coarse else 1.0
- _tokens={"hit":float(ui.battle_regions.get("hit",56)),"gap_s":float(roundi(4*grain)),"gap_m":float(roundi(8*grain)),"gap_l":float(roundi(16*grain)),"coarse":coarse,"regions":_data.get("region_names",{}).keys(),"plate":_looking()}
+ _tokens={"hit":float(ui.battle_regions.get("hit",56)),"gap_s":float(roundi(4*grain)),"gap_m":float(roundi(8*grain)),"gap_l":float(roundi(16*grain)),"coarse":coarse,"regions":_data.get("region_names",{}).keys(),"plate":_looking() or _showing()}
  _line=3.0 if coarse else 2.0
  var portrait=EquipmentPortrait.new();portrait.name="RestraintPortrait"
  portrait.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -345,12 +366,13 @@ func _build(ui) -> void:
  var anchors=portrait.anchor_points()
  var items=[]
  for f in _data.frames:
+  if _showing() and page!="" and not _data.show.pages[page].has(f.id): continue
   var anchor: Vector2=rect.get_center()
   if anchors.has(f.part): anchor=rect.position+anchors[f.part]
   items.append({"id":f.id,"part":f.part,"region":f.region,"anchor":anchor,"grade":String(f.get("grade","open")),"link":String(f.get("link","")),"host":String(f.get("host",""))})
- _card_rect=Layout.plate_rect(_tokens) if _looking() else Layout.card_rect(_tokens,_data.card_size)
+ _card_rect=Layout.plate_rect(_tokens) if bool(_tokens.plate) else Layout.card_rect(_tokens,_data.card_size)
  _layout=Layout.layout(items,rect,_card_rect,_tokens,page,_data.get("avoid",[]))
- page=String(_layout.page)
+ if not _showing(): page=String(_layout.page)
  if _looking(): _card_rect=Layout.plate_rect(_tokens,_layout.pages.size())
  for id in _layout.stacks:
   for piece in _layout.stacks[id]: _host_of[piece]=id
@@ -366,8 +388,9 @@ func _build(ui) -> void:
  var rings=Control.new();rings.name="RestraintRings";rings.mouse_filter=Control.MOUSE_FILTER_IGNORE
  rings.size=Layout.CANVAS;add_child(rings)
  rings.draw.connect(func():_draw_rings(rings,_layout.leaders.keys(),false))
- var card=_data.card_fn.call(self,_card_rect)
- if _looking():
+ var card=_show_plate() if _showing() else _data.card_fn.call(self,_card_rect)
+ if _showing(): pass
+ elif _looking():
   # The plate is no way back: its keys and tabs act, and a right click anywhere on it leaves.
   for node in [card]+card.find_children("*","Button",true,false): _exit_on_right(node)
  else:
@@ -398,6 +421,7 @@ func _build(ui) -> void:
   _values[id]=_value(frame_id)
   _dress_stack(frame_id)
   if not _gray(frame_kind(frame_id)): _open_parts[String(_frame(frame_id).part)]=true
+ if _showing(): _stage_show()
  _apply_focus()
 
 # Region pages of the last build ([] on one screen), and the tab of one of them, `width` wide and a hit
@@ -475,8 +499,9 @@ func _dress_lock(art: Control, f: Dictionary, front: Rect2) -> void:
   badge.scale=Vector2.ONE*float(LOCK_SCALE[bool(_tokens.coarse)]);badge.position=front.position+Vector2(_line,_line)
  _place_name(art.get_node("RestraintFrameName"),front,Rect2(),_lock_lead(f))
 
+# A piece unlocked in the show wears its badge until the badge has left.
 static func _locked_view(f: Dictionary) -> bool:
- return _kind_of(f)=="view" and bool(f.get("piece",{}).get("locked",false))
+ return _kind_of(f)=="view" and (bool(f.get("piece",{}).get("locked",false)) or _told(f)=="unlock")
 
 # How far a frame's lock badge reaches in from its left edge, 0 without one.
 func _lock_lead(f: Dictionary) -> float:
@@ -900,6 +925,7 @@ func _settle() -> void:
 # The stay area of an open overlay is its shown slot and its cards, gap_s apart, so a pointer moving
 # between them never closes it.
 func _input(event: InputEvent) -> void:
+ if _showing(): return
  # Any key, mouse button or touch press (not an echo) first ends the motion under way, then goes on
  # to whatever it is meant for, so input never waits for a picture. Leaving (see leave), the node
  # ends with it: it opens or closes no overlay and handles no event itself.
@@ -970,12 +996,14 @@ func _draw_rings(layer: Control, ids: Array, deep: bool) -> void:
  var lit={}
  for id in [focus_id,hover_id]+(ids if deep else []):
   if _layout.get("frames",{}).has(id): lit[String(_frame(id).part)]=true
+ for id in _marks:
+  if _own(id)>=0.0: lit[String(_frame(id).part)]=true
  var parts={}
  for id in ids:
   var f=_frame(id)
-  var focus=deep or id==focus_id or id==hover_id
+  var focus=deep or id==focus_id or id==hover_id or (_marks.has(id) and _own(id)>=0.0)
   var hue=gray if _gray(_kind_of(f)) else base
-  var color=Color(hue.r,hue.g,hue.b,LEADER_ALPHA_FOCUS if focus else LEADER_ALPHA)
+  var color=Color(hue.r,hue.g,hue.b,(LEADER_ALPHA_FOCUS if focus else LEADER_ALPHA)*_presence(id))
   var points=PackedVector2Array(_layout.leaders[id])
   var outer: Rect2=_layout.outer[id]
   var join=outer.position.x+LEADER_TUCK if String(_layout.side[id])=="right" else outer.end.x-LEADER_TUCK
@@ -989,13 +1017,16 @@ func _draw_rings(layer: Control, ids: Array, deep: bool) -> void:
   parts[String(f.part)]=true
  if not deep:
   for link in _layout.get("links",{}):
-   layer.draw_polyline(PackedVector2Array(_layout.links[link]),Color(base.r,base.g,base.b,LEADER_ALPHA),_line)
+   var run=PackedVector2Array(_layout.links[link]);var end=_link_end(link)
+   # In the show a new link grows as its two leaders do; the entrance draws the connector whole.
+   if _showing() and _reveal(end)<1.0: run=_leader_part(run,_reveal(end))
+   if run.size()>=2: layer.draw_polyline(run,Color(base.r,base.g,base.b,LEADER_ALPHA*_presence(end)),_line)
  var indices=PackedInt32Array()
  for i in RING_SEGMENTS:
   var a=i*4;var b=((i+1)%RING_SEGMENTS)*4
   for k in 3: indices.append_array([a+k,a+k+1,b+k+1,a+k,b+k+1,b+k])
  for part in _layout.get("rings",{}):
-  if not parts.has(part) or (_looking() and not lit.has(part)): continue
+  if not parts.has(part) or ((_looking() or _showing()) and not lit.has(part)): continue
   var center: Vector2=_layout.rings[part]
   var hue=base if _open_parts.has(part) else gray
   var color=Color(hue.r,hue.g,hue.b,1.0)
@@ -1085,6 +1116,7 @@ func _apply_motion() -> void:
 # Seconds into the frame `id`'s entrance (INF once it has been settled, or never ran): the one
 # reading of the entrance clock, taken by the frame art and its leader alike.
 func _enter_own(id) -> float:
+ if _showing(): return _own(id) if _told(_frame(id))=="new" else INF
  return _clock-float(_delay.get(id,0.0)) if _entering else INF
 
 # Seconds since the overlay opened (INF when none is open): the one reading of the slide clock.
@@ -1093,7 +1125,7 @@ func _slide_elapsed() -> float:
 
 # Drawn share of a frame's leader during the entrance (1 at rest).
 func _reveal(id) -> float:
- if not _entering: return 1.0
+ if not _entering and not _showing(): return 1.0
  return Motion.ease_out(_enter_own(id)/Motion.ENTER_LEADER)
 
 # Overlay dim strength (1 at rest). Leaving, the node's own fade already covers the dim, so it is
@@ -1117,3 +1149,172 @@ static func _leader_part(points: PackedVector2Array, share: float) -> PackedVect
    out.append(points[i-1].lerp(points[i],left/step if step>0.0 else 1.0));return out
   out.append(points[i]);left-=step
  return out
+
+# --- The show (see the header). ---
+
+# What a change is called on its frame and on the plate; a new piece that only raises a "+n" is stacked.
+const CHANGE_WORDS={"new":"新增","stack":"叠加","lock":"上锁","unlock":"开锁","tighten":"加固","loosen":"松开","gone":"移除"}
+# Tag of a changed frame: on its top edge, TAG_RISE of its height above it, TAG_INSET line widths in from the
+# frame's left edge and never wider than the frame; a longer text is set smaller, as a button's.
+const TAG_RISE=0.8
+const TAG_INSET=4.0
+const TAG_PAD=5.0
+
+static func _told(f: Dictionary) -> String:
+ return String(f.get("change",{}).get("how",""))
+
+func _word(how: String) -> String:
+ return _ui._text("ui.battle.restraint.change."+how,CHANGE_WORDS[how])
+
+# Shows the moment `at`, in seconds of a standard enemy step.
+func play(at: float) -> void:
+ _at=at
+ if _due_page()!=page: turn(_due_page());return
+ _draw_show()
+
+func show_seconds() -> float:
+ return Motion.change_seconds(_marks.size(),_span,_data.show.pages.size())
+
+# How far the capture bar is on its way, 0..1.
+func bind_share() -> float:
+ return 1.0 if bool(_data.show.still) else Motion.ease_out((_at-Motion.CHANGE_IN-Motion.CHANGE_BEFORE)/Motion.CHANGE_STEP)
+
+func _due_page() -> String:
+ var pages: Array=_data.show.pages.keys()
+ return String(pages[Motion.change_page(_at,pages.size())]) if not pages.is_empty() else ""
+
+# What the shown frame `id` tells: {how, text}, {} when neither it nor a piece stacked behind it changed. The
+# heaviest change is told; one of a stacked piece names it, since its own frame is out of sight.
+func _mark(id: String) -> Dictionary:
+ var inside={}
+ for piece in _layout.stacks.get(id,[]): inside[_told(_frame(piece))]=inside.get(_told(_frame(piece)),[])+[_ui.localization.piece(String(_frame(piece).name))]
+ for how in CHANGE_WORDS:
+  if _told(_frame(id))==how: return {"how":how,"text":_ui.localization.keep(_word(how))}
+  if inside.has(how): return {"how":how,"text":_ui.localization.keep(_word("stack" if how=="new" else how))+" · "+_ui._kept("ui.feed.join","、").join(inside[how])}
+ return {}
+
+# Number of pieces stacked behind `id` that were not there before the change.
+func _fresh(id: String) -> int:
+ return _layout.stacks.get(id,[]).filter(func(piece):return _told(_frame(piece))=="new").size()
+
+# Once per build of a page: what each frame tells, its tag and its start. What leaves goes first and what takes its
+# place on the same part waits until it is gone; the rest follow in the order of the frames.
+func _stage_show() -> void:
+ mouse_behavior_recursive=Control.MOUSE_BEHAVIOR_DISABLED;focus_behavior_recursive=Control.FOCUS_BEHAVIOR_DISABLED
+ _marks.clear();_starts.clear();_lines_at=-1.0
+ for id in _layout.order:
+  var mark=_mark(id)
+  if mark.is_empty(): continue
+  _marks[id]=mark;_hang_tag(id,mark.text)
+ var out=_marks.keys().filter(func(id):return _marks[id].how=="gone")
+ var left={}
+ for id in out: left[_frame(id).part]=true
+ var order=out+_marks.keys().filter(func(id):return _marks[id].how!="gone")
+ var swapped=order.filter(func(id):return _marks[id].how=="new" and left.has(_frame(id).part))
+ _span=Motion.change_span(order.size(),not swapped.is_empty())
+ if _data.show.pages.size()>1: _span=Motion.CHANGE_SPAN_MIN
+ var last=_span-Motion.CHANGE_STEP
+ for i in order.size(): _starts[order[i]]=last*float(i)/float(maxi(1,order.size()-1))
+ for id in swapped:
+  _starts[id]=last
+  for other in out:
+   if _frame(other).part==_frame(id).part: _starts[other]=0.0
+
+# Seconds into the change of frame `id` (below 0 before it, INF for reduced motion, which is at the end of
+# every change from the first picture on).
+func _own(id) -> float:
+ if bool(_data.show.still): return INF
+ return Motion.change_into(_at,_data.show.pages.size())-float(_starts.get(id,0.0))
+
+# How much of a shown frame and its lines is there (1 outside the show): what did not change goes back, what left
+# goes once its stroke is empty.
+func _presence(id) -> float:
+ if not _showing(): return 1.0
+ var still=bool(_data.show.still)
+ if not _marks.has(id): return Motion.CHANGE_DIM if still else lerpf(1.0,Motion.CHANGE_DIM,Motion.ease_out((_at-Motion.CHANGE_IN)/Motion.CHANGE_BEFORE))
+ if _told(_frame(id))!="gone": return 1.0
+ return Motion.CHANGE_GHOST if still else 1.0-Motion.ease_out(_own(id)/Motion.CHANGE_STEP*2.0-1.0)
+
+func _link_end(link: String) -> String:
+ for id in _frames:
+  if String(_frame(id).link)==link: return id
+ return ""
+
+# Everything on the page at the moment `_at`; what stands still is not drawn again.
+func _draw_show() -> void:
+ var still=bool(_data.show.still);var total=show_seconds()
+ modulate.a=1.0 if still else Motion.ease_out(_at/Motion.CHANGE_IN)*(1.0-Motion.ease_out((_at-total+Motion.CHANGE_OUT)/Motion.CHANGE_OUT))
+ _apply_motion()
+ for id in _frames: _draw_change(String(id),still)
+ var into=clampf(Motion.change_into(_at,_data.show.pages.size()),-Motion.CHANGE_BEFORE,_span)
+ if into!=_lines_at:
+  _lines_at=into
+  get_node("RestraintRings").queue_redraw()
+
+func _draw_change(id: String, still: bool) -> void:
+ var f=_frame(id);var change: Dictionary=f.get("change",{});var how=_told(f)
+ var button: Control=_frames[id];var art: Control=button.get_node("RestraintFrameArt");var stroke=_stroke(button)
+ var presence=_presence(id)
+ if art.modulate.a!=presence: art.modulate.a=presence
+ var own=_own(id);var begun=_marks.has(id) and own>=0.0
+ var share=Motion.ease_out(own/Motion.CHANGE_STEP)
+ if not change.is_empty() and how!="new" and float(f.maximum)>0.0:
+  var from=Stroke.ratio_of(float(change.from.durability),float(change.from.maximum))
+  var to=0.0
+  if how=="gone": share=Motion.ease_out(own/Motion.CHANGE_STEP*2.0)
+  else: to=Stroke.ratio_of(float(change.to.durability),float(change.to.maximum))
+  # What left keeps its old length in a still picture: it is not there to show a new one.
+  var ratio=from if still and how=="gone" else lerpf(from,to,share)
+  var trace=from if begun and how in ["tighten","loosen"] else -1.0
+  if stroke.ratio!=ratio or stroke.trace!=trace: stroke.ratio=ratio;stroke.trace=trace;stroke.queue_redraw()
+ if stroke.focused!=begun: stroke.focused=begun;stroke.queue_redraw()
+ var tag=button.get_node_or_null("RestraintChangeTag")
+ if tag!=null: tag.modulate.a=1.0 if still else Motion.ease_out(own/Motion.ENTER_LEADER)
+ if how in ["lock","unlock"]:
+  var badge=art.get_node("RestraintFrameLock")
+  if not badge.has_meta("place"): badge.set_meta("place",badge.position)
+  # A lock drops shut on the frame, an opened one lifts off it and is gone.
+  var on=share if how=="lock" else 1.0-share
+  badge.modulate.a=Motion.CHANGE_GHOST if still and how=="unlock" else on
+  badge.position=Vector2(badge.get_meta("place"))-Vector2(0.0,Motion.CHANGE_LOCK_DROP*(1.0-on))
+ var fresh=_fresh(id)
+ if fresh==0: return
+ var count: int=_layout.stacks[id].size()-(0 if begun else fresh)
+ var number: Control=art.get_node("RestraintStackCount");var digits: Label=number.get_node("RestraintStackDigits")
+ number.visible=count>0;art.get_node("RestraintStack").visible=count>0
+ _ui.localization.write(digits,&"text",_ui.localization.keep("+%d" % count))
+ number.pivot_offset=number.size/2.0
+ number.scale=Vector2.ONE*(lerpf(Motion.CHANGE_COUNT_JUMP,1.0,share) if begun else 1.0)
+
+# The tag of a changed frame, on the button and not in its art: it stays when the frame of a piece that left is gone.
+func _hang_tag(id: String, text: String) -> void:
+ var front: Rect2=_layout.drawn[id];front.position-=Rect2(_layout.frames[id]).position
+ var tag=PanelContainer.new();tag.name="RestraintChangeTag";tag.mouse_filter=Control.MOUSE_FILTER_IGNORE;tag.z_index=1
+ var style=Stroke.box(Palette.color(&"restraint_pick.count_bg"),Palette.color(&"accent.focus"),_line*COUNT_PAD_Y,_line)
+ style.content_margin_left=TAG_PAD;style.content_margin_right=TAG_PAD
+ tag.add_theme_stylebox_override("panel",style)
+ var label=_ui._label(text,FONT_BODY,Palette.color(&"accent.focus"));label.name="RestraintChangeWord"
+ label.autowrap_mode=TextServer.AUTOWRAP_OFF;tag.add_child(label);_frames[id].add_child(tag)
+ var room=front.size.x-_line*TAG_INSET*2.0
+ label.add_theme_font_size_override("font_size",Palette.fit_font_size(label.get_theme_font("font"),label.text,room-TAG_PAD*2.0,FONT_BODY,_ui.BUTTON_FONT_FLOOR))
+ var wanted=tag.get_combined_minimum_size()
+ if wanted.x>room: label.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS;label.clip_text=true
+ tag.size=Vector2(minf(wanted.x,room),wanted.y)
+ tag.position=front.position+Vector2(_line*TAG_INSET,-wanted.y*TAG_RISE)
+
+# The plate of the show in the played card's corner: what changed, one line per kind and the pieces not drawn.
+func _show_plate() -> Control:
+ var show: Dictionary=_data.show
+ var plate=PanelContainer.new();plate.name="RestraintChangePlate";plate.mouse_filter=Control.MOUSE_FILTER_IGNORE
+ var frame=Palette.surface();frame.set_content_margin_all(_tokens.gap_m);plate.add_theme_stylebox_override("panel",frame)
+ var column=VBoxContainer.new();column.add_theme_constant_override("separation",int(_tokens.gap_s));plate.add_child(column)
+ var line=func(node: String, text: String, token: StringName) -> void:
+  var label=_ui._label(text,FONT_BODY,Palette.color(token));label.name=node;column.add_child(label)
+ line.call("RestraintChangeTitle",_ui._kept("ui.battle.restraint.change.title","拘束变化"),&"accent.primary")
+ for how in CHANGE_WORDS:
+  if show.counts.has(how): line.call("RestraintChangeLine_"+how,_ui._kept("ui.battle.restraint.change.line","{how} {count} 件",{"how":_word(how),"count":show.counts[how]}),&"text.body")
+ if not show.bind.is_empty(): line.call("RestraintChangeLine_bind",_ui._kept("ui.battle.restraint.change.bind","捕缚 ＋{amount}",{"amount":_data.number.call(float(show.bind.to)-float(show.bind.from))}),&"state.danger")
+ if int(show.rest)>0: line.call("RestraintChangeRest",_ui._kept("ui.battle.restraint.change.rest","其余 {count} 件未变",{"count":show.rest}),&"text.muted")
+ add_child(plate)
+ plate.position=_card_rect.position;plate.size=Vector2(_card_rect.size.x,0.0)
+ return plate

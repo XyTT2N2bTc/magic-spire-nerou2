@@ -21,6 +21,8 @@ var next_at=0.0
 var entry: Button
 var phase=""
 var scene_hidden=false
+# Out of sight with its clock stopped (see hold).
+var held=false
 const ACTIVE_PHASES=["battle","prepare","reward"]
 const FINAL_PHASES=["captured","prison_end"]
 
@@ -59,8 +61,17 @@ func sync(view: Dictionary, hidden: bool) -> void:
   clear();encounter=view.encounter
  if phase not in ACTIVE_PHASES and phase not in FINAL_PHASES:
   clear();hide();return
- visible=not hidden and (phase in ACTIVE_PHASES or not pending.is_empty() or not rows.is_empty())
+ visible=_on_page()
  entry.disabled=is_instance_valid(ui.enemy_feedback)
+
+func _on_page() -> bool:
+ return not held and not scene_hidden and (phase in ACTIVE_PHASES or not pending.is_empty() or not rows.is_empty())
+
+# Hides the strip while something else has the page, without a second of it passing: no row fades or comes
+# in until it is let go (only writer: ui/main.gd::_set_restraint_show).
+func hold(on: bool) -> void:
+ held=on;visible=_on_page()
+ set_process(not on and (not pending.is_empty() or not rows.is_empty()))
 
 func clear() -> void:
  pending.clear();released.clear();seen_end=-1;clock=0;next_at=0

@@ -148,6 +148,50 @@
       "text": "无锁",
       "context": "拘束详情卡的锁状态，这件不能上锁"
     },
+    "ui.battle.restraint.change.title": {
+      "text": "拘束变化",
+      "context": "拘束变化演出左上小牌的标题"
+    },
+    "ui.battle.restraint.change.new": {
+      "text": "新增",
+      "context": "拘束变化演出的框旁短标：多了一件"
+    },
+    "ui.battle.restraint.change.stack": {
+      "text": "叠加",
+      "context": "拘束变化演出的框旁短标：外层框下多压了一件，后面接件名"
+    },
+    "ui.battle.restraint.change.lock": {
+      "text": "上锁",
+      "context": "拘束变化演出的框旁短标：由未锁变已锁"
+    },
+    "ui.battle.restraint.change.unlock": {
+      "text": "开锁",
+      "context": "拘束变化演出的框旁短标：由已锁变未锁"
+    },
+    "ui.battle.restraint.change.tighten": {
+      "text": "加固",
+      "context": "拘束变化演出的框旁短标：紧度档升高"
+    },
+    "ui.battle.restraint.change.loosen": {
+      "text": "松开",
+      "context": "拘束变化演出的框旁短标：紧度档降低"
+    },
+    "ui.battle.restraint.change.gone": {
+      "text": "移除",
+      "context": "拘束变化演出的框旁短标：少了一件"
+    },
+    "ui.battle.restraint.change.line": {
+      "text": "{how} {count} 件",
+      "context": "拘束变化演出左上小牌，每类变化一行，{how} 是短标"
+    },
+    "ui.battle.restraint.change.bind": {
+      "text": "捕缚 ＋{amount}",
+      "context": "拘束变化演出左上小牌，捕缚进度升高的量"
+    },
+    "ui.battle.restraint.change.rest": {
+      "text": "其余 {count} 件未变",
+      "context": "拘束变化演出左上小牌末行，没有画出来的件数"
+    },
     "ui.art.inspect.fit": {
       "text": "适应屏幕",
       "context": "原图检视缩放切换"

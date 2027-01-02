@@ -12,6 +12,7 @@ const CardReveal=preload("res://ui/card_reveal.gd")
 const DropTarget=preload("res://ui/drop_target.gd")
 const DragTargets=preload("res://ui/drag_targets.gd")
 const RestraintPicker=preload("res://ui/battle/restraint_picker.gd")
+const RestraintChanges=preload("res://ui/battle/restraint_changes.gd")
 const RestraintSummary=preload("res://ui/battle/restraint_summary.gd")
 const BattleFilter=preload("res://ui/battle/battle_filter.gd")
 const TargetQueries=preload("res://ui/target_queries.gd")
@@ -154,6 +155,9 @@ var restraint_focus=""
 # The frame whose detail card is pinned while the picker only looks ("" = none), for the same reason.
 # Its only writer is _set_restraint_pinned.
 var restraint_pinned=""
+# The enemies' changes while they are on show: {version, frames, bind (ui/battle/restraint_changes.gd::between),
+# speech_left: milliseconds the bubble still had}; {} otherwise. Only writer: _set_restraint_show.
+var restraint_show={}
 # The reuse slot of _restraint_offers ({view, version, reads: [[source, rows], ...]}); its only writer.
 var _restraint_offers_slot={}
 var expanded_body_regions: Array=[]
@@ -239,7 +243,7 @@ var speech_deadline=0
 var speech_group: Control
 
 func _process(_delta: float) -> void:
- if speech_deadline>0 and Time.get_ticks_msec()>=speech_deadline: _dismiss_speech()
+ if speech_deadline>0 and restraint_show.is_empty() and Time.get_ticks_msec()>=speech_deadline: _dismiss_speech()
  _refresh_seed_chip()
  _queue_takeover_step()
  _expire_manual_pick()
@@ -268,7 +272,7 @@ func _speech_visible(id: String) -> bool:
  if speech_id!=id:
   speech_id=id
   speech_deadline=Time.get_ticks_msec()+5000
- return speech_deadline>Time.get_ticks_msec()
+ return int(restraint_show.speech_left)>0 if not restraint_show.is_empty() else speech_deadline>Time.get_ticks_msec()
 
 # The only writer of battle_regions. A size change that leaves the table equal does not render;
 # a changed table re-renders the whole page once (never on a click or submit path).
@@ -1118,7 +1122,8 @@ const PRESENT_ADJACENCY={
  "_restraint_mixed_targets":[],
  "_restraint_source":["_restraint_offers"],
  "_restraint_offers":[],
- "_restraint_frames":["_restraint_offers"],
+ "_restraint_frames":["_restraint_offers","_restraint_frame"],
+ "_restraint_frame":[],
  "_body_overlay_region":["_body_region_for","_ordered_body_regions"],
  "_body_region_for":[],
  "_ordered_body_regions":[],
@@ -3124,6 +3129,8 @@ func _body_drawer() -> void:
 # restraint (the source aims at restraints, or only looks at them) or card (the selected card aims at
 # body parts). "" means closed. A drag never opens it.
 func _body_overlay_mode() -> String:
+ # The changes on show stand before every choice: no input reaches one until they are over.
+ if not restraint_show.is_empty(): return "restraint" if is_instance_valid(layout) else ""
  if _selecting_hand() or not is_instance_valid(layout): return ""
  if player_pick: return "pick"
  if not show_body: return ""
@@ -3206,6 +3213,13 @@ func _body_overlay_sync(usable=null) -> void:
   var hand=view.hand.filter(func(c):return c.uid==selected_card)
   var manual=String(source.get("kind",""))=="manual"
   var looking=String(source.get("kind",""))=="inspect"
+  # The show of the changes (ui/battle/restraint_picker.gd header) is handed its frames, what each one tells
+  # and the moment to draw; it takes no choice, no focus and no page from here and gives none back.
+  var show={}
+  if String(source.get("kind",""))=="changes":
+   show=RestraintChanges.on_show(frames,CalloutLayout.SPREAD_MAX)
+   show.merge({"bind":restraint_show.bind,"still":display_settings.reduced_card_motion,"at":enemy_feedback.shown if is_instance_valid(enemy_feedback) else 0.0})
+   frames=show.frames
   # Looking, the overview plate stands in the played card's place and its region lines are the tabs.
   var plate=_restraint_plate() if looking else {}
   var regions={}
@@ -3214,14 +3228,14 @@ func _body_overlay_sync(usable=null) -> void:
   var avoid=_restraint_avoid_rects(raised)
   picker.configure(self,{
    "key":[_restraint_source_id(source),bool(source.get("free",false)),localization.locale,battle_regions.get("hit",56),battle_regions.get("coarse",false),RestraintPicker.presentation_key(frames),avoid,plate],
-   "frames":frames,"avoid":avoid,"focus":restraint_focus,"region_names":regions,"focus_changed":func(id):_set_restraint_focus(id),
+   "frames":frames,"show":show,"avoid":avoid,"focus":restraint_focus,"region_names":regions,"focus_changed":func(id):_set_restraint_focus(id),
    "reduced_motion":display_settings.reduced_card_motion,
    "card_size":card_buttons[selected_card].size if card_buttons.has(selected_card) else Vector2(170,230),
    "plate":looking,"page":_body_overlay_region() if looking else "","pinned":restraint_pinned,"number":game.number,
    "pin_changed":func(id):_set_restraint_pinned(id),"page_shown":func(region):_see_body_regions(region),
    # The card's fireball key opens the same picker for the fireball, on that frame; it sends nothing.
    "cast":func(id):_open_restraint_pick({"action_type":"fireball","form":int(attack_forms.get("fireball",0)),"version":int(source.version)},id),
-   "refusals_fn":func():return (_manual_refusals(frames) if manual or _bare_hand_open() else {}) if manual or looking else (game.target_refusals("card",{"uid":String(source.card_uid),"free":bool(source.free),"ends":true}) if source.has("card_uid") else game.target_refusals("attack",{"type":String(source.action_type),"form":int(source.form)})),
+   "refusals_fn":func():return {} if not show.is_empty() else (_manual_refusals(frames) if manual or _bare_hand_open() else {}) if manual or looking else (game.target_refusals("card",{"uid":String(source.card_uid),"free":bool(source.free),"ends":true}) if source.has("card_uid") else game.target_refusals("attack",{"type":String(source.action_type),"form":int(source.form)})),
    "end_key":game.Cards.link_end_key,
    "choose":func(row):_restraint_choose(row,picker,int(source.version)),
    "dismiss":func():_dismiss_top_layer(),
@@ -3446,8 +3460,10 @@ const RESTRAINT_MIXED_NODES={"guard_bind":["HeroGuardBindCaption","HeroGuardBind
 # Mixed targets of a picker source: stable target ids among TargetQueries.MIXED_TARGETS it has a
 # usable card row on (the capture bar; an unusable row stays under the dim layer), plus the cell door when the door receiver's own entry
 # (_door_candidate, through _restraint_door) gives a usable row. Empty source -> none; a fireball,
-# bare-hand or look-only source (no card_uid) has no row on the capture bar or the cell door -> none.
+# bare-hand or look-only source (no card_uid) has no row on the capture bar or the cell door -> none. The
+# show of the changes raises the capture bar when the bind rose, to be seen only.
 func _restraint_mixed_targets(source: Dictionary) -> Array:
+ if String(source.get("kind",""))=="changes": return [] if restraint_show.bind.is_empty() else ["guard_bind"]
  if source.is_empty() or not source.has("card_uid"): return []
  var out=[]
  for c in TargetQueries.select(view,"card",{"uid":String(source.card_uid),"free":bool(source.free)}):
@@ -3467,7 +3483,9 @@ func _restraint_door(source: Dictionary) -> Dictionary:
 # last two only while their version is current. The three never overlap (_open_restraint_pick). With the
 # layer open and none of them aiming at a restraint it only looks: {kind:"inspect"}, always at the
 # current version, so a changed situation never closes it.
+# Before all of them, while the enemies' changes are on show: {kind:"changes"}, from restraint_show alone.
 func _restraint_source() -> Dictionary:
+ if not restraint_show.is_empty(): return {"kind":"changes","version":int(restraint_show.version)}
  if selected_card=="" and manual_pick_version>=0:
   return {"kind":"manual","version":manual_pick_version} if manual_pick_version==int(view.version) else {}
  if selected_card=="":
@@ -3517,10 +3535,17 @@ func _restraint_offers(source: Dictionary) -> Array:
 # the same three conditions itself. Every step raises the layer (_outer_cover_at only takes
 # strictly higher layers), so the climb ends within the part's frame count; the end has its own
 # frame. Links never stack and never host.
+# The show of the changes reads no row (every frame is `view`) and adds `change` (what
+# ui/battle/restraint_changes.gd::between says of the frame, {} for nothing) and `cover`, and a frame, last of its
+# part, for each piece that left. There a piece only stacks under a cover that was worn before the change, so
+# the picture starts as the body was; a piece with a change of its own is told on its own frame (`cover` still
+# names the frame it lies under), except a new one, which raises that cover's "+n".
 func _restraint_frames(source: Dictionary) -> Array:
  var quick=preload("res://ui/quick_release_bar.gd")
  var links=TargetQueries.link_ids(view)
- var rows=_restraint_offers(source)
+ var showing=String(source.get("kind",""))=="changes"
+ var changes: Dictionary=restraint_show.frames if showing else {}
+ var rows=[] if showing else _restraint_offers(source)
  var standing=quick.release_standing(rows)
  var offers={};var link_rows={}
  for c in rows:
@@ -3552,18 +3577,15 @@ func _restraint_frames(source: Dictionary) -> Array:
    if seen.has(key): continue
    seen[key]=true
    var e=entries[id].equipment
-   var name=String(e.name)+"·"+String(body.name) if link else String(e.name)
    var row: Dictionary=offers.get(key,{})
    for c in link_rows.get(target,[]):
     if TargetQueries.release_frame_id(view,c.payload,links,String(body.id))==key and (row.is_empty() or (bool(c.valid) and not bool(row.valid))): row=c
    var grade="blocked"
-   if looking: grade="view"
+   if looking or showing: grade="view"
    elif not row.is_empty() and bool(row.valid): grade="clears" if quick.release_after(row)==0.0 else "open"
-   var frame={"id":key,"target":target,"link":target if link else "","part":String(body.id),"slots":body.get("slots",[String(body.id)]),"region":BodyOverlay.region_for(view,String(body.id)),"name":name,"durability":e.get("durability",0),"maximum":e.get("maximum",0),"row":row,"grade":grade,"tier":int(e.get("tier",0)),"host":""}
-   if looking:
-    frame.merge({"piece":e,"places":places.get(id,[]),"fire":fire.get(target,{})})
-    # A lock-only piece has no durability (its 1 / 1 is a placeholder): the frame draws no stroke.
-    if bool(e.get("lock_only",false)): frame.maximum=0
+   var frame=_restraint_frame(key,body,e,link,row,grade)
+   if looking: frame.merge({"places":places.get(id,[]),"fire":fire.get(target,{})})
+   if showing: frame.change=changes.get(key,{})
    if link: ends.append(frame)
    else:
     own[target]=frame;ranked[target]=e
@@ -3578,7 +3600,7 @@ func _restraint_frames(source: Dictionary) -> Array:
    var pick=""
    for c in covers:
     var cover=String(c)
-    if not own.has(cover): continue
+    if not own.has(cover) or RestraintChanges.told(own[cover])=="new": continue
     if pick=="" or int(ranked[cover].get("layer",0))>int(ranked[pick].get("layer",0)) or (int(ranked[cover].get("layer",0))==int(ranked[pick].get("layer",0)) and int(place[cover])<int(place[pick])): pick=cover
    return pick
   for e in ordered:
@@ -3591,9 +3613,26 @@ func _restraint_frames(source: Dictionary) -> Array:
     host=next;steps+=1
    assert(host=="" or cover_of.call(host)=="","_restraint_frames: the cover climb ends on a frame of its own")
    own[target].host=host
+   if showing:
+    own[target].cover=host
+    if not RestraintChanges.told(own[target]) in ["","new"]: own[target].host=""
    frames.append(own[target])
   frames.append_array(ends)
+  for key in changes:
+   if changes[key].how!="gone" or changes[key].part!=String(body.id): continue
+   var gone=_restraint_frame(key,body,changes[key].from,bool(changes[key].from.linked),{},"view")
+   gone.change=changes[key];frames.append(gone)
  return frames
+
+# One picker frame of the projected piece `e` on `body`; a look-only one (grade `view`) carries the whole
+# piece. A lock-only piece has no durability (its 1 / 1 is a placeholder): looked at, its frame draws no stroke.
+func _restraint_frame(key: String, body: Dictionary, e: Dictionary, link: bool, row: Dictionary, grade: String) -> Dictionary:
+ var target=String(e.id)
+ var frame={"id":key,"target":target,"link":target if link else "","part":String(body.id),"slots":body.get("slots",[String(body.id)]),"region":BodyOverlay.region_for(view,String(body.id)),"name":String(e.name)+"·"+String(body.name) if link else String(e.name),"durability":e.get("durability",0),"maximum":e.get("maximum",0),"row":row,"grade":grade,"tier":int(e.get("tier",0)),"host":""}
+ if grade=="view":
+  frame.piece=e
+  if bool(e.get("lock_only",false)): frame.maximum=0
+ return frame
 
 # A selectable frame's submit: the picker leaves the layout first (a submit may rebuild it) and,
 # once the submit landed, stays as RestraintPickerLeaving while the chosen stroke runs back to the
@@ -3640,6 +3679,39 @@ func _restraint_choose(row: Dictionary, picker: Control, opened: int) -> void:
 # The only writer of restraint_focus.
 func _set_restraint_focus(id: String) -> void:
  restraint_focus=id
+
+# The only writer of restraint_show, called by the enemies' presenter alone (ui/enemy_feedback.gd): what changed
+# opens the look at the body over the page, {} takes it away and leaves the page as it stood. No command, no
+# render and no other field. The time of the page stands still for as long: the bubble keeps what it had
+# left and the live feed stops.
+func _set_restraint_show(changes: Dictionary) -> void:
+ if changes.is_empty() and restraint_show.is_empty(): return
+ var now=Time.get_ticks_msec()
+ if changes.is_empty():
+  if speech_deadline>0: speech_deadline=now+int(restraint_show.speech_left)
+  restraint_show={}
+  if not view.guard_bind.is_empty(): _show_guard_bind(view.guard_bind.value)
+ else: restraint_show=changes.merged({"version":int(view.version),"speech_left":maxi(0,speech_deadline-now)})
+ if is_instance_valid(battle_feed): battle_feed.hold(not restraint_show.is_empty())
+ _body_overlay_sync()
+
+# Draws the show `at` seconds in, on the clock of a standard enemy step: the picker, the dim layer with it and
+# the capture bar on its way. False once it is over, or when there is no page to draw on.
+func _play_restraint_show(at: float) -> bool:
+ var picker=layout.get_node_or_null("RestraintPicker") if is_instance_valid(layout) else null
+ if restraint_show.is_empty() or picker==null: return false
+ picker.play(at)
+ var filter=layout.get_node_or_null("BattleFilter")
+ if filter!=null: filter.modulate.a=picker.modulate.a
+ var bind: Dictionary=restraint_show.bind
+ if not bind.is_empty(): _show_guard_bind(lerpf(bind.from,bind.to,picker.bind_share()))
+ return at<picker.show_seconds()
+
+# The capture bar at a value on its way; its own one is written by _sync_hero_stage_meters.
+func _show_guard_bind(value: float) -> void:
+ var bar=_stage_control("HeroGuardBind");var number=_stage_control("HeroGuardBindValue")
+ if is_instance_valid(bar): bar.value=value
+ if is_instance_valid(number): number.text=_meter_value_text("HeroGuardBind",value if value==float(view.guard_bind.value) else roundf(value),view.guard_bind.maximum)
 
 # The only writer of restraint_pinned.
 func _set_restraint_pinned(id: String) -> void:
@@ -5181,6 +5253,8 @@ func _notification(what: int) -> void:
  if what==NOTIFICATION_WM_GO_BACK_REQUEST:
   touch_input.cancel();_hide_term()
   if touch_input.dismiss_popup(): return
+  if is_instance_valid(enemy_feedback) and not enemy_feedback.changes.is_empty():
+   enemy_feedback.finish();return
   var modal=modal_region()
   if modal!=null:
    if modal.has_method("dismiss"): modal.dismiss();return

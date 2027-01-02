@@ -1,6 +1,7 @@
 extends RefCounted
 const Palette=preload("res://ui/visual_theme.gd")
 const DisplayNumbers=preload("res://data/display_numbers.gd")
+const RestraintChanges=preload("res://ui/battle/restraint_changes.gd")
 
 # Post-commit feedback consumes structured damage records. It never forecasts or
 # modifies damage, intent, timing, resources or the command that produced it.
@@ -237,6 +238,10 @@ static func play_entry(ui) -> void:
  steps({"logs":[]},ui.view,[],entry_binds)
  for index in entry_binds: play_bind(ui,index)
 
+# Phases whose page the changed restraints are shown on, once the enemies are done. An arrest has its own
+# picture of what is worn.
+const CHANGE_PHASES=["battle","prepare","reward"]
+
 static func play(ui, before: Dictionary, payload: Dictionary={}, sounds: Array=[]) -> void:
  sync_feed(ui)
  if is_instance_valid(ui.battle_feed) and before.phase=="battle" and ui.view.phase in ui.battle_feed.ACTIVE_PHASES+ui.battle_feed.FINAL_PHASES: ui.battle_feed.enqueue(before,ui.view)
@@ -249,6 +254,8 @@ static func play(ui, before: Dictionary, payload: Dictionary={}, sounds: Array=[
  var presenter=preload("res://ui/enemy_feedback.gd").new()
  presenter.name="EnemyActionFeedback"
  presenter.ui=ui;presenter.queue=queue;presenter.duration=ui.feedback_duration
+ # The one comparison of this commit: every step of every round in it makes one net change.
+ if ui.view.phase in CHANGE_PHASES: presenter.changes=RestraintChanges.between(before,ui.view)
  ui.enemy_feedback=presenter
  ui.add_child(presenter)
  if is_instance_valid(ui.battle_feed): ui.battle_feed.entry.disabled=true

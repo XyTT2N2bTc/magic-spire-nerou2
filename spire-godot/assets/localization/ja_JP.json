@@ -310,6 +310,50 @@
       "source": "无锁",
       "text": "錠なし"
     },
+    "ui.battle.restraint.change.title": {
+      "source": "拘束变化",
+      "text": "拘束の変化"
+    },
+    "ui.battle.restraint.change.new": {
+      "source": "新增",
+      "text": "追加"
+    },
+    "ui.battle.restraint.change.stack": {
+      "source": "叠加",
+      "text": "重ね"
+    },
+    "ui.battle.restraint.change.lock": {
+      "source": "上锁",
+      "text": "施錠"
+    },
+    "ui.battle.restraint.change.unlock": {
+      "source": "开锁",
+      "text": "解錠"
+    },
+    "ui.battle.restraint.change.tighten": {
+      "source": "加固",
+      "text": "強化"
+    },
+    "ui.battle.restraint.change.loosen": {
+      "source": "松开",
+      "text": "緩み"
+    },
+    "ui.battle.restraint.change.gone": {
+      "source": "移除",
+      "text": "除去"
+    },
+    "ui.battle.restraint.change.line": {
+      "source": "{how} {count} 件",
+      "text": "{how} {count}件"
+    },
+    "ui.battle.restraint.change.bind": {
+      "source": "捕缚 ＋{amount}",
+      "text": "捕縛 ＋{amount}"
+    },
+    "ui.battle.restraint.change.rest": {
+      "source": "其余 {count} 件未变",
+      "text": "他{count}件は変化なし"
+    },
     "ui.art.inspect.fit": {
       "source": "适应屏幕",
       "text": "画面に合わせる"
