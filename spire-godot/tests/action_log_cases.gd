@@ -2,6 +2,7 @@ extends RefCounted
 const Game=preload("res://tests/game_fixture.gd")
 const Copy=preload("res://core/action_copy.gd")
 const Words=preload("res://data/log_words.gd")
+const Replacement=preload("res://core/equipment_replacement.gd")
 const Localizer=preload("res://ui/localization.gd")
 
 static func prepare_failure(g) -> void:
@@ -17,6 +18,9 @@ static func run(t) -> void:
  shared_rounds(t)
  log_words_guard(t)
  log_words_producers(t)
+ log_words_restraints(t)
+ log_words_rope_moves(t)
+ log_words_lines(t)
  log_words_catalog(t)
  log_words_saved(t)
  var g=Game.new(42)
@@ -169,6 +173,116 @@ static func log_words_producers(t) -> void:
  var hidden=g.state.logs.back()
  t.check(g.state.logs.size()==m+1 and hidden.text==e.name+"的行动已隐藏：视线受阻。" and not hidden.data.has("words"),"WORDS hidden preparation logs one sentence and stores none of it")
 
+static func battle(encounter: String):
+ var g=Game.new(42)
+ g.state.room_encounters.entrance=encounter
+ g._start_battle()
+ return g
+
+# Domain: the other enemy and restraint sentences, one real producer call per file that writes them.
+static func log_words_restraints(t) -> void:
+ var g=battle("drone_operator_solo");var e=g.state.enemies[0]
+ var m=g.state.logs.size();g.DroneOperator.summon(g,e,false)
+ logged(t,g,m,"召唤无人机 · "+g.state.enemies.back().name,["who"])
+ g=battle("iron_man_solo");e=g.state.enemies.filter(func(row):return row.type=="iron_man")[0]
+ m=g.state.logs.size();g.IronMan.execute(g,e,{"kind":"iron_stunned"});logged(t,g,m,e.name+"的捕缚系统失灵，本回合停在原地。",["who"])
+ m=g.state.logs.size();g.IronMan.upgrade(g,e)
+ logged(t,g,m,e.name+"强化升至%d层：此后捕缚值＋5，并获得第%d组强化。" % [e.iron_enhancements,(e.iron_enhancements-1)%4+1],["who","num","num","act","num"])
+ g=battle("puppeteer_solo");e=g.state.enemies.filter(func(row):return row.type=="puppeteer")[0]
+ g.Puppets.summon(g,e)
+ m=g.state.logs.size();g.Puppets.execute(g,e,{"kind":"puppet_awaken"});logged(t,g,m,e.name+"赋予玩偶「引敌缚咒」。",["who","power"])
+ g=battle("rope_master_solo");e=g.state.enemies[0]
+ m=g.state.logs.size();g.RopeArt.execute(g,e,{"kind":"art_refill"})
+ logged(t,g,m,"绳索补充至%d/%d。" % [e.rope_art.stock,g.RopeArt.stock_limit(e)],["num","num"])
+ g=battle("succubus_detective_solo");e=g.state.enemies[0]
+ m=g.state.logs.size();g.Detective.execute(g,e,g.Detective.TIGHTEN)
+ logged(t,g,m,"全身拘束具收紧一档，%d张「挑弄」混入抽牌堆。" % (1+g.state.security),["num","power"])
+ g=Game.new(42);e=g.state.enemies[0]
+ m=g.state.logs.size();g.Mechs.execute(g,e,"mech_stun");logged(t,g,m,e.name+"因护甲破裂而眩晕。",["who"])
+ g=battle("binding_box_plus_solo");e=g.state.enemies[0]
+ m=g.state.logs.size();g.BindingBoxPlus.execute(g,e,"plus_curse");logged(t,g,m,e.name+"对你施加了「法术诅咒」。",["who","act","power"])
+ m=g.state.logs.size();g.BindingBoxPlus.depart(g,e);logged(t,g,m,e.name+"吹哨告状，警戒度升至%d级。" % g.state.security,["who","num"])
+ g=Game.new(42)
+ var rope=g.add_fixture("wrist",4.0,10.0,false,0,"rope")
+ m=g.state.logs.size();g.Cards.SelfBinding.resolve(g,{"type":"self_binding","x":1,"free":false})
+ logged(t,g,m,"自缚：%s紧度1 → 2档。" % rope.name,["gear","num","num"])
+ g=Game.new(42)
+ var host=g._install_template("rope","upper_arm",4,10,false,"fixture")
+ m=g.state.logs.size();g.Shoulders.install(g,host,"belt",2,"fixture")
+ var strap=host.shoulders.pieces[0]
+ logged(t,g,m,"%s已连到%s，紧度%d档。" % [strap.name,g._equipment_name(host),g.equipment_tier(strap)],["gear","gear","num"])
+ g=Game.new(42)
+ var arm=g.add_fixture("wrist",10.0,10.0,false,0,"rope")
+ m=g.state.logs.size();g.Binding.refresh(g,arm)
+ logged(t,g,m,"%s形成了%s，将手臂固定在身后。" % [arm.name,g.Binding.NAMES[arm.binding.kind]],["gear","gear"])
+ g=Game.new(42);g.state.evasion=2
+ m=g.state.logs.size();g.Application.evade(g,"fixture");logged(t,g,m,"闪避抵消了这次拘束具施加，剩余1层。",["power","num"])
+ g=Game.new(42)
+ var item=g.add_fixture("wrist",4.0,10.0,false,0,"rope")
+ m=g.state.logs.size();g.EquipmentEnchantments.attach(g,item,g.EquipmentEnchantments.TOUGH,"测试来源")
+ logged(t,g,m,"测试来源为%s附加了「%s」。" % [item.name,g.EquipmentEnchantments.Effects[g.EquipmentEnchantments.TOUGH].name],["gear","power"])
+ g=Game.new(42)
+ var lower=g._install_special("crotch_rope_low","special_3_a")
+ var link=g._install_link(lower.id,g.add_fixture("wrist",8.0).id,4.8,"fixture")
+ m=g.state.logs.size();Replacement.force_special(g,"vaginal_egg_low",2,"fixture")
+ logged(t,g,m,link.name+"无法接到新装备，随替换解除。",["gear"])
+ g=Game.new(42);e=g.state.enemies[0]
+ m=g.state.logs.size();g._defeat_enemy(e);logged(t,g,m,e.name+"被击倒。",["who"])
+ var loose=g.add_fixture("ankle",4.0)
+ loose.durability=0.0
+ m=g.state.logs.size();g._cleanup();logged(t,g,m,loose.name+"已解除。",["gear"])
+
+# A game that keeps no log, to show that writing one changes neither the random state nor the equipment.
+class Quiet extends "res://tests/game_fixture.gd":
+ func _emit(_kind: String, _message: String, _data: Dictionary = {}) -> void:
+  pass
+
+# One rope artist move taken through the real enemy phase; ropes adds that many rope pieces below tier three.
+static func rope_move(g, move: String, stage: int, ropes: int) -> int:
+ g.state.room_encounters.entrance="rope_master_solo"
+ g._start_battle()
+ var boss=g.state.enemies[0]
+ var actor=boss
+ if move=="art_respect":
+  g.RopeArt.summon(g,boss)
+  actor=g.state.enemies.back()
+  boss.acted_round=g.state.round
+ for slot in ["wrist","ankle"].slice(0,ropes): g.add_fixture(slot,4.0,10.0,false,0,"rope")
+ actor.stage=stage;actor.acted_round=-1
+ actor.intent=g.RopeArt.plan(g,actor)
+ var mark=g.state.logs.size()
+ g._enemy_phase()
+ return mark
+
+# Domain: the rope artist moves that used to be silent each log one sentence inside the enemy action.
+static func log_words_rope_moves(t) -> void:
+ for case in [["art_tighten",4,2],["art_tightest",5,2],["art_tighten",4,0],["art_tightest",5,0],["art_respect",4,0]]:
+  var move=case[0]
+  var g=Game.new(42);var mark=rope_move(g,move,case[1],case[2])
+  var rows=g.state.logs.slice(mark).filter(func(row):return row.data.get("enemy_action",{}).get("kind","")==move and (row.text.contains("绳索拘束具") or row.text.contains("尊重艺术")))
+  t.check(rows.size()==1,"WORDS rope move logs exactly one sentence: %s, got %s" % [move,g.state.logs.slice(mark).map(func(row):return row.text)])
+  if rows.size()!=1: continue
+  var who=rows[0].data.enemy_action.actor
+  var expected=who+"获得了「你必须尊重艺术」。"
+  var kinds=["who","act","power"]
+  if move!="art_respect":
+   expected=who+("加固了%d件绳索拘束具。" % case[2] if case[2]>0 else "加固落空：没有可加固的绳索拘束具。")
+   kinds=["who","act","num"] if case[2]>0 else ["who","act"]
+  logged(t,g,mark,expected,kinds)
+  var ropes=g.action_targets().filter(func(item):return g.RopeArt.is_rope(item)).map(func(item):return item.id)
+  if move!="art_respect" and case[2]>0: t.check(rows[0].data.get("equipment","") in ropes,"WORDS rope move names a reinforced rope: "+move)
+  else: t.check(not rows[0].data.has("equipment"),"WORDS rope move without a hit names no equipment: "+move)
+  var quiet=Quiet.new(42);rope_move(quiet,move,case[1],case[2])
+  t.check(quiet.state.rng==g.state.rng and quiet.state.equipment==g.state.equipment and quiet.state.logs.is_empty(),"WORDS rope move log changes no random state or equipment: "+move)
+
+# Domain: a record with appended lines is translated line by line.
+static func log_words_lines(t) -> void:
+ var record="高潮1次：魔力－5，快感降至0。\n消耗1能量。"
+ for locale in ["en_US","ja_JP"]:
+  var l=Localizer.new();l.set_locale(locale)
+  var lines=record.split("\n")
+  t.check(l.display(record).contains("降至") and l.log_display(record)==l.log_display(lines[0])+"\n"+l.log_display(lines[1]) and not l.log_display(record).contains("降至"),"WORDS payment line leaves the sentence translated %s: %s" % [locale,l.log_display(record)])
+
 # Every words template written in core/ must be shown through its own catalog entry in both languages,
 # so no wider pattern or older entry takes it over.
 static func log_words_catalog(t) -> void:
@@ -177,7 +291,7 @@ static func log_words_catalog(t) -> void:
  for file in DirAccess.get_files_at("res://core"):
   if file.get_extension()!="gd": continue
   for hit in quoted.search_all(FileAccess.get_file_as_string("res://core/"+file)): templates[hit.get_string(1)]=true
- t.check(templates.size()>=45,"WORDS templates are collected from core: %d" % templates.size())
+ t.check(templates.size()>=126,"WORDS templates are collected from core: %d" % templates.size())
  var cases=templates.keys().map(func(template):return [template])
  # Sentences that core composes from two clauses have one catalog entry of their own.
  cases.append(["{who}<施加>了捕缚，进度＋{num}，现为{num2}/100。","你被固定为{pose}。"])
@@ -201,6 +315,11 @@ static func log_words_catalog(t) -> void:
    # The charge clause only ever follows a climax clause; alone, an older wider entry reads it.
    if clauses==["蓄力{num} → {num2}。"]:
     t.check(catalog.has(key),"WORDS %s carries the clause entry: %s" % [locale,key])
+    continue
+   # A template with no Chinese of its own cannot be a pattern; each sentence it spells has an entry.
+   if clauses==["{power}＋{num}。"]:
+    for name in ["活性绳索","吸魔绳索","情欲绳索","不可反抗"]:
+     t.check(catalog.has(key) and l.display(name+"＋1。")==str(catalog.get(name+"＋1。","")),"WORDS %s shows the raised rope enchantment %s" % [locale,name])
     continue
    var shown=l.display(Words.plain(words))
    t.check(catalog.has(key) and shown==expected,"WORDS %s shows its own entry: %s -> %s" % [locale,key,shown])
