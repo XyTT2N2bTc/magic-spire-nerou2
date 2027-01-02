@@ -22,7 +22,7 @@ const SHOWN={&"text":&"shown_text",&"placeholder_text":&"shown_placeholder_text"
 const SHOWN_ITEMS=&"shown_items"
 # Catalog words that name one argument of a log sentence. They translate that argument as a whole and
 # never replace the same word inside a longer text.
-const WHOLE_ONLY=["中级假阳具口球","肩部拘束","原定装备","准备就绪","收束","狂躁","仪式"]
+const WHOLE_ONLY=["中级假阳具口球","肩部拘束","再加一件","口部固定带","原定装备","准备就绪","收束","狂躁","仪式"]
 const UNSHOWN=["",null]
 var _display_cache: Dictionary={}
 var _display_cache_characters=0

@@ -34171,6 +34171,426 @@
       "id": "legacy.hd41be15e315b2f19e5eca002",
       "source": "仪式",
       "text": "Ritual"
+    },
+    {
+      "id": "legacy.ha848594b9b0641c4ef39422e",
+      "source": "{p0}吹哨告状，警戒度升至{p1}级。",
+      "text": "{p0} blew the whistle. Alert rose to level {p1}."
+    },
+    {
+      "id": "legacy.h64cf9194afcb9830a379e6be",
+      "source": "{p0}吹哨告状，警戒度已达上限。",
+      "text": "{p0} blew the whistle. Alert is already at its maximum."
+    },
+    {
+      "id": "legacy.h947e1cece5e88d0bf2b17592",
+      "source": "{p0}削减{p1}点捕缚进度：{p2} → {p3}。",
+      "text": "{p0} reduced Capture progress by {p1}: {p2} → {p3}."
+    },
+    {
+      "id": "legacy.h642b43962d870939aa7d7a97",
+      "source": "{p0}<离场>，它的捕缚效果随之解除。",
+      "text": "{p0} <left the battle>, and its Capture effect ended with it."
+    },
+    {
+      "id": "legacy.h622b3fd370d42f693de85dca",
+      "source": "维修精进 · {p0}",
+      "text": "Repair and Refit · {p0}"
+    },
+    {
+      "id": "legacy.h582ac5324b80266f74b6624f",
+      "source": "召唤无人机 · {p0}",
+      "text": "Deploy Drone · {p0}"
+    },
+    {
+      "id": "legacy.h5074e2ba08e5530ecace963a",
+      "source": "{p0}抵消了这次拘束具施加，剩余{p1}层。",
+      "text": "{p0} prevented this restraint application; {p1} stacks left."
+    },
+    {
+      "id": "legacy.h756b9d7a91737d9a3a040f10",
+      "source": "{p0}为{p1}附加了「{p2}」。",
+      "text": "{p0} applied {p2} to {p1}."
+    },
+    {
+      "id": "legacy.h315f768f13ac79641c862caa",
+      "source": "{p0}的「{p1}」恢复了{p2}点耐久。",
+      "text": "{p0}'s {p1} restored {p2} Durability."
+    },
+    {
+      "id": "legacy.ha1fb31b6184bab66527c5c65",
+      "source": "{p0}无法接到新装备，随替换解除。",
+      "text": "{p0} could not be moved to the new equipment and was removed by the replacement."
+    },
+    {
+      "id": "legacy.hac3e66c1b4b05693e320303f",
+      "source": "{p0}被击倒。",
+      "text": "{p0} was defeated."
+    },
+    {
+      "id": "legacy.h1e27a23b9b8d8d8f6a1830d3",
+      "source": "{p0}散开，分裂成{p1}。它们从下一回合开始行动。",
+      "text": "{p0} broke apart and split into {p1}. They act from the next turn."
+    },
+    {
+      "id": "legacy.ha44e218d0ae68f8e3a452995",
+      "source": "{p0}被新的平板锁<替换>并取下。",
+      "text": "{p0} was <replaced> by the new Plate Lock and removed."
+    },
+    {
+      "id": "legacy.hfa480e55f2c8da838bcaca04",
+      "source": "{p0}达到紧度{p1}档，自动扣上了{p2}。",
+      "text": "{p0} reached Tightness {p1}; {p2} fastened automatically."
+    },
+    {
+      "id": "legacy.hd14521af959317207083e4bb",
+      "source": "{p0}的电量已经耗尽，自动刺激停止；装备仍留在{p1}。",
+      "text": "{p0} is out of charge and automatic stimulation has stopped; it remains on the {p1}."
+    },
+    {
+      "id": "legacy.hc3c16d5f9080ed7e1c433381",
+      "source": "{p0}使{p1}额外结算一次，电量－{p2}，剩余{p3}。",
+      "text": "{p0} made {p1} trigger one extra time. Charge -{p2}; {p3} remaining."
+    },
+    {
+      "id": "legacy.h742d60022882c14ab8a4daae",
+      "source": "{p0}放弃了被打断的逮捕准备，恢复原定行动。",
+      "text": "{p0} abandoned the interrupted arrest preparation and resumed the planned action."
+    },
+    {
+      "id": "legacy.h3497db8c76662845f2261de8",
+      "source": "{p0}被打断，本回合<停顿>；原定行动保留到下回合。",
+      "text": "{p0} was interrupted and <paused> this turn; the planned action carries over to the next turn."
+    },
+    {
+      "id": "legacy.h0a6bb399e3436ac2debc4e43",
+      "source": "{p0}取出了一件备用装备，盒内还剩{p1}件。",
+      "text": "{p0} took out a spare piece of equipment; {p1} left in the box."
+    },
+    {
+      "id": "legacy.hef5a833d57f4b7efea904e67",
+      "source": "{p0}的备用装备当前都无法佩戴，留在盒内。",
+      "text": "None of {p0}'s spare equipment can be worn right now; it stays in the box."
+    },
+    {
+      "id": "legacy.he9e7989342a6e4cdb53036b4",
+      "source": "{p0}的原定装备施加失败（{p1}），随后<离场>。",
+      "text": "{p0}'s planned equipment application failed ({p1}), and it <left the battle>."
+    },
+    {
+      "id": "legacy.ha286aedddb163f3c260dffbc",
+      "source": "{p0}附着位置已满，散去并<离场>。",
+      "text": "{p0} found no free attachment point, dissipated and <left the battle>."
+    },
+    {
+      "id": "legacy.h6bfe883f63800511f289e437",
+      "source": "{p0}将{p1}张「{p2}」混入弃牌堆。",
+      "text": "{p0} shuffled {p1} copies of {p2} into the discard pile."
+    },
+    {
+      "id": "legacy.hbeca20f680e3e6cf1b3b2a07",
+      "source": "{p0}的逮捕准备被打断。",
+      "text": "{p0}'s arrest preparation was interrupted."
+    },
+    {
+      "id": "legacy.h77ac338c889705fdc03cbb95",
+      "source": "{p0}的意图延后一回合。",
+      "text": "{p0}'s intent was delayed by one turn."
+    },
+    {
+      "id": "legacy.hf81d8186e201294bdc529c9f",
+      "source": "{p0}已解除。",
+      "text": "{p0} was removed."
+    },
+    {
+      "id": "legacy.h9780f769a19eefe48d3f97bb",
+      "source": "{p0}已解除，依附其上的{p1}一并移除。",
+      "text": "{p0} was removed, along with the {p1} attached to it."
+    },
+    {
+      "id": "legacy.hc46f684cd1119eff657815d9",
+      "source": "{p0}的套体已解除。附带部件一并解除。",
+      "text": "{p0}'s sleeve was removed, along with its attached parts."
+    },
+    {
+      "id": "legacy.h14d556e1f9ee749a2cf9b48e",
+      "source": "{p0}的套体已解除。",
+      "text": "{p0}'s sleeve was removed."
+    },
+    {
+      "id": "legacy.h35cf7604bc4adcb0d53792ee",
+      "source": "{p0}连接的一件装备已解除，这条链接随之移除。",
+      "text": "A piece connected by {p0} was removed, so the link was removed too."
+    },
+    {
+      "id": "legacy.hdb6ce4800eb6a5f1fd21921e",
+      "source": "{p0}的捕缚系统失灵，本回合停在原地。",
+      "text": "{p0}'s Capture System failed; it stays put this turn."
+    },
+    {
+      "id": "legacy.hf0af29d72995b1adc999cef4",
+      "source": "{p0}补满了{p1}件特殊装备的电量。",
+      "text": "{p0} fully recharged {p1} pieces of special equipment."
+    },
+    {
+      "id": "legacy.he0f7600256b555f496380297",
+      "source": "{p0}强化升至{p1}层：此后捕缚值＋{p2}，并<获得>第{p3}组强化。",
+      "text": "{p0}'s enhancement rose to level {p1}: Capture value +{p2} from now on, and it <gained> upgrade group {p3}."
+    },
+    {
+      "id": "legacy.h8d32f062422a217d11b33881",
+      "source": "{p0}的捕缚系统被破坏：强化降至{p1}层，机械减伤失效{p2}回合，并将在下一次行动时发呆。",
+      "text": "{p0}'s Capture System was broken: enhancement fell to level {p1}, mechanical damage reduction is disabled for {p2} turns, and it will stall on its next action."
+    },
+    {
+      "id": "legacy.hce1e493b56e3e4af3e61f8f8",
+      "source": "{p0}随{p1}停机。",
+      "text": "{p0} shut down along with {p1}."
+    },
+    {
+      "id": "legacy.hace6ba7043be2d61a61a00a3",
+      "source": "{p0}从魔瓶偷走了{p1}魔力。",
+      "text": "{p0} stole {p1} Mana from the flask."
+    },
+    {
+      "id": "legacy.h1fb906e0112db7399faad16d",
+      "source": "从{p0}身上追回{p1}魔力，已归还魔瓶。",
+      "text": "Recovered {p1} Mana from {p0} and returned it to the flask."
+    },
+    {
+      "id": "legacy.hbae5179e856f00599d2590a9",
+      "source": "{p0}带着{p1}魔力<离场>。",
+      "text": "{p0} <fled> with {p1} Mana."
+    },
+    {
+      "id": "legacy.h04e3c5803852218cc799d556",
+      "source": "身体完全自由，快感降低{p0}点。",
+      "text": "Your body is completely free; Arousal dropped by {p0}."
+    },
+    {
+      "id": "legacy.h855c2588ca120c97ed123acd",
+      "source": "均分后：快感{p0}，魔力{p1}。",
+      "text": "After equal distribution: Arousal {p0}, Mana {p1}."
+    },
+    {
+      "id": "legacy.h7eb49532f4eec01454e4a7d3",
+      "source": "魔力已达上限，保留{p0}魔力。",
+      "text": "Mana has reached the maximum limit and retains {p0} Mana."
+    },
+    {
+      "id": "legacy.he1d18286d4d0e397e3d4c8a6",
+      "source": "{p0}带着一个{p1}点生命的玩偶登场。",
+      "text": "{p0} entered with a Puppet with {p1} HP."
+    },
+    {
+      "id": "legacy.hda2ebf99b3b350a3f5605a26",
+      "source": "{p0}的玩偶已经<离场>，这次动作落空。",
+      "text": "{p0}'s Puppet has already <left the battle>; this action failed."
+    },
+    {
+      "id": "legacy.he6584d09cde45c7d4b909fdd",
+      "source": "{p0}赋予玩偶「{p1}」。",
+      "text": "{p0} gave the Puppet {p1}."
+    },
+    {
+      "id": "legacy.h2225e26d474efe9028aa32f2",
+      "source": "{p0}缝补玩偶，生命上限{p1}→{p2}，并恢复至满血；普通反击容量上限增至{p3}，补充至满。",
+      "text": "{p0} mended the Puppet, raising maximum HP from {p1} to {p2} and fully healing it. Ordinary counter capacity increased to {p3} and was refilled."
+    },
+    {
+      "id": "legacy.h13ddc789ff7ca359b990d469",
+      "source": "{p0}没有找到还能佩戴的额外装束，这次准备落空。",
+      "text": "{p0} found no extra outfit that can still be worn; this preparation failed."
+    },
+    {
+      "id": "legacy.heaad3ca4ddaef0cbc79079d0",
+      "source": "{p0}为玩偶准备了中级{p1}档{p2}。",
+      "text": "{p0} prepared an intermediate tier-{p1} {p2} for the Puppet."
+    },
+    {
+      "id": "legacy.h983586afe5ccd5e210521639",
+      "source": "{p0}的护身屏障触发，玩偶普通反击容量上限{p1}→{p2}。",
+      "text": "{p0}'s Protective Barrier triggered: Puppet ordinary counter capacity {p1} → {p2}."
+    },
+    {
+      "id": "legacy.h9d8c593151e1783dd09d886e",
+      "source": "{p0}命中{p1}，承受{p2}伤害，剩余{p3}；{p4}点溢出伤害转给{p5}。",
+      "text": "{p0} hit {p1}: it took {p2} damage, {p3} left; {p4} excess damage transferred to {p5}."
+    },
+    {
+      "id": "legacy.h1b6e576fdf7174f759a6f29b",
+      "source": "玩偶发动普通反击，剩余{p0}/{p1}次。",
+      "text": "The Puppet performs an ordinary counter: {p0}/{p1} charges remain."
+    },
+    {
+      "id": "legacy.he0cf47e69608576ff8a4ab4b",
+      "source": "玩偶的中级{p0}档{p1}被触发。",
+      "text": "The Puppet's intermediate tier-{p0} {p1} was triggered."
+    },
+    {
+      "id": "legacy.h27c1c09438894f0458db5379",
+      "source": "{p0}倒下，失去操纵的玩偶也随之散落。",
+      "text": "{p0} fell, and the Puppet, no longer controlled, collapsed too."
+    },
+    {
+      "id": "legacy.h0e528cdd418e10e31cde8afd",
+      "source": "{p0}因护甲破裂而眩晕。",
+      "text": "{p0} is stunned because its armor broke."
+    },
+    {
+      "id": "legacy.h4d648b2ff6d3d27dcebf027b",
+      "source": "{p0}<获得>{p1}点护甲，并<施加>「{p2}」。",
+      "text": "{p0} <gained> {p1} armor and <applied> {p2}."
+    },
+    {
+      "id": "legacy.h2f813297c6627b728ad31920",
+      "source": "{p0}<获得>{p1}点护甲。",
+      "text": "{p0} <gained> {p1} armor."
+    },
+    {
+      "id": "legacy.h76ad0bfc325de65745193b2c",
+      "source": "「{p0}」消耗，本批额外尝试<施加>{p1}件同规格拘束具。",
+      "text": "{p0} was spent: this batch tries to <apply> {p1} extra restraint of the same grade."
+    },
+    {
+      "id": "legacy.hedf0c0fc7b1f1ee305492613",
+      "source": "{p0}召唤了{p1}。",
+      "text": "{p0} summoned the {p1}."
+    },
+    {
+      "id": "legacy.h53b81b6b3772942696e0e13c",
+      "source": "{p0}<加固>落空：没有可加固的绳索拘束具。",
+      "text": "{p0} failed to <tighten>: no rope restraint to tighten."
+    },
+    {
+      "id": "legacy.h1028c1e1551b0d1d5305d094",
+      "source": "{p0}<加固>了{p1}件绳索拘束具。",
+      "text": "{p0} <tightened> {p1} rope restraints."
+    },
+    {
+      "id": "legacy.h8587db4ca1461d6ce43c30a4",
+      "source": "绳索补充至{p0}/{p1}。",
+      "text": "The ropes were supplemented to {p0}/{p1}."
+    },
+    {
+      "id": "legacy.h255f0d7c5c39f21209be2927",
+      "source": "{p0}＋{p1}。",
+      "text": "{p0} +{p1}."
+    },
+    {
+      "id": "legacy.h3a502bdd69a8d4b94d136f16",
+      "source": "绳索上限＋{p0}，现为{p1}；编织绳网施加数量＋{p2}，现为{p3}件。",
+      "text": "Rope capacity +{p0}, now {p1}; Weave Rope Net applies +{p2} restraint, now {p3}."
+    },
+    {
+      "id": "legacy.h1547570ee97640361f262faa",
+      "source": "本场战斗中，全部绳索拘束具无法解除，紧度最低为{p0}档。",
+      "text": "For this battle, no rope restraint can be removed, and Tightness is at least {p0}."
+    },
+    {
+      "id": "legacy.h8a2abc49af0c6d2cae15455a",
+      "source": "{p0}本回合不行动。",
+      "text": "{p0} does not act this turn."
+    },
+    {
+      "id": "legacy.h0ea2b56459917ca681c302bb",
+      "source": "{p0}准备加入状态牌。",
+      "text": "The {p0} prepares to add a status card."
+    },
+    {
+      "id": "legacy.hea361fb3efbf617fd24ecd83",
+      "source": "{p0}<获得>了「{p1}」。",
+      "text": "{p0} <gained> {p1}."
+    },
+    {
+      "id": "legacy.h4cb0762fdc4b182e0a5bba0a",
+      "source": "{p0}消耗{p1}自身魔力。",
+      "text": "The Mana-draining rope consumes {p1} of your own Mana."
+    },
+    {
+      "id": "legacy.ha176509fe7f8c30925aea894",
+      "source": "自缚：在{p0}佩戴{p1}（{p2}，紧度{p3}档）。",
+      "text": "Self-Binding: equipped {p1} on {p0} ({p2}, tightness tier {p3})."
+    },
+    {
+      "id": "legacy.hddf90c84d642fafe31dd93e6",
+      "source": "自缚：{p0}紧度{p1} → {p2}档。",
+      "text": "Self-Binding: {p0} tightness tier {p1} → {p2}."
+    },
+    {
+      "id": "legacy.h5b048a3f579df80ceb572f43",
+      "source": "自缚：X＝{p0}，恢复{p1}自身魔力。",
+      "text": "Self-Binding: X = {p0}; restored {p1} personal Mana."
+    },
+    {
+      "id": "legacy.hb2ad018b3909555b1dd6f592",
+      "source": "{p0}已连到{p1}，紧度{p2}档。",
+      "text": "{p0} was linked to {p1}, Tightness {p2}."
+    },
+    {
+      "id": "legacy.h1a9fd094bf057cc8426885b6",
+      "source": "{p0}已收成交叉型。",
+      "text": "{p0} was drawn into a crossed fit."
+    },
+    {
+      "id": "legacy.h6998342a686c1474c45f10b8",
+      "source": "{p0}已松到一档，交叉固定解除。",
+      "text": "{p0} loosened to Tightness 1; the cross fixing was released."
+    },
+    {
+      "id": "legacy.h8a7c293e1a7072c0fa1e9ae8",
+      "source": "{p0}随原拘束具一起解除。",
+      "text": "{p0} was removed together with its host restraint."
+    },
+    {
+      "id": "legacy.h6817a939902286b06090a4c6",
+      "source": "{p0}已解除，另一侧独立保留。",
+      "text": "{p0} was removed; the other side stays on its own."
+    },
+    {
+      "id": "legacy.he311ba9471c590279c01e0a8",
+      "source": "全身拘束具收紧一档，{p0}张「{p1}」混入抽牌堆。",
+      "text": "All restraints tighten one tier. Shuffle {p0} {p1} cards into the draw pile."
+    },
+    {
+      "id": "legacy.hd6a47c01b0e22913b77d4476",
+      "source": "{p0}触发一次牵扯。",
+      "text": "{p0} triggered traction once."
+    },
+    {
+      "id": "legacy.h7285c1c31abac7a3dbf8374b",
+      "source": "{p0}形成了{p1}，将手臂固定在身后。",
+      "text": "{p0} formed {p1}, fixing your arms behind your back."
+    },
+    {
+      "id": "legacy.h94e01be098e5f77c18ea56a8",
+      "source": "为穿戴复合拘束具，先解开了{p0}上的躯干固缚。",
+      "text": "The torso binding on {p0} was undone first so the composite restraint could be put on."
+    },
+    {
+      "id": "legacy.h9b5d64c72fdc9fd4d502733b",
+      "source": "活性绳索＋1。",
+      "text": "Active ropes +1."
+    },
+    {
+      "id": "legacy.hd25787f77c0287995b279a16",
+      "source": "吸魔绳索＋1。",
+      "text": "Mana-Draining Rope +1."
+    },
+    {
+      "id": "legacy.hb0b3232a632092fb3941be5c",
+      "source": "情欲绳索＋1。",
+      "text": "Rope of Desire +1."
+    },
+    {
+      "id": "legacy.hba74dc9661e11b5c42df0545",
+      "source": "再加一件",
+      "text": "One More Piece"
+    },
+    {
+      "id": "legacy.h088576dd2be02d24fe12b697",
+      "source": "口部固定带",
+      "text": "mouth strap"
     }
   ]
 }
