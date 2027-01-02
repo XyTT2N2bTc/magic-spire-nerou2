@@ -798,7 +798,7 @@ static func drawn_status(g, type: String) -> void:
   return
  if type!=g.BindingBoxPlus.DISRUPT: return
  grant_buff(g,g.BindingBoxPlus.FATIGUE)
- g._emit_words([["抽到「{power}」：本回合力量－{num}、灵巧－{num2}。","扰乱","1","1"]],{"drawn_status":type})
+ g._emit_words([["抽到「{card}」：本回合力量－{num}、灵巧－{num2}。","扰乱","1","1"]],{"drawn_status":type})
 
 static func finish_battle_effects(g) -> void:
  for id in ["endless_war_goddess","echo_firepower","echo_recharge","steady_chant","instant_chant","study_free","study_bound"]:
@@ -1417,7 +1417,7 @@ static func play(g, c: Dictionary) -> void:
  var card=g._card(p.uid)
  if g.state.phase=="battle" and g.BindingBoxPlus.CURSE in g.state.card_buffs and not p.get("replay",false) and "magic" in Rules.type_tags(p.type,p.free):
   g._gain_temporary_card(g.BindingBoxPlus.DISRUPT,true)
-  g._emit_words([["{power}：一张「{power2}」混入抽牌堆。","法术诅咒","扰乱"]],{"spell_curse_card":p.uid})
+  g._emit_words([["{power}：一张「{card}」混入抽牌堆。","法术诅咒","扰乱"]],{"spell_curse_card":p.uid})
  # Casting settles before any physical card movement, including door spells.
  if _free_magic(g,p.type,p.free): p.waive_magic_payment=true
  var success=not uses_magic(p) or g._cast_magic(c)
