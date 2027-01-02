@@ -2605,6 +2605,32 @@ static func battle_metrics_geometry(t) -> void:
    await t.click_control(t.candidate_button(options[-1]));await t.frames(4)
    answered.append([int(ui.view.retain_left),bool(ui.view.pending_retain)])
   if answered.size()<2 or answered[0]!=[left-1,true] or answered[1][1]: covered.append(setup+["options",answered])
+ # Six cards stand side by side in that bar, 8 apart. A full hand does not fit: there the right card lies over
+ # the left one, the row ends inside the bar and every card keeps a strip no narrower than `hit`. Each run clicks
+ # one card 2 pixels inside an end of its strip, the right end of the first or the left end of the last, and that
+ # very card is kept.
+ var crowded=[];var page=ui.get_viewport_rect()
+ ui._set_language("zh_CN")
+ for dpi in [405,92]:
+  ui.density_override=BattleMetrics.dp_per_logical(1080,dpi)
+  for run in [[6,0],[ui.game.B.HAND_LIMIT,0],[ui.game.B.HAND_LIMIT,-1]]:
+   ui.restart(42);ui.get_viewport().size_changed.emit();await t.frames(4)
+   while ui.game.state.hand.size()<run[0]: preload("res://tests/curse_cases.gd").give(ui.game,"strain")
+   ui.game.Cards.request_retain(ui.game,2);ui.render();await t.frames(4)
+   var bar=ui.find_child("RetainSelectionBar",true,false)
+   var options=TargetQueries.facts(ui.view,"retain").filter(func(c):return c.payload.kind=="retain")
+   var faces=options.map(func(c):return t.candidate_button(c))
+   if bar==null or options.size()!=run[0] or null in faces or bool(ui.battle_regions.coarse)!=(dpi==405): crowded.append([dpi,run,"fixture",options.size()]);continue
+   var places=faces.map(func(face):return face.get_global_rect())
+   var steps=range(1,places.size()).map(func(i):return places[i].position.x-places[i-1].position.x)
+   if not page.encloses(bar.get_global_rect()) or not places.all(func(place):return bar.get_global_rect().encloses(place)): crowded.append([dpi,run,"off the page or the bar",bar.get_global_rect(),places[0],places[-1]])
+   if run[0]==6 and not steps.all(func(step):return is_equal_approx(step,places[0].size.x+8.0)): crowded.append([dpi,run,"gap",steps])
+   if not steps.all(func(step):return step>=float(ui.battle_regions.hit)): crowded.append([dpi,run,"strip",steps])
+   var point=Vector2(places[-1].position.x+2.0 if run[1]<0 else minf(places[0].end.x,places[1].position.x)-2.0,places[0].get_center().y)
+   await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.mouse_button(point,MOUSE_BUTTON_LEFT,false)
+   var kept=ui.game.state.hand.filter(func(card):return card.retain_until>=0).map(func(card):return card.uid)
+   if kept!=[options[run[1]].payload.uid]: crowded.append([dpi,run,"keeps",kept,options[run[1]].payload.uid])
+ t.check(crowded.is_empty(),"METRICS six cards to keep stand 8 apart, a full hand of them overlaps inside the bar on the page of both columns, and the visible strip of a card keeps that card: "+str(crowded))
  ui.density_override=0.0;ui._set_language("zh_CN");ui.restart(42);ui.get_viewport().size_changed.emit();await t.frames(4)
  t.check(covered.is_empty(),"METRICS the bar of the cards to keep stands on the page above the powers key of both columns and its options take a click: "+str(covered))
 

@@ -128,7 +128,7 @@ static func reinforcements(t) -> void:
 
 # Left column (the portrait, the "+", dropping on the capture row): the large portrait beside the stage
 # hero, no capture row without a capture, the "+" opening the browse overlay right of the column, and the
-# capture row submitting only capture cards, once each.
+# capture row submitting only capture cards, once each, stating what they leave of the capture and going with it.
 static func portrait_column_rows(t) -> void:
  var ui=t.ui
  ui.restart(42,true,"guard")
@@ -158,6 +158,12 @@ static func portrait_column_rows(t) -> void:
  t.check(row!=null and ui.actor_targets.get("guard_bind")==row and row.get_global_rect().encloses(ui.find_child("HeroGuardBind",true,false).get_global_rect()) and row.get_global_rect().encloses(ui.find_child("HeroGuardBindCaption",true,false).get_global_rect()) and stage_column.encloses(row.get_global_rect()),"COLUMN whole capture row accepts drops over its chain and meter: "+str([row.get_global_rect() if row!=null else null,ui.find_child("HeroGuardBind",true,false).get_global_rect(),ui.find_child("HeroGuardBindCaption",true,false).get_global_rect()]))
  var crossing=["EnergyMedallion","OpenPowers","DrawPileButton","ManaFlask","FlaskDeposit"].filter(func(name):var node=ui.find_child(name,true,false);return node==null or row.get_global_rect().intersects(node.get_global_rect()))
  t.check(crossing.is_empty(),"COLUMN capture row overlaps no bottom control and they all exist: "+str(crossing))
+ # What the row states beside the committed capture, after each drop and after the refused one.
+ var stated=[]
+ var state_row=func(at: String) -> void:
+  var bar=ui.find_child("HeroGuardBind",true,false);var amount=ui.find_child("HeroGuardBindValue",true,false)
+  var bind=ui.view.guard_bind;var want=ui.game.number(bind.value)+"/"+ui.game.number(bind.maximum)
+  if bar==null or amount==null or amount.text!=want or not is_equal_approx(bar.value,bind.value): stated.append([at,want,amount.text if amount!=null else null,bar.value if bar!=null else null])
  for type in ["strain","slip","ease"]:
   var card=ui.view.hand.filter(func(entry):return entry.type==type)[0]
   if ui.card_faces.get(card.uid,false):await t.flip(card.uid)
@@ -174,6 +180,7 @@ static func portrait_column_rows(t) -> void:
   t.check(ui.game.export_snapshot()==frozen,"COLUMN capture row hover does not pay or change capture")
   await t.mouse_button(point,MOUSE_BUTTON_LEFT,false)
   t.check(is_equal_approx(ui.view.guard_bind.value,frozen.guard_bind.progress-c.payload.preview.damage) and ui.view.energy==frozen.energy-c.cost and not ui.view.hand.any(func(entry):return entry.uid==card.uid),"COLUMN native drop on the capture row applies formal damage and cost exactly once "+type+" "+str([ui.notice,ui.view.guard_bind.value,ui.view.energy,c.payload.preview.damage]))
+  state_row.call(type)
  # Nearest counterexample: a card without a capture target dropped on the same row submits nothing.
  var card=ui.view.hand[0]
  if ui.card_faces.get(card.uid,false):await t.flip(card.uid)
@@ -185,6 +192,8 @@ static func portrait_column_rows(t) -> void:
  t.check(is_instance_valid(ui.term_popup) and t.visible_text(ui.term_popup).contains("请选择可削减捕缚的卡牌"),"COLUMN invalid capture row drag explains the actual incompatible target")
  await t.mouse_button(point,MOUSE_BUTTON_LEFT,false)
  t.check(ui.game.export_snapshot()==frozen,"COLUMN invalid capture row drop does not use card or resources")
+ state_row.call("refused")
+ t.check(stated.is_empty(),"COLUMN the bar and the number of the capture row follow every committed drop and a refused one leaves them: "+str(stated))
  var data={"card_uid":card.uid,"free":false,"version":ui.view.version-1}
  row=ui.find_child("GuardBindTarget",true,false)
  t.check(not row.accept_card.call(data),"COLUMN capture row rejects stale drag versions")
@@ -192,6 +201,15 @@ static func portrait_column_rows(t) -> void:
  t.check(ui.game.export_snapshot()==frozen,"COLUMN stale receiver cannot bypass submission checks")
  ui.game.state.guard_bind={};ui.render();await t.frames()
  t.check(ui.find_child("GuardBindTarget",true,false)==null and ui.find_child("HeroGuardBind",true,false)==null and not ui.actor_targets.has("guard_bind"),"COLUMN capture row and its receiver disappear when capture is removed")
+ # A full render empties the actor table by itself. A dropped card that ends the capture only refreshes the
+ # sections it changed: the row must take its own entry along, or the keyboard's walk over the actors meets a
+ # freed control.
+ preload("res://tests/guard_cases.gd").bind(ui.game,ui.game.state.enemies[0],1.0);ui.game.state.energy=5
+ card=preload("res://tests/curse_cases.gd").give(ui.game,"strain");ui.card_faces[card.uid]=false
+ ui.render();await t.frames()
+ var held=ui.actor_targets.has("guard_bind") and ui.find_child("GuardBindTarget",true,false)!=null
+ await t.drop_card_on_actor(card.uid,"guard_bind")
+ t.check(held and ui.view.guard_bind.is_empty() and ui.find_child("GuardBindTarget",true,false)==null and not ui.actor_targets.has("guard_bind"),"COLUMN a drop that ends the capture removes the row and its entry among the actors: "+str([held,ui.view.guard_bind,ui.actor_targets.keys()]))
 
 # The density of a desktop (hit 56) or a phone (hit 102) page, through the host's own table refresh.
 static func set_density(t, dpi: int) -> void:
