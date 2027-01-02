@@ -792,9 +792,9 @@ static func changes_bind(t) -> void:
   await t.start_practice("Practice_guard")
   ui.game.state.equipment.clear();ui.game.state.links.clear();ui.game.state.composites.clear()
   var enemy=ui.game.state.enemies[0]
-  ui.game.state.guard_bind={"progress":40.0 if rises else 100.0,"sources":{"guard":{"enemy":enemy.id,"energy":0}}}
-  var turn=await held_turn(t,[IDLE]);var now=float(ui.view.guard_bind.get("value",0.0));var opened=to_show(ui)
-  t.check(opened==rises and (now>40.0 if rises else now<=100.0) and worn_ids(ui).is_empty(),"CHANGES bind: a bind that rises opens the show on a bare body, one that does not opens none: "+str([rises,opened,now]))
+  ui.game.state.guard_bind={"progress":40.0,"sources":{"guard":{"enemy":enemy.id,"energy":0}}}
+  var turn=await held_turn(t,[{"kind":"bind_gain","text":"捕缚进度增加","delayed":false} if rises else IDLE]);var now=float(ui.view.guard_bind.get("value",0.0));var opened=to_show(ui)
+  t.check(opened==rises and (now>40.0 if rises else now==40.0) and worn_ids(ui).is_empty(),"CHANGES bind: a bind that rises opens the show on a bare body, one that does not opens none: "+str([rises,opened,now]))
   if opened and rises:
    var bar=ui._stage_control("HeroGuardBind");var number=ui._stage_control("HeroGuardBindValue");var picker=show_picker(ui)
    show_at(ui,Motion.CHANGE_IN);var start=bar.value;var above=bar.z_index>ui.layout.get_node("BattleFilter").z_index or bar.has_meta("pick_idle_z")

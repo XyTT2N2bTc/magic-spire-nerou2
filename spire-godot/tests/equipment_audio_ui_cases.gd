@@ -81,7 +81,7 @@ static func enemy_sequence(t) -> void:
  await t.frames(3,false)
  presenter._process(presenter.duration)
  t.check(heard==expected.slice(0,2) and first_playback.is_playing(),"AUDIO second enemy plays independently over the first tail at its action boundary")
- while not presenter.closing: presenter._process(presenter.duration)
+ while presenter.index<presenter.queue.size(): presenter._process(presenter.duration)
  t.check(heard==expected and ui.game.export_snapshot()==committed,"AUDIO each enemy operation plays exactly once in committed order without game mutations")
  presenter.finish();await t.frames();heard.clear();ui.render(ui.view);await t.frames()
  t.check(heard.is_empty(),"AUDIO redraw does not reconstruct enemy sounds")
