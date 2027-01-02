@@ -23,14 +23,14 @@ static func outcome(g, payload: Dictionary) -> Dictionary:
  var before=_durabilities(g)
  var bind_before=float(g.state.guard_bind.get("progress",0.0))
  var path: Array=[]
- var low={};var high={};var bind_low=bind_before;var bind_high=0.0
+ var low={};var high={};var bind_low=g.CaptureBind.BIND_MAXIMUM;var bind_high=0.0
  var gone: Array=[]
  var complete=true
  for branch in range(OUTCOME_BRANCHES):
   var trial={"start":before,"path":path,"sizes":[],"stopped":false,"blocked_at":null,"gone":null}
   var end=_trial(g,chosen,trial)
-  # A roll nobody enumerates matters only if some piece changed after it.
-  var cut=trial.stopped or (trial.blocked_at!=null and trial.blocked_at!=end.pieces)
+  # A roll nobody enumerates matters only if some piece or the capture bar changed after it.
+  var cut=trial.stopped or (trial.blocked_at!=null and trial.blocked_at!=end)
   if cut:
    complete=false
    gone=trial.gone
@@ -51,7 +51,10 @@ static func outcome(g, payload: Dictionary) -> Dictionary:
   # Only what was already off before the first open choice is certain in an incomplete answer.
   var settled=complete or id in gone
   pieces[id]={"before":before[id],"low":low[id] if settled else 0.0,"high":high[id] if settled else before[id]}
- if not complete: bind_low=0.0;bind_high=bind_before
+ # An untried branch may raise the bar as well as lower it, or start a capture the run does not have yet.
+ if not complete:
+  bind_low=0.0
+  bind_high=g.CaptureBind.BIND_MAXIMUM if _bind_possible(g) else 0.0
  return {"valid":true,"reason":"","chance":chance,"complete":complete,"pieces":pieces,"bind":{"before":bind_before,"low":bind_low,"high":bind_high}}
 
 static func _refused(reason: String) -> Dictionary:
@@ -67,6 +70,13 @@ static func _durabilities(g) -> Dictionary:
  for item in g.action_targets(): result[item.id]=float(item.durability)
  return result
 
+# Everything the answer reports about the run, read the same way at a blocked roll and at the end.
+static func _reading(g) -> Dictionary:
+ return {"pieces":_durabilities(g),"bind":float(g.state.guard_bind.get("progress",0.0))}
+
+static func _bind_possible(g) -> bool:
+ return g.state.phase=="battle" and (not g.state.guard_bind.is_empty() or g.state.enemies.any(func(e):return not e.gone and g.CaptureBind.kind(g,e)!=""))
+
 # Every Game member a card resolution may write besides `state`, with the value a trial starts it at:
 # scratch cleared, running records copied from live, and `_scene_start` kept since only the command
 # path rewrites it. A fresh map per branch, because the branch mutates these containers.
@@ -80,7 +90,7 @@ static func _trial_start(g) -> Dictionary:
   "copy_router_failures":g.copy_router_failures.duplicate(),
   "debug_check_failures":g.debug_check_failures.duplicate(),
   "_rope_observing":false,
-  "_rope_trial":true,
+  "_rope_trial":false,
   "_capture_onset_equipment":false,
   "_copy_context":{},
   "_recovery_target":"",
@@ -104,10 +114,10 @@ static func _trial(g, chosen: Dictionary, trial: Dictionary) -> Dictionary:
  for name in start: g.set(name,start[name])
  g._outcome_trial=trial
  _run(g,chosen.duplicate(true))
- var end={"pieces":_durabilities(g),"bind":float(g.state.guard_bind.get("progress",0.0))}
+ var end=_reading(g)
  # Pieces the branch removed are reported as 0, so compare them in the same form.
  if trial.blocked_at!=null:
-  for id in trial.blocked_at:
+  for id in trial.blocked_at.pieces:
    if not end.pieces.has(id): end.pieces[id]=0.0
  g._outcome_trial={}
  g.state=original
@@ -119,6 +129,7 @@ static func _run(g, c: Dictionary) -> void:
  g._pay_mana(c.mana_payment)
  g.Cards.settle(g,c,g._card(c.payload.uid),true)
  g._cleanup()
+ g.CaptureBind.observe(g)
 
 # The first point where a branch leaves the certain path: remember what is already off.
 static func _mark_open(g) -> void:
@@ -141,7 +152,7 @@ static func trial_pick(g, size: int) -> int:
 static func trial_blocked(g) -> void:
  if g._outcome_trial.blocked_at!=null: return
  _mark_open(g)
- g._outcome_trial.blocked_at=_durabilities(g)
+ g._outcome_trial.blocked_at=_reading(g)
 
 static func regions(g, bodies: Array) -> Array:
  var result=[]

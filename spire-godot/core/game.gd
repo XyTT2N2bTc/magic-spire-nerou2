@@ -1788,6 +1788,10 @@ func _plan(e: Dictionary) -> Dictionary:
   intent.text+=" · 贴身刺激＋"+number(intent.pressure)+"快感"
  return intent
 
+# An outcome trial publishes no new enemy intent: planning one may roll, and no intent decides a piece or the bar.
+func _replans_intents() -> bool:
+ return _outcome_trial.is_empty()
+
 func _enemy_phase() -> void:
  if _finish_if_saturated(): return
  var announced={}
