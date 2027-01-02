@@ -179,3 +179,15 @@ static func outcome_henshin(t) -> void:
     t.check(shown.pieces[belt.id].high==0.0 and shown.pieces[cuffs.id].high==0.0 and shown.pieces[blindfold.id].low==blindfold.maximum,"OUTCOME henshin releases all but the cursed blindfold "+role+type+str(collar))
     g.state.sure_cast=true
     t.check(Piece.submit(t,g,row) and Piece.lands(g,shown,true),"OUTCOME henshin equals the successful real play "+role+type+str(collar))
+ # The release face clears the capture bar, so the answer must name that bar as cleared and the real play must clear it.
+ # Positive case only; the collar refusal above is the nearest negative in this method.
+ var bar=Game.new(42,true,"guard")
+ bar.state.equipment=[];bar.state.composites=[];bar.state.special_equipment=[];bar.state.relics=[]
+ bar.state.energy=20;bar.state.mana=100
+ preload("res://tests/guard_cases.gd").bind(bar,bar.state.enemies[0],36.0)
+ var bar_card=Give.give(bar,"henshin")
+ var bar_row=t.find_action(bar,"card",{"uid":bar_card.uid,"free":false})
+ var bar_shown=bar.release_outcome(bar_row.payload)
+ t.check(bar_shown.valid and bar_shown.bind.before==36.0 and bar_shown.bind.low==0.0 and bar_shown.bind.high==0.0,"OUTCOME henshin release face answers the capture bar as cleared: "+str(bar_shown))
+ bar.state.sure_cast=true
+ t.check(Piece.submit(t,bar,bar_row) and bar.state.guard_bind.is_empty(),"OUTCOME henshin release face really clears the capture bar it answered")

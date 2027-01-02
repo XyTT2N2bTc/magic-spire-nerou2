@@ -336,7 +336,8 @@ static func outcome_tied(t) -> void:
     var shown=g.release_outcome(row.payload)
     if seed_value==1:
      first=shown
-     var a=shown.pieces[pieces[0].id];var b=shown.pieces[pieces[1].id]
+     # A refused face has no pieces: read them with get so the assertion below fails by name, not by a script error.
+     var a=shown.pieces.get(pieces[0].id,{});var b=shown.pieces.get(pieces[1].id,{})
      t.check(shown.valid and shown.complete and shown.chance==1.0 and shown.pieces[pieces[2].id].high==0.0 and a.low<a.high and a.high==a.before and a.low==b.low and a.high==b.high,"OUTCOME tied follow-through reports both ends for each of the equal pieces "+character+str(free)+": "+str(shown))
     t.check(shown==first,"OUTCOME tied answer does not depend on the seed "+str(seed_value))
     t.check(submit(t,g,row) and lands(g,shown,false),"OUTCOME tied real play lands inside the answer "+str(seed_value))
