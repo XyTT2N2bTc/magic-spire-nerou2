@@ -34505,7 +34505,7 @@
     {
       "id": "legacy.h4cb0762fdc4b182e0a5bba0a",
       "source": "{p0}消耗{p1}自身魔力。",
-      "text": "The Mana-draining rope consumes {p1} of your own Mana."
+      "text": "The {p0} consumes {p1} of your own Mana."
     },
     {
       "id": "legacy.ha176509fe7f8c30925aea894",
