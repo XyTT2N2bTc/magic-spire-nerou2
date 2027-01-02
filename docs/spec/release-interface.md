@@ -249,7 +249,7 @@ flowchart LR
 - 快感为 0 时竖柱与装饰仍在，没有液体与数值，宝石变暗。档位 1、2 时柱身描边与宝石用界面强调色。
 - 档位 3 时描边与宝石用快感色，宝石缓慢明暗（周期 `ui/battle/battle_motion.gd::GEM_PULSE`），开启「减弱卡牌动效」时常亮；离开该档、换页或重新开始即停。
 - 越过上限尚未结束时柱身满液，描边用危险色，数值写实际余数；结束后液面落到余数。
-- 提交后数值当帧写成新值，液面由 `ui/resource_feedback.gd::pour` 从原处移到新值，时长与其它数字动画相同；越过上限而回合继续时，液面先到顶再落到余数。开启「减弱卡牌动效」时液面当帧到位。液面高度只由 `ui/main.gd::_show_pleasure` 写。快感没有浮字。
+- 提交后数值当帧写成新值，液面由 `ui/resource_feedback.gd::pour` 从原处移到新值，时长与其它数字动画相同；越过上限而回合继续时，液面先到顶再落到余数；途中又有提交时从当前高度接着走，还没到的顶仍先到。开启「减弱卡牌动效」时液面当帧到位。液面高度只由 `ui/main.gd::_show_pleasure` 写。快感没有浮字。
 - 框、环扣与柱座随角色配色；液体是规则色 `resource.pleasure`，两名角色相同。
 - 整根竖柱是一个信息件，说明写「快感 x/上限」与快感规则。
 - 判据 `tests/guard_ui_cases.gd::pillar_states`、`tests/guard_ui_cases.gd::pillar_liquid`、`tests/guard_ui_cases.gd::pillar_palette`。
