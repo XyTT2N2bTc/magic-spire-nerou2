@@ -2600,9 +2600,11 @@ static func battle_metrics_geometry(t) -> void:
    await t.close_information()
   var left=int(ui.view.retain_left);var answered=[]
   for kind in ["retain","retain_skip"]:
-   await t.click_control(t.candidate_button(TargetQueries.facts(ui.view,"retain").filter(func(c):return c.payload.kind==kind)[-1]));await t.frames(4)
+   var options=TargetQueries.facts(ui.view,"retain").filter(func(c):return c.payload.kind==kind)
+   if options.is_empty(): break
+   await t.click_control(t.candidate_button(options[-1]));await t.frames(4)
    answered.append([int(ui.view.retain_left),bool(ui.view.pending_retain)])
-  if answered[0]!=[left-1,true] or answered[1][1]: covered.append(setup+["options",answered])
+  if answered.size()<2 or answered[0]!=[left-1,true] or answered[1][1]: covered.append(setup+["options",answered])
  ui.density_override=0.0;ui._set_language("zh_CN");ui.restart(42);ui.get_viewport().size_changed.emit();await t.frames(4)
  t.check(covered.is_empty(),"METRICS the bar of the cards to keep stands on the page above the powers key of both columns and its options take a click: "+str(covered))
 
