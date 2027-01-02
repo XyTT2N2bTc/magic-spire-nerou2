@@ -184,6 +184,8 @@ static func preview(g, c: Dictionary) -> Dictionary:
  if p.get("mode","")=="unlock" or p.get("op","")=="unlock" or (p.kind=="item_use" and g.Tools.operation(g._item(p.item).get("type",""))=="unlock"):
   if g.Equipment.is_shackle(target):
    result.headline="开锁 → 整件取下";result.after=0.0
+   var attached=_taken_along(g,target,{},result.after)
+   if not attached.is_empty(): result.also=attached
    return result
   result.headline="已上锁 → 已开锁"
   result.note="开锁后，双臂自由时可取下。" if g.Equipment.lock_only(target) else "耐久与紧度保留。"
@@ -217,13 +219,9 @@ static func preview(g, c: Dictionary) -> Dictionary:
  if direct: result.after=maxf(0,target.durability-damage)
  else:
   result.after=_landing(g,target,p,damage)
-  if not released.is_empty():
-   # The broken body takes every part that cannot stand alone, whatever the hit itself removed.
-   var body=g._composite_body(released)
-   var also=released.components.filter(func(part):return part.id==body.id or g._dependent_part(part)).map(func(part):return part.id)
-   if target.id in also: result.after=0.0
-   also.erase(target.id)
-   if not also.is_empty(): result.also=also
+  if not released.is_empty() and target.id in _broken_parts(g,released): result.after=0.0
+ var also=_taken_along(g,target,released,result.after)
+ if not also.is_empty(): result.also=also
  result.headline="耐久 %s → %s" % [g.number(result.before),g.number(result.after)]
  result.change="−"+g.number(result.before-result.after)
  if result.after==0:
@@ -233,6 +231,28 @@ static func preview(g, c: Dictionary) -> Dictionary:
   if before_tier!=after_tier: result.note=(result.note+" · " if result.note!="" else "")+"紧度 %d档 → %d档" % [before_tier,after_tier]
  if c.mana>0: result.note=(result.note+" · " if result.note!="" else "")+"施法成功时"
  return result
+
+# The broken body takes every part that cannot stand alone, whatever the hit itself removed.
+static func _broken_parts(g, root: Dictionary) -> Array:
+ var body=g._composite_body(root)
+ return root.components.filter(func(part):return part.id==body.id or g._dependent_part(part)).map(func(part):return part.id)
+
+# The other ids cleanup removes with this hit: parts of a broken composite, then the straps and links
+# that lose what they are fastened to. The target itself is never listed.
+static func _taken_along(g, target: Dictionary, released: Dictionary, after: float) -> Array:
+ var root=released
+ if root.is_empty() and after<=0.000001 and target.has("root_id") and target.get("part","")=="body": root=g._composite(target.root_id)
+ var gone: Array=[] if root.is_empty() else _broken_parts(g,root)
+ if after<=0.000001 and target.id not in gone: gone.append(target.id)
+ if gone.is_empty(): return []
+ var owners=g.state.special_equipment.filter(func(item):return item.id not in gone)
+ for strap in owners:
+  if g.SpecialEquipment.is_reinforcement(strap) and not g._strap_held(strap,owners): gone.append(strap.id)
+ var anchors=g.link_anchors().filter(func(item):return item.id not in gone)
+ for link in g.state.links:
+  if link.id not in gone and not g._link_held(link,anchors): gone.append(link.id)
+ gone.erase(target.id)
+ return gone
 
 # Where the row's damage leaves the piece: the same delivery, block and landing rules settlement uses,
 # applied to a copy. Only a card in play can be blocked, and one block covers all of its hits.
