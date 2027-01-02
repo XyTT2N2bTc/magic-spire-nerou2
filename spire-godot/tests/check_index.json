@@ -128,7 +128,7 @@
     },
     "spire-godot/tests/card_reveal_ui_cases.gd": {
       "owner": "ui:card_reveal",
-      "signals": 15
+      "signals": 16
     },
     "spire-godot/tests/card_splash_cases.gd": {
       "owner": "rule:card_splash",
@@ -584,7 +584,7 @@
     },
     "spire-godot/tests/localization_ui_cases.gd": {
       "owner": "ui:localization",
-      "signals": 10
+      "signals": 11
     },
     "spire-godot/tests/lucidity_necklace_cases.gd": {
       "owner": "rule:relics",
@@ -616,7 +616,7 @@
     },
     "spire-godot/tests/mana_flask_ui_cases.gd": {
       "owner": "ui:consumables",
-      "signals": 3
+      "signals": 5
     },
     "spire-godot/tests/mana_recovery_cases.gd": {
       "owner": "rule:consumables",
@@ -760,7 +760,7 @@
     },
     "spire-godot/tests/reward_ui_cases.gd": {
       "owner": "ui:rewards",
-      "signals": 5
+      "signals": 7
     },
     "spire-godot/tests/rolling_log_cases.gd": {
       "owner": "rule:relics",
@@ -999,7 +999,7 @@
       "signals": 2
     }
   },
-  "digest": "c80c6c6fc75a60fda9fd924b02bc0cde35d623eac03cca43df29fc62c1418573",
+  "digest": "21af3f0c42de78fcc7546bcc5496af78c00567548f290f3b2006ff594389bb49",
   "domain_words": {
     "ACTION": [
       "ui:basic_attacks",
@@ -1810,6 +1810,14 @@
         "ui:prison"
       ]
     },
+    "spire-godot/ui/battle/mana_bottle.gd": {
+      "domains": [
+        "FLASK"
+      ],
+      "suites": [
+        "ui:consumables"
+      ]
+    },
     "spire-godot/ui/battle/motion_trail.gd": {
       "domains": [
         "ACTION"
@@ -2151,7 +2159,7 @@
       ]
     }
   },
-  "generated_from": "039a1fa9adcb356cbeb5c819d1cb4c800db3fe8f0e791707ecf5e215ac6b7658",
+  "generated_from": "78399e9657f545d3fa3a5bd73382efdc7d6fb9d4cf134da32217f59cc5eaaf12",
   "registries": {
     "rule": [
       "drone_operator",
@@ -2276,14 +2284,14 @@
     "blind": 4,
     "blind_by_design": 4,
     "case_files": 248,
-    "domains": 76,
-    "domains_declared": 76,
+    "domains": 77,
+    "domains_declared": 77,
     "excluded": 15,
-    "inputs": 422,
+    "inputs": 424,
     "rule_suites": 61,
-    "source_files": 169,
-    "sources_with_edges": 166,
-    "suite_edges": 688,
+    "source_files": 171,
+    "sources_with_edges": 168,
+    "suite_edges": 694,
     "suites_with_edges": 110,
     "ui_suites": 52,
     "widen": 1
@@ -3434,6 +3442,9 @@
       "spire-godot/ui/battle/battle_motion.gd": [
         "preload"
       ],
+      "spire-godot/ui/battle/mana_bottle.gd": [
+        "symbol_ui"
+      ],
       "spire-godot/ui/battle/restraint_picker.gd": [
         "symbol_ui"
       ],
@@ -3527,6 +3538,13 @@
       ],
       "spire-godot/core/mana_flask.gd": [
         "domain"
+      ],
+      "spire-godot/ui/battle/detail_hint.gd": [
+        "preload"
+      ],
+      "spire-godot/ui/battle/mana_bottle.gd": [
+        "domain",
+        "preload"
       ],
       "spire-godot/ui/drop_target.gd": [
         "domain"
@@ -4195,6 +4213,9 @@
       "spire-godot/data/enemies.gd": [
         "preload"
       ],
+      "spire-godot/ui/battle/battle_metrics.gd": [
+        "preload"
+      ],
       "spire-godot/ui/card_energy_text.gd": [
         "preload"
       ],
@@ -4339,6 +4360,12 @@
         "domain"
       ],
       "spire-godot/ui/target_queries.gd": [
+        "preload"
+      ],
+      "spire-godot/ui/time_caption.gd": [
+        "preload"
+      ],
+      "spire-godot/ui/visual_theme.gd": [
         "preload"
       ]
     },
