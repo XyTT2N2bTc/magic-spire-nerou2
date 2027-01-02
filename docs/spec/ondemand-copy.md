@@ -43,12 +43,12 @@
   每次调用返回**新容器**，调用方可以改写返回值且不影响 View 与后续调用；判定按字段比对，不按 JSON 字符串顺序。
 - `release_outcome` 不写第二套估算：`core/release_view.gd::outcome` 把 `state` 换成
   `core/equipment_replacement.gd::trial_copy`，付掉该行的能量与魔力，跑与正式打出同一个
-  `core/card_effects.gd::settle` 与 `core/game.gd::_cleanup`，读各件耐久后换回；试算改到的 `Game` 成员按
+  `core/card_effects.gd::settle`、`core/game.gd::_cleanup` 与 `core/capture_bind.gd::observe`，读各件耐久与捕缚进度后换回；捕缚与绳艺记账在副本上照常进行，敌人意图的重排不做（`core/game.gd::_replans_intents`：意图不决定束具与进度）；试算改到的 `Game` 成员按
   `core/release_view.gd::_trial_start` 的成员表重置，算完后逐个还原。顺延并列不掷随机：试算中
   `core/game.gd::_tie_index` 交给 `core/release_view.gd::trial_pick` 按分支路径取索引，`core/release_view.gd::outcome`
   对并列各跑一支完整结算，取各件最低与最高耐久，支数上限 `core/release_view.gd::OUTCOME_BRANCHES`（4：一支就是一次完整结算，满身束具时单支约 40 毫秒）。超过上限，或试算中别处要掷随机（`core/game.gd::_random_index`
-  候选多于一）且之后耐久有变化或还有后续顺延段时，`complete=false`：第一次分叉前已取下的件仍为 0，其余为
-  `low=0`、`high=before`。返回值不随种子变化。结果是这张牌自己结算完的值，付能量引起的牵扯与行动结束后的结算不在内。
+  候选多于一）且之后耐久或捕缚进度有变化、或还有后续顺延段时，`complete=false`：第一次分叉前已取下的件仍为 0，其余为
+  `low=0`、`high=before`；`bind` 为 0 至 `core/capture_bind.gd::BIND_MAXIMUM`（进度可能升高），当前没有捕缚且场上没有能施加捕缚的敌人时为 0 至 0。返回值不随种子变化。结果是这张牌自己结算完的值，捕缚进度随取下束具的扣减算在内；付能量引起的牵扯与捕缚触发、行动结束后的结算不在内。
 - 陈旧输入：`candidate_detail` 只对「当前 View 的候选」承诺与投影一致；对陈旧候选（此前一次渲染留下的
   显示事实）允许按当前 state 重算，显示点按其记录，不承诺与旧投影相同。
 - `target_refusals` 的原因只来自两条既有走查的跳过分支：`core/card_effects.gd::_card_point_sites`（含驷马缚分支）／`core/card_effects.gd::_card_slot_walk`
