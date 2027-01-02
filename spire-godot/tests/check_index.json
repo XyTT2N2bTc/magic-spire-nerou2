@@ -16,7 +16,7 @@
     },
     "spire-godot/tests/action_log_cases.gd": {
       "owner": "rule:action_copy",
-      "signals": 2
+      "signals": 4
     },
     "spire-godot/tests/adaptability_cases.gd": {
       "owner": "rule:card_power",
@@ -999,7 +999,7 @@
       "signals": 2
     }
   },
-  "digest": "8bbcc5152f758fee3088bf113dbe26fa34c8e8be04b22e2737ecdf3a4c9cbd35",
+  "digest": "7a657f5c8d2ac58e3d4d4c0f090f758f816f3a32be2c7573cd206e6eefd493a4",
   "domain_words": {
     "ACTION": [
       "ui:basic_attacks",
@@ -2151,7 +2151,7 @@
       ]
     }
   },
-  "generated_from": "ddfea852775707a2fe06d103081cff09ecc6ab2161656b2f0684179f0a42de6b",
+  "generated_from": "b8c52d9e592661f188f4467981f0fea58975ea7107b4c2b64d4748106a4a27b1",
   "registries": {
     "rule": [
       "drone_operator",
@@ -2279,11 +2279,11 @@
     "domains": 76,
     "domains_declared": 76,
     "excluded": 15,
-    "inputs": 422,
+    "inputs": 423,
     "rule_suites": 61,
-    "source_files": 169,
-    "sources_with_edges": 166,
-    "suite_edges": 686,
+    "source_files": 170,
+    "sources_with_edges": 167,
+    "suite_edges": 688,
     "suites_with_edges": 110,
     "ui_suites": 52,
     "widen": 1
@@ -2295,6 +2295,12 @@
       ],
       "spire-godot/core/game.gd": [
         "symbol"
+      ],
+      "spire-godot/data/log_words.gd": [
+        "preload"
+      ],
+      "spire-godot/ui/localization.gd": [
+        "preload"
       ]
     },
     "rule:anti_mage_drone": {
