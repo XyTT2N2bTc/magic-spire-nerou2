@@ -454,7 +454,47 @@ static func capture_evasion(t) -> void:
  g._enemy_operation(boss,{"kind":"art_domain"})
  t.check(g.state.evasion==2 and g.state.witch_charges.hand==0 and boss.rope_art.total==4,"CAPTURE EVASION witch hand preparation can intercept one initial rope independently")
 
+# In the domain the bar is the worn rope value: taking ropes off or down a tier moves it, other pieces do not.
+static func outcome_domain(t) -> void:
+ var Piece=preload("res://tests/follow_through_cases.gd")
+ for case in ["other","lowered","one","all"]:
+  var g=encounter()
+  var boss=g.RopeArt.master(g)
+  g.RopeArt.execute(g,boss,{"kind":"art_domain"})
+  var ropes=g.state.equipment.filter(func(item):return item.material=="rope")
+  var belt=g._install_template("belt","thigh",0.05 if case=="other" else 10.0,10.0,false,"fixture")
+  for rope in ropes: rope.durability=rope.maximum*0.9
+  if case=="lowered": ropes[0].durability=ropes[0].maximum*0.45
+  if case=="one": ropes[0].durability=0.05
+  if case=="all":
+   for rope in ropes: rope.durability=0.05
+  var before=float(g.state.guard_bind.progress)
+  g.state.energy=1
+  var row=Piece.escape(t,g)
+  var shown=g.release_outcome(row.payload)
+  var moved: bool=shown.bind.low<before
+  t.check(ropes.size()==2 and not belt.is_empty() and before==8.0 and row.valid and shown.valid and shown.complete and moved==(case!="other") and (shown.bind.low==0.0)==(case=="all"),"ROPE OUTCOME domain bar follows the rope value: "+str([case,before,shown]))
+  t.check(Piece.submit(t,g,row) and Piece.lands(g,shown,true),"ROPE OUTCOME domain bar equals the real play: "+str([case,g.state.guard_bind,shown.bind]))
+
+static func outcome_art_block(t) -> void:
+ var Piece=preload("res://tests/follow_through_cases.gd")
+ for status in ["submission","drunk"]:
+  var g=encounter()
+  var boss=g.RopeArt.master(g)
+  var rope=g._install_template("rope","calf",0.05,10.0,false,"fixture")
+  var belt=g._install_template("belt","thigh",0.05,10.0,false,"fixture")
+  boss.rope_art[status]=1
+  g.state.energy=1
+  var row=Piece.escape(t,g)
+  var shown=g.release_outcome(row.payload)
+  var belt_left: float=0.05 if status=="submission" else 0.0
+  t.check(not rope.is_empty() and not belt.is_empty() and row.valid and shown.valid and shown.complete and shown.pieces[rope.id].low==0.05 and shown.pieces[rope.id].high==0.05 and shown.pieces[belt.id].high==belt_left,"ROPE OUTCOME art block holds the pieces it covers: "+str([status,shown.pieces]))
+  t.check(g.RopeArt.master(g).rope_art[status]==1,"ROPE OUTCOME query spends no art layer: "+status)
+  t.check(Piece.submit(t,g,row) and Piece.lands(g,shown,true) and g.RopeArt.master(g).rope_art[status]==0,"ROPE OUTCOME art block equals the real play: "+status)
+
 static func run(t) -> void:
+ outcome_domain(t)
+ outcome_art_block(t)
  preview_landing(t)
  capture_evasion(t)
  var g=encounter()

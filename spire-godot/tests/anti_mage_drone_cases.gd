@@ -4,9 +4,35 @@ const Save=preload("res://tests/persistence_cases.gd")
 const Battle="anti_mage_drone_solo"
 
 static func run(t) -> void:
+ outcome_capture(t)
  opening(t)
  spells(t)
  weaken(t)
+
+# Registered pieces refund their value in the query as in play. With a second captor ready to arrest, dropping
+# below the maximum makes that enemy plan again on a roll; the query must stay certain.
+static func outcome_capture(t) -> void:
+ var Piece=preload("res://tests/follow_through_cases.gd")
+ for second in [false,true]:
+  var g=Game.new(42,true,Battle)
+  t.action(g,"end")
+  var fitted=[Piece.piece(g,"thigh","mid_thigh",10,10),Piece.piece(g,"calf","mid_calf",10,10)]
+  Piece.piece(g,"thigh","thigh_root",50,100)
+  if second:
+   var drone=g._append_enemies([{"type":"drone","grade":1}])[0]
+   g.CaptureBind.apply_bind(g,drone)
+   g.CaptureBind.gain_bind(g,g.CaptureBind.BIND_MAXIMUM,"fixture")
+  var ledger=g.state.guard_bind.sources.anti_mage_drone.fitted
+  var before=float(g.state.guard_bind.progress)
+  var expected=before
+  for item in fitted.slice(0,2 if second else 1):
+   expected-=float(ledger.get(item.id,0))
+   item.durability=0.05
+  g.state.energy=1
+  var row=Piece.escape(t,g)
+  var shown=g.release_outcome(row.payload)
+  t.check(expected<before and row.valid and shown.valid and shown.complete and shown.bind.before==before and shown.bind.low==expected and shown.bind.high==expected,"ANTI DRONE OUTCOME registered pieces refund the bar: "+str([second,before,expected,shown]))
+  t.check(Piece.submit(t,g,row) and Piece.lands(g,shown,true),"ANTI DRONE OUTCOME equals the real play: "+str([second,g.state.guard_bind]))
 
 static func opening(t) -> void:
  var g=Game.new(42,true,Battle)
