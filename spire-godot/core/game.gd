@@ -525,6 +525,7 @@ const Relics=preload("res://data/relics.gd")
 const Prison = preload("res://core/prison.gd")
 const Snapshot=preload("res://core/snapshot.gd")
 const ActionCopy=preload("res://core/action_copy.gd")
+const LogWords=preload("res://data/log_words.gd")
 var _copy_context: Dictionary={}
 # Pins the rope until multi-hit resolution finishes, including the breaking hit.
 var _recovery_target: String=""
@@ -775,8 +776,18 @@ func _emit(kind: String, message: String, data: Dictionary = {}) -> void:
   if _copy_context.has("enemy_id"):
    recorded.enemy_action={"enemy_id":_copy_context.enemy_id,"actor":_copy_context.actor,"kind":_copy_context.cue.trim_prefix("enemy."),"sequence":_copy_context.sequence,"slots":_copy_context.get("slots",[]).duplicate()}
    if recorded.enemy_action.kind in ["charge","bind_prepare"] and not can_observe_intents(): recorded.enemy_action.kind="unseen"
+ # Colouring data may never say more, or other, than the sentence the log shows.
+ if recorded.has("words") and LogWords.plain(recorded.words)!=ActionCopy.result({"text":message,"data":recorded}):
+  push_error("Log words do not spell the shown sentence: %s" % message)
+  recorded.erase("words")
  state.logs.append({"kind":kind,"text":message,"round":display_round(),"phase":state.phase,"data":recorded})
  state.summary = recorded.get("passive_slip",{}).get("summary",message)
+
+# An event whose sentence is spelled from its words, see data/log_words.gd.
+func _emit_words(words: Array, data: Dictionary={}, kind: String="event") -> void:
+ var recorded=data.duplicate()
+ recorded.words=words
+ _emit(kind,LogWords.plain(words),recorded)
 
 func _draw(amount: int, filter: Dictionary={}) -> void:
  for i in range(amount):
@@ -956,14 +967,14 @@ func _enemy_hit_multiplier(enemy: Dictionary, damage_type: String) -> float:
 func _absorb_enemy_hit(enemy: Dictionary, damage: float, damage_type: String) -> float:
  if not enemy.has("mech_armor") or damage<=0.0: return damage
  if damage_type=="magic" and Mechs.immune(self,enemy):
-  _emit("mechanical",enemy.name+"免疫了这次魔法伤害。",{"enemy":enemy.id,"magic_immune":true})
+  _emit_words([["{who}免疫了这次魔法伤害。",enemy.name]],{"enemy":enemy.id,"magic_immune":true},"mechanical")
   return 0.0
  var armor_before=float(enemy.mech_armor)
  if armor_before<=0.0: return damage
  var absorbed=minf(damage,armor_before)
  enemy.mech_armor=armor_before-absorbed
- var message="%s的格挡吸收%s点伤害，剩余%s。" if enemy.type==TapeMass.TYPE else "%s的护甲吸收%s点伤害，剩余%s。"
- _emit("mechanical",message % [enemy.name,number(absorbed),number(enemy.mech_armor)],{"enemy":enemy.id,"armor":{"absorbed":absorbed,"remaining":enemy.mech_armor}})
+ var message="{who}的格挡吸收{num}点伤害，剩余{num2}。" if enemy.type==TapeMass.TYPE else "{who}的护甲吸收{num}点伤害，剩余{num2}。"
+ _emit_words([[message,enemy.name,number(absorbed),number(enemy.mech_armor)]],{"enemy":enemy.id,"armor":{"absorbed":absorbed,"remaining":enemy.mech_armor}},"mechanical")
  if enemy.mech_armor<=0.0 and enemy.intent.get("kind","")=="mech_fit" and enemy.get("acted_round",-1)!=state.round:
   enemy.intent=Mechs.plan(self,enemy)
  return damage-absorbed
@@ -980,14 +991,14 @@ func _damage_enemy(e: Dictionary, amount: float, damage_type: String, label: Str
   var remaining=Enemies.barrier_remaining(e,health_scale)
   if dealt>remaining:
    Puppets.barrier_trigger(self,e,damage_group)
-   _emit("mechanical","%s的护身屏障将本次伤害从%s限制为%s；每回合合计最多%s点。" % [e.name,number(dealt),number(remaining),number(cap)],{"enemy":e.id,"damage_barrier":{"before":dealt,"after":remaining,"limit":cap}})
+   _emit_words([["{who}的护身屏障将本次伤害从{num}限制为{num2}；每回合合计最多{num3}点。",e.name,number(dealt),number(remaining),number(cap)]],{"enemy":e.id,"damage_barrier":{"before":dealt,"after":remaining,"limit":cap}},"mechanical")
    dealt=remaining
   e.barrier_damage+=dealt
  if Puppets.damage(self,e,dealt,damage_type,label,details,damage_group): return
  e.hp=maxf(0.0,e.hp-dealt)
  var record={"damage":dealt,"damage_type":damage_type,"enemy":e.id}
  record.merge(details)
- _emit("mechanical","%s对%s造成%s点%s伤害，剩余生命%s。" % [label,e.name,number(dealt),"魔法" if damage_type=="magic" else "",number(e.hp)],record)
+ _emit_words([["{from}对{who}造成{num}点魔法伤害，剩余生命{num2}。" if damage_type=="magic" else "{from}对{who}造成{num}点伤害，剩余生命{num2}。",label,e.name,number(dealt),number(e.hp)]],record,"mechanical")
  if e.hp>0: TapeMass.after_hit(self,e,damage_type,details)
  if e.hp<=0: _defeat_enemy(e)
  elif Enemies.TYPES[e.type].has("split_threshold") and e.hp<=e.max_hp*Enemies.TYPES[e.type].split_threshold: _split_enemy(e,e.hp)
@@ -996,7 +1007,7 @@ func _defeat_enemy(e: Dictionary) -> void:
  if e.gone: return
  state.combat.get("mana_listeners",{}).erase(e.id)
  e.gone=true;e.defeated=true;e.intent={};e.erase("turn_install_layers")
- _emit("event",e.name+"被击倒。")
+ _emit_words([["{who}被击倒。",e.name]])
  if e.type in [DroneOperator.TYPE,DroneOperator.DRONE]: DroneOperator.defeat(self,e)
  if e.type==ManaSmuggler.TYPE: ManaSmuggler.recover(self,e)
  Puppets.dismiss(self,e)
@@ -1023,7 +1034,7 @@ func _spawn_children(e: Dictionary, members: Array) -> void:
   child.intent=_plan(child)
  var previous=_copy_context
  _copy_context={"cue":"enemy.split","actor":e.name,"enemy_id":e.id,"sequence":state.logs.size()}
- _emit("event",e.name+"散开，分裂成"+"、".join(children.map(func(child):return child.name))+"。它们从下一回合开始行动。",{"spawned":children.map(func(child):return child.id)})
+ _emit_words([["{who}散开，分裂成{who2}。它们从下一回合开始行动。",e.name,children.map(func(child):return child.name)]],{"spawned":children.map(func(child):return child.id)})
  _copy_context=previous
 
 func _start_round(interrupted_count: int=0) -> void:
@@ -1045,7 +1056,7 @@ func _start_round(interrupted_count: int=0) -> void:
   if not e.gone and e.intent.is_empty():
    e.intent = _plan(e)
  var order_text="你先行动" if state.order=="first" else "敌人先行动"
- _emit("event",("第%d回合：%s。" if can_observe_intents() else "第%d回合：%s，视线受阻，无法观察敌人意图。") % [state.round,order_text],{"round_start":{"round":state.round,"order_text":order_text,"visible_intents":can_observe_intents()}})
+ _emit_words([["第{num}回合：{order}。" if can_observe_intents() else "第{num}回合：{order}，视线受阻，无法观察敌人意图。","%d" % state.round,order_text]],{"round_start":{"round":state.round,"order_text":order_text,"visible_intents":can_observe_intents()}})
  if state.order == "last":
   _enemy_phase()
 
@@ -1082,7 +1093,7 @@ func _begin_player_turn(interrupted_count: int=0) -> void:
   var lost=minf(mana_before,B.SLIP_EJACULATION_MANA)
   set_own_mana(state.mana-lost)
   state.slip_ejaculation_turns-=1
-  _emit("event","滑精：损失%s魔力，剩余%d回合。" % [number(lost),state.slip_ejaculation_turns],{"slip_ejaculation_tick":true,"mana_before":mana_before,"mana_lost":lost,"mana_after":state.mana,"remaining":state.slip_ejaculation_turns})
+  _emit_words([["滑精：损失{num}魔力，剩余{num2}回合。",number(lost),"%d" % state.slip_ejaculation_turns]],{"slip_ejaculation_tick":true,"mana_before":mana_before,"mana_lost":lost,"mana_after":state.mana,"remaining":state.slip_ejaculation_turns})
  state.combat.energy=0
  state.overload_energy=0
  state.next_energy = 0
@@ -1267,7 +1278,7 @@ func _finish_if_saturated() -> bool:
    if not Enemies.TYPES[enemy.type].get("humanoid",false):
     _depart_enemy(enemy)
     enemy.intent={}
-    _emit("event",enemy.name+"离开战场。",{"long_battle_departure":enemy.id})
+    _emit_words([["{who}<离场>。",enemy.name]],{"long_battle_departure":enemy.id})
    elif CaptureBind.kind(self,enemy)=="" and enemy.intent.get("kind","")!="capture":
     # Switching to arrest must not undo an interruption already paid for this turn.
     var delayed=enemy.intent.get("delayed",false)
@@ -1536,7 +1547,7 @@ func _install_special(type: String, slot: String, tightness: int=0) -> Dictionar
   for old in displaced:
    CaptureBind.removed(self,old.id,false)
    state.special_equipment.erase(old)
-   _emit("event",old.name+"被新的平板锁替换并取下。")
+   _emit_words([["{gear}被新的平板锁<替换>并取下。",old.name]])
  var item={"id":"special_%d" % state.next_equipment,"template":"special","type":type,"slot":design.slots[0],"coverage":design.slots.duplicate(),"contact_slots":design.slots.duplicate(),"remaining":SpecialEquipment.TYPES[type].duration,"name":SpecialEquipment.TYPES[type].name,"grade":design.grade,"maximum":design.maximum,"durability":design.maximum*design.ratio,"locked":SpecialEquipment.is_chastity_type(type),"layer":0,"material":design.material,"variant":0,"owner_id":""}
  if tightness>0: item.durability=design.maximum*[0.0,0.4,0.8,1.0][tightness]
  if SpecialEquipment.supports_reinforcement(item): item.reinforcement_state="none"
@@ -1568,7 +1579,7 @@ func _attach_special_reinforcement(owner: Dictionary) -> Dictionary:
  state.next_equipment+=1;state.special_equipment.append(strap)
  _prepare_worn_piece(strap)
  _equipment_feedback(strap,strap.durability,true)
- _emit("event",owner.name+"达到紧度3档，自动扣上了"+strap.name+"。")
+ _emit_words([["{gear}达到紧度{num}档，自动扣上了{gear2}。",owner.name,"3",strap.name]])
  return strap
 
 func _tick_special(timing: String) -> void:
@@ -1583,7 +1594,7 @@ func _tick_special(timing: String) -> void:
   if timing=="turn_start" and spec.duration>0 and item.remaining>0:
    item.remaining-=1
    if item.remaining==0:
-    _emit("event",spec.name+"的电量已经耗尽，自动刺激停止；装备仍留在"+SpecialEquipment.location_name(item)+"。")
+    _emit_words([["{gear}的电量已经耗尽，自动刺激停止；装备仍留在{part}。",spec.name,SpecialEquipment.location_name(item)]])
 
 func _remote_special(item: Dictionary, source: String, drain: bool) -> void:
  if item.is_empty() or item.durability<=0 or item.remaining<=0 or not state.special_equipment.has(item): return
@@ -1595,7 +1606,7 @@ func _remote_special(item: Dictionary, source: String, drain: bool) -> void:
   Pressure.gain(self,amount,source+"·"+item.name,false,slots)
  if drain and spec.duration>0:
   item.remaining=maxi(0,item.remaining-1)
-  _emit("event",source+"使"+item.name+"额外结算一次，电量－1，剩余%d。" % item.remaining)
+  _emit_words([["{from}使{gear}额外结算一次，电量－{num}，剩余{num2}。",source,item.name,"1","%d" % item.remaining]])
 
 func _climax_special_slip(count: int) -> bool:
  var released=false
@@ -1610,7 +1621,7 @@ func _climax_special_slip(count: int) -> bool:
    var actual=before-item.durability
    var formula="（%s－%d－%d）" % [number(SpecialEquipment.TYPES[item.type].climax_slip_base),tightness,item.grade]
    if multiplier!=1.0: formula+="×"+DisplayNumbers.factor(multiplier)
-   _emit("mechanical","高潮牵动%s：%s＝%s点固定滑脱伤害；耐久%s→%s。" % [item.name,formula,number(damage),number(before),number(item.durability)],{"climax_slip":{"target":item.id,"climax":climax+1,"base":SpecialEquipment.TYPES[item.type].climax_slip_base,"tightness":tightness,"grade":item.grade,"damage":actual,"before":before,"after":item.durability}})
+   _emit_words([["高潮牵动{gear}：{formula}＝{num}点固定滑脱伤害；耐久{num2}→{num3}。",item.name,formula,number(damage),number(before),number(item.durability)]],{"climax_slip":{"target":item.id,"climax":climax+1,"base":SpecialEquipment.TYPES[item.type].climax_slip_base,"tightness":tightness,"grade":item.grade,"damage":actual,"before":before,"after":item.durability}},"mechanical")
    released=released or (before>0 and item.durability<=0.000001)
  return released
 
@@ -1735,12 +1746,16 @@ func physical_hand_cast_reason() -> String:
 func can_observe_intents() -> bool:
  return not occupied("eyes")
 
-func _enemy_preparation(e: Dictionary, text: String) -> void:
+# `line` is a sentence, or the words of one. A hidden preparation logs one fixed sentence without
+# words, because the drawer shows yet another one for it.
+func _enemy_preparation(e: Dictionary, line: Variant) -> void:
  var previous=_copy_context
  if not can_observe_intents():
   _copy_context=previous.duplicate(true)
   _copy_context.cue="enemy.unseen";_copy_context.actor=e.name
- _emit("event",text if can_observe_intents() else "视线受阻，行动已隐藏。")
+ if not can_observe_intents(): _emit("event",LogWords.plain([["{who}的行动已隐藏：视线受阻。",e.name]]))
+ elif line is Array: _emit_words(line)
+ else: _emit("event",line)
  _copy_context=previous
 
 func jointly_bound(slot: String) -> bool:
@@ -1800,10 +1815,10 @@ func _enemy_phase() -> void:
    if intent.get("cancel_on_interrupt",false):
     e.next_climax_capture=intent.climax_threshold+Enemies.TYPES[e.type].climax_capture_repeat
     e.intent=EnemyPlans.six_plan(self,e)
-    _emit("event",e.name+"放弃了被打断的逮捕准备，恢复原定行动。")
+    _emit_words([["{who}放弃了被打断的逮捕准备，恢复原定行动。",e.name]])
    else:
     e.intent.delayed=false
-    _emit("event",e.name+"被打断，本回合停顿；原定行动保留到下回合。")
+    _emit_words([["{who}被打断，本回合<停顿>；原定行动保留到下回合。",e.name]])
    EnemyPlans.end_turn(self,e)
    RelicEffects.flush(self)
    _copy_context={}
@@ -1818,7 +1833,7 @@ func _enemy_phase() -> void:
    break
   if intent.get("pressure",0)>0: Pressure.gain(self,intent.pressure,e.name+"的贴身摩擦")
   if intent.has("pressure_effect"): Pressure.attach(self,intent.pressure_effect,"",e.id)
-  if e.gone and intent.kind not in ["leave","smuggler_leave"]: _emit("event",e.name+"离开战场。")
+  if e.gone and intent.kind not in ["leave","smuggler_leave"]: _emit_words([["{who}<离场>。",e.name]])
   EnemyPlans.end_turn(self,e)
   RelicEffects.flush(self)
   if intent.has("move"):
@@ -1888,7 +1903,7 @@ func _execute_enemy_operation(e: Dictionary, intent: Dictionary, capture_onset: 
    var result=Application.execute(self,spec,e.id,"enemy",capture_onset)
    if result.count+result.evaded>0 and intent.has("carried_index"):
     e.carried_indices.erase(intent.carried_index)
-    _emit("event",e.name+"取出了一件备用装备，盒内还剩%d件。" % e.carried_indices.size(),{"carried_equipment":{"enemy":e.id,"used":intent.carried_index,"remaining":e.carried_indices.duplicate()}})
+    _emit_words([["{who}取出了一件备用装备，盒内还剩{num}件。",e.name,"%d" % e.carried_indices.size()]],{"carried_equipment":{"enemy":e.id,"used":intent.carried_index,"remaining":e.carried_indices.duplicate()}})
    e.ready_layers=maxi(0,e.get("ready_layers",0)-int(result.get("ready_used",0)))+int(intent.get("ready_gain",0))
    for item in result.get("installed",[]):
     var slots=[]
@@ -1897,21 +1912,21 @@ func _execute_enemy_operation(e: Dictionary, intent: Dictionary, capture_onset: 
      for slot in affected:
       if slot not in slots: slots.append(slot)
     _copy_context.slots=slots
-    _emit("event",e.name+"施加了"+item.name+"。",{"equipment":item.id,"installed_name":item.name})
+    _emit_words([["{who}<施加>了{gear}。",e.name,item.name]],{"equipment":item.id,"installed_name":item.name})
    if not result.get("removed",[]).is_empty():
-    _emit("event",e.name+"替换了%d处原有装备。" % result.removed.size(),{"replaced":result.removed,"lost_links":result.get("lost_links",[])})
+    _emit_words([["{who}<替换>了{num}处原有拘束具。",e.name,"%d" % result.removed.size()]],{"replaced":result.removed,"lost_links":result.get("lost_links",[])})
    var missing=spec.count-int(result.get("count",0))-int(result.get("evaded",0))
    if missing>0:
     if intent.get("tighten_missing",false):
-     _emit("event",e.name+"施加了%d件拘束具，剩余%d次没有合法新增位置，改为加固。" % [result.count,missing])
+     _emit_words([["{who}<施加>了{num}件拘束具，其余{num2}次没有可用位置，改为<加固>。",e.name,"%d" % result.count,"%d" % missing]])
      var completed=0
      var required_slots=intent.get("required_slots",[])
      while completed<missing and not EnemyPlans.targets(self,e,"tighten",required_slots).is_empty():
       _enemy_operation(e,{"kind":"tighten","text":"加固拘束具","delayed":false,"required_slots":required_slots})
       completed+=1
-     if completed<missing: _emit("event",e.name+"完成%d次加固，其余%d次没有可加固的目标而落空。" % [completed,missing-completed])
-    else: _emit("event",e.name+"本次仅施加%d件，其余没有合法位置。" % int(result.get("count",0)))
-   if intent.get("ready_gain",0)>0: _emit("event",e.name+"获得「准备就绪」，现有%d层。" % e.ready_layers)
+     if completed<missing: _emit_words([["{who}<加固>了{num}次，其余落空：没有可用目标。",e.name,"%d" % completed]])
+    else: _emit_words([["{who}<施加>了{num}件，其余落空：没有可用位置。",e.name,"%d" % int(result.get("count",0))]])
+   if intent.get("ready_gain",0)>0: _emit_words([["{who}<获得>{num}层「{power}」，现有{num2}层。",e.name,"%d" % intent.ready_gain,"准备就绪","%d" % e.ready_layers]])
    if intent.get("tighten_after",false):
     _enemy_operation(e,{"kind":"tighten","tier":3,"random_target":true,"text":"翻卷收紧","delayed":false})
    Mechs.on_application(self,e,result)
@@ -1919,14 +1934,14 @@ func _execute_enemy_operation(e: Dictionary, intent: Dictionary, capture_onset: 
   "debuff":
    if intent.effect=="weakness":
     state.weakness_turns=maxi(state.weakness_turns,intent.turns)
-    _emit("event",e.name+"对你施加了「无力化」。")
+    _emit_words([["{who}对你<施加>了「{power}」。",e.name,"无力化"]])
   "capture": Guard.capture(self,e)
   "bind_prepare":
    e.guard.bind_ready=true
-   _enemy_preparation(e,"准备捕缚。")
+   _enemy_preparation(e,[["{who}正在准备捕缚。",e.name]])
   "bind_apply": CaptureBind.apply_bind(self,e)
   "bind_gain": CaptureBind.gain_bind(self,CaptureBind.gain_amount(self,e),e.name)
-  "six_prepare": _enemy_preparation(e,"展开法阵。")
+  "six_prepare": _enemy_preparation(e,[["{who}展开了法阵。",e.name]])
   "six_opening":
    _six_area_sweep(e,1,2)
    _enemy_operation(e,EnemyPlans.six_special(Enemies.TYPES[e.type],1,1,true))
@@ -1937,7 +1952,7 @@ func _execute_enemy_operation(e: Dictionary, intent: Dictionary, capture_onset: 
    _enemy_operation(e,EnemyPlans.six_special(Enemies.TYPES[e.type],intent.grade,intent.count,true))
    EnemyPlans.execute_tighten_budget(self,e,{"budget":intent.count})
    e.constriction+=1
-   _emit("event",e.name+"获得1层「收束」，现有%d层。" % e.constriction,{"constriction":{"enemy":e.id,"layers":e.constriction}})
+   _emit_words([["{who}<获得>{num}层「{power}」，现有{num2}层。",e.name,"1","收束","%d" % e.constriction]],{"constriction":{"enemy":e.id,"layers":e.constriction}})
   "six_composite":
    var plan=EnemyPlans.six_composite(2,2,true)
    if Application.can_apply(self,EnemyPlans.application_spec(self,e,plan),e.id): _enemy_operation(e,plan)
@@ -1948,7 +1963,7 @@ func _execute_enemy_operation(e: Dictionary, intent: Dictionary, capture_onset: 
   "tighten_budget": EnemyPlans.execute_tighten_budget(self,e,intent)
   "carried_apply":
    var plan=EnemyPlans.carried_application(self,e)
-   if plan.is_empty(): _emit("event",e.name+"的备用装备当前都无法佩戴，留在盒内。")
+   if plan.is_empty(): _emit_words([["{who}的备用装备当前都无法佩戴，留在盒内。",e.name]])
    else: _enemy_operation(e,plan)
   "turn_install":
    EnemyPlans.activate_install(self,e)
@@ -1958,60 +1973,69 @@ func _execute_enemy_operation(e: Dictionary, intent: Dictionary, capture_onset: 
    _split_enemy(e,e.max_hp*Enemies.TYPES[e.type].split_threshold)
   "link":
    var rope=applied.installed[0] if applied.ok else {}
-   if not rope.is_empty(): _emit("event",e.name+"施加了"+rope.name+"，紧度%d档。" % intent.tier,{"equipment":rope.id,"template":rope.template})
-   else: _emit("event",e.name+"链接绳施加失败，连接位置已失效。")
+   if not rope.is_empty(): _emit_words([["{who}<施加>了{gear}，紧度{num}档。",e.name,rope.name,"%d" % intent.tier]],{"equipment":rope.id,"template":rope.template})
+   else: _emit_words([["{who}<施加>链接绳落空：连接位置已失效。",e.name]])
    if intent.get("final",false): e.gone=true
   "shoulder":
    var target=_equipment(intent.target)
-   if applied.ok: _emit("event",e.name+"给"+_equipment_name(target)+"连接了一对肩部拘束，左右分别固定。")
-   else: _emit("event",e.name+"肩部拘束施加失败："+applied.reason)
+   if applied.ok: _emit_words([["{who}<施加>了一对肩部拘束，左右分别连接到{gear}。",e.name,_equipment_name(target)]])
+   else: _emit_words([["{who}<施加>{gear}落空：{why}",e.name,"肩部拘束",applied.reason]])
   "assembly":
    var root=applied.installed[0] if applied.ok else {}
-   if not root.is_empty(): _emit("event",e.name+"施加了中级"+root.name+"，各组件紧度%d档。" % intent.tier)
+   if not root.is_empty(): _emit_words([["{who}<施加>了中级{gear}，各组件紧度{num}档。",e.name,root.name,"%d" % intent.tier]])
    else:
-    _emit("event",e.name+"没有装上原定的"+intent.name+"："+applied.reason)
+    _emit_words([["{who}<施加>{gear}落空：{why}",e.name,intent.name,applied.reason]])
   "install":
    var installed=applied.installed[0] if applied.ok else {}
    if not installed.is_empty():
-    var condition="无紧度，已上锁。" if Equipment.is_shackle(installed) else "紧度"+str(intent.tier)+"档。"
-    _emit("event",e.name+"在"+Equipment.position_text(installed)+"施加了"+installed.name+"（"+Equipment.material_name(installed)+"），"+condition,{"equipment":installed.id,"template":installed.template})
+    var words=[["{who}在{part}<施加>了{gear}（{material}），无紧度，已上锁。",e.name,Equipment.position_text(installed),installed.name,Equipment.material_name(installed)]]
+    if not Equipment.is_shackle(installed): words=[["{who}在{part}<施加>了{gear}（{material}），紧度{num}档。",e.name,Equipment.position_text(installed),installed.name,Equipment.material_name(installed),str(intent.tier)]]
+    _emit_words(words,{"equipment":installed.id,"template":installed.template})
    else:
-    _emit("event",e.name+"没有装上原定装备："+applied.reason)
+    _emit_words([["{who}<施加>{gear}落空：{why}",e.name,"原定装备",applied.reason]])
    if intent.get("final",false): e.gone = true
   "tighten":
    var target = _equipment(intent.target)
    if not target.is_empty():
-    var change=_reinforce_equipment(target,intent.get("tier",0))
-    _emit("event",e.name+"将"+_equipment_name(target)+change+"。")
-   else: _emit("event",e.name+"要加固的装备已经解除，这次动作落空。")
+    var shackle=Equipment.is_shackle(target)
+    var locks=not shackle and _reinforcement_locks(target)
+    _reinforce_equipment(target,intent.get("tier",0))
+    var gear_name=_equipment_name(target)
+    if shackle: _emit_words([["{who}<加固>落空：{gear}无法加固。",e.name,gear_name]])
+    elif locks: _emit_words([["{who}<加固>了{gear}并<上锁>，耐久恢复至上限。",e.name,gear_name]])
+    else: _emit_words([["{who}<加固>了{gear}，紧度升至{num}档。",e.name,gear_name,"%d" % tier(target.durability,target.maximum)]])
+   else: _emit_words([["{who}<加固>落空：原定目标已解除。",e.name]])
   "lock":
    var target = _equipment(intent.target)
    if not target.is_empty() and Equipment.allows(target,"lock") and not target.locked:
     target.locked = true
-    _emit("event",e.name+"锁住了"+target.name+"。")
-   else: _emit("event",e.name+"没有锁住原定目标。")
+    _emit_words([["{who}给{gear}<上锁>。",e.name,target.name]])
+   else: _emit_words([["{who}<上锁>落空：原定目标无法上锁。",e.name]])
    if intent.get("final",false): e.gone = true
   "charge":
    if intent.get("quantity_gain",0)>0:
     e.application_bonus+=intent.quantity_gain
-    _emit("event",e.name+"获得%d层「狂躁」，现有%d层。" % [intent.quantity_gain,e.application_bonus])
+    _emit_words([["{who}<获得>{num}层「{power}」，现有{num2}层。",e.name,"%d" % intent.quantity_gain,"狂躁","%d" % e.application_bonus]])
    if intent.get("ritual_gain",0)>0:
     e.ritual+=intent.ritual_gain
-    _emit("event",e.name+"获得%d点「仪式」，现有%d点。" % [intent.ritual_gain,e.ritual])
-   _enemy_preparation(e,"蓄力。")
+    _emit_words([["{who}<获得>{num}点「{power}」，现有{num2}点。",e.name,"%d" % intent.ritual_gain,"仪式","%d" % e.ritual]])
+   _enemy_preparation(e,[["{who}正在<蓄力>。",e.name]])
   "special_install":
    var item=applied.installed[0] if applied.ok else {}
-   if item.is_empty(): _emit("event",e.name+"本次佩戴失败："+applied.reason)
-   else: _emit("event",e.name+"佩戴了"+item.name+"。",{"equipment":item.id,"type":item.type})
+   if item.is_empty(): _emit_words([["{who}<施加>{gear}落空：{why}",e.name,"原定装备",applied.reason]])
+   else: _emit_words([["{who}<施加>了{gear}。",e.name,item.name]],{"equipment":item.id,"type":item.type})
   "pause":
-   _emit("event","停顿。")
+   _emit_words([["{who}<停顿>。",e.name]])
   "leave":
    _depart_enemy(e,false)
    if e.type==ReinforcedRope.TYPE:
-    _emit("event",e.name+"离开战场。")
+    _emit_words([["{who}<离场>。",e.name]])
     return
-   _emit("event",e.name+("的原定装备施加失败（"+B.SLOT_NAMES[Enemies.TYPES[e.type].attachment_slot]+"），随后离场。" if Enemies.behavior(e.type)=="attachment" else "附着位置已满，散去并离场。"))
-  "idle": _emit("event",intent.text)
+   var departure=["{who}的原定装备施加失败（{part}），随后<离场>。",e.name,B.SLOT_NAMES[Enemies.TYPES[e.type].attachment_slot]] if Enemies.behavior(e.type)=="attachment" else ["{who}附着位置已满，散去并<离场>。",e.name]
+   _emit_words([departure])
+  "idle":
+   if intent.has("words"): _emit_words(intent.words)
+   else: _emit("event",intent.text)
 
 func _six_area_sweep(e: Dictionary, grade: int, tightness: int) -> void:
  var definition=Enemies.TYPES[e.type]
@@ -2025,7 +2049,7 @@ func _six_area_sweep(e: Dictionary, grade: int, tightness: int) -> void:
    continue
   var choices=EnemyPlans.six_area_targets(self,e,area.slots)
   if choices.is_empty():
-   _emit("event",e.name+"扫过"+area.name+"，这里没有可以新增或加固的目标。")
+   _emit_words([["{who}扫过{part}，落空：没有可施加或可加固的目标。",e.name,area.name]])
   else:
    var target=choices[_random_index("enemy",choices.size())]
    _enemy_operation(e,{"kind":"tighten","target":target.id,"text":"加固"+area.name,"delayed":false})
@@ -2034,7 +2058,7 @@ func _six_add_curses(e: Dictionary, type: String, count: int) -> void:
  var added=0
  for i in range(count):
   if not _gain_temporary_card(type).is_empty(): added+=1
- if added>0: _emit("event",e.name+"将%d张「%s」混入弃牌堆。" % [added,B.CARD_NAMES[type]],{"temporary_curse":{"type":type,"count":added}})
+ if added>0: _emit_words([["{who}将{num}张「{power}」混入弃牌堆。",e.name,"%d" % added,B.CARD_NAMES[type]]],{"temporary_curse":{"type":type,"count":added}})
 
 func _installation_points(slot: String, point: String="") -> Array:
  if not Equipment.SEGMENTS.has(slot): return Equipment.points(slot) if point=="" or point==slot else []
@@ -2363,7 +2387,7 @@ func _apply_equipment_damage(target: Dictionary, damage: float, kind: String, pa
  if kind in ["strain","slip"] and not passive and consume_charge: _consume_charge()
  if not release.is_empty():
   _composite_body(release).durability=0.0
-  _emit("event","这次挣扎直接脱下了"+release.name+"。")
+  _emit_words([["这次挣扎直接脱下了{gear}。",release.name]])
  if not damage_only and kind=="strain" and before>0 and target.durability<=0: RelicEffects.strain_destroyed(self)
 
 func escape_preview(target: Dictionary, mode: String, base: float, assist_profiles: Array=[], passive: bool=false, area_effect: bool=false, continuation: bool=false, splash: bool=false, ignore_tightness_reduction: bool=false) -> Dictionary:
@@ -3801,7 +3825,7 @@ func dispatch(cmd: Dictionary, expected_version: int) -> Dictionary:
   else: state.card_chain.action_buffs=action_buffs
  _settle_energy_pressure()
  for pulse in range(0 if recovery else extra_traction):
-  _emit("event","熟练而已：额外牵扯1次。",{"traction":{"extra":true,"energy":1,"card_uid":chosen.payload.uid}})
+  _emit_words([["熟练而已：额外牵扯{num}次。","1"]],{"traction":{"extra":true,"energy":1,"card_uid":chosen.payload.uid}})
   _apply_traction(1,traction_guard,traction_mark)
  if chosen.payload.kind=="card" and not _magic_failed and not recovery: Cards.record_play(self,chosen.payload.type,chosen.payload.get("free",false),chosen.payload.get("uid",""))
  _cleanup()
@@ -3984,8 +4008,9 @@ func _cast_magic(c: Dictionary) -> bool:
    if field=="mana": set_own_mana(state.mana+refund[field])
    else: state[field]+=refund[field]
  var name=B.CARD_NAMES[c.payload.type] if c.payload.has("uid") else c.label
- var result=("额外施放「%s」" if c.payload.get("replay",false) else "「%s」施法") % name
- result+=("成功" if success else "失败")+"（成功率%s）。" % DisplayNumbers.probability(chance)
+ var heads=["额外施放「{card}」成功（成功率{num}）。","额外施放「{card}」失败（成功率{num}）。"] if c.payload.get("replay",false) else ["「{card}」施法成功（成功率{num}）。","「{card}」施法失败（成功率{num}）。"]
+ var head=heads[0 if success else 1]
+ var result=""
  if rescued: result+="熟练：判定失败后额外消耗%s魔力，成功施放。" % number(retry_mana)
  if casting.source_part=="toes": result+="秘密武器：脚趾代替手部施法。"
  if energy_refund>0: result+="魔路精通：获得%d能量。" % energy_refund
@@ -3993,7 +4018,9 @@ func _cast_magic(c: Dictionary) -> bool:
  if refund.temporary_mana>0: result+="返还%s临时魔力。" % number(refund.temporary_mana)
  if not success and c.payload.type=="fireball" and not c.payload.get("replay",false): result+="火球术次数保留。"
  if not success and c.payload.has("uid") and not c.payload.get("replay",false): result+="卡牌留在手中。"
- _emit("event",result,{"spell":{"success":success,"chance":chance,"roll":roll,"pressure":state.pressure,"base":casting.base,"factors":casting.factors,"chance_bonus":casting.chance_bonus,"part":casting.part,"source_part":casting.source_part,"type":c.payload.type,"mana_refund":refund,"energy_refund":energy_refund}})
+ var words=[[head,name,DisplayNumbers.probability(chance)]]
+ if result!="": words.append(["{rest}",result])
+ _emit_words(words,{"spell":{"success":success,"chance":chance,"roll":roll,"pressure":state.pressure,"base":casting.base,"factors":casting.factors,"chance_bonus":casting.chance_bonus,"part":casting.part,"source_part":casting.source_part,"type":c.payload.type,"mana_refund":refund,"energy_refund":energy_refund}})
  if success: RelicEffects.trigger(self,"spell_succeeded")
  if success and c.payload.type in Cards.Rules.FIXED_MAGIC and c.payload.type not in state.combat.successful_spells: state.combat.successful_spells.append(c.payload.type)
  if success: Cards.spell_used(self,c.payload.type)
@@ -4031,7 +4058,7 @@ func _execute(c: Dictionary) -> void:
    state.wall_distance=p.after
    var result="已到墙边，可以借用墙面。" if wall_contact() else "距墙%d格，需贴墙启用墙面效果。" % state.wall_distance
    if not wall_contact() and at_wall(): result="距墙%d格，遗物仍提供贴墙效果。" % state.wall_distance
-   _emit("event",("你向墙面靠近" if p.direction=="toward" else "你向远离墙面的方向移动")+"%d格。" % p.distance+result,{"wall_distance":state.wall_distance,"distance":p.distance,"against_wall":at_wall()})
+   _emit_words([["你向墙面靠近{num}格。" if p.direction=="toward" else "你向远离墙面的方向移动{num}格。","%d" % p.distance],["{rest}",result]],{"wall_distance":state.wall_distance,"distance":p.distance,"against_wall":at_wall()})
    if p.distance>0: SlipMotion.apply(self,"wall_move")
   "posture":
    if not Enchantments.assisted_movement(self) and RelicEffects.posture_discount(self,p.dest)>0: state.ribbon_tick=-1
@@ -4043,15 +4070,15 @@ func _execute(c: Dictionary) -> void:
    var target=_equipment(p.target)
    _apply_manual_release(target,p.after,Equipment.lock_only(target) and not target.locked and level("arms")==0)
    if Equipment.lock_only(target): _emit("event","取下了已开锁的限制项圈。")
-   elif SpecialEquipment.is_special(target): _emit("event","双臂和双手已经完全自由，你直接取出了"+target.name+"。")
-   else: _emit("event",c.label+"："+target.name+"，剩余耐久"+number(p.after)+"。")
+   elif SpecialEquipment.is_special(target): _emit_words([["双臂和双手已经完全自由，你直接取出了{gear}。",target.name]])
+   else: _emit_words([["{from}：{gear}，剩余耐久{num}。",c.label,target.name,number(p.after)]])
   "end": _end_turn()
   "calm":
    var reduced=minf(state.pressure,Pressure.calm(self).reduction)
    Pressure.lose(self,reduced)
    state.next_energy+=B.CALM_NEXT_ENERGY
    state.calm_uses+=1
-   _emit("event","深呼吸：快感降低%s，当前%s；下回合能量＋%d。本回合剩余%d次。" % [number(reduced),number(state.pressure),B.CALM_NEXT_ENERGY,B.CALM_USES_PER_TURN-state.calm_uses],{"calm_uses":state.calm_uses,"calm_remaining":B.CALM_USES_PER_TURN-state.calm_uses,"pressure_loss":reduced})
+   _emit_words([["深呼吸：快感降低{num}，当前{num2}；下回合能量＋{num3}。本回合剩余{num4}次。",number(reduced),number(state.pressure),"%d" % B.CALM_NEXT_ENERGY,"%d" % (B.CALM_USES_PER_TURN-state.calm_uses)]],{"calm_uses":state.calm_uses,"calm_remaining":B.CALM_USES_PER_TURN-state.calm_uses,"pressure_loss":reduced})
   "finish_prepare", "finish_rest":
    _finish_preparation()
   "finish_pack": _finish_preparation()
@@ -4059,7 +4086,7 @@ func _execute(c: Dictionary) -> void:
    var target=_equipment(p.target)
    target.durability=p.after
    state.hook_uses-=1
-   _emit("event","借悬挂挂钩松开"+target.name+"，耐久降至"+number(p.after)+"；剩余%d次。" % state.hook_uses)
+   _emit_words([["借悬挂挂钩松开{gear}，耐久降至{num}；剩余{num2}次。",target.name,number(p.after),"%d" % state.hook_uses]])
   "rest_card","rest_rare":
    var type=reward_offer(Cards.Rules.RARE,"fixed",null,1)[0] if p.kind=="rest_rare" else p.type
    var turns=B.REST_CARD_TURNS[Cards.Rules.SPECS[type].rarity]
@@ -4145,7 +4172,7 @@ func _execute_attack(c: Dictionary, targets: Array) -> void:
   var before=EquipmentEnchantments.total_durability(equipment)
   _apply_equipment_damage(equipment,p.damage,p.damage_type)
   var after=EquipmentEnchantments.total_durability(equipment)
-  _emit("mechanical","火球术对%s造成%s点魔法伤害，耐久%s→%s。" % [equipment.name,number(before-after),number(before),number(after)],{"equipment_spell":{"target":equipment.id,"damage_type":p.damage_type,"before":before,"after":after,"damage":before-after}})
+  _emit_words([["火球术对{gear}造成{num}点魔法伤害，耐久{num2}→{num3}。",equipment.name,number(before-after),number(before),number(after)]],{"equipment_spell":{"target":equipment.id,"damage_type":p.damage_type,"before":before,"after":after,"damage":before-after}},"mechanical")
   Cards.consume_attack_buffs(self,p.type)
   return
  if p.type=="heavy": state.heavy_used=true
@@ -4158,7 +4185,7 @@ func _execute_attack(c: Dictionary, targets: Array) -> void:
   if not target.is_empty() and not target.gone and p.interrupt and not target.intent.is_empty() and target.intent.kind!="mech_stun" and not target.intent.get("delayed",false):
    target.intent.delayed=true
    var cancelled=target.intent.get("cancel_on_interrupt",false)
-   _emit("event",target.name+("的逮捕准备被打断。" if cancelled else "的意图延后一回合。"),{"interrupt":{"enemy":target.id,"cancelled":cancelled}})
+   _emit_words([["{who}的逮捕准备被打断。" if cancelled else "{who}的意图延后一回合。",target.name]],{"interrupt":{"enemy":target.id,"cancelled":cancelled}})
  Cards.consume_attack_buffs(self,p.type,targets)
  if p.fall and CaptureBind.fixed_posture(self)=="":
   state.posture="lie"
@@ -4178,7 +4205,7 @@ func _cleanup(released: bool=true) -> void:
    if SpecialEquipment.supports_reinforcement(item):
     for strap in state.special_equipment.duplicate():
      if SpecialEquipment.reinforcement_matches(strap,item): state.special_equipment.erase(strap)
-   _emit("event",item.name+"已解除。")
+   _emit_words([["{gear}已解除。",item.name]])
  for strap in state.special_equipment.duplicate():
   if SpecialEquipment.is_reinforcement(strap) and not state.special_equipment.any(func(owner):return SpecialEquipment.reinforcement_matches(strap,owner)):
    state.special_equipment.erase(strap)
@@ -4190,7 +4217,7 @@ func _cleanup(released: bool=true) -> void:
   var e=state.equipment[i]
   RopeArt.track(self,e)
   if e.durability<=0.000001 and (not cursed_eyes(e) or e.get("absolute_release",false)):
-   _emit("event",e.name+"已解除。")
+   _emit_words([["{gear}已解除。",e.name]])
    CaptureBind.removed(self,e.id,released)
    state.equipment.remove_at(i)
  for root in state.composites.duplicate():
@@ -4198,34 +4225,34 @@ func _cleanup(released: bool=true) -> void:
   if root.kind=="head" and _equipment(root.attached_to).is_empty():
    if not body.is_empty(): CaptureBind.removed(self,body.id,released)
    state.composites.erase(root)
-   _emit("event","口部固定带已解除，依附其上的头部马具一并移除。")
+   _emit_words([["{gear}已解除，依附其上的{gear2}一并移除。","口部固定带","头部马具"]])
    continue
   if not body.is_empty() and body.durability<=0.000001:
    CaptureBind.removed(self,body.id,released)
    root.components=root.components.filter(func(e):return e.get("independent",false) and e.durability>0.000001)
    if root.components.is_empty(): state.composites.erase(root)
-   _emit("event",root.name+"的套体已解除。"+("附带部件一并解除。" if root.components.is_empty() else ""))
+   _emit_words([["{gear}的套体已解除。附带部件一并解除。" if root.components.is_empty() else "{gear}的套体已解除。",root.name]])
   else:
    var previous_count=root.components.size()
    for part in root.components.duplicate():
     if part.durability<=0.000001:
      root.components.erase(part)
-     _emit("event",part.name+"已解除。")
+     _emit_words([["{gear}已解除。",part.name]])
    if root.components.is_empty(): state.composites.erase(root)
    elif not body.is_empty():
     var removed=root.components.size()<previous_count
-    if removed and _slip_reason(body)=="": _emit("event","现在可以尝试滑脱"+root.name+"的套体。")
+    if removed and _slip_reason(body)=="": _emit_words([["现在可以尝试滑脱{gear}的套体。",root.name]])
  for link in state.links.duplicate():
   RopeArt.track(self,link)
   if link.durability<=0.000001:
    CaptureBind.removed(self,link.id,released)
    state.links.erase(link)
-   _emit("event",link.name+"已解除。")
+   _emit_words([["{gear}已解除。",link.name]])
   elif not link.ends.all(func(id):return link_anchors().any(func(e):return e.id==id)):
    RopeArt.track(self,link,true)
    CaptureBind.removed(self,link.id,released)
    state.links.erase(link)
-   _emit("event",link.name+"连接的一件装备已解除，这条链接随之移除。")
+   _emit_words([["{gear}连接的一件装备已解除，这条链接随之移除。",link.name]])
  Pressure.cleanup(self)
  Pressure.settle_maximum(self,"平板锁解除后")
 
@@ -4255,7 +4282,7 @@ func _end_turn() -> void:
  Cards.tick_weakness(self)
  if state.weakness_turns>0:
   state.weakness_turns-=1
-  if state.weakness_turns==0: _emit("event","无力化结束。")
+  if state.weakness_turns==0: _emit_words([["{power}结束。","无力化"]])
  _settle_energy_pressure()
  state.ribbon_tick=-1
  Cards.end_hand(self)

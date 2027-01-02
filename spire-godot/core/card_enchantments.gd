@@ -77,7 +77,7 @@ static func execute(g, p: Dictionary) -> void:
    clear_nexus_turn(card)
  service.used=true
  g.state.rest_left-=Data.TURNS[Data.TYPES[p.enchantment].rarity]
- g._emit("event","附魔完成："+Data.TYPES[p.enchantment].name+"。")
+ g._emit_words([["附魔完成：{power}。",Data.TYPES[p.enchantment].name]])
 
 static func panel(g, facts: Array) -> Dictionary:
  var service=g.room_data(g.state.room).get("enchantments",{})

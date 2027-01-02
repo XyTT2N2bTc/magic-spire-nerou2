@@ -27,7 +27,7 @@ static func opening(g, enemy: Dictionary) -> void:
  capture.spells=0
  capture.fitted={}
  var result=g.Application.Replacement.force_mouth_gag(g,enemy.id)
- if result.ok: g._emit("event",enemy.name+"将中级假阳具口球扣紧并上锁。",{"equipment":result.installed[0].id})
+ if result.ok: g._emit_words([["{who}<施加>了{gear}并<上锁>。",enemy.name,"中级假阳具口球"]],{"equipment":result.installed[0].id})
  if not g.state.combat.has("mana_listeners"): g.state.combat.mana_listeners={}
  g.state.combat.mana_listeners[enemy.id]=0
 

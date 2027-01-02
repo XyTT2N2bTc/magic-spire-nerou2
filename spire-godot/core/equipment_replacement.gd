@@ -472,7 +472,7 @@ static func _trial(g, before: Dictionary, specs: Array, source: String, units: A
  var lost=transfer.lost+shoulder_losses
  g.state.links.append_array(transfer.kept)
  for link in impacted:
-  if link.id in lost: g._emit("event",link.name+"无法接到新装备，随替换解除。",{"replacement_link":link.id})
+  if link.id in lost: g._emit_words([["{gear}无法接到新装备，随替换解除。",link.name]],{"replacement_link":link.id})
  g._cleanup(false)
  # Validate the equipment domain without requiring an enclosing enemy/event
  # action to have finished updating its own transient phase state.

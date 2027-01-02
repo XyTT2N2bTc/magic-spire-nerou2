@@ -236,11 +236,16 @@ static func _turn_effects(g, effects_key: String, requirements_key: String) -> v
   if not buff.has(effects_key) or buff_requirement(g,buff.get(requirements_key,{}))!="": continue
   for repeat in range(buff_stacks(g,id)): apply_effects(g,buff[effects_key],{},buff.name)
 
+# A damage summary keeps its runtime tail whole; only the source and the restraint are told apart.
+static func result_words(shown: String, source: String, target: String) -> Array:
+ var head=["{from}：{gear}。",source,target]
+ return [head,["{rest}",shown.trim_prefix("%s：%s。" % [source,target])]]
+
 # Durations belong to the current encounter and to the targets already present when hit.
 # Existing saves store this shared combat effect under its first source's key.
 static func add_weakness(g, source: String) -> void:
  g.state.combat.drone_weakness=g.state.combat.get("drone_weakness",0)+2
- g._emit("event",source+"使你获得2层虚弱。")
+ g._emit_words([["{from}使你<获得>{num}层{power}。",source,"2","虚弱"]])
 
 static func weakness(g) -> float:
  return 0.75 if g.state.phase=="battle" and g.state.combat.get("drone_weakness",0)>0 else 1.0
@@ -300,19 +305,19 @@ static func restraint_changed(g, event: String, count: int=1) -> void:
   var amount=count*trigger.amount*card.get("power_stacks",1)
   if trigger.next_turn:
    card.power_next_draw+=amount
-   g._emit("event",Rules.BUFFS[id].name+"：下回合多抽%d张牌。" % amount,{"power_trigger":{"id":id,"uid":card.uid},"restraint_draw":{"event":event,"count":count,"next_turn":true,"amount":amount}})
+   g._emit_words([["{power}：下回合多抽{num}张牌。",Rules.BUFFS[id].name,"%d" % amount]],{"power_trigger":{"id":id,"uid":card.uid},"restraint_draw":{"event":event,"count":count,"next_turn":true,"amount":amount}})
   else: _power_draw(g,card,amount)
   # Energy uses the same physical-root count and power stacks as card draw,
   # even when no card fits in hand.
   if trigger.get("energy",0)>0:
    var energy=g._gain_energy(count*trigger.energy*card.get("power_stacks",1))
-   g._emit("event",Rules.BUFFS[id].name+"：恢复%d能量。" % energy,{"power_trigger":{"id":id,"uid":card.uid},"restraint_energy":{"event":event,"count":count,"amount":energy}})
+   g._emit_words([["{power}：恢复{num}能量。",Rules.BUFFS[id].name,"%d" % energy]],{"power_trigger":{"id":id,"uid":card.uid},"restraint_energy":{"event":event,"count":count,"amount":energy}})
 
 static func _power_draw(g, card: Dictionary, amount: int) -> void:
  var id=Rules.SPECS[card.type].self_faces[card.power_face].buff
  var before=g.state.hand.size()
  g._draw(amount)
- g._emit("event",Rules.BUFFS[id].name+"：抽%d张牌。" % (g.state.hand.size()-before),{"power_trigger":{"id":id,"uid":card.uid},"power_draw":{"requested":amount,"drawn":g.state.hand.size()-before}})
+ g._emit_words([["{power}：抽{num}张牌。",Rules.BUFFS[id].name,"%d" % (g.state.hand.size()-before)]],{"power_trigger":{"id":id,"uid":card.uid},"power_draw":{"requested":amount,"drawn":g.state.hand.size()-before}})
 
 static func expire_turn_buffs(g, at_start: bool=false) -> void:
  var next_buffs=[]
@@ -328,7 +333,7 @@ static func expire_turn_buffs(g, at_start: bool=false) -> void:
     if Rules.BUFFS[id].has("on_expire_buff"): next_buffs.append(Rules.BUFFS[id].on_expire_buff)
    g.state.card_buffs.erase(id)
    g.state.card_buff_uses.erase(id)
-   if not Rules.BUFFS[id].has("on_expire_buff"): g._emit("event",Rules.BUFFS[id].name+"的本回合效果结束。",{"expired_card_buff":id})
+   if not Rules.BUFFS[id].has("on_expire_buff"): g._emit_words([["{power}的本回合效果结束。",Rules.BUFFS[id].name]],{"expired_card_buff":id})
  for id in next_buffs: grant_buff(g,id)
  for pending in expired_effects: apply_effects(g,pending.effects,{},pending.name)
 
@@ -382,7 +387,7 @@ static func flush_meter(g, key: String) -> bool:
   var results=apply_effects(g,effects,{})
   var record={"power_trigger":{"id":id,"uid":card.uid}}
   record["mana_trigger" if key=="mana_spent" else "pressure_trigger"]={"times":count,"remaining":card[field]}
-  g._emit("event",Rules.BUFFS[id].name+"："+"，".join(results)+"。",record)
+  g._emit_words([["{power}：",Rules.BUFFS[id].name],["{rest}","，".join(results)+"。"]],record)
  return triggered
 
 static func record_play(g, type: String, free: bool=false, played_uid: String="") -> void:
@@ -395,11 +400,11 @@ static func record_play(g, type: String, free: bool=false, played_uid: String=""
    if g.state.mana<payment.mana: continue
    g._pay_mana(payment)
    apply_effects(g,[{"op":"charge","amount":effect.amount}],{})
-   g._emit("event","魔力附着：消耗%s魔力，获得%d层蓄力。" % [g.number(effect.mana),effect.amount],{"skill_charge":{"buff":id,"uid":played_uid,"payment":payment,"amount":effect.amount}})
+   g._emit_words([["魔力附着：消耗{num}魔力，<获得>{num2}层蓄力。",g.number(effect.mana),"%d" % effect.amount]],{"skill_charge":{"buff":id,"uid":played_uid,"payment":payment,"amount":effect.amount}})
  for card in g.state.powers:
   if card.has("power_cast_count") and card.uid!=played_uid:
    card.power_cast_count+=1
-   g._emit("event","熟练而已：本回合施法成功率额外＋%s%%。" % g.number(casting_modifiers(g).bonus*100),{"casting_growth":{"uid":card.uid,"cards":card.power_cast_count,"bonus":casting_modifiers(g).bonus}})
+   g._emit_words([["熟练而已：本回合施法成功率额外＋{num}%。",g.number(casting_modifiers(g).bonus*100)]],{"casting_growth":{"uid":card.uid,"cards":card.power_cast_count,"bonus":casting_modifiers(g).bonus}})
  # `free` selects the second face. Cards with two restraint faces use true here
  # as well, so only the shared free-effect classifier can exclude real free faces.
  if Rules.free_effect(type,free): return
@@ -513,7 +518,7 @@ static func consume_card_damage(g, mode: String, damage: float) -> void:
  for id in g.state.card_buffs.duplicate():
   if Rules.BUFFS[id].get("card_damage_type","")=="slip":
    g.state.card_buffs.erase(id)
-   g._emit("event",Rules.BUFFS[id].name+"的滑脱伤害加成已使用。",{"card_damage_buff_used":id})
+   g._emit_words([["{power}的滑脱伤害加成已使用。",Rules.BUFFS[id].name]],{"card_damage_buff_used":id})
 
 static func attack_cost(g, attack: String, base: int) -> int:
  var discount=0
@@ -562,7 +567,7 @@ static func consume_action_buffs(g, ids: Array) -> void:
  for id in ids:
   if not g.state.card_buff_uses.has(id): continue
   consume_buff(g,id)
-  g._emit("event",Rules.BUFFS[id].name+"：已用于本次出牌或基础动作。",{"action_buff_used":id})
+  g._emit_words([["{power}：已用于本次出牌或基础动作。",Rules.BUFFS[id].name]],{"action_buff_used":id})
 
 static func basic_attack_freedom(g) -> bool:
  return g.state.phase=="battle" and active_buffs(g).any(func(id):return Rules.BUFFS[id].get("unrestricted_basics",false))
@@ -585,7 +590,7 @@ static func consume_attack_buffs(g, attack: String, targets: Array=[]) -> void:
    continue
   consume_buff(g,id)
   var remaining=g.state.card_buff_uses.get(id,0)
-  g._emit("event","%s：本次体术按自由态发动，剩余%d次。" % [Rules.BUFFS[id].name,remaining],{"attack_buff_used":id,"remaining":remaining})
+  g._emit_words([["{power}：本次体术按自由态发动，剩余{num}次。",Rules.BUFFS[id].name,"%d" % remaining]],{"attack_buff_used":id,"remaining":remaining})
  g.state.card_buffs=g.state.card_buffs.filter(func(id):return not (Rules.BUFFS[id].duration=="next_attack" and matches_attack(Rules.BUFFS[id],attack)))
 
 static func uses_magic(p: Dictionary) -> bool:
@@ -733,7 +738,7 @@ static func grow(g, type: String, uid: String) -> void:
  var card=instance(g,uid)
  if amount<=0 or card.is_empty(): return
  card.damage_bonus=card.get("damage_bonus",0)+amount
- g._emit("event","「%s」本场两面基础伤害＋%d，当前%s。" % [g.B.CARD_NAMES[type],amount,g.number(base_damage(g,type,uid))],{"card_growth":{"uid":uid,"amount":amount,"bonus":card.damage_bonus}})
+ g._emit_words([["「{card}」本场两面基础伤害＋{num}，当前{num2}。",g.B.CARD_NAMES[type],"%d" % amount,g.number(base_damage(g,type,uid))]],{"card_growth":{"uid":uid,"amount":amount,"bonus":card.damage_bonus}})
 
 static func cast_profile(g, type: String, paid: bool=true, free: Variant=null, uid: String="") -> Dictionary:
  var profile=Rules.cast_profile(type).duplicate(true)
@@ -793,7 +798,7 @@ static func drawn_status(g, type: String) -> void:
   return
  if type!=g.BindingBoxPlus.DISRUPT: return
  grant_buff(g,g.BindingBoxPlus.FATIGUE)
- g._emit("event","抽到「扰乱」：本回合力量－1、灵巧－1。",{"drawn_status":type})
+ g._emit_words([["抽到「{power}」：本回合力量－{num}、灵巧－{num2}。","扰乱","1","1"]],{"drawn_status":type})
 
 static func finish_battle_effects(g) -> void:
  for id in ["endless_war_goddess","echo_firepower","echo_recharge","steady_chant","instant_chant","study_free","study_bound"]:
@@ -1412,7 +1417,7 @@ static func play(g, c: Dictionary) -> void:
  var card=g._card(p.uid)
  if g.state.phase=="battle" and g.BindingBoxPlus.CURSE in g.state.card_buffs and not p.get("replay",false) and "magic" in Rules.type_tags(p.type,p.free):
   g._gain_temporary_card(g.BindingBoxPlus.DISRUPT,true)
-  g._emit("event","法术诅咒：一张「扰乱」混入抽牌堆。",{"spell_curse_card":p.uid})
+  g._emit_words([["{power}：一张「{power2}」混入抽牌堆。","法术诅咒","扰乱"]],{"spell_curse_card":p.uid})
  # Casting settles before any physical card movement, including door spells.
  if _free_magic(g,p.type,p.free): p.waive_magic_payment=true
  var success=not uses_magic(p) or g._cast_magic(c)
@@ -1428,7 +1433,7 @@ static func play(g, c: Dictionary) -> void:
  var pressure=0.0 if p.get("replay",false) else Rules.face_pressure_cost(p.type,p.free)
  if pressure>0:
   g.Pressure.lose(g,pressure)
-  g._emit("event","「%s」消耗%s快感。" % [g.B.CARD_NAMES[p.type],g.number(pressure)],{"pressure_payment":{"uid":p.uid,"amount":pressure}})
+  g._emit_words([["「{card}」消耗{num}快感。",g.B.CARD_NAMES[p.type],g.number(pressure)]],{"pressure_payment":{"uid":p.uid,"amount":pressure}})
  if Rules.SPECS[p.type].get("exhaust_hand",false):
   var chosen=g._card(p.hand_uid)
   g.state.hand.erase(chosen);chosen.retain_until=-1
@@ -1451,11 +1456,11 @@ static func play(g, c: Dictionary) -> void:
   if g.state.phase=="battle": g.RelicEffects.trigger(g,"power_played")
   g._card_motion("play_power",card)
   var buff=Rules.BUFFS[Rules.SPECS[card.type].self_faces[card.power_face].buff]
-  g._emit("event","获得「"+buff.name+"」。",{"power":p.type,"face":card.power_face})
+  g._emit_words([["<获得>「{power}」。",buff.name]],{"power":p.type,"face":card.power_face})
   apply_effects(g,Rules.SPECS[card.type].self_faces[card.power_face].get("effects",[]),Rules.SPECS[card.type])
   g.Character.Expansion.resolve(g,p)
   g.Enchantments.after_play(g,card)
-  if replay: g._emit("event","唯一：该能力仅生效一次。" if Rules.unique_face(card.type,p.free) else ("复放：能力额外生效%d次。" % replay),{"replay":{"type":p.type,"skipped":Rules.unique_face(card.type,p.free)}})
+  if replay: g._emit_words([["唯一：该能力仅生效一次。"] if Rules.unique_face(card.type,p.free) else ["复放：能力额外生效{num}次。","%d" % replay]],{"replay":{"type":p.type,"skipped":Rules.unique_face(card.type,p.free)}})
   return
  if Rules.exhausts(p.type,p.free,g.B.CARD_TRAITS.get(p.type,{})): card.exhaust_after_play=true
  g.state.play.append(card)
@@ -1664,13 +1669,14 @@ static func hit(g, p: Dictionary, damage_only: bool=false) -> String:
  if g.cursed_plate(target): return g.SpecialEquipment.CURSED_PLATE_REASON
  if p.mode=="unlock":
   g._unlock_equipment(target)
-  g._emit("event","「"+g.B.CARD_NAMES[p.type]+"」解除了"+target.name+"的锁。")
+  g._emit_words([["「{card}」解除了{gear}的锁。",g.B.CARD_NAMES[p.type],target.name]])
  elif p.mode=="lower":
   var before=target.durability
   g._apply_manual_release(target,p.after)
   var name=g.B.CARD_NAMES[p.type]
   var record={"action_result":g.ActionCopy.equipment_result(name,target.name,before,target.durability),"lower_steps":Rules.SPECS[p.type].get("lower_steps",1)}
   if Rules.SPECS[p.type].get("follow_through",false): record.follow_through_hit={"target":target.id,"slot":p.slot,"hit":chain_hit_count(g.state.card_chain)-g.state.card_chain.remaining+1 if not g.state.card_chain.is_empty() else 1,"before":before,"after":target.durability}
+  record.words=result_words(record.action_result,name,target.name)
   g._emit("mechanical","%s：%s耐久 %s → %s。" % [name,target.name,g.number(before),g.number(target.durability)],record)
  else:
   var before_tier=g.equipment_tier(target)
@@ -1681,9 +1687,12 @@ static func hit(g, p: Dictionary, damage_only: bool=false) -> String:
   var record=p.preview.duplicate(true)
   record.action_result=g.ActionCopy.equipment_result("「%s」" % g.B.CARD_NAMES[p.type],target.name,old,after,Rules.damage_type(p.type,p.free))
   if Rules.SPECS[p.type].get("follow_through",false): record.follow_through_hit={"target":target.id,"slot":p.slot,"hit":chain_hit_count(g.state.card_chain)-g.state.card_chain.remaining+1 if not g.state.card_chain.is_empty() else p.get("sweep_hit",1),"before":old,"after":after}
+  record.words=result_words(record.action_result,"「%s」" % g.B.CARD_NAMES[p.type],target.name)
   g._emit("mechanical","「%s」处理%s：%s。耐久 %s → %s。" % [g.B.CARD_NAMES[p.type],target.name,g._formula(p.preview),g.number(old),g.number(after)],record)
   if not damage_only and p.mode!="strain": g.RelicEffects.card_slipped(g,before_tier,target)
-  if p.preview.immune: g._emit("event","三档紧度挡住了普通滑脱，粗糙墙面仍磨去%s点耐久。" % g.number(minf(old,p.preview.environment_true)) if p.preview.get("environment_true",0)>0 else "三档紧度阻止了这次滑脱，装备没有松开。")
+  if p.preview.immune:
+   if p.preview.get("environment_true",0)>0: g._emit_words([["三档紧度挡住了普通滑脱，粗糙墙面仍磨去{num}点耐久。",g.number(minf(old,p.preview.environment_true))]])
+   else: g._emit("event","三档紧度阻止了这次滑脱，装备没有松开。")
   if not damage_only and target.durability>0 and g.equipment_tier(target)<before_tier:
    apply_effects(g,Rules.SPECS[p.type].get("lowered_effects",[]),Rules.SPECS[p.type],g.B.CARD_NAMES[p.type])
   if not damage_only and target.durability<=0:
@@ -1899,7 +1908,7 @@ static func continue_card(g, p: Dictionary) -> void:
   return
  if Rules.SPECS[p.type].get("follow_through",false) and p.target!=g.CaptureBind.BIND_TARGET:
   var chain=g.state.card_chain
-  if chain.target!=p.target: g._emit("event",("超级顺延至" if Rules.SPECS[p.type].get("follow_through_scope","region")=="body" else "顺延至")+g.B.SLOT_NAMES[p.slot]+"的"+g._equipment_name(g._equipment(p.target))+"。",{"follow_through":{"from":chain.target,"target":p.target,"slot":p.slot,"hit":chain_hit_count(chain)-chain.remaining+1}})
+  if chain.target!=p.target: g._emit_words([["超级顺延至{part}的{gear}。" if Rules.SPECS[p.type].get("follow_through_scope","region")=="body" else "顺延至{part}的{gear}。",g.B.SLOT_NAMES[p.slot],g._equipment_name(g._equipment(p.target))]],{"follow_through":{"from":chain.target,"target":p.target,"slot":p.slot,"hit":chain_hit_count(chain)-chain.remaining+1}})
   chain.target=p.target;chain.slot=p.slot
   chain.points=continuation_points(g,g._equipment(p.target),p.slot)
  var bonus_hit=bonus_damage_segment(g,p.type)

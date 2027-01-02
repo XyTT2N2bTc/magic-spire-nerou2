@@ -228,7 +228,7 @@ static func ordinary_cases(t) -> void:
  g.state.equipment[0].durability=0;g._cleanup()
  var h=Save.roundtrip(t,g,"reinforcement after last piece removed")
  Save.step_both(t,g,h,"end")
- t.check(g.physical_pieces().is_empty() and g._enemy(id).stage==3 and g.state.logs.any(func(l):return l.text.contains("没有可以加固")),"WEAK targetless execution consumes its step and reports the missed reinforcement")
+ t.check(g.physical_pieces().is_empty() and g._enemy(id).stage==3 and g.state.logs.any(func(l):return l.text==g._enemy(id).name+"加固落空：没有可加固的拘束具。"),"WEAK targetless execution consumes its step and reports the missed reinforcement")
  # With no target at generation, the monster draws one of its existing apply actions.
  for seed_value in t.seed_values("enemy_cycle"):
   g=encounter("rope_solo",seed_value);id=g.state.enemies[0].id
@@ -288,7 +288,7 @@ static func toybox_cases(t) -> void:
  t.action(g,"end")
  h=Save.roundtrip(t,g,"box full pool before execution")
  Save.step_both(t,g,h,"end")
- t.check(g.state.special_equipment.map(func(item):return item.id)==equipment and g._enemy(id).intent.kind=="pause" and g.state.logs.any(func(l):return l.text.contains("没有合法位置")),"BOX full pool preserves existing pieces and reports the missed application")
+ t.check(g.state.special_equipment.map(func(item):return item.id)==equipment and g._enemy(id).intent.kind=="pause" and g.state.logs.any(func(l):return l.text.contains("没有可用位置")),"BOX full pool preserves existing pieces and reports the missed application")
  t.action(g,"end")
  t.check(g._enemy(id).stage==4 and g._enemy(id).intent.kind=="charge" and not g._enemy(id).gone and g.state.reward_count==0,"BOX full pool still completes its cycle and stays in battle")
  var reopened=g.state.special_equipment[-1].type

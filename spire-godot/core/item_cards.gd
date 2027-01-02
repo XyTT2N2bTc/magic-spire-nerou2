@@ -139,7 +139,7 @@ static func resolve(g, p: Dictionary) -> void:
    var target=g._equipment(p.target)
    var damage=spec.get("tool_damage",g.Tools.TYPES[tool].damage)*g.Cards.damage_multiplier(g,"equipment")
    g._apply_equipment_damage(target,damage,"cut")
-   g._emit("event","%s对%s造成%s点切割伤害。" % [g.B.CARD_NAMES[p.type],target.name,g.number(damage)])
+   g._emit_words([["{card}对{gear}造成{num}点切割伤害。",g.B.CARD_NAMES[p.type],target.name,g.number(damage)]])
 
 # A physical play spends one use after all replayed effects. Deck records and zone
 # copies share the UID; a duplicate card has its own UID and lifetime.

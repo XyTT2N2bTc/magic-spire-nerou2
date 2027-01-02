@@ -16,7 +16,8 @@ static func attach(g, item: Dictionary, id: String, source: String) -> bool:
  if not Effects.has(id) or not eligible(g,item): return false
  item.enchantment=id
  if id==TOUGH: item.tough_durability=float(Effects[TOUGH].bonus_durability)
- g._emit("event","%s为%s附加了「%s」。" % [source,item.name,Effects[id].name],{"equipment":item.id,"equipment_enchantment":id})
+ var template="{who}为{gear}附加了「{power}」。" if g.state.enemies.any(func(e):return e.name==source) else "{from}为{gear}附加了「{power}」。"
+ g._emit_words([[template,source,item.name,Effects[id].name]],{"equipment":item.id,"equipment_enchantment":id})
  return true
 
 static func text(item: Dictionary) -> String:
@@ -42,7 +43,7 @@ static func turn_end(g) -> void:
   var gain=minf(recovery,item.maximum-item.durability)
   item.durability+=gain
   g._refresh_equipment(item)
-  g._emit("event","%s的「%s」恢复了%s点耐久。" % [item.name,effect.name,g.number(gain)],{"equipment":item.id,"equipment_enchantment":item.enchantment,"recovered":gain})
+  g._emit_words([["{gear}的「{power}」恢复了{num}点耐久。",item.name,effect.name,g.number(gain)]],{"equipment":item.id,"equipment_enchantment":item.enchantment,"recovered":gain})
 
 static func issue(g, item: Dictionary, relics: Array) -> String:
  if item.get("enchantment","")!=TOUGH and item.has("tough_durability"): return "该装备没有坚韧附魔。"

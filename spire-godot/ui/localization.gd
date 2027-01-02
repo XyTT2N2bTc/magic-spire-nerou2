@@ -20,6 +20,9 @@ const KEEP_CLOSE="\U0F0003"
 # A text without a record is a source the walk has not met yet, or one its pack leaves as it is.
 const SHOWN={&"text":&"shown_text",&"placeholder_text":&"shown_placeholder_text",&"tooltip_text":&"shown_tooltip_text"}
 const SHOWN_ITEMS=&"shown_items"
+# Catalog words that name one argument of a log sentence. They translate that argument as a whole and
+# never replace the same word inside a longer text.
+const WHOLE_ONLY=["中级假阳具口球","肩部拘束","再加一件","口部固定带","原定装备","准备就绪","收束","狂躁","仪式"]
 const UNSHOWN=["",null]
 var _display_cache: Dictionary={}
 var _display_cache_characters=0
@@ -31,10 +34,15 @@ var _legacy_patterns: Dictionary={}
 var _legacy_prefixes: Dictionary={}
 var _diagnostics: Array=[]
 var _log_decimal: RegEx
+var _action_marks: RegEx
 
 # Persisted logs can already contain formatted prose. Only normalize their
 # rendered copy, after translation, without touching identifiers or versions.
 func log_display(source: String) -> String:
+ # A record can carry appended lines (the payment summary). Sentence patterns do not cross a newline,
+ # so each line is translated on its own.
+ if locale!=DEFAULT_LOCALE and source.contains("\n"):
+  return "\n".join(Array(source.split("\n")).map(log_display))
  var rendered=display(source.replace("小于0.01","<0.1"))
  if not rendered.contains("."): return rendered
  if _log_decimal==null:
@@ -229,6 +237,11 @@ static func _legacy_source(value: String) -> Dictionary:
  pattern+=_regex_escape(literal)+"$"
  return {"pattern":pattern,"names":names,"dynamic":not names.is_empty(),"literal_weight":literal_weight,"numeric_only":numeric_only}
 
+# A catalog word marks an action word with angle brackets (data/log_words.gd); the shown sentence has none.
+func unmarked(value: String) -> String:
+ if _action_marks==null: _action_marks=RegEx.create_from_string(r"<([^<>\n]+)>")
+ return _action_marks.sub(value,"$1",true)
+
 func install_legacy_translation(language: String, document: Variant) -> bool:
  if not supported(language) or language==DEFAULT_LOCALE or not _shape(document,["schema_version","locale","messages"]) or document.schema_version!=1 or document.locale!=language or not document.messages is Array:
   _record("invalid_legacy_translation");return false
@@ -237,9 +250,11 @@ func install_legacy_translation(language: String, document: Variant) -> bool:
   if not _shape(entry,["id","source","text"]) or not _identifier(entry.id) or ids.has(entry.id) or not entry.source is String or not entry.text is String or entry.source.is_empty() or entry.text.strip_edges().is_empty():
    _record("invalid_legacy_entry");return false
   ids[entry.id]=true
-  var parsed=_legacy_source(entry.source)
+  var source=unmarked(entry.source)
+  var shown=unmarked(entry.text)
+  var parsed=_legacy_source(source)
   if parsed.dynamic:
-   var target=_template(entry.text)
+   var target=_template(shown)
    var expected={}
    for name in parsed.names: expected[name]=expected.get(name,0)+1
    if not target.ok or target.parameters!=expected:
@@ -248,13 +263,13 @@ func install_legacy_translation(language: String, document: Variant) -> bool:
     var regex=RegEx.new()
     if regex.compile(parsed.pattern)!=OK:
      _record("legacy_pattern",entry.id);return false
-    patterns.append({"regex":regex,"names":parsed.names,"tokens":target.tokens,"weight":entry.source.length()})
+    patterns.append({"regex":regex,"names":parsed.names,"tokens":target.tokens,"weight":source.length()})
   else:
-   exact[entry.source]=entry.text
-   if entry.source.unicode_at(0)>=0x3400 and entry.source.unicode_at(0)<=0x9fff:
-    var first=entry.source[0]
+   exact[source]=shown
+   if source.unicode_at(0)>=0x3400 and source.unicode_at(0)<=0x9fff and source not in WHOLE_ONLY:
+    var first=source[0]
     if not prefixes.has(first): prefixes[first]=[]
-    prefixes[first].append({"source":entry.source,"text":entry.text})
+    prefixes[first].append({"source":source,"text":shown})
  patterns.sort_custom(func(a,b):return a.weight>b.weight)
  for first in prefixes: prefixes[first].sort_custom(func(a,b):return a.source.length()>b.source.length())
  _legacy[language]=exact;_legacy_patterns[language]=patterns;_legacy_prefixes[language]=prefixes

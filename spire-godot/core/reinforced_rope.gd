@@ -66,7 +66,7 @@ static func depart(g, e: Dictionary) -> void:
  var item={}
  if result.ok:
   item=g._equipment(result.installed[0].id)
-  g._emit("event",e.name+"施加了"+item.name+"。",{"equipment":item.id,"installed_name":item.name})
+  g._emit_words([["{who}<施加>了{gear}。",e.name,item.name]],{"equipment":item.id,"installed_name":item.name})
  elif result.evaded==0:
   item=fallback(g)
  Enchantments.attach(g,item,Enchantments.TIGHTEN,e.name)

@@ -51,7 +51,7 @@ static func fill(g, host: Dictionary) -> void:
  g.RelicEffects.restraint_worn(g,added,pair.source)
  for piece in added:
   g._equipment_feedback(piece,piece.durability,true)
-  g._emit("event",piece.name+"已连到"+g._equipment_name(host)+"，紧度%d档。" % g.equipment_tier(piece),{"shoulder":{"host":host.id,"side":piece.side,"installed":true}})
+  g._emit_words([["{gear}已连到{gear2}，紧度{num}档。",piece.name,g._equipment_name(host),"%d" % g.equipment_tier(piece)]],{"shoulder":{"host":host.id,"side":piece.side,"installed":true}})
   g.Cards.restraint_changed(g,"worn")
 
 static func refresh(g, host: Dictionary) -> void:
@@ -68,7 +68,7 @@ static func update_cross(g, e: Dictionary) -> void:
  var tier=g.tier(e.durability,e.maximum)
  if tier==3: e.crossed=true
  elif tier==1: e.crossed=false
- if old!=e.crossed: g._emit("event",e.name+("已收成交叉型。" if e.crossed else "已松到一档，交叉固定解除。"),{"shoulder":{"target":e.id,"crossed":e.crossed}})
+ if old!=e.crossed: g._emit_words([["{gear}已收成交叉型。" if e.crossed else "{gear}已松到一档，交叉固定解除。",e.name]],{"shoulder":{"target":e.id,"crossed":e.crossed}})
 
 static func cleanup(g) -> void:
  for e in g.physical_pieces(): update_cross(g,e)
@@ -77,7 +77,7 @@ static func cleanup(g) -> void:
   for e in host.shoulders.pieces.duplicate():
    if e.durability<=0.000001 or host.durability<=0.000001:
     host.shoulders.pieces.erase(e)
-    g._emit("event",e.name+("随原拘束具一起解除。" if host.durability<=0.000001 else "已解除，另一侧独立保留。"),{"shoulder":{"host":host.id,"side":e.side,"removed":true}})
+    g._emit_words([["{gear}随原拘束具一起解除。" if host.durability<=0.000001 else "{gear}已解除，另一侧独立保留。",e.name]],{"shoulder":{"host":host.id,"side":e.side,"removed":true}})
 
 static func slip_reason(g, e: Dictionary) -> String:
  if E.is_shoulder(e) and e.get("crossed",false): return "交叉肩带无法滑脱，需先松到1档。"

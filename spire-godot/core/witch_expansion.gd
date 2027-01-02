@@ -111,7 +111,7 @@ static func resolve(g, p: Dictionary) -> void:
   "flask":
    var amount=minf(40.0,minf(g.state.flask_mana,maxf(0.0,g.state.mana_max-g.state.mana)))
    g.state.flask_mana-=amount;g.set_own_mana(g.state.mana+amount)
-   g._emit("event","魔力抽调：消耗%s魔瓶魔力，恢复%s魔力。" % [g.number(amount),g.number(amount)],{"flask_transfer":amount})
+   g._emit_words([["魔力抽调：消耗{num}魔瓶魔力，恢复{num2}魔力。",g.number(amount),g.number(amount)]],{"flask_transfer":amount})
   "protect": g.Cards.grant_buff(g,"witch_patience")
   "endure_two":
    g.Cards.grant_buff(g,"witch_endurance_two")
@@ -142,7 +142,7 @@ static func evolve(g, card: Dictionary) -> void:
  card.practice_plays=count;card.type=TRAINING[mini(5,count/7)]
  for permanent in g.state.deck:
   if permanent.uid==card.uid: permanent.practice_plays=count;permanent.type=card.type
- g._emit("event","脱缚练习：本局累计打出%d次。" % count+("已永久进化。" if old!=card.type else ""),{"witch_practice":{"uid":card.uid,"plays":count,"evolved":old!=card.type}})
+ g._emit_words([["脱缚练习：本局累计打出{num}次。已永久进化。" if old!=card.type else "脱缚练习：本局累计打出{num}次。","%d" % count]],{"witch_practice":{"uid":card.uid,"plays":count,"evolved":old!=card.type}})
 
 static func validate_card(g, card: Dictionary) -> String:
  var spec=g.Cards.Rules.SPECS[card.type]

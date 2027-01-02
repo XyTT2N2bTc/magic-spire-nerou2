@@ -45,7 +45,7 @@ static func after_hit(g, enemy: Dictionary, damage_type: String, details: Dictio
  var gain=int(enemy.flex_next)
  enemy.mech_armor+=gain
  enemy.flex_next+=1
- g._emit("mechanical","柔韧使%s获得%d点格挡。" % [enemy.name,gain],{"enemy":enemy.id,"block_gain":gain})
+ g._emit_words([["柔韧使{who}<获得>{num}点格挡。",enemy.name,"%d" % gain]],{"enemy":enemy.id,"block_gain":gain},"mechanical")
 
 static func issue(g, enemy: Dictionary) -> String:
  var move=enemy.intent.get("kind","")

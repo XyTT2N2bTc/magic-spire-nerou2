@@ -78,15 +78,15 @@ static func installations(g, enemy: Dictionary) -> Array:
 static func execute(g, enemy: Dictionary, move: String) -> void:
  match move:
   "mech_fit": g._enemy_operation(enemy,installations(g,enemy)[0])
-  "mech_stun": g._emit("event",enemy.name+"因护甲破裂而眩晕。")
+  "mech_stun": g._emit_words([["{who}因护甲破裂而眩晕。",enemy.name]])
   "mech_prepare": g._enemy_preparation(enemy,"回转蓄势。")
   "mech_extra":
    enemy.mech_armor=EXTRA_ARMOR
    enemy.mech_extra=true
-   g._emit("event",enemy.name+"获得10点护甲，并施加「再加一件」。")
+   g._emit_words([["{who}<获得>{num}点护甲，并<施加>「{power}」。",enemy.name,"10","再加一件"]])
   "mech_toy":
    enemy.mech_armor=TOY_ARMOR
-   g._emit("event",enemy.name+"获得6点护甲。")
+   g._emit_words([["{who}<获得>{num}点护甲。",enemy.name,"6"]])
    g._enemy_operation(enemy,installations(g,enemy)[0])
  if enemy.type==SUPPORT: enemy.guard.cycle_step=(enemy.guard.cycle_step+1)%SupportCycle.size()
 
@@ -108,7 +108,7 @@ static func extra_source(g) -> Dictionary:
 
 static func consume_extra(g, enemy: Dictionary) -> void:
  enemy.mech_extra=false
- g._emit("event","「再加一件」消耗，本批额外尝试施加1件同规格拘束具。")
+ g._emit_words([["「{power}」消耗，本批额外尝试<施加>{num}件同规格拘束具。","再加一件","1"]])
 
 static func issue(g, enemy: Dictionary, round_number: int) -> String:
  var move=enemy.intent.get("kind","")

@@ -86,13 +86,13 @@ static func execute(g, p: Dictionary) -> void:
   var amount=minf(TRANSFER,g.state.mana)
   g.set_own_mana(g.state.mana-change(g,amount))
   if limited(g): g.state.flask_deposits+=1
-  g._emit("event","向贴身魔瓶存入%s魔力。" % g.number(amount))
+  g._emit_words([["向贴身魔瓶存入{num}魔力。",g.number(amount)]])
  else:
   var result=withdrawal(g)
   change(g,-result.drawn)
   g.set_own_mana(g.state.mana+result.restored)
   if limited(g,"withdraw"): g.state.combat.flask_withdrawals=int(g.state.combat.get("flask_withdrawals",0))+1
-  g._emit("event","从贴身魔瓶取出%s魔力，恢复%s魔力。" % [g.number(result.drawn),g.number(result.restored)])
+  g._emit_words([["从贴身魔瓶取出{num}魔力，恢复{num2}魔力。",g.number(result.drawn),g.number(result.restored)]])
 
 static func view(g) -> Dictionary:
  return {"mana":g.state.flask_mana,"remaining":remaining(g,"deposit"),"withdraw_remaining":remaining(g,"withdraw"),"limit":limit(g),"withdraw_limit":limit(g,"withdraw"),"limited":limited(g),"withdraw_limited":limited(g,"withdraw"),"available":available(g)}
