@@ -512,8 +512,9 @@ static func preview_also(t) -> void:
    expected=g.state.composites[0].components.map(func(part):return part.id)
   elif case=="shackle":
    target=g._install_template("handcuffs","wrist",999,999,true,"fixture")
-   var held=piece(g,"palm","palm",6,10)
-   expected=[g._install_link(target.id,held.id,6.0,"fixture",1,[],["wrist","palm"],["wrist","palm_left"]).get("id","")]
+   # The other end stays off the hands, which the unlock card needs free.
+   var held=piece(g,"forearm","mid_forearm",6,10)
+   expected=[g._install_link(target.id,held.id,6.0,"fixture",1,[],["wrist","forearm"],["wrist","mid_forearm"]).get("id","")]
    type="unlock";g.state.sure_cast=true
   g.state.energy=10;g.state.mana=100
   var card=Give.give(g,type)
