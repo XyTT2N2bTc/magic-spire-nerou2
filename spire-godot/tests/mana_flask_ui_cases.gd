@@ -116,6 +116,16 @@ static func transfers_beside_bottle(t) -> void:
  said=t.visible_text(ui.term_popup) if is_instance_valid(ui.term_popup) and ui.term_anchor==key.call("deposit") else "no details"
  await Pointer.press(t,key.call("deposit"))
  t.check(key.call("deposit").disabled and said.contains("本回合已存入3次。") and said.contains("本回合可存入0次") and ui.game.export_snapshot()==before and not key.call("withdraw").disabled and placed.call(),"FLASK UI transfers_beside_bottle: with its uses spent the key greys in its place, says why to the pointer still on it and submits nothing, the other one stays usable: "+said)
+ # In another language the reason and the count are two whole sentences, each as its language has it, with
+ # nothing of the Chinese ones left between translated words.
+ var spoken=[]
+ for locale in ["en_US","ja_JP"]:
+  ui._set_language(locale);await t.frames()
+  var wanted="\n".join(["存入","本回合已存入3次。","本回合可存入0次"].map(func(source):return ui.localization.display(source)))
+  said=(await t.hover_detail(key.call("deposit"))).trim_suffix("\n")
+  if said!=wanted or ["本回合","已","可","次"].any(func(word):return said.contains(word)): spoken.append([locale,said,wanted])
+ ui._set_language("zh_CN");await t.frames()
+ t.check(spoken.is_empty(),"FLASK UI transfers_beside_bottle: in English and Japanese the spent key tells its reason and its count as two translated sentences: "+str(spoken))
  t.check(await t.click("end") and ui.view.phase=="battle" and not key.call("deposit").disabled and DetailHint.entry(key.call("deposit")).detail.contains("本回合剩余3次"),"FLASK UI transfers_beside_bottle: the next turn gives the uses back")
  # Own mana, stock, and which of the two keys is usable.
  for amounts in [[0,40,false,true],[50,0,true,false],[100,40,true,false]]:

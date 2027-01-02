@@ -1145,7 +1145,7 @@ static func present_routes_resources_or_full(t) -> void:
  t.check(ui.find_child("GameHeader",true,false)==header_after_full,"DISPLAY present resources after a key change keeps GameHeader")
  t.check(not standing.has(null) and standing_names.map(func(id):return ui.find_child(id,true,false))==standing and standing_names.all(func(id):return present_named_live_count(ui,id)==1),"DISPLAY present resources writes a changed key into the standing controls, one of each: "+str(standing_names.filter(func(id):return not ui.find_child(id,true,false) in standing)))
  t.check([ui.find_child("EnergyValue",true,false).text,ui.find_child("DrawPileButton",true,false).text,ui.find_child("DiscardPileButton",true,false).text,ui.find_child("FlaskManaValue",true,false).text]==["99","7","8","33"],"DISPLAY present resources shows the mutated energy, piles and stock")
- # Nearest counterexample: a control that is gone is built again, alone.
+ # Nearest counterexample: with a control gone the whole section is taken down and built again.
  ui.layout.get_node("DrawPileButton").free()
  ui.present(["resources"]);await t.frames()
  t.check(standing_names.all(func(id):return present_named_live_count(ui,id)==1) and ui.find_child("DrawPileButton",true,false).text=="7","DISPLAY present resources repairs a section that lost a control")
@@ -2575,6 +2575,27 @@ static func battle_metrics_geometry(t) -> void:
  t.check(battle_metrics_hand_misplaced(ui).is_empty(),"METRICS the hand re-laid out after plays still uses the table slots: "+str(battle_metrics_hand_misplaced(ui)))
  ui.get_viewport().size_changed.emit();await t.frames()
  t.check(int(ui.battle_metrics_recomputes)==int(counter)+1,"METRICS a viewport size change recomputes the region table exactly once")
+ # While cards to keep are chosen, the bar of that choice ends above the powers key of the coarse column in
+ # every language and stays on the page, and a click on the middle or the upper edge of that key opens its
+ # drawer. The desktop bar keeps its place.
+ var covered=[]
+ for setup in [[405,"zh_CN"],[405,"en_US"],[405,"ja_JP"],[92,"zh_CN"]]:
+  ui.density_override=BattleMetrics.dp_per_logical(1080,setup[0]);ui._set_language(setup[1])
+  ui.restart(42);ui.get_viewport().size_changed.emit();await t.frames(4)
+  ui.game.Cards.request_retain(ui.game,2);ui.render();await t.frames(4)
+  var bar=ui.find_child("RetainSelectionBar",true,false);var powers=ui.find_child("OpenPowers",true,false)
+  if not ui.view.pending_retain or bar==null or powers==null or bool(ui.battle_regions.coarse)!=(setup[0]==405): covered.append(setup+["fixture"]);continue
+  if setup[0]==92:
+   if not bar.position.is_equal_approx(Vector2(384,420)): covered.append(setup+["moved",bar.get_rect()])
+   continue
+  var key_rect=powers.get_global_rect();var bar_rect=bar.get_global_rect()
+  if bar_rect.end.y>key_rect.position.y+0.5 or bar_rect.position.y<0.0: covered.append(setup+["bar",bar_rect,key_rect])
+  for point in [key_rect.get_center(),Vector2(key_rect.get_center().x,key_rect.position.y+1.0)]:
+   await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.mouse_button(point,MOUSE_BUTTON_LEFT,false)
+   if not ui.show_deck or ui.deck_zone!="powers" or ui.find_child("InformationDrawer",true,false)==null: covered.append(setup+["does not open",point])
+   await t.close_information()
+ ui.density_override=0.0;ui._set_language("zh_CN");ui.restart(42);ui.get_viewport().size_changed.emit();await t.frames(4)
+ t.check(covered.is_empty(),"METRICS the bar of the cards to keep leaves the powers key of the coarse column free and the desktop bar in its place: "+str(covered))
 
 # Stack shot body: eyes and palm fold to "+1", thigh to the most a slot holds; the 0.2 pieces clear
 # in one press (glow).
