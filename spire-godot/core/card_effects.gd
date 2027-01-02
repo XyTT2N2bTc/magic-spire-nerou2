@@ -1421,6 +1421,12 @@ static func play(g, c: Dictionary) -> void:
  # Casting settles before any physical card movement, including door spells.
  if _free_magic(g,p.type,p.free): p.waive_magic_payment=true
  var success=not uses_magic(p) or g._cast_magic(c)
+ settle(g,c,card,success)
+
+# Everything a played card does once its casting is decided. play() and the read-only outcome trial
+# (core/release_view.gd::outcome) both run this, so there is no second version of any card effect.
+static func settle(g, c: Dictionary, card: Dictionary, success: bool) -> void:
+ var p=c.payload
  if not p.get("replay",false) and "magic" in Rules.type_tags(p.type,p.free): g.AntiDrone.magic_played(g)
  g.RopeArt.played(g,p,success)
  consume_first_magic(g,p)
@@ -1748,7 +1754,9 @@ static func _resolve_sweep(g, p: Dictionary, extra_hit: bool=false) -> void:
 static func _sweep_hit(g, chain: Dictionary, reserved: Dictionary, number: int, damage_only: bool) -> bool:
  var choices=_follow_through_targets(g,chain,reserved)
  if choices.is_empty(): return false
- var choice=choices[g._random_index("card_target",choices.size()) if choices.size()>1 else 0]
+ var index=g._tie_index(choices.size())
+ if index<0: return false
+ var choice=choices[index]
  var target=g._equipment(choice.target)
  chain.slot=choice.slot;chain.target=choice.target
  chain.points=continuation_points(g,target,choice.slot)

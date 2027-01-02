@@ -160,6 +160,14 @@ static func run(t) -> void:
  g._apply_equipment_damage(body,5,"cut");g._cleanup()
  t.check(g.state.composites.is_empty() and not g._equipment(inner.id).is_empty() and not g._equipment(outer.id).is_empty(),"COMPOSITE body destruction cascades attached straps but preserves independent layers")
  t.check(g.validate()=="","COMPOSITE remaining physical layers validate after cascade")
+ # An independent band stands on its own: a body break cascades only to the parts that cannot stand alone.
+ var band_game=Game.new(42,true,"leg_layers")
+ var band_root=band_game.state.composites[-1]
+ var bands=band_root.components.filter(func(e):return e.get("independent",false))
+ var band_body=band_root.components.filter(func(e):return e.part=="body")[0]
+ band_body.durability=0
+ band_game._cleanup()
+ t.check(not bands.is_empty() and bands.all(func(e):return not band_game._equipment(e.id).is_empty()) and band_game._equipment(band_body.id).is_empty(),"COMPOSITE body break keeps every independent band standing: "+str(bands.size()))
 
  g=Game.new(42,true)
  g.state.equipment.clear()

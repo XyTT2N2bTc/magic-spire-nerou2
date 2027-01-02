@@ -23,6 +23,12 @@ static func use(t,g,target: Dictionary) -> Dictionary:
  return t.action(g,"card",{"uid":card.uid,"target":target.id,"free":false})
 
 static func run(t) -> void:
+ outcome_tied(t)
+ outcome_traceless(t)
+ outcome_branch_cap(t)
+ outcome_unlisted_roll(t)
+ outcome_refused(t)
+ preview_whole_release(t)
  fireball_scaling(t)
  full_escape(t)
  revised_multihit(t)
@@ -286,3 +292,159 @@ static func normal_tightness(t) -> void:
  t.check(records.size()==5 and records.all(func(row):return is_equal_approx(row.data.multiplier,g._damage_multiplier(row.data.follow_through_hit.before/100.0)) and is_equal_approx(row.data.follow_through_hit.before-row.data.follow_through_hit.after,row.data.damage)),"BLAZE all five actual hits scale with current tightness with matching damage records")
  t.check(splashes.size()==5 and splashes.all(func(row):return is_equal_approx(row.data.multiplier,g._damage_multiplier(row.data.card_splash.before/100.0)) and is_equal_approx(row.data.card_splash.before-row.data.card_splash.after,row.data.damage)),"BLAZE all five actual splashes scale with their own current tightness with matching damage records")
  t.check(is_equal_approx(records[0].data.damage,payload.preview.damage) and is_equal_approx(splashes[0].data.damage,splash[0].preview.damage),"BLAZE initial main and splash previews match actual resolution")
+
+# Read-only outcome of the no-target escape cards (core/release_view.gd::outcome).
+static func left(g, id: String) -> float:
+ var item=g._equipment(id)
+ return 0.0 if item.is_empty() else maxf(0.0,item.durability)
+
+# Every piece of the answer holds what the real play left; `exact` also requires a certain answer.
+static func lands(g, out: Dictionary, exact: bool) -> bool:
+ for id in out.pieces:
+  var row=out.pieces[id]
+  var now=left(g,id)
+  if now<row.low-0.000001 or now>row.high+0.000001 or (exact and (not is_equal_approx(row.low,row.high) or not is_equal_approx(row.low,now))): return false
+ return true
+
+# A cover over two equal pieces at one point: it must be worked first, and its removal leaves a tie.
+# Strain takes the tightest first, so its cover is at full tightness; full tightness is immune to slip,
+# so a slip face needs a looser cover or nothing comes off.
+static func tie_group(g, slot: String, point: String, cover: float=1.0) -> Array:
+ return [piece(g,slot,point,6,10),piece(g,slot,point,6,10),piece(g,slot,point,cover,1,1)]
+
+static func escape(t, g, free: bool=false) -> Dictionary:
+ var card=Give.give(g,"full_escape")
+ return t.find_action(g,"card",{"uid":card.uid,"free":free,"self_target":true})
+
+static func submit(t, g, row: Dictionary) -> bool:
+ return g.dispatch(g.command(row.payload,g.state.version),g.state.version).ok
+
+static func witch(seed_value: int=42):
+ var g=Game.new(seed_value,false,"equipment",true,false,25,false,false,"witch")
+ g._discard_end();g.state.equipment=[];g.state.composites=[];g.state.special_equipment=[];g.state.relics=[]
+ return g
+
+static func outcome_tied(t) -> void:
+ for character in ["original","witch"]:
+  for free in [false,true]:
+   var first={};var hit={}
+   for seed_value in range(1,41):
+    var g=fresh(seed_value) if character=="original" else witch(seed_value)
+    var pieces=tie_group(g,"thigh","thigh_root",0.5 if free else 1.0)
+    g.state.energy=2
+    var row=escape(t,g,free)
+    var shown=g.release_outcome(row.payload)
+    if seed_value==1:
+     first=shown
+     # A refused face has no pieces: read them with get so the assertion below fails by name, not by a script error.
+     var a=shown.pieces.get(pieces[0].id,{});var b=shown.pieces.get(pieces[1].id,{})
+     t.check(shown.valid and shown.complete and shown.chance==1.0 and shown.pieces[pieces[2].id].high==0.0 and a.low<a.high and a.high==a.before and a.low==b.low and a.high==b.high,"OUTCOME tied follow-through reports both ends for each of the equal pieces "+character+str(free)+": "+str(shown))
+    t.check(shown==first,"OUTCOME tied answer does not depend on the seed "+str(seed_value))
+    t.check(submit(t,g,row) and lands(g,shown,false),"OUTCOME tied real play lands inside the answer "+str(seed_value))
+    for i in range(2):
+     if left(g,pieces[i].id)<6.0: hit[i]=true
+   t.check(hit.size()==2,"OUTCOME tied seeds really reach both equal pieces "+character+str(free)+": "+str(hit))
+
+# Every script member of the run, so a member the trial forgets to put back shows up by itself.
+static func members(g) -> Dictionary:
+ var out={}
+ for property in g.get_property_list():
+  if not (property.usage&PROPERTY_USAGE_SCRIPT_VARIABLE) or property.name=="view_reads": continue
+  var value=g.get(property.name)
+  out[property.name]=value.duplicate(true) if value is Array or value is Dictionary else value
+ return out
+
+static func outcome_traceless(t) -> void:
+ var runs=[]
+ for i in range(2):
+  var one=fresh(7)
+  tie_group(one,"thigh","thigh_root")
+  one.state.energy=2
+  runs.append([one,escape(t,one)])
+ var g=runs[0][0];var row: Dictionary=runs[0][1];var twin=runs[1][0]
+ g._card_feedback=[{"probe":1}];g._card_notices=[{"how":"probe"}];g._copy_context={"probe":1};g._capture_energy_pending={"probe":1}
+ g._transition_log.append("probe");g._transition_written["probe"]=true
+ g._energy_pressure_pending=true;g._card_energy_pressure_pending=2.5;g._magic_failed=true;g._capture_onset_equipment=true
+ var before=members(g);var logs=g.state.logs.size();var rng=g.state.rng.duplicate();var version=g.state.version
+ var answers=[]
+ for i in range(100): answers.append(g.release_outcome(row.payload))
+ t.check(answers.all(func(answer):return answer.valid and answer==answers[0]),"OUTCOME repeated queries return equal fresh answers")
+ t.check(g.state.rng==rng and g.state.version==version and g.state.logs.size()==logs,"OUTCOME queries advance no roll, version or log")
+ var after=members(g)
+ for name in before: t.check(before[name]==after[name],"OUTCOME query leaves the member as it was: "+name)
+ answers[0].pieces.clear()
+ t.check(not g.release_outcome(row.payload).pieces.is_empty(),"OUTCOME answer is a fresh container")
+ g._card_feedback=[];g._card_notices=[];g._copy_context={};g._capture_energy_pending={};g._transition_log.clear();g._transition_written={}
+ g._energy_pressure_pending=false;g._card_energy_pressure_pending=0.0;g._magic_failed=false;g._capture_onset_equipment=false
+ t.check(submit(t,g,row) and submit(t,twin,runs[1][1]) and g.export_snapshot()==twin.export_snapshot(),"OUTCOME play after queries equals a run that never asked")
+
+static func outcome_branch_cap(t) -> void:
+ var groups=[["thigh","thigh_root"],["thigh","mid_thigh"],["calf","mid_calf"]] # leg points only: equal pairs there stay independent
+ for count in [2,3]:
+  var g=fresh(11)
+  var pieces=[]
+  for i in range(count): pieces.append(tie_group(g,groups[i][0],groups[i][1]))
+  g.state.energy=2
+  var row=escape(t,g)
+  var shown=g.release_outcome(row.payload)
+  t.check(shown.valid and pieces.all(func(group):return group.all(func(item):return shown.pieces.has(item.id))) and shown.complete==(count==2),"OUTCOME exactly four branches is complete and one more tie is not: "+str(count)+" "+str([shown.valid,shown.complete,shown.pieces.size(),shown.reason]))
+  for group in pieces:
+   var inner=shown.pieces[group[0].id]
+   var certain=shown.pieces[group[2].id]
+   if count==3: t.check(inner.low==0.0 and inner.high==inner.before,"OUTCOME untried piece spans nothing to its current durability")
+   else: t.check(inner.low<inner.high and inner.high==inner.before,"OUTCOME tried piece keeps its two real ends: "+str([count,pieces.find(group),inner,shown.pieces]))
+   t.check(certain.high<=certain.before,"OUTCOME cover stays bounded")
+  t.check(shown.pieces[pieces[0][2].id].high==0.0,"OUTCOME piece removed before the first open tie stays certain")
+  t.check(submit(t,g,row) and lands(g,shown,false),"OUTCOME capped answer still holds the real result "+str(count))
+
+static func outcome_unlisted_roll(t) -> void:
+ var g=fresh(5)
+ t.check(Give.play(t,g,"restraint_embrace",true).ok,"OUTCOME prepare a draw on every release")
+ var pieces=tie_group(g,"thigh","thigh_root")
+ g.state.energy=2
+ var row=escape(t,g)
+ g.state.discard.append_array(g.state.draw);g.state.draw.clear()
+ var rng=g.state.rng.duplicate()
+ var shown=g.release_outcome(row.payload)
+ t.check(shown.valid and not shown.complete and g.state.rng==rng and shown.pieces[pieces[2].id].high==0.0 and shown.pieces[pieces[0].id].low==0.0 and shown.pieces[pieces[0].id].high==6.0,"OUTCOME a shuffle in mid sweep stops the branch without rolling: "+str(shown))
+ t.check(submit(t,g,row) and g.state.rng.deck>rng.deck and lands(g,shown,false),"OUTCOME real play does shuffle and stays inside the answer")
+
+static func outcome_refused(t) -> void:
+ var g=fresh(3)
+ var target=piece(g,"wrist","wrist",8,10)
+ g.state.energy=10;g.state.mana=100
+ var rows=[]
+ var wave=Give.give(g,"shockwave")
+ rows.append(t.find_action(g,"card",{"uid":wave.uid}).payload)
+ var strain=Give.give(g,"strain")
+ rows.append(t.find_action(g,"card",{"uid":strain.uid,"target":target.id}).payload)
+ var henshin=Give.give(g,"henshin")
+ rows.append(t.find_action(g,"card",{"uid":henshin.uid,"free":true}).payload)
+ var authority=Give.give(g,"witch_authority")
+ rows.append(t.find_action(g,"card",{"uid":authority.uid,"free":true}).payload)
+ var escape_row=escape(t,g)
+ var gone=escape_row.payload.duplicate(true);gone.uid="no-such-card"
+ rows.append(gone)
+ var before=g.export_snapshot()
+ for payload in rows:
+  var shown=g.release_outcome(payload)
+  t.check(not shown.valid and shown.reason!="" and shown.pieces.is_empty() and shown.bind.is_empty(),"OUTCOME payload outside the four restraint faces has no numbers: "+str(payload))
+ g.state.energy=0
+ var broke=g.release_outcome(escape(t,g).payload)
+ t.check(not broke.valid and broke.reason!="" and broke.pieces.is_empty(),"OUTCOME unplayable card returns the row's refusal")
+ g.state.energy=10
+ t.check(g.release_outcome(escape_row.payload).valid,"OUTCOME nearest accepted payload is the playable escape")
+
+static func preview_whole_release(t) -> void:
+ var g=fresh(9)
+ var glove=g._install_assembly("glove","long","fixture",3,2,{},"straight")
+ var body=g._composite_body(glove)
+ glove.components.filter(func(part):return part.part=="left")[0].durability=0
+ g._cleanup()
+ g.state.energy=10
+ var card=Give.give(g,"brace")
+ var row=t.find_action(g,"card",{"uid":card.uid,"target":body.id,"free":false})
+ var shown=preload("res://core/release_view.gd").preview(g,row)
+ var others=glove.components.filter(func(part):return part.id!=body.id and not part.get("independent",false)).map(func(part):return part.id)
+ t.check(row.valid and shown.after==0.0 and not others.is_empty() and shown.get("also",[])==others,"PREVIEW whole release removes the chosen piece and lists the others: "+str(shown))
+ t.check(submit(t,g,row) and (others+[body.id]).all(func(id):return g._equipment(id).is_empty()),"PREVIEW whole release matches the real play")

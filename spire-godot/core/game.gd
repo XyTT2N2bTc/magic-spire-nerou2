@@ -497,8 +497,11 @@ const Mechs=preload("res://core/restraint_mechs.gd")
 const EquipmentEnchantments=preload("res://core/equipment_enchantments.gd")
 const Puppets=preload("res://core/puppet_enemy.gd")
 const RopeArt=preload("res://core/rope_master.gd")
+const ReleaseView=preload("res://core/release_view.gd")
 var _rope_observing=false
 var _rope_trial=false
+# Non-empty only while core/release_view.gd::outcome runs a trial: ties are enumerated there, never rolled.
+var _outcome_trial: Dictionary={}
 var _capture_onset_equipment=false
 const IronMan=preload("res://core/iron_man.gd")
 const DemoExit=preload("res://core/demo_exit.gd")
@@ -746,6 +749,9 @@ func _start_practice() -> void:
 
 func _random_index(domain: String, size: int) -> int:
  if size <= 1:
+  return 0
+ if not _outcome_trial.is_empty():
+  ReleaseView.trial_blocked(self)
   return 0
  var rng = RandomNumberGenerator.new()
  var salt = B.RNG_SALTS[domain]
@@ -1438,6 +1444,10 @@ func _composite_body(root: Dictionary) -> Dictionary:
  for part in root.components:
   if part.part=="body": return part
  return {}
+
+# Components that cannot stand alone: they collapse once the composite body breaks.
+func _dependent_part(part: Dictionary) -> bool:
+ return not part.get("independent",false)
 
 func _sealed_reason(slot: String) -> String:
  for root in state.composites:
@@ -2251,6 +2261,11 @@ func _slip_reason(target: Dictionary, method: String="slip") -> String:
   if target.slot=="eyes" and _effective_ratio(_composite_body(root))>target.durability/target.maximum+0.000001: return "头部马具更紧，需松至眼罩紧度或更低后滑脱。"
  return _slip_block_reason(target)
 
+# The only chooser among equally placed follow-through targets. -1 stops a trial branch.
+func _tie_index(size: int) -> int:
+ if _outcome_trial.is_empty(): return _random_index("card_target",size)
+ return ReleaseView.trial_pick(self,size)
+
 func _strain_release_root(target: Dictionary) -> Dictionary:
  if not target.has("root_id"): return {}
  var root=_composite(target.root_id)
@@ -2362,26 +2377,40 @@ func _prepare_worn_piece(piece: Dictionary) -> void:
 func _equipment_feedback(target: Dictionary, amount: float, installation: bool=false, direct_damage: bool=true) -> void:
  if _resource_feedback!=null: _resource_feedback.equipment(target,amount,installation,direct_damage,_copy_context)
 
-func _apply_equipment_damage(target: Dictionary, damage: float, kind: String, passive: bool=false, consume_charge: bool=true, damage_only: bool=false) -> void:
- if cursed_plate(target): return
- if cursed_eyes(target): return
+# What a hit of this kind delivers to a piece before blocking, or null when it cannot touch it. Reads only.
+func _delivered_damage(target: Dictionary, damage: float, kind: String) -> Variant:
+ if cursed_plate(target): return null
+ if cursed_eyes(target): return null
  if SpecialEquipment.is_special(target):
-  if SpecialEquipment.DESIGNS[target.type].get("damage_factor",1.0)==0.0: return
+  if SpecialEquipment.DESIGNS[target.type].get("damage_factor",1.0)==0.0: return null
   if SpecialEquipment.is_chastity(target):
-   if damage<=0 or (kind not in ["slip","magic_slip"] and not SpecialEquipment.unlocked_release(target,kind)): return
-   if target.get("locked",false) and state.special_equipment.any(func(item):return SpecialEquipment.reinforcement_matches(item,target)): return
+   if damage<=0 or (kind not in ["slip","magic_slip"] and not SpecialEquipment.unlocked_release(target,kind)): return null
+   if target.get("locked",false) and state.special_equipment.any(func(item):return SpecialEquipment.reinforcement_matches(item,target)): return null
    if SpecialEquipment.unlocked_release(target,kind): damage=target.durability
-  elif SpecialEquipment.is_reinforced_cup(target) and kind in ["slip","magic_slip"] and state.special_equipment.any(func(item):return SpecialEquipment.reinforcement_matches(item,target)): return
-  elif SpecialEquipment.is_reinforcement(target) and kind!="cut": return
- elif Equipment.TEMPLATES[target.template].get("damage_factor",1.0)==0.0: return
+  elif SpecialEquipment.is_reinforced_cup(target) and kind in ["slip","magic_slip"] and state.special_equipment.any(func(item):return SpecialEquipment.reinforcement_matches(item,target)): return null
+  elif SpecialEquipment.is_reinforcement(target) and kind!="cut": return null
+ elif Equipment.TEMPLATES[target.template].get("damage_factor",1.0)==0.0: return null
  if kind=="cut" and Equipment.is_shackle(target): damage*=Equipment.TEMPLATES[target.template].damage_factor
+ return damage
+
+# Where a delivered, unblocked hit leaves a piece: toughness first, then the sealed-rope floor. Reads only.
+func _damage_landing(target: Dictionary, delivered: float) -> Dictionary:
+ var tough={"tough_durability":target.get("tough_durability",0.0)}
+ var remaining=EquipmentEnchantments.absorb_damage(tough,delivered)
+ return {"durability":RopeArt.floor_value(self,target,maxf(0.0,target.durability-remaining)),"tough_durability":tough.tough_durability}
+
+func _apply_equipment_damage(target: Dictionary, damage: float, kind: String, passive: bool=false, consume_charge: bool=true, damage_only: bool=false) -> void:
+ var delivered=_delivered_damage(target,damage,kind)
+ if delivered==null: return
+ damage=delivered
  # Capture eligibility before this hit; breaking a first strap cannot trigger the same hit twice.
  var before=target.durability
  var release=_strain_release_root(target) if kind=="strain" and not passive and not damage_only else {}
  if not passive: damage=RopeArt.card_damage(self,target,damage)
  var total_before=EquipmentEnchantments.total_durability(target)
- var remaining=EquipmentEnchantments.absorb_damage(target,damage)
- target.durability=RopeArt.floor_value(self,target,maxf(0.0,target.durability-remaining))
+ var landing=_damage_landing(target,damage)
+ if target.has("tough_durability"): target.tough_durability=landing.tough_durability
+ target.durability=landing.durability
  _equipment_feedback(target,total_before-EquipmentEnchantments.total_durability(target),false,not passive and kind!="passive_slip")
  RopeArt.track(self,target)
  if kind in ["strain","slip"] and not passive and consume_charge: _consume_charge()
@@ -3397,6 +3426,10 @@ func _attack_point_release_target(g, target_id: String) -> Dictionary:
 func _is_fireball_release_target(target: Dictionary) -> bool:
  return not target.is_empty() and not SpecialEquipment.is_special(target)
 
+# What playing this no-target escape card would leave behind (docs/spec/ondemand-copy.md「只读入口」).
+func release_outcome(payload: Dictionary) -> Dictionary:
+ return ReleaseView.outcome(self,payload)
+
 # 「不能指向」的原因（docs/spec/ondemand-copy.md「只读入口」Game.target_refusals）：键＝action_targets 中该来源
 # 没有显示事实行的束具 id；原因只取两条既有走查的收集结果，走查没记到的是 no_route。card 来源的原因只按所请求的面
 # 收集，且先过 card_point_keys 的同一回合守卫（Cards._card_phase_open＋Cards._card_turn_open），守卫不过时全部 no_route。行经候选键枚举与点查询（card_point_keys／attack_point_keys＋command_fact）判定，与 View 同一来源。
@@ -4229,7 +4262,7 @@ func _cleanup(released: bool=true) -> void:
    continue
   if not body.is_empty() and body.durability<=0.000001:
    CaptureBind.removed(self,body.id,released)
-   root.components=root.components.filter(func(e):return e.get("independent",false) and e.durability>0.000001)
+   root.components=root.components.filter(func(e):return not _dependent_part(e) and e.durability>0.000001)
    if root.components.is_empty(): state.composites.erase(root)
    _emit_words([["{gear}的套体已解除。附带部件一并解除。" if root.components.is_empty() else "{gear}的套体已解除。",root.name]])
   else:

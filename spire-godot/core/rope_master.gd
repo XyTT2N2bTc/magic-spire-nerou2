@@ -276,17 +276,30 @@ static func drawn(g, card: Dictionary) -> void:
   boss.rope_art.submission+=1
   g._emit_words([["{power}＋{num}。","不可反抗","1"]])
 
+# Which block the card in play meets on this piece ("all", "rope" or ""), without spending it. Before a
+# card enters play this is the block it would take on arrival.
+static func card_block(g, item: Dictionary) -> String:
+ var boss=master(g)
+ if boss.is_empty(): return ""
+ var card: Dictionary=g.state.play[0] if not g.state.play.is_empty() else {}
+ if card.has("art_block"): return card.art_block
+ if boss.rope_art.submission>0: return "all"
+ return "rope" if is_rope(item) and boss.rope_art.drunk>0 else ""
+
+static func blocks(block: String, item: Dictionary) -> bool:
+ return block=="all" or (block=="rope" and is_rope(item))
+
 static func card_damage(g, item: Dictionary, amount: float) -> float:
  if amount<=0 or g.state.play.is_empty(): return amount
  var card=g.state.play[0]
- var boss=master(g)
- if boss.is_empty(): return amount
- var r=boss.rope_art
+ var block=card_block(g,item)
+ if block=="": return amount
  if not card.has("art_block"):
-  if r.submission>0: r.submission-=1;card.art_block="all"
-  elif is_rope(item) and r.drunk>0: r.drunk-=1;card.art_block="rope"
- if card.get("art_block","")=="all" or (card.get("art_block","")=="rope" and is_rope(item)): return 0.0
- return amount
+  var r=master(g).rope_art
+  if block=="all": r.submission-=1
+  else: r.drunk-=1
+  card.art_block=block
+ return 0.0 if blocks(block,item) else amount
 
 static func turn_end(g) -> void:
  var amount=minf(g.state.mana,5.0*active_value(g,"drain"))

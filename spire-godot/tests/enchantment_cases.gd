@@ -30,6 +30,7 @@ static func rest():
  return g
 
 static func run(t) -> void:
+ preview_toughness(t)
  eligibility(t)
  service(t)
  effects(t)
@@ -373,3 +374,18 @@ static func prison_lifetime(t) -> void:
  for op in ["inspect","accept","resume"]: t.check(t.action(g,"prison",{"action":op}).ok,"ENCHANT inspection step "+op)
  t.check(g.state.phase=="prison" and live(g,card).enchant_used==1,"ENCHANT inspection resume preserves the same session allowance")
  Save.roundtrip(t,g,"enchantment after inspection")
+
+# Toughness soaks the hit first, so the preview must not show the piece coming off.
+static func preview_toughness(t) -> void:
+ for tough in [false,true]:
+  var g=game()
+  g.state.equipment=[]
+  var target=g.add_fixture("ankle",6.0,10.0)
+  if tough: t.check(g.EquipmentEnchantments.attach(g,target,"tough","fixture"),"PREVIEW toughness attaches")
+  var card=Cards.give(g,"strain")
+  var row=t.find_action(g,"card",{"uid":card.uid,"free":false,"target":target.id})
+  var shown=preload("res://core/release_view.gd").preview(g,row)
+  t.check(play(t,g,card,false,{"target":target.id}).ok,"PREVIEW toughness real play commits")
+  var item=g._equipment(target.id)
+  var now=0.0 if item.is_empty() else item.durability
+  t.check(is_equal_approx(shown.after,now) and (now>0.0)==tough,"PREVIEW after counts the toughness layer "+str(tough)+": "+str([shown.after,now]))

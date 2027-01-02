@@ -2897,6 +2897,10 @@ const VERDICT_REASON_CARRIERS=[
 # 也不改任何行的判定；表外写点、表内多写或少写一处都红。
 const VERDICT_UI_REASONS={"ui/main.gd::_action_tree_spec":1,"ui/main.gd::_manual_refusals":1,"ui/battle/restraint_picker.gd::_refresh_detail":1}
 
+# Read-only answers that report in the verdict's shape (docs/spec/ondemand-copy.md): they hand back the
+# command row's verdict, or say that a payload has no preview. Nothing dispatches from them. Two-way.
+const VERDICT_ANSWERS=["core/release_view.gd::outcome","core/release_view.gd::_refused"]
+
 static func verdict_write_scan() -> Dictionary:
  var valid=RegEx.new()
  valid.compile("(\\.valid\\s*=[^=])|(\\[\"valid\"\\]\\s*=)|(\"valid\"\\s*:\\s*(?!\\w+\\.valid))|(\\[\"valid\"\\]\\s*:\\s*(?!\\w+\\.valid))")
@@ -2934,11 +2938,11 @@ static func verdict_site(hit: Dictionary) -> String:
 static func single_eligibility_implementation(t) -> void:
  var scan=verdict_write_scan()
  # 1) valid 键只由判定产出：其它位置的写点即红（第二份判定／接管路径自写）。
- var stray_valid=scan.hits.filter(func(hit):return hit.valid and not VERDICT_PRODUCERS.get(hit.file,[]).has(hit.function))
+ var stray_valid=scan.hits.filter(func(hit):return hit.valid and not VERDICT_PRODUCERS.get(hit.file,[]).has(hit.function) and not VERDICT_ANSWERS.has(String(hit.file)+"::"+String(hit.function)))
  t.check(stray_valid.is_empty(),"G4 single_eligibility_implementation: valid is written only by the declared determination: "+str(stray_valid.map(func(hit):return verdict_site(hit))))
  # 2) reason 键只由判定产出或已声明的非判定载体产出：表外的 reason 写点即红（销 R1 复核缺口①：只写 reason 的
  #    第二判定必须变红）。
- var stray_reason=scan.hits.filter(func(hit):return hit.reason and not VERDICT_PRODUCERS.get(hit.file,[]).has(hit.function) and not VERDICT_REASON_CARRIERS.has(String(hit.file)+"::"+String(hit.function)) and not VERDICT_UI_REASONS.has(String(hit.file)+"::"+String(hit.function)))
+ var stray_reason=scan.hits.filter(func(hit):return hit.reason and not VERDICT_PRODUCERS.get(hit.file,[]).has(hit.function) and not VERDICT_REASON_CARRIERS.has(String(hit.file)+"::"+String(hit.function)) and not VERDICT_UI_REASONS.has(String(hit.file)+"::"+String(hit.function)) and not VERDICT_ANSWERS.has(String(hit.file)+"::"+String(hit.function)))
  t.check(stray_reason.is_empty(),"G4 single_eligibility_implementation: reason is written only by the declared determination or a declared non-verdict carrier: "+str(stray_reason.map(func(hit):return verdict_site(hit))))
  # 3) 声明的非判定载体全部仍在位（表内每项都被扫到，表腐烂即红）。
  var missing_carriers=[]
@@ -2947,6 +2951,12 @@ static func single_eligibility_implementation(t) -> void:
   var row=scan.functions.get(parts[0],{}).get(parts[1],{})
   if not row.get("reason",false): missing_carriers.append(site)
  t.check(missing_carriers.is_empty(),"G4 single_eligibility_implementation: every declared non-verdict carrier still writes reason: "+str(missing_carriers))
+ var missing_answers=[]
+ for site in VERDICT_ANSWERS:
+  var parts=String(site).split("::")
+  var row=scan.functions.get(parts[0],{}).get(parts[1],{})
+  if not (row.get("valid",false) and row.get("reason",false)): missing_answers.append(site)
+ t.check(missing_answers.is_empty(),"G4 single_eligibility_implementation: every declared read-only answer still writes valid and reason: "+str(missing_answers))
  # 4) 判定落点自身在位，且两个入口都产出 valid 与 reason（删掉判定即红）。
  var missing_production=[]
  for file in VERDICT_PRODUCERS:
@@ -2959,7 +2969,7 @@ static func single_eligibility_implementation(t) -> void:
  for file in scan.functions:
   for function in scan.functions[file]:
    var row=scan.functions[file][function]
-   if row.valid and row.reason and not VERDICT_PRODUCERS.get(file,[]).has(function): second.append(file+"::"+function)
+   if row.valid and row.reason and not VERDICT_PRODUCERS.get(file,[]).has(function) and not VERDICT_ANSWERS.has(String(file)+"::"+String(function)): second.append(file+"::"+function)
  t.check(second.is_empty(),"G4 single_eligibility_implementation: no second verdict producer: "+str(second))
  # 6) UI 与接管路径所在文件不得自写判定（销 DUP2）；已声明的显示原因只许写 reason，写点数逐条相等。
  var ui_writes=scan.hits.filter(func(hit):return String(hit.file).begins_with("ui/") and (hit.valid or not VERDICT_UI_REASONS.has(String(hit.file)+"::"+String(hit.function))))
@@ -7646,7 +7656,7 @@ static func card_terms_single_source(t) -> void:
 # docs/spec/equipment-query-seam.md：作用域进出点是冻结名单。下面两个常量是「必须新开作用域的入口」与
 # 「明确豁免」的唯一机读副本；散文表只保留索引。
 const SCOPE_ENTRY_SITES=["core/contact.gd::workspace","core/enemy_plans.gd::targets","core/equipment_offers.gd::ordinary","core/equipment_offers.gd::for_pool","core/equipment_offers.gd::preferred","core/equipment_offers.gd::links","core/self_binding.gd::tighten_targets","core/self_binding.gd::capacity","core/room_events.gd::selector_values","core/room_events.gd::compile","core/card_effects.gd::occupied_body_count","core/game.gd::command_fact","core/game.gd::command_facts","core/game.gd::_prepare_assembly","core/game.gd::get_view"]
-const SCOPE_EXEMPTIONS=["core/prison.gd::intake_equipment","core/slip_motion.gd::apply","core/room_events.gd::freeze_effects","core/shoulder_links.gd::cleanup","core/game.gd::validate","data/first_floor_enemy_pools.gd::eligible"]
+const SCOPE_EXEMPTIONS=["core/prison.gd::intake_equipment","core/slip_motion.gd::apply","core/room_events.gd::freeze_effects","core/shoulder_links.gd::cleanup","core/game.gd::validate","core/release_view.gd::outcome","core/release_view.gd::_trial","data/first_floor_enemy_pools.gd::eligible"]
 
 static func scope_open_sites() -> Array:
  var hits=source_write_sites(["res://core","res://data"],"_begin_equipment_read\\s*\\(\\s*\\)")

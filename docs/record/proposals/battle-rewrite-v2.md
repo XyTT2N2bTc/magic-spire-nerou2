@@ -794,11 +794,11 @@
 **只读出口**（拟增 `Game.release_outcome(payload)`，实现放 `core/release_view.gd`，与 `Game.target_refusals`、`Game.candidate_detail` 同列于 `docs/spec/ondemand-copy.md`「只读入口」）
 
 - **同一算法**：不写第二套估算。沿用 `core/equipment_replacement.gd::plan` 的试算办法：把 `state` 换成 `_trial_copy`，付掉费用与魔力，跑真实结算函数与 `_cleanup`，读各件耐久，再换回原 `state`。为此把 `core/card_effects.gd::play` 中施法判定之后的部分原样抽成拟增 `settle`，正式打出与试算都调用它；施法判定留在 `play` 里，试算不做，只交回成功率。
-- **随机不读、不推进、不泄露**：`_sweep_hit` 里「从并列中挑一件」改为由调用者交入的拟增 `pick`：正式打出交入 `_random_index`，试算交入的函数不掷，而是对每个并列各跑一支。每件取各支的最低与最高耐久；支数上限 32，超过就停，没算完的件标「结果不定」。
+- **随机不读、不推进、不泄露**：`_sweep_hit` 里「从并列中挑一件」统一经 `core/game.gd::_tie_index`：正式打出时照旧掷 `_random_index`，试算时不掷，而是对每个并列各跑一支。每件取各支的最低与最高耐久；支数上限 4（`core/release_view.gd::OUTCOME_BRANCHES`），超过就停，没算完的件标「结果不定」。
   试算期间 `_random_index` 被任何其它调用触到并且候选多于一件时，立即停止该支，未结算的件同样标「结果不定」。因此返回值不依赖随机种子：换一个种子，返回逐字相同。
 - **返回**：全新字典 `{valid, reason, chance, complete, pieces:{<束具 id>:{before, low, high}}, bind:{before, low, high}}`。`low==high` 为确定；为 0 即取下。
 - **不留痕**：`state`、随机计数、`version`、日志、快照都不变；`plan` 已示范要保存并还原 `_resource_feedback` 与 `_rope_trial`，这里另有 `_card_feedback`、`_card_notices`、`_copy_context`、`_recovery_target`、`_magic_failed`、`_energy_pressure_pending`、`_card_energy_pressure_pending`、`_capture_energy_pending`、`_transition_log`、`_transition_written`。
-- **耗时**：只在预览出现的那一刻算一次，按 `view.version`、牌 uid、面缓存；不进 View、不进每帧、不进普通点击路径。实现片先测满身装备加 X＝3 的耗时，超过 16 毫秒就把支数上限调低，不改成近似算法。
+- **耗时**：只在预览出现的那一刻算一次，按 `view.version`、牌 uid、面缓存；不进 View、不进每帧、不进普通点击路径。一支就是一次完整结算，耗时随束具数与支数增长。实测：8 件、X＝2、2 支约 13 毫秒；24 件、X＝3、4 支约 160 毫秒。要求寻常局面不超过 50 毫秒、满身束具不超过 250 毫秒；超出就再降支数上限，不改成近似算法。
 - **口径**：返回的是这张牌自己结算完的结果。付能量引起的牵扯、行动结束后的遗物与快感结算不算在内；它们若改变束具，见第 15 节假设。
 - **逐件一致的证明**：夹具逐张打出，没有并列时每件实际耐久等于预览；有并列时换多个种子，实际值必落在 `[low, high]` 内且两端都出现过；调用前后 `export_snapshot()` 与随机计数相同；把 `settle` 换成另一份数值即红。
 
@@ -2235,7 +2235,7 @@ flowchart LR
 
 - `core/card_effects.gd::play` 在施法判定之后的部分可以原样抽出、在状态副本上跑而不触发别处的副作用；依据是 `core/equipment_replacement.gd::plan` 已这样试算装备，但那里没有跑过整张牌。片二十一先用快照与回放证明，证不成就停下交协调者。
 - 付能量引起的牵扯和行动结束后的遗物不会改变束具耐久；只读到它们作用于捕缚与快感，没有逐个遗物核对。核对出例外时，把该项并入试算，不改文案。
-- 一次预览跑一支试算的耗时未测；满身装备时状态副本较大，超出预算先降支数上限。
+- 预览耗时只在开发机的无界面引擎上量过（第 7.2.5 节），安卓真机未测。三处以上同时并列时结果整体标「结果不定」。
 - 预览层盖在战场上而拖放仍落到 `CardCastZone`，依赖整层不接鼠标；Godot 拖放期间的命中次序未实测，片二十二先验证这一点。
 - 选择界面在没有任何框时也能正常布局，且来源位由 170×230 放大到 `inspect_plate` 后左侧仍排得下同样多的框；两点都未运行，片十七先以布局实测确认，放不下时缩总览牌，不改框的尺寸。
 - 立绘缩放尺寸按底图文件的宽高计算，没有看图；图内透明边多少未知，视觉上的间距以片十八截图为准。

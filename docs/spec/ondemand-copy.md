@@ -37,9 +37,18 @@
 | `Game.live_card_text_set(cards)` | `cards=[{"type":String,"uid":String}]`（uid 可缺省） | 全新 `{"texts":{type:entry},"instances":{uid:entry}}` | 牌堆浏览、商店去卡、测试 |
 | `Game.candidate_detail(candidate)` | 当前 View 的候选 | String；card 组现算，非 card 组逐字节等于 `candidate.detail` | UI 显示边界、测试 |
 | `Game.target_refusals(kind, params)` | `kind="card"`＋`{uid, free}`，或 `kind="attack"`＋`{type:"fireball", form}`；可选 `ends: true`（连接件按端给原因）；只用稳定 ID | 全新 `{<束具 id>: {"code": String, "reason": String}}`；键＝`core/game.gd::action_targets` 中该来源没有任何显示事实行的束具 id，有行的束具不出现（其状态由行的 `valid`／`reason` 表达）；给 `ends: true` 时，一端有行的连接件对每个无行端的 slot 另出键 `<连接件 id>|<slot>`，原因取走查按该端记下的原因（键拼写唯一在 `core/card_effects.gd::link_end_key`；槽位走查在跳过处按端记录，道具牌由 `core/card_effects.gd::_item_link_end_refusals` 对普通部位以外的无行端记 `outside_target_slots`），该端没有记录时与该件的单件原因同一构造；不给时输出不含这类键；未知 `kind` 返回空字典 | 脱缚选择界面（布局键变化时）、测试 |
+| `Game.release_outcome(payload)` | 手牌卡的指令 `payload`（`kind="card"`）；只认浑身解数两面与 henshin、品相完美 henshin、窃取权柄的拘束面（`core/release_view.gd::OUTCOME_FACES`），且该行当前可打出 | 全新 `{valid, reason, chance, complete, pieces:{<束具 id>:{before, low, high}}, bind:{before, low, high}}`；`low==high` 为确定，为 0 即取下；`chance` 是施法成功率，数值是施法成功时的结果；其它载荷 `valid=false`、`pieces` 与 `bind` 为空 | 不用选目标的结果预览、测试；只在预览出现时算一次，不进 View、每帧与点击提交路径 |
 
 - 共同语义：只读（不写 `state`、不推进随机、不改 `state.version`、不产日志与事件、不进存档与快照）；
   每次调用返回**新容器**，调用方可以改写返回值且不影响 View 与后续调用；判定按字段比对，不按 JSON 字符串顺序。
+- `release_outcome` 不写第二套估算：`core/release_view.gd::outcome` 把 `state` 换成
+  `core/equipment_replacement.gd::trial_copy`，付掉该行的能量与魔力，跑与正式打出同一个
+  `core/card_effects.gd::settle` 与 `core/game.gd::_cleanup`，读各件耐久后换回；试算改到的 `Game` 成员按
+  `core/release_view.gd::_trial_start` 的成员表重置，算完后逐个还原。顺延并列不掷随机：试算中
+  `core/game.gd::_tie_index` 交给 `core/release_view.gd::trial_pick` 按分支路径取索引，`core/release_view.gd::outcome`
+  对并列各跑一支完整结算，取各件最低与最高耐久，支数上限 `core/release_view.gd::OUTCOME_BRANCHES`（4：一支就是一次完整结算，满身束具时单支约 40 毫秒）。超过上限，或试算中别处要掷随机（`core/game.gd::_random_index`
+  候选多于一）且之后耐久有变化或还有后续顺延段时，`complete=false`：第一次分叉前已取下的件仍为 0，其余为
+  `low=0`、`high=before`。返回值不随种子变化。结果是这张牌自己结算完的值，付能量引起的牵扯与行动结束后的结算不在内。
 - 陈旧输入：`candidate_detail` 只对「当前 View 的候选」承诺与投影一致；对陈旧候选（此前一次渲染留下的
   显示事实）允许按当前 state 重算，显示点按其记录，不承诺与旧投影相同。
 - `target_refusals` 的原因只来自两条既有走查的跳过分支：`core/card_effects.gd::_card_point_sites`（含驷马缚分支）／`core/card_effects.gd::_card_slot_walk`
