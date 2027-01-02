@@ -2724,14 +2724,29 @@ static func second_press(t, point: Vector2, finger: bool) -> void:
   t.root.push_input(event,true)
   await t.frames()
 
+# A body the fireball can be turned on: the power that allows it played by a real click with nothing worn, then one
+# piece per durability, and a cast that cannot fail.
+static func flame_fixture(t, pieces: Dictionary) -> void:
+ var ui=t.ui
+ empty_body(t)
+ ui.game.state.wall="normal";ui.game.state.wall_distance=0;ui.game.state.energy=5
+ var power=preload("res://tests/curse_cases.gd").give(ui.game,"flame_flourish")
+ ui.card_faces[power.uid]=false
+ ui.render();await t.frames()
+ await preload("res://tests/curse_ui_cases.gd").click_card(t,power.uid);await arc_settle(t)
+ for slot in pieces:
+  for durability in pieces[slot]: ui.game.add_fixture(slot,float(durability),10)
+ ui.game.state.energy=5;ui.game.state.sure_cast=true
+ ui.render();await t.frames()
+
 # Presses the fireball key of pinned detail cards, body after body, until the picker it opens has a selectable frame
 # of a single piece right under the press. Returns {point, before: the snapshot from before the press, picker}, that
 # picker left open; {tried: what was pressed} when no body here leads to one.
 static func look_fire_key(t, finger: bool) -> Dictionary:
  var ui=t.ui
  var tried=[]
- for pieces in [{"eyes":[7],"mouth":[6],"upper_arm":[8],"forearm":[5],"wrist":[8,8],"palm":[5],"thigh":[9,5],"calf":[6,6],"ankle":[6,6],"foot":[7]},DETAIL_BODIES.wide,ARC_FOLDED,{"upper_arm":[8],"forearm":[5],"wrist":[8],"thigh":[9],"calf":[6],"ankle":[6],"foot":[7]}]:
-  await arc_fixture(t,pieces)
+ for pieces in [{"eyes":[7],"mouth":[6],"upper_arm":[8],"forearm":[5],"wrist":[8],"palm":[5],"thigh":[9,5],"calf":[6,6],"ankle":[6],"foot":[7]},DETAIL_BODIES.wide,{"upper_arm":[8],"forearm":[5],"thigh":[9,7,5],"calf":[6,6,6],"ankle":[6],"foot":[7]}]:
+  await flame_fixture(t,pieces)
   var picker=await t.look_body()
   if picker==null: break
   await motion_rest(t,picker)
@@ -2741,14 +2756,13 @@ static func look_fire_key(t, finger: bool) -> Dictionary:
    var key=card.find_child("RestraintFireball",true,false) if card!=null else null
    if key==null or key.disabled: tried.append([id,"no key"]);continue
    var point: Vector2=key.get_global_rect().get_center()
-   if not picker._frames.keys().any(func(other):return other!=id and picker._frames[other].get_global_rect().has_point(point)): tried.append([id,"clear"]);continue
    var before=ui.game.export_snapshot()
    await look_press(t,point,finger)
    var fire=await arc_settle(t)
    var source=String(ui._restraint_source().get("action_type",""))
    if fire!=null and fire!=picker and source=="fireball" and fire._frames.keys().any(func(other):return String(fire._frames[other].get_meta("frame_kind",""))=="open" and not fire._layout.stacks.has(other) and fire._frames[other].get_global_rect().has_point(point)): return {"point":point,"before":before,"picker":fire}
    tried.append([id,source])
-   await arc_fixture(t,pieces)
+   await flame_fixture(t,pieces)
   if t.looking(): await Pointer.press(t,ui.find_child("RestraintClose",true,false))
  return {"tried":tried}
 
