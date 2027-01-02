@@ -57,7 +57,8 @@ const ACTION_NAMES={"carried_apply":"施加备用装备","apply":"施加装备",
 
 # Motion band of an enemy step, a row of ui/battle/battle_motion.gd ENEMY_BANDS, by its kind. A kind left out
 # plays as "apply" when its step changed restraints and as "self" when not: a move made of several operations
-# plays each of them as a step of its own kind, so what is left under its own name often changes nothing.
+# plays each of them as a step of its own kind, so what is left under its own name often changes nothing. A "self"
+# kind too plays as "apply" when its step changed a restraint (motion_band).
 const MOVES={
  "charge":"self","bind_prepare":"self","six_prepare":"self","art_prepare":"self","art_refill":"self","art_respect":"self","art_rest":"self","art_help":"self",
  "iron_recharge":"self","iron_upgrade":"self","iron_stunned":"self","puppet_awaken":"self","puppet_mend":"self","delayed":"self","unseen":"self","pause":"self",
@@ -71,7 +72,10 @@ const MOVES={
 # What proves that a step landed, besides the pieces its records name: one of these fields; a kind the rules
 # only record once it took effect; a target to tighten or lock; for a kind that names no piece, the worn
 # pieces or the tiers that differ between the two sides of the commit.
-const LANDED_FIELDS=["guard_bind","flask_theft","temporary_curse"]
+const LANDED_FIELDS=["guard_bind","flask_theft","temporary_curse","iron_capture_equipment"]
+# The one of them that is a restraint, all that counts for a "self" kind: when the hero climaxes during a
+# preparation, the bind gauge moves inside that step without the enemy having touched anything.
+const LANDED_SELF=["iron_capture_equipment"]
 const LANDED_ALWAYS=["debuff","capture","turn_install","art_seal"]
 const LANDED_BY_SLOT=["tighten","lock"]
 const LANDED_BY_VIEW={"assembly":"worn","install":"worn","iron_restraints":"worn","iron_composite":"worn","detective_tighten":"tier"}
@@ -84,25 +88,32 @@ static func landed(step: Dictionary, records: Array, before: Dictionary, after: 
   if data.has("equipment"): named[data.equipment]=true
   elif data.has("installed_name"): unnamed+=1
  if named.size()+unnamed>0: return named.size()+unnamed
- if step.kind in LANDED_ALWAYS or records.any(func(data):return LANDED_FIELDS.any(func(field):return data.has(field))): return 1
+ var fields=LANDED_SELF if MOVES.get(step.kind,"")=="self" else LANDED_FIELDS
+ if step.kind in LANDED_ALWAYS or records.any(func(data):return fields.any(func(field):return data.has(field))): return 1
  if step.kind in LANDED_BY_SLOT: return mini(step.slots.size(),1)
  return changed_by_view(step,before,after) if LANDED_BY_VIEW.has(step.kind) else 0
 
+# A record names a composite by its root and the view lists the parts, each with its root: the parts of a root
+# that a record of this commit names belong to the step of that record.
 static func changed_by_view(step: Dictionary, before: Dictionary, after: Dictionary) -> int:
  var old={};var named={};var changed={}
  for body in before.get("body_groups",[]): old.merge(body.targets)
- for i in range(before.logs.size(),after.logs.size()): named[after.logs[i].data.get("equipment","")]=true
+ for i in range(before.logs.size(),after.logs.size()):
+  # An ordinary piece has the root "", so a record without the field must name nothing.
+  if after.logs[i].data.has("equipment"): named[after.logs[i].data.equipment]=true
  for body in after.get("body_groups",[]):
   if not step.slots.is_empty() and not step.slots.any(func(slot):return slot in body.slots): continue
   for id in body.targets:
    if LANDED_BY_VIEW[step.kind]=="tier":
     if old.has(id) and body.targets[id].tier>old[id].tier: changed[id]=true
-   elif not old.has(id) and not named.has(id): changed[id]=true
+   elif not old.has(id) and not named.has(id) and not named.has(body.targets[id].get("root_id","")): changed[id]=true
  return changed.size()
 
+# A hidden step stays in place whatever its records hold: going out would tell what its title keeps back.
 static func motion_band(kind: String, pieces: int) -> String:
  var band=String(MOVES.get(kind,"apply" if pieces>0 else "self"))
- return band if band=="self" or pieces>0 else "miss"
+ if band=="self": return "apply" if pieces>0 and kind!="unseen" else "self"
+ return band if pieces>0 else "miss"
 
 # Group committed events by exact enemy instance and operation; never parse names.
 static func enemy_key(action: Dictionary) -> String:
