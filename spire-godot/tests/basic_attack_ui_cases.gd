@@ -32,7 +32,7 @@ static func run(t) -> void:
  await manual_release_stale(t)
  await posture_visibility(t)
  await card_release(t)
- await browse_navigation(t)
+ await look_navigation(t)
  await noncombat_actions(t)
  await exploration_fireball(t)
  await fireball_gap(t)
@@ -1508,8 +1508,8 @@ static func manual_release_gray(t) -> void:
 
 # A bare-hand picker outlives neither its version nor its source: with the picker open another version
 # of the page closes it before the next frame is drawn, a press where its frame stood pays nothing and
-# no dim layer stays; a second release of the same version is refused; a body layer opened next is a
-# plain inspection. The row of a frame kept from the older version is refused by the submit entry.
+# no dim layer stays; a second release of the same version is refused; a body layer opened next only
+# looks. The row of a frame kept from the older version is refused by the submit entry.
 static func manual_release_stale(t) -> void:
  var ui=t.ui
  var keys=preload("res://tests/keyboard_ui_cases.gd")
@@ -1539,7 +1539,7 @@ static func manual_release_stale(t) -> void:
  t.check(refused and once.version==before.version+1 and ui.game.export_snapshot()==once,"MANUAL STALE manual_release_stale: a choice opened at another version is dropped, the same version releases once and a second submit changes nothing")
  ui.game.add_fixture("wrist",60,100);ui.render();await t.frames()
  await keys.tap(t,KEY_B)
- t.check(ui._body_overlay_mode()=="browse" and ui._restraint_source().is_empty(),"MANUAL STALE manual_release_stale: the body layer opened after a release only inspects")
+ t.check(t.looking(),"MANUAL STALE manual_release_stale: the body layer opened after a release only looks")
  ui.selected_character=character
  ui.restart(42);await t.frames()
 
@@ -1609,48 +1609,37 @@ static func card_release(t) -> void:
  t.check(c.valid and not ui.game._equipment(ankle.id).locked and ui.game._equipment(ankle.id).durability==7 and ui.view.energy==frozen.energy-c.cost and ui.view.mana==frozen.mana-c.mana and not ui.view.hand.any(func(card):return card.uid==unlock.uid),"CARD RELEASE unlocking frees only the pressed piece and pays formal costs once")
  ui.restart(42);await t.frames()
 
-# Body details: Left and Right step through the pieces of the inspected region in the picker's order,
-# across its small parts, unfold the current one and change nothing in the game; without an open
-# inspection the keys do nothing. The details keep the one-press release, the manual loosening and the
-# reason of a refused one. X and V arm the kick and the close strike.
-static func browse_navigation(t) -> void:
+# Looking at what is worn from the keyboard: Left and Right walk every piece once in the picker's order and start
+# again, Space pins the focused one's card, the walk then stops on the card's key and Enter on it releases the
+# piece once; on the frame itself neither key submits. Without the layer the arrows do nothing. X and V
+# arm the kick and the close strike.
+static func look_navigation(t) -> void:
  var ui=t.ui;var keys=preload("res://tests/keyboard_ui_cases.gd")
- var quick=preload("res://ui/quick_release_bar.gd")
- ui.restart(42);ui.game.state.equipment.clear();ui.game.state.energy=8
- var palm=ui.game.add_fixture("palm",60,100)
- var fingers=ui.game.add_fixture("fingers",30,100)
- var wrist=ui.game.add_fixture("wrist",25,100)
+ ui.restart(42);ui.game.state.equipment.clear();ui.game._discard_end();ui.game.state.energy=8
+ var worn=[ui.game.add_fixture("thigh",60,100),ui.game.add_fixture("calf",30,100),ui.game.add_fixture("mouth",4,10,false,0,"mouth_band")].map(func(e):return String(e.id))
  ui.render();await t.frames()
- var frozen=ui.game.export_snapshot()
+ var frozen=ui.game.export_snapshot();var focus=ui.restraint_focus
  await keys.tap(t,KEY_RIGHT)
- t.check(not ui.show_body and ui.quick_release_inspected=="","BROWSE the arrow keys do nothing with no body details open")
- await t.inspect_body("wrist")
+ t.check(not ui.show_body and ui.restraint_focus==focus and ui.game.export_snapshot()==frozen,"LOOK KEYS the arrow keys do nothing with the layer closed")
+ await keys.tap(t,KEY_B)
+ var picker=ui.find_child("RestraintPicker",true,false)
+ if picker==null: t.check(false,"LOOK KEYS the body key opens the look at what is worn");return
+ var order=picker.focus_order()
  var seen=[]
  for i in 4:
-  await keys.tap(t,KEY_RIGHT)
-  var id=String(ui.quick_release_inspected)
-  var card=ui.find_child("EquipmentCard_"+id,true,false)
-  if card==null or not card.find_child("EquipmentActions",true,false).visible: seen.append("folded "+id)
-  else: seen.append(id)
- var expected=[palm.id,fingers.id,wrist.id]
- t.check(seen.slice(0,3).all(func(id):return id in expected) and seen[0]!=seen[1] and seen[1]!=seen[2] and seen[2]!=seen[0] and seen[3]==seen[0] and ui.game.export_snapshot()==frozen,"BROWSE Right walks every piece of the region once, unfolds it and starts again: "+str(seen))
+  await keys.tap(t,KEY_RIGHT);seen.append(String(picker.focus_id))
+ var sorted=seen.slice(0,3);sorted.sort();worn.sort()
+ t.check(seen==order+[order[0]] and sorted==worn and ui.game.export_snapshot()==frozen,"LOOK KEYS Right walks every piece once in the picker's order and starts again: "+str(seen))
  await keys.tap(t,KEY_LEFT)
- t.check(ui.quick_release_inspected==seen[2],"BROWSE Left goes back one piece")
- var region=ui.keyboard_input.cycle_region()
- t.check(region!="" and quick.ordered_equipment(ui,ui.view.body_regions.filter(func(r):return r.id==region)[0]).size()==3,"BROWSE the region of the inspected part owns the order: "+region)
- await keys.tap(t,KEY_ESCAPE)
- t.check(not ui.show_body and ui.quick_release_inspected=="" and ui.game.export_snapshot()==frozen,"BROWSE leaving the details forgets the piece")
- # Loosening from the details is unchanged: the row of the open piece submits once.
- ui.restart(42);ui.game.state.equipment.clear();ui.game.state.energy=8
- var thigh=ui.game.add_fixture("thigh",60,100);ui.render();await t.frames()
- await t.inspect_body("thigh")
- var row=Queries.find(ui.view,"manual",{"target":thigh.id})
- var release=ui.find_child("QuickRelease_"+thigh.id,true,false)
- t.check(row.valid and release!=null and not release.disabled,"BROWSE the details keep the one-press release")
- if release!=null:
-  var version=ui.game.state.version
-  await t.click_control(release);await t.frames()
-  t.check(ui.game.state.version==version+1 and (ui.game._equipment(thigh.id).is_empty() or ui.game._equipment(thigh.id).durability<60),"BROWSE the one-press release submits once")
+ t.check(picker.focus_id==order[2],"LOOK KEYS Left goes back one piece")
+ var row=Queries.find(ui.view,"manual",{"target":order[2]})
+ await keys.tap(t,KEY_SPACE)
+ var key=picker.find_child("RestraintRelease",true,false)
+ var pinned=picker.pinned==order[2] and key!=null and not key.disabled and row.valid and ui.game.export_snapshot()==frozen
+ await keys.tap(t,KEY_RIGHT)
+ var on_key=key!=null and ui.get_viewport().gui_get_focus_owner()==key and picker.focus_id==order[2] and ui.game.export_snapshot()==frozen
+ await keys.tap(t,KEY_ENTER);await t.frames()
+ t.check(pinned and on_key and ui.game.state.version==frozen.version+1 and ui.game.state.energy==frozen.energy-row.cost and not ui.show_body,"LOOK KEYS Space pins the card without a command, the walk stops on its key and Enter there releases once: "+str([pinned,on_key,ui.game.state.version-frozen.version]))
  ui.restart(42);ui.keyboard_input.settings.defaults();ui.render();await t.frames()
  await keys.tap(t,KEY_X)
  t.check(ui.keyboard_input.selection.get("type","")=="kick","KEYS X selects kick")
@@ -1745,7 +1734,7 @@ static func exploration_fireball(t) -> void:
 
 # A fireball reaches restraints through the restraint picker only: a fireball drag over the "+"
 # (held 0.5 s) and the portrait column opens no body layer and a blank-stage release cancels; the
-# equipment detail's spell row enters the picker focused on its restraint, with no command; a drop
+# fireball key of a pinned detail card turns the picker to the fireball, focused on its restraint, with no command; a drop
 # on an enemy still attacks it once.
 static func fireball_gap(t) -> void:
  var ui=t.ui
@@ -1774,12 +1763,12 @@ static func fireball_gap(t) -> void:
  await t.move_mouse(spot,true);await t.mouse_button(spot,MOUSE_BUTTON_LEFT,false);await t.frames()
  t.check(ui.game.export_snapshot()==frozen,"FIRE GAP fireball_gap: a blank-stage fireball release cancels without paying")
  t.tap(ui.find_child("ActionMenuButton",true,false))
- await t.inspect_body("wrist")
- var spell=ui.find_child("EquipmentSpell_"+target.id,true,false)
- t.check(spell!=null and not spell.disabled,"FIRE GAP fireball_gap: the restraint's equipment detail offers the spell row")
+ var detail=await t.inspect_body("wrist",target.id)
+ var spell=detail.find_child("RestraintFireball",true,false) if detail!=null else null
+ t.check(spell!=null and not spell.disabled,"FIRE GAP fireball_gap: the restraint's detail card offers the fireball key")
  if spell!=null: await t.click_control(spell);await t.frames()
  var picker=ui.layout.get_node_or_null("RestraintPicker")
- t.check(picker!=null and ui._body_overlay_mode()=="restraint" and picker.focus_id==String(target.id) and ui.game.export_snapshot()==frozen,"FIRE GAP fireball_gap: the spell row enters the restraint picker focused on its restraint, with no command: "+str([picker!=null,ui._body_overlay_mode(),picker.focus_id if picker!=null else ""]))
+ t.check(picker!=null and ui._body_overlay_mode()=="restraint" and not t.looking() and ui.find_child("RestraintDetail",true,false)==null and picker.focus_id==String(target.id) and ui.game.export_snapshot()==frozen,"FIRE GAP fireball_gap: the fireball key enters the restraint picker focused on its restraint, with no command: "+str([picker!=null,ui._body_overlay_mode(),picker.focus_id if picker!=null else ""]))
  await keys.tap(t,KEY_ESCAPE);await keys.tap(t,KEY_ESCAPE)
  ui._close_body_overlay();ui.render();await t.frames()
  var enemy=ui.game.state.enemies[0];var hp=enemy.hp;var version=ui.view.version

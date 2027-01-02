@@ -3,12 +3,20 @@ extends Control
 # mode `restraint` for a source that aims at restraints. Presenter only: the frames (one per
 # restraint on the body, one per end for a link, each with its row from release_offers or none;
 # `target` is the physical id, `link` the link id or "", `grade` clears|open|blocked (a clears
-# frame glows), `tier` the tightness tier, `host` the frame a covered piece stacks behind or ""),
-# the refusal reader, the
-# card builder, the choose / dismiss callbacks and the touch-hold probe come from
-# ui/main.gd::_body_overlay_sync, the only writer of this node. It never reads target queries, the
+# frame glows) or view, `tier` the tightness tier, `host` the frame a covered piece stacks behind or
+# ""), the refusal reader, the card builder, the choose / dismiss callbacks and the touch-hold probe
+# come from ui/main.gd::_body_overlay_sync, the only writer of this node. It never reads target queries, the
 # router, core or data, and never submits by itself: a selectable frame calls `choose` with its
 # row; gray frames only show their reason.
+#
+# A look-only source (every frame's grade is `view`, the data carries `plate`) shares all of this and
+# differs in four places: no frame is gray whatever its row says, a locked piece wears a lock badge and
+# target rings show only with the focus; a press on a frame pins its detail card
+# (ui/battle/restraint_detail.gd, at most one, `pinned`, written only by `_set_pinned`) or takes it
+# away, and only the card's own keys call `choose` or `cast`; the played card's corner holds the
+# overview plate `card_fn` builds (ui/battle/restraint_summary.gd), whose region lines are the page tabs
+# when it pages; and the keyboard walk goes on through the card's keys and over the page ends. The
+# card follows its piece on every sync and goes away with it, never taking the picker along.
 #
 # Frames sit in the slots of ui/battle/callout_layout.gd::layout (slot = click area, never shrunk
 # by the coarse grain), laid out clear of `avoid` (canvas rects of the mixed targets raised in
@@ -55,6 +63,7 @@ const DetailHint=preload("res://ui/battle/detail_hint.gd")
 const EquipmentPortrait=preload("res://ui/equipment_portrait.gd")
 const BodyOverlay=preload("res://ui/battle/body_overlay.gd")
 const Motion=preload("res://ui/battle/battle_motion.gd")
+const Detail=preload("res://ui/battle/restraint_detail.gd")
 
 # Hover or focus: the lit rings' radii x (1 + PULSE_DEPTH*sin(t/PULSE_TIME)); FLOW_DOTS dots run
 # along the lit leader once per FLOW_PERIOD.
@@ -97,6 +106,11 @@ const FONT_BODY=16
 const RADIUS={false:12.0,true:14.0}
 # Leaders run this far under the drawn frame so no gap shows at the join.
 const LEADER_TUCK=2.0
+# Lock badge of a look-only frame (desktop / coarse): scale of the one lock icon, LOCK_SIZE at scale 1.
+const LOCK_SCALE={false:0.62,true:0.8}
+const LOCK_SIZE=Vector2(26,28)
+# The detail card stands this far off its frame.
+const DETAIL_GAP=12.0
 
 var focus_id=""
 # The frame chosen by the last selectable press (read by leave for the stroke that runs back);
@@ -107,6 +121,11 @@ var _leaving: Tween=null
 var _leave_at=-1.0
 var hover_id=""
 var page=""
+# Look-only source: the frame whose detail card is pinned, or "" (see _set_pinned), and that card.
+var pinned=""
+var _detail: Control=null
+# Corner rect of the played card or the overview plate as the last build laid it out.
+var _card_rect=Rect2()
 # The shown frame whose overlay is open, or "".
 var expanded=""
 # The picture of the last closed overlay while it folds back (see _start_fold), its tween and the
@@ -117,6 +136,8 @@ var _fold_host=""
 # Process frame of the last press outside the stay area that closed the overlay, -1 none (see the
 # end of _input).
 var _swallow_frame=-1
+# Whether this picker has met a mouse button or touch press yet (see the double click in _input).
+var _pointed=false
 var _key: Array=[]
 var _frames: Dictionary={}
 var _cards: Dictionary={}
@@ -130,7 +151,7 @@ var _host_of: Dictionary={}
 # Valid while the key stands: the key holds every frame id in order, so a value-only sync hands in
 # the same ids at the same positions.
 var _index: Dictionary={}
-# Parts with a selectable shown frame (their rings are not tinted), written only by _build. Valid
+# Parts with a shown frame that is not gray (their rings are not tinted), written only by _build. Valid
 # while the key stands: the key holds each frame's row presence and `valid`, so no sync changes a
 # frame's kind.
 var _open_parts: Dictionary={}
@@ -168,6 +189,8 @@ func configure(ui, data: Dictionary) -> void:
   if not _built:
    _built=true
    if _motion: _entering=true
+   # A full render builds a new picker: the host hands back the page and the card it showed.
+   page=String(data.get("page",""));pinned=String(data.get("pinned",""))
   _build(ui)
   # Stored after the build: paging can land on another page than the one asked for (a first opening
   # asks for ""), and the next sync of the same content must match the page shown.
@@ -177,10 +200,16 @@ func configure(ui, data: Dictionary) -> void:
   if _host_of.has(focus_id) or _layout.get("stacks",{}).has(focus_id):
    var kept=focus_id;focus_id="";_set_focus(kept,false)
    if host!="" and expanded==host: _slide_from=slide
+  if _looking(): _data.page_shown.call(page)
  else:
   _update_values()
  if focus_id=="" or not _has(focus_id): _set_focus(String(data.get("focus","")),false)
+ _refresh_detail()
  _apply_motion()
+
+# Whether the source only looks (see the header).
+func _looking() -> bool:
+ return bool(_data.get("plate",false))
 
 # The layout key as it stands (see the header): the sync's key and the region page.
 func _layout_key() -> Array:
@@ -212,21 +241,69 @@ func focus_order() -> Array:
 func frame_kind(id: String) -> String:
  return _kind_of(_frame(id))
 
-# The one kind judgment of a frame: no row refused, a valid row open, otherwise blocked.
+# The one kind judgment of a frame: a look-only one view, no row refused, a valid row open,
+# otherwise blocked.
 static func _kind_of(f: Dictionary) -> String:
+ if String(f.get("grade",""))=="view": return "view"
  var row: Dictionary=f.get("row",{})
  if row.is_empty(): return "refused"
  return "open" if bool(row.valid) else "blocked"
 
-func cycle(direction: int) -> void:
- var order=focus_order()
- if order.is_empty(): return
- var index=order.find(focus_id)
- index=posmod(index+direction,order.size()) if index>=0 else (0 if direction>0 else order.size()-1)
- _set_focus(order[index],true)
+# Whether a kind is drawn gray; what can be looked at never is.
+static func _gray(kind: String) -> bool:
+ return kind in ["refused","blocked"]
 
-# Space / Enter: a selectable focused frame chooses; a gray one only shows its reason.
+# One step of the keyboard walk over _stops, round at the ends; a look-only picker with pages turns
+# to the next one there instead, so a walk meets every piece once.
+func cycle(direction: int) -> void:
+ var stops=_stops()
+ if stops.is_empty(): return
+ var index=stops.find([focus_id,_focused_key()])
+ var next=index+direction if index>=0 else (0 if direction>0 else stops.size()-1)
+ if (next<0 or next>=stops.size()) and _looking() and _layout.pages.size()>1:
+  turn(String(_layout.pages[posmod(_layout.pages.find(page)+direction,_layout.pages.size())]))
+  stops=_stops()
+  next=0 if direction>0 else stops.size()-1
+ var stop: Array=stops[posmod(next,stops.size())]
+ if stop[1]!=null: stop[1].grab_focus()
+ else: _set_focus(stop[0],true)
+
+# The pieces a walk meets: focus_order, whose stacked pieces join while their overlay is open. Looking, every
+# piece of the page on show once, both ways: stacked ones always, and a link end only on its own
+# region's page (a link across two regions is drawn on both).
+func _walk() -> Array:
+ if not _looking(): return focus_order()
+ var ids=[]
+ for id in _layout.get("order",[]):
+  for piece in [id]+_layout.stacks.get(id,[]):
+   if _layout.pages.size()<=1 or String(_frame(piece).region)==page: ids.append(piece)
+ return ids
+
+# Keyboard stops in walking order: [frame id, null] for each piece of _walk, and right after the
+# pinned one [its id, key] for each usable key of its detail card.
+func _stops() -> Array:
+ var out=[]
+ for id in _walk():
+  out.append([id,null])
+  if id==pinned and _detail!=null:
+   for key in _detail.keys(): out.append([id,key])
+ return out
+
+# The detail card's key that holds the keyboard focus, or null.
+func _focused_key() -> Variant:
+ var owner=get_viewport().gui_get_focus_owner() if _detail!=null else null
+ return owner if owner!=null and owner in _detail.keys() else null
+
+# Shows another region page (its tab, or a walk past the page end).
+func turn(region: String) -> void:
+ page=region;_key=[];configure(_ui,_data)
+
+# Space / Enter: a selectable focused frame chooses; a gray one only shows its reason; a look-only
+# one pins or unpins its card, whose focused key is pressed instead.
 func confirm() -> void:
+ var key=_focused_key()
+ if key!=null:
+  key.pressed.emit();return
  if _node(focus_id)==null: return
  _press(focus_id)
 
@@ -253,11 +330,12 @@ func _node(id: String) -> Control:
 func _build(ui) -> void:
  for child in get_children():
   remove_child(child);child.queue_free()
+ _detail=null
  _frames.clear();_values.clear();_cards.clear();_host_of.clear();_open_parts.clear()
  # Gaps follow ui/battle/battle_metrics.gd::tokens (x1.5 under the coarse grain).
  var coarse=bool(ui.battle_regions.get("coarse",false))
  var grain=1.5 if coarse else 1.0
- _tokens={"hit":float(ui.battle_regions.get("hit",56)),"gap_s":float(roundi(4*grain)),"gap_m":float(roundi(8*grain)),"gap_l":float(roundi(16*grain)),"coarse":coarse,"regions":_data.get("region_names",{}).keys()}
+ _tokens={"hit":float(ui.battle_regions.get("hit",56)),"gap_s":float(roundi(4*grain)),"gap_m":float(roundi(8*grain)),"gap_l":float(roundi(16*grain)),"coarse":coarse,"regions":_data.get("region_names",{}).keys(),"plate":_looking()}
  _line=3.0 if coarse else 2.0
  var portrait=EquipmentPortrait.new();portrait.name="RestraintPortrait"
  portrait.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -272,9 +350,10 @@ func _build(ui) -> void:
   var anchor: Vector2=rect.get_center()
   if anchors.has(f.part): anchor=rect.position+anchors[f.part]
   items.append({"id":f.id,"part":f.part,"region":f.region,"anchor":anchor,"grade":String(f.get("grade","open")),"link":String(f.get("link","")),"host":String(f.get("host",""))})
- var card_rect=Layout.card_rect(_tokens,_data.card_size)
- _layout=Layout.layout(items,rect,card_rect,_tokens,page,_data.get("avoid",[]))
+ _card_rect=Layout.plate_rect(_tokens) if _looking() else Layout.card_rect(_tokens,_data.card_size)
+ _layout=Layout.layout(items,rect,_card_rect,_tokens,page,_data.get("avoid",[]))
  page=String(_layout.page)
+ if _looking(): _card_rect=Layout.plate_rect(_tokens,_layout.pages.size())
  for id in _layout.stacks:
   for piece in _layout.stacks[id]: _host_of[piece]=id
  # Entrance delay and float wave per shown frame: rows top-down on each side.
@@ -289,25 +368,26 @@ func _build(ui) -> void:
  var rings=Control.new();rings.name="RestraintRings";rings.mouse_filter=Control.MOUSE_FILTER_IGNORE
  rings.size=Layout.CANVAS;add_child(rings)
  rings.draw.connect(func():_draw_rings(rings,_layout.leaders.keys(),false))
- var card=_data.card_fn.call(self,card_rect)
- var card_button=Button.new();card_button.name="RestraintPickCard";card_button.flat=true
- card_button.position=card_rect.position;card_button.size=card_rect.size
- for style in ["normal","hover","pressed","focus"]: card_button.add_theme_stylebox_override(style,StyleBoxEmpty.new())
- card_button.pressed.connect(func():_data.dismiss.call())
- _exit_on_right(card_button)
- add_child(card_button)
- if card is Control: card.mouse_filter=Control.MOUSE_FILTER_IGNORE
- if _layout.pages.size()>1:
-  # Region tabs stand in a column under the played card: card wide, one hit tall.
-  var tabs=VBoxContainer.new();tabs.name="RestraintRegions";tabs.position=Vector2(card_rect.position.x,card_rect.end.y+_tokens.gap_m)
-  tabs.add_theme_constant_override("separation",int(_tokens.gap_m))
-  add_child(tabs)
-  for region in _layout.pages:
-   var tab=ui._button(String(_data.region_names.get(region,region)),func():page=String(region);_key=[];configure(ui,_data))
-   # The page on show wears the pressed look, the body overlay's look for its region tab on show.
-   BodyOverlay.style_region_tab(tab,region==page)
-   tab.name="RestraintRegion_"+String(region);tab.custom_minimum_size=Vector2(card_rect.size.x,_tokens.hit)
-   _exit_on_right(tab);tabs.add_child(tab)
+ var card=_data.card_fn.call(self,_card_rect)
+ if _looking():
+  # The plate is no way back: its keys and tabs act, and a right click anywhere on it leaves.
+  for node in [card]+card.find_children("*","Button",true,false): _exit_on_right(node)
+ else:
+  var card_button=Button.new();card_button.name="RestraintPickCard";card_button.flat=true
+  card_button.position=_card_rect.position;card_button.size=_card_rect.size
+  for style in ["normal","hover","pressed","focus"]: card_button.add_theme_stylebox_override(style,StyleBoxEmpty.new())
+  card_button.pressed.connect(func():_data.dismiss.call())
+  _exit_on_right(card_button)
+  add_child(card_button)
+  if card is Control: card.mouse_filter=Control.MOUSE_FILTER_IGNORE
+  if _layout.pages.size()>1:
+   # Region tabs stand in a column under the played card: card wide, one hit tall.
+   var tabs=VBoxContainer.new();tabs.name="RestraintRegions";tabs.position=Vector2(_card_rect.position.x,_card_rect.end.y+_tokens.gap_m)
+   tabs.add_theme_constant_override("separation",int(_tokens.gap_m))
+   add_child(tabs)
+   for region in _layout.pages:
+    var tab=region_tab(String(region),_card_rect.size.x)
+    _exit_on_right(tab);tabs.add_child(tab)
  for id in _layout.frames:
   var button=_frame_button(String(id),_layout.frames[id],_layout.drawn[id],_layout.outer[id],String(_layout.side[id]),"RestraintFrame_")
   var frame_id=String(id)
@@ -319,8 +399,24 @@ func _build(ui) -> void:
   _frames[id]=button
   _values[id]=_value(frame_id)
   _dress_stack(frame_id)
-  if frame_kind(frame_id)=="open": _open_parts[String(_frame(frame_id).part)]=true
+  if not _gray(frame_kind(frame_id)): _open_parts[String(_frame(frame_id).part)]=true
  _apply_focus()
+
+# Region pages of the last build ([] on one screen), and the tab of one of them, `width` wide and a hit
+# tall: the one look and press of a page tab, in the column under a played card and on the plate.
+func pages() -> Array:
+ return _layout.get("pages",[])
+
+func region_tab(region: String, width: float) -> Button:
+ var tab=_ui._button(String(_data.region_names.get(region,region)),func():turn(region))
+ # The page on show wears the pressed look, the body overlay's look for its region tab on show.
+ BodyOverlay.style_region_tab(tab,region==page)
+ # The column under a played card takes its width from the tabs; on the plate a tab fills its line.
+ tab.name="RestraintRegion_"+region;tab.custom_minimum_size=Vector2(0.0 if _looking() else width,_tokens.hit)
+ # A translated caption can be longer than the tab: it steps its size down to fit, never widening the plate.
+ tab.clip_text=true
+ tab.resized.connect(func():tab.add_theme_font_size_override("font_size",Palette.fit_font_size(tab.get_theme_font("font"),tab.text,tab.size.x-tab.get_theme_stylebox("normal").get_minimum_size().x,FONT_BODY,_ui.BUTTON_FONT_FLOOR)))
+ return tab
 
 # One frame button: the slot is the click area; the drawn frame (rounded) sits inside it at
 # `drawn`, `outer` bounding it with its back frame (the same rect without a stack); the name wraps
@@ -341,17 +437,17 @@ func _frame_button(id: String, slot: Rect2, drawn: Rect2, outer: Rect2, side: St
  art.pivot_offset=Vector2((outer.position.x if side=="right" else outer.end.x)-slot.position.x,outer.get_center().y-slot.position.y)
  button.add_child(art)
  var stroke=Stroke.new();stroke.name="DurabilityStroke";stroke.mouse_filter=Control.MOUSE_FILTER_IGNORE
- stroke.line_width=_line;stroke.radius=float(RADIUS[bool(_tokens.coarse)]);stroke.blocked=kind!="open"
+ stroke.line_width=_line;stroke.radius=float(RADIUS[bool(_tokens.coarse)]);stroke.blocked=_gray(kind)
  _place_stroke(stroke,f,slot,drawn)
  art.add_child(stroke)
- var label=_ui._label(String(f.name),FONT_BODY,Palette.color(&"text.body" if kind=="open" else &"text.muted"))
+ var label=_ui._label(String(f.name),FONT_BODY,Palette.color(&"text.muted" if _gray(kind) else &"text.body"))
  label.name="RestraintFrameName"
  label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;label.max_lines_visible=2
  label.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS;label.clip_text=true
  label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
  label.mouse_filter=Control.MOUSE_FILTER_IGNORE
  art.add_child(label)
- _place_name(label,Rect2(drawn.position-slot.position,drawn.size))
+ _dress_lock(art,f,Rect2(drawn.position-slot.position,drawn.size))
  DetailHint.attach(button,func():return _entry(id),&"target")
  button.pressed.connect(func():_press(id))
  _exit_on_right(button)
@@ -369,12 +465,32 @@ static func _place_stroke(stroke: Control, f: Dictionary, slot: Rect2, drawn: Re
  stroke.glow=String(f.get("grade",""))=="clears"
  stroke.ratio=Stroke.ratio_of(float(f.durability),float(f.maximum))
 
+# The lock badge of a look-only frame over a locked piece, in the front frame's top left corner (the
+# other sources say it in the frame's detail), then the name placed beside it. Rebuilt whole with the
+# frame and when the lock changes.
+func _dress_lock(art: Control, f: Dictionary, front: Rect2) -> void:
+ var old=art.get_node_or_null("RestraintFrameLock")
+ if old!=null: art.remove_child(old);old.queue_free()
+ if _locked_view(f):
+  _ui._equipment_lock(art,true,String(f.target),true)
+  var badge=art.get_child(-1);badge.name="RestraintFrameLock";badge.size=LOCK_SIZE
+  badge.scale=Vector2.ONE*float(LOCK_SCALE[bool(_tokens.coarse)]);badge.position=front.position+Vector2(_line,_line)
+ _place_name(art.get_node("RestraintFrameName"),front,Rect2(),_lock_lead(f))
+
+static func _locked_view(f: Dictionary) -> bool:
+ return _kind_of(f)=="view" and bool(f.get("piece",{}).get("locked",false))
+
+# How far a frame's lock badge reaches in from its left edge, 0 without one.
+func _lock_lead(f: Dictionary) -> float:
+ return _line*1.5+LOCK_SIZE.x*float(LOCK_SCALE[bool(_tokens.coarse)]) if _locked_view(f) else 0.0
+
 # The name area inside the drawn frame: both sides inset by two stroke widths plus a third of the
 # corner radius; with `clear` (a stack's "+n" tag, in the same space) both insets grow until the
-# area's right edge stands COUNT_GAP line widths left of the tag, so the name stays centred. The
-# text is the full name, laid out by wrap_name.
-func _place_name(label: Label, drawn: Rect2, clear: Rect2=Rect2()) -> void:
- var inset=_line*2.0+float(RADIUS[bool(_tokens.coarse)])/3.0
+# area's right edge stands COUNT_GAP line widths left of the tag, and with `lead` (a lock badge) until
+# its left edge stands past it, so the name stays centred. The text is the full name, laid out by
+# wrap_name.
+func _place_name(label: Label, drawn: Rect2, clear: Rect2=Rect2(), lead: float=0.0) -> void:
+ var inset=maxf(lead,_line*2.0+float(RADIUS[bool(_tokens.coarse)])/3.0)
  if clear.has_area(): inset=maxf(inset,drawn.end.x-clear.position.x+_line*COUNT_GAP)
  label.position=drawn.position+Vector2(inset,_line)
  label.size=Vector2(maxf(1.0,drawn.size.x-inset*2.0),maxf(1.0,drawn.size.y-_line*2.0))
@@ -432,7 +548,7 @@ func _dress_stack(id: String) -> void:
  var corner=float(RADIUS[bool(_tokens.coarse)])
  var shadow=Control.new();shadow.name="RestraintStack";shadow.mouse_filter=Control.MOUSE_FILTER_IGNORE
  shadow.position=back.position;shadow.size=back.size
- var gray=frame_kind(id)!="open"
+ var gray=_gray(frame_kind(id))
  shadow.draw.connect(func():shadow.draw_style_box(Stroke.box(Stroke.frame_colours(gray).back,Stroke.frame_colours(gray).edge,corner,_line),Rect2(Vector2.ZERO,shadow.size)))
  art.add_child(shadow);art.move_child(shadow,0)
  var digits=_ui._label("+%d" % _layout.stacks[id].size(),FONT_BODY,Palette.color(stack_tier_token(_stack_tier(id))))
@@ -449,7 +565,7 @@ func _dress_stack(id: String) -> void:
  # The label is one font height tall (taller than the box); only its digits' rise is centred.
  digits.size=Vector2(box.size.x,font.get_height(FONT_BODY))
  digits.position=Vector2(0.0,box.size.y/2.0+DIGIT_RISE*float(FONT_BODY)/2.0-font.get_ascent(FONT_BODY)-digits.get_theme_stylebox(&"normal").get_margin(SIDE_TOP))
- _place_name(art.get_node("RestraintFrameName"),front,box)
+ _place_name(art.get_node("RestraintFrameName"),front,box,_lock_lead(_frame(id)))
 
 # The "+n" tag box inside a front frame `front` (any space) for digits `advance` wide at line width
 # `line`: COUNT_PAD_X line widths either side of the advance, COUNT_PAD_Y above and below the digit
@@ -468,12 +584,13 @@ func _stack_tier(id: String) -> int:
  return tier
 
 func _value(id: String) -> Array:
- return value_key(_frame(id))+[_stack_tier(id)]
+ return value_key(_frame(id))+[_stack_tier(id),_locked_view(_frame(id))]
 
-# The one right-click exit of the picker's buttons (frames, cards, the played card, region tabs):
-# a button takes the right release itself, so each one forwards it to `dismiss`, the same exit as
-# a right click on the dim layer. A touch hold arrives as a right press/release pair: on a frame
-# with a stack it opens the overlay (with the frame's details); only a real right click exits.
+# The one right-click exit of the picker's buttons (frames, cards, the played card, region tabs, the
+# overview plate, the detail card): a button takes the right release itself, so each one forwards it
+# to `dismiss`, the same exit as a right click on the dim layer. A touch hold arrives as a right
+# press/release pair: on a frame with a stack it opens the overlay (with the frame's details); only a
+# real right click exits.
 func _exit_on_right(button: Control) -> void:
  button.gui_input.connect(func(event):
   if not event is InputEventMouseButton or event.button_index!=MOUSE_BUTTON_RIGHT: return
@@ -497,38 +614,48 @@ func _update_values() -> void:
   var stroke=_stroke(button)
   _place_stroke(stroke,f,_layout.frames[id],_layout.drawn[id])
   stroke.queue_redraw()
+  _dress_lock(button.get_node("RestraintFrameArt"),f,Rect2(Rect2(_layout.drawn[id]).position-Rect2(_layout.frames[id]).position,Rect2(_layout.drawn[id]).size))
   _dress_stack(id)
 
 func _entry(id: String) -> Dictionary:
  var f=_frame(id)
  var row: Dictionary=f.get("row",{})
  var detail=""
- if row.is_empty():
-  # A link end is its own frame: its reason is the refusal for that end's slot (target_refusals
-  # ends=true, keyed by the core spelling handed in as end_key), the plain id entry when the whole
-  # link has no row.
-  var target=String(f.get("target",id))
-  var hit: Dictionary=_refusals.get(target,{})
-  if String(f.get("link",""))!="":
-   for slot in f.get("slots",[]):
-    hit=_refusals.get(_data.end_key.call(target,String(slot)),hit)
-  detail=String(hit.get("reason",""))
+ if row.is_empty(): detail=_refusal(f)
  elif bool(row.valid):
   detail=String(row.label)+" · "+str(row.cost)+"能量"
   # A release row's numeric before/after replaces the default formula text.
   var headline=String(row.get("release_preview",{}).get("headline",""))
   if headline!="": detail+="\n"+headline
  else: detail=String(row.reason)
- return {"label":String(f.get("name","")),"detail":detail,"place":_detail_place.bind(id)}
+ return {"label":String(f.get("name","")),"detail":detail,"place":_hint_place.bind(id)}
 
-# The entry's `place` for frame or card `id` (bound to `id` in _entry, called when the panel is
-# placed: ui/main.gd::_position_term, ranked by ui/battle/callout_layout.gd::detail_place): canvas
+# Why a frame has no row, "" when nothing says so. A link end is its own frame: its reason is the
+# refusal for that end's slot (target_refusals ends=true, keyed by the core spelling handed in as
+# end_key), the plain id entry when the whole link has no row.
+func _refusal(f: Dictionary) -> String:
+ var target=String(f.get("target",f.get("id","")))
+ var hit: Dictionary=_refusals.get(target,{})
+ if String(f.get("link",""))!="":
+  for slot in f.get("slots",[]):
+   hit=_refusals.get(_data.end_key.call(target,String(slot)),hit)
+ return String(hit.get("reason",""))
+
+# The hover panel's `place`: a frame's own, and clear of the pinned detail card as well.
+func _hint_place(id: String) -> Dictionary:
+ var out=_detail_place(id)
+ if _detail!=null and not out.is_empty(): out.cards.append(_detail.get_rect())
+ return out
+
+# Where a panel about frame or card `id` may stand, for the hover panel (_hint_place, bound to `id` in
+# _entry and called when the panel is placed: ui/main.gd::_position_term) and the pinned detail card,
+# both ranked by ui/battle/callout_layout.gd::detail_place: canvas
 # rects of the layout, never the floating art, one key per kind: `side` the frame's own, away from
 # the portrait; `rings` the ring of its frame's part at the widest pulse (with its soft edge); `paths`
 # the frame's whole leader (a stacked card takes its host frame's), measured inside the place grown
 # by the flow dots (`pad`); `cards` the open overlay's cards other than `id` (its window when it
 # scrolls); `region` the open overlay's stay area (absent when none is open); `last` the played
-# card. Empty when `id`'s frame is not laid out. No facts, no layout call.
+# card or the overview plate. Empty when `id`'s frame is not laid out. No facts, no layout call.
 func _detail_place(id: String) -> Dictionary:
  var host=String(_host_of.get(id,id))
  if not _layout.get("frames",{}).has(host): return {}
@@ -537,7 +664,7 @@ func _detail_place(id: String) -> Dictionary:
  if _layout.rings.has(part):
   var radius=_ring_radius(1.0+PULSE_DEPTH)+_line*0.5
   rings.append(Rect2(Vector2(_layout.rings[part])-Vector2(radius,radius),Vector2(radius,radius)*2.0))
- var out={"side":String(_layout.side[host]),"rings":rings,"cards":[],"paths":[PackedVector2Array(_layout.leaders[host])],"pad":_line*1.5,"last":[Layout.card_rect(_tokens,_data.card_size)]}
+ var out={"side":String(_layout.side[host]),"rings":rings,"cards":[],"paths":[PackedVector2Array(_layout.leaders[host])],"pad":_line*1.5,"last":[_card_rect]}
  if expanded!="":
   var geometry: Dictionary=_layout.expand[expanded]
   out.region=Rect2(geometry.stay)
@@ -549,12 +676,66 @@ func _detail_place(id: String) -> Dictionary:
  return out
 
 func _press(id: String) -> void:
+ if frame_kind(id)=="view":
+  _toggle_pin(id);return
  if frame_kind(id)=="open":
-  chosen=id
-  _data.choose.call(_frame(id).row)
-  return
+  _submit(id);return
  _set_focus(id,true)
  DetailHint.open(_node(id))
+
+# The one way a frame's row leaves the picker: a selectable frame, or the release key of a detail card.
+func _submit(id: String) -> void:
+ chosen=id
+ _data.choose.call(_frame(id).row)
+
+# A press on a look-only frame: its detail card, or away with it when it is already there.
+func _toggle_pin(id: String) -> void:
+ if pinned==id:
+  _set_pinned("");return
+ _set_focus(id,true)
+ _set_pinned(id)
+ # The card says everything the hover panel does.
+ DetailHint.close(_node(id))
+
+# The one writer of `pinned` after the first build; the host keeps a copy for the next full render.
+func _set_pinned(id: String) -> void:
+ pinned=id if _has(id) else ""
+ _data.pin_changed.call(pinned)
+ _refresh_detail()
+
+func unpin() -> void:
+ _set_pinned("")
+
+# The card in step with its piece, on every pin and sync: built, changed in place, moved only when its
+# size changed, or taken away when the piece is gone (the picker stays).
+func _refresh_detail() -> void:
+ if pinned!="" and not _has(pinned):
+  _set_pinned("");return
+ if pinned=="":
+  if _detail!=null: remove_child(_detail);_detail.queue_free();_detail=null
+  return
+ var fresh=_detail==null
+ if fresh:
+  _detail=Detail.new();add_child(_detail)
+  _detail.release=func():_submit(pinned)
+  _detail.cast=func():_data.cast.call(pinned)
+  _exit_on_right(_detail)
+ var f=_frame(pinned)
+ var before=_detail.size
+ var changed=_detail.configure(_ui,{"name":f.name,"places":f.get("places",[]),"piece":f.get("piece",{}),"row":f.row,"reason":_refusal(f) if f.row.is_empty() else "","fire":f.get("fire",{}),"number":_data.number,"hit":_tokens.hit,"coarse":_tokens.coarse})
+ if changed:
+  for key in _detail.find_children("*","Button",true,false): _exit_on_right(key)
+ if fresh or _detail.size!=before: _place_detail()
+
+# Beside its frame (a stacked piece: its card while that overlay is open, else its host frame), on top
+# of everything and right of the overview plate, whose keys and lines stay in reach.
+func _place_detail() -> void:
+ var node=_node(pinned) if _node(pinned)!=null else _node(String(_host_of.get(pinned,"")))
+ var anchor=Rect2(get_global_transform().affine_inverse()*node.global_position,node.size)
+ var edge=float(_tokens.gap_l)
+ var room=Rect2(Vector2.ZERO,Layout.CANVAS).grow(-edge).grow_side(SIDE_LEFT,-_card_rect.end.x)
+ _detail.position=Layout.detail_place(anchor,_detail.size,_detail_place(pinned),room,DETAIL_GAP)
+ move_child(_detail,-1)
 
 # `reopen` false: the move leaves the overlay as it is (the pointer has just closed it, and the
 # keyboard rule below would open it again).
@@ -645,6 +826,10 @@ func _set_expanded(id: String, fold: bool=true) -> void:
   # Slides from behind the shown frame: the art starts exactly under its front frame (one drawn size).
   card.set_meta("slide_from",Rect2(_layout.drawn[expanded]).get_center()-slot.get_center())
   _cards[piece]=card
+ # The pinned card stays on top, and off the stacked pieces that just came out.
+ if _detail!=null:
+  if _detail.get_rect().intersects(geometry.stay): _place_detail()
+  move_child(_detail,-1)
  _apply_focus()
  _apply_motion()
 
@@ -725,6 +910,13 @@ func _input(event: InputEvent) -> void:
   if pressed: _leaving.kill();queue_free()
   return
  if pressed: _settle()
+ # The second press of a double click or tap whose first one opened this picker was aimed at what stood
+ # there before (the fireball key of a detail card): it chooses nothing. A press of its own chooses.
+ if pressed and not event is InputEventKey:
+  var second=not _pointed and bool(event.double_tap if event is InputEventScreenTouch else event.double_click)
+  _pointed=true
+  if second and _chooses_at(make_input_local(event).position):
+   get_viewport().set_input_as_handled();return
  # One stay-area hit test for a mouse move (touch opens by a hold, not a move) and a press: outside
  # it the open overlay closes, and a press that closed it does nothing else (also off the canvas).
  # A mouse move that leaves no overlay open then opens the overlay of the stacked frame under it.
@@ -732,10 +924,12 @@ func _input(event: InputEvent) -> void:
  var press=(event is InputEventScreenTouch or event is InputEventMouseButton) and event.is_pressed()
  if move or press:
   var point=make_input_local(event).position
-  if expanded!="" and not Rect2(_layout.expand[expanded].stay).grow(0.5).has_point(point):
+  # The pinned detail card belongs to whatever is open under it: it neither closes nor opens one.
+  var on_detail=_detail!=null and _detail.get_rect().has_point(point)
+  if expanded!="" and not on_detail and not Rect2(_layout.expand[expanded].stay).grow(0.5).has_point(point):
    _pointer_close(get_node("RestraintExpand"))
    if press: _swallow_frame=Engine.get_process_frames();get_viewport().set_input_as_handled();return
-  if move and expanded=="":
+  if move and expanded=="" and not on_detail:
    for id in _layout.get("stacks",{}):
     if _frames.has(id) and Rect2(_layout.frames[id]).has_point(point): _set_expanded(String(id));break
  # Pointer presses after that press in the same frame are swallowed too: a second finger landing
@@ -748,6 +942,11 @@ func _input(event: InputEvent) -> void:
  # mouse twin: emulate_mouse_from_touch is off.
  if press and _swallow_frame==Engine.get_process_frames():
   get_viewport().set_input_as_handled()
+
+# Whether a selectable frame, or a selectable card of the open overlay, stands at `point` (picker space).
+func _chooses_at(point: Vector2) -> bool:
+ var own=get_global_transform().affine_inverse()
+ return (_frames.values()+_cards.values()).any(func(node):return String(node.get_meta("frame_kind",""))=="open" and Rect2(own*node.global_position,node.size).has_point(point))
 
 # The one pointer close of the overlay `layer` (callers: _input, and the layer's gui_input deferred;
 # keyboard moves and rebuilds close through _set_focus and configure): keyboard focus on a closed
@@ -776,7 +975,8 @@ func _ring_radius(pulse: float) -> float:
 # hovered or focused frame's (and every one drawn `deep`) at LEADER_ALPHA_FOCUS. Each leader is
 # the layout's two-segment polyline whose last point runs LEADER_TUCK under the stack's inner edge
 # (the layout's `outer` rect: the back frame on the left side, the front frame on the right). A
-# link's two end frames are joined by its connector at LEADER_ALPHA.
+# link's two end frames are joined by its connector at LEADER_ALPHA. A look-only picker draws the rings
+# of lit parts only.
 func _draw_rings(layer: Control, ids: Array, deep: bool) -> void:
  var base=Palette.color(&"accent.primary")
  var gray=Stroke.frame_colours(true).edge
@@ -788,7 +988,7 @@ func _draw_rings(layer: Control, ids: Array, deep: bool) -> void:
  for id in ids:
   var f=_frame(id)
   var focus=deep or id==focus_id or id==hover_id
-  var hue=base if _kind_of(f)=="open" else gray
+  var hue=gray if _gray(_kind_of(f)) else base
   var color=Color(hue.r,hue.g,hue.b,LEADER_ALPHA_FOCUS if focus else LEADER_ALPHA)
   var points=PackedVector2Array(_layout.leaders[id])
   var outer: Rect2=_layout.outer[id]
@@ -809,7 +1009,7 @@ func _draw_rings(layer: Control, ids: Array, deep: bool) -> void:
   var a=i*4;var b=((i+1)%RING_SEGMENTS)*4
   for k in 3: indices.append_array([a+k,a+k+1,b+k+1,a+k,b+k+1,b+k])
  for part in _layout.get("rings",{}):
-  if not parts.has(part): continue
+  if not parts.has(part) or (_looking() and not lit.has(part)): continue
   var center: Vector2=_layout.rings[part]
   var hue=base if _open_parts.has(part) else gray
   var color=Color(hue.r,hue.g,hue.b,1.0)
@@ -838,8 +1038,9 @@ func _fade_ring(layer: CanvasItem, indices: PackedInt32Array, center: Vector2, e
 # from its old ratio to `value` ([durability, maximum]), then the whole picture fades and the node
 # frees itself at LEAVE_SECONDS; a press meanwhile ends it early (see _input).
 func leave(value: Array) -> void:
- # Motion stops at its end state (floating stays where it is).
+ # Motion stops at its end state (floating stays where it is). A pinned card said what was; it goes.
  _settle();set_process(false)
+ if _detail!=null: remove_child(_detail);_detail.queue_free();_detail=null
  for node in find_children("*","Control",true,false):
   node.mouse_filter=Control.MOUSE_FILTER_IGNORE;node.focus_mode=Control.FOCUS_NONE
  var node=_node(chosen)

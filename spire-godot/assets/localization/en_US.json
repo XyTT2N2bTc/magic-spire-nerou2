@@ -124,6 +124,30 @@
       "source": "没有拘束具",
       "text": "No restraints"
     },
+    "ui.battle.restraint.tutorial": {
+      "source": "教程",
+      "text": "Tutorial"
+    },
+    "ui.battle.restraint.empty": {
+      "source": "身上没有拘束具",
+      "text": "No restraints worn"
+    },
+    "ui.battle.restraint.rest_note": {
+      "source": "休息房只能使用卡牌拘束效果。",
+      "text": "In the rest room, only the restraint effects of cards work."
+    },
+    "ui.battle.restraint.locked": {
+      "source": "已上锁",
+      "text": "Locked"
+    },
+    "ui.battle.restraint.lockable": {
+      "source": "可上锁",
+      "text": "Can be locked"
+    },
+    "ui.battle.restraint.lockless": {
+      "source": "无锁",
+      "text": "No lock"
+    },
     "ui.art.inspect.fit": {
       "source": "适应屏幕",
       "text": "Fit to screen"

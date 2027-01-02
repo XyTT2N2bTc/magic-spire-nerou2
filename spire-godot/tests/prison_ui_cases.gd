@@ -145,10 +145,10 @@ static func run(t) -> void:
  var point=t.card_point(uid)
  await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.move_mouse(point+Vector2(0,-42),true)
  var door_hint=ui.find_child("DoorDragTarget",true,false)
- t.check(door_hint!=null and not ui.view.prison.door_open and ui.view.mana+ui.view.temporary_mana==mana and ui.find_child("BodyOverlay",true,false)==null,"PRISON UI legal door appears immediately as a drag target without payment and the body layer stays closed")
+ t.check(door_hint!=null and not ui.view.prison.door_open and ui.view.mana+ui.view.temporary_mana==mana and ui.find_child("BodyOverlay",true,false)==null and not t.looking(),"PRISON UI legal door appears immediately as a drag target without payment and the body layer stays closed")
  point=door_hint.get_global_rect().get_center() if door_hint!=null else ui.actor_targets.prison_door.get_global_rect().get_center()
  await t.move_mouse(point,true);await t.mouse_button(point,MOUSE_BUTTON_LEFT,false);await t.frames()
- t.check(ui.view.prison.door_open and ui.view.mana+ui.view.temporary_mana==mana-10 and not ui.card_buttons.has(uid) and ui.find_child("BodyOverlay",true,false)==null,"PRISON UI native door drag uses actual bound card and magic once, with no body layer")
+ t.check(ui.view.prison.door_open and ui.view.mana+ui.view.temporary_mana==mana-10 and not ui.card_buttons.has(uid) and ui.find_child("BodyOverlay",true,false)==null and not t.looking(),"PRISON UI native door drag uses actual bound card and magic once, with no body layer")
  t.check(await t.click("prison",{"action":"door_exit"}) and ui.view.phase=="map","PRISON UI open door at sufficient speed escapes")
  await door_mixed_target(t)
 
@@ -177,11 +177,11 @@ static func run(t) -> void:
  t.check(ui.view.phase=="prison" and ui.view.prison.left==8 and not ui.view.display_facts.is_empty(),"TERMINAL UI five opens the ordinary cell with the shortest patrol and live actions")
  t.check(t.visible_text(ui.layout).contains("巡视剩余 8 回合") and not t.visible_text(ui.layout).contains("本次逃脱失败") and not t.visible_text(ui.layout).contains("高安全监室"),"TERMINAL UI five shows the cell screen without the removed ending")
  await t.capture("ui-65-security-five.png")
- await t.inspect_body("neck")
  var collar=ui._body_at("neck").equipment.filter(func(e):return e.lock_only)[0]
- var tile=ui.find_child("EquipmentCard_"+collar.id,true,false)
- t.check(tile!=null and t.visible_text(tile).contains("无耐久") and not t.visible_text(tile).contains("紧度") and not t.visible_text(tile).contains("耐久 1"),"COLLAR UI neck card shows lock state without numeric durability or tier")
- t.check(tile!=null and tile.find_children("*","ProgressBar",true,false).is_empty(),"COLLAR UI no durability progress bar")
+ var tile=await t.inspect_body("neck",collar.id)
+ t.check(tile!=null and t.visible_text(tile).contains("无耐久") and not t.visible_text(tile).contains("紧度") and not t.visible_text(tile).contains("耐久 1"),"COLLAR UI the detail card shows lock state without numeric durability or tier")
+ var collar_frame=t.restraint_frame("neck",collar.id)
+ t.check(collar_frame!=null and collar_frame.get_node("RestraintFrameArt/DurabilityStroke").ratio<=0.0,"COLLAR UI its frame draws no durability stroke")
 
 static func practice_cases(t) -> void:
  var ui=t.ui

@@ -124,6 +124,30 @@
       "text": "没有拘束具",
       "context": "解下类别不可用的原因"
     },
+    "ui.battle.restraint.tutorial": {
+      "text": "教程",
+      "context": "拘束总览牌的按键提示，打开教程书的装备页"
+    },
+    "ui.battle.restraint.empty": {
+      "text": "身上没有拘束具",
+      "context": "拘束总览牌，空身时代替自由部位一行"
+    },
+    "ui.battle.restraint.rest_note": {
+      "text": "休息房只能使用卡牌拘束效果。",
+      "context": "拘束总览牌末行，只在休息房出现"
+    },
+    "ui.battle.restraint.locked": {
+      "text": "已上锁",
+      "context": "拘束详情卡的锁状态"
+    },
+    "ui.battle.restraint.lockable": {
+      "text": "可上锁",
+      "context": "拘束详情卡的锁状态，目前没有上锁"
+    },
+    "ui.battle.restraint.lockless": {
+      "text": "无锁",
+      "context": "拘束详情卡的锁状态，这件不能上锁"
+    },
     "ui.art.inspect.fit": {
       "text": "适应屏幕",
       "context": "原图检视缩放切换"

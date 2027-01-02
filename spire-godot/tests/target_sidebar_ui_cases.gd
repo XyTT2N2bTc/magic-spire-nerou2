@@ -445,9 +445,9 @@ static func unavailable_body_hint(t) -> void:
   # "+" leaves it closed, and releasing there cancels.
   await t.move_mouse(plus.get_global_rect().get_center(),true)
   await t.create_timer(0.5).timeout;await t.frames()
-  t.check(t.root.gui_is_dragging() and ui.find_child("BodyOverlay",true,false)==null and ui.drop_panel==null and ui.drop_targets.is_empty(),"TARGET dwelling on the + during a drag opens no body layer and no target grid")
+  t.check(t.root.gui_is_dragging() and ui.find_child("BodyOverlay",true,false)==null and not t.looking() and ui.drop_panel==null and ui.drop_targets.is_empty(),"TARGET dwelling on the + during a drag opens no body layer and no target grid")
   if not scaled: await t.capture("ui-unavailable-body-drag.png")
   await t.mouse_button(plus.get_global_rect().get_center(),MOUSE_BUTTON_LEFT,false);await t.frames()
-  t.check(ui.game.export_snapshot()==before and ui.drop_panel==null and ui.drop_targets.is_empty() and ui.find_child("BodyOverlay",true,false)==null,"TARGET releasing on the + cancels without spending cards, energy, turns or RNG")
+  t.check(ui.game.export_snapshot()==before and ui.drop_panel==null and ui.drop_targets.is_empty() and ui.find_child("BodyOverlay",true,false)==null and not t.looking(),"TARGET releasing on the + cancels without spending cards, energy, turns or RNG")
  ui.layout.scale=Vector2.ONE;ui.layout.position=Vector2.ZERO
  ui.restart(42);await t.frames()

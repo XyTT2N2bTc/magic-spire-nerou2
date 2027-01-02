@@ -286,6 +286,30 @@
       "source": "没有拘束具",
       "text": "拘束具なし"
     },
+    "ui.battle.restraint.tutorial": {
+      "source": "教程",
+      "text": "チュートリアル"
+    },
+    "ui.battle.restraint.empty": {
+      "source": "身上没有拘束具",
+      "text": "拘束具なし"
+    },
+    "ui.battle.restraint.rest_note": {
+      "source": "休息房只能使用卡牌拘束效果。",
+      "text": "休憩室ではカードの拘束効果だけが使える。"
+    },
+    "ui.battle.restraint.locked": {
+      "source": "已上锁",
+      "text": "施錠済み"
+    },
+    "ui.battle.restraint.lockable": {
+      "source": "可上锁",
+      "text": "施錠可能"
+    },
+    "ui.battle.restraint.lockless": {
+      "source": "无锁",
+      "text": "錠なし"
+    },
     "ui.art.inspect.fit": {
       "source": "适应屏幕",
       "text": "画面に合わせる"

@@ -26,8 +26,11 @@ extends RefCounted
 const DOMAINS=[
  {"path":"spire-godot/data/card_enchantments.gd","domains":["ENCHANT"],"reason":"附魔数据经核心注册表间接使用，由附魔行为用例验证"},
  {"path":"spire-godot/ui/battle/battle_filter.gd","domains":["RESTRAINT","PRISON"],"reason":"压暗层只由 ui/main.gd 的同步函数开合，由脱缚选择界面与牢门混合目标的真实输入用例验证"},
+ {"path":"spire-godot/ui/battle/body_overlay.gd","domains":["PART"],"reason":"部位层只由 ui/main.gd 构建，由选牌后的部位菜单真实输入用例按 PART MENU 断言验证"},
  {"path":"spire-godot/ui/battle/motion_trail.gd","domains":["ACTION"],"reason":"残影只由 ui/battle/action_tree.gd 持有，由行动轮盘的展开与打断用例按 ACTION TREE 断言验证"},
  {"path":"spire-godot/ui/battle/mana_bottle.gd","domains":["FLASK"],"reason":"魔瓶瓶身与旁边的圆键只由 ui/mana_flask.gd 持有，由魔瓶界面用例按 FLASK 断言"},
+ {"path":"spire-godot/ui/battle/restraint_detail.gd","domains":["LOOK"],"reason":"只看模式的详情卡只由脱缚选择界面固定，由主动查看的真实输入用例验证"},
+ {"path":"spire-godot/ui/battle/restraint_summary.gd","domains":["LOOK"],"reason":"总览牌只由 ui/main.gd 在只看模式构建，由主动查看的真实输入用例验证"},
  {"path":"spire-godot/ui/battle/restraint_picker.gd","domains":["RESTRAINT"],"reason":"脱缚选择界面只由 ui/main.gd 构建，由脱缚选择界面的真实输入用例验证"},
  {"path":"spire-godot/ui/drag_targets.gd","domains":["DRAG"],"reason":"拖放接收器由 ui/main.gd 接线，由真实拖放用例按 DRAG 断言验证"},
  {"path":"spire-godot/ui/enchantment_screen.gd","domains":["ENCHANT"],"reason":"附魔界面经奖励页构建，由真实指针流程验证"},

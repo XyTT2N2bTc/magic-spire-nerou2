@@ -1,7 +1,7 @@
 extends RefCounted
 const Queries=preload("res://ui/target_queries.gd")
 
-# Release order, the browsed piece of the body details and the words of the exploration fireball.
+# Release order and the words of the exploration fireball.
 # Targets, damage and availability always come from the current display facts.
 
 # Finished words in `localization.keep`, ready to be written or joined with other pieces.
@@ -10,10 +10,6 @@ static func message(ui, key: String, fallback: String, params: Dictionary={}) ->
 
 static func first(offers: Array) -> Dictionary:
  return Queries.first_usable(offers)
-
-# The browsing standing: the current strain rows of every hand card on its shown face.
-static func _usable_targets(ui) -> Dictionary:
- return release_standing(Queries.facts(ui.view,"card").filter(func(c):return c.valid and c.payload.get("mode","")=="strain" and c.payload.free==ui.card_faces.get(c.payload.uid,false)))
 
 # What a release row leaves of its target, -1.0 when it does not say: a bare-hand row carries the value
 # itself (`payload.after`, a collar's preview has none), every other row its release_preview.after
@@ -37,13 +33,9 @@ static func release_standing(rows: Array) -> Dictionary:
   standing[target]=merged
  return standing
 
-static func ordered_equipment(ui, body: Dictionary) -> Array:
- return _ordered_equipment(body,_usable_targets(ui))
-
-# The one restraint order, shared by browsing the body details and the restraint picker
-# (ui/main.gd::_restraint_frames). Five keys form a total order (ids are unique), so the result
-# depends neither on the input order nor on sort stability: 1) 0 usable (in standing) and
-# uncovered, 1 usable but covered, 2 unusable; 2) 0 when this release clears it (after == 0);
+# The one restraint order (ui/main.gd::_restraint_frames). Five keys form a total order (ids are
+# unique), so the result depends neither on the input order nor on sort stability: 1) 0 usable (in
+# standing) and uncovered, 1 usable but covered, 2 unusable; 2) 0 when this release clears it (after == 0);
 # 3) remaining ratio, after / maximum when usable, durability / maximum otherwise (maximum <= 0
 # counts as 1), snapped to 1e-6; 4) sort_order; 5) id. The tightness tier is not a key.
 static func _ordered_equipment(body: Dictionary, standing: Dictionary) -> Array:
@@ -60,31 +52,3 @@ static func _ordered_equipment(body: Dictionary, standing: Dictionary) -> Array:
    if ka[i]!=kb[i]:return ka[i]<kb[i]
   return String(a.id)<String(b.id))
  return entries
-
-# Browsing step of the body details (left and right arrows): the next piece of the region in the one
-# release order, its part inspected and its card unfolded. With nothing browsed yet the first piece
-# counts as the one on show. Display state only: no command, no card.
-static func cycle(ui, region_id: String, direction: int) -> void:
- var region=ui._body_at(region_id)
- var ids=ordered_equipment(ui,region).map(func(e):return e.id)
- if ids.is_empty(): return
- var target=String(ids[posmod(maxi(0,ids.find(ui.quick_release_inspected))+direction,ids.size())])
- ui.keyboard_input.clear()
- for body in region.members:
-  if body.targets.has(target):
-   ui.selected_slot=body.id;break
- select(ui,target)
- ui.render(ui.view)
- reveal.call_deferred(ui)
-
-# The only writer of the browsed piece (ui/main.gd::quick_release_inspected, "" = none). The body
-# details unfold it; no choice, picker or tree reads it. Writes nothing else and draws nothing.
-static func select(ui, target: String) -> void:
- ui.quick_release_inspected=target
-
-static func reveal(ui) -> void:
- var card=ui.find_child("EquipmentCard_"+ui.quick_release_inspected,true,false)
- if card==null:return
- var scroll=card.get_parent()
- while scroll!=null and not scroll is ScrollContainer:scroll=scroll.get_parent()
- if scroll is ScrollContainer:scroll.ensure_control_visible(card)

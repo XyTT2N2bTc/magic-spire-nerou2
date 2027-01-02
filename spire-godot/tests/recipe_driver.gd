@@ -158,11 +158,9 @@ func _drive(c: Dictionary, v: Dictionary) -> void:
  if ui.show_items and p.has("item"): ui.selected_item=p.item
  ui.show_pressure=false
  if p.kind=="attack": ui.selected_enemy=p.enemy
- if p.kind in ["manual","retain","retain_skip"]:
-  ui.show_body=true;ui.selected_card=""
-  if p.has("target"):
-   var body_target=Normal.target(v,p.target)
-   if not body_target.is_empty(): ui.selected_slot=body_target.slot
+ # The release key and the retain rows are drawn only when no card is being aimed;
+ # a bare-hand release then opens the look at what is worn by itself (tests/ui_smoke.gd::click).
+ if p.kind in ["manual","retain","retain_skip"]: ui.show_body=false;ui.selected_card=""
  ui.render();await frames(1)
  # These kinds reach their leaves only through the folded action tree, and
  # tests/ui_smoke.gd::action_button clicks its orb only when the orb is the hovered control.

@@ -1387,7 +1387,7 @@ static func run(t) -> void:
  action_menu_open_single_writer(t)
  action_tree_memory_single_writer(t)
  manual_pick_single_writer(t)
- browsed_piece_single_writer(t)
+ pinned_card_single_writer(t)
  attack_forms_single_writer(t)
  dismiss_top_layer_callers(t)
  battle_presenters_never_write_host_fields(t)
@@ -2892,9 +2892,10 @@ const VERDICT_REASON_CARRIERS=[
 ]
 
 # 界面自写的原因文字（逐函数声明写点数）：`_action_tree_spec` 说明身上没有束具时「解下」为何灰着，
-# `_manual_refusals` 给徒手没有行的框套用规则层现成的 no_route 句子。两处只是显示文字，不产出 valid，
+# `_manual_refusals` 给徒手没有行的框套用规则层现成的 no_route 句子，`_refresh_detail` 把规则层已给的原因
+# （`_refusal` 只转交 `_refusals`，不产出判定）交给详情卡显示。三处只是显示文字，不产出 valid，
 # 也不改任何行的判定；表外写点、表内多写或少写一处都红。
-const VERDICT_UI_REASONS={"ui/main.gd::_action_tree_spec":1,"ui/main.gd::_manual_refusals":1}
+const VERDICT_UI_REASONS={"ui/main.gd::_action_tree_spec":1,"ui/main.gd::_manual_refusals":1,"ui/battle/restraint_picker.gd::_refresh_detail":1}
 
 static func verdict_write_scan() -> Dictionary:
  var valid=RegEx.new()
@@ -3011,17 +3012,28 @@ static func instruction_router_single_entry(t) -> void:
  emit_pattern.compile("command_router\\.emit(?:_deferred)?\\s*\\(")
  var deferred_pattern=RegEx.new()
  deferred_pattern.compile("call_deferred\\(\\s*\"_submit\"")
+ # Exemption (one shape only): a bare _submit( in a non-router file that declares its own
+ # func _submit( is that file's own execution entry (the restraint picker). Prefixed calls
+ # (host._submit( and the like) and every ui/main.gd site still count.
+ var bare_pattern=RegEx.new()
+ bare_pattern.compile("(?:^|[^._A-Za-z0-9])_submit\\s*\\(")
+ var prefixed_pattern=RegEx.new()
+ prefixed_pattern.compile("\\._submit\\s*\\(")
  var submit_sites=[];var dispatch_sites=[];var deferred_sites=[];var emit_sites={}
  for path in script_files("res://ui"):
   var handle=FileAccess.open(path,FileAccess.READ)
   if handle==null: continue
   var relative=path.trim_prefix("res://")
   var lines=handle.get_as_text().split("\n")
+  var declares_own_submit=false
+  for row in lines:
+   if String(row).split("#")[0].strip_edges().begins_with("func _submit("): declares_own_submit=true
   for index in range(lines.size()):
    var code=String(lines[index]).split("#")[0]
    var stripped=code.strip_edges()
    if submit_pattern.search(code)!=null and not stripped.begins_with("func "):
-    submit_sites.append(relative+":"+str(index+1)+" "+stripped)
+    var own_bare=relative!="ui/main.gd" and declares_own_submit and bare_pattern.search(code)!=null and prefixed_pattern.search(code)==null
+    if not own_bare: submit_sites.append(relative+":"+str(index+1)+" "+stripped)
    if dispatch_pattern.search(code)!=null: dispatch_sites.append(relative+":"+str(index+1)+" "+stripped)
    if emit_pattern.search(code)!=null: emit_sites[relative]=int(emit_sites.get(relative,0))+1
    if deferred_pattern.search(code)!=null: deferred_sites.append(relative+":"+str(index+1)+" "+stripped)
@@ -4275,7 +4287,7 @@ const SECTION_BODIES={
  "resources":{"adj":["_refresh_resource_section","_resource_presentation_key","_build_resource_bar","_build_turn_keys"],"extra":["_resource_key_hit",{"file":"ui/main.gd","function":"_press_flow"},{"file":"ui/main.gd","function":"_press_surrender"}]},
  "show_log":{"adj":[],"extra":[]},
  "body_bar":{"adj":[],"extra":["_free_player_candidate","_can_drop_on_player"]},
- "body_details":{"adj":["_refresh_body_details_section","_body_details_presentation_key","_body_details"],"extra":["_refresh_body_details","_body_card_actions","_single_body_card_action","_player_picker","_equipment_tile","_equipment_actions","_card_target",{"file":"ui/battle/body_overlay.gd","function":"card_part_entry"},{"file":"ui/main.gd","function":"_pick_player_part"},{"file":"ui/main.gd","function":"_pick_usable_parts"},{"file":"ui/main.gd","function":"_restraint_offers"},{"file":"ui/main.gd","function":"_restraint_mixed_targets"},{"file":"ui/main.gd","function":"_restraint_door"}]},
+ "body_details":{"adj":["_refresh_body_details_section","_body_details_presentation_key","_body_details"],"extra":["_refresh_body_details","_body_card_actions","_single_body_card_action","_player_picker","_card_target",{"file":"ui/battle/body_overlay.gd","function":"card_part_entry"},{"file":"ui/main.gd","function":"_pick_player_part"},{"file":"ui/main.gd","function":"_pick_usable_parts"},{"file":"ui/main.gd","function":"_restraint_offers"},{"file":"ui/main.gd","function":"_restraint_mixed_targets"},{"file":"ui/main.gd","function":"_restraint_door"}]},
  "pickers":{"adj":[],"extra":["_hand_target_picker"]},
  "speech":{"adj":[],"extra":[]},
  "notice":{"adj":[],"extra":[]},
@@ -4285,7 +4297,7 @@ const SECTION_BODIES={
  "target_drag":{"adj":[],"extra":["_begin_target_drag",{"file":"ui/drag_targets.gd","function":"focus_bodies"},{"file":"ui/keyboard_input.gd","function":"select_attack"}]},
 }
 # 组字面在外部 ui 文件里的包装调用（判据侧声明；包装体本身在 ui/main.gd 内无组字面）。
-const QUERY_WRAPPER_GROUPS={"_build_resource_bar":["flask"],"_pick_usable_parts":["hook"],"_restraint_door":["prison"]}
+const QUERY_WRAPPER_GROUPS={"_build_resource_bar":["flask"],"_pick_usable_parts":["hook"],"_restraint_door":["prison"],"_restraint_offers":["attack","card","manual"]}
 # 各节构建器（PRESENT_ADJACENCY 的归属根；header／body_bar 的构建器在 ui/shell/ 外部文件，本表只扫 main.gd）。
 const SECTION_BUILDERS={
  "relics":"_relic_row","hand":"_hand","actions":"_build_action_rail","posture":"_refresh_posture_section",
@@ -4532,7 +4544,7 @@ static func section_read_sets_are_pinned(t) -> void:
    if entry is String:
     legacy+=1
     if anchor!={"file":"ui/main.gd","function":String(entry)}: extra_problems.append("legacy changed "+label)
- t.check(extra_problems.is_empty() and legacy==31,"F2 section_read_sets_are_pinned: extra anchors normalize once, preserve all 31 legacy main entries, and name real file/function bodies without duplicate registrations: "+str(extra_problems))
+ t.check(extra_problems.is_empty() and legacy==29,"F2 section_read_sets_are_pinned: extra anchors normalize once, preserve all 29 legacy main entries, and name real file/function bodies without duplicate registrations: "+str(extra_problems))
  for section in SECTION_READ_SETS:
   var declared=SECTION_BODIES[section]
   for name in declared.adj:
@@ -7091,10 +7103,10 @@ static func manual_pick_single_writer(t) -> void:
  var sites=write_site_names(declaration_text(source_write_sites(["res://ui"],"(?<![A-Za-z0-9_])manual_pick_version\\s*=(?!=)"),"var "))
  t.check(sites==["ui/main.gd::_set_manual_pick_version"],"DEP manual_pick_single_writer: ui/main.gd::manual_pick_version is assigned only in _set_manual_pick_version: "+str(sites))
 
-# docs/spec/battle-ui-dependencies.md「写入面」: the browsed piece is written only by the browser.
-static func browsed_piece_single_writer(t) -> void:
- var sites=write_site_names(declaration_text(source_write_sites(["res://ui"],"(?<![A-Za-z0-9_])quick_release_inspected\\s*=(?!=)"),"var "))
- t.check(sites==["ui/quick_release_bar.gd::select"],"DEP browsed_piece_single_writer: ui/main.gd::quick_release_inspected is assigned only in ui/quick_release_bar.gd::select: "+str(sites))
+# docs/spec/battle-ui-dependencies.md「写入面」: the host's copy of the pinned detail card has one writer.
+static func pinned_card_single_writer(t) -> void:
+ var sites=write_site_names(declaration_text(source_write_sites(["res://ui"],"(?<![A-Za-z0-9_])restraint_pinned\\s*=(?!=)"),"var "))
+ t.check(sites==["ui/main.gd::_set_restraint_pinned"],"DEP pinned_card_single_writer: ui/main.gd::restraint_pinned is assigned only in _set_restraint_pinned: "+str(sites))
 
 # docs/spec/battle-ui-dependencies.md「写入面」: the form table is written only by its setter and
 # cleared only by the restart reset; an assignment, an indexed or member write or a mutating call on

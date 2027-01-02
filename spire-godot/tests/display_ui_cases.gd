@@ -124,8 +124,6 @@ static func display_facts_match_determination(t) -> void:
 
 # docs/spec/candidate-removal.md「接口」判据真源（r4_display_points_do_not_read_rows；批 R4 的装备／快捷解除／拖放／道具域）。
 # 夹具与 R3 相同，并补上商店／事件／监狱（该节 Given 的其余阶段）。文本基线按同一批已批准文案冻结，取证见R3说明。
-# 冻结基线的前缀（View 键名）；事实组名由 R4_POINT_GROUPS 声明。
-const R4_FACT_GROUPS=["equipment","hooks","items","chain","retain"]
 const R4_G5_CELLS=[["battle",0],["battle",12],["battle",26],["battle",44],["prepare",0],["prepare",12],["prepare",26],["prepare",44],["rest",0],["rest",12],["rest",26],["rest",44],["shop",0],["shop",12],["shop",26],["shop",44],["event",0],["event",12],["event",26],["event",44],["prison",0],["prison",12],["prison",26],["prison",44]]
 const R4_G5_BASELINE={
  "battle:0":"99941294bdf2fb752519832979fe4dcc","battle:12":"938e675f1d07aea4bfc78d3889936de8","battle:26":"cdf5a77e83664ccc473cd741cf7423a8","battle:44":"2edd15efcf08137961d0fc96e79d8974",
@@ -136,7 +134,7 @@ const R4_G5_BASELINE={
  "prison:0":"88261a7163493b835080d1f57f762fa9","prison:12":"7b00272038b462457d940ab6203913f5","prison:26":"7df2319e29f03b4bb17f159a5435d58b","prison:44":"b2507eb6b52c31f3a062b8010c3b0961",
 }
 const R4_ROW_FREE_FUNCTIONS={
- "res://ui/main.gd":["_equipment_actions","_attack_drop_candidate","_item_details","_door_candidate","_free_player_candidate","_guard_bind_card_candidate","_chain_screen"],
+ "res://ui/main.gd":["_restraint_offers","_attack_drop_candidate","_item_details","_door_candidate","_free_player_candidate","_guard_bind_card_candidate","_chain_screen"],
 }
 
 # R4 点面：View 键名（冻结基线的前缀）→ 事实组名（事实自带的 group 字段）。
@@ -384,9 +382,9 @@ static func sidebar_refresh(t) -> void:
  ui.localization.set_locale("zh_CN");ui.render(ui.view);await t.frames(5)
  ui.game.add_fixture("upper_arm",4,10);ui.render();await t.frames(5)
  t.check(ui.body_buttons.region_upper==header and ui.body_buttons.wrist==header,"DISPLAY equipment changes keep the + entry and its index")
- ui.selected_slot="wrist";ui.show_body=true;ui.render(ui.view);await t.frames(3)
- t.check(ui.body_buttons.wrist.name=="BodySlot_wrist" and ui.body_buttons.wrist.get_theme_stylebox("hover").border_color==ui.Palette.color(&"accent.focus"),"DISPLAY inspection focus refreshes body selection styles")
- ui.show_body=false;ui.render(ui.view);await t.frames(3)
+ var menu=await t.open_part_menu("wrist")
+ t.check(menu!="" and ui.body_buttons.wrist.name=="BodySlot_wrist" and ui.body_buttons.wrist.get_theme_stylebox("hover").border_color==ui.Palette.color(&"accent.focus"),"DISPLAY a card's part menu refreshes body selection styles")
+ ui._close_body_overlay();ui.render(ui.view);await t.frames(3)
  var full=panel.size.y
  panel.size.y=300;await t.frames(5)
  t.check(panel.get_global_rect().encloses(header.get_global_rect()),"DISPLAY shortened column keeps its + entry inside")
@@ -527,8 +525,7 @@ static func submit_unmounts_closed_overlay_sections(t) -> void:
  t.check(counting.restore_snapshot(ui.game.export_snapshot()).ok,"SUBMIT UNMOUNT details counting game restores the live run")
  ui.game=counting
  ui.render(counting.get_view());await t.frames()
- ui.selected_slot="wrist";ui.show_body=true;ui.selected_card="";ui.selected_candidate=""
- ui.render(ui.view);await t.frames()
+ await t.open_part_menu("wrist")
  t.check(ui.find_child("EquipmentDetails",true,false)!=null and ui.find_child("CloseEquipmentDetails",true,false)!=null,"SUBMIT UNMOUNT opens EquipmentDetails before the attack")
  baseline=counting.get_view_calls
  usable=ui.view.display_facts.filter(func(c):return c.valid and c.payload.get("kind","")=="attack" and c.payload.get("enemy","")!="")
@@ -546,10 +543,10 @@ static func present_visible_slot_names(ui) -> Array:
  names.sort()
  return names
 
-# Parts are listed only by the open overlay, for the one region on show.
+# Parts are listed only by the part menu of a chosen card, for the one region on show.
 static func present_expected_slot_names(ui) -> Array:
  var names=[]
- if ui._body_overlay_mode() in ["","pick"]: return names
+ if ui._body_overlay_mode()!="card": return names
  for region in ui.view.body_regions:
   if region.id!=ui._body_overlay_region(): continue
   for body in region.members:
@@ -1293,11 +1290,11 @@ static func present_routes_show_log_or_full(t) -> void:
 static func present_routes_body_details_or_full(t) -> void:
  var ui=t.ui
  ui.restart(42);await t.frames(8)
- ui.render(ui.view);await t.frames()
+ ui.game.add_fixture("thigh",4)
+ ui.render();await t.frames()
  t.check(String(ui.view.phase)=="battle" and ui.find_child("GameHeader",true,false)!=null and not ui.show_route and not bool(ui.view.pressure.overloaded) and not ui._selecting_hand() and not bool(ui.view.pending_retain),"DISPLAY body_details fixture is a battle page with GameHeader")
- ui.selected_slot="wrist";ui.show_body=true;ui.selected_card="";ui.selected_candidate=""
- ui.render(ui.view);await t.frames()
- t.check(ui.find_child("EquipmentDetails",true,false)!=null and ui.find_child("CloseEquipmentDetails",true,false)!=null and ui.find_child("EquipmentTutorial",true,false)!=null,"DISPLAY body_details fixture has EquipmentDetails")
+ await t.open_part_menu("wrist")
+ t.check(ui.find_child("EquipmentDetails",true,false)!=null and ui.find_child("CloseEquipmentDetails",true,false)!=null and ui.find_child("BodyCardFace",true,false)!=null,"DISPLAY body_details fixture has EquipmentDetails")
  # The log drawer is set open as state only: opening it through _open_drawer closes the overlay.
  ui.show_log=true;ui._refresh_drawers();await t.frames()
  var counting=GetViewCountingGame.new(42,false,"equipment",false)
@@ -1311,14 +1308,14 @@ static func present_routes_body_details_or_full(t) -> void:
  var header=ui.find_child("GameHeader",true,false)
  var details=ui.find_child("EquipmentDetails",true,false)
  var close=ui.find_child("CloseEquipmentDetails",true,false)
- var tutorial=ui.find_child("EquipmentTutorial",true,false)
+ var shown=ui.find_child("BodyCardFace",true,false)
  var panel=ui.find_child("BodyEquipmentPanel",true,false)
  var resources=ui.find_child("EnergyMedallion",true,false)
  var rail=t.action_button("AttackActions","node")
  var choices=t.action_button("Posture_sit","node")
  var drawer=ui.find_child("InformationDrawer",true,false)
  var wrist=ui.body_buttons.get("wrist")
- t.check(is_instance_valid(header) and is_instance_valid(details) and is_instance_valid(close) and is_instance_valid(tutorial),"DISPLAY body_details baseline has header and equipment details")
+ t.check(is_instance_valid(header) and is_instance_valid(details) and is_instance_valid(close) and is_instance_valid(shown),"DISPLAY body_details baseline has header and equipment details")
  var header_before_hit=ui.find_child("GameHeader",true,false)
  var details_before_hit=ui.find_child("EquipmentDetails",true,false)
  var parts=ui.find_child("BodyOverlay",true,false).find_child("BodyRegionContent_*",true,false)
@@ -1332,8 +1329,7 @@ static func present_routes_body_details_or_full(t) -> void:
  t.check(present_named_live_count(ui,"EquipmentDetails")==1,"DISPLAY present body_details keeps a single EquipmentDetails")
  t.check(ui.find_child("CloseEquipmentDetails",true,false)==close,"DISPLAY present body_details keeps CloseEquipmentDetails instance")
  t.check(present_named_live_count(ui,"CloseEquipmentDetails")==1,"DISPLAY present body_details keeps a single CloseEquipmentDetails")
- t.check(ui.find_child("EquipmentTutorial",true,false)==tutorial,"DISPLAY present body_details keeps EquipmentTutorial instance")
- t.check(present_named_live_count(ui,"EquipmentTutorial")==1,"DISPLAY present body_details keeps a single EquipmentTutorial")
+ t.check(ui.find_child("BodyCardFace",true,false)==shown and present_named_live_count(ui,"BodyCardFace")==1,"DISPLAY present body_details keeps the one large face of the card")
  t.check(ui.find_child("GameHeader",true,false)==header_before_hit,"DISPLAY present body_details keeps GameHeader")
  t.check(panel==null or ui.find_child("BodyEquipmentPanel",true,false)==panel,"DISPLAY present body_details keeps BodyEquipmentPanel instance when present")
  t.check(resources==null or ui.find_child("EnergyMedallion",true,false)==resources,"DISPLAY present body_details keeps EnergyMedallion instance when present")
@@ -1411,6 +1407,23 @@ static func present_routes_body_details_or_full(t) -> void:
  ui.present(["body_details"],snap);await t.frames()
  t.check(counting.get_view_calls==baseline,"DISPLAY present body_details snapshot does not call get_view")
  t.check(is_same(ui.view,snap),"DISPLAY present body_details replaces view with the given snapshot")
+ # Looking at what is worn goes through the same section: unchanged facts keep the picker and its pinned card,
+ # another pinned piece changes the card inside the same picker.
+ ui._close_drawers();ui._close_body_overlay();ui.render(ui.view);await t.frames()
+ var worn=[]
+ for body in ui.view.body_groups:
+  for id in body.targets:
+   if not id in worn: worn.append(id)
+ t.check(not worn.is_empty(),"DISPLAY body_details fixture wears something to look at")
+ if not worn.is_empty():
+  var card=await t.inspect_body("",String(worn[0]))
+  var picker=ui.find_child("RestraintPicker",true,false)
+  var page_header=ui.find_child("GameHeader",true,false)
+  ui.present(["body_details"]);await t.frames()
+  t.check(card!=null and ui.find_child("RestraintPicker",true,false)==picker and ui.find_child("RestraintDetail",true,false)==card and ui.find_child("GameHeader",true,false)==page_header,"DISPLAY present body_details keeps the look-only picker and its pinned card on key hit")
+  if picker!=null: picker.unpin()
+  ui.present(["body_details"]);await t.frames()
+  t.check(ui.find_child("RestraintPicker",true,false)==picker and ui.find_child("RestraintDetail",true,false)==null and counting.get_view_calls==baseline,"DISPLAY present body_details follows the pinned card inside the same picker without get_view")
  t.check(ui.game.export_snapshot()==before,"DISPLAY present body_details does not mutate export_snapshot")
  t.check(ui.game.state.rng==before_rng,"DISPLAY present body_details does not mutate random cursors")
 
@@ -4068,7 +4081,6 @@ static func submit_full_fallback_uses_source(t) -> void:
 const ReadQueries=preload("res://ui/target_queries.gd")
 const EXTERNAL_READ_OWNERS={
  "ui/mana_flask.gd":["resources",["build","_row"]],
- "ui/quick_release_bar.gd":["body_bar",["_usable_targets"]],
  "ui/event_screen.gd":["page",["build","drawer"]],
  "ui/shop_screen.gd":["page",["_ready","_card_offer","_offer","services"]],
  "ui/reward_screen.gd":["page",["build","row","cards","relics","skip_button"]],
@@ -4350,10 +4362,11 @@ static func _record_clear_overlays(t, session: Dictionary) -> bool:
  await t.close_information()
  present_demand_recorder_snapshot(session,ui.game.export_snapshot())
  var close=ui.find_child("CloseEquipmentDetails",true,false)
+ if close==null: close=ui.find_child("RestraintClose",true,false)
  if close!=null:
   await preload("res://tests/target_sidebar_ui_cases.gd").press(t,close)
   present_demand_recorder_snapshot(session,ui.game.export_snapshot())
- var clear=not ui.show_body and ui.find_child("EquipmentDetails",true,false)==null and ui.find_child("InformationDrawer",true,false)==null and ui.game.export_snapshot()==before
+ var clear=not ui.show_body and ui.find_child("EquipmentDetails",true,false)==null and ui.find_child("RestraintPicker",true,false)==null and ui.find_child("InformationDrawer",true,false)==null and ui.game.export_snapshot()==before
  t.check(clear,"F3 present_demand_recorder retained page: native close removes both covering layers without changing state/version")
  return clear
 
@@ -4517,7 +4530,10 @@ static func present_demand_recorder(t) -> void:
   ui.show_body=true;ui.render(ui.view);await t.frames(2)
   present_demand_recorder_snapshot(session,fixture.export_snapshot())
   present_demand_recorder_end(t,session)
-  ui._close_drawers();ui.show_body=false
+  ui._close_drawers()
+  # Closed like its own key does it: left on stage, the dim layer of the look takes the next native click.
+  if ui._close_body_overlay():
+   ui.render(ui.view);await t.frames(2)
  await _record_hook_pick(t)
  section_read_sets_runtime(t)
  ui.game_factory=preload("res://tests/game_fixture.gd")
