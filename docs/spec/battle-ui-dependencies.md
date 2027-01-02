@@ -122,6 +122,7 @@
 | `ui/enemy_feedback.gd` | `ui/battle/battle_motion.gd` | 敌方行动的距离、振幅、次数、时长与描边宽度，并以标准步长给拘束变化演出计时；档位随步骤由 `ui/combat_feedback.gd::steps` 交入，是否减弱动效只读 host 的显示设置 |
 | `ui/combat_feedback.gd` | `ui/battle/restraint_changes.gd` | `ui/combat_feedback.gd::play` 每次提交比较一次，结果交给 `ui/enemy_feedback.gd` |
 | `ui/main.gd` | `ui/battle/restraint_changes.gd` | 取一页画哪些框（`ui/battle/restraint_changes.gd::on_show`）与框的变化种类（`ui/battle/restraint_changes.gd::told`），不再比较 |
+| `ui/battle/restraint_picker.gd` | `ui/battle/restraint_changes.gd` | 演出的框变化种类（`ui/battle/restraint_changes.gd::told`）与叠加的名字（`ui/battle/restraint_changes.gd::called`） |
 | `ui/battle/restraint_changes.gd` | `ui/target_queries.gd` | 装备条目与连接件的框 id；只读交入的 View |
 | `ui/battle/restraint_picker.gd` | `ui/battle/restraint_detail.gd` | 只查看时固定的详情卡 |
 | `ui/main.gd` | `ui/battle/restraint_summary.gd` | `ui/main.gd::_body_overlay_sync` 为只查看的来源建总览牌 |
