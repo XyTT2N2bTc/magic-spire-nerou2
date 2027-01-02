@@ -116,11 +116,11 @@
     }
   },
   "generated_from": {
-    "cells": 1454,
+    "cells": 1459,
     "fields": 123,
     "files": 169,
-    "inputs_sha256": "a44e4366718ec176cb5def6657317b9fc59edf91fbad62d90a9f9bb58486a26f",
-    "sites": 2394,
+    "inputs_sha256": "60faa01011ea0251a71f73a04f2f2b4d09877090c67f4fe909731074caff09ae",
+    "sites": 2399,
     "ui_reads": 0,
     "whole_state": 67
   },
@@ -2077,11 +2077,20 @@
     "core/reinforced_rope.gd::fallback": {
       "equipment": 1
     },
+    "core/release_view.gd::_bind_possible": {
+      "enemies": 1,
+      "guard_bind": 1,
+      "phase": 1
+    },
+    "core/release_view.gd::_reading": {
+      "guard_bind": 1
+    },
     "core/release_view.gd::_run": {
       "energy": 1
     },
-    "core/release_view.gd::_trial": {
-      "guard_bind": 1
+    "core/release_view.gd::_taken_along": {
+      "links": 1,
+      "special_equipment": 1
     },
     "core/release_view.gd::outcome": {
       "guard_bind": 1
