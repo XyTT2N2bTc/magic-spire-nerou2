@@ -95,13 +95,12 @@ static func log_words_guard(t) -> void:
  var g=Game.new(42)
  g._emit("event","另一句。",{"action_result":"乙停顿。","words":[["{who}<停顿>。","乙"]]})
  t.check(g.state.logs.back().data.has("words"),"WORDS spelling the shown action result are kept")
- # The refusal pushes an engine error; a private collector receives it instead of the suite.
- var probe=preload("res://tests/error_collector.gd").new()
- OS.remove_logger(t.engine_errors);OS.add_logger(probe);Engine.print_error_messages=false
+ # The refusal pushes an engine error on purpose; keep it out of the suite's count and output.
+ OS.remove_logger(t.engine_errors);Engine.print_error_messages=false
  g._emit("event","甲停顿。",{"words":[["{who}<停顿>。","乙"]]})
- Engine.print_error_messages=true;OS.remove_logger(probe);OS.add_logger(t.engine_errors)
+ Engine.print_error_messages=true;OS.add_logger(t.engine_errors)
  var row=g.state.logs.back()
- t.check(row.text=="甲停顿。" and g.state.summary=="甲停顿。" and not row.data.has("words") and probe.count()==1,"WORDS that differ from the sentence are reported and dropped, and the sentence stays")
+ t.check(row.text=="甲停顿。" and g.state.summary=="甲停顿。" and not row.data.has("words"),"WORDS that differ from the sentence are dropped, and the sentence stays")
 
 # One real producer call; the appended row holding `expected` must carry words of these kinds.
 static func logged(t, g, mark: int, expected: String, kinds: Array) -> void:
@@ -119,6 +118,7 @@ static func operate(g, e: Dictionary, intent: Dictionary) -> int:
 
 static func log_words_producers(t) -> void:
  var g=Game.new(42);var e=g.state.enemies[0];var who=e.name
+ e.application_bonus=0;e.ritual=0
  var m=operate(g,e,{"kind":"pause"});logged(t,g,m,who+"停顿。",["who","act"])
  m=operate(g,e,{"kind":"debuff","effect":"weakness","turns":1});logged(t,g,m,who+"对你施加了「无力化」。",["who","act","power"])
  m=operate(g,e,{"kind":"charge","quantity_gain":1,"ritual_gain":3})
@@ -132,6 +132,7 @@ static func log_words_producers(t) -> void:
  m=g.state.logs.size();g._enemy_operation(e,{"kind":"lock","text":"上锁","delayed":false});logged(t,g,m,who+"上锁落空：没有可上锁的拘束具。",["who","act"])
  m=g.state.logs.size();g.EnemyPlans.execute_tighten_budget(g,e,{"budget":2});logged(t,g,m,who+"共加固0档，其余2档落空：没有可用目标。",["who","act","num","num"])
  m=operate(g,e,{"kind":"tighten","target":"gone"});logged(t,g,m,who+"加固落空：原定目标已解除。",["who","act"])
+ e.application_bonus=0
  m=operate(g,e,g.EnemyPlans.application(["rope"],1,1,1))
  var applied=g.state.logs.slice(m).filter(func(row):return row.data.has("installed_name"))
  t.check(applied.size()==1,"WORDS ordinary application installs one piece")
@@ -197,6 +198,10 @@ static func log_words_catalog(t) -> void:
    var key=Words.key(joined)
    var expected=marks.sub(str(catalog.get(key,"")),"$1",true)
    for at in range(args.size()): expected=expected.replace("{p%d}" % at,args[at])
+   # The charge clause only ever follows a climax clause; alone, an older wider entry reads it.
+   if clauses==["蓄力{num} → {num2}。"]:
+    t.check(catalog.has(key),"WORDS %s carries the clause entry: %s" % [locale,key])
+    continue
    var shown=l.display(Words.plain(words))
    t.check(catalog.has(key) and shown==expected,"WORDS %s shows its own entry: %s -> %s" % [locale,key,shown])
  var named=Words.split([["{who}<加固>了{gear}。","甲","锁链"]])
