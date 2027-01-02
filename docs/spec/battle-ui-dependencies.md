@@ -15,6 +15,7 @@
 | `ui/battle/radial_layout.gd` | 纯静态：`ui/battle/radial_layout.gd::layout`（中心、按类排列的叶键、展开的类、是否全开、节点直径 `hit`（取区划 `tree_hit`）、`coarse`、`tree_radii` 与圆钮直径 `orb`、边界 → 里圈与外圈各点、连线、是否用了拉长外圈）。中心不移动。类的方向固定（`ui/battle/radial_layout.gd::ANGLES`），缺类不移位；`release` 没有外圈叶与外圈连线；按弦长排叶，命中区不缩、叶不丢，放不下先加大半径，再横向拉长外圈。圆面占比 `ui/battle/radial_layout.gd::VISUAL`、圆面半径 `ui/battle/radial_layout.gd::drawn_radius` 与名字条的位置、大小（`ui/battle/radial_layout.gd::name_rect`）也在这里，排叶按命中圆与名字条都不相压计算（`ui/battle/radial_layout.gd::meet`）。唯一界面调用方是 `ui/battle/action_tree.gd` |
 | `ui/battle/hand_fan.gd` | 纯静态：`ui/battle/hand_fan.gd::slots`（张数、手牌带、卡面尺寸 → 每张的位置与倾角；放不下时步距收窄为叠放，不越出手牌带） |
 | `ui/battle/action_tree.gd` | 行动轮盘呈现者：圆钮、类圈、叶圈与连线的放置和绘制，圆形命中区，名字条与角标，圈内键盘焦点，点轮盘以外收起，拖叶期间让出画面。开合与换类的动效（`ui/battle/action_tree.gd::play`；只改控件的绘制偏移与不透明度，不改矩形与命中区；唯一的 Tween 与时钟在这里，任何新按下经 `ui/battle/action_tree.gd::_finish` 先落地；收起后还在渐隐的画面要提前撤掉时，`ui/main.gd::_set_action_menu` 调 `ui/battle/action_tree.gd::end_fade`，同样由 `_finish` 结束）。落地后的浮动与放大只在 `ui/battle/action_tree.gd::_stir` 逐帧推进，是否逐帧只由 `ui/battle/action_tree.gd::_wake` 决定。压暗的进度由 `ui/battle/action_tree.gd::shade` 给出，变化时调 `shaded`，压暗层本身归 `ui/main.gd`。几何、文案、叶（含每片叶的行）与回调 `on_leaf`、`on_category`、`on_orb`、`dismiss`、`label`、`shaded` 及只读查询 `blocked`（有没有窗口在页面前面，取 `ui/keyboard_input.gd::window_in_front`，不含过载）、`reduced`、`picked`（触屏当前选中的控件，取 `ui/touch_input.gd::armed_control`，并入放大与亮边的同一处判断；只由 `ui/battle/action_tree.gd::_mark` 询问，逐帧时每一步一次，静止时随 `ui/battle/action_tree.gd::_wake` 归位一次）都由 `ui/main.gd` 交入；叶按所属节分组（`ui/battle/action_tree.gd::configure` 收 `actions` 组，`ui/battle/action_tree.gd::set_group` 收其它组），一节只换自己的组；控件只在它显示的内容变化时重建，详情与拖放载荷每次从最新的叶读。不解释叶里的行 |
+| `ui/battle/mana_bottle.gd` | 只绘制：动态魔瓶（`ui/battle/mana_bottle.gd::pour` 收自身、临时与上限三个数，`ui/battle/mana_bottle.gd::reading` 纯函数换算成各部分的份额，`ui/battle/mana_bottle.gd::layers` 是液体的唯一画法）与瓶旁的圆键 `Key`（「＋」「－」）；没有临时魔力时不逐帧。数值、文字、说明与按压都由 `ui/mana_flask.gd` 接 |
 | `ui/battle/motion_trail.gd` | 移动中的圆形节点的残影：`ui/battle/motion_trail.gd::begin` 收各节点的起点、终点、起始时刻与时长，`ui/battle/motion_trail.gd::place` 按持有者的时钟摆放，`ui/battle/motion_trail.gd::clear` 收走；只画不收输入，没有自己的时钟，图像节点跨播放复用。唯一持有者是 `ui/battle/action_tree.gd` |
 | `ui/battle/action_icons.gd` | 行动图标：`ui/battle/action_icons.gd::icon` 是图标控件的唯一工厂（由 `ui/battle/action_tree.gd` 与 `ui/main.gd` 调用并放置），`ui/battle/action_icons.gd::kind_for`（行动 type 与魔女标志 → kind）与 `TEXTURES` 声明表（含菜单入口 `menu` 与四个类）；`FITS` 记每张 PNG 图片里内容所在的圆，没有 `FITS` 条目的图（手、口、腿三张 SVG）与程序绘制按图片中心处理（`ui/battle/action_icons.gd::FIT_CENTRED`）；`ui/battle/action_icons.gd::placing` 据此把图贴到圆面并叠加浮动量 `drift`；只绘制，不读规则，没有时钟 |
 | `ui/battle/body_overlay.gd` | 身体详情层呈现者：四区页签与当前区部位按钮；行、查询与回调都由 `ui/main.gd` 交入；只在 `ui/battle/body_overlay.gd::presentation_key` 或选牌模式开合变化时重建；选牌模式与选部位模式的部位按钮单击回调 `ui/main.gd::_pick_player_part`，并经 `ui/battle/detail_hint.gd::attach` 以 `target` 类挂详情（`ui/battle/body_overlay.gd::card_part_entry`，行取 `ui/main.gd::_part_rows`）；选位条标题由 `ui/battle/body_overlay.gd::pick_title` 派生；区页签外观只经 `ui/battle/body_overlay.gd::style_region_tab`（脱缚选择界面的区页签共用） |
@@ -41,8 +42,8 @@
 ## 区划
 
 `ui/main.gd` 的 `ENEMY_STAGE_LEFT`、`ENEMY_STAGE_WIDTH`、`HERO_STAGE_RECT`、`HERO_STATUS_RECT` 保留原名，改为读区划缓存的只读属性；
-`ui/main.gd::_hand_place_row` 读同一缓存的 `hand_band` 与 `hand_card_height`，经 `ui/battle/hand_fan.gd::slots` 排扇形。
-新呈现者读的区划键：`hand_band`（手牌带）、`action_orb`、`tree_center`、`tree_radii`、`tree_bounds`、`tree_hit`（行动轮盘；`tree_hit` 是打开后各节点的命中直径）、`side_dock`（立绘坞）、`overlay`（详情层）、`hit`（命中区令牌，收起的圆钮与详情层行高同源）。
+`ui/main.gd::_hand_place_row` 读同一缓存的 `hand_transit` 与 `hand_card_height`，经 `ui/battle/hand_fan.gd::slots` 排扇形。
+新呈现者读的区划键：`hand_transit`（手牌扇形）、`action_orb`、`action_caption`（圆钮旁的字）、`tree_center`、`tree_radii`、`tree_bounds`、`tree_hit`（行动轮盘；`tree_hit` 是打开后各节点的命中直径）、`side_dock`（立绘坞）、`overlay`（详情层）、`hit`（命中区令牌，收起的圆钮与详情层行高同源）；`ui/main.gd::_build_energy_and_piles` 与 `ui/main.gd::_build_turn_keys` 读 `energy`、`powers_transit`、`draw_pile`、`discard_pile`、`end_turn`、`surrender`，`ui/mana_flask.gd` 读 `mana_bottle`、`mana_stock`、`mana_deposit`、`mana_withdraw`；`ui/main.gd::_beside_bottle` 读 `card_band` 的左沿，使手牌区上方的面板不盖住瓶旁的键；`ui/main.gd::_retain_bar` 在粗粒度列读 `powers_transit` 的上沿，使保留选择条不盖住能力区键。
 详情层矩形只由 `ui/main.gd::_body_overlay_area` 派生（`overlay` 截去立绘列），经 `ui/main.gd::_body_overlay_sync` 交给 `ui/battle/body_overlay.gd`（其静态矩形函数收 `(regions, area)`）。
 层级按 `docs/record/proposals/battle-rewrite.md` 第 4.1 节：详情层 170、详情列与卡列 180 < 收起的行动轮盘 `ui/main.gd::ACTION_PANEL_Z` 190 < 悬停放大的手牌 200（`ui/card_face.gd::_hover`）< 打开的轮盘的压暗 `ui/main.gd::BATTLE_FILTER_TREE_Z` 205 < 打开的轮盘 206 < 拖放提示 220、抽屉 228／230、拖牌幽灵 240 < 模态 300 起。
 鼠标取点按同级次序而不按 `z_index`：轮盘打开时 `ui/main.gd::_raise_action_tree` 把压暗层与轮盘依次移到同级控件之后（抽屉打开时排在抽屉层之前，并经 `ui/battle/action_tree.gd::cover` 停住轮盘的逐帧）。
@@ -51,10 +52,12 @@
 它只在 `ui/main.gd::_ready` 与视口 `size_changed` 时调用；表值不变不重绘，表值改变触发一次全量 `render`。
 点击与提交路径只读缓存，不重算（判据：`tests/display_ui_cases.gd::battle_metrics_geometry`）。
 
-第二版区划键（`docs/record/proposals/battle-rewrite-v2.md` 第 3.2、5.2 节）与上面的旧键并存；其中 `action_orb`、`tree_center`、`tree_radii`、`tree_bounds`、`tree_hit` 由行动轮盘读取，`skip_show` 由 `ui/enemy_feedback.gd` 读取；旧键在其读者迁走前保持原值。
-- 两列共用：`portrait_column`、`hero_x0`、`filter`、`tree_center`、`tree_bounds`。按 `coarse` 分桌面列与粗粒度列：`body_plus`、`vitals`、`top_bar`、`items`、`nav`、`relics`、`stage`、`wall_step`、`hero_box`、`hero_status_box`、`ability_ring`、`enemy_stage`、`enemy_rows`、`ribbon`、`energy`、`mana`、`card_band`、`draw_pile`、`discard_pile`、`action_orb`、`end_turn`、`surrender`、`skip_show`、`tree_hit`、`tree_radii`、`park`。
+第二版区划键（`docs/record/proposals/battle-rewrite-v2.md` 第 3.2、5.2 节）与上面的旧键并存；其中 `skip_show` 由 `ui/enemy_feedback.gd` 读取；旧键在其读者迁走前保持原值。
+- 两列共用：`portrait_column`、`hero_x0`、`filter`、`tree_center`、`tree_bounds`。按 `coarse` 分桌面列与粗粒度列：`body_plus`、`vitals`、`top_bar`、`items`、`nav`、`relics`、`stage`、`wall_step`、`hero_box`、`hero_status_box`、`ability_ring`、`enemy_stage`、`enemy_rows`、`ribbon`、`energy`、`powers_transit`、`mana_bottle`、`mana_stock`、`mana_deposit`、`mana_withdraw`、`card_band`、`draw_pile`、`discard_pile`、`hand_transit`、`action_caption`、`action_orb`、`end_turn`、`surrender`、`skip_show`、`tree_hit`、`tree_radii`、`park`。
+- 底部的键（`energy`、`powers_transit`、`mana_deposit`、`mana_withdraw`、两个牌堆、`end_turn`、`surrender`）的大小是各列的固定值，不随 `hit` 变：桌面列按 `hit`＝56、粗粒度列按 `hit`＝102 给出。`hit` 在 103～112（桌面列在 57～79）时，其中有的键略小于 `hit`；只有收起的圆钮（`action_orb`）随 `hit` 放大。
 - 派生：`detail_overlay` 两列都等于 `stage`。画布变宽只伸展 `enemy_stage`。
-- 第二版手牌带叫 `card_band`、身体详情层叫 `detail_overlay`（`hand_band`、`overlay` 是旧键）。
+- 第二版手牌带叫 `card_band`、身体详情层叫 `detail_overlay`（`overlay` 是旧键）。
+- 过渡键：`hand_transit` 让现有大小的手牌排在两个牌堆之间，手牌改用 `card_band` 的尺寸后删除；`powers_transit` 把能力区放在能量上方，能力改为环绕人像后删除。
 - 人像中心 x＝`hero_x0`＋`wall_step`×clamp(距墙格数, 0, 4)，无墙按 2 格；矩形为 `hero_box` 平移到该中心。状态行取同一中心 x，尺寸与 y 取 `hero_status_box`。两者只由 `ui/battle/battle_metrics.gd::hero_rect`、`ui/battle/battle_metrics.gd::hero_status_rect` 计算。
 - 判据：`tests/display_ui_cases.gd::battle_metrics_geometry`（状态行与人像同中心；其辅助 `tests/display_ui_cases.gd::battle_metrics_v2_conflicts` 判常驻矩形两两不重叠、人像与状态行在每个距墙档位都落在 `stage` 内）。
 
@@ -69,7 +72,8 @@
   `Color(` 在行尾未闭合时，按 `tests/architecture_cases.gd::PALETTE_OPEN_CALL` 把后续行接到右括号为止（至多 8 行）再判定，算在起始行。
 - 兼容别名 `ui/visual_theme.gd::GOLD`、`CYAN`、`TEXT`、`MUTED`、`RED`、`INK`、`HUD`、`HAIRLINE` 与 `ui/main.gd::GOLD`、`CYAN`、`RED` 只读默认表，不随角色切换；
   `ui/` 下的读取全部已迁到令牌；`ui/main.gd` 的三个别名只剩 `tests/` 里 `ui.GOLD`、`ui.CYAN`、`ui.RED` 的读者，`tests/architecture_cases.gd::PALETTE_ALIAS` 列出全部别名名，`ui/visual_theme.gd` 整个文件不做别名扫描，其余 `ui/` 文件出现一处即判红（`ui/main.gd` 的别名定义行除外）。
-- 魔力显示读规则色 `resource.mana`，不读界面令牌 `accent.*`：`ui/main.gd` 资源栏的 `MainMana` 条与标题、立绘列的 `HeroMana` 条，`ui/mana_flask.gd::build` 的 `FlaskManaValue`（商店里不建：魔瓶收进付款胶囊，余额只印在 `ShopPayment_flask` 的按钮文字上），以及 `ui/shop_screen.gd` 以魔力计价的价格（`ui/shop_screen.gd::_price_tag` 的卡牌、道具与遗物价，`ui/shop_screen.gd::services` 的删牌说明与逐张价格）；卡牌、道具与遗物价只在 `ui/shop_screen.gd::_price_tag` 一处取色，经 `ui/shop_screen.gd::_price_colour`：售罄读 `text.muted`、不可支付读 `state.danger`、可支付读 `resource.mana`；按钮文字里连写的价格沿用按钮文字色。
+- 魔力显示读规则色 `resource.mana`，不读界面令牌 `accent.*`：`ui/main.gd` 资源栏的 `MainMana` 条与标题、人像下的 `HeroMana` 条，动态魔瓶的液面（`ui/battle/mana_bottle.gd::layers`；瓶身与瓶旁的数字是正文色），没有战斗场景的页面上 `ui/mana_flask.gd::build` 的 `FlaskManaValue`（商店里不建：魔瓶收进付款胶囊，余额只印在 `ShopPayment_flask` 的按钮文字上），以及 `ui/shop_screen.gd` 以魔力计价的价格（`ui/shop_screen.gd::_price_tag` 的卡牌、道具与遗物价，`ui/shop_screen.gd::services` 的删牌说明与逐张价格）；卡牌、道具与遗物价只在 `ui/shop_screen.gd::_price_tag` 一处取色，经 `ui/shop_screen.gd::_price_colour`：售罄读 `text.muted`、不可支付读 `state.danger`、可支付读 `resource.mana`；按钮文字里连写的价格沿用按钮文字色。
+- 临时魔力在魔瓶与资源条上读规则色 `resource.mana_temporary`；瓶体读 `mana_bottle.*`（瓶塞、玻璃、描边、两色交界、反光与气泡）。
 - 待迁表 `tests/architecture_cases.gd::PALETTE_PENDING_LITERALS`、`tests/architecture_cases.gd::PALETTE_PENDING_ALIASES` 及其冻结文件集 `tests/architecture_cases.gd::PALETTE_PENDING_LITERAL_FILES`、`tests/architecture_cases.gd::PALETTE_PENDING_ALIAS_FILES` 均为空：任何文件入表即判红。
 - 写入面：当前表 `ui/visual_theme.gd::_active` 只由 `ui/visual_theme.gd::use_palette` 写入；
   `use_palette` 的唯一调用方是 `ui/main.gd::_apply_character_palette`（相位切换与家园选角时调用；角色不变时只做一次比较，合并表不变时不重建主题与页面）。
@@ -84,7 +88,7 @@
 - `tests/display_ui_cases.gd::palette_override_reaches_built_colours`：换表后新建部件读新表；对默认表的每个令牌，先回到本局角色的表刷新一次，再单独注入该令牌，三个存活节点经真实更新点刷新后须与同表新建的同类节点逐项相等。
 - `tests/display_ui_cases.gd::palette_override_repaints_surviving_backdrop`：改 `PAINT_TOKENS` 中的令牌时背景重绘为新色，改表外令牌或表不变时不重绘，还原后重绘回默认色。
 - `tests/display_ui_cases.gd::palette_contrast_floors`：两名角色的合并表按 `ui/visual_theme.gd::PALETTES` 现算，满足对比度下限（文字 4.5、非文字 3.0，含条上数字 `text.body` 对其描边 `resource_bar.number_shadow`）；战斗页与地图页上魔力、快感、捕缚、敌人耐久四种条的数字保持 `text.body`，带 `resource_bar.number_shadow` 的整圈描边，字形加粗（`ui/main.gd::_outline_bar_number`，四种条共用一个只建一次的 `FontVariation`），不带单侧投影；从渲染像素读（`tests/display_ui_cases.gd::bar_number_digits`，1280×720 与 1920×1080），填充色上的每个数字笔画最亮处达到 `text.body` 相对亮度的 0.9，四周有对填充对比度不低于 3.0 的完整暗边；靶环与引线落在立绘上的组合不入下限：只改颜色无解，待靶环描边的改法裁定。
-- `tests/display_ui_cases.gd::mana_reads_resource_colour`：两名角色下魔力条、标题与魔瓶数值的实际着色等于 `resource.mana`，不等于 `accent.focus`；商店里可支付的卡牌、道具、遗物价格与删牌说明、逐张价格读 `resource.mana`，售罄的道具与卡牌读 `text.muted`，不可支付的遗物与卡牌读 `state.danger`。
+- `tests/display_ui_cases.gd::mana_reads_resource_colour`：两名角色下魔力条、标题与魔瓶液面的实际着色等于 `resource.mana`，不等于 `accent.focus`；商店里可支付的卡牌、道具、遗物价格与删牌说明、逐张价格读 `resource.mana`，售罄的道具与卡牌读 `text.muted`，不可支付的遗物与卡牌读 `state.danger`。
 - 套件入口复位：`tests/ui_smoke.gd::module_checks` 在每个 UI 套件开始时把当前表复位为默认表并断言每个令牌取值等于 `DEFAULT_PALETTE`，改写当前表的用例中途出脚本错误时，覆盖表不会带进下一个套件。
 
 ## 允许的依赖边
@@ -102,6 +106,9 @@
 | `ui/battle/action_tree.gd` | `ui/visual_theme.gd` | 配色与名称缩字 |
 | `ui/battle/action_tree.gd` | `ui/battle/battle_motion.gd` | 展开、换类与收起的时长、先后与缓动，落地后的浮动与放大 |
 | `ui/battle/action_tree.gd` | `ui/battle/motion_trail.gd` | 移动中节点的残影 |
+| `ui/mana_flask.gd` | `ui/battle/mana_bottle.gd` | 战斗场景的动态魔瓶与瓶旁的圆键 |
+| `ui/mana_flask.gd` | `ui/battle/detail_hint.gd` | 瓶身以 `info`、「＋」「－」以 `action` 挂详情 |
+| `ui/battle/mana_bottle.gd` | `ui/visual_theme.gd` | 配色 |
 | `ui/battle/motion_trail.gd` | `ui/battle/battle_motion.gd` | 残影的延迟、不透明度、拉长与缓动 |
 | `ui/battle/body_overlay.gd` | `ui/visual_theme.gd` | 配色；行与查询由 `ui/main.gd` 交入 |
 | `ui/battle/body_overlay.gd` | `ui/battle/detail_hint.gd` | 选牌模式的部位按钮经 `ui/battle/detail_hint.gd::attach` 以 `target` 类挂详情 |
@@ -114,7 +121,7 @@
 | `ui/card_reveal.gd` | `ui/first_turn_presenter.gd` | 经 host 的 `ui/main.gd::takeover_presenter` 只读 `busy`：接管演出放完最后结果才弹出 |
 | `ui/main.gd`、`ui/departure_screen.gd` | `ui/card_reveal.gd` | 前者登记抽屉、分发并在 `ui/main.gd::_process` 弹出；后者只用共享排法 `ui/card_reveal.gd::row` |
 | `ui/main.gd` | `ui/battle/callout_layout.gd` | `ui/main.gd::_position_term` 为带 `place` 的详情条目经 `ui/battle/callout_layout.gd::detail_place` 选位 |
-| `ui/main.gd` | `ui/battle/detail_hint.gd` | `ui/main.gd::_status_control`、`ui/main.gd::_relic_row`、`ui/main.gd::_sync_enemy_intent_icons`、`ui/main.gd::_body_overlay_sync`（徒手来源的「解下」图标）经 `ui/battle/detail_hint.gd::attach` 挂详情 |
+| `ui/main.gd` | `ui/battle/detail_hint.gd` | `ui/main.gd::_status_control`、`ui/main.gd::_relic_row`、`ui/main.gd::_sync_enemy_intent_icons`、`ui/main.gd::_build_energy_and_piles`（能量以 `info`、两个牌堆以 `nav`）、`ui/main.gd::_body_overlay_sync`（徒手来源的「解下」图标）经 `ui/battle/detail_hint.gd::attach` 挂详情 |
 | `ui/touch_input.gd` | `ui/battle/detail_hint.gd` | 读类别（`ui/battle/detail_hint.gd::kind`）与条目（`ui/battle/detail_hint.gd::entry`） |
 | `ui/key_bindings.gd` | `ui/visual_theme.gd` | 键位页「清除」按钮读 `ui/visual_theme.gd::color` |
 | `ui/key_bindings.gd` | `data/basic_attacks.gd` | 叶条目显示名由 `data/basic_attacks.gd::TYPES` 派生（只读常量） |
@@ -132,6 +139,7 @@
 - `ui/battle/battle_motion.gd` → 任何文件、控件或 View（纯数值表，只被引用）。
 - `ui/battle/radial_layout.gd` → 任何文件、控件或 View（纯函数；几何与叶键全部由参数交入）。
 - `ui/battle/radial_layout.gd`、`ui/battle/battle_motion.gd`、`ui/battle/motion_trail.gd`、`ui/battle/detail_hint.gd`、`ui/battle/action_icons.gd`、`ui/drop_target.gd` → `ui/battle/action_tree.gd`。
+- `ui/battle/mana_bottle.gd` → `ui/visual_theme.gd` 以外的任何文件；它不读 View 与事实行，不提交。
 - `ui/battle/motion_trail.gd` → `ui/battle/battle_motion.gd` 以外的任何文件；它也没有控件、计时器与 Tween。
 - `ui/battle/action_tree.gd` → `ui/main.gd`、`ui/target_queries.gd`、`ui/key_bindings.gd`、`ui/keyboard_input.gd`、`ui/touch_input.gd`，也不读 `candidate_buttons`（行、键、查询与回调都由 `ui/main.gd` 交入）。
 - `ui/enemy_feedback.gd` → `ui/impact_feedback.gd` 的 preload 或自建的振动：振动只经 `ui/main.gd::_impact_feedback`，还原只经 `ui/impact_feedback.gd::settle`；也不移动敌人的意图、生命与状态。
@@ -141,12 +149,12 @@
 - `ui/battle/detail_hint.gd` → `ui/main.gd`（不 preload；只调用祖先节点的 `_show_term`／`_hide_term`）。
 - `ui/battle/detail_hint.gd`、`ui/battle/action_tree.gd` 与 `tests/architecture_cases.gd::DETAIL_HINT_FUNCTIONS` 列出的 `ui/main.gd` 函数不赋值 `tooltip_text`；其余控件仍用 `tooltip_text`，迁到 `attach` 时同批加入该表。
 
-判据：`tests/architecture_cases.gd::slice_dependency_directions`（`ui/battle/` 不引用 core、data、路由与 `game.state`；`ui/battle/battle_metrics.gd`、`ui/battle/battle_motion.gd` 与 `ui/battle/radial_layout.gd` 无控件、View、场景树、显示服务器与 preload；`ui/battle/action_tree.gd` 的上述禁止边；`ui/battle/detail_hint.gd` 不引用 `ui/target_queries.gd`、`ui/key_bindings.gd`；敌方行动只经一处振动、只按字段判命中；`tooltip_text` 赋值经 `tests/architecture_cases.gd::tooltip_assignments` 扫描）；`tests/architecture_cases.gd::motion_trail_has_no_clock`（`ui/battle/motion_trail.gd` 的上述禁止边，以及没有控件、计时器与 Tween）。
+判据：`tests/architecture_cases.gd::slice_dependency_directions`（`ui/battle/` 不引用 core、data、路由与 `game.state`；`ui/battle/battle_metrics.gd`、`ui/battle/battle_motion.gd` 与 `ui/battle/radial_layout.gd` 无控件、View、场景树、显示服务器与 preload；`ui/battle/action_tree.gd` 与 `ui/battle/mana_bottle.gd` 的上述禁止边；`ui/battle/detail_hint.gd` 不引用 `ui/target_queries.gd`、`ui/key_bindings.gd`；敌方行动只经一处振动、只按字段判命中；`tooltip_text` 赋值经 `tests/architecture_cases.gd::tooltip_assignments` 扫描）；`tests/architecture_cases.gd::motion_trail_has_no_clock`（`ui/battle/motion_trail.gd` 的上述禁止边，以及没有控件、计时器与 Tween）。
 `ui/battle/detail_hint.gd` 不 preload `ui/main.gd` 一条没有机械判据，靠人审。
 
 ## 写入面
 
-详情层模式、页签、行动轮盘的开合与类、徒手来源、魔瓶面板开合只由 `ui/main.gd` 的对应字段持有，各有唯一写入函数：
+详情层模式、页签、行动轮盘的开合与类、徒手来源只由 `ui/main.gd` 的对应字段持有，各有唯一写入函数：
 - 行动轮盘开合：字段 `ui/main.gd::action_menu_open`，只经 `ui/main.gd::_set_action_menu` 写入；唯一例外是重开局复位 `ui/main.gd::_reset_interface` 直接清零（复位时不重建行动区）。判据：`tests/architecture_cases.gd::action_menu_open_single_writer`。
   能建轮盘的相位只由 `ui/main.gd::_action_rail_phase` 判定，`ui/main.gd::_build_action_rail`、`ui/main.gd::_open_restraint_pick` 与 `ui/keyboard_input.gd::can_arm` 共用它。
 - 轮盘展开的类与记住的类：字段 `ui/main.gd::action_tree_category`、`ui/main.gd::action_tree_remembered`，只经 `ui/main.gd::_set_action_tree_category` 成对写入（复位也经它）：`_set_action_menu` 打开时读记忆、收起时只清展开；`ui/main.gd::_press_action_category` 改记忆；`ui/main.gd::render` 在相位改变时清空两者。判据：`tests/architecture_cases.gd::action_tree_memory_single_writer`。

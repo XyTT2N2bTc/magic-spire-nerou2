@@ -6,6 +6,7 @@ const Palette=preload("res://ui/visual_theme.gd")
 const Enemies=preload("res://data/enemies.gd")
 const ShopScreen=preload("res://ui/shop_screen.gd")
 const Catalogs=preload("res://tests/localization_cases.gd")
+const BattleMetrics=preload("res://ui/battle/battle_metrics.gd")
 
 static func choose(t, locale: String) -> void:
  var picker=t.ui.find_child("LanguageSelection",true,false)
@@ -132,20 +133,21 @@ static func run(t) -> void:
 const BATTLE_BOXES={
  "OpenTutorial":Rect2(714,12,100,40),"OpenStatus":Rect2(830,12,144,40),"OpenItems":Rect2(990,12,154,40),
  "OpenDeck":Rect2(1160,12,118,40),"OpenMap":Rect2(1294,12,118,40),"OpenMenu":Rect2(1428,12,136,40),
- "OpenFeedback":Rect2(1438,82,138,40),"OpenPowers":Rect2(161,790,198,39),"DrawPileButton":Rect2(161,835,198,44),
- "DiscardPileButton":Rect2(1327,786,82,70),"EndTurnButton":Rect2(1424,735,155,90),"SurrenderButton":Rect2(1424,833,155,44)}
-# The flask buttons sit in the capsule, so only their size is fixed here.
-const FLASK_SIZE=Vector2(72,36)
+ "OpenFeedback":Rect2(1438,82,138,40)}
+# The keys at the foot of the battle screen and the words beside them, each with its region in
+# ui/battle/battle_metrics.gd, which has a column for either density.
+const FOOT_KEYS={"OpenPowers":"powers_transit","DrawPileButton":"draw_pile","DiscardPileButton":"discard_pile","EndTurnButton":"end_turn","SurrenderButton":"surrender","FlaskDeposit":"mana_deposit","FlaskWithdraw":"mana_withdraw"}
+const FOOT_WORDS={"ActionCaption":"action_caption","FlaskManaCaption":"mana_stock","FlaskManaValue":"mana_stock","ManaBottleValue":"mana_bottle","EndTurnRound":"end_turn"}
 # The smallest readable caption size of these buttons.
 const READABLE_FONT=12
 # An enemy's name button follows its enemy: width as placed, height as it stands.
 const ENEMY_NAME_BOX=Vector2(236,40)
 const CANVAS=Rect2(0,0,1600,900)
-# Width of the flow button box of the resource bar.
+# Width of a flow button that stands on a page of its own.
 const FLOW_WIDTH=155
 # Every caption of the "flow" facts (core/game.gd::flow_facts and ::_unit_climax_end,
-# core/departure.gd), with a state that produces it. `standing`: the resource bar
-# (ui/main.gd::_build_resource_bar) shows its flow button in that state. The other states draw the fact
+# core/departure.gd), with a state that produces it. `standing`: the battle screen
+# (ui/main.gd::_build_turn_keys) shows its flow button in that state. The other states draw the fact
 # elsewhere, so their caption is measured on a button built with the same style and fit call.
 const FLOW_CAPTIONS=[
  ["battle","结束回合",true],
@@ -156,8 +158,17 @@ const FLOW_CAPTIONS=[
  ["opening","直接出发",false],
  ["opening_done","出发  ›",false]]
 
-# One reading per flow caption and language: [locale, state, source, rect, font size, shown text];
-# the last three are null when the state does not offer the caption or its standing button is absent.
+# Whether every word of a key whose text is clipped at its edges is on show: on one line or wrapped.
+static func words_fit(button: Button) -> bool:
+ var margins=button.get_theme_stylebox("normal");var font=button.get_theme_font("font");var font_size=button.get_theme_font_size("font_size")
+ var room=button.size-Vector2(margins.get_margin(SIDE_LEFT)+margins.get_margin(SIDE_RIGHT),margins.get_margin(SIDE_TOP)+margins.get_margin(SIDE_BOTTOM))
+ if button.autowrap_mode==TextServer.AUTOWRAP_OFF: return font.get_string_size(button.text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x<=room.x+0.5
+ var block=font.get_multiline_string_size(button.text,HORIZONTAL_ALIGNMENT_CENTER,room.x,font_size)
+ return block.x<=room.x+0.5 and block.y<=room.y+0.5
+
+# One reading per flow caption and language: [locale, state, source, rect, font size, shown text, whether a
+# standing button fills its region with all its words on show]; the last four are null when the state does
+# not offer the caption or its standing button is absent.
 static func flow_button_readings(t) -> Array:
  var ui=t.ui
  var out=[]
@@ -177,7 +188,7 @@ static func flow_button_readings(t) -> Array:
    "opening_done": ui.render();await t.frames();await t.click("departure",{"op":"choose","option":"wrist"})
   for locale in ui.localization.LOCALES:
    ui._set_language(locale);ui.render();await t.frames()
-   var reading=[locale,state,row[1],null,null,null]
+   var reading=[locale,state,row[1],null,null,null,null]
    out.append(reading)
    var facts=Queries.facts(ui.view,"flow").filter(func(c):return c.label==row[1])
    if facts.is_empty(): continue
@@ -191,6 +202,7 @@ static func flow_button_readings(t) -> Array:
     await t.frames()
    if button==null or not button.is_visible_in_tree(): continue
    reading[3]=button.get_global_rect();reading[4]=button.get_theme_font_size("font_size");reading[5]=button.text
+   reading[6]=not row[2] or reading[3].is_equal_approx(ui.battle_regions.end_turn if button.name=="EndTurnButton" else ui.battle_regions.surrender) and words_fit(button)
    if not row[2]: button.free()
  return out
 
@@ -282,6 +294,25 @@ static func battle_button_boxes(t) -> void:
  var ui=t.ui
  await t.start_practice("Practice_henshin");await t.frames()
  var faults=[]
+ for dpi in [92,405]:
+  ui.density_override=BattleMetrics.dp_per_logical(1080,dpi);ui.get_viewport().size_changed.emit();await t.frames(4)
+  if bool(ui.battle_regions.coarse)!=(dpi==405): faults.append([dpi,"density"])
+  faults.append_array(await battle_screen_faults(t))
+  for reading in await flow_button_readings(t):
+   if reading[3]==null or not reading[6] or reading[3].size.x>FLOW_WIDTH+0.5 or not CANVAS.encloses(reading[3]) or reading[4]<READABLE_FONT:faults.append([dpi]+reading)
+  await t.start_practice("Practice_henshin");await t.frames()
+ ui.density_override=0.0;ui.get_viewport().size_changed.emit();await t.frames(4)
+ faults.append_array(await enemy_name_faults(t))
+ faults.append_array(await shop_faults(t))
+ t.check(faults.is_empty(),"LOCALE battle buttons, the words beside the bottle and the orb, enemy names and shop buttons stay inside their own boxes and the 1600x900 canvas, apart from each other, at a readable size, on either density, a pressed surrender button asks in the chosen language, a name keeps no font of the language before, and every flow caption fits its key, in zh_CN, en_US and ja_JP: "+str(faults))
+
+# The battle screen in each language: every button in its box, clear of the ones read before it, and the
+# words at its foot inside their regions.
+static func battle_screen_faults(t) -> Array:
+ var ui=t.ui
+ var faults=[]
+ var boxes=BATTLE_BOXES.duplicate()
+ for id in FOOT_KEYS: boxes[id]=ui.battle_regions[FOOT_KEYS[id]]
  var chinese_question=""
  for locale in ui.localization.LOCALES:
   ui._set_language(locale);await t.frames()
@@ -294,21 +325,23 @@ static func battle_button_boxes(t) -> void:
    ui.render(ui.view);await t.frames()
    if state=="pressed": await Navigation.press(t,"SurrenderButton")
    var rects={}
-   for id in (["OpenMap"] if state=="route" else BATTLE_BOXES.keys()+["FlaskDeposit","FlaskWithdraw"]):
+   for id in (["OpenMap"] if state=="route" else boxes.keys()):
     var button=ui.layout.find_child(id,true,false)
-    faults.append_array(box_faults([locale,state,id],button,BATTLE_BOXES.get(id,FLASK_SIZE),READABLE_FONT,rects))
+    faults.append_array(box_faults([locale,state,id],button,boxes[id],READABLE_FONT,rects))
     if button==null: continue
-    if id=="DiscardPileButton" and button.text.count("\n")!=1:faults.append([locale,state,id,"not two lines",button.text])
+    if FOOT_KEYS.has(id) and not words_fit(button): faults.append([locale,state,id,"cut",button.text])
     if id=="SurrenderButton" and state=="confirming":question=button.text
     if id=="SurrenderButton" and state=="pressed" and (button.text!=question or button.text==chinese_question):faults.append([locale,state,id,"caption",button.text])
+   if state=="route": continue
+   for id in FOOT_WORDS:
+    var label=ui.layout.find_child(id,true,false);var area: Rect2=ui.battle_regions[FOOT_WORDS[id]]
+    if label==null or not label.is_visible_in_tree() or label.text=="": faults.append([locale,state,id,"missing"]);continue
+    var wide=label.get_theme_font("font").get_string_size(label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,label.get_theme_font_size("font_size")).x
+    var rect=label.get_global_rect()
+    if wide>area.size.x+0.5 or rect.position.x<area.position.x-0.5 or rect.end.x>area.end.x+0.5 or not area.has_point(rect.get_center()) or label.get_theme_font_size("font_size")<READABLE_FONT: faults.append([locale,state,id,wide,rect,area,label.text])
   if locale=="zh_CN":chinese_question=question
  ui.show_route=false;ui.surrender_version=-1
- faults.append_array(await enemy_name_faults(t))
- faults.append_array(await shop_faults(t))
- for reading in await flow_button_readings(t):
-  var rect=reading[3]
-  if rect==null or rect.size.x>FLOW_WIDTH+0.5 or not CANVAS.encloses(rect) or reading[4]<READABLE_FONT:faults.append(reading)
- t.check(faults.is_empty(),"LOCALE battle buttons, enemy names and shop buttons stay inside their own boxes and the 1600x900 canvas, apart from each other, at a readable size, a pressed surrender button asks in the chosen language, a name keeps no font of the language before, and every flow caption fits the flow button, in zh_CN, en_US and ja_JP: "+str(faults))
+ return faults
 
 # Texts that change on a standing page: each is read in English, those of the player's action and the
 # tutorial in Japanese as well, right after its trigger with no render in between, because the walk of a

@@ -27,6 +27,7 @@ const MotionTrail=preload("res://ui/battle/motion_trail.gd")
 # cost (null = no badge), usable, entry (Callable -> {label, detail}), payload (drag data, {} = no drag),
 # drag_label. Every other key belongs to ui/main.gd.
 const ORB="ActionMenuButton"
+const CAPTION="ActionCaption"
 const RELEASE="ManualRelease"
 const CATEGORY="ActionCategory_"
 # Order of the groups inside one category: posture and wall leaves stand before breath and preparation.
@@ -97,6 +98,8 @@ class Disc extends DropTarget:
  # The engine asks what the pointer is over only when the pointer moves, so a node that moved away from
  # under it still counts as hovered. This tells such a node, until the pointer leaves it or reaches it anew.
  var left=false
+ # More ground of this node outside its circle, in its own pixels: the word beside the folded orb.
+ var annex=Rect2()
  # Selected by a finger, whose next tap executes it: it stays pointed at after the finger is gone, with
  # reduced motion too. Written by `mark` alone.
  var picked=false
@@ -141,7 +144,7 @@ class Disc extends DropTarget:
   offset_transform_scale=Vector2.ONE*lerpf(1.0,Motion.TREE_HOT_SCALE,share)
   z_index=1 if share>0.0 else 0
  func _has_point(point: Vector2) -> bool:
-  return point.distance_to(size/2.0)<=size.x/2.0
+  return point.distance_to(size/2.0)<=size.x/2.0 or annex.has_point(point)
  func _draw() -> void:
   var centre=size/2.0
   var lit=hot()
@@ -163,7 +166,8 @@ func _init() -> void:
  add_child(_trail)
 
 # spec: open, expanded (category or ""), both_rings, tokens (hit, coarse, tree_radii), center,
-# bounds, orb (closed rect of the orb), orb_entry, categories (ordered [{id, icon, text, role, usable,
+# bounds, orb (closed rect of the orb), orb_entry, caption (text, rect, size of the word beside the closed
+# orb), categories (ordered [{id, icon, text, role, usable,
 # reason}]; `usable` and `reason` are read for the leafless category only).
 # `fade`: the player folded the tree or changed the category, so what this takes off the page fades (the
 # caller plays it, see `play`); otherwise it is gone at once. A tree that opens, folds or changes its
@@ -211,12 +215,32 @@ func _refresh() -> void:
  for id in _data:
   _show(id)
   move_child(_nodes[id],order);order+=1
+ _name_orb()
  _links.size=size
  _links.queue_redraw()
  # A refresh during a motion only gives it the nodes of now: its clock is not touched.
  if _tween!=null:
   _trail.begin(_ways());_pose()
  _wake()
+
+# The word beside the orb at its closed place. It is part of the orb: a press, a touch or the pointer on it is
+# one on the orb, which alone has the focus and the details. It is gone from the frame the tree opens, when the
+# orb leaves its place, and back in the frame the tree folds.
+func _name_orb() -> void:
+ var rect: Rect2=_spec.caption.rect
+ var word: Label=get_node_or_null(CAPTION)
+ if word==null:
+  word=label.call(_spec.caption.text,_spec.caption.size,Palette.color(&"text.body"))
+  word.name=CAPTION;word.mouse_filter=Control.MOUSE_FILTER_IGNORE;word.autowrap_mode=TextServer.AUTOWRAP_OFF
+  word.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT;word.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+  word.add_theme_color_override("font_outline_color",Palette.color(&"resource_fx.text_outline"))
+  word.add_theme_constant_override("outline_size",6)
+  add_child(word)
+  word.add_theme_font_size_override("font_size",Palette.fit_font_size(word.get_theme_font("font"),word.text,rect.size.x,int(_spec.caption.size),FONT_FLOOR))
+  word.position=rect.position;word.size=rect.size
+ word.visible=not bool(_spec.open)
+ var orb: Disc=_nodes[ORB]
+ orb.annex=Rect2(rect.position-orb.position,rect.size) if word.visible else Rect2()
 
 # Plays the change just shown: the whole opening, or only the leaves a category press unfolded; the
 # picture left by `configure` fades along. With nothing to move, or with reduced motion, everything

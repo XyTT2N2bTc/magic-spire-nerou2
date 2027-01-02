@@ -43,12 +43,9 @@ static func regions(canvas: Vector2, tokens: Dictionary) -> Dictionary:
   "hero_status":Rect2(386,196,52,306),
   "enemy_stage_left":788.0,
   "enemy_stage_width":780.0+wide,
-  # Hand fan band: x/width from the former row centre 850 and span 746 plus one card width;
-  # height is the card plus the deepest arc drop, so a ten-card fan ends at the canvas bottom.
-  "hand_band":Rect2(398.0,630.0,904.0,270.0),
   "hand_card_height":252.0,
   # Body entry dock (left column below the header) and the body detail overlay: full width from the
-  # header down to y=546, above hand_band (630). The action tree is folded while the overlay shows.
+  # header down to y=546, above the hand row (y 630). The action tree is folded while the overlay shows.
   # Layer order (ui/main.gd z_index): overlay 170 (detail columns 180) < folded action tree 190 <
   # raised hand card 200 < the dim of the open action tree 205 < that tree 206 < drawers and modals.
   "side_dock":Rect2(0,64,260,531),
@@ -65,8 +62,14 @@ static func regions(canvas: Vector2, tokens: Dictionary) -> Dictionary:
  # Layout v2 keys (docs/record/proposals/battle-rewrite-v2.md §3.2). A key without a reader yet keeps
  # its value here; the superseded keys above keep their values until their readers move. The table has
  # one desktop and one coarse column; extra width only widens enemy_stage.
- # hand_band and overlay already name the superseded rects, so the v2 hand band is card_band
- # and the v2 body detail layer is detail_overlay.
+ # overlay names the superseded body detail rect: the v2 hand band is card_band and the v2 body
+ # detail layer is detail_overlay.
+ # mana_stock, mana_deposit and mana_withdraw stand in one column right of mana_bottle, so card_band starts
+ # right of them. The keys at the foot have the fixed sizes of their column, drawn for hit 56 and hit 102: a
+ # larger hit within a column does not enlarge them, only the folded orb follows it.
+ # Transitional keys: hand_transit holds the fan at its present card size between the two piles until the
+ # cards take their own size in card_band; powers_transit keeps the powers key above the energy until the
+ # powers stand round the hero.
  # hero_x0/wall_step/hero_box/hero_status_box feed hero_rect and hero_status_rect (§5.2);
  # ability_ring is centred on the hero rect centre x at ability_ring.center_y.
  if coarse:
@@ -77,9 +80,10 @@ static func regions(canvas: Vector2, tokens: Dictionary) -> Dictionary:
    "wall_step":36.0,"hero_box":Rect2(-90,230,180,280),"hero_status_box":Rect2(-165,520,330,102),
    "ability_ring":{"center_y":370.0,"radius":160.0,"angles":[200.0,235.0,305.0,340.0,160.0,20.0]},
    "enemy_stage":Rect2(950,226,640+wide,352),"enemy_rows":{"art_top":226.0,"art_bottom":446.0,"hp_y":450.0,"status_y":476.0},
-   "ribbon":Rect2(780,626,340,66),"skip_show":Rect2(826,114,118,102),"energy":Rect2(366,628,102,102),"mana":Rect2(366,736,102,162),
-   "card_band":Rect2(474,700,990,200),"draw_pile":Rect2(480,794,102,102),"discard_pile":Rect2(1356,794,102,102),
-   "action_orb":Rect2(1478,584,102,102),"end_turn":Rect2(1472,692,124,102),"surrender":Rect2(1472,798,124,102),
+   "ribbon":Rect2(853,626,340,66),"skip_show":Rect2(826,114,118,102),"energy":Rect2(366,628,102,102),"powers_transit":Rect2(366,520,102,102),
+   "mana_bottle":Rect2(366,736,102,162),"mana_stock":Rect2(474,628,102,56),"mana_deposit":Rect2(474,690,102,102),"mana_withdraw":Rect2(474,796,102,102),
+   "card_band":Rect2(582,700,882,200),"draw_pile":Rect2(588,794,102,102),"discard_pile":Rect2(1356,794,102,102),"hand_transit":Rect2(696,630,654,270),
+   "action_caption":Rect2(1372,616,98,38),"action_orb":Rect2(1478,584,102,102),"end_turn":Rect2(1472,692,124,102),"surrender":Rect2(1472,798,124,102),
    "tree_hit":maxf(hit,112.0),"tree_radii":Vector2(158,292),
    "park":Vector2(880,165),
   })
@@ -91,18 +95,18 @@ static func regions(canvas: Vector2, tokens: Dictionary) -> Dictionary:
    "wall_step":30.0,"hero_box":Rect2(-100,236,200,300),"hero_status_box":Rect2(-180,566,360,56),
    "ability_ring":{"center_y":386.0,"radius":150.0,"angles":[200.0,225.0,250.0,290.0,315.0,340.0,160.0,20.0]},
    "enemy_stage":Rect2(860,230,720+wide,392),"enemy_rows":{"art_top":230.0,"art_bottom":520.0,"hp_y":526.0,"status_y":566.0},
-   "ribbon":Rect2(764,640,352,60),"skip_show":Rect2(1212,640,160,56),"energy":Rect2(372,648,80,80),"mana":Rect2(372,736,80,160),
-   "card_band":Rect2(464,724,1000,176),"draw_pile":Rect2(468,836,56,56),"discard_pile":Rect2(1404,836,56,56),
-   "action_orb":Rect2(1484,636,92,92),"end_turn":Rect2(1476,744,116,64),"surrender":Rect2(1476,824,116,56),
+   "ribbon":Rect2(816,640,352,60),"skip_show":Rect2(1212,640,160,56),"energy":Rect2(372,648,80,80),"powers_transit":Rect2(372,584,80,56),
+   "mana_bottle":Rect2(372,736,80,160),"mana_stock":Rect2(456,736,56,40),"mana_deposit":Rect2(456,780,56,56),"mana_withdraw":Rect2(456,840,56,56),
+   "card_band":Rect2(520,724,944,176),"draw_pile":Rect2(524,836,56,56),"discard_pile":Rect2(1404,836,56,56),"hand_transit":Rect2(588,630,808,270),
+   "action_caption":Rect2(1400,666,76,32),"action_orb":Rect2(1484,636,92,92),"end_turn":Rect2(1476,744,116,64),"surrender":Rect2(1476,824,116,56),
    "tree_hit":88.0,"tree_radii":Vector2(142,262),
    "park":Vector2(980,152),
   })
  # The body detail layer covers exactly the battle stage in both columns.
  out.detail_overlay=out.stage
- # Transitional portrait column body: below the header (y 64) and above the left-column bottom
- # controls (mana flask from y 697, energy, powers and draw pile), so the portrait, the "+" and
- # the pleasure and capture rows overlap none of them. The rows sit at the bottom of this rect
- # until the bottom controls leave the portrait column; then they return to vitals.
+ # Transitional portrait column body: below the header (y 64) and above the resource frame that the
+ # pages without a battle scene keep from y 692 down (ui/main.gd::_build_resource_bar). The pleasure and
+ # capture rows sit at the bottom of this rect until the portrait column takes its final rows.
  out.portrait_transit=Rect2(0,64,out.portrait_column.size.x,628)
  return out
 

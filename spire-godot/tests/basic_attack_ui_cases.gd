@@ -14,6 +14,7 @@ static func run(t) -> void:
  await action_tree_dim_exits(t)
  await action_tree_nodes(t)
  await action_tree_names(t)
+ await action_orb_word(t)
  await action_tree_icons(t)
  await action_tree_life(t)
  await action_tree_grow(t)
@@ -634,6 +635,45 @@ static func action_tree_names(t) -> void:
  ui.display_settings.action_tree_both_rings=false;ui.density_override=0.0;ui.get_viewport().size_changed.emit()
  ui.localization.set_locale(locale);ui.selected_character=character
  ui.restart(42);await t.frames(2)
+
+# The word left of the folded orb, on both densities and with and without motion: clear of the enemies, the
+# hand and the turn key, a part of the orb to the pointer, gone in the frame the tree opens and back in its
+# place in the frame it folds. A page whose phase has no orb has no word either.
+static func action_orb_word(t) -> void:
+ var ui=t.ui
+ var still=ui.display_settings.reduced_card_motion
+ var node=func(id):return ui.find_child(id,true,false)
+ var faults=[]
+ for dpi in [92,405]:
+  ui.display_settings.reduced_card_motion=dpi==92
+  ui.density_override=BattleMetrics.dp_per_logical(1080,dpi);ui.restart(42);ui.get_viewport().size_changed.emit();await t.frames(4)
+  # The orb opens and folds at two sizes, each a node of its own, so it is looked up at every step.
+  var orb=func():return node.call("ActionMenuButton")
+  var word=node.call("ActionCaption")
+  if orb.call()==null or word==null: faults.append([dpi,"missing"]);continue
+  var places=func():return [orb.call().get_global_rect(),word.get_global_rect()]
+  var rest=places.call()
+  if word.text!="行动" or not word.is_visible_in_tree() or rest[1].end.x>rest[0].position.x+0.5 or absf(rest[1].get_center().y-rest[0].get_center().y)>1.0: faults.append([dpi,"place",word.text,rest])
+  var around={"enemy_stage":ui.battle_regions.enemy_stage,"hand":ui.battle_regions.hand_transit,"card_band":ui.battle_regions.card_band,"end":ui.end_button.get_global_rect()}
+  for id in ui.actor_targets: around[id]=ui.actor_targets[id].get_global_rect()
+  for id in around:
+   if around[id].intersects(rest[1]): faults.append([dpi,"meets",id,around[id]])
+  for part in [0,1]:
+   var point=rest[part].get_center()
+   if hover_at(t,point)!=orb.call(): faults.append([dpi,part,"does not reach the orb"])
+   button_at(t,point,true);button_at(t,point,false)
+   # A click that reached the orb twice would have folded the tree again.
+   if not ui.action_menu_open or word.visible: faults.append([dpi,part,"opens",ui.action_menu_open,word.visible])
+   var tree=ui._action_tree();hold(tree);run_to(tree,Motion.TREE_OUTER_AFTER+Motion.TREE_OUTER);await t.frames()
+   if hover_at(t,rest[1].get_center())==orb.call(): faults.append([dpi,part,"the word still takes the pointer"])
+   t.tap(orb.call())
+   if ui.action_menu_open or not word.visible or places.call()!=rest: faults.append([dpi,part,"folds",ui.action_menu_open,word.visible,places.call(),rest])
+   await t.frames()
+ ui.density_override=0.0;ui.get_viewport().size_changed.emit();ui.display_settings.reduced_card_motion=still
+ ui.restart(42);ui.game._finish_battle();ui.render();await t.frames()
+ if ui.view.phase!="reward" or node.call("ActionMenuButton")!=null or node.call("ActionCaption")!=null: faults.append(["page without an orb",ui.view.phase])
+ t.check(faults.is_empty(),"ACTION TREE action_orb_word: the word beside the orb is part of it, leaves with the folded state and returns with it: "+str(faults))
+ ui.restart(42);await t.frames()
 
 # The picture of a node fills its disc. Every image of the table lands with the circle of its drawing on
 # the centre of the disc, just inside its edge, and that circle holds the drawing of the image itself: it is

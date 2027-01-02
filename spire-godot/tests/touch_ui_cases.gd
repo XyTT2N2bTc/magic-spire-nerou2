@@ -3,6 +3,7 @@ extends RefCounted
 const Interface=preload("res://tests/interface_ui_cases.gd")
 const DetailHint=preload("res://ui/battle/detail_hint.gd")
 const Keys=preload("res://tests/keyboard_ui_cases.gd")
+const BattleMetrics=preload("res://ui/battle/battle_metrics.gd")
 
 # The finger alone, in the frame of the call; `finger` also waits for what it shows.
 static func put(t, position: Vector2, down: bool, index: int=0, canceled: bool=false) -> void:
@@ -362,12 +363,40 @@ static func motion_taps(t) -> void:
  ui.display_settings.reduced_card_motion=still
  ui.restart(42);await t.frames()
 
+# A finger on the keys beside the mana bottle, on a dense screen: both are whole hit squares clear of what
+# stands around them, the first tap only tells, the second transfers once, and the key that outlives the
+# commit starts over.
+static func transfer_taps(t) -> void:
+ var ui=t.ui
+ ui.density_override=BattleMetrics.dp_per_logical(1080,405);ui.restart(42);ui.get_viewport().size_changed.emit()
+ ui.game.state.mana=50.0;ui.game.state.flask_mana=40.0;ui.render();await t.frames(4)
+ var near=["ManaFlask","EnergyMedallion","DrawPileButton","FlaskDeposit","FlaskWithdraw"].map(func(id):return ui.find_child(id,true,false))
+ var key=near[3]
+ var faults=[]
+ for id in ["FlaskDeposit","FlaskWithdraw"]:
+  var rect=ui.find_child(id,true,false).get_global_rect()
+  if rect.size.x<102 or rect.size.y<102: faults.append([id,rect.size])
+  for other in near.map(func(node):return node.get_global_rect())+[ui.battle_regions.card_band,ui.battle_regions.hand_transit]:
+   if other!=rect and other.intersects(rect): faults.append([id,rect,other])
+ t.check(bool(ui.battle_regions.coarse) and faults.is_empty(),"SECOND TAP transfer_taps: the keys beside the bottle are whole hit squares, clear of the energy, the bottle, the pile and the hand: "+str(faults))
+ var before=ui.game.export_snapshot()
+ await tap(t,key)
+ t.check(armed_control(ui)==key and is_instance_valid(ui.term_popup) and ui.term_anchor==key and ui.game.export_snapshot()==before,"SECOND TAP transfer_taps: the first tap shows the details and submits nothing")
+ await tap(t,key);await t.frames(4)
+ var once=[ui.game.state.version-before.version,ui.view.mana,ui.view.mana_flask.mana,is_instance_valid(ui.term_popup)]
+ before=ui.game.export_snapshot()
+ await tap(t,ui.find_child("FlaskDeposit",true,false))
+ t.check(once==[1,40.0,50.0,false] and ui.game.export_snapshot()==before,"SECOND TAP transfer_taps: the second tap stores once and closes the details, and the tap after it only tells again: "+str(once))
+ ui.density_override=0.0;ui.get_viewport().size_changed.emit()
+ ui.restart(42);await t.frames(4)
+
 static func run(t) -> void:
  var ui=t.ui
  var feedback_duration=ui.feedback_duration
  await second_tap_executes(t)
  await leaf_taps(t)
  await motion_taps(t)
+ await transfer_taps(t)
  await tap_slop_and_hold(t)
  await description_reading(t)
  await full_hand_flip(t)
