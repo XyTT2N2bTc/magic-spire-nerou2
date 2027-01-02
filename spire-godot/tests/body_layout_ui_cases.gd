@@ -2292,8 +2292,8 @@ static func restraint_layout_avoid(t) -> void:
   var scene=arc_scene(token,"bound" if token!="coarse112" else "sidebar")
   var gs=float(scene.tokens.gap_s)
   var door=Rect2(803,280,735,42)
-  # The capture bar row as measured in the live battle (left column, under the action area).
-  var left=Rect2(6,590,348,102) if scene.tokens.coarse else Rect2(8,636,344,56)
+  # The capture row, at the foot of the left column of this density.
+  var left: Rect2=BattleMetrics.regions(Vector2(1600,900),scene.tokens).column_foot
   var full={}
   for part in scene.anchors: full[part]=2
   var inputs={"dense":[full,[]],"spread":[{"neck":3,"wrist":3,"thigh":4,"ankle":2,"eyes":2},[]],"links":[{"neck":1,"wrist":2,"thigh":2,"ankle":1,"eyes":1,"feet":1,"calf":1},ARC_CROSS_LINKS.slice(0,2)]}
