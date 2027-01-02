@@ -188,6 +188,10 @@
       "text": "自身魔力 {own}\n临时魔力 {temporary}\n魔力上限 {maximum}\n存储 {stock}",
       "context": "战斗场景魔瓶的说明"
     },
+    "ui.battle.pleasure.title": {
+      "text": "快感 {value}/{maximum}",
+      "context": "战斗场景快感竖柱说明的标题，写当前快感与上限"
+    },
     "ui.flask.deposit_uses": {
       "text": "存 {dots}",
       "context": "魔瓶战斗存取独立剩余次数"

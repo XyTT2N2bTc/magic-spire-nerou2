@@ -386,10 +386,11 @@ static func sidebar_refresh(t) -> void:
  t.check(menu!="" and ui.body_buttons.wrist.name=="BodySlot_wrist" and ui.body_buttons.wrist.get_theme_stylebox("hover").border_color==ui.Palette.color(&"accent.focus"),"DISPLAY a card's part menu refreshes body selection styles")
  ui._close_body_overlay();ui.render(ui.view);await t.frames(3)
  var full=panel.size.y
+ var portrait=panel.get_node("Canvas/EquipmentPortrait");var stood=portrait.get_global_rect()
  panel.size.y=300;await t.frames(5)
  t.check(panel.get_global_rect().encloses(header.get_global_rect()),"DISPLAY shortened column keeps its + entry inside")
  panel.size.y=full;await t.frames(5)
- t.check(panel.get_global_rect().encloses(header.get_global_rect()) and is_equal_approx(panel.get_node("Canvas/EquipmentPortrait").size.y,full-panel.get_theme_stylebox("panel").get_minimum_size().y),"DISPLAY resized column recalculates its portrait layout")
+ t.check(panel.get_global_rect().encloses(header.get_global_rect()) and portrait.get_global_rect()==stood and is_equal_approx(stood.end.y,ui._left_column().portrait_art.end.y),"DISPLAY resized column keeps the portrait standing on the floor of its area: "+str([stood,portrait.get_global_rect()]))
 
 class GetViewCountingGame extends "res://tests/game_fixture.gd":
  var get_view_calls=0
@@ -2015,8 +2016,8 @@ static func present_syncs_battle_stage_widgets(t) -> void:
  t.check(ui.find_child("HeroOverload",true,false)==overload and ui.find_child("HeroMana",true,false)==mana,"DISPLAY present resources keeps the hero-stage meter instances")
  t.check(ui.find_child("HeroOverloadValue",true,false)==overload_value and ui.find_child("HeroManaValue",true,false)==mana_value,"DISPLAY present resources keeps the hero-stage meter labels")
  t.check(present_named_live_count(ui,"HeroOverload")==1 and present_named_live_count(ui,"HeroMana")==1,"DISPLAY present resources keeps a single hero-stage meter pair")
- t.check(is_equal_approx(overload.value,float(ui.view.pressure.value)) and is_equal_approx(overload.max_value,float(ui.view.pressure.maximum)),"DISPLAY present resources syncs the hero overload meter value and maximum")
- t.check(String(overload_value.text)=="%s/%s" % [ui.game.number(ui.view.pressure.value),ui.game.number(ui.view.pressure.maximum)],"DISPLAY present resources syncs the hero overload label")
+ t.check(is_equal_approx(overload.value,float(ui.view.pressure.value)) and is_equal_approx(overload.maximum,float(ui.view.pressure.maximum)) and is_equal_approx(overload.level,ui.view.pressure.value/ui.view.pressure.maximum),"DISPLAY present resources syncs the pleasure pillar's amount, maximum and liquid")
+ t.check(String(overload_value.text)==ui.game.number(ui.view.pressure.value) and String(overload.get_node("HeroOverloadMaximum").text)=="/"+ui.game.number(ui.view.pressure.maximum),"DISPLAY present resources syncs the pleasure pillar's two numbers")
  t.check(is_equal_approx(mana.value,float(ui.view.mana)) and is_equal_approx(mana.max_value,float(ui.view.mana_max)),"DISPLAY present resources syncs the hero mana meter value and maximum have="+str(mana.value)+"/"+str(mana.max_value)+" view="+str(ui.view.mana)+"/"+str(ui.view.mana_max))
  t.check(String(mana_value.text)==("%s+%s/%s" % [ui.game.number(ui.view.mana),ui.game.number(ui.view.temporary_mana),ui.game.number(ui.view.mana_max)]),"DISPLAY present resources syncs the hero mana label with the temporary pool have="+String(mana_value.text))
  t.check(ui.find_child("GameHeader",true,false)==header,"DISPLAY present resources keeps GameHeader while syncing the hero-stage meters")
@@ -2118,7 +2119,7 @@ static func present_syncs_battle_stage_widgets(t) -> void:
  t.check(is_instance_valid(committed_bar) and is_equal_approx(committed_bar.value,float(committed.hp)) and is_equal_approx(committed_bar.max_value,float(committed.maximum)),"DISPLAY present stage_widgets real attack leaves the enemy health bar on the committed view")
  t.check(is_instance_valid(committed_text) and String(committed_text.text)=="%s / %s" % [ui.game.number(committed.hp),ui.game.number(committed.maximum)],"DISPLAY present stage_widgets real attack leaves the enemy health text on the committed view")
  var committed_overload=ui.find_child("HeroOverload",true,false)
- t.check(is_instance_valid(committed_overload) and is_equal_approx(committed_overload.value,float(ui.view.pressure.value)) and is_equal_approx(committed_overload.max_value,float(ui.view.pressure.maximum)),"DISPLAY present stage_widgets real attack leaves the hero overload meter on the committed view")
+ t.check(is_instance_valid(committed_overload) and is_equal_approx(committed_overload.value,float(ui.view.pressure.value)) and is_equal_approx(committed_overload.maximum,float(ui.view.pressure.maximum)),"DISPLAY present stage_widgets real attack leaves the pleasure pillar on the committed view")
 
 # docs/spec/ondemand-copy.md「证据入口」: the body detail section resolves the card face through
 # the single display entry, so a deleted card_texts key must recompute the same text and leave a
@@ -2497,6 +2498,12 @@ static func battle_metrics_geometry(t) -> void:
   var ring_bad=[]
   for d in [-3,-1,0,1,2,3,4,7]: ring_bad.append_array(battle_metrics_v2_conflicts(regions,d,true))
   ring_bad.append_array(battle_metrics_v2_conflicts(regions,0,false))
+  # The left column under a header: the same places, cut from above, and nothing starts above the header's end.
+  var column=BattleMetrics.left_column(regions,BattleMetrics.COLUMN_TOP)
+  ring_bad.append_array(battle_metrics_v2_conflicts(regions.merged(column,true),2,true))
+  for key in ["pleasure_pillar","portrait_art","column_foot"]:
+   if column[key].end!=regions[key].end or column[key].size.x!=regions[key].size.x or column[key].position.y<BattleMetrics.COLUMN_TOP: ring_bad.append("left column "+key+str(column[key]))
+  if column.column!=Rect2(0,BattleMetrics.COLUMN_TOP,360,900-BattleMetrics.COLUMN_TOP) or column.body_plus!=Rect2(regions.body_plus.position+Vector2(0,BattleMetrics.COLUMN_TOP),regions.body_plus.size) or BattleMetrics.left_column(regions,0.0).pleasure_pillar!=regions.pleasure_pillar: ring_bad.append("left column "+str(column))
   t.check(ring_bad.is_empty(),"METRICS v2 "+tag+"resident rects are inside 1600x900, disjoint (piles inside hand band), controls >= hit, and the hero rect and status row stay inside stage and clear of the rest at wall distance -3, -1, 0..4, 7 and no wall: "+str(ring_bad))
   # The transitional hand band holds the cards at their present size above and beside everything that
   # takes the pointer at the foot of the page, and the transitional powers key stands clear of the energy.
@@ -2588,27 +2595,57 @@ static func battle_metrics_geometry(t) -> void:
  t.check(battle_metrics_hand_misplaced(ui).is_empty(),"METRICS the hand re-laid out after plays still uses the table slots: "+str(battle_metrics_hand_misplaced(ui)))
  ui.get_viewport().size_changed.emit();await t.frames()
  t.check(int(ui.battle_metrics_recomputes)==int(counter)+1,"METRICS a viewport size change recomputes the region table exactly once")
- # While cards to keep are chosen, the bar of that choice ends above the powers key of the coarse column in
- # every language and stays on the page, and a click on the middle or the upper edge of that key opens its
- # drawer. The desktop bar keeps its place.
+ # While cards to keep are chosen, the bar of that choice ends above the powers key of either column in every
+ # language and stays on the page, a click on the middle or the upper edge of that key opens its drawer, and
+ # a click on a card of the bar keeps it, one on the last option ends the choice.
  var covered=[]
- for setup in [[405,"zh_CN"],[405,"en_US"],[405,"ja_JP"],[92,"zh_CN"]]:
+ for setup in [[405,"zh_CN"],[405,"en_US"],[405,"ja_JP"],[92,"zh_CN"],[92,"en_US"],[92,"ja_JP"]]:
   ui.density_override=BattleMetrics.dp_per_logical(1080,setup[0]);ui._set_language(setup[1])
   ui.restart(42);ui.get_viewport().size_changed.emit();await t.frames(4)
   ui.game.Cards.request_retain(ui.game,2);ui.render();await t.frames(4)
   var bar=ui.find_child("RetainSelectionBar",true,false);var powers=ui.find_child("OpenPowers",true,false)
   if not ui.view.pending_retain or bar==null or powers==null or bool(ui.battle_regions.coarse)!=(setup[0]==405): covered.append(setup+["fixture"]);continue
-  if setup[0]==92:
-   if not bar.position.is_equal_approx(Vector2(384,420)): covered.append(setup+["moved",bar.get_rect()])
-   continue
   var key_rect=powers.get_global_rect();var bar_rect=bar.get_global_rect()
-  if bar_rect.end.y>key_rect.position.y+0.5 or bar_rect.position.y<0.0: covered.append(setup+["bar",bar_rect,key_rect])
+  if bar_rect.end.y>key_rect.position.y+0.5 or not ui.get_viewport_rect().encloses(bar_rect): covered.append(setup+["bar",bar_rect,key_rect])
   for point in [key_rect.get_center(),Vector2(key_rect.get_center().x,key_rect.position.y+1.0)]:
    await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.mouse_button(point,MOUSE_BUTTON_LEFT,false)
    if not ui.show_deck or ui.deck_zone!="powers" or ui.find_child("InformationDrawer",true,false)==null: covered.append(setup+["does not open",point])
    await t.close_information()
+  var left=int(ui.view.retain_left);var answered=[]
+  for kind in ["retain","retain_skip"]:
+   var options=TargetQueries.facts(ui.view,"retain").filter(func(c):return c.payload.kind==kind)
+   if options.is_empty(): break
+   await t.click_control(t.candidate_button(options[-1]));await t.frames(4)
+   answered.append([int(ui.view.retain_left),bool(ui.view.pending_retain)])
+  if answered.size()<2 or answered[0]!=[left-1,true] or answered[1][1]: covered.append(setup+["options",answered])
+ # Six cards stand side by side in that bar, 8 apart. A full hand does not fit: there the right card lies over
+ # the left one, the row ends inside the bar and every card keeps a strip no narrower than `hit`. Each run clicks
+ # one card 2 pixels inside an end of its strip, the right end of the first or the left end of the last, and that
+ # very card is kept.
+ var crowded=[];var page=ui.get_viewport_rect()
+ ui._set_language("zh_CN")
+ for dpi in [405,92]:
+  ui.density_override=BattleMetrics.dp_per_logical(1080,dpi)
+  for run in [[6,0],[ui.game.B.HAND_LIMIT,0],[ui.game.B.HAND_LIMIT,-1]]:
+   ui.restart(42);ui.get_viewport().size_changed.emit();await t.frames(4)
+   while ui.game.state.hand.size()<run[0]: preload("res://tests/curse_cases.gd").give(ui.game,"strain")
+   ui.game.Cards.request_retain(ui.game,2);ui.render();await t.frames(4)
+   var bar=ui.find_child("RetainSelectionBar",true,false)
+   var options=TargetQueries.facts(ui.view,"retain").filter(func(c):return c.payload.kind=="retain")
+   var faces=options.map(func(c):return t.candidate_button(c))
+   if bar==null or options.size()!=run[0] or null in faces or bool(ui.battle_regions.coarse)!=(dpi==405): crowded.append([dpi,run,"fixture",options.size()]);continue
+   var places=faces.map(func(face):return face.get_global_rect())
+   var steps=range(1,places.size()).map(func(i):return places[i].position.x-places[i-1].position.x)
+   if not page.encloses(bar.get_global_rect()) or not places.all(func(place):return bar.get_global_rect().encloses(place)): crowded.append([dpi,run,"off the page or the bar",bar.get_global_rect(),places[0],places[-1]])
+   if run[0]==6 and not steps.all(func(step):return is_equal_approx(step,places[0].size.x+8.0)): crowded.append([dpi,run,"gap",steps])
+   if not steps.all(func(step):return step>=float(ui.battle_regions.hit)): crowded.append([dpi,run,"strip",steps])
+   var point=Vector2(places[-1].position.x+2.0 if run[1]<0 else minf(places[0].end.x,places[1].position.x)-2.0,places[0].get_center().y)
+   await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.mouse_button(point,MOUSE_BUTTON_LEFT,false)
+   var kept=ui.game.state.hand.filter(func(card):return card.retain_until>=0).map(func(card):return card.uid)
+   if kept!=[options[run[1]].payload.uid]: crowded.append([dpi,run,"keeps",kept,options[run[1]].payload.uid])
+ t.check(crowded.is_empty(),"METRICS six cards to keep stand 8 apart, a full hand of them overlaps inside the bar on the page of both columns, and the visible strip of a card keeps that card: "+str(crowded))
  ui.density_override=0.0;ui._set_language("zh_CN");ui.restart(42);ui.get_viewport().size_changed.emit();await t.frames(4)
- t.check(covered.is_empty(),"METRICS the bar of the cards to keep leaves the powers key of the coarse column free and the desktop bar in its place: "+str(covered))
+ t.check(covered.is_empty(),"METRICS the bar of the cards to keep stands on the page above the powers key of both columns and its options take a click: "+str(covered))
 
 # Stack shot body: eyes and palm fold to "+1", thigh to the most a slot holds; the 0.2 pieces clear
 # in one press (glow).
@@ -3037,12 +3074,13 @@ static func palette_override_reaches_built_colours(t) -> void:
  await t.frames()
 
 # Resident leaf rects of layout v2 at one wall position; containers (portrait_column, top_bar,
-# stage, tree_bounds, filter, detail_overlay) only bound their children and join no pair.
-const V2_LEAVES=["body_plus","vitals","items","nav","relics","enemy_stage","ribbon","energy","mana_bottle","mana_stock","mana_deposit","mana_withdraw","action_caption","card_band","draw_pile","discard_pile","action_orb","end_turn","surrender","skip_show"]
-const V2_CONTROLS=["body_plus","items","nav","relics","energy","mana_deposit","mana_withdraw","draw_pile","discard_pile","action_orb","end_turn","surrender","skip_show"]
+# stage, tree_bounds, filter, detail_overlay) only bound their children and join no pair. The "+" stands on
+# a corner of the portrait's area.
+const V2_LEAVES=["pleasure_pillar","portrait_art","column_foot","body_plus","items","nav","relics","enemy_stage","ribbon","energy","mana_bottle","mana_stock","mana_deposit","mana_withdraw","action_caption","card_band","draw_pile","discard_pile","action_orb","end_turn","surrender","skip_show"]
+const V2_CONTROLS=["column_foot","body_plus","items","nav","relics","energy","mana_deposit","mana_withdraw","draw_pile","discard_pile","action_orb","end_turn","surrender","skip_show"]
 # Keys of BattleMetrics.regions at commit eb0559b, before the layout v2 keys were added.
 const V2_SUPERSEDED=["canvas","hero_stage","hero_status","enemy_stage_left","enemy_stage_width","hand_card_height","side_dock","overlay","hit"]
-const V2_NESTED={"body_plus":"portrait_column","vitals":"portrait_column","items":"top_bar","nav":"top_bar","draw_pile":"card_band","discard_pile":"card_band","hero":"stage","hero_status":"stage"}
+const V2_NESTED={"pleasure_pillar":"portrait_column","portrait_art":"portrait_column","column_foot":"portrait_column","body_plus":"portrait_art","items":"top_bar","nav":"top_bar","draw_pile":"card_band","discard_pile":"card_band","hero":"stage","hero_status":"stage"}
 # The palette-switch survivor (MoonlitGallery) repaints through its rest setter only when a token
 # it paints changed. The test writes rest directly with its current value: that is the exact write
 # ui/main.gd makes on every in-run render, without a full render rebuilding unrelated nodes.
@@ -3088,6 +3126,23 @@ static func relative_luminance(c: Color) -> float:
 static func contrast_ratio(a: Color, b: Color) -> float:
  var la: float=relative_luminance(a);var lb: float=relative_luminance(b)
  return (maxf(la,lb)+0.05)/(minf(la,lb)+0.05)
+
+# Rendered-pixel reading of a number that stands on a plain plate: the brightest pixel in each digit's advance
+# box as a share of text.body's relative luminance. Returns [[character, share], ...].
+static func plate_number_digits(image: Image, label: Label, body: Color) -> Array:
+ var to_px: Transform2D=label.get_viewport().get_final_transform()*label.get_global_transform_with_canvas()
+ var font: Font=label.get_theme_font("font");var size=label.get_theme_font_size("font_size")
+ var start=(label.size.x-font.get_string_size(label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x)/2.0
+ var out=[]
+ for i in range(label.text.length()):
+  if not label.text[i] in "0123456789": continue
+  var from: Vector2=to_px*Vector2(start+font.get_string_size(label.text.left(i),HORIZONTAL_ALIGNMENT_LEFT,-1,size).x,0.0)
+  var to: Vector2=to_px*Vector2(start+font.get_string_size(label.text.left(i+1),HORIZONTAL_ALIGNMENT_LEFT,-1,size).x,label.size.y)
+  var brightest=0.0
+  for y in range(int(from.y),int(to.y)):
+   for x in range(int(from.x),int(to.x)): brightest=maxf(brightest,relative_luminance(image.get_pixel(x,y)))
+  out.append([label.text[i],snappedf(brightest/relative_luminance(body),0.001)])
+ return out
 
 # Rendered-pixel reading of one bar number over its bar's fill (the fill stylebox colour, drawn from the
 # left over value/max of the width; 3 px kept clear of each rounded end). Every digit whose advance box
@@ -3215,7 +3270,7 @@ static func palette_contrast_floors(t) -> void:
   var merged=Palette.palette(id);var override: Dictionary=Palette.PALETTES.get(id,{})
   t.check(override.size()<Palette.TOKENS.size() and Palette.TOKENS.all(func(k):return merged[k]==(override[k] if override.has(k) else Palette.DEFAULT_PALETTE[k])),"PALETTE CONTRAST "+String(id)+" reads its override where written and the default table for every missing token")
  t.check(Palette.palette(&"nobody")==Palette.DEFAULT_PALETTE,"PALETTE CONTRAST an unregistered character reads the default table")
- # Both pages that build bar numbers: the battle page (portrait column and enemy stage) and the map
+ # Both pages that build bar numbers: the battle page (left column and enemy stage) and the map
  # page (resource frame), with pleasure above 0 and a capture bind so every bar is built.
  var ui=t.ui
  for id in ["original","witch"]:
@@ -3235,11 +3290,12 @@ static func palette_contrast_floors(t) -> void:
   collect.call(["MainManaValue","MainOverloadValue","MainGuardBindValue"])
   ui.show_route=false
   t.check(rows.size()==7 and rows.all(func(row):return row[1]),"PALETTE CONTRAST palette_contrast_floors "+id+": the mana, pleasure, capture and enemy-health bar numbers keep text.body and carry a full resource_bar.number_shadow outline, no shadow: "+str(rows))
- # Rendered pixels (bar_number_digits) at 1280x720 and 1920x1080 for both characters: mana, pleasure,
- # the capture bind and the first enemy's health at 55% (the other enemies full), so the leading digits
+ # Rendered pixels (bar_number_digits) at 1280x720 and 1920x1080 for both characters: mana, the capture
+ # bind and the first enemy's health at 55% (the other enemies full), so the leading digits
  # of every kind sit over its fill and the rest straddle its edge. Each digit over a fill reaches 0.9
  # of text.body's luminance at its brightest stroke pixel (a thin stroke blended into its outline reads
- # grey) and keeps a full dark edge against the fill.
+ # grey) and keeps a full dark edge against the fill. The numbers of the pleasure pillar stand on a plate
+ # of their own, away from its liquid: there the brightness of each digit alone counts.
  var old_size=t.root.size
  for size in [Vector2i(1280,720),Vector2i(1920,1080)]:
   t.root.size=size;ui.get_viewport().size_changed.emit();await t.frames(8)
@@ -3254,14 +3310,17 @@ static func palette_contrast_floors(t) -> void:
    await t.move_mouse(Vector2(4,4));await t.frames(8)
    var image=t.root.get_texture().get_image()
    var body: Color=Palette.color(&"text.body")
-   var pairs=[["HeroMana","HeroManaValue"],["HeroOverload","HeroOverloadValue"],["HeroGuardBind","HeroGuardBindValue"]]
+   var pairs=[["HeroMana","HeroManaValue"],["HeroGuardBind","HeroGuardBindValue"]]
    for shown in ui.view.enemies: pairs.append(["EnemyHp_"+String(shown.id),"EnemyHpValue_"+String(shown.id)])
    var faults=[]
    for pair in pairs:
     var bar=ui.find_child(pair[0],true,false);var label=ui.find_child(pair[1],true,false)
     var digits: Array=bar_number_digits(image,label,bar,body) if bar is ProgressBar and label is Label else []
     if digits.is_empty() or not digits.all(func(d):return d[1]>=0.9 and d[2]): faults.append([pair[1],digits])
-   t.check(ui.applied_palette==id and faults.is_empty(),"PALETTE CONTRAST palette_contrast_floors "+id+" "+str(size)+": every digit over a bar fill reaches 0.9 of text.body at its brightest stroke and keeps a full dark edge (>= 3.0 against the fill): "+str(faults))
+   for name in ["HeroOverloadValue","HeroOverloadMaximum"]:
+    var digits: Array=plate_number_digits(image,ui.find_child(name,true,false),body)
+    if digits.is_empty() or not digits.all(func(d):return d[1]>=0.9): faults.append([name,digits])
+   t.check(ui.applied_palette==id and faults.is_empty(),"PALETTE CONTRAST palette_contrast_floors "+id+" "+str(size)+": every digit over a bar fill reaches 0.9 of text.body at its brightest stroke and keeps a full dark edge (>= 3.0 against the fill), and every digit of the pleasure pillar's plate is as bright: "+str(faults))
  t.root.size=old_size;ui.get_viewport().size_changed.emit();await t.frames(8)
  ui.selected_character="original";ui.restart(42);await t.frames()
 

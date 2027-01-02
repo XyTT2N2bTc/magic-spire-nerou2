@@ -31,6 +31,7 @@ const DOMAINS=[
  {"path":"spire-godot/ui/battle/mana_bottle.gd","domains":["FLASK"],"reason":"魔瓶瓶身与旁边的圆键只由 ui/mana_flask.gd 持有，由魔瓶界面用例按 FLASK 断言"},
  {"path":"spire-godot/ui/battle/restraint_detail.gd","domains":["LOOK"],"reason":"只看模式的详情卡只由脱缚选择界面固定，由主动查看的真实输入用例验证"},
  {"path":"spire-godot/ui/battle/restraint_summary.gd","domains":["LOOK"],"reason":"总览牌只由 ui/main.gd 在只看模式构建，由主动查看的真实输入用例验证"},
+ {"path":"spire-godot/ui/battle/pleasure_pillar.gd","domains":["PILLAR"],"reason":"快感竖柱只由 ui/main.gd 持有，由捕缚界面用例按 PILLAR 断言其档位、液面与配色"},
  {"path":"spire-godot/ui/battle/restraint_picker.gd","domains":["RESTRAINT"],"reason":"脱缚选择界面只由 ui/main.gd 构建，由脱缚选择界面的真实输入用例验证"},
  {"path":"spire-godot/ui/drag_targets.gd","domains":["DRAG"],"reason":"拖放接收器由 ui/main.gd 接线，由真实拖放用例按 DRAG 断言验证"},
  {"path":"spire-godot/ui/enchantment_screen.gd","domains":["ENCHANT"],"reason":"附魔界面经奖励页构建，由真实指针流程验证"},
