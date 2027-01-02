@@ -221,6 +221,7 @@ flowchart LR
 - 详情卡：深色背景、细金边、装备小图和一列布局；效果正文独立滚动；浏览与选牌时详情栏宽 576（`ui/battle/body_overlay.gd::detail_rect`），浏览时按内容收高，长列表滚动。点击带图装备行展开操作，图按原比例占 96×100 的展示区；拖牌／焦点高亮沿用原按钮内边距，
   避免高亮时改变部位按钮高度。
 - 页签、部位按钮与目标格的命中区不低于 56；保留牌不进详情层，改在手牌上方的保留选择条（`RetainSelectionBar`）。
+  粗粒度列里它的下沿落在能力区键上沿，内容增高时向上伸展，跳过键与说明排在牌的下方；桌面列左上角在 (384,420)。判据 `tests/display_ui_cases.gd::battle_metrics_geometry`。
 
 ### 耐久条与严密度显示
 
@@ -236,7 +237,9 @@ flowchart LR
 - 魔瓶表示现在能用的魔力：自瓶底到满线（瓶颈根部）是自身魔力占上限的份额，临时魔力是压在其上的另一种颜色，交界有一道暗线，层内有气泡。越过满线的部分先进瓶颈；超出上限的 25% 后瓶塞离口，其余沿两肩溢下，超出一倍时溢流最长。
   瓶身写自身魔力，有临时魔力时其上另写「+n」。存储只是瓶旁的「存储 n」，不画进瓶里。
 - 魔力文字只有一种写法：`ui/main.gd::_mana_parts` 给出自身部分与「+」临时部分，魔瓶分两行写，资源条经 `ui/main.gd::_mana_text` 写成 `a+b/max`，没有临时魔力时是 `a/max`。资源条上临时部分同样另用一种颜色，到条尾为止。
-- 页面上全部魔力显示只由 `ui/main.gd::_show_mana` 写：填充与液面跟随数字动画（`ui/resource_feedback.gd::update_numbers`），文字与临时部分直接是提交后的数值；开启「减弱卡牌动效」时填充与液面也当帧到位，气泡静止。
+- 魔瓶与魔力资源条（`MainMana`、`HeroMana`）的动画与每次刷新的末次写入归 `ui/main.gd::_show_mana`；资源条建立与就地更新在它之前由 `ui/main.gd::_resource_meter`、`ui/main.gd::_sync_stage_meter` 写。
+  没有战斗场景的页面上的存储余额由 `ui/mana_flask.gd::build` 写，商店两个余额由 `ui/shop_screen.gd` 写。数值都经同一个格式函数 `core/game.gd::number`。
+  填充与液面跟随数字动画（`ui/resource_feedback.gd::update_numbers`），文字与临时部分直接是提交后的数值；开启「减弱卡牌动效」时填充与液面也当帧到位，气泡静止。
 - 「＋」「－」常驻，没有面板与开合状态：能否使用与原因只读 `flask` 事实行，次数只读 `view.mana_flask`。灰显时位置与大小不变，说明里写该行原因，有次数上限时另写本回合还可存取几次。点可用的键提交一次存取，数值、液面与资源条同帧更新；提交后指针或键盘焦点仍在键上时，说明按新的事实行重新显示。
   键跨提交复用，按下或显示说明时才取当前行（`ui/mana_flask.gd::_row`）；存取键只由 `ui/mana_flask.gd::transfer_key` 建。
 - `ui/battle/mana_bottle.gd` 只绘制：数值与文字由 `ui/mana_flask.gd` 交入，液体只按 `ui/battle/mana_bottle.gd::layers` 画。

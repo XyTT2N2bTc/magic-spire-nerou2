@@ -43,7 +43,7 @@
 
 `ui/main.gd` 的 `ENEMY_STAGE_LEFT`、`ENEMY_STAGE_WIDTH`、`HERO_STAGE_RECT`、`HERO_STATUS_RECT` 保留原名，改为读区划缓存的只读属性；
 `ui/main.gd::_hand_place_row` 读同一缓存的 `hand_transit` 与 `hand_card_height`，经 `ui/battle/hand_fan.gd::slots` 排扇形。
-新呈现者读的区划键：`hand_transit`（手牌扇形）、`action_orb`、`action_caption`（圆钮旁的字）、`tree_center`、`tree_radii`、`tree_bounds`、`tree_hit`（行动轮盘；`tree_hit` 是打开后各节点的命中直径）、`side_dock`（立绘坞）、`overlay`（详情层）、`hit`（命中区令牌，收起的圆钮与详情层行高同源）；`ui/main.gd::_build_energy_and_piles` 与 `ui/main.gd::_build_turn_keys` 读 `energy`、`powers_transit`、`draw_pile`、`discard_pile`、`end_turn`、`surrender`，`ui/mana_flask.gd` 读 `mana_bottle`、`mana_stock`、`mana_deposit`、`mana_withdraw`；`ui/main.gd::_beside_bottle` 读 `card_band` 的左沿，使手牌区上方的面板不盖住瓶旁的键。
+新呈现者读的区划键：`hand_transit`（手牌扇形）、`action_orb`、`action_caption`（圆钮旁的字）、`tree_center`、`tree_radii`、`tree_bounds`、`tree_hit`（行动轮盘；`tree_hit` 是打开后各节点的命中直径）、`side_dock`（立绘坞）、`overlay`（详情层）、`hit`（命中区令牌，收起的圆钮与详情层行高同源）；`ui/main.gd::_build_energy_and_piles` 与 `ui/main.gd::_build_turn_keys` 读 `energy`、`powers_transit`、`draw_pile`、`discard_pile`、`end_turn`、`surrender`，`ui/mana_flask.gd` 读 `mana_bottle`、`mana_stock`、`mana_deposit`、`mana_withdraw`；`ui/main.gd::_beside_bottle` 读 `card_band` 的左沿，使手牌区上方的面板不盖住瓶旁的键；`ui/main.gd::_retain_bar` 在粗粒度列读 `powers_transit` 的上沿，使保留选择条不盖住能力区键。
 详情层矩形只由 `ui/main.gd::_body_overlay_area` 派生（`overlay` 截去立绘列），经 `ui/main.gd::_body_overlay_sync` 交给 `ui/battle/body_overlay.gd`（其静态矩形函数收 `(regions, area)`）。
 层级按 `docs/record/proposals/battle-rewrite.md` 第 4.1 节：详情层 170、详情列与卡列 180 < 收起的行动轮盘 `ui/main.gd::ACTION_PANEL_Z` 190 < 悬停放大的手牌 200（`ui/card_face.gd::_hover`）< 打开的轮盘的压暗 `ui/main.gd::BATTLE_FILTER_TREE_Z` 205 < 打开的轮盘 206 < 拖放提示 220、抽屉 228／230、拖牌幽灵 240 < 模态 300 起。
 鼠标取点按同级次序而不按 `z_index`：轮盘打开时 `ui/main.gd::_raise_action_tree` 把压暗层与轮盘依次移到同级控件之后（抽屉打开时排在抽屉层之前，并经 `ui/battle/action_tree.gd::cover` 停住轮盘的逐帧）。
@@ -54,6 +54,7 @@
 
 第二版区划键（`docs/record/proposals/battle-rewrite-v2.md` 第 3.2、5.2 节）与上面的旧键并存；旧键在其读者迁走前保持原值。
 - 两列共用：`portrait_column`、`hero_x0`、`filter`、`tree_center`、`tree_bounds`。按 `coarse` 分桌面列与粗粒度列：`body_plus`、`vitals`、`top_bar`、`items`、`nav`、`relics`、`stage`、`wall_step`、`hero_box`、`hero_status_box`、`ability_ring`、`enemy_stage`、`enemy_rows`、`ribbon`、`energy`、`powers_transit`、`mana_bottle`、`mana_stock`、`mana_deposit`、`mana_withdraw`、`card_band`、`draw_pile`、`discard_pile`、`hand_transit`、`action_caption`、`action_orb`、`end_turn`、`surrender`、`tree_hit`、`tree_radii`、`park`。
+- 底部的键（`energy`、`powers_transit`、`mana_deposit`、`mana_withdraw`、两个牌堆、`end_turn`、`surrender`）的大小是各列的固定值，不随 `hit` 变：桌面列按 `hit`＝56、粗粒度列按 `hit`＝102 给出。`hit` 在 103～112（桌面列在 57～79）时，其中有的键略小于 `hit`；只有收起的圆钮（`action_orb`）随 `hit` 放大。
 - 派生：`detail_overlay` 两列都等于 `stage`。画布变宽只伸展 `enemy_stage`。
 - 第二版手牌带叫 `card_band`、身体详情层叫 `detail_overlay`（`overlay` 是旧键）。
 - 过渡键：`hand_transit` 让现有大小的手牌排在两个牌堆之间，手牌改用 `card_band` 的尺寸后删除；`powers_transit` 把能力区放在能量上方，能力改为环绕人像后删除。
