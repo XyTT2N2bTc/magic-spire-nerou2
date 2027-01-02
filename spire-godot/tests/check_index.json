@@ -2151,7 +2151,7 @@
       ]
     }
   },
-  "generated_from": "7d25fa422c8198ca801e3d6fb53f5211fe36e4b69e90154b18fe2bac642e8671",
+  "generated_from": "df66ec2b22cb4a9ddf284cde819267b83b907f9edf6bac94602cb41ef68cb2c2",
   "registries": {
     "rule": [
       "drone_operator",
