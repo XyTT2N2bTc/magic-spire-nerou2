@@ -793,16 +793,16 @@
 
 **只读出口**（拟增 `Game.release_outcome(payload)`，实现放 `core/release_view.gd`，与 `Game.target_refusals`、`Game.candidate_detail` 同列于 `docs/spec/ondemand-copy.md`「只读入口」）
 
-- **同一算法**：不写第二套估算。沿用 `core/equipment_replacement.gd::plan` 的试算办法：把 `state` 换成 `_trial_copy`，付掉费用与魔力，跑真实结算函数与 `_cleanup`，读各件耐久，再换回原 `state`。为此把 `core/card_effects.gd::play` 中施法判定之后的部分原样抽成拟增 `settle`，正式打出与试算都调用它；施法判定留在 `play` 里，试算不做，只交回成功率。
+- **同一算法**：不写第二套估算。沿用 `core/equipment_replacement.gd::plan` 的试算办法：把 `state` 换成 `trial_copy`，付掉费用与魔力，跑真实结算函数、`_cleanup` 与 `core/capture_bind.gd::observe`，读各件耐久与捕缚进度，再换回原 `state`。为此把 `core/card_effects.gd::play` 中施法判定之后的部分原样抽成拟增 `settle`，正式打出与试算都调用它；施法判定留在 `play` 里，试算不做，只交回成功率。
 - **随机不读、不推进、不泄露**：`_sweep_hit` 里「从并列中挑一件」统一经 `core/game.gd::_tie_index`：正式打出时照旧掷 `_random_index`，试算时不掷，而是对每个并列各跑一支。每件取各支的最低与最高耐久；支数上限 4（`core/release_view.gd::OUTCOME_BRANCHES`），超过就停，没算完的件标「结果不定」。
-  试算期间 `_random_index` 被任何其它调用触到并且候选多于一件时，立即停止该支，未结算的件同样标「结果不定」。因此返回值不依赖随机种子：换一个种子，返回逐字相同。
-- **返回**：全新字典 `{valid, reason, chance, complete, pieces:{<束具 id>:{before, low, high}}, bind:{before, low, high}}`。`low==high` 为确定；为 0 即取下。
+  试算期间 `_random_index` 被任何其它调用触到并且候选多于一件时，不掷随机、取第一项继续结算，到下一段顺延时停止该支；此后耐久或捕缚进度有变化或还有顺延段，未结算的件同样标「结果不定」。敌人意图的重排不进试算（`core/game.gd::_replans_intents`）：意图不决定束具与进度。因此返回值不依赖随机种子：换一个种子，返回逐字相同。
+- **返回**：全新字典 `{valid, reason, chance, complete, pieces:{<束具 id>:{before, low, high}}, bind:{before, low, high}}`。`low==high` 为确定；为 0 即取下。不定时 `bind` 为 0 至 `core/capture_bind.gd::BIND_MAXIMUM`；当前没有捕缚且场上没有能施加捕缚的敌人时为 0 至 0。
 - **不留痕**：`state`、随机计数、`version`、日志、快照都不变；`plan` 已示范要保存并还原 `_resource_feedback` 与 `_rope_trial`，这里另有 `_card_feedback`、`_card_notices`、`_copy_context`、`_recovery_target`、`_magic_failed`、`_energy_pressure_pending`、`_card_energy_pressure_pending`、`_capture_energy_pending`、`_transition_log`、`_transition_written`。
 - **耗时**：只在预览出现的那一刻算一次，按 `view.version`、牌 uid、面缓存；不进 View、不进每帧、不进普通点击路径。一支就是一次完整结算，耗时随束具数与支数增长。实测：8 件、X＝2、2 支约 13 毫秒；24 件、X＝3、4 支约 160 毫秒。要求寻常局面不超过 50 毫秒、满身束具不超过 250 毫秒；超出就再降支数上限，不改成近似算法。
-- **口径**：返回的是这张牌自己结算完的结果。付能量引起的牵扯、行动结束后的遗物与快感结算不算在内；它们若改变束具，见第 15 节假设。
+- **口径**：返回的是这张牌自己结算完的结果，捕缚进度随取下束具的扣减算在内。付能量引起的牵扯与捕缚触发、行动结束后的遗物与快感结算不算在内；它们若改变束具，见第 15 节假设。
 - **逐件一致的证明**：夹具逐张打出，没有并列时每件实际耐久等于预览；有并列时换多个种子，实际值必落在 `[low, high]` 内且两端都出现过；调用前后 `export_snapshot()` 与随机计数相同；把 `settle` 换成另一份数值即红。
 
-**顺带改准**：`release_preview.after` 现在没有扣掉附魔的「坚韧」耐久，也没有计入绳艺大师的封绳与减伤（`core/game.gd::_apply_equipment_damage` 里有，`core/release_view.gd::preview` 里没有），会把解不掉的件画成半透明。片二十一把「伤害落到耐久上」抽成一个不改状态的拟增函数，结算与预览共用，并补 `also`（经 `core/game.gd::_strain_release_root`）。
+**顺带改准**：`release_preview.after` 现在没有扣掉附魔的「坚韧」耐久，也没有计入绳艺大师的封绳与减伤（`core/game.gd::_apply_equipment_damage` 里有，`core/release_view.gd::preview` 里没有），会把解不掉的件画成半透明。片二十一把「伤害落到耐久上」抽成一个不改状态的拟增函数，结算与预览共用，并补 `also`：随这一击一起消失的其它 id，含破开的套体的附属部件、失去主体的固定带与端点消失的链接绳（判据与 `core/game.gd::_cleanup` 共用 `core/game.gd::_strap_held`、`core/game.gd::_link_held`）。
 
 ### 7.3 布局（拟增 `ui/battle/radial_layout.gd`，纯函数）
 
@@ -1597,7 +1597,7 @@ flowchart LR
 - 域：第 7.2.5 节「只读出口」与「顺带改准」；人已允许规则内核加这个只读查询。输入域：`full_escape`、`henshin`、`hannya_henshin`、`witch_authority` 的拘束束具面在 `battle`、`prepare`、`rest`、`prison` 可打出的各相位；其它载荷返回 `valid=false`。
 - 改：`core/card_effects.gd`（`play` 抽出 `settle`，`_sweep_hit` 收 `pick`）；`core/release_view.gd`（拟增 `outcome`，`preview` 加 `also` 并改用共用的耐久落点函数）；`core/game.gd`（拟增 `release_outcome` 转发、试算期的 `_random_index` 守卫、从 `_apply_equipment_damage` 抽出不改状态的落点计算）；`core/rope_master.gd::card_damage`（查询与消耗分开）。
 - 依赖表：上列文件；`tests/follow_through_cases.gd`、`tests/hannya_cases.gd`、`tests/liberating_grace_cases.gd`、`tests/witch_expansion_cases.gd`、`tests/rope_master_cases.gd`、`tests/enchantment_cases.gd`、`tests/architecture_cases.gd`、`tests/mutations.json`；`docs/spec/ondemand-copy.md`（只读入口表）、`docs/spec/equipment-query-seam.md`（作用域清单）。
-- 依赖边：`core/release_view.gd` → `core/card_effects.gd`、`core/equipment_replacement.gd::_trial_copy`（改为公开名时同批改调用处）。不得：改任何结算数值、随机域与掷骰次序；在 View 里调用 `release_outcome`；另写伤害公式。
+- 依赖边：`core/release_view.gd` → `core/card_effects.gd`、`core/equipment_replacement.gd::trial_copy`。不得：改任何结算数值、随机域与掷骰次序；在 View 里调用 `release_outcome`；另写伤害公式。
 - 门禁：`& tools/check.ps1 -Suite runner,architecture,card_expansion,witch_character,rope_master,enchantments,replacement,persistence`；`& tools/check-docs.ps1`；另在片内加一组固定种子的整局对照，改前改后的 `export_snapshot()` 逐字节相同。
 
 ```gherkin

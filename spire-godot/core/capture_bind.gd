@@ -221,6 +221,7 @@ static func observe(g) -> void:
   if g.state.guard_bind.sources.is_empty(): clear_bind(g)
  var fixed=fixed_posture(g)
  if fixed!="": g.state.posture=fixed
+ if not g._replans_intents(): return
  for enemy in g.state.enemies:
   if enemy.gone or kind(g,enemy)=="": continue
   var expected=required_intent(g,enemy)

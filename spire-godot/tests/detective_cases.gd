@@ -5,11 +5,47 @@ const Save=preload("res://tests/persistence_cases.gd")
 const Battle="succubus_detective_solo"
 
 static func run(t) -> void:
+ outcome_capture(t)
  cuffs(t)
  rotation(t)
  provoke(t)
  var g=Game.new(71,true,Battle)
  t.check(Battle in g.Tower.strong_groups(1) and Battle not in g.Tower.strong_groups(0) and Battle not in g.Tower.available_weak_groups(1,[]),"DETECTIVE only the Act II strong pool draws the solo encounter")
+
+# The outcome query counts the bar the way the real play does: an unregistered piece refunds nothing, a cuff
+# and a registered piece refund theirs, and a bar that reaches zero is certain although the capture ends.
+static func outcome_capture(t) -> void:
+ var Piece=preload("res://tests/follow_through_cases.gd")
+ for lows in [["plain"],["wrist","fitted"],["wrist","ankle","fitted"]]:
+  var g=Game.new(42,true,Battle)
+  var pieces={"plain":Piece.piece(g,"calf","mid_calf",100,100)}
+  t.action(g,"end")
+  var cuffs=g.state.enemies[0].detective_cuffs
+  for slot in cuffs: pieces[slot]=g._equipment(cuffs[slot])
+  pieces.fitted=Piece.piece(g,"thigh","mid_thigh",10,10)
+  var before=float(g.state.guard_bind.progress)
+  var value=before-40.0
+  var expected: float={1:before,2:20.0,3:0.0}[lows.size()]
+  for key in lows: pieces[key].durability=0.05
+  var row=escape(t,g,2)
+  var shown=g.release_outcome(row.payload)
+  t.check(value>0.0 and row.valid and shown.valid and shown.complete and shown.bind.before==before and shown.bind.low==expected and shown.bind.high==expected,"DETECTIVE OUTCOME capture bar of the query: "+str([lows,value,shown]))
+  t.check(Piece.submit(t,g,row) and Piece.lands(g,shown,true) and g.state.guard_bind.is_empty()==(expected==0.0),"DETECTIVE OUTCOME equals the real play: "+str([lows,g.state.guard_bind]))
+ # Past the branch cap nothing is promised about the bar either.
+ var g=Game.new(42,true,Battle)
+ for at in [["thigh","thigh_root"],["thigh","mid_thigh"],["calf","mid_calf"]]: Piece.tie_group(g,at[0],at[1])
+ t.action(g,"end")
+ var row=escape(t,g,2)
+ var shown=g.release_outcome(row.payload)
+ t.check(shown.valid and not shown.complete and shown.bind.low==0.0 and shown.bind.high==g.CaptureBind.BIND_MAXIMUM,"DETECTIVE OUTCOME an untried branch leaves the whole bar open: "+str(shown))
+ t.check(Piece.submit(t,g,row) and Piece.lands(g,shown,false),"DETECTIVE OUTCOME open answer holds the real play")
+
+# The card sits inside the hand: the cuffs lock its two edges.
+static func escape(t,g,energy: int) -> Dictionary:
+ var card=preload("res://tests/curse_cases.gd").give(g,"full_escape")
+ g.state.hand.erase(card);g.state.hand.insert(1,card)
+ g.state.energy=energy
+ return t.find_action(g,"card",{"uid":card.uid,"free":false,"self_target":true})
 
 static func unlock(t,g,id: String) -> bool:
  var c=t.grant_fixture_card(g,"unlock")

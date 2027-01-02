@@ -369,6 +369,7 @@ static func hogtie(g, boss: Dictionary, grade: int) -> void:
 
 static func refresh_intents(g, boss: Dictionary) -> void:
  # Publish changed priorities immediately, preserving a delayed unchanged action.
+ if not g._replans_intents(): return
  var next=plan(g,boss)
  if next.kind!=boss.intent.get("kind",""): boss.intent=next
  var helper=assistant(g)

@@ -298,11 +298,13 @@ static func left(g, id: String) -> float:
  var item=g._equipment(id)
  return 0.0 if item.is_empty() else maxf(0.0,item.durability)
 
-# Every piece of the answer holds what the real play left; `exact` also requires a certain answer.
+# Every piece and the capture bar of the answer hold what the real play left; `exact` also requires a certain answer.
 static func lands(g, out: Dictionary, exact: bool) -> bool:
- for id in out.pieces:
-  var row=out.pieces[id]
-  var now=left(g,id)
+ var rows=out.pieces.keys().map(func(id):return [out.pieces[id],left(g,id)])
+ rows.append([out.bind,float(g.state.guard_bind.get("progress",0.0))])
+ for pair in rows:
+  var row=pair[0]
+  var now=pair[1]
   if now<row.low-0.000001 or now>row.high+0.000001 or (exact and (not is_equal_approx(row.low,row.high) or not is_equal_approx(row.low,now))): return false
  return true
 
@@ -391,11 +393,29 @@ static func outcome_branch_cap(t) -> void:
   for group in pieces:
    var inner=shown.pieces[group[0].id]
    var certain=shown.pieces[group[2].id]
+   var cover_high=0.0 if count==2 or group==pieces[0] else certain.before
    if count==3: t.check(inner.low==0.0 and inner.high==inner.before,"OUTCOME untried piece spans nothing to its current durability")
    else: t.check(inner.low<inner.high and inner.high==inner.before,"OUTCOME tried piece keeps its two real ends: "+str([count,pieces.find(group),inner,shown.pieces]))
-   t.check(certain.high<=certain.before,"OUTCOME cover stays bounded")
+   t.check(certain.low==0.0 and certain.high==cover_high,"OUTCOME a cover is off for certain once tried and open while untried: "+str([count,pieces.find(group),certain]))
   t.check(shown.pieces[pieces[0][2].id].high==0.0,"OUTCOME piece removed before the first open tie stays certain")
   t.check(submit(t,g,row) and lands(g,shown,false),"OUTCOME capped answer still holds the real result "+str(count))
+ # Five equal pieces under one leg sleeve: slipping it off opens five branches at once, one past the cap.
+ # The slip face is used because a strain must start at the tightest piece of the part.
+ var g=fresh(11)
+ var five=["mid_calf","mid_calf","mid_calf","below_knee","below_knee"].map(func(point):return piece(g,"calf",point,6,10))
+ var sleeve=g._install_assembly("leg","lower","fixture",3,2)
+ var installed: bool=not sleeve.is_empty() and five.all(func(item):return not item.is_empty())
+ t.check(installed,"OUTCOME five tied pieces and their sleeve are legal equipment")
+ if not installed: return
+ for part in sleeve.components:
+  if part.part!="body": part.durability=0.0
+ g._cleanup()
+ g._composite_body(sleeve).durability=0.1
+ g.state.energy=2
+ var row=escape(t,g,true)
+ var shown=g.release_outcome(row.payload)
+ t.check(shown.valid and not shown.complete,"OUTCOME a five-way tie is past the cap: "+str(shown))
+ t.check(submit(t,g,row) and lands(g,shown,false),"OUTCOME five-way answer still holds the real result")
 
 static func outcome_unlisted_roll(t) -> void:
  var g=fresh(5)
@@ -406,7 +426,7 @@ static func outcome_unlisted_roll(t) -> void:
  g.state.discard.append_array(g.state.draw);g.state.draw.clear()
  var rng=g.state.rng.duplicate()
  var shown=g.release_outcome(row.payload)
- t.check(shown.valid and not shown.complete and g.state.rng==rng and shown.pieces[pieces[2].id].high==0.0 and shown.pieces[pieces[0].id].low==0.0 and shown.pieces[pieces[0].id].high==6.0,"OUTCOME a shuffle in mid sweep stops the branch without rolling: "+str(shown))
+ t.check(shown.valid and not shown.complete and g.state.rng==rng and shown.pieces[pieces[2].id].high==0.0 and shown.pieces[pieces[0].id].low==0.0 and shown.pieces[pieces[0].id].high==6.0 and shown.bind.low==0.0 and shown.bind.high==0.0,"OUTCOME a shuffle in mid sweep stops the branch without rolling: "+str(shown))
  t.check(submit(t,g,row) and g.state.rng.deck>rng.deck and lands(g,shown,false),"OUTCOME real play does shuffle and stays inside the answer")
 
 static func outcome_refused(t) -> void:
@@ -436,9 +456,12 @@ static func outcome_refused(t) -> void:
  t.check(g.release_outcome(escape_row.payload).valid,"OUTCOME nearest accepted payload is the playable escape")
 
 static func preview_whole_release(t) -> void:
+ preview_attachments(t)
  var g=fresh(9)
- var glove=g._install_assembly("glove","long","fixture",3,2,{},"straight")
+ var glove=g._install_assembly("glove","short","fixture",3,2,{},"straight")
  var body=g._composite_body(glove)
+ var palm=piece(g,"palm","palm",6,10)
+ var link=g._install_link(body.id,palm.id,6.0,"fixture",1,[],["wrist","palm"],["wrist","palm_left"])
  glove.components.filter(func(part):return part.part=="left")[0].durability=0
  g._cleanup()
  g.state.energy=10
@@ -446,5 +469,32 @@ static func preview_whole_release(t) -> void:
  var row=t.find_action(g,"card",{"uid":card.uid,"target":body.id,"free":false})
  var shown=preload("res://core/release_view.gd").preview(g,row)
  var others=glove.components.filter(func(part):return part.id!=body.id and not part.get("independent",false)).map(func(part):return part.id)
- t.check(row.valid and shown.after==0.0 and not others.is_empty() and shown.get("also",[])==others,"PREVIEW whole release removes the chosen piece and lists the others: "+str(shown))
- t.check(submit(t,g,row) and (others+[body.id]).all(func(id):return g._equipment(id).is_empty()),"PREVIEW whole release matches the real play")
+ t.check(row.valid and not link.is_empty() and shown.after==0.0 and not others.is_empty() and shown.get("also",[])==others+[link.get("id","")],"PREVIEW whole release removes the chosen piece and lists the parts and the link that go with it: "+str(shown))
+ t.check(submit(t,g,row) and (others+[body.id,link.get("id","")]).all(func(id):return g._equipment(id).is_empty()) and not g._equipment(palm.id).is_empty(),"PREVIEW whole release matches the real play")
+
+# A single piece takes its link or reinforcement strap with it; one that stays on takes nothing.
+static func preview_attachments(t) -> void:
+ var View=preload("res://core/release_view.gd")
+ for durability in [0.1,100.0]:
+  var g=fresh(9)
+  var ankle=piece(g,"ankle","ankle",durability,100)
+  var foot=piece(g,"foot","foot",6,10)
+  var link=g._install_link(ankle.id,foot.id,6.0,"fixture")
+  var card=Give.give(g,"strain")
+  var row=t.find_action(g,"card",{"uid":card.uid,"target":ankle.id,"free":false})
+  var shown=View.preview(g,row)
+  var gone: bool=durability<1.0
+  t.check(row.valid and not link.is_empty() and (shown.after==0.0)==gone and shown.get("also",[])==([link.get("id","")] if gone else []) and shown.has("also")==gone,"PREVIEW a link goes only with a removed end: "+str([durability,shown]))
+  t.check(submit(t,g,row) and g._equipment(link.get("id","")).is_empty()==gone and not g._equipment(foot.id).is_empty(),"PREVIEW link removal matches the real play: "+str(durability))
+ var g=fresh(9)
+ var cup=g._install_special("full_cup_medium","special_2_a",3)
+ var straps=g.state.special_equipment.filter(func(item):return g.SpecialEquipment.reinforcement_matches(item,cup))
+ cup.durability=0.1
+ # The strap must be looser than the cup, or the strain has to start on the strap.
+ for strap in straps: strap.durability=0.001
+ var card=Give.give(g,"strain")
+ var row=t.find_action(g,"card",{"uid":card.uid,"target":cup.id,"free":false})
+ var shown=View.preview(g,row)
+ var ids=straps.map(func(item):return item.id)
+ t.check(row.valid and ids.size()==1 and shown.after==0.0 and shown.get("also",[])==ids,"PREVIEW a removed cup lists its reinforcement strap: "+str(shown))
+ t.check(submit(t,g,row) and (ids+[cup.id]).all(func(id):return g._equipment(id).is_empty()),"PREVIEW strap removal matches the real play")

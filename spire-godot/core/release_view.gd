@@ -23,14 +23,14 @@ static func outcome(g, payload: Dictionary) -> Dictionary:
  var before=_durabilities(g)
  var bind_before=float(g.state.guard_bind.get("progress",0.0))
  var path: Array=[]
- var low={};var high={};var bind_low=bind_before;var bind_high=0.0
+ var low={};var high={};var bind_low=g.CaptureBind.BIND_MAXIMUM;var bind_high=0.0
  var gone: Array=[]
  var complete=true
  for branch in range(OUTCOME_BRANCHES):
   var trial={"start":before,"path":path,"sizes":[],"stopped":false,"blocked_at":null,"gone":null}
   var end=_trial(g,chosen,trial)
-  # A roll nobody enumerates matters only if some piece changed after it.
-  var cut=trial.stopped or (trial.blocked_at!=null and trial.blocked_at!=end.pieces)
+  # A roll nobody enumerates matters only if some piece or the capture bar changed after it.
+  var cut=trial.stopped or (trial.blocked_at!=null and trial.blocked_at!=end)
   if cut:
    complete=false
    gone=trial.gone
@@ -51,7 +51,10 @@ static func outcome(g, payload: Dictionary) -> Dictionary:
   # Only what was already off before the first open choice is certain in an incomplete answer.
   var settled=complete or id in gone
   pieces[id]={"before":before[id],"low":low[id] if settled else 0.0,"high":high[id] if settled else before[id]}
- if not complete: bind_low=0.0;bind_high=bind_before
+ # An untried branch may raise the bar as well as lower it, or start a capture the run does not have yet.
+ if not complete:
+  bind_low=0.0
+  bind_high=g.CaptureBind.BIND_MAXIMUM if _bind_possible(g) else 0.0
  return {"valid":true,"reason":"","chance":chance,"complete":complete,"pieces":pieces,"bind":{"before":bind_before,"low":bind_low,"high":bind_high}}
 
 static func _refused(reason: String) -> Dictionary:
@@ -67,6 +70,13 @@ static func _durabilities(g) -> Dictionary:
  for item in g.action_targets(): result[item.id]=float(item.durability)
  return result
 
+# Everything the answer reports about the run, read the same way at a blocked roll and at the end.
+static func _reading(g) -> Dictionary:
+ return {"pieces":_durabilities(g),"bind":float(g.state.guard_bind.get("progress",0.0))}
+
+static func _bind_possible(g) -> bool:
+ return g.state.phase=="battle" and (not g.state.guard_bind.is_empty() or g.state.enemies.any(func(e):return not e.gone and g.CaptureBind.kind(g,e)!=""))
+
 # Every Game member a card resolution may write besides `state`, with the value a trial starts it at:
 # scratch cleared, running records copied from live, and `_scene_start` kept since only the command
 # path rewrites it. A fresh map per branch, because the branch mutates these containers.
@@ -80,7 +90,7 @@ static func _trial_start(g) -> Dictionary:
   "copy_router_failures":g.copy_router_failures.duplicate(),
   "debug_check_failures":g.debug_check_failures.duplicate(),
   "_rope_observing":false,
-  "_rope_trial":true,
+  "_rope_trial":false,
   "_capture_onset_equipment":false,
   "_copy_context":{},
   "_recovery_target":"",
@@ -104,10 +114,10 @@ static func _trial(g, chosen: Dictionary, trial: Dictionary) -> Dictionary:
  for name in start: g.set(name,start[name])
  g._outcome_trial=trial
  _run(g,chosen.duplicate(true))
- var end={"pieces":_durabilities(g),"bind":float(g.state.guard_bind.get("progress",0.0))}
+ var end=_reading(g)
  # Pieces the branch removed are reported as 0, so compare them in the same form.
  if trial.blocked_at!=null:
-  for id in trial.blocked_at:
+  for id in trial.blocked_at.pieces:
    if not end.pieces.has(id): end.pieces[id]=0.0
  g._outcome_trial={}
  g.state=original
@@ -119,6 +129,7 @@ static func _run(g, c: Dictionary) -> void:
  g._pay_mana(c.mana_payment)
  g.Cards.settle(g,c,g._card(c.payload.uid),true)
  g._cleanup()
+ g.CaptureBind.observe(g)
 
 # The first point where a branch leaves the certain path: remember what is already off.
 static func _mark_open(g) -> void:
@@ -141,7 +152,7 @@ static func trial_pick(g, size: int) -> int:
 static func trial_blocked(g) -> void:
  if g._outcome_trial.blocked_at!=null: return
  _mark_open(g)
- g._outcome_trial.blocked_at=_durabilities(g)
+ g._outcome_trial.blocked_at=_reading(g)
 
 static func regions(g, bodies: Array) -> Array:
  var result=[]
@@ -184,6 +195,8 @@ static func preview(g, c: Dictionary) -> Dictionary:
  if p.get("mode","")=="unlock" or p.get("op","")=="unlock" or (p.kind=="item_use" and g.Tools.operation(g._item(p.item).get("type",""))=="unlock"):
   if g.Equipment.is_shackle(target):
    result.headline="开锁 → 整件取下";result.after=0.0
+   var attached=_taken_along(g,target,{},result.after)
+   if not attached.is_empty(): result.also=attached
    return result
   result.headline="已上锁 → 已开锁"
   result.note="开锁后，双臂自由时可取下。" if g.Equipment.lock_only(target) else "耐久与紧度保留。"
@@ -217,13 +230,9 @@ static func preview(g, c: Dictionary) -> Dictionary:
  if direct: result.after=maxf(0,target.durability-damage)
  else:
   result.after=_landing(g,target,p,damage)
-  if not released.is_empty():
-   # The broken body takes every part that cannot stand alone, whatever the hit itself removed.
-   var body=g._composite_body(released)
-   var also=released.components.filter(func(part):return part.id==body.id or g._dependent_part(part)).map(func(part):return part.id)
-   if target.id in also: result.after=0.0
-   also.erase(target.id)
-   if not also.is_empty(): result.also=also
+  if not released.is_empty() and target.id in _broken_parts(g,released): result.after=0.0
+ var also=_taken_along(g,target,released,result.after)
+ if not also.is_empty(): result.also=also
  result.headline="耐久 %s → %s" % [g.number(result.before),g.number(result.after)]
  result.change="−"+g.number(result.before-result.after)
  if result.after==0:
@@ -233,6 +242,28 @@ static func preview(g, c: Dictionary) -> Dictionary:
   if before_tier!=after_tier: result.note=(result.note+" · " if result.note!="" else "")+"紧度 %d档 → %d档" % [before_tier,after_tier]
  if c.mana>0: result.note=(result.note+" · " if result.note!="" else "")+"施法成功时"
  return result
+
+# The broken body takes every part that cannot stand alone, whatever the hit itself removed.
+static func _broken_parts(g, root: Dictionary) -> Array:
+ var body=g._composite_body(root)
+ return root.components.filter(func(part):return part.id==body.id or g._dependent_part(part)).map(func(part):return part.id)
+
+# The other ids cleanup removes with this hit: parts of a broken composite, then the straps and links
+# that lose what they are fastened to. The target itself is never listed.
+static func _taken_along(g, target: Dictionary, released: Dictionary, after: float) -> Array:
+ var root=released
+ if root.is_empty() and after<=0.000001 and target.has("root_id") and target.get("part","")=="body": root=g._composite(target.root_id)
+ var gone: Array=[] if root.is_empty() else _broken_parts(g,root)
+ if after<=0.000001 and target.id not in gone: gone.append(target.id)
+ if gone.is_empty(): return []
+ var owners=g.state.special_equipment.filter(func(item):return item.id not in gone)
+ for strap in owners:
+  if g.SpecialEquipment.is_reinforcement(strap) and not g._strap_held(strap,owners): gone.append(strap.id)
+ var anchors=g.link_anchors().filter(func(item):return item.id not in gone)
+ for link in g.state.links:
+  if link.id not in gone and not g._link_held(link,anchors): gone.append(link.id)
+ gone.erase(target.id)
+ return gone
 
 # Where the row's damage leaves the piece: the same delivery, block and landing rules settlement uses,
 # applied to a copy. Only a card in play can be blocked, and one block covers all of its hits.

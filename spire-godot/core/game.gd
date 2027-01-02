@@ -1803,6 +1803,10 @@ func _plan(e: Dictionary) -> Dictionary:
   intent.text+=" · 贴身刺激＋"+number(intent.pressure)+"快感"
  return intent
 
+# An outcome trial publishes no new enemy intent: planning one may roll, and no intent decides a piece or the bar.
+func _replans_intents() -> bool:
+ return _outcome_trial.is_empty()
+
 func _enemy_phase() -> void:
  if _finish_if_saturated(): return
  var announced={}
@@ -4225,6 +4229,13 @@ func _execute_attack(c: Dictionary, targets: Array) -> void:
   RelicEffects.fell(self)
   _emit("event","攻击结束后，你转为躺姿。")
 
+# What cleanup keeps: a reinforcement strap needs its owner, a link needs both of its ends.
+func _strap_held(strap: Dictionary, owners: Array) -> bool:
+ return owners.any(func(owner):return SpecialEquipment.reinforcement_matches(strap,owner))
+
+func _link_held(link: Dictionary, anchors: Array) -> bool:
+ return link.ends.all(func(id):return anchors.any(func(item):return item.id==id))
+
 func _cleanup(released: bool=true) -> void:
  var roots=Cards.restraint_roots(self) if released and not state.powers.is_empty() else []
  Shoulders.cleanup(self)
@@ -4240,7 +4251,7 @@ func _cleanup(released: bool=true) -> void:
      if SpecialEquipment.reinforcement_matches(strap,item): state.special_equipment.erase(strap)
    _emit_words([["{gear}已解除。",item.name]])
  for strap in state.special_equipment.duplicate():
-  if SpecialEquipment.is_reinforcement(strap) and not state.special_equipment.any(func(owner):return SpecialEquipment.reinforcement_matches(strap,owner)):
+  if SpecialEquipment.is_reinforcement(strap) and not _strap_held(strap,state.special_equipment):
    state.special_equipment.erase(strap)
  for item in state.items.duplicate():
   if item.uses<=0:
@@ -4281,7 +4292,7 @@ func _cleanup(released: bool=true) -> void:
    CaptureBind.removed(self,link.id,released)
    state.links.erase(link)
    _emit_words([["{gear}已解除。",link.name]])
-  elif not link.ends.all(func(id):return link_anchors().any(func(e):return e.id==id)):
+  elif not _link_held(link,link_anchors()):
    RopeArt.track(self,link,true)
    CaptureBind.removed(self,link.id,released)
    state.links.erase(link)
