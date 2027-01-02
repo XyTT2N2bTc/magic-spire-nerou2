@@ -3999,13 +3999,12 @@ func _body_card_column() -> void:
 # character a line and would push the cards off the page.
 func _retain_bar() -> void:
  if not view.pending_retain: return
- var coarse=bool(battle_regions.coarse)
- var panel=_panel(Rect2(384,battle_regions.powers_transit.position.y-126 if coarse else 420.0,1195,126));panel.name="RetainSelectionBar";panel.z_index=180
- if coarse: panel.grow_vertical=Control.GROW_DIRECTION_BEGIN
+ var panel=_panel(Rect2(384,battle_regions.powers_transit.position.y-126,1195,126));panel.name="RetainSelectionBar";panel.z_index=180
+ panel.grow_vertical=Control.GROW_DIRECTION_BEGIN
  var v=VBoxContainer.new();v.add_theme_constant_override("separation",6);panel.add_child(v)
  v.add_child(_label("还可保留%d张，保留至下回合结束" % view.retain_left,16,Palette.color(&"accent.focus")))
  var row=HBoxContainer.new();row.add_theme_constant_override("separation",8);v.add_child(row)
- for c in TargetQueries.facts(view,"retain"): _action_row(v if coarse and c.payload.kind=="retain_skip" else row,c)
+ for c in TargetQueries.facts(view,"retain"): _action_row(v if c.payload.kind=="retain_skip" else row,c)
 
 func _equipment_grid(parent: Node) -> GridContainer:
  var grid=GridContainer.new();grid.columns=1

@@ -2582,27 +2582,29 @@ static func battle_metrics_geometry(t) -> void:
  t.check(battle_metrics_hand_misplaced(ui).is_empty(),"METRICS the hand re-laid out after plays still uses the table slots: "+str(battle_metrics_hand_misplaced(ui)))
  ui.get_viewport().size_changed.emit();await t.frames()
  t.check(int(ui.battle_metrics_recomputes)==int(counter)+1,"METRICS a viewport size change recomputes the region table exactly once")
- # While cards to keep are chosen, the bar of that choice ends above the powers key of the coarse column in
- # every language and stays on the page, and a click on the middle or the upper edge of that key opens its
- # drawer. The desktop bar keeps its place.
+ # While cards to keep are chosen, the bar of that choice ends above the powers key of either column in every
+ # language and stays on the page, a click on the middle or the upper edge of that key opens its drawer, and
+ # a click on a card of the bar keeps it, one on the last option ends the choice.
  var covered=[]
- for setup in [[405,"zh_CN"],[405,"en_US"],[405,"ja_JP"],[92,"zh_CN"]]:
+ for setup in [[405,"zh_CN"],[405,"en_US"],[405,"ja_JP"],[92,"zh_CN"],[92,"en_US"],[92,"ja_JP"]]:
   ui.density_override=BattleMetrics.dp_per_logical(1080,setup[0]);ui._set_language(setup[1])
   ui.restart(42);ui.get_viewport().size_changed.emit();await t.frames(4)
   ui.game.Cards.request_retain(ui.game,2);ui.render();await t.frames(4)
   var bar=ui.find_child("RetainSelectionBar",true,false);var powers=ui.find_child("OpenPowers",true,false)
   if not ui.view.pending_retain or bar==null or powers==null or bool(ui.battle_regions.coarse)!=(setup[0]==405): covered.append(setup+["fixture"]);continue
-  if setup[0]==92:
-   if not bar.position.is_equal_approx(Vector2(384,420)): covered.append(setup+["moved",bar.get_rect()])
-   continue
   var key_rect=powers.get_global_rect();var bar_rect=bar.get_global_rect()
-  if bar_rect.end.y>key_rect.position.y+0.5 or bar_rect.position.y<0.0: covered.append(setup+["bar",bar_rect,key_rect])
+  if bar_rect.end.y>key_rect.position.y+0.5 or not ui.get_viewport_rect().encloses(bar_rect): covered.append(setup+["bar",bar_rect,key_rect])
   for point in [key_rect.get_center(),Vector2(key_rect.get_center().x,key_rect.position.y+1.0)]:
    await t.move_mouse(point);await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.mouse_button(point,MOUSE_BUTTON_LEFT,false)
    if not ui.show_deck or ui.deck_zone!="powers" or ui.find_child("InformationDrawer",true,false)==null: covered.append(setup+["does not open",point])
    await t.close_information()
+  var left=int(ui.view.retain_left);var answered=[]
+  for kind in ["retain","retain_skip"]:
+   await t.click_control(t.candidate_button(TargetQueries.facts(ui.view,"retain").filter(func(c):return c.payload.kind==kind)[-1]));await t.frames(4)
+   answered.append([int(ui.view.retain_left),bool(ui.view.pending_retain)])
+  if answered[0]!=[left-1,true] or answered[1][1]: covered.append(setup+["options",answered])
  ui.density_override=0.0;ui._set_language("zh_CN");ui.restart(42);ui.get_viewport().size_changed.emit();await t.frames(4)
- t.check(covered.is_empty(),"METRICS the bar of the cards to keep leaves the powers key of the coarse column free and the desktop bar in its place: "+str(covered))
+ t.check(covered.is_empty(),"METRICS the bar of the cards to keep stands on the page above the powers key of both columns and its options take a click: "+str(covered))
 
 # Stack shot body: eyes and palm fold to "+1", thigh to the most a slot holds; the 0.2 pieces clear
 # in one press (glow).
