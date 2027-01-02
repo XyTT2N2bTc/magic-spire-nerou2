@@ -4581,9 +4581,9 @@ static func display_import_matches_initialize(t) -> void:
  var fps=Engine.max_fps
  var vsync=DisplayServer.window_get_vsync_mode(t.root.get_window_id())
  var rows=[
-  {"name":"legal values off their defaults","given":{"display/mode":1,"display/frame_limit":240,"display/vsync_enabled":false,"display/reduced_card_motion":true,"display/action_tree_both_rings":true,"localization/locale":"ja_JP","display/resolution":Vector2i(1366,768),"art/choices":{"cards":{"strain":"test","binding_enthusiast":"fixed","hannya_2":"test"},"enemies":{"six_bind":"test"}},"art/fixed_hero_portrait":false,"gameplay/chastity_locks_enabled":true,"gameplay/chastity_lock_chance":40,"gameplay/cursed_plate_start":true,"gameplay/cursed_plate_masochist_mode":true,"onboarding/first_battle_tutorial_seen":true,"audio/card_music_enabled":false,"audio/card_music_volume":0.35,"audio/doubao_voice_enabled":false,"audio/doubao_voice_volume":0.5,"audio/interaction_audio_enabled":false,"audio/interaction_audio_volume":0.25,"audio/master_muted":true,"audio/master_volume":0.6,"audio/equipment_sound_enabled":false,"audio/equipment_sound_volume":0.4,"audio/hero_voice_enabled":false,"audio/hero_voice_volume":0.3}},
+  {"name":"legal values off their defaults","given":{"display/mode":1,"display/frame_limit":240,"display/vsync_enabled":false,"display/reduced_card_motion":true,"display/action_tree_both_rings":true,"display/restraint_change_show":false,"localization/locale":"ja_JP","display/resolution":Vector2i(1366,768),"art/choices":{"cards":{"strain":"test","binding_enthusiast":"fixed","hannya_2":"test"},"enemies":{"six_bind":"test"}},"art/fixed_hero_portrait":false,"gameplay/chastity_locks_enabled":true,"gameplay/chastity_lock_chance":40,"gameplay/cursed_plate_start":true,"gameplay/cursed_plate_masochist_mode":true,"onboarding/first_battle_tutorial_seen":true,"audio/card_music_enabled":false,"audio/card_music_volume":0.35,"audio/doubao_voice_enabled":false,"audio/doubao_voice_volume":0.5,"audio/interaction_audio_enabled":false,"audio/interaction_audio_volume":0.25,"audio/master_muted":true,"audio/master_volume":0.6,"audio/equipment_sound_enabled":false,"audio/equipment_sound_volume":0.4,"audio/hero_voice_enabled":false,"audio/hero_voice_volume":0.3}},
   {"name":"legal values clamped or closed by another key","given":{"display/mode":2,"display/frame_limit":0,"display/resolution":Vector2i(5000,3000),"art/fixed_hero_portrait":true,"gameplay/chastity_locks_enabled":true,"gameplay/chastity_lock_chance":0,"gameplay/cursed_plate_start":true,"gameplay/cursed_plate_masochist_mode":true,"audio/card_music_volume":1.7,"audio/doubao_voice_volume":-0.5,"audio/interaction_audio_volume":3,"audio/master_volume":-1,"audio/equipment_sound_volume":2.5,"audio/hero_voice_volume":-0.2}},
-  {"name":"illegal values for every key","given":{"display/mode":9,"display/frame_limit":90,"display/vsync_enabled":"invalid","display/reduced_card_motion":1,"display/action_tree_both_rings":1,"localization/locale":"xx_XX","display/resolution":Vector2i(100,50),"art/choices":{"cards":{"strain":"bogus","slip":7},"enemies":"test"},"art/fixed_hero_portrait":"yes","gameplay/chastity_locks_enabled":"invalid","gameplay/chastity_lock_chance":27,"gameplay/cursed_plate_start":"invalid","gameplay/cursed_plate_masochist_mode":0,"onboarding/first_battle_tutorial_seen":"true","audio/card_music_enabled":"no","audio/card_music_volume":"loud","audio/doubao_voice_enabled":1,"audio/doubao_voice_volume":[0.5],"audio/interaction_audio_enabled":[],"audio/interaction_audio_volume":Vector2(1,1),"audio/master_muted":"true","audio/master_volume":INF,"audio/equipment_sound_enabled":0,"audio/equipment_sound_volume":"quiet","audio/hero_voice_enabled":[true],"audio/hero_voice_volume":NAN}},
+  {"name":"illegal values for every key","given":{"display/mode":9,"display/frame_limit":90,"display/vsync_enabled":"invalid","display/reduced_card_motion":1,"display/action_tree_both_rings":1,"display/restraint_change_show":0,"localization/locale":"xx_XX","display/resolution":Vector2i(100,50),"art/choices":{"cards":{"strain":"bogus","slip":7},"enemies":"test"},"art/fixed_hero_portrait":"yes","gameplay/chastity_locks_enabled":"invalid","gameplay/chastity_lock_chance":27,"gameplay/cursed_plate_start":"invalid","gameplay/cursed_plate_masochist_mode":0,"onboarding/first_battle_tutorial_seen":"true","audio/card_music_enabled":"no","audio/card_music_volume":"loud","audio/doubao_voice_enabled":1,"audio/doubao_voice_volume":[0.5],"audio/interaction_audio_enabled":[],"audio/interaction_audio_volume":Vector2(1,1),"audio/master_muted":"true","audio/master_volume":INF,"audio/equipment_sound_enabled":0,"audio/equipment_sound_volume":"quiet","audio/hero_voice_enabled":[true],"audio/hero_voice_volume":NAN}},
   {"name":"illegal value types for mode, resolution, frame budget, chance and the art table","given":{"display/mode":"全屏","display/resolution":"1920x1080","display/frame_limit":240.0,"gameplay/chastity_lock_chance":"40","art/choices":"test"}},
   {"name":"every owner key missing","given":{"unrelated/key":1}},
   {"name":"some keys present, the rest missing","given":{"display/frame_limit":120,"gameplay/chastity_locks_enabled":true,"gameplay/cursed_plate_start":true,"audio/card_music_volume":0.6,"audio/master_muted":true,"audio/hero_voice_volume":0.8}},
@@ -4609,21 +4609,26 @@ static func display_import_matches_initialize(t) -> void:
   var differing=Persistence.legacy_cfg_diff(read_back,Persistence.legacy_cfg_values(importer.path))
   t.check(imported and not read_back.is_empty() and differing.is_empty(),"DISPLAY display_import_matches_initialize ["+String(row.name)+"]: import_from() keeps exactly the values initialize() reads from the same file, key for key: differing="+str(differing))
   var rings=row.given.get("display/action_tree_both_rings") is bool and row.given.get("display/action_tree_both_rings")
+  var shown=row.given.get("display/restraint_change_show",true)
+  if not shown is bool: shown=true
+  t.check(reader.restraint_change_show==shown and read_back.get("display/restraint_change_show")==shown,"DISPLAY display_import_matches_initialize ["+String(row.name)+"]: restraint_change_show is on unless a saved bool says otherwise and is written back: "+str(reader.restraint_change_show))
   t.check(reader.get("action_tree_both_rings")==rings and read_back.get("display/action_tree_both_rings")==rings,"DISPLAY display_import_matches_initialize ["+String(row.name)+"]: action_tree_both_rings reads back only a saved bool and is written back: "+str(reader.get("action_tree_both_rings")))
- # An owner already holding both rings on is reset by initialize(): a string "true" or a missing key reads
- # as the default off, a saved bool true reads back on.
- for given in [["true",false],[null,false],[true,true]]:
+ # An owner already holding both rings on and the changes off is reset by initialize(): a string or a missing key
+ # reads as the default of each, a saved bool is kept.
+ for given in [["true",false,true],[null,false,true],[true,true,true],[false,false,false]]:
   var rings_source=root.path_join("rings.cfg")
   var rings_config=ConfigFile.new()
   rings_config.set_value("unrelated","key",1)
-  if given[0]!=null: rings_config.set_value("display","action_tree_both_rings",given[0])
+  if given[0]!=null:
+   for key in ["action_tree_both_rings","restraint_change_show"]: rings_config.set_value("display",key,given[0])
   rings_config.save(rings_source)
   var rings_owner=Settings.new()
   rings_owner.mobile=true
-  rings_owner.set("action_tree_both_rings",true)
+  rings_owner.set("action_tree_both_rings",true);rings_owner.restraint_change_show=false
   rings_owner.path=rings_source
   rings_owner.initialize(t.root)
   t.check(rings_owner.get("action_tree_both_rings")==given[1],"DISPLAY display_import_matches_initialize both rings saved as "+var_to_str(given[0])+": initialize() resets the owner and keeps only a saved bool: "+str(rings_owner.get("action_tree_both_rings")))
+  t.check(rings_owner.restraint_change_show==given[2],"DISPLAY display_import_matches_initialize the changes saved as "+var_to_str(given[0])+": they are shown unless a saved bool says otherwise: "+str(rings_owner.restraint_change_show))
  Engine.max_fps=fps
  DisplayServer.window_set_vsync_mode(vsync,t.root.get_window_id())
 
@@ -4701,6 +4706,21 @@ static func run(t) -> void:
  t.check(ui.display_settings.get("action_tree_both_rings")==true and ui.game.export_snapshot()==before,"DISPLAY both-rings toggle turns the setting on without touching the game")
  await Navigation.press(t,"ActionTreeBothRings")
  t.check(ui.display_settings.get("action_tree_both_rings")==false,"DISPLAY both-rings toggle turns the setting back off")
+ # The switch stands right under the speed of the enemies' actions, and its name is whole in each language.
+ var scroll=ui.find_child("DisplayOptionsScroll",true,false);var changes=ui.find_child("RestraintChangeShow",true,false)
+ var speed=ui.find_child("FeedbackSpeed",true,false)
+ t.check(changes is CheckButton and changes.text=="拘束变化演出" and changes.button_pressed and ui.display_settings.restraint_change_show and changes.get_parent()==speed.get_parent() and changes.get_index()==speed.get_index()+1,"DISPLAY the show of the restraint changes is on by default beside the speed of the enemies' actions")
+ for wanted in [false,true]:
+  scroll.ensure_control_visible(ui.find_child("RestraintChangeShow",true,false));await t.frames()
+  await Navigation.press(t,"RestraintChangeShow")
+  t.check(ui.display_settings.restraint_change_show==wanted and ui.game.export_snapshot()==before,"DISPLAY a press on the switch turns the show of the restraint changes "+("on" if wanted else "off")+" without touching the game")
+ var narrow=[]
+ for locale in ["en_US","ja_JP","zh_CN"]:
+  ui._set_language(locale);await t.frames()
+  changes=ui.find_child("RestraintChangeShow",true,false)
+  if changes.get_minimum_size().x>changes.get_parent().size.x or (locale!="zh_CN" and changes.text=="拘束变化演出"): narrow.append([locale,changes.text,changes.get_minimum_size().x])
+ t.check(narrow.is_empty(),"DISPLAY the switch has a whole name of its own in each language: "+str(narrow))
+ ui.find_child("DisplayOptionsScroll",true,false).scroll_vertical=0;await t.frames()
  var picker=ui.find_child("DisplayMode",true,false)
  t.check(picker.item_count==3 and range(3).map(func(index):return picker.get_item_text(index))==["窗口","无边框窗口","全屏"],"DISPLAY three distinct native window modes")
  var sizes=ui.display_settings.choices()

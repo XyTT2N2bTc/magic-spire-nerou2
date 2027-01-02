@@ -62,7 +62,7 @@ static func run(t) -> void:
  t.check(ui.game.export_snapshot()==before and ui.view.display_facts==facts,"LOCALE UI switching keeps game state, facts, RNG and version unchanged")
  var panel=ui.find_child("InformationDrawer",true,false)
  var settings_scroll=ui.find_child("DisplayOptionsScroll",true,false)
- var final_setting=ui.find_child("FeedbackSpeed",true,false)
+ var final_setting=ui.find_child("RestraintChangeShow",true,false)
  settings_scroll.ensure_control_visible(final_setting);await t.frames()
  t.check(panel.get_global_rect().encloses(final_setting.get_global_rect()) and settings_scroll.get_global_rect().encloses(final_setting.get_global_rect()),"LOCALE UI final display setting remains fully reachable by scrolling inside the window")
  settings_scroll.scroll_vertical=0;await t.frames()

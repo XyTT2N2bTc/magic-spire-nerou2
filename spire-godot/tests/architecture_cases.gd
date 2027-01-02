@@ -1388,6 +1388,8 @@ static func run(t) -> void:
  action_tree_memory_single_writer(t)
  manual_pick_single_writer(t)
  pinned_card_single_writer(t)
+ restraint_show_single_writer(t)
+ restraint_changes_compared_once(t)
  attack_forms_single_writer(t)
  dismiss_top_layer_callers(t)
  battle_presenters_never_write_host_fields(t)
@@ -7107,6 +7109,23 @@ static func manual_pick_single_writer(t) -> void:
 static func pinned_card_single_writer(t) -> void:
  var sites=write_site_names(declaration_text(source_write_sites(["res://ui"],"(?<![A-Za-z0-9_])restraint_pinned\\s*=(?!=)"),"var "))
  t.check(sites==["ui/main.gd::_set_restraint_pinned"],"DEP pinned_card_single_writer: ui/main.gd::restraint_pinned is assigned only in _set_restraint_pinned: "+str(sites))
+
+# docs/spec/battle-ui-dependencies.md「写入面」: what the show of the restraint changes draws has one writer, and
+# that writer one caller, the presenter of the enemies' actions.
+static func restraint_show_single_writer(t) -> void:
+ var sites=write_site_names(declaration_text(source_write_sites(["res://ui"],"(?<![A-Za-z0-9_])restraint_show(?:\\s*=(?!=)|\\s*\\[.*\\]\\s*=(?!=)|\\.\\w+\\s*=(?!=)|\\.(?:clear|erase|merge|assign|set|get_or_add)\\s*\\()"),"var "))
+ var callers=declaration_text(source_write_sites(["res://ui"],"(?<![A-Za-z0-9_])_set_restraint_show\\s*\\("),"func ").map(func(hit):return hit.file)
+ t.check(sites==["ui/main.gd::_set_restraint_show"] and not callers.is_empty() and callers.all(func(file):return file=="ui/enemy_feedback.gd"),"DEP restraint_show_single_writer: ui/main.gd::restraint_show is assigned only in _set_restraint_show, called by ui/enemy_feedback.gd alone: "+str([sites,callers]))
+
+# docs/spec/battle-ui-dependencies.md: whether a commit changed the restraints is asked once, in the one place that
+# opens the presenter, and answered from the two views alone: the comparison knows no record, no sentence and no
+# file but the target queries.
+static func restraint_changes_compared_once(t) -> void:
+ var sites=source_write_sites(["res://ui"],"RestraintChanges\\.between\\s*\\(").map(func(hit):return hit.file+"::"+hit.function)
+ var text=source_text("ui/battle/restraint_changes.gd");var code="\n".join(source_lex(text).code)
+ var edges=Array(text.split("res://")).slice(1).map(func(part):return part.get_slice("\"",0))
+ var read=["logs",".text","RegEx","tr(","display_facts"].filter(func(token):return code.contains(token))
+ t.check(sites==["ui/combat_feedback.gd::play"] and edges==["ui/target_queries.gd"] and read.is_empty(),"DEP restraint_changes_compared_once: ui/battle/restraint_changes.gd::between is called once per commit and reads the projected pieces alone: "+str([sites,edges,read]))
 
 # docs/spec/battle-ui-dependencies.md「写入面」: the form table is written only by its setter and
 # cleared only by the restart reset; an assignment, an indexed or member write or a mutating call on

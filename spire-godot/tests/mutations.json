@@ -2094,6 +2094,18 @@
       "replace": "func _toggle_body_overlay() -> void:\n restraint_pinned=\"\"\n",
       "suite": "architecture"
     },
+    "restraint_show_single_writer": {
+      "file": "ui/main.gd",
+      "find": "func _toggle_body_overlay() -> void:\n",
+      "replace": "func _toggle_body_overlay() -> void:\n restraint_show={}\n",
+      "suite": "architecture"
+    },
+    "restraint_changes_compared_once": {
+      "file": "ui/enemy_feedback.gd",
+      "find": " _restore_actor()\n index=queue.size();current={};hit_due=false;shown=0.0\n",
+      "replace": " _restore_actor()\n changes=ui.RestraintChanges.between({},ui.view)\n index=queue.size();current={};hit_due=false;shown=0.0\n",
+      "suite": "architecture"
+    },
     "action_tree_leaves": {
       "file": "ui/main.gd",
       "find": " keyboard_input.select_attack(String(row.payload.type))\n",

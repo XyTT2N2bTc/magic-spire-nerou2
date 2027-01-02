@@ -1544,6 +1544,7 @@ static func legacy_settings(directory: String) -> void:
  display.vsync_enabled=false
  display.reduced_card_motion=true
  display.set("action_tree_both_rings",true)
+ display.restraint_change_show=false
  display.update_check_enabled=false
  display.update_auto_download=false
  display.locale="ja_JP"
