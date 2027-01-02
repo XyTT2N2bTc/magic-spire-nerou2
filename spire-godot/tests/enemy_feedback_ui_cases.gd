@@ -762,7 +762,7 @@ static func changes_stack(t) -> void:
    show_at(ui,Motion.CHANGE_IN+Motion.CHANGE_BEFORE+0.02);var jump=[count.get_node("RestraintStackDigits").text,count.scale.x>1.2]
    show_at(ui,Motion.CHANGE_IN+Motion.CHANGE_BEFORE+Motion.CHANGE_STEP);var end=[count.get_node("RestraintStackDigits").text,is_equal_approx(count.scale.x,1.0)]
    t.check(frames.keys()==[cover] and start==["+1",1.0] and jump==["+2",true] and end==["+2",true],"CHANGES stack: the cover alone is drawn and its number jumps up by one: "+str([frames.keys(),start,jump,end]))
-   t.check(show_words(picker)=={cover:"叠加 · 驷马缚扎带"} and show_lines(picker)==["拘束变化","叠加 1 件"],"CHANGES stack: the cover names the piece that went under it: "+str([show_words(picker),show_lines(picker)]))
+   t.check(show_words(picker)=={cover:"叠加 · 第3条驷马缚扎带"} and show_lines(picker)==["拘束变化","叠加 1 件"],"CHANGES stack: the cover names the piece that went under it: "+str([show_words(picker),show_lines(picker)]))
   else: t.check(frames.size()==2 and frames.has(added[0]) and frames.has(cover) and show_words(picker)=={added[0]:"新增"},"CHANGES stack: a piece over the others has its own frame and hides none of those that were there: "+str([frames.keys(),show_words(picker)]))
   play_out(ui)
   t.check(ui.game.export_snapshot()==turn.committed,"CHANGES stack: no state changed")
