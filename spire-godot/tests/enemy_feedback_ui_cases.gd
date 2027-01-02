@@ -623,6 +623,11 @@ static func show_rects(picker) -> Dictionary:
  for id in frames: out[id]=frames[id].get_global_rect()
  return out
 
+# Lying down she acts last, so the enemies act once in a commit, with the intents of held_turn: a hogtie put on in
+# a round she opened makes her last in the next one and brings a second round into the same commit.
+static func acts_last(ui) -> void:
+ ui.game.state.posture="lie";ui.game.state.order="last"
+
 # What counts as a change, and for which frames: pairs of real projections, each differing by one thing.
 static func changes_compare(t) -> void:
  var ui=t.ui;Body.empty_body(t);var g=ui.game
@@ -642,21 +647,22 @@ static func changes_compare(t) -> void:
  compare.call("durability alone",func():piece.call(tight.id).durability=7.0,{},base)
  compare.call("durability beside a lock",func():piece.call(loose.id).locked=true,{tight.id:"",loose.id:"lock"},base)
  compare.call("gone",func():piece.call(loose.id).locked=false;piece.call(tight.id).durability=8.0;g.state.equipment.erase(piece.call(loose.id)),{loose.id:"gone"},base)
- var before=g.get_view();var link=g._install_link(tight.id,g.add_fixture("upper_arm",4).id,8,"fixture")
- var added={String(worn_ids(ui)[-1]):"new"}
- for body in before.body_groups:
-  if body.slots.any(func(slot):return slot in link.slots): added[Changes.Queries.link_frame_id(link.id,String(body.id))]="new"
- compare.call("a piece and both ends of a link",func():pass,added,before)
+ var crotch=g._install_special("crotch_rope_low","special_3_a");var wrist=g.add_fixture("wrist",8)
+ var before=g.get_view();var link=g._install_link(crotch.id,wrist.id,8,"fixture");var added={}
+ for body in g.get_view().body_groups:
+  if Changes.Queries.equipment_entries(body).has(link.id): added[Changes.Queries.link_frame_id(link.id,String(body.id))]="new"
+ var ends=added.size()
+ compare.call("both ends of a link",func():pass,added,before)
  before=g.get_view();var root=g._install_assembly("leg","upper","fixture",2,2);added={}
  for part in root.components: added[String(part.id)]="new"
  compare.call("every part of a composite",func():pass,added,before)
- t.check(faults.is_empty() and added.size()>=2 and link.slots.size()==2,"CHANGES compare: a piece more or less, a lock, and a tier are changes of their own frame, durability alone is none: "+str(faults))
+ t.check(faults.is_empty() and added.size()>=2 and ends==2,"CHANGES compare: a piece more or less, a lock, and a tier are changes of their own frame, durability alone is none: "+str(faults))
  ui.restart(42);await t.frames()
 
 # The show opens once, after the last step, as the body was; then the new pieces come and what stayed goes back; it
 # leaves the page as it was. Nearest counterexamples, each ending on the ordinary closing title: a preparation, a
-# tightening with nothing to tighten, a tightening that stays within the tier. Boundary: switched off, the same two
-# pieces are not shown.
+# tightening with nothing to tighten, a turn whose end gives a piece durability within its tier. Boundary: switched
+# off, the same two pieces are not shown.
 static func changes_open(t) -> void:
  var ui=t.ui;var still=ui.display_settings.reduced_card_motion;ui.display_settings.reduced_card_motion=false
  var tighten={"kind":"tighten","text":"加固拘束具","delayed":false}
@@ -674,12 +680,13 @@ static func changes_open(t) -> void:
   var past=ui.enemy_feedback.shown;var rest=play_out(ui)
   t.check(rest.opened==1 and past+rest.clock>=2.2 and past+rest.clock<=2.94,"CHANGES open: one page stands for 2.2 to 2.9 seconds at standard speed: "+str(past+rest.clock))
   t.check(show_picker(ui)==null and displaced(ui,turn.seen).is_empty() and ui.game.export_snapshot()==turn.committed,"CHANGES open: it goes by itself and neither page nor state keeps a trace")
- for row in [["preparation",{"kind":"charge","text":"蓄力","delayed":false},"",0],["nothing to tighten",tighten,"ankle_cuffs",0],["durability alone",tighten,"rope",1],["switched off",ropes(t,2),"",2]]:
+ for row in [["preparation",{"kind":"charge","text":"蓄力","delayed":false},"",0],["nothing to tighten",tighten,"ankle_cuffs",0],["durability alone",IDLE,"rope",1],["switched off",ropes(t,2),"",2]]:
   Body.empty_body(t)
-  var piece=ui.game.add_fixture("ankle",9,10,row[2]=="ankle_cuffs",0,row[2]) if row[2]!="" else {}
+  var piece=ui.game.add_fixture("ankle",5 if row[3]==1 else 9,10,row[2]=="ankle_cuffs",0,row[2]) if row[2]!="" else {}
+  if row[3]==1: ui.game.EquipmentEnchantments.attach(ui.game,ui.game._equipment(piece.id),"tighten","fixture")
   ui.display_settings.restraint_change_show=row[0]!="switched off"
   turn=await held_turn(t,[row[1],IDLE]);var steps=ui.enemy_feedback.queue.size()
-  var happened=[worn_ids(ui).size()-(0 if piece.is_empty() else 1),0 if piece.is_empty() else int(ui.game._equipment(piece.id).durability>9.0 and row[2]=="rope")]
+  var happened=[worn_ids(ui).size()-(0 if piece.is_empty() else 1),0 if piece.is_empty() else int(ui.game._equipment(piece.id).durability==7.0)]
   var seen=play_out(ui)
   t.check(happened==([2,0] if row[3]==2 else [0,row[3]]) and seen.opened==0 and seen.clock<=Motion.ENEMY_STEP*(steps+0.55)+0.05 and ui.game.export_snapshot()==turn.committed,"CHANGES open: %s opens nothing and the turn closes as ever: " % row[0]+str([happened,seen,steps]))
  ui.display_settings.restraint_change_show=true
@@ -743,6 +750,7 @@ static func changes_stack(t) -> void:
  for under in [true,false]:
   Body.empty_body(t)
   var inner=String(ui.game.add_fixture("wrist",4,10,false,0).id);var cover=String(ui.game.add_fixture("wrist",6,10,false,1).id)
+  if under: acts_last(ui)
   var turn=await held_turn(t,[wrist_piece(t,"zip_hogtie") if under else wrist_piece(t,"rope",2),IDLE])
   var added=worn_ids(ui).filter(func(id):return id not in [inner,cover]);var opened=to_show(ui)
   t.check(opened and added.size()==1,"CHANGES stack: the real turn adds one piece on the wrist: "+str([under,opened,added]))
@@ -769,6 +777,7 @@ static func changes_over_a_page(t) -> void:
  for over in [true,false]:
   await Body.arc_fixture(t,full if over else fits,{"wrist":[0,1]} if over else {})
   var worn=worn_ids(ui);var cover=worn[-1]
+  if over: acts_last(ui)
   var turn=await held_turn(t,[wrist_piece(t,"zip_hogtie") if over else wrist_piece(t,"rope"),IDLE]);var opened=to_show(ui)
   t.check(opened and worn.size()==(16 if over else 13) and worn_ids(ui).size()==worn.size()+1,"CHANGES page: the real turn adds one piece to the body: "+str([opened,worn.size(),worn_ids(ui).size()]))
   if not opened: presenter_done(ui);continue
@@ -894,7 +903,7 @@ static func changes_seen_through(t) -> void:
 static func changes_order(t) -> void:
  var ui=t.ui;var still=ui.display_settings.reduced_card_motion;ui.display_settings.reduced_card_motion=false
  ui.restart(42);await t.frames()
- await t.drag_control_to(t.action_button("","posture","sit"),"hero")
+ await t.drag_control_to(t.action_button("strike"),ui.view.enemies[0].id)
  var turn=await held_turn(t,[ropes(t,1),IDLE]);var feed=ui.battle_feed
  # A card of a type whose face the page already holds; less time left for the bubble than the show will take.
  var notices=[{"how":"gained","uid":"probe","type":ui.view.hand[0].type,"from":""}]
