@@ -60,6 +60,9 @@
 - 句元是 `[模板, 参数…]`，`words` 是句元数组。占位符名即类别：`{who}`、`{gear}`、`{power}`、`{part}`、`{num}`，同类第二个起写 `{num2}`；其它名字没有类别。固定的行为词写 `<施加>`。
 - 产生处经 `core/game.gd::_emit_words` 写入，句子只由 `plain(words)` 生成；`core/game.gd::_emit` 发现 `words` 与显示句不同时报错并丢弃 `words`。没有 `words` 的记录（含旧存档）按原句显示。
 - 兼容目录的 `source` 写 `data/log_words.gd::key` 的结果（参数一律 `{pN}`），`source` 与 `text` 都用尖括号标行为词；`ui/localization.gd::install_legacy_translation` 登记时去掉尖括号。
+- 敌人名「玩偶」在固定句里写作字面量，不作参数：它的整词词条不是句中用词。
+- 模板除参数外没有汉字时（如 `{power}＋{num}。`）不会登记成匹配模式，它拼出的每一句另登记整句词条。
+- 日志记录可带换行追加的内容（如支付行）；`ui/localization.gd::log_display` 按行翻译后接回。
 - 由两个句元拼成的句子另登记一条整句词条。只用作参数的短词登记整词条目，并列入 `ui/localization.gd::WHOLE_ONLY`，使它不在更长的文字里做片段替换。
 - `tools/localization_inventory.py` 在盘点结果里给日志模板标出 `catalog_source`。
 
