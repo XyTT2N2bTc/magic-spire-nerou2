@@ -398,7 +398,8 @@ static func outcome_branch_cap(t) -> void:
    t.check(certain.low==0.0 and certain.high==cover_high,"OUTCOME a cover is off for certain once tried and open while untried: "+str([count,pieces.find(group),certain]))
   t.check(shown.pieces[pieces[0][2].id].high==0.0,"OUTCOME piece removed before the first open tie stays certain")
   t.check(submit(t,g,row) and lands(g,shown,false),"OUTCOME capped answer still holds the real result "+str(count))
- # Five equal pieces under one leg sleeve: breaking it opens five branches at once, one past the cap.
+ # Five equal pieces under one leg sleeve: slipping it off opens five branches at once, one past the cap.
+ # The slip face is used because a strain must start at the tightest piece of the part.
  var g=fresh(11)
  var five=["mid_calf","mid_calf","mid_calf","below_knee","below_knee"].map(func(point):return piece(g,"calf",point,6,10))
  var sleeve=g._install_assembly("leg","lower","fixture",3,2)
@@ -410,7 +411,7 @@ static func outcome_branch_cap(t) -> void:
  g._cleanup()
  g._composite_body(sleeve).durability=0.1
  g.state.energy=2
- var row=escape(t,g)
+ var row=escape(t,g,true)
  var shown=g.release_outcome(row.payload)
  t.check(shown.valid and not shown.complete,"OUTCOME a five-way tie is past the cap: "+str(shown))
  t.check(submit(t,g,row) and lands(g,shown,false),"OUTCOME five-way answer still holds the real result")
@@ -488,6 +489,8 @@ static func preview_attachments(t) -> void:
  var cup=g._install_special("full_cup_medium","special_2_a",3)
  var straps=g.state.special_equipment.filter(func(item):return g.SpecialEquipment.reinforcement_matches(item,cup))
  cup.durability=0.1
+ # The strap must be looser than the cup, or the strain has to start on the strap.
+ for strap in straps: strap.durability=0.001
  var card=Give.give(g,"strain")
  var row=t.find_action(g,"card",{"uid":card.uid,"target":cup.id,"free":false})
  var shown=View.preview(g,row)

@@ -18,6 +18,8 @@ static func outcome_capture(t) -> void:
   t.action(g,"end")
   var fitted=[Piece.piece(g,"thigh","mid_thigh",10,10),Piece.piece(g,"calf","mid_calf",10,10)]
   Piece.piece(g,"thigh","thigh_root",50,100)
+  # The second captor rolls its next move only while a piece of its own material can be tightened.
+  g._install_template("tape","calf",50.0,100.0,false,"fixture")
   if second:
    var drone=g._append_enemies([{"type":"drone","grade":1}])[0]
    g.CaptureBind.apply_bind(g,drone)
