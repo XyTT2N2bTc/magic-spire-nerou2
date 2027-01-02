@@ -7,10 +7,13 @@ const Localizer=preload("res://ui/localization.gd")
 
 static func prepare_failure(g) -> void:
  g.state.pressure=73.12345
- var chance=g.cast_view(g.Cards.cast_profile(g,"fireball"))
+ select_failed_roll(g,g.cast_view(g.Cards.cast_profile(g,"fireball")))
+
+# Reads rolls until one fails for this profile, then rewinds the magic stream so that roll is read next.
+static func select_failed_roll(g, profile: Dictionary) -> void:
  for attempt in range(100):
   var index=g.state.rng.magic
-  if g._random_index("magic",g.B.CAST_ROLL_STEPS)>=chance.winning_rolls:
+  if g._random_index("magic",g.B.CAST_ROLL_STEPS)>=profile.winning_rolls:
    g.state.rng.magic=index
    return
 
@@ -30,11 +33,7 @@ static func run(t) -> void:
  var target=g.add_fixture("wrist",8.0)
  # Both mouth spells have the same profile. Select a real failure roll for this card.
  var profile=g.cast_view(g.Cards.cast_profile(g,"ease"))
- for attempt in range(100):
-  var index=g.state.rng.magic
-  if g._random_index("magic",g.B.CAST_ROLL_STEPS)>=profile.winning_rolls:
-   g.state.rng.magic=index
-   break
+ select_failed_roll(g,profile)
  var c=t.find_action(g,"card",{"uid":card.uid,"target":target.id},true)
  var before=g.export_snapshot()
  t.check(c.valid and g.dispatch(g.command(c.payload,g.state.version),g.state.version).ok and g._magic_failed,"LOG real failed spell commits its cost")
@@ -162,7 +161,7 @@ static func log_words_producers(t) -> void:
  g.state.charge=2
  m=g.state.logs.size();var climax=g.Pressure.scripted_climax(g,"测试")
  logged(t,g,m,"高潮1次：魔力－%s，快感降至%s。蓄力2 → %d。" % [g.number(climax.mana_lost),g.number(g.state.pressure),g.state.charge],["num","num","num","num","num"])
- g=Game.new(42);g.state.room_encounters.entrance="drone_solo";g._start_battle();e=g.state.enemies[0];who=e.name
+ g=battle("drone_solo");e=g.state.enemies[0];who=e.name
  m=g.state.logs.size();g.CaptureBind.apply_bind(g,e)
  var bound=g.state.logs.slice(m).filter(func(row):return row.data.get("guard_bind",{}).get("action","")=="apply")
  t.check(bound.size()==1 and bound[0].text.begins_with(who+"施加了捕缚，进度＋"),"WORDS capture application is reworded")
@@ -175,8 +174,9 @@ static func log_words_producers(t) -> void:
  var hidden=g.state.logs.back()
  t.check(g.state.logs.size()==m+1 and hidden.text==e.name+"的行动已隐藏：视线受阻。" and not hidden.data.has("words"),"WORDS hidden preparation logs one sentence and stores none of it")
 
-static func battle(encounter: String):
- var g=Game.new(42)
+# Starts the encounter on a new game (seed 42), or on the given one; every case starts battles this way.
+static func battle(encounter: String, g=null):
+ if g==null: g=Game.new(42)
  g.state.room_encounters.entrance=encounter
  g._start_battle()
  return g
@@ -287,11 +287,7 @@ static func log_words_battle(t) -> void:
  var spell=preload("res://tests/curse_cases.gd").give(g,"ease")
  var aimed=g.add_fixture("wrist",8.0)
  var profile=g.cast_view(g.Cards.cast_profile(g,"ease"))
- for attempt in range(100):
-  var index=g.state.rng.magic
-  if g._random_index("magic",g.B.CAST_ROLL_STEPS)>=profile.winning_rolls:
-   g.state.rng.magic=index
-   break
+ select_failed_roll(g,profile)
  c=t.find_action(g,"card",{"uid":spell.uid,"target":aimed.id},true)
  m=g.state.logs.size();t.check(g.dispatch(g.command(c.payload,g.state.version),g.state.version).ok,"WORDS a failing cast commits")
  var casts=g.state.logs.slice(m).filter(func(row):return row.data.has("spell"))
@@ -305,10 +301,9 @@ class Quiet extends "res://tests/game_fixture.gd":
  func _emit(_kind: String, _message: String, _data: Dictionary = {}) -> void:
   pass
 
-# One rope artist move taken through the real enemy phase; ropes adds that many rope pieces below tier three.
+# One rope artist move taken through the real enemy phase of a battle started by battle(); ropes adds that
+# many rope pieces below tier three.
 static func rope_move(g, move: String, stage: int, ropes: int) -> int:
- g.state.room_encounters.entrance="rope_master_solo"
- g._start_battle()
  var boss=g.state.enemies[0]
  var actor=boss
  if move=="art_respect":
@@ -326,7 +321,7 @@ static func rope_move(g, move: String, stage: int, ropes: int) -> int:
 static func log_words_rope_moves(t) -> void:
  for case in [["art_tighten",4,2],["art_tightest",5,2],["art_tighten",4,0],["art_tightest",5,0],["art_respect",4,0]]:
   var move=case[0]
-  var g=Game.new(42);var mark=rope_move(g,move,case[1],case[2])
+  var g=battle("rope_master_solo");var mark=rope_move(g,move,case[1],case[2])
   var rows=g.state.logs.slice(mark).filter(func(row):return row.data.get("enemy_action",{}).get("kind","")==move and (row.text.contains("绳索拘束具") or row.text.contains("尊重艺术")))
   t.check(rows.size()==1,"WORDS rope move logs exactly one sentence: %s, got %s" % [move,g.state.logs.slice(mark).map(func(row):return row.text)])
   if rows.size()!=1: continue
@@ -340,7 +335,7 @@ static func log_words_rope_moves(t) -> void:
   var ropes=g.action_targets().filter(func(item):return g.RopeArt.is_rope(item)).map(func(item):return item.id)
   if move!="art_respect" and case[2]>0: t.check(rows[0].data.get("equipment","") in ropes,"WORDS rope move names a reinforced rope: "+move)
   else: t.check(not rows[0].data.has("equipment"),"WORDS rope move without a hit names no equipment: "+move)
-  var quiet=Quiet.new(42);rope_move(quiet,move,case[1],case[2])
+  var quiet=battle("rope_master_solo",Quiet.new(42));rope_move(quiet,move,case[1],case[2])
   t.check(quiet.state.rng==g.state.rng and quiet.state.equipment==g.state.equipment and quiet.state.logs.is_empty(),"WORDS rope move log changes no random state or equipment: "+move)
 
 # Domain: a record with appended lines is translated line by line.
@@ -364,7 +359,6 @@ static func log_words_catalog(t) -> void:
  # Sentences that core composes from two clauses have one catalog entry of their own.
  cases.append(["{who}<施加>了捕缚，进度＋{num}，现为{num2}/100。","你被固定为{pose}。"])
  for climax in ["高潮","滑精"]: cases.append([climax+"{num}次：魔力－{num2}，快感降至{num3}。","蓄力{num} → {num2}。"])
- var marks=RegEx.create_from_string("<([^<>\\n]+)>")
  var literal=RegEx.create_from_string("\\{[^}]*\\}|[<>]")
  var han=RegEx.create_from_string("[\\x{3400}-\\x{9fff}]")
  # Too wide to register as a pattern: each would take over other sentences.
@@ -382,7 +376,7 @@ static func log_words_catalog(t) -> void:
      clause.append("A%d" % args.size());args.append(clause.back())
     words.append(clause);joined+=template
    var key=Words.key(joined)
-   var expected=marks.sub(str(catalog.get(key,"")),"$1",true)
+   var expected=l.unmarked(str(catalog.get(key,"")))
    for at in range(args.size()): expected=expected.replace("{p%d}" % at,args[at])
    # The charge clause only ever follows a climax clause; alone, an older wider entry reads it.
    if clauses==["蓄力{num} → {num2}。"]:
