@@ -288,7 +288,7 @@ static func toybox_cases(t) -> void:
  t.action(g,"end")
  h=Save.roundtrip(t,g,"box full pool before execution")
  Save.step_both(t,g,h,"end")
- t.check(g.state.special_equipment.map(func(item):return item.id)==equipment and g._enemy(id).intent.kind=="pause" and g.state.logs.any(func(l):return l.text.contains("没有合法位置")),"BOX full pool preserves existing pieces and reports the missed application")
+ t.check(g.state.special_equipment.map(func(item):return item.id)==equipment and g._enemy(id).intent.kind=="pause" and g.state.logs.any(func(l):return l.text.contains("没有可用位置")),"BOX full pool preserves existing pieces and reports the missed application")
  t.action(g,"end")
  t.check(g._enemy(id).stage==4 and g._enemy(id).intent.kind=="charge" and not g._enemy(id).gone and g.state.reward_count==0,"BOX full pool still completes its cycle and stays in battle")
  var reopened=g.state.special_equipment[-1].type
