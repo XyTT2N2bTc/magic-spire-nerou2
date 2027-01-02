@@ -388,10 +388,11 @@ static func sidebar_refresh(t) -> void:
  t.check(ui.body_buttons.wrist.name=="BodySlot_wrist" and ui.body_buttons.wrist.get_theme_stylebox("hover").border_color==ui.Palette.color(&"accent.focus"),"DISPLAY inspection focus refreshes body selection styles")
  ui.show_body=false;ui.render(ui.view);await t.frames(3)
  var full=panel.size.y
+ var portrait=panel.get_node("Canvas/EquipmentPortrait");var stood=portrait.get_global_rect()
  panel.size.y=300;await t.frames(5)
  t.check(panel.get_global_rect().encloses(header.get_global_rect()),"DISPLAY shortened column keeps its + entry inside")
  panel.size.y=full;await t.frames(5)
- t.check(panel.get_global_rect().encloses(header.get_global_rect()) and is_equal_approx(panel.get_node("Canvas/EquipmentPortrait").size.y,full-panel.get_theme_stylebox("panel").get_minimum_size().y),"DISPLAY resized column recalculates its portrait layout")
+ t.check(panel.get_global_rect().encloses(header.get_global_rect()) and portrait.get_global_rect()==stood and is_equal_approx(stood.end.y,ui._left_column().portrait_art.end.y),"DISPLAY resized column keeps the portrait standing on the floor of its area: "+str([stood,portrait.get_global_rect()]))
 
 class GetViewCountingGame extends "res://tests/game_fixture.gd":
  var get_view_calls=0

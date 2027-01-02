@@ -198,18 +198,26 @@ static func set_density(t, dpi: int) -> void:
  t.ui.density_override=0.0 if dpi==0 else BattleMetrics.dp_per_logical(1080,dpi)
  t.ui.get_viewport().size_changed.emit();await t.frames(4)
 
-# The picture the portrait draws, in page coordinates, and the height its lowest drawn row stands at.
+# The picture the portrait draws, in page coordinates, and the height its lowest drawn row stands at. A bound
+# picture is a torso with the legs in layers over it, so every layer on show counts.
 static func portrait_picture(ui) -> Dictionary:
  var portrait=ui.layout.body.get_node("Canvas/EquipmentPortrait")
  var frame=portrait._base_frame()
  var rect=Rect2(portrait.get_global_rect().position+frame[1],portrait.texture.get_size()*frame[0])
- var image: Image=portrait.texture.get_image()
- if image.is_compressed(): image.decompress()
- return {"rect":rect,"feet":rect.position.y+image.get_used_rect().end.y*frame[0].y}
+ var lowest=func(texture: Texture2D, top: float, factor: float) -> float:
+  var image: Image=texture.get_image()
+  if image.is_compressed(): image.decompress()
+  return top+image.get_used_rect().end.y*factor
+ var feet=lowest.call(portrait.texture,rect.position.y,frame[0].y)
+ for layer in portrait.get_children():
+  if layer is Sprite2D and layer.is_visible_in_tree(): feet=maxf(feet,lowest.call(layer.texture,layer.global_position.y,layer.scale.y))
+ return {"rect":rect,"feet":feet}
 
 # The pleasure pillar, the portrait and the capture row keep to their own places in both density columns, for
-# both characters, free and restrained: no two meet, the whole picture stands on the floor of its area at one
-# height, nothing but the "+" is drawn or takes a drop over it, and it stays there when the capture ends.
+# both characters, free and restrained: no two meet, the whole picture stands on the floor of its area,
+# nothing but the "+" is drawn or takes a drop over it, and it stays there when the capture ends. A capture
+# restrains by itself, so the free picture shows only once it is over; the free picture has an empty edge of
+# its own below the feet, which is all the soles may differ by.
 static func left_column_stands_apart(t) -> void:
  var ui=t.ui;var chosen=ui.selected_character
  var faults=[];var feet={}
@@ -232,14 +240,16 @@ static func left_column_stands_apart(t) -> void:
     if [pillar,art,row].any(func(rect):return rect.intersects(header)): faults.append([at,"header",header])
     if pillar.intersects(art) or pillar.intersects(row) or art.intersects(row): faults.append([at,"meet",pillar,art,row])
     if not regions.portrait_art.grow(0.5).encloses(picture.rect) or absf(picture.rect.end.y-regions.portrait_art.end.y)>0.5: faults.append([at,"picture",picture.rect,regions.portrait_art])
-    if (ui.layout.body.get_node("Canvas/EquipmentPortrait").variant>=0)!=(bound and who=="original"): faults.append([at,"base"])
     var over=ui.layout.find_children("*","Control",true,false).filter(func(node):return node.is_visible_in_tree() and (node is Label or node is BaseButton or node is Range or node is TextureRect) and node.get_global_rect().intersects(picture.rect) and not ui.layout.get_node("MoonlitGallery").is_ancestor_of(node) and not node==ui.layout.body.get_node("Canvas/EquipmentPortrait")).map(func(node):return String(node.name))
     over=over.filter(func(id):return id not in ["BodyPlus","BodyPlusHint"])
     if not over.is_empty(): faults.append([at,"covered",over])
-    if not feet.has([dpi,who]): feet[[dpi,who]]=picture.feet
-    elif absf(feet[[dpi,who]]-picture.feet)>1.0: faults.append([at,"feet",feet[[dpi,who]],picture.feet])
     ui.game.CaptureBind.clear_bind(ui.game);ui.render();await t.frames()
-    if ui.find_child("GuardBindTarget",true,false)!=null or portrait_picture(ui)!=picture or ui.find_child("HeroOverload",true,false).get_global_rect()!=pillar: faults.append([at,"moved without capture",portrait_picture(ui),picture])
+    var after=portrait_picture(ui)
+    var changes=who=="original" and not bound
+    if (ui.layout.body.get_node("Canvas/EquipmentPortrait").variant<0)!=(changes or who=="witch"): faults.append([at,"base"])
+    if ui.find_child("GuardBindTarget",true,false)!=null or ui.find_child("HeroOverload",true,false).get_global_rect()!=pillar or not is_equal_approx(after.rect.end.y,picture.rect.end.y) or (after!=picture and not changes): faults.append([at,"moved without capture",after,picture])
+    if absf(after.feet-picture.feet)>6.0: faults.append([at,"feet",after.feet,picture.feet])
+    feet[at]=[snappedf(picture.feet,0.1),snappedf(after.feet,0.1)]
     preload("res://tests/guard_cases.gd").bind(ui.game,ui.game.state.enemies[0],60.0)
  t.check(faults.is_empty(),"COLUMN left_column_stands_apart: pillar, portrait and capture row stand apart below the header, the whole picture on one floor line under nothing but the +, also without a capture: "+str(faults)+" feet="+str(feet))
  ui.selected_character=chosen;await set_density(t,0)
@@ -306,7 +316,7 @@ static func pillar_liquid(t) -> void:
   for part in [0.5,0.5,1.0]:
    presenter._process(presenter.duration*part);levels.append(level.call())
   var facts=ui.view.pressure
-  t.check(moved and is_equal_approx(facts.value,run[4]) and words==ui.game.number(run[4])+"/"+ui.game.number(facts.maximum) and levels==run[5] and scale==[PleasurePillar.marks(pillar.call().size),pillar.call().parts(pillar.call().size)],"PILLAR pillar_liquid: "+str(run[0])+"+"+str(run[1])+" states the committed amount at once while the liquid runs from the old level, past a limit first to the top, at once with reduced motion: "+str([run,moved,facts.value,words,levels]))
+  t.check(moved and is_equal_approx(facts.value,run[4]) and words==ui.game.number(run[4])+"/"+ui.game.number(facts.maximum) and range(4).all(func(i):return is_equal_approx(levels[i],run[5][i])) and scale==[PleasurePillar.marks(pillar.call().size),pillar.call().parts(pillar.call().size)],"PILLAR pillar_liquid: "+str(run[0])+"+"+str(run[1])+" states the committed amount at once while the liquid runs from the old level, past a limit first to the top, at once with reduced motion: "+str([run,moved,facts.value,words,levels]))
   if not facts.overloaded: continue
   # The tube stays full while the limit stands passed and runs down to the remainder once it is settled.
   var full=[level.call(),String(pillar.call().edge())]

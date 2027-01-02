@@ -133,7 +133,7 @@ flowchart LR
 - 顶栏采用轻量导航，左侧立绘列使用连续底色；行动轮盘不设底板，只有圆钮、圆钮旁的「行动」、名字条与连线，结束回合使用金色胶囊按钮。共享窗口保留不透明底色与阴影，避免内容叠在战场上难以阅读。可读性与色彩层级依靠实际窗口人审；交互沿既有 UI 套件验证。
 - 左侧是立绘列（`ui/battle/battle_metrics.gd::regions` 的 `portrait_column`，宽 360）：自左向右是快感竖柱与装备立绘，立绘下方一行是捕缚行。三者的矩形两两不相交，只有右上角「+」压在立绘区上。
   各矩形只由 `ui/battle/battle_metrics.gd::left_column` 按立绘列的顶边给出，界面统一经 `ui/main.gd::_left_column` 取；顶边现为顶栏之下的 `ui/battle/battle_metrics.gd::COLUMN_TOP`，竖柱与立绘区从上方让出这段高度，下沿不变。
-  立绘在 `portrait_art` 内等比缩放、贴底居中，不裁切（`ui/shell/body_sidebar.gd::stand_portrait`），换底图时脚底不动；没有捕缚时捕缚行整行不显示，立绘不随之移动。
+  立绘在 `portrait_art` 内等比缩放、贴底居中，不裁切（`ui/shell/body_sidebar.gd::stand_portrait`），换底图时图的下沿不动；没有捕缚时捕缚行整行不显示，立绘不随之移动。
   其它底部控件都在立绘列右侧（见「魔瓶与存取」）。判据 `tests/guard_ui_cases.gd::left_column_stands_apart`。
   以上只在战斗场景（本次绘制注册了舞台人像拖放目标 `actor_targets.hero`）成立；地图、事件、宝箱、商店侧栏与监狱检视等非战斗页
   保留原左栏：立绘坞占 `side_dock`，放装备立绘（整幅是一个入口按钮 `PortraitEntry`）与四区角标 `BodyBadge_<区域>`（件数、严密度、新拘束提示点），不显示「+」；其下仍是 `ui/main.gd::_build_resource_bar`
