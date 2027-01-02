@@ -19,9 +19,9 @@ static func run(t) -> void:
  for id in ["HeroOverload","HeroMana"]:
   var bar=ui.find_child(id,true,false)
   t.check(bar!=null and bar.is_visible_in_tree() and bar.value==(8.0 if "Overload" in id else 100.0),"SPECIAL UI real resource meter "+id)
- t.check(ui.find_child("HeroOverloadValue",true,false).text=="8/100" and ui.find_child("HeroManaValue",true,false).text=="100/100","SPECIAL UI meters show their values")
+ t.check(ui.find_child("HeroOverloadValue",true,false).text=="8" and ui.find_child("HeroOverloadMaximum",true,false).text=="/100" and ui.find_child("HeroManaValue",true,false).text=="100/100","SPECIAL UI meters show their values")
  t.check(ui.find_child("HeroMana",true,false).position.y>=ui.find_child("HeroArt",true,false).get_rect().end.y,"SPECIAL UI hero mana meter sits below hero feet")
- t.check(ui.find_child("HeroOverload",true,false).get_global_rect().end.y<ui.find_child("ManaFlask",true,false).get_global_rect().position.y,"SPECIAL UI pleasure row leaves space for installed tools")
+ t.check(ui.find_child("HeroOverload",true,false).get_global_rect().end.x<ui.layout.body.get_node("Canvas/EquipmentPortrait").get_global_rect().position.x,"SPECIAL UI the pleasure pillar leaves the portrait and its installed tools uncovered")
  var before=ui.game.export_snapshot()
  await t.inspect_body("special_2")
  var details=ui.find_child("EquipmentDetails",true,false)

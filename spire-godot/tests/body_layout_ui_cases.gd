@@ -141,25 +141,29 @@ static func run(t) -> void:
   await t.move_mouse(Vector2(1080,82))
   await capture_panel(t,"ui-compact-glove-art.png")
 
+# A lower area for the portrait: the whole picture follows it, on its floor, with the "+" still on it.
 static func portrait_resize(t) -> void:
  var ui=t.ui
  ui.restart(42);await t.frames()
  var panel=ui.layout.body
- var original=panel.get_global_rect()
+ var table=ui.battle_regions
  var portrait=panel.get_node("Canvas/EquipmentPortrait")
  var entry=panel.get_node("Canvas/BodyPlus")
  var parts=[portrait,entry]
  var rectangles=parts.map(func(node):return node.get_global_rect())
  var before=ui.game.export_snapshot()
- panel.size.y=300;await t.frames(5)
+ ui.battle_regions=table.merged({"portrait_art":Rect2(table.portrait_art.position,Vector2(table.portrait_art.size.x,300))},true)
+ ui.render(ui.view);await t.frames(5)
+ var area: Rect2=ui._left_column().portrait_art
  for node in parts:
-  t.check(panel.get_global_rect().encloses(node.get_global_rect()),"PORTRAIT shortened column contains "+String(node.name))
+  t.check(area.encloses(node.get_global_rect()),"PORTRAIT shortened column contains "+String(node.name))
+ t.check(portrait.get_global_rect().end.y==area.end.y and portrait.get_global_rect().size.y<rectangles[0].size.y,"PORTRAIT shortened image stands on the floor of its area: "+str([portrait.get_global_rect(),area]))
  t.check(portrait.stretch_mode==TextureRect.STRETCH_KEEP_ASPECT_CENTERED,"PORTRAIT shortened image preserves its full aspect and keeps the + entry on it")
  await t.capture("ui-body-short.png")
  await Pointer.press(t,entry)
  t.check(ui.find_child("BodyOverlay",true,false)!=null,"PORTRAIT shortened column still opens the body overlay")
  await Pointer.press(t,ui.find_child("CloseEquipmentDetails",true,false))
- panel.size=original.size;ui.render(ui.view);await t.frames(5)
+ ui.battle_regions=table;ui.render(ui.view);await t.frames(5)
  t.check(parts.map(func(node):return node.get_global_rect())==rectangles and ui.game.export_snapshot()==before,"PORTRAIT restoring dock height restores all artwork geometry without gameplay changes")
  await t.capture("ui-body-restored.png")
 
@@ -315,7 +319,7 @@ static func adaptive_regions(t) -> void:
  ui.restart(42);await t.frames()
  var panel=ui.find_child("BodyEquipmentPanel",true,false)
  var before=ui.game.export_snapshot()
- t.check(Rect2(panel.position,panel.size)==ui.battle_regions.portrait_transit,"REGIONS portrait column body fills its transitional rect")
+ t.check(Rect2(panel.position,panel.size)==ui._left_column().column,"REGIONS the left column's panel reaches from the header to the foot of the page")
  await Pointer.press(t,ui.body_buttons.region_head)
  await Pointer.press(t,ui.body_buttons.region_lower)
  var overlay=ui.find_child("BodyOverlay",true,false)

@@ -136,19 +136,18 @@ static func transfers_beside_bottle(t) -> void:
   t.check(usable==[amounts[2],amounts[3]] and row.call(greyed).reason!="" and said.contains(row.call(greyed).reason) and placed.call(),"FLASK UI transfers_beside_bottle: an empty or full side greys only the key it stops, in its place and with its reason: "+str([amounts,usable,said]))
  ui.restart(42);await t.frames()
 
-# Shown portrait column rows: caption and value centred on their bar, all inside the column and
-# clear of the mana flask below them.
-static func rows_aligned(ui) -> bool:
- var bounds: Rect2=ui.battle_regions.portrait_column
+# The pleasure pillar and a shown capture row stay in the left column, clear of the bottle beside it; the
+# row's chain and number are centred on its bar.
+static func left_column_aligned(ui) -> bool:
  var flask=ui.find_child("ManaFlask",true,false).get_global_rect()
- for id in ["HeroOverload","HeroGuardBind"]:
-  var bar=ui.find_child(id,true,false)
-  if bar==null or not bar.is_visible_in_tree(): continue
-  if bar.get_global_rect().intersects(flask): return false
-  for suffix in ["Caption","Value"]:
-   var rect=ui.find_child(id+suffix,true,false).get_global_rect()
-   if not bounds.encloses(rect) or absf(rect.get_center().y-bar.get_global_rect().get_center().y)>1: return false
- return true
+ var bounds: Rect2=ui.battle_regions.portrait_column
+ var pillar=ui.find_child("HeroOverload",true,false)
+ if not pillar.is_visible_in_tree() or not bounds.encloses(pillar.get_global_rect()) or bounds.intersects(flask): return false
+ var bar=ui.find_child("HeroGuardBind",true,false)
+ if bar==null: return true
+ return ["HeroGuardBind","HeroGuardBindCaption","HeroGuardBindValue"].all(func(id):
+  var rect=ui.find_child(id,true,false).get_global_rect()
+  return bounds.encloses(rect) and absf(rect.get_center().y-bar.get_global_rect().get_center().y)<=1)
 
 static func balances_shown(ui, mana: float, flask: float) -> bool:
  var bar=ui.find_child("HeroMana",true,false)
@@ -163,7 +162,7 @@ static func run(t) -> void:
  var before=ui.game.export_snapshot()
  var flask_rect=ui.find_child("ManaFlask",true,false).get_global_rect()
  ui.game.state.pressure=8;ui.render();await t.frames()
- t.check(ui.find_child("HeroGuardBind",true,false)==null and ui.find_child("HeroOverload",true,false).is_visible_in_tree() and rows_aligned(ui),"FLASK UI pleasure row without capture aligns inside the column above the bottle")
+ t.check(ui.find_child("HeroGuardBind",true,false)==null and ui.find_child("HeroOverloadValue",true,false).is_visible_in_tree() and left_column_aligned(ui),"FLASK UI the pleasure pillar stands in the left column beside the bottle")
  var text=t.visible_text(ui.layout)
  t.check(not text.contains("共用能量") and not text.contains("右键翻面 · 拖牌选目标") and ui.find_child("CastingChance",true,false)==null,"FLASK UI removes redundant permanent help text")
  for _time in range(3): await Pointer.press(t,ui.find_child("FlaskDeposit",true,false))
@@ -174,7 +173,7 @@ static func run(t) -> void:
  await transfer_during_feedback(t)
  ui.restart(42,true,"guard")
  ui.game.CaptureBind.apply_bind(ui.game,ui.game.state.enemies[0]);ui.render();await t.frames()
- t.check(ui.find_child("HeroGuardBindValue",true,false).text=="50/100" and ui.find_child("ManaFlask",true,false).get_global_rect()==flask_rect and rows_aligned(ui),"FLASK UI actual capture adds an aligned capture row without moving the bottle")
+ t.check(ui.find_child("HeroGuardBindValue",true,false).text=="50/100" and ui.find_child("ManaFlask",true,false).get_global_rect()==flask_rect and left_column_aligned(ui),"FLASK UI actual capture adds an aligned capture row without moving the bottle")
  await t.capture("ui-mana-flask-capture.png")
  ui.game.CaptureBind.clear_bind(ui.game)
  before=ui.game.export_snapshot();ui.render();await t.frames()

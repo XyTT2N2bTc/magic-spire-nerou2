@@ -246,7 +246,7 @@ const PRESENT_PIPELINE_SHAPES=[
 const PRESENT_PIPELINE_EXACT=["render","_present_needs_full_render"]
 # Frozen lower bound for the table symbol count (keys and children). It only goes up; lowering it
 # requires an explicit same-batch reason in the commit message.
-const PRESENT_SYMBOL_FLOOR=127
+const PRESENT_SYMBOL_FLOOR=130
 # External boundary symbols: owner prefix (dotted symbol) or bare name -> source file.
 const PRESENT_EXTERNAL_OWNERS={
  "header":"res://ui/shell/header.gd",
@@ -7118,7 +7118,7 @@ static func battle_presenters_never_write_host_fields(t) -> void:
 
 # ui/main.gd functions whose battle controls are wired through ui/battle/detail_hint.gd::attach;
 # add a function here when its controls move onto attach.
-const DETAIL_HINT_FUNCTIONS=["_status_control","_relic_row","_sync_enemy_intent_icons","_body_overlay_sync","_build_energy_and_piles"]
+const DETAIL_HINT_FUNCTIONS=["_status_control","_relic_row","_sync_enemy_intent_icons","_body_overlay_sync","_build_energy_and_piles","_sync_pleasure_pillar"]
 
 # The one tokenizer of GDScript source text for comment and literal scans, one pass over the whole
 # text: `code` holds each physical line ("\n"-split; a CRLF line keeps its "\r") cut at the first #
@@ -7253,6 +7253,16 @@ static func slice_dependency_directions(t) -> void:
  for path in script_files("res://ui"):
   if path!="res://ui/mana_flask.gd" and source_text(path.trim_prefix("res://")).contains("mana_bottle.gd"): bottle_edges.append(path.trim_prefix("res://")+" references ui/battle/mana_bottle.gd")
  t.check(bottle_text!="" and bottle_edges.is_empty(),"DEP slice_dependency_directions: ui/battle/mana_bottle.gd references ui/visual_theme.gd only, reads no View and no rows, submits nothing and is used by ui/mana_flask.gd alone: "+str(bottle_edges))
+ # docs/spec/battle-ui-dependencies.md forbidden edges: the pleasure pillar is handed its amounts, its stage and
+ # whether the limit was passed and only draws; it takes its colours and its pulse from their tables, and
+ # ui/main.gd is the only file that uses it.
+ var pillar_text=source_text("ui/battle/pleasure_pillar.gd")
+ var pillar_edges=Array(pillar_text.split("res://")).slice(1).map(func(part):return part.get_slice("\"",0)).filter(func(path):return path not in ["ui/visual_theme.gd","ui/battle/battle_motion.gd"])
+ for token in ["TargetQueries","command_router","candidate_buttons","view.","create_tween"]:
+  if "\n".join(source_lex(pillar_text).code).contains(token): pillar_edges.append(token)
+ for path in script_files("res://ui"):
+  if path!="res://ui/main.gd" and source_text(path.trim_prefix("res://")).contains("pleasure_pillar.gd"): pillar_edges.append(path.trim_prefix("res://")+" references ui/battle/pleasure_pillar.gd")
+ t.check(pillar_text!="" and pillar_edges.is_empty(),"DEP slice_dependency_directions: ui/battle/pleasure_pillar.gd references ui/visual_theme.gd and ui/battle/battle_motion.gd only, reads no View and no rows, submits nothing and is used by ui/main.gd alone: "+str(pillar_edges))
  # docs/spec/battle-ui-dependencies.md forbidden edges: detail_hint.gd reaches neither the target
  # queries nor the key bindings; it only calls the host's _show_term/_hide_term.
  var hint_edges=[]
