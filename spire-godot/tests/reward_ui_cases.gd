@@ -582,9 +582,9 @@ static func oune_hand(t) -> void:
 
 # Written out here on purpose: what the rest page and its enchantment page say about time, per language.
 const TIME_COPY={
- "zh_CN":{"title":"要做些什么呢……","spent":"花费%d回合时间","by_rarity":"普通花费%d回合时间 · 稀有花费%d回合时间","left":"剩余时间 %d回合"},
- "en_US":{"title":"What should I do…","spent":"Time cost: %d turns","by_rarity":"Time cost: Common %d turns · Rare %d turns","left":"Time left: %d turn(s)"},
- "ja_JP":{"title":"何をしようかな……","spent":"消費時間：%dターン","by_rarity":"消費時間：コモン%dターン・レア%dターン","left":"残り時間：%dターン"},
+ "zh_CN":{"title":"要做些什么呢……","spent":"%d回合","by_rarity":"%d-%d回合","left":"剩余时间 %d回合"},
+ "en_US":{"title":"What should I do…","spent":"%d turns","by_rarity":"%d-%d turns","left":"Time left: %d turn(s)"},
+ "ja_JP":{"title":"何をしようかな……","spent":"%dターン","by_rarity":"%d-%dターン","left":"残り時間：%dターン"},
 }
 
 # A label counts as far as its text goes: a wrapping label keeps the height it had before it got its width.
@@ -677,7 +677,7 @@ static func rest_reward_layout(t) -> void:
   t.check(controls[1].position.y-controls[0].position.y==controls[2].position.y-controls[1].position.y and controls.all(func(button):return ui.get_viewport_rect().encloses(button.get_global_rect())),"REST UI rows have equal spacing and stay on screen")
   t.check(ui.find_child("RewardSkip_card_uncommon",true,false)==null and ui.find_child("RewardSkip_card_rare",true,false)==null and ui.find_child("RewardExtra_rest_rare",true,false)==null and ui.find_child("RewardExtra_rest_flask",true,false)==null and ui.find_child("RewardContinue",true,false).text.contains("开始休息"),"REST UI has one clear skip footer without old detached actions")
   var time_faults=rest_page_faults(ui,"zh_CN")
-  t.check(time_faults.is_empty() and controls.all(func(button):return t.visible_text(button).contains("花费3回合")) and ui.game.state==before,"REST UI the page asks what to do, tells the time left above the rows and the time each row spends, without changing frozen choices or resources: "+str(time_faults))
+  t.check(time_faults.is_empty() and ui.game.state==before,"REST UI the page asks what to do, tells the time left above the rows and the time each row spends, without changing frozen choices or resources: "+str(time_faults))
   if kind=="rest_rare":
    await t.capture("ui-rest-rewards.png")
    var row_faults=[]
