@@ -19,17 +19,17 @@ static func summon(g, master: Dictionary) -> void:
  doll.puppet_capacity_lost=0
  doll.puppet_stock=capacity(g,doll)
  doll.acted_round=g.state.round;doll.intent=g._plan(doll)
- g._emit_words([["{who}带着一个{num}点生命的{who2}登场。",master.name,g.number(doll.hp),"玩偶"]],{"summoned":{"enemy":doll.id,"owner":master.id}})
+ g._emit_words([["{who}带着一个{num}点生命的玩偶登场。",master.name,g.number(doll.hp)]],{"summoned":{"enemy":doll.id,"owner":master.id}})
 
 static func execute(g, master: Dictionary, intent: Dictionary) -> void:
  var doll=owned(g,master)
  if doll.is_empty():
-  g._emit_words([["{who}的{who2}已经<离场>，这次动作落空。",master.name,"玩偶"]])
+  g._emit_words([["{who}的玩偶已经<离场>，这次动作落空。",master.name]])
   return
  match intent.kind:
   "puppet_awaken":
    doll.puppet_awakened=true
-   g._emit_words([["{who}赋予{who2}「{power}」。",master.name,"玩偶","引敌缚咒"]],{"puppet_awakened":doll.id})
+   g._emit_words([["{who}赋予玩偶「{power}」。",master.name,"引敌缚咒"]],{"puppet_awakened":doll.id})
   "puppet_mend":
    var previous=doll.max_hp
    # Old saves may have reached zero; mending still adds one to today's floor.
@@ -37,7 +37,7 @@ static func execute(g, master: Dictionary, intent: Dictionary) -> void:
    doll.puppet_capacity_lost=mini(doll.get("puppet_capacity_lost",0),spec.reaction_capacity+spec.capacity_per_mend*doll.puppet_mends-g.Enemies.PUPPET_MIN_CAPACITY)
    doll.puppet_mends+=1;doll.max_hp+=g.Enemies.TYPES[doll.type].health_per_mend;doll.hp=doll.max_hp
    doll.puppet_stock=capacity(g,doll)
-   g._emit_words([["{who}缝补{who2}，生命上限{num}→{num2}，并恢复至满血；普通反击容量上限增至{num3}，补充至满。",master.name,"玩偶",g.number(previous),g.number(doll.max_hp),"%d" % doll.puppet_stock]],{"puppet_mend":{"enemy":doll.id,"before":previous,"maximum":doll.max_hp,"stock":doll.puppet_stock}})
+   g._emit_words([["{who}缝补玩偶，生命上限{num}→{num2}，并恢复至满血；普通反击容量上限增至{num3}，补充至满。",master.name,g.number(previous),g.number(doll.max_hp),"%d" % doll.puppet_stock]],{"puppet_mend":{"enemy":doll.id,"before":previous,"maximum":doll.max_hp,"stock":doll.puppet_stock}})
   "puppet_special","puppet_composite":
    var special=intent.kind=="puppet_special"
    var selected
@@ -53,7 +53,7 @@ static func execute(g, master: Dictionary, intent: Dictionary) -> void:
     selected=choices[g._random_index("enemy",choices.size())]
    var prepared={"kind":"apply","pool":"special" if special else "composite","templates":[selected],"grade":2,"tier":3 if special else 2,"count":1,"replace":true,"locked":false,"final":false,"delayed":false,"text":"玩偶的额外装束"}
    doll.puppet_prepared[prepared.pool]=prepared
-   g._emit_words([["{who}为{who2}准备了中级{num}档{gear}。",master.name,"玩偶","%d" % prepared.tier,prepared_item(g,prepared)]],{"puppet_prepared":{"enemy":doll.id,"pool":prepared.pool}})
+   g._emit_words([["{who}为玩偶准备了中级{num}档{gear}。",master.name,"%d" % prepared.tier,prepared_item(g,prepared)]],{"puppet_prepared":{"enemy":doll.id,"pool":prepared.pool}})
 
 static func prepared_item(g, prepared: Dictionary) -> String:
  var selected=prepared.templates[0]
@@ -76,7 +76,7 @@ static func barrier_trigger(g, master: Dictionary, damage_group: Dictionary) -> 
  doll.puppet_capacity_lost=int(doll.get("puppet_capacity_lost",0))+1
  var maximum=capacity(g,doll)
  doll.puppet_stock=mini(doll.puppet_stock,maximum)
- g._emit_words([["{who}的护身屏障触发，{who2}普通反击容量上限{num}→{num2}。",master.name,"玩偶","%s" % before,"%s" % maximum]],{"puppet_capacity":{"enemy":doll.id,"owner":master.id,"before":before,"maximum":maximum,"remaining":doll.puppet_stock}})
+ g._emit_words([["{who}的护身屏障触发，玩偶普通反击容量上限{num}→{num2}。",master.name,"%s" % before,"%s" % maximum]],{"puppet_capacity":{"enemy":doll.id,"owner":master.id,"before":before,"maximum":maximum,"remaining":doll.puppet_stock}})
 
 static func ordinary(g) -> Dictionary:
  var request=g.EnemyPlans.application(g.Enemies.TYPES.puppet.install_pool,1,2,1,false,3)
@@ -103,12 +103,12 @@ static func damage(g, doll: Dictionary, dealt: float, damage_type: String, label
  if doll.puppet_awakened and doll.puppet_stock>0:
   doll.puppet_stock-=1
   g._enemy_operation(doll,ordinary(g))
-  g._emit_words([["{who}发动普通反击，剩余{num}/{num2}次。","玩偶","%d" % doll.puppet_stock,"%d" % capacity(g,doll)]],{"puppet_stock":{"enemy":doll.id,"remaining":doll.puppet_stock,"maximum":capacity(g,doll)}})
+  g._emit_words([["玩偶发动普通反击，剩余{num}/{num2}次。","%d" % doll.puppet_stock,"%d" % capacity(g,doll)]],{"puppet_stock":{"enemy":doll.id,"remaining":doll.puppet_stock,"maximum":capacity(g,doll)}})
  if details.get("attack",false):
   var prepared=doll.puppet_prepared.values().duplicate(true)
   doll.puppet_prepared.clear()
   for request in prepared:
-   g._emit_words([["{who}的中级{num}档{gear}被触发。","玩偶","%d" % request.tier,prepared_item(g,request)]])
+   g._emit_words([["玩偶的中级{num}档{gear}被触发。","%d" % request.tier,prepared_item(g,request)]])
    g._enemy_operation(doll,request)
  # The transferred amount has already been calculated: no second damage multiplier.
  if transfer>0: g._damage_enemy(master,transfer,"fixed","玩偶转移",{"puppet_transfer":doll.id},damage_group)
@@ -118,7 +118,7 @@ static func dismiss(g, master: Dictionary) -> void:
  for doll in g.state.enemies:
   if doll.gone or doll.get("puppet_owner","")!=master.id: continue
   doll.gone=true;doll.hp=0;doll.intent={};doll.puppet_awakened=false;doll.puppet_prepared.clear()
-  g._emit_words([["{who}倒下，失去操纵的{who2}也随之散落。",master.name,"玩偶"]],{"puppet_dismissed":doll.id})
+  g._emit_words([["{who}倒下，失去操纵的玩偶也随之散落。",master.name]],{"puppet_dismissed":doll.id})
 
 static func description(g, doll: Dictionary) -> String:
  var text="生命最低为1，溢出伤害转给玩偶师，再受其护身屏障限制。"
