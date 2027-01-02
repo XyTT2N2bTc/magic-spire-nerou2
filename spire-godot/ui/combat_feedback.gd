@@ -80,6 +80,9 @@ const LANDED_SELF=["iron_capture_equipment"]
 const LANDED_ALWAYS=["debuff","capture","turn_install","art_seal"]
 const LANDED_BY_SLOT=["tighten","lock"]
 const LANDED_BY_VIEW={"assembly":"worn","install":"worn","iron_restraints":"worn","iron_composite":"worn","detective_tighten":"tier"}
+# Phases whose page the changed restraints are shown on, once the enemies are done. An arrest has its own
+# picture of what is worn.
+const CHANGE_PHASES=["battle","prepare","reward"]
 
 # How many pieces a step put on or changed, 0 for a miss. `records` are the data of its log entries; their
 # sentences are never read.
@@ -237,10 +240,6 @@ static func play_entry(ui) -> void:
  var entry_binds=[]
  steps({"logs":[]},ui.view,[],entry_binds)
  for index in entry_binds: play_bind(ui,index)
-
-# Phases whose page the changed restraints are shown on, once the enemies are done. An arrest has its own
-# picture of what is worn.
-const CHANGE_PHASES=["battle","prepare","reward"]
 
 static func play(ui, before: Dictionary, payload: Dictionary={}, sounds: Array=[]) -> void:
  sync_feed(ui)

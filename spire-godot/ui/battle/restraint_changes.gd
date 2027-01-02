@@ -52,6 +52,10 @@ static func _bind(view: Dictionary) -> float:
 static func told(frame: Dictionary) -> String:
  return String(frame.get("change",{}).get("how",""))
 
+# What a change is called on its frame: a new piece under a cover is a stack, which the cover's "+n" tells.
+static func called(how: String, stacked: bool) -> String:
+ return "stack" if how=="new" and stacked else how
+
 # What of the picker frames `frames` is drawn when one page holds `limit`: {frames, rest, pages, counts}.
 # Up to the limit every frame; over it the changed ones, the frames they lie under (`cover`) and what
 # is stacked behind a drawn one, so that its "+n" stays true. `rest` is the number of pieces left out. Still
@@ -84,6 +88,6 @@ static func on_show(frames: Array, limit: int) -> Dictionary:
   var how=told(f)
   if how=="" or seen.has(f.target): continue
   seen[f.target]=true
-  if how=="new" and f.host!="": how="stack"
+  how=called(how,f.host!="")
   counts[how]=int(counts.get(how,0))+1
  return {"frames":kept,"rest":left.size(),"pages":pages,"counts":counts}

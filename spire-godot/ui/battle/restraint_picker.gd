@@ -72,6 +72,7 @@ const EquipmentPortrait=preload("res://ui/equipment_portrait.gd")
 const BodyOverlay=preload("res://ui/battle/body_overlay.gd")
 const Motion=preload("res://ui/battle/battle_motion.gd")
 const Detail=preload("res://ui/battle/restraint_detail.gd")
+const RestraintChanges=preload("res://ui/battle/restraint_changes.gd")
 
 # Hover or focus: the lit rings' radii x (1 + PULSE_DEPTH*sin(t/PULSE_TIME)); FLOW_DOTS dots run
 # along the lit leader once per FLOW_PERIOD.
@@ -501,7 +502,7 @@ func _dress_lock(art: Control, f: Dictionary, front: Rect2) -> void:
 
 # A piece unlocked in the show wears its badge until the badge has left.
 static func _locked_view(f: Dictionary) -> bool:
- return _kind_of(f)=="view" and (bool(f.get("piece",{}).get("locked",false)) or _told(f)=="unlock")
+ return _kind_of(f)=="view" and (bool(f.get("piece",{}).get("locked",false)) or RestraintChanges.told(f)=="unlock")
 
 # How far a frame's lock badge reaches in from its left edge, 0 without one.
 func _lock_lead(f: Dictionary) -> float:
@@ -1116,7 +1117,7 @@ func _apply_motion() -> void:
 # Seconds into the frame `id`'s entrance (INF once it has been settled, or never ran): the one
 # reading of the entrance clock, taken by the frame art and its leader alike.
 func _enter_own(id) -> float:
- if _showing(): return _own(id) if _told(_frame(id))=="new" else INF
+ if _showing(): return _own(id) if RestraintChanges.told(_frame(id))=="new" else INF
  return _clock-float(_delay.get(id,0.0)) if _entering else INF
 
 # Seconds since the overlay opened (INF when none is open): the one reading of the slide clock.
@@ -1160,9 +1161,6 @@ const TAG_RISE=0.8
 const TAG_INSET=4.0
 const TAG_PAD=5.0
 
-static func _told(f: Dictionary) -> String:
- return String(f.get("change",{}).get("how",""))
-
 func _word(how: String) -> String:
  return _ui._text("ui.battle.restraint.change."+how,CHANGE_WORDS[how])
 
@@ -1187,15 +1185,15 @@ func _due_page() -> String:
 # heaviest change is told; one of a stacked piece names it, since its own frame is out of sight.
 func _mark(id: String) -> Dictionary:
  var inside={}
- for piece in _layout.stacks.get(id,[]): inside[_told(_frame(piece))]=inside.get(_told(_frame(piece)),[])+[_ui.localization.piece(String(_frame(piece).name))]
+ for piece in _layout.stacks.get(id,[]): inside[RestraintChanges.told(_frame(piece))]=inside.get(RestraintChanges.told(_frame(piece)),[])+[_ui.localization.piece(String(_frame(piece).name))]
  for how in CHANGE_WORDS:
-  if _told(_frame(id))==how: return {"how":how,"text":_ui.localization.keep(_word(how))}
-  if inside.has(how): return {"how":how,"text":_ui.localization.keep(_word("stack" if how=="new" else how))+" · "+_ui._kept("ui.feed.join","、").join(inside[how])}
+  if RestraintChanges.told(_frame(id))==how: return {"how":how,"text":_ui.localization.keep(_word(how))}
+  if inside.has(how): return {"how":how,"text":_ui.localization.keep(_word(RestraintChanges.called(how,true)))+" · "+_ui._kept("ui.feed.join","、").join(inside[how])}
  return {}
 
 # Number of pieces stacked behind `id` that were not there before the change.
 func _fresh(id: String) -> int:
- return _layout.stacks.get(id,[]).filter(func(piece):return _told(_frame(piece))=="new").size()
+ return _layout.stacks.get(id,[]).filter(func(piece):return RestraintChanges.told(_frame(piece))=="new").size()
 
 # Once per build of a page: what each frame tells, its tag and its start. What leaves goes first and what takes its
 # place on the same part waits until it is gone; the rest follow in the order of the frames.
@@ -1232,7 +1230,7 @@ func _presence(id) -> float:
  if not _showing(): return 1.0
  var still=bool(_data.show.still)
  if not _marks.has(id): return Motion.CHANGE_DIM if still else lerpf(1.0,Motion.CHANGE_DIM,Motion.ease_out((_at-Motion.CHANGE_IN)/Motion.CHANGE_BEFORE))
- if _told(_frame(id))!="gone": return 1.0
+ if RestraintChanges.told(_frame(id))!="gone": return 1.0
  return Motion.CHANGE_GHOST if still else 1.0-Motion.ease_out(_own(id)/Motion.CHANGE_STEP*2.0-1.0)
 
 func _link_end(link: String) -> String:
@@ -1252,7 +1250,7 @@ func _draw_show() -> void:
   get_node("RestraintRings").queue_redraw()
 
 func _draw_change(id: String, still: bool) -> void:
- var f=_frame(id);var change: Dictionary=f.get("change",{});var how=_told(f)
+ var f=_frame(id);var change: Dictionary=f.get("change",{});var how=RestraintChanges.told(f)
  var button: Control=_frames[id];var art: Control=button.get_node("RestraintFrameArt");var stroke=_stroke(button)
  var presence=_presence(id)
  if art.modulate.a!=presence: art.modulate.a=presence
