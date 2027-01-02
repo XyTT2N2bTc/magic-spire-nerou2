@@ -73,22 +73,21 @@ static func reward_panel(g, facts: Array) -> Dictionary:
    choices=facts.filter(func(c):return c.payload.kind=="reward" and c.payload.type!="skip")
    exits=facts.filter(func(c):return c.payload.kind=="reward" and c.payload.type=="skip")
   "rest_choice":
-   panel.active=true;panel.title="休息奖励"
-   panel.destination="剩余%d回合" % g.state.rest_left
+   panel.active=true;panel.title="要做些什么呢……"
    panel.continue_label="开始休息 · %d回合  ›" % g.state.rest_left
    choices=facts.filter(func(c):return c.payload.kind in ["rest_card","rest_rare","rest_flask","enchant"])
    exits=facts.filter(func(c):return c.payload.kind=="rest_begin")
-   var row=reward_card_row(g.Cards.Rules.RARITIES.uncommon+"卡%d选1" % g.state.rest_cards.size(),"花费%d回合 · 选择1张加入卡组" % g.B.REST_CARD_TURNS.uncommon)
-   row.id="uncommon";row.action_kind="rest_card";row.hide_skip=true
+   var row=reward_card_row(g.Cards.Rules.RARITIES.uncommon+"卡%d选1" % g.state.rest_cards.size(),"选择1张加入卡组")
+   row.id="uncommon";row.turns=g.B.REST_CARD_TURNS.uncommon;row.action_kind="rest_card";row.hide_skip=true
    panel.rows.append(row)
-   var rare=reward_card_row("随机获得1张稀有卡","花费%d回合 · 随机加入卡组" % g.B.REST_CARD_TURNS.rare)
-   rare.id="rare";rare.action_kind="rest_rare";rare.direct=true;rare.hide_skip=true
-   rare.detail="随机获得1张稀有卡，花费%d回合休息时间。" % g.B.REST_CARD_TURNS.rare
+   var rare=reward_card_row("随机获得1张稀有卡","随机加入卡组")
+   rare.id="rare";rare.turns=g.B.REST_CARD_TURNS.rare;rare.action_kind="rest_rare";rare.direct=true;rare.hide_skip=true
+   rare.detail="随机获得1张稀有卡，花费%d回合时间。" % g.B.REST_CARD_TURNS.rare
    panel.rows.append(rare)
-   panel.rows.append({"id":"flask","category":"item","symbol":"mana_potion","name":"魔瓶补充%d魔力" % g.B.REST_FLASK_MANA,"subtitle":"花费%d回合 · 存入贴身魔瓶" % g.B.REST_FLASK_TURNS,"detail":"补充%d魔瓶魔力，花费%d回合休息时间。" % [g.B.REST_FLASK_MANA,g.B.REST_FLASK_TURNS],"claimed":false,"available":true,"reason":"","action_kind":"rest_flask","direct":true,"hide_skip":true,"action_label":"补充  ›"})
+   panel.rows.append({"id":"flask","category":"item","symbol":"mana_potion","name":"魔瓶补充%d魔力" % g.B.REST_FLASK_MANA,"subtitle":"存入贴身魔瓶","turns":g.B.REST_FLASK_TURNS,"detail":"补充%d魔瓶魔力，花费%d回合时间。" % [g.B.REST_FLASK_MANA,g.B.REST_FLASK_TURNS],"claimed":false,"available":true,"reason":"","action_kind":"rest_flask","direct":true,"hide_skip":true,"action_label":"补充  ›"})
    panel.enchantments=g.Enchantments.panel(g,facts)
    for service in panel.rows: service.claimed=g.room_data(g.state.room).get("rest_reward_used",false)
-   panel.rows.append({"id":"enchant","category":"enchant","action_label":"选择  ›","claimed_label":"✓ 已附魔","symbol":"enchant","name":"附魔","subtitle":"普通2回合 · 稀有4回合","detail":"为一张卡牌附魔。","claimed":panel.enchantments.used,"available":true,"reason":"","action_kind":"enchant","hide_skip":true})
+   panel.rows.append({"id":"enchant","category":"enchant","action_label":"选择  ›","claimed_label":"✓ 已附魔","symbol":"enchant","name":"附魔","subtitle":"为1张卡牌附魔","turns_by_rarity":g.Enchantments.Data.TURNS.duplicate(),"detail":"为一张卡牌附魔。","claimed":panel.enchantments.used,"available":true,"reason":"","action_kind":"enchant","hide_skip":true})
   "event":
    if g.state.room_event.get("stage","")!="reward": return panel
    panel.active=true;panel.title="事件奖励";panel.destination="选取一张卡牌，或跳过本次奖励。";panel.continue_label="跳过奖励  ›"

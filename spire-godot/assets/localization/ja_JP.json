@@ -570,6 +570,18 @@
       "source": "复制本局标识",
       "text": "ランIDをコピー"
     },
+    "ui.rest.time_spent": {
+      "source": "{turns}回合",
+      "text": "{turns}ターン"
+    },
+    "ui.rest.time_spent_by_rarity": {
+      "source": "{common}-{rare}回合",
+      "text": "{common}-{rare}ターン"
+    },
+    "ui.rest.time_left": {
+      "source": "剩余时间 {turns}回合",
+      "text": "残り時間：{turns}ターン"
+    },
     "ui.card_reveal.title.gained": {
       "source": "获得卡牌",
       "text": "カード獲得"

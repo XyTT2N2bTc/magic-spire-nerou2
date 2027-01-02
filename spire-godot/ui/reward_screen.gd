@@ -2,6 +2,7 @@ extends RefCounted
 const Glyph=preload("res://ui/shop_glyph.gd")
 const Queries=preload("res://ui/target_queries.gd")
 const Palette=preload("res://ui/visual_theme.gd")
+const TimeCaption=preload("res://ui/time_caption.gd")
 
 static func build(ui) -> void:
  if ui.show_enchantments and ui.view.phase=="rest_choice":
@@ -19,7 +20,7 @@ static func build(ui) -> void:
  var crest=TextureRect.new();crest.texture=preload("res://assets/ui/crest.svg");crest.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
  crest.mouse_filter=Control.MOUSE_FILTER_IGNORE;ui._place(crest,Rect2(766,101,68,68),root)
  var title=ui._label("选择一件遗物" if ui.show_reward_relics else ("选择一张牌" if ui.show_reward_cards else ui.view.reward_title),36,Palette.color(&"accent.primary"))
- title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+ title.name="RewardTitle";title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
  ui._place(title,Rect2(410,173,780,56),root)
  var line=ColorRect.new();line.color=Color(Palette.color(&"accent.primary"),0.45)
  ui._place(line,Rect2(610,242,380,1),root)
@@ -32,12 +33,19 @@ static func build(ui) -> void:
  var rows=ui.view.battle_rewards
  var stride=110 if rows.size()<=3 else 100
  var top=284 if rows.size()<=3 else 260
- var footer_shift=maxi(0,top+rows.size()*stride-614)
+ var footer_gap=614
+ if ui.view.phase=="rest_choice":
+  # The time left takes a line above the rows: the rows move down 40 and the footer gap with them,
+  # so the footer stays where it was.
+  ui._place(TimeCaption.time_left(ui,22),Rect2(472,254,656,34),root)
+  top=300;footer_gap=654
+ var footer_shift=maxi(0,top+rows.size()*stride-footer_gap)
  for i in range(rows.size()): row(ui,root,rows[i],Rect2(472,top+i*stride,656,94))
  var pending=rows.any(func(entry):return not entry.claimed)
- var destination=ui._label(ui.view.reward_destination,15,Palette.color(&"text.muted"))
- destination.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
- ui._place(destination,Rect2(470,637+footer_shift,660,32),root)
+ if ui.view.reward_destination!="":
+  var destination=ui._label(ui.view.reward_destination,15,Palette.color(&"text.muted"))
+  destination.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+  ui._place(destination,Rect2(470,637+footer_shift,660,32),root)
  var footer=ui.view.reward_panel
  var exit=Queries.fact_by_key(ui.view,footer.continue_key)
  var extra_y=682+footer_shift
@@ -84,9 +92,12 @@ static func row(ui, root: Control, entry: Dictionary, rect: Rect2) -> void:
  ui._place(glyph,Rect2(12,8,78,78),button)
  var name=ui._label(entry.name,23,Palette.color(&"text.muted") if entry.claimed else Palette.color(&"text.body"))
  name.name="BattleFlaskDrop" if entry.category=="flask" else ("BattleItemDrop" if entry.category=="item" else ("BattleRelicDrop" if entry.category=="relic" else "RewardCardTitle"))
- ui._place(name,Rect2(106,17,389,34),button)
+ # A row with a price in time holds three lines: name, price, effect.
+ var timed=entry.has("turns") or entry.has("turns_by_rarity")
+ ui._place(name,Rect2(106,6 if timed else 17,389,34),button)
+ if timed: ui._place(TimeCaption.spent(ui,entry,17,entry.claimed),Rect2(106,40,389,26),button)
  var subtitle=ui._label(entry.reason if entry.reason!="" else entry.subtitle,14,Palette.color(&"state.danger") if entry.reason!="" else Palette.color(&"text.muted"))
- ui._place(subtitle,Rect2(106,55,389,28),button)
+ ui._place(subtitle,Rect2(106,67,389,22) if timed else Rect2(106,55,389,28),button)
  var action_text="已跳过" if entry.skipped else (entry.get("claimed_label","✓ 已领取") if entry.claimed else ("领取受限" if not entry.available else entry.get("action_label",("选择  ›" if (entry.category=="card" and not entry.get("direct",false)) or entry.has("choices") else "领取  ›"))))
  var action=ui._label(action_text,18,Palette.color(&"text.muted") if entry.claimed or not entry.available else accent)
  action.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT

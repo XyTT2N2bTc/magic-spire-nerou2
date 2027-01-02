@@ -580,18 +580,104 @@ static func oune_hand(t) -> void:
  await preload("res://tests/curse_ui_cases.gd").click_card(t,normal.uid)
  t.check(ui.game.state.card_buff_uses.get("magic_hand_free",0)==2 and ui.game.state.exhaust.any(func(c):return c.uid==normal.uid) and ui.game.state.discard.any(func(c):return c.uid==gift.uid),"OUNE UI ordinary copy still exhausts alongside reusable gift")
 
+# Written out here on purpose: what the rest page and its enchantment page say about time, per language.
+const TIME_COPY={
+ "zh_CN":{"title":"要做些什么呢……","spent":"%d回合","by_rarity":"%d-%d回合","left":"剩余时间 %d回合"},
+ "en_US":{"title":"What should I do…","spent":"%d turns","by_rarity":"%d-%d turns","left":"Time left: %d turn(s)"},
+ "ja_JP":{"title":"何をしようかな……","spent":"%dターン","by_rarity":"%d-%dターン","left":"残り時間：%dターン"},
+}
+
+# A label counts as far as its text goes: a wrapping label keeps the height it had before it got its width.
+static func area(control: Control) -> Rect2:
+ return inked(control) if control is Label else control.get_global_transform()*Rect2(Vector2.ZERO,control.size)
+
+static func shown(root: Node, pattern: String, type: String="") -> Array:
+ return root.find_children(pattern,type,true,false).filter(func(node):return node.is_visible_in_tree())
+
+# The part of a label its text covers.
+static func inked(label: Label) -> Rect2:
+ var width=label.size.x;var lines=label.get_line_count()
+ if lines==1: width=preload("res://tests/service_ui_cases.gd")._text_width(label)
+ var left=0.0
+ if label.horizontal_alignment==HORIZONTAL_ALIGNMENT_CENTER: left=(label.size.x-width)/2.0
+ elif label.horizontal_alignment==HORIZONTAL_ALIGNMENT_RIGHT: left=label.size.x-width
+ return label.get_global_transform()*Rect2(left,0,width,lines*label.get_line_height()+(lines-1)*label.get_theme_constant("line_spacing"))
+
+# A time caption of `holder`: one clock from the shared entry, then `wanted` on one line and as bright as body text.
+static func caption_faults(holder: Node, caption: String, wanted: String) -> Array:
+ var found=shown(holder,caption)
+ if found.size()!=1: return [[holder.name,caption,"shown",found.size()]]
+ var clock=found[0].find_child("Clock",true,false);var words=found[0].find_child("Words",true,false)
+ if clock==null or words==null: return [[holder.name,caption,"clock or words missing"]]
+ var out=[]
+ if clock.get_script()!=preload("res://ui/time_caption.gd"): out.append([holder.name,caption,"clock drawn elsewhere"])
+ if words.text!=wanted or words.get_line_count()!=1: out.append([holder.name,words.text,"wanted",wanted])
+ if words.get_theme_color("font_color")!=preload("res://ui/visual_theme.gd").color(&"text.body"): out.append([holder.name,caption,"not in body colour"])
+ if minf(clock.size.x,clock.size.y)<16.0 or area(clock).end.x>inked(words).position.x: out.append([holder.name,caption,"clock",area(clock),"words",inked(words)])
+ return out
+
+# Boxes lie on the canvas and apart from each other; so do the texts and clocks inside each of them.
+static func cover_faults(ui, boxes: Array) -> Array:
+ var out=[];var outer=boxes.map(func(box):return [box.name,area(box)])
+ for i in range(boxes.size()):
+  if not ui.get_viewport_rect().encloses(outer[i][1]): out.append(["off canvas",outer[i]])
+  var inner=shown(boxes[i],"*","Label").filter(func(node):return node.text!="").map(func(node):return [node.text,inked(node)])
+  inner.append_array(shown(boxes[i],"Clock").map(func(node):return ["clock",area(node)]))
+  for j in range(inner.size()):
+   if not outer[i][1].grow(0.5).encloses(inner[j][1]): out.append(["cut",outer[i],inner[j]])
+   for k in range(j): if inner[j][1].intersects(inner[k][1]): out.append(["text over text",inner[j],inner[k]])
+  for j in range(i): if outer[i][1].intersects(outer[j][1]): out.append(["overlap",outer[i],outer[j]])
+ return out
+
+# The rest page on show: what is left stands once, between the title and the first row; each row names its price.
+static func rest_page_faults(ui, locale: String) -> Array:
+ var root=ui.find_child("BattleRewards",true,false)
+ if root==null: return ["no rest page"]
+ var copy=TIME_COPY[locale];var turns=ui.game.Enchantments.Data.TURNS
+ var prices={"Reward_card_uncommon":copy.spent % ui.game.B.REST_CARD_TURNS.uncommon,"Reward_card_rare":copy.spent % ui.game.B.REST_CARD_TURNS.rare,"Reward_item_flask":copy.spent % ui.game.B.REST_FLASK_TURNS,"Reward_enchant_enchant":copy.by_rarity % [turns.common,turns.rare]}
+ var out=caption_faults(root,"TimeLeft",copy.left % ui.game.state.rest_left);var rows=[]
+ for id in prices:
+  rows.append(root.find_child(id,true,false));out.append_array(caption_faults(rows[-1],"TimeSpent",prices[id]))
+ var lines=root.get_children().filter(func(node):return node is Label and node.text!="").map(func(node):return node.text)
+ if lines!=[copy.title]: out.append(["lines beside the rows",lines])
+ var title=root.find_child("RewardTitle",true,false);var left=root.find_child("TimeLeft",true,false)
+ if title==null or left==null: return out+["no title or no time left"]
+ if title.get_line_count()!=1: out.append(["title lines",title.get_line_count()])
+ if area(left).position.y<area(title).end.y or area(left).end.y>area(rows[0]).position.y: out.append(["time left stands at",area(left)])
+ return out+cover_faults(ui,[title,left]+rows+[root.find_child("RewardContinue",true,false)])
+
+# The enchantment page on show: the offers, or the chosen one above the cards.
+static func enchantment_page_faults(ui, locale: String) -> Array:
+ var root=ui.find_child("EnchantmentScreen",true,false)
+ if root==null: return ["no enchantment page"]
+ var copy=TIME_COPY[locale];var chosen=ui.selected_enchantment
+ var out=caption_faults(root,"TimeLeft",copy.left % ui.game.state.rest_left)
+ var boxes=[root.find_child("TimeLeft",true,false),root.find_child("EnchantmentBack",true,false)]
+ for offer in ui.view.reward_panel.enchantments.offers.filter(func(entry):return chosen in ["",entry.id]):
+  boxes.append(root.find_child("EnchantmentOffer_"+offer.id if chosen=="" else "EnchantmentChosen",true,false))
+  if boxes[-1]!=null: out.append_array(caption_faults(boxes[-1],"TimeSpent",copy.spent % ui.game.Enchantments.Data.TURNS[offer.rarity]))
+ if null in boxes: return out+["a part of the page is missing"]
+ if chosen!="" and area(root.find_child("EnchantmentCards",true,false)).position.y<area(boxes[0]).end.y: out.append("time left over the cards")
+ return out+cover_faults(ui,boxes)
+
+# Enters the rest page of a fresh run and lets it draw before the caller reads it.
+static func enter_rest(t) -> void:
+ var ui=t.ui
+ ui.restart(42);ui.game.state.room="rest";ui.game._start_rest();ui.render();await t.frames()
+
 static func rest_reward_layout(t) -> void:
  var ui=t.ui
  var Pointer=preload("res://tests/target_sidebar_ui_cases.gd")
  var Localized=preload("res://tests/localization_ui_cases.gd")
  for kind in ["rest_rare","rest_card","rest_flask","rest_begin"]:
-  ui.restart(42);ui.game.state.room="rest";ui.game._start_rest();ui.render();await t.frames()
+  await enter_rest(t)
   var before=ui.game.export_snapshot()
   var controls=[ui.find_child("Reward_card_uncommon",true,false),ui.find_child("Reward_card_rare",true,false),ui.find_child("Reward_item_flask",true,false)]
   t.check(controls.all(func(button):return button!=null and button.size==Vector2(656,94)) and controls.all(func(button):return button.position.x==controls[0].position.x),"REST UI three options share reward-card width, height and alignment")
   t.check(controls[1].position.y-controls[0].position.y==controls[2].position.y-controls[1].position.y and controls.all(func(button):return ui.get_viewport_rect().encloses(button.get_global_rect())),"REST UI rows have equal spacing and stay on screen")
   t.check(ui.find_child("RewardSkip_card_uncommon",true,false)==null and ui.find_child("RewardSkip_card_rare",true,false)==null and ui.find_child("RewardExtra_rest_rare",true,false)==null and ui.find_child("RewardExtra_rest_flask",true,false)==null and ui.find_child("RewardContinue",true,false).text.contains("开始休息"),"REST UI has one clear skip footer without old detached actions")
-  t.check(controls.all(func(button):return t.visible_text(button).contains("花费3回合")) and ui.game.state==before,"REST UI costs are visible without changing frozen choices or resources")
+  var time_faults=rest_page_faults(ui,"zh_CN")
+  t.check(time_faults.is_empty() and ui.game.state==before,"REST UI the page asks what to do, tells the time left above the rows and the time each row spends, without changing frozen choices or resources: "+str(time_faults))
   if kind=="rest_rare":
    await t.capture("ui-rest-rewards.png")
    var row_faults=[]
@@ -614,6 +700,19 @@ static func rest_reward_layout(t) -> void:
   t.check(await t.click(kind,selection),"REST UI shared reward control dispatches formal action: "+kind)
   var expected=6 if kind=="rest_begin" else 3
   t.check(ui.game.state.phase==("rest" if kind=="rest_begin" else "rest_choice") and ui.game.state.rest_left==expected,"REST UI selection retains service phase or enters rest with exact remaining turns: "+kind)
+  if kind!="rest_begin":
+   await t.close_reveal()
+   # A taken row is dimmed as a whole, so only what is left is read here.
+   var left_faults=caption_faults(ui.find_child("BattleRewards",true,false),"TimeLeft",TIME_COPY.zh_CN.left % expected)
+   await Pointer.press(t,ui.find_child("Reward_enchant_enchant",true,false));await t.frames()
+   left_faults.append_array(enchantment_page_faults(ui,"zh_CN"))
+   await Pointer.press(t,ui.find_child("EnchantmentBack",true,false));await t.frames()
+   t.check(left_faults.is_empty() and ui.game.state.rest_left==expected,"REST UI the time left falls with the choice on the rest page and on the enchantment page: "+kind+" "+str(left_faults))
+   # A taken row stays on the page with its price, and the price dims with the row.
+   var taken=ui.find_child({"rest_card":"Reward_card_uncommon","rest_rare":"Reward_card_rare","rest_flask":"Reward_item_flask"}[kind],true,false)
+   var price=taken.find_child("TimeSpent",true,false) if taken!=null else null
+   var words=price.find_child("Words",true,false) if price!=null else null
+   t.check(taken!=null and taken.disabled and words!=null and words.get_theme_color("font_color")==preload("res://ui/visual_theme.gd").color(&"text.muted") and price.find_child("Clock",true,false).ink==&"text.muted","REST UI a taken row keeps its price and dims the price with the row: "+kind)
   if kind=="rest_rare": t.check(ui.game.state.deck.size()==before.deck.size()+1 and ui.game.Cards.Rules.SPECS[ui.game.state.deck[-1].type].rarity=="rare","REST UI random card row grants one actual rare card")
   elif kind=="rest_card": t.check(ui.game.state.deck.size()==before.deck.size()+1 and ui.game.state.deck[-1].type==selection.type and ui.game.state.flask_mana==before.flask_mana,"REST UI grants exactly the selected uncommon card without changing the flask")
   elif kind=="rest_flask": t.check(ui.game.state.flask_mana==before.flask_mana+50 and ui.game.state.deck==before.deck,"REST UI flask row adds fifty only to flask and leaves deck unchanged")
@@ -631,10 +730,41 @@ static func rest_reward_layout(t) -> void:
    # Name, reason under it, action at the right end.
    var reason=ui.find_child(id,true,false).get_children().filter(func(child):return child is Label)[1]
    if reason.text!=reasons[locale] or reason.get_line_count()!=1: reason_faults.append([locale,id,reason.text,reason.get_line_count()])
+  # Too little time: the price stays readable beside the reason.
+  reason_faults.append_array(rest_page_faults(ui,locale))
  ui._set_language("zh_CN");await t.frames()
- t.check(reason_faults.is_empty(),"REST UI insufficient time gives its reason in one whole sentence without Chinese in en_US and ja_JP: "+str(reason_faults))
+ t.check(reason_faults.is_empty(),"REST UI insufficient time gives its reason in one whole sentence without Chinese in en_US and ja_JP, with every price still shown: "+str(reason_faults))
  await Pointer.press(t,ui.find_child("RewardContinue",true,false))
  t.check(ui.game.state.phase=="rest" and ui.game.state.rest_left==2,"REST UI insufficient-time screen still permits free skip")
+ var character=ui.selected_character;var size=t.root.size;var faults=[]
+ for role in ["original","witch"]:
+  ui.selected_character=role
+  for port in [Vector2i(1600,900),Vector2i(1280,720)]:
+   t.root.size=port;await enter_rest(t)
+   var start=ui.game.export_snapshot()
+   for locale in TIME_COPY:
+    ui._set_language(locale);await t.frames()
+    var seen={"rest":rest_page_faults(ui,locale)}
+    await Pointer.press(t,ui.find_child("Reward_enchant_enchant",true,false));await t.frames()
+    seen.offers=enchantment_page_faults(ui,locale)
+    # The two rarities cost different times, so one of each is opened.
+    for rarity in ["common","rare"]:
+     var found=ui.view.reward_panel.enchantments.offers.filter(func(entry):return entry.rarity==rarity and not entry.cards.is_empty())
+     if found.is_empty(): seen["chosen "+rarity]=["no such offer to open"];continue
+     await Pointer.press(t,ui.find_child("EnchantmentOffer_"+found[-1].id,true,false));await t.frames()
+     if ui.selected_enchantment!=found[-1].id: seen["chosen "+rarity]=["the offer did not open"];continue
+     seen["chosen "+rarity]=enchantment_page_faults(ui,locale)
+     await Pointer.press(t,ui.find_child("EnchantmentBack",true,false));await t.frames()
+    await Pointer.press(t,ui.find_child("EnchantmentBack",true,false));await t.frames()
+    for page in seen: if not seen[page].is_empty(): faults.append([role,port,locale,page,seen[page]])
+   if ui.game.state!=start: faults.append([role,port,"reading the pages changed the game"])
+ t.root.size=size;ui.selected_character=character;ui._set_language("zh_CN")
+ t.check(faults.is_empty(),"REST UI title, clocks, prices and time left fit, apart from each other, on the rest page, the offers and a chosen common and rare affix for both characters, three languages, 1600x900 and 1280x720: "+str(faults))
+ # Nearest counterexample: a battle's rewards cost no time.
+ ui.restart(42);ui.game._finish_battle();ui.render();await t.frames()
+ var rewards=ui.find_child("BattleRewards",true,false)
+ t.check(shown(rewards,"Clock").is_empty() and shown(rewards,"Time*").is_empty() and not t.visible_text(rewards).contains("时间") and rewards.find_child("RewardTitle",true,false).text=="战 斗 奖 励","REST UI the rewards of a battle keep their title and show no clock and no word of time")
+ ui.restart(42);await t.frames()
 
 static func magnifying_glass(t) -> void:
  var ui=t.ui
