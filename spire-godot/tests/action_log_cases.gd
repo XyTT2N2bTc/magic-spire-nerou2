@@ -122,7 +122,7 @@ static func operate(g, e: Dictionary, intent: Dictionary) -> int:
 
 static func log_words_producers(t) -> void:
  var g=Game.new(42);var e=g.state.enemies[0];var who=e.name
- e.application_bonus=0;e.ritual=0
+ e.application_bonus=0;e.ritual=0;e.guard={"bind_ready":false,"cycle_step":0}
  var m=operate(g,e,{"kind":"pause"});logged(t,g,m,who+"停顿。",["who","act"])
  m=operate(g,e,{"kind":"debuff","effect":"weakness","turns":1});logged(t,g,m,who+"对你施加了「无力化」。",["who","act","power"])
  m=operate(g,e,{"kind":"charge","quantity_gain":1,"ritual_gain":3})
