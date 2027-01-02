@@ -133,11 +133,11 @@ static func begin_combat(g, destination: String="") -> void:
    var focus=int(definition(g,id).modifiers.get("battle_opening_focus",0))
    if focus>0:
     g.state.witch_focus+=focus
-    g._emit("event",definition(g,id).name+"：精神集中＋%d。" % focus,{"relic_trigger":{"id":id,"name":definition(g,id).name}})
+    g._emit_words([["{relic}：精神集中＋{num}。",definition(g,id).name,"%d" % focus]],{"relic_trigger":{"id":id,"name":definition(g,id).name}})
   var amount=int(definition(g,id).modifiers.get("opening_charge",0))
   if amount<=0: continue
   g._gain_charge(amount)
-  g._emit("event",definition(g,id).name+"：本场开始，获得%d层蓄力。" % amount,{"relic_trigger":{"id":id,"name":definition(g,id).name},"charge_gain":amount})
+  g._emit_words([["{relic}：本场开始，<获得>{num}层蓄力。",definition(g,id).name,"%d" % amount]],{"relic_trigger":{"id":id,"name":definition(g,id).name},"charge_gain":amount})
 
 static func end_combat(g) -> void:
  g.state.body_buffs.clear()
@@ -184,7 +184,7 @@ static func climax(g, count: int) -> void:
   var amount=int(definition(g,id).modifiers.get("climax_next_draw",0))*count
   if amount<=0: continue
   g.state.relic_counters[id]=int(g.state.relic_counters.get(id,0))+amount
-  g._emit("event",definition(g,id).name+"：下回合多抽%d张牌。" % amount,{"relic_trigger":{"id":id,"name":definition(g,id).name}})
+  g._emit_words([["{relic}：下回合多抽{num}张牌。",definition(g,id).name,"%d" % amount]],{"relic_trigger":{"id":id,"name":definition(g,id).name}})
 
 static func _mana_hook(g, hook: String, timing: String, destination: String="mana", count: int=1) -> void:
  for id in g.state.relics:
@@ -193,8 +193,7 @@ static func _mana_hook(g, hook: String, timing: String, destination: String="man
   if destination=="mana": amount=minf(amount,g.state.mana_max-g.state.mana)
   if destination=="mana": g.set_own_mana(g.state.mana+amount)
   else: g.state[destination]+=amount
-  var result="魔瓶补充%s魔力。" if destination=="flask_mana" else "恢复%s魔力。"
-  g._emit("event",definition(g,id).name+"："+timing+"，"+result % g.number(amount),{"relic_trigger":{"id":id,"name":definition(g,id).name}})
+  g._emit_words([["{relic}：{when}，魔瓶补充{num}魔力。" if destination=="flask_mana" else "{relic}：{when}，恢复{num}魔力。",definition(g,id).name,timing,g.number(amount)]],{"relic_trigger":{"id":id,"name":definition(g,id).name}})
 
 static func pressure_tick(g, timing: String) -> void:
  if timing not in ["turn_start","turn_end"] or g.state.phase not in COMBAT_PHASES or not g.state.combat.active: return
@@ -208,7 +207,7 @@ static func pressure_tick(g, timing: String) -> void:
    if loss<=0: continue
    var before=g.state.pressure
    g.Pressure.lose(g,loss)
-   g._emit("event",spec.name+"：回合结束，快感降低%s点。" % g.number(loss),{"relic_trigger":{"id":id,"name":spec.name},"pressure_before":before,"loss":loss})
+   g._emit_words([["{relic}：回合结束，快感降低{num}点。",spec.name,g.number(loss)]],{"relic_trigger":{"id":id,"name":spec.name},"pressure_before":before,"loss":loss})
 
 static func end_turn(g) -> void:
  g.state.combat.energy=g.state.energy if g.relic_value("retain_energy")>0 else 0
@@ -233,11 +232,11 @@ static func begin_turn(g) -> void:
    var reserve=int(definition(g,id).modifiers.get("battle_turn_reserve",0))
    if reserve>0:
     g.state.temporary_mana+=reserve*g.reserve_mana_value()
-    g._emit("event",definition(g,id).name+"：获得%d层魔力预备。" % reserve,{"relic_trigger":{"id":id,"name":definition(g,id).name}})
+    g._emit_words([["{relic}：<获得>{num}层魔力预备。",definition(g,id).name,"%d" % reserve]],{"relic_trigger":{"id":id,"name":definition(g,id).name}})
   var charge=int(definition(g,id).modifiers.get("turn_charge",0))
   if charge>0:
    g._gain_charge(charge)
-   g._emit("event",definition(g,id).name+"：获得%d层蓄力。" % charge,{"relic_trigger":{"id":id,"name":definition(g,id).name}})
+   g._emit_words([["{relic}：<获得>{num}层蓄力。",definition(g,id).name,"%d" % charge]],{"relic_trigger":{"id":id,"name":definition(g,id).name}})
   if g.state.combat.first_turn and g.state.phase=="battle":
    for modifier in OPENING_CARDS:
     if definition(g,id).modifiers.has(modifier): g._gain_card(OPENING_CARDS[modifier],{},true)
@@ -245,14 +244,14 @@ static func begin_turn(g) -> void:
   if g.state.phase=="battle": opening+=int(definition(g,id).modifiers.get("battle_opening_energy",0))
   if g.state.combat.first_turn and opening>0:
    opening=g._gain_energy(opening)
-   g._emit("event",definition(g,id).name+"：本场第一回合，获得%d能量。" % opening,{"relic_trigger":{"id":id,"name":definition(g,id).name},"energy_gain":opening})
+   g._emit_words([["{relic}：本场第一回合，<获得>{num}能量。",definition(g,id).name,"%d" % opening]],{"relic_trigger":{"id":id,"name":definition(g,id).name},"energy_gain":opening})
   var step=int(definition(g,id).modifiers.get("turn_energy_step",0))
   if step<=0: continue
   var progress=int(g.state.relic_counters.get(id,0))+1
   g.state.relic_counters[id]=progress%step
   if progress<step: continue
   if g._gain_energy(1)==0: continue
-  g._emit("event",definition(g,id).name+"：累计%d回合，获得1能量。" % step,{"relic_trigger":{"id":id,"name":definition(g,id).name},"energy_gain":1})
+  g._emit_words([["{relic}：累计{num}回合，<获得>{num2}能量。",definition(g,id).name,"%d" % step,"1"]],{"relic_trigger":{"id":id,"name":definition(g,id).name},"energy_gain":1})
 
 static func shuffled(g) -> void:
  for id in g.state.relics:
@@ -262,7 +261,7 @@ static func shuffled(g) -> void:
   g.state.relic_counters[id]=progress%step
   if progress<step: continue
   var gain=g._gain_energy(g.Relics.SHUFFLE_ENERGY_GAIN)
-  g._emit("event",definition(g,id).name+"：累计%d次洗牌，获得%d能量。" % [step,gain],{"relic_trigger":{"id":id,"name":definition(g,id).name},"energy_gain":gain})
+  g._emit_words([["{relic}：累计{num}次洗牌，<获得>{num2}能量。",definition(g,id).name,"%d" % step,"%d" % gain]],{"relic_trigger":{"id":id,"name":definition(g,id).name},"energy_gain":gain})
 
 static func pressure_guard(g) -> String:
  if not g.state.combat.active: return ""
@@ -275,7 +274,7 @@ static func cap_pressure(g, value: float, settlement: Dictionary={}) -> float:
  var id=pressure_guard(g)
  var limit=g.Pressure.maximum(g)-1.0
  if id!="" and value>limit:
-  g._emit("event",definition(g,id).name+"：快感值保持在%s，多出部分已抵消。" % g.number(limit),{"relic_trigger":{"id":id,"name":definition(g,id).name},"pressure_prevented":value-limit})
+  g._emit_words([["{relic}：快感值保持在{num}，多出部分已抵消。",definition(g,id).name,g.number(limit)]],{"relic_trigger":{"id":id,"name":definition(g,id).name},"pressure_prevented":value-limit})
   value=limit
  # Numeric guards settle before threshold reactions; scripted climaxes bypass both.
  settlement.value=value
@@ -357,7 +356,7 @@ static func opening_draw(g) -> int:
  if not g.state.combat.first_turn: return 0
  g.state.combat.first_turn=false
  var count=int(g.relic_value("opening_draw"))
- if count>0: g._emit("event","准备背包：本场首次抽牌额外＋%d张。" % count)
+ if count>0: g._emit_words([["准备背包：本场首次抽牌额外＋{num}张。","%d" % count]])
  return count
 
 static func turn_draw(g) -> int:
@@ -369,7 +368,7 @@ static func turn_draw(g) -> int:
    g.state.relic_counters.erase(id)
   if count<=0: continue
   total+=count
-  g._emit("event",definition(g,id).name+"：本回合额外抽%d张牌。" % count,{"relic_trigger":{"id":id,"name":definition(g,id).name}})
+  g._emit_words([["{relic}：本回合额外抽{num}张牌。",definition(g,id).name,"%d" % count]],{"relic_trigger":{"id":id,"name":definition(g,id).name}})
  return total
 
 static func toe_traction(g) -> Dictionary:
@@ -400,7 +399,7 @@ static func mana_lost(g, amount: float, temporary: float=0.0) -> void:
   if energy<=0 or g.state.relic_used.get(id+":turn",-1)==g.state.tick: continue
   g.state.relic_used[id+":turn"]=g.state.tick
   energy=g._gain_energy(1)
-  g._emit("event",definition(g,id).name+"：累计消耗魔力，获得%d能量。" % energy,{"relic_trigger":{"id":id,"name":definition(g,id).name}})
+  g._emit_words([["{relic}：累计消耗魔力，<获得>{num}能量。",definition(g,id).name,"%d" % energy]],{"relic_trigger":{"id":id,"name":definition(g,id).name}})
 
 static func card_played(g, type: String, free: bool) -> void:
  if "skill" not in g.Cards.Rules.type_tags(type,free): return
@@ -420,7 +419,7 @@ static func discharge(g, id: String) -> void:
  var recovered=minf(points,g.state.mana_max-g.state.mana)
  g.state.relic_counters[id]=0
  g.set_own_mana(g.state.mana+recovered)
- g._emit("event",definition(g,id).name+"：消耗%d点，恢复%s魔力。" % [points,g.number(recovered)],{"relic_trigger":{"id":id,"name":definition(g,id).name},"relic_discharge":{"points":points,"mana":recovered}})
+ g._emit_words([["{relic}：消耗{num}点，恢复{num2}魔力。",definition(g,id).name,"%d" % points,g.number(recovered)]],{"relic_trigger":{"id":id,"name":definition(g,id).name},"relic_discharge":{"points":points,"mana":recovered}})
 
 # 接管结束的显示点事实（唯一来源：接管路径无法自行结束回合时合成；批 R5）。与其余显示点同一投影。
 static func control_done_fact(g) -> Dictionary:
@@ -549,10 +548,10 @@ static func trigger(g, event: String, context: Dictionary={}) -> void:
    context.value*=0.5
    trigger(g,"pressure_lost")
    g._gain_charge(spec.amount)
-   g._emit("event",definition(g,id).name+"：快感%s → %s，获得%d层蓄力。" % [g.number(before),g.number(context.value),spec.amount],{"relic_trigger":{"id":id,"name":definition(g,id).name},"pressure_before":before,"pressure_after":context.value,"charge_gain":spec.amount})
+   g._emit_words([["{relic}：快感{num} → {num2}，<获得>{num3}层蓄力。",definition(g,id).name,g.number(before),g.number(context.value),"%d" % spec.amount]],{"relic_trigger":{"id":id,"name":definition(g,id).name},"pressure_before":before,"pressure_after":context.value,"charge_gain":spec.amount})
   elif spec.op=="draw" and spec.get("immediate",false):
    g._draw(spec.amount)
-   g._emit("event",definition(g,id).name+"：抽%d张牌。" % spec.amount,{"relic_trigger":{"id":id,"name":definition(g,id).name}})
+   g._emit_words([["{relic}：抽{num}张牌。",definition(g,id).name,"%d" % spec.amount]],{"relic_trigger":{"id":id,"name":definition(g,id).name}})
   elif spec.op=="guarantee":
    g._emit("event",definition(g,id).name+"：本次施法必定成功。",{"relic_trigger":{"id":id,"name":definition(g,id).name}})
   elif spec.op=="posture_discount":

@@ -257,7 +257,7 @@ static func execute(g, c: Dictionary, damage_group: Dictionary) -> void:
  if not success: return
  if p.charge_action:
   g.state.witch_charges[p.part]+=1
-  g._emit("event","%s施法预备＋1，当前%d层。" % [NAMES[p.part],g.state.witch_charges[p.part]],{"witch_charge":{"part":p.part,"amount":1}})
+  g._emit_words([["{part}施法预备＋{num}，当前{num2}层。",NAMES[p.part],"1","%d" % g.state.witch_charges[p.part]]],{"witch_charge":{"part":p.part,"amount":1}})
   return
  g.state.combat.attack_uses[p.type]=1
  g.state.witch_charges[p.part]=0
@@ -273,7 +273,7 @@ static func execute(g, c: Dictionary, damage_group: Dictionary) -> void:
    g._damage_enemy(enemy,p.damage,p.damage_type,c.label,{"hit":hit+1,"hits":p.hits,"attack":true,"witch":true},damage_group)
    if p.interrupt and not enemy.gone and not enemy.intent.is_empty() and not enemy.intent.get("delayed",false):
     enemy.intent.delayed=true
-    g._emit("event",enemy.name+"的动作被打断。",{"interrupt":{"enemy":enemy.id,"cancelled":enemy.intent.get("cancel_on_interrupt",false)}})
+    g._emit_words([["{who}的动作被打断。",enemy.name]],{"interrupt":{"enemy":enemy.id,"cancelled":enemy.intent.get("cancel_on_interrupt",false)}})
 
 static func damage_multiplier(g, mana: float=-1.0, temporary: float=-1.0) -> float:
  if not active(g): return 1.0
@@ -298,7 +298,7 @@ static func evade(g, requests: Array, source: String) -> bool:
  for part in parts:
   if g.state.witch_charges[part]>=2:
    g.state.witch_charges[part]-=2
-   g._emit("event","消耗2层%s施法预备，抵消这次拘束。" % NAMES[part],{"witch_evasion":{"part":part,"source":source}})
+   g._emit_words([["消耗{num}层{part}施法预备，抵消这次拘束。","2",NAMES[part]]],{"witch_evasion":{"part":part,"source":source}})
    return true
  return false
 
@@ -318,7 +318,7 @@ static func lose_focus(g, amount: int, source: String) -> void:
  var lost=mini(g.state.witch_focus,amount)
  if lost<=0: return
  g.state.witch_focus-=lost
- g._emit("event",source+"：精神集中－%d。" % lost,{"witch_focus_lost":lost})
+ g._emit_words([["{from}：精神集中－{num}。",source,"%d" % lost]],{"witch_focus_lost":lost})
 
 static func relic_allowed(g, id: String, character: String="") -> bool:
  var role=g.state.get("character_id","original") if character=="" else character

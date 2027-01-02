@@ -111,12 +111,12 @@ static func apply(g, type: String, target: String) -> void:
    var buff={"type":type,"group":target}
    if buff not in g.state.body_buffs: g.state.body_buffs.append(buff)
    var group=g.Equipment.panel_groups().filter(func(p):return p.id==target)[0]
-   g._emit("event","在%s使用%s。" % [group.name,spec.name],{"body_buff":buff.duplicate()})
+   g._emit_words([["在{part}使用{item}。",group.name,spec.name]],{"body_buff":buff.duplicate()})
   "mana":
    var restored=minf(value,g.state.mana_max-g.state.mana)
    g.set_own_mana(g.state.mana+restored)
-   g._emit("event","使用"+spec.name+"，恢复%s魔力。" % g.number(restored))
+   g._emit_words([["使用{item}，恢复{num}魔力。",spec.name,g.number(restored)]])
   "sure_cast":
    g.state.sure_cast=true
-   g._emit("event","展开定咒卷轴，获得「定咒」。")
+   g._emit_words([["展开定咒卷轴，<获得>「{power}」。","定咒"]])
   _: g.Cards.apply_effects(g,[{"op":spec.effect,"amount":value}],{},spec.name)

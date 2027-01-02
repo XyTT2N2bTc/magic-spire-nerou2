@@ -55,7 +55,7 @@ static func give(g, type: String, hand: bool, messages: Array) -> void:
 static func resolve(g, p: Dictionary) -> void:
  # Repeating an effect is not another physical card play.
  if p.get("replay",false):
-  g._emit("event","般若汤每级升级奖励仅领取1次。",{"card":p.type,"replay":true})
+  g._emit_words([["般若汤每级升级奖励仅领取{num}次。","1"]],{"card":p.type,"replay":true})
   return
  var old=level(g)
  var next=next_level(g,g.Cards.Rules.SPECS[p.type].hannya_stage)

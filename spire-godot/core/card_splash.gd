@@ -68,6 +68,7 @@ static func apply(g, p: Dictionary, selected: Array) -> void:
   var record=choice.preview.duplicate(true)
   record.card_splash={"source":p.target,"target":target.id,"point":choice.point,"base":p.preview.face_value,"factor":FACTOR,"before":before,"after":after}
   record.action_result=g.ActionCopy.equipment_result("波及",target.name,before,after,kind)
+  record.words=g.Cards.result_words(record.action_result,"波及",target.name)
   g._emit("mechanical","「%s」波及%s：%s。耐久%s→%s。" % [g.B.CARD_NAMES[p.type],target.name,g._formula(choice.preview),g.number(before),g.number(after)],record)
 
 static func detail(g, p: Dictionary) -> String:
