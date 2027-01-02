@@ -326,6 +326,10 @@
       "source": "自身魔力 {own}\n临时魔力 {temporary}\n魔力上限 {maximum}\n存储 {stock}",
       "text": "自身の魔力 {own}\n一時魔力 {temporary}\n最大魔力 {maximum}\n貯蔵 {stock}"
     },
+    "ui.battle.pleasure.title": {
+      "source": "快感 {value}/{maximum}",
+      "text": "快感 {value}/{maximum}"
+    },
     "ui.flask.deposit_uses": {
       "source": "存 {dots}",
       "text": "預ける {dots}"

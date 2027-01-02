@@ -9,6 +9,13 @@ var elapsed=0.0
 var duration=1.15
 var anchor=Vector2(560,250)
 var floating: Label
+# The liquid of the pleasure pillar: the levels still ahead of it, where the present leg began, how long that
+# leg has run, and where the liquid stands (below 0 while it rests at the committed level). It has a clock of
+# its own beside the floats, as pleasure shows none, and each leg takes `duration`.
+var way=[]
+var leg_from=0.0
+var leg=0.0
+var level=-1.0
 
 func _ready() -> void:
  name="ResourceFeedback";mouse_filter=Control.MOUSE_FILTER_IGNORE;z_index=270
@@ -25,6 +32,23 @@ func enqueue(events: Array, point: Vector2, instant_fields: Array=[]) -> void:
   if event.field!="" and not shown.has(event.field): shown[event.field]=float(event.before)
  update_numbers()
 
+# Sets the liquid on its way: from `from`, or from wherever an unfinished move has brought it, to each of
+# `stops` in turn.
+func pour(from: float, stops: Array) -> void:
+ leg_from=level if level>=0.0 else from
+ leg=0.0
+ way=[] if stops.all(func(stop):return is_equal_approx(stop,leg_from)) else stops.duplicate()
+ level=-1.0 if way.is_empty() else leg_from
+ update_numbers()
+
+func run_liquid(delta: float) -> void:
+ if way.is_empty(): return
+ leg=minf(duration,leg+delta)
+ level=lerpf(leg_from,way[0],smoothstep(0.0,1.0,leg/duration))
+ if leg<duration: return
+ leg_from=way.pop_front();leg=0.0
+ if way.is_empty(): level=-1.0
+
 func _process(delta: float) -> void:
  if host.show_home:
   queue_free()
@@ -39,6 +63,7 @@ func _process(delta: float) -> void:
   if elapsed>=duration:
    floating.queue_free();floating=null;active={}
    if pending.is_empty(): shown.clear()
+ run_liquid(delta)
  update_numbers()
 
 func start_next() -> void:
@@ -65,8 +90,11 @@ func start_next() -> void:
    relic.modulate=Palette.color(&"resource_fx.relic_flash")
    relic.create_tween().tween_property(relic,"modulate",Color.WHITE,0.8)
 
-# Hands the mana this animation stands at to the one writer of the mana displays (ui/main.gd::_show_mana);
-# with reduced motion they stand at the committed amount from the first frame.
+# Hands the mana and the pleasure level this animation stands at to the one writer of each
+# (ui/main.gd::_show_mana, _show_pleasure); with reduced motion they stand at the committed amount from the
+# first frame.
 func update_numbers() -> void:
  if host==null or not is_instance_valid(host.layout): return
- host._show_mana(host.view.mana if host.display_settings.reduced_card_motion else shown.get("mana",host.view.mana))
+ var still=host.display_settings.reduced_card_motion
+ host._show_mana(host.view.mana if still else shown.get("mana",host.view.mana))
+ host._show_pleasure(host._pleasure_level(host.view.pressure) if still or level<0.0 else level)

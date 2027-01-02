@@ -8,6 +8,8 @@ const CANVAS_MIN_WIDTH=1600.0
 const CANVAS_MAX_WIDTH=2100.0
 const BASE_DPI=160.0
 const COARSE_HIT=80
+# Where the left column of a page starts: right below the header, whose strip ends at y 62.
+const COLUMN_TOP=64.0
 
 # Logical canvas pixels to density-independent points. An unknown dpi (<=0) or a missing
 # screen height converts at the base density so the result is always finite and positive.
@@ -67,6 +69,8 @@ static func regions(canvas: Vector2, tokens: Dictionary) -> Dictionary:
  # mana_stock, mana_deposit and mana_withdraw stand in one column right of mana_bottle, so card_band starts
  # right of them. The keys at the foot have the fixed sizes of their column, drawn for hit 56 and hit 102: a
  # larger hit within a column does not enlarge them, only the folded orb follows it.
+ # pleasure_pillar, portrait_art, column_foot and body_plus are given for a column that starts at the top of
+ # the page; left_column places them below a header.
  # Transitional keys: hand_transit holds the fan at its present card size between the two piles until the
  # cards take their own size in card_band; powers_transit keeps the powers key above the energy until the
  # powers stand round the hero.
@@ -74,7 +78,7 @@ static func regions(canvas: Vector2, tokens: Dictionary) -> Dictionary:
  # ability_ring is centred on the hero rect centre x at ability_ring.center_y.
  if coarse:
   out.merge({
-   "body_plus":Rect2(252,6,102,102),"vitals":Rect2(6,692,348,204),
+   "pleasure_pillar":Rect2(8,8,64,884),"portrait_art":Rect2(80,0,280,784),"column_foot":Rect2(80,792,280,102),"body_plus":Rect2(252,6,102,102),
    "top_bar":Rect2(360,0,1240,108),"items":Rect2(620,3,558,102),"nav":Rect2(1258,3,330,102),
    "relics":Rect2(372,114,444,102),"stage":Rect2(360,108,1240,592),
    "wall_step":36.0,"hero_box":Rect2(-90,230,180,280),"hero_status_box":Rect2(-165,520,330,102),
@@ -89,7 +93,7 @@ static func regions(canvas: Vector2, tokens: Dictionary) -> Dictionary:
   })
  else:
   out.merge({
-   "body_plus":Rect2(296,8,56,56),"vitals":Rect2(8,784,344,112),
+   "pleasure_pillar":Rect2(8,8,48,884),"portrait_art":Rect2(64,0,296,828),"column_foot":Rect2(64,836,296,56),"body_plus":Rect2(296,8,56,56),
    "top_bar":Rect2(360,0,1240,72),"items":Rect2(1056,8,312,56),"nav":Rect2(1400,8,184,56),
    "relics":Rect2(376,80,560,56),"stage":Rect2(360,72,1240,652),
    "wall_step":30.0,"hero_box":Rect2(-100,236,200,300),"hero_status_box":Rect2(-180,566,360,56),
@@ -104,11 +108,20 @@ static func regions(canvas: Vector2, tokens: Dictionary) -> Dictionary:
   })
  # The body detail layer covers exactly the battle stage in both columns.
  out.detail_overlay=out.stage
- # Transitional portrait column body: below the header (y 64) and above the resource frame that the
- # pages without a battle scene keep from y 692 down (ui/main.gd::_build_resource_bar). The pleasure and
- # capture rows sit at the bottom of this rect until the portrait column takes its final rows.
- out.portrait_transit=Rect2(0,64,out.portrait_column.size.x,628)
  return out
+
+# The left column of a page whose header ends at `top`. Everything stands on the page's bottom edge, so a
+# header takes its height off the pillar and the picture from above and moves the "+" down; the row at the
+# foot stays. `column` is the panel behind them.
+static func left_column(regions: Dictionary, top: float) -> Dictionary:
+ var below=func(rect: Rect2) -> Rect2: return Rect2(rect.position.x,rect.position.y+top,rect.size.x,rect.size.y-top)
+ return {
+  "column":below.call(regions.portrait_column),
+  "pleasure_pillar":below.call(regions.pleasure_pillar),
+  "portrait_art":below.call(regions.portrait_art),
+  "column_foot":regions.column_foot,
+  "body_plus":Rect2(regions.body_plus.position+Vector2(0,top),regions.body_plus.size),
+ }
 
 # Hero portrait rect for a wall distance (docs/record/proposals/battle-rewrite-v2.md §5.2):
 # centre x = hero_x0 + wall_step * min(distance, 4); no wall places the hero at distance 2.

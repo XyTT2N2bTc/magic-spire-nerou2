@@ -1,14 +1,17 @@
 extends PanelContainer
-# Body entry beside the stage. In battle it is the portrait column: the large equipment portrait
-# (inspection only) and the "+" entry, the one permanent body entry, which opens the body detail
-# overlay and shows a dot while a region holds a new restraint; the pleasure and capture rows are
-# ui/main.gd::_sync_hero_stage_meters controls drawn above it. Off the battle scene it is the
+# Body entry beside the stage. In battle it is the left column: the large equipment portrait
+# (inspection only), standing on the bottom edge of its area whatever picture it shows, and the "+"
+# entry, the one permanent body entry, which opens the body detail overlay and shows a dot while a
+# region holds a new restraint; the pleasure pillar beside the portrait and the capture row below it
+# are ui/main.gd::_sync_hero_stage_meters controls drawn above this panel, and no rect of the three
+# meets another (ui/battle/battle_metrics.gd::left_column). Off the battle scene it is the
 # side dock those pages keep: the portrait is one button that opens the overlay and four region
 # badges (count, degree, new-restraint dot) open it on their region. Region tabs and part buttons
 # live only in the overlay (ui/battle/body_overlay.gd).
 # Reuse and invalidation: the "+" is built once and only its hint dot and drop wiring follow the
 # view; badges and the index are rebuilt only when _presentation_key changes (scene, region
-# facts, the hint set, locale, dock size); the portrait is reconfigured from its own display fields.
+# facts, the hint set, locale, dock size); the portrait is reconfigured from its own display fields
+# and placed again only when its picture or its area changed.
 
 const Palette=preload("res://ui/visual_theme.gd")
 const PLUS_NAME="BodyPlus"
@@ -18,9 +21,11 @@ var _ui
 var _slots_key: Array=[]
 var _button_index: Dictionary={}
 var _plus: Button
-# Battle scene (full-height transitional column with the "+") or another page (the side dock
-# with badges above the left resource frame).
+# Battle scene (full-height column with the "+") or another page (the side dock with badges above the
+# left resource frame).
 var _battle=false
+# The picture and the area the portrait was last placed for.
+var _stood: Array=[]
 
 static func expand_applied(ui, before: Dictionary, after: Dictionary) -> void:
  # Only committed battle actions call this. Compare projected physical IDs,
@@ -87,30 +92,49 @@ func _build_plus(ui) -> void:
  $Canvas.add_child(_plus)
  _style_plus()
 
-# Battle: the portrait fills the column and the "+" sits at body_plus (canvas coordinates, the
-# panel margins taken off). Off battle: the artwork takes the dock height above two badge rows.
+# Battle: portrait and "+" take their rects of the left column (canvas coordinates, the panel's place and
+# margins taken off). Off battle: the artwork takes the dock height above two badge rows.
 func _layout(ui) -> void:
- var canvas=size-get_theme_stylebox("panel").get_minimum_size()
+ _stood=[]
  if not _battle:
+  var canvas=size-get_theme_stylebox("panel").get_minimum_size()
   var badges_height=BADGE_HEIGHT*2+BADGE_GAP
   var portrait_height=maxf(0.0,canvas.y-badges_height-BADGE_GAP)
   for node in [$Canvas/EquipmentPortrait,$Canvas/PortraitEntry]:
    node.position=Vector2.ZERO;node.size=Vector2(canvas.x,portrait_height)
   $Canvas/Badges.position=Vector2(0,portrait_height+BADGE_GAP);$Canvas/Badges.size=Vector2(canvas.x,badges_height)
   return
- $Canvas/EquipmentPortrait.position=Vector2.ZERO;$Canvas/EquipmentPortrait.size=canvas
- var plus_rect: Rect2=ui.battle_regions.body_plus
- var origin=position+get_theme_stylebox("panel").get_offset()
- _plus.position=position+plus_rect.position-ui.battle_regions.portrait_column.position-origin;_plus.size=plus_rect.size
+ stand_portrait()
+ var plus_rect: Rect2=ui._left_column().body_plus
+ _plus.position=plus_rect.position-_origin();_plus.size=plus_rect.size
  var dot=_plus.get_node("BodyPlusHint")
  dot.position=Vector2(plus_rect.size.x-16,0);dot.size=Vector2(16,16)
+
+# Where the panel's content starts on the page.
+func _origin() -> Vector2:
+ return position+get_theme_stylebox("panel").get_offset()
+
+# The portrait draws its picture centred in its own rect, so that rect takes the height the picture has at
+# the scale that fits it into the area, and stands on the area's bottom edge: every picture has its floor
+# there, whatever its proportions. Called after every configure of the portrait, as that may change the picture.
+func stand_portrait() -> void:
+ if not _battle: return
+ var portrait=$Canvas/EquipmentPortrait
+ var area: Rect2=_ui._left_column().portrait_art
+ var wanted=[portrait.texture,area]
+ if _stood==wanted: return
+ _stood=wanted
+ portrait.size=area.size
+ var height=roundf(portrait._base_frame()[0].y*portrait.texture.get_height())
+ portrait.size=Vector2(area.size.x,height)
+ portrait.position=Vector2(area.position.x,area.end.y-height)-_origin()
 
 func configure(ui) -> void:
  _ui=ui
  if not is_instance_valid(_plus): _build_plus(ui)
  if _paint(): _slots_key=[]
  var battle=ui.actor_targets.has("hero")
- var rect: Rect2=ui.battle_regions.portrait_transit if battle else ui.battle_regions.side_dock
+ var rect: Rect2=ui._left_column().column if battle else ui.battle_regions.side_dock
  # The scene's default offsets are not the laid-out geometry: lay out on the first configure too.
  if battle!=_battle or position!=rect.position or size!=rect.size or _slots_key.is_empty():
   _battle=battle
@@ -119,6 +143,7 @@ func configure(ui) -> void:
   _plus.visible=battle;$Canvas/PortraitEntry.visible=not battle;$Canvas/Badges.visible=not battle
   position=rect.position;size=rect.size;_layout(ui)
  $Canvas/EquipmentPortrait.configure(ui.view,ui.EquipmentPortrait.uses_fixed_portrait(ui.view,ui.display_settings.fixed_hero_portrait))
+ stand_portrait()
  if battle:
   var hinted=not ui.expanded_body_regions.is_empty()
   _plus.get_node("BodyPlusHint").visible=hinted;_plus.set_meta("hinted",hinted)

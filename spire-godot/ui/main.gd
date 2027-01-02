@@ -57,6 +57,7 @@ const ActionIcons=preload("res://ui/battle/action_icons.gd")
 const BodyOverlay=preload("res://ui/battle/body_overlay.gd")
 const HandFan=preload("res://ui/battle/hand_fan.gd")
 const DetailHint=preload("res://ui/battle/detail_hint.gd")
+const PleasurePillar=preload("res://ui/battle/pleasure_pillar.gd")
 const CalloutLayout=preload("res://ui/battle/callout_layout.gd")
 # Region table cache (docs/spec/battle-ui-dependencies.md): written only by
 # _refresh_battle_metrics on _ready and viewport size_changed; clicks and submits only read it.
@@ -963,9 +964,9 @@ const PHASE_OPEN_DEMAND={
 # member add/remove (removal first), geometry last), _build_action_rail (["actions"] local),
 # _refresh_posture_section (["posture"]
 # local), _refresh_resource_section (["resources"] local; it also calls
-# _sync_hero_stage_meters, the one routine that builds and updates the portrait-column
-# pleasure and capture rows, the capture drop target, the hero-stage mana meter and
-# the casting-chance label), _refresh_log_section
+# _sync_hero_stage_meters, the one routine that builds and updates the pleasure pillar
+# and the capture row of the left column, the capture drop target, the hero-stage mana
+# meter and the casting-chance label), _refresh_log_section
 # (["show_log"] local), _refresh_body_details_section (["body_details"] local),
 # _refresh_picker_section (["pickers"] local), _refresh_speech_section (["speech"]
 # local), _refresh_notice_section (["notice"] local), _refresh_drawer_section
@@ -973,7 +974,8 @@ const PHASE_OPEN_DEMAND={
 # local; calls layout.hero_portrait, existing-group configure_enemy,
 # _status_strip per owner, _sync_enemy_stage for each living enemy,
 # _release_enemy_stage for each gone one, _enemy_row / _place_enemy_row for the
-# row order and geometry, and EquipmentPortrait.configure) and
+# row order and geometry, and EquipmentPortrait.configure, after which the left column
+# stands the picture on its floor line again) and
 # layout.body_sidebar (["body_bar"] local).
 # header.configure reads header._presentation_key; _relic_row reads
 # _relic_presentation_key, _hand reads _hand_presentation_key,
@@ -1086,7 +1088,10 @@ const PRESENT_ADJACENCY={
  "_resource_controls_stand":[],
  "_resource_key_hit":["_resource_controls_stand","display_key"],
  "_unload_resource_section":["_unload_resource_direct"],
- "_sync_hero_stage_meters":["_stage_control","_resource_meter","_sync_stage_meter","_meter_value_text","_show_mana","_guard_bind_drop_target","_unload_resource_direct","_hero_casting_text","_label","_place"],
+ "_sync_hero_stage_meters":["_stage_control","_sync_pleasure_pillar","_sync_stage_meter","_show_mana","_sync_capture_row","_hero_casting_text","_label","_place"],
+ "_sync_pleasure_pillar":["_stage_control","_show_pleasure","_place"],
+ "_show_pleasure":[],
+ "_sync_capture_row":["_stage_control","_resource_meter","_meter_value_text","_guard_bind_drop_target","_unload_resource_direct","_place"],
  "_sync_stage_meter":["_stage_control","_resource_meter","_meter_value_text"],
  "_hero_casting_text":[],
  "_meter_value_text":["_mana_text"],
@@ -1265,6 +1270,7 @@ func _refresh_scene_instances_section() -> void:
   _status_strip(id,ENEMY_STATUS_RECT,group)
   _sync_enemy_stage(e,group)
  layout.body.get_node("Canvas/EquipmentPortrait").configure(view,fixed)
+ layout.body.stand_portrait()
 
 func _release_candidate_controls(root: Control) -> void:
  for key in candidate_buttons.keys():
@@ -1543,66 +1549,25 @@ func _stage_control(node_name: String) -> Control:
  if not is_instance_valid(node) or node.is_queued_for_deletion() or not node.is_inside_tree(): return null
  return node
 
-# The portrait-column pleasure and capture rows (the capture row is also the capture drop
+# The left column of the page on show: every reader of its rects asks here, so they all start at one top.
+func _left_column() -> Dictionary:
+ return BattleMetrics.left_column(battle_regions,BattleMetrics.COLUMN_TOP)
+
+# The pleasure pillar and the capture row of the left column (the row is also the capture drop
 # receiver), the hero-stage mana meter and the casting-chance label. One routine owns
 # create/update/remove for both the full _battle_scene and the ["resources"] local refresh
 # (docs/spec/response-pipeline.md): live nodes are reused by name so a refresh never replaces a
-# receiver, values update in place, a pleasure row at 0 is hidden, and an emptied bind removes
-# its row, its target and the target's actor entry. The rows are drawn above the portrait column
-# (z_index above ui/shell/body_sidebar.tscn) at the bottom of battle_regions.portrait_transit.
+# receiver and values update in place.
 func _sync_hero_stage_meters() -> void:
  var meter_x=HERO_STAGE_RECT.get_center().x-80
- # Rows draw above the portrait column (ui/shell/body_sidebar.tscn z_index 20).
- var row_z=21
- var rows: Rect2=battle_regions.vitals
- var row_h=rows.size.y/2.0
- var row_top=battle_regions.portrait_transit.end.y-rows.size.y
- var caption_w=56.0;var bar_x=rows.position.x+caption_w;var bar_w=rows.size.x-caption_w
- var bar_h=minf(24.0,row_h-8.0)
- var pleasure_y=row_top+row_h*0.5
- _sync_stage_meter("HeroOverload",Rect2(bar_x,pleasure_y-bar_h/2,bar_w,bar_h),view.pressure.value,view.pressure.maximum,Palette.color(&"resource.pleasure"))
- var pleasure_caption=_stage_control("HeroOverloadCaption")
- if not is_instance_valid(pleasure_caption):
-  pleasure_caption=_place(_label("快感",16,Palette.color(&"resource.pleasure")),Rect2(rows.position.x,pleasure_y-12,caption_w,24));pleasure_caption.name="HeroOverloadCaption"
-  pleasure_caption.autowrap_mode=TextServer.AUTOWRAP_OFF;pleasure_caption.vertical_alignment=VERTICAL_ALIGNMENT_CENTER;pleasure_caption.size=Vector2(caption_w,24)
-  # Centre the caption on its bar whatever height its font gives it.
-  pleasure_caption.position.y=pleasure_y-maxf(24.0,pleasure_caption.get_combined_minimum_size().y)/2
- var pleasure_shown=view.pressure.value>0
- for node in [pleasure_caption,_stage_control("HeroOverload"),_stage_control("HeroOverloadValue")]:
-  if is_instance_valid(node): node.visible=pleasure_shown;node.z_index=row_z
+ var column=_left_column()
+ _sync_pleasure_pillar(column.pleasure_pillar)
  _sync_stage_meter("HeroMana",Rect2(meter_x,520,160,13),view.mana,view.mana_max,Palette.color(&"resource.mana"))
  _show_mana(view.mana)
  var mana_bar=_stage_control("HeroMana")
  if is_instance_valid(mana_bar):
   mana_bar.mouse_filter=Control.MOUSE_FILTER_STOP;mana_bar.tooltip_text="嘴部施法成功率 · "+view.casting.percent+"\n临时魔力优先抵扣法术和卡牌耗魔，上限无限；存瓶使用自身魔力；购物使用自身或魔瓶魔力。本场结束清空。"
- var bind=view.guard_bind
- var bind_y=row_top+row_h*1.5
- if bind.is_empty():
-  var stale_target=_stage_control("GuardBindTarget")
-  if is_instance_valid(stale_target) and actor_targets.get("guard_bind")==stale_target: actor_targets.erase("guard_bind")
-  for node in [_stage_control("HeroGuardBindCaption"),_stage_control("HeroGuardBind"),_stage_control("HeroGuardBindValue"),stale_target]:
-   if is_instance_valid(node): _unload_resource_direct(node)
- else:
-  var caption=_stage_control("HeroGuardBindCaption")
-  if not is_instance_valid(caption):
-   var caption_label=_place(_label("捕缚",16,Palette.color(&"state.danger")),Rect2(rows.position.x,bind_y-12,caption_w,24));caption_label.name="HeroGuardBindCaption"
-   caption_label.autowrap_mode=TextServer.AUTOWRAP_OFF;caption_label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER;caption_label.size=Vector2(caption_w,24)
-   caption_label.position.y=bind_y-maxf(24.0,caption_label.get_combined_minimum_size().y)/2
-   caption_label.z_index=row_z
-  var bar=_stage_control("HeroGuardBind")
-  if not is_instance_valid(bar):
-   _resource_meter("HeroGuardBind",Rect2(bar_x,bind_y-bar_h/2,bar_w,bar_h),bind.value,bind.maximum,Palette.color(&"state.danger"))
-   for node in [_stage_control("HeroGuardBind"),_stage_control("HeroGuardBindValue")]:
-    if is_instance_valid(node): node.z_index=row_z
-  else:
-   bar.max_value=bind.maximum;bar.value=bind.value
-   var value=_stage_control("HeroGuardBindValue")
-   if is_instance_valid(value): value.text=_meter_value_text("HeroGuardBind",bind.value,bind.maximum)
-  var target=_stage_control("GuardBindTarget")
-  if not is_instance_valid(target):
-   target=_guard_bind_drop_target(Rect2(rows.position.x,row_top+row_h,rows.size.x,row_h),"GuardBindTarget");target.z_index=row_z
-  else: target.tooltip_text=bind.detail
-  actor_targets["guard_bind"]=target
+ _sync_capture_row(column.column_foot)
  var cast=_stage_control("HeroCastingChance")
  var cast_rect=Rect2(meter_x-10,537,180,14)
  if not is_instance_valid(cast):
@@ -1612,6 +1577,91 @@ func _sync_hero_stage_meters() -> void:
  else:
   localization.write(cast,&"text",_hero_casting_text())
   cast.position=cast_rect.position
+
+# What stands in the left column draws above its panel (ui/shell/body_sidebar.tscn z_index 20).
+const COLUMN_LAYER=21
+
+# The pleasure pillar (ui/battle/pleasure_pillar.gd): it draws the facts handed in here and is never
+# hidden, at 0 only its liquid and its two numbers go. A passed limit still shows the remainder it left.
+func _sync_pleasure_pillar(rect: Rect2) -> void:
+ var facts=view.pressure
+ # The bottle's bold numbers: one way to outline, centre and fit a number.
+ var numbers=preload("res://ui/mana_flask.gd")
+ var pillar=_stage_control("HeroOverload") as PleasurePillar
+ if pillar==null:
+  pillar=PleasurePillar.new();pillar.name="HeroOverload";pillar.z_index=COLUMN_LAYER
+  pillar.reduced=func():return display_settings.reduced_card_motion
+  _place(pillar,rect)
+  var plate: Rect2=PleasurePillar.parts(rect.size).plate
+  var coarse=bool(battle_regions.coarse)
+  for line in [["HeroOverloadValue",0.3,24 if coarse else 18],["HeroOverloadMaximum",0.74,24 if coarse else 14]]:
+   numbers._number(self,pillar,line[0],line[2],Palette.color(&"text.body"),Rect2(3,plate.position.y+plate.size.y*line[1],rect.size.x-6,0))
+  DetailHint.attach(pillar,_pleasure_entry,&"info")
+ pillar.show_facts(facts.value,facts.maximum,int(facts.stage),bool(facts.overloaded))
+ var words={"HeroOverloadValue":game.number(facts.value),"HeroOverloadMaximum":"/"+game.number(facts.maximum)}
+ for id in words:
+  var label=pillar.get_node(id)
+  label.visible=facts.value>0 or bool(facts.overloaded)
+  numbers._write(label,words[id])
+ _show_pleasure(_pleasure_level(facts))
+
+func _pleasure_entry() -> Dictionary:
+ return {"label":_kept("ui.battle.pleasure.title","快感 {value}/{maximum}",{"value":game.number(view.pressure.value),"maximum":game.number(view.pressure.maximum)}),"detail":view.pressure.detail}
+
+# Where the liquid stands for committed facts, as a share of the tube: full for as long as the limit stands
+# passed, at the remainder from then on.
+func _pleasure_level(facts: Dictionary) -> float:
+ return 1.0 if bool(facts.overloaded) else clampf(facts.value/maxf(facts.maximum,0.001),0.0,1.0)
+
+# The levels the liquid passes on its way after a commit. A limit passed without staying passed (a turn that
+# goes on) is seen all the same: up to the top first, then down to the remainder.
+func _pleasure_way(before: Dictionary, after: Dictionary) -> Array:
+ var end=_pleasure_level(after)
+ return [1.0,end] if int(after.count)>int(before.count) and end<1.0 else [end]
+
+# The pillar's liquid: the committed level on every refresh, then the level the number animation
+# (ui/resource_feedback.gd) stands at. Nothing happens on a page without the pillar.
+func _show_pleasure(level: float) -> void:
+ if not is_instance_valid(layout): return
+ var pillar=layout.get_node_or_null("HeroOverload") as PleasurePillar
+ if pillar!=null: pillar.pour(level)
+
+# The row at the foot of the left column: a chain, the capture bar and its number. The whole row is the drop
+# receiver. An emptied capture removes the row, its target and the target's actor entry; nothing moves up.
+func _sync_capture_row(row: Rect2) -> void:
+ var bind=view.guard_bind
+ if bind.is_empty():
+  var stale_target=_stage_control("GuardBindTarget")
+  if is_instance_valid(stale_target) and actor_targets.get("guard_bind")==stale_target: actor_targets.erase("guard_bind")
+  for node in [_stage_control("HeroGuardBindCaption"),_stage_control("HeroGuardBind"),_stage_control("HeroGuardBindValue"),stale_target]:
+   if is_instance_valid(node): _unload_resource_direct(node)
+  return
+ var coarse=bool(battle_regions.coarse)
+ var chain=_stage_control("HeroGuardBindCaption")
+ var chain_size=60.0 if coarse else 40.0
+ var middle=row.get_center().y
+ if not is_instance_valid(chain):
+  chain=StatusIcon.new();chain.name="HeroGuardBindCaption";chain.status={"icon":"bind","tone":"bad","badge":""};chain.z_index=COLUMN_LAYER
+  _place(chain,Rect2(row.position.x,middle-chain_size/2,chain_size,chain_size))
+ var bar=_stage_control("HeroGuardBind")
+ if not is_instance_valid(bar):
+  var bar_x=row.position.x+chain_size+8.0
+  var bar_h=36.0 if coarse else 24.0
+  _resource_meter("HeroGuardBind",Rect2(bar_x,middle-bar_h/2,row.end.x-8.0-bar_x,bar_h),bind.value,bind.maximum,Palette.color(&"state.danger"))
+  for node in [_stage_control("HeroGuardBind"),_stage_control("HeroGuardBindValue")]: node.z_index=COLUMN_LAYER
+  if coarse:
+   var number_label=_stage_control("HeroGuardBindValue")
+   number_label.add_theme_font_size_override("font_size",24)
+   number_label.size.y=0;number_label.position.y=middle-number_label.size.y/2
+ else:
+  bar.max_value=bind.maximum;bar.value=bind.value
+  var value=_stage_control("HeroGuardBindValue")
+  if is_instance_valid(value): value.text=_meter_value_text("HeroGuardBind",bind.value,bind.maximum)
+ var target=_stage_control("GuardBindTarget")
+ if not is_instance_valid(target):
+  target=_guard_bind_drop_target(row,"GuardBindTarget");target.z_index=COLUMN_LAYER
+ else: target.tooltip_text=bind.detail
+ actor_targets["guard_bind"]=target
 
 # One stage meter at a fixed rect: build it through _resource_meter when it is absent,
 # otherwise update value, maximum and the numeric label in place. Both callers (the
@@ -2776,7 +2826,7 @@ func _resource_presentation_key() -> Array:
  var turn=TargetQueries.facts(view,"flow").map(func(c):return [String(c.payload.kind),String(c.label),bool(c.valid),String(c.reason)])
  var transfers=TargetQueries.facts(view,"flask").map(func(c):return [String(c.payload.op),bool(c.valid),String(c.reason)])
  var surrender=[] if TargetQueries.find(view,"surrender").is_empty() else [surrender_version==view.version]
- return [localization.locale,view.energy,view.mana,view.temporary_mana,view.mana_max,view.pressure.value,view.pressure.maximum,bind,view.powers.size(),view.draw_count,view.discard_count,String(view.phase),String(view.casting.percent),
+ return [localization.locale,view.energy,view.mana,view.temporary_mana,view.mana_max,view.pressure.value,view.pressure.maximum,bool(view.pressure.overloaded),bind,view.powers.size(),view.draw_count,view.discard_count,String(view.phase),String(view.casting.percent),
   bool(view.mana_flask.available),view.mana_flask.mana,transfers,turn,String(view.run_header.turn),bool(view.end_turn_locked),surrender]
 
 # The controls the section always has on this page stand where they belong: a refresh then writes into
@@ -2840,7 +2890,7 @@ func _has_turn_controls() -> bool:
 func _build_resource_bar(include_tools: bool=true) -> void:
  # The left resource frame stays on every page without the battle scene (map, event, shop
  # sidebar, inspection); the battle scene (its hero drop target registered this render) shows
- # pleasure and capture in the portrait column (_sync_hero_stage_meters) and its mana in the bottle.
+ # pleasure and capture in the left column (_sync_hero_stage_meters) and its mana in the bottle.
  if not actor_targets.has("hero"):
   var resource_back=Panel.new();resource_back.mouse_filter=Control.MOUSE_FILTER_IGNORE
   resource_back.name="MainResourcePanel"
@@ -5073,6 +5123,7 @@ func _submit(cmd: Dictionary, takeover: bool=false) -> void:
   var instant_fields=["pressure","witch_focus"]
   if kind=="flask": instant_fields=["mana","flask_mana","pressure","witch_focus"]
   resource_feedback.enqueue(result.get("resource_feedback",[]),feedback_anchor,instant_fields)
+  resource_feedback.pour(_pleasure_level(previous.pressure),_pleasure_way(previous.pressure,updated.pressure))
   _impact_feedback(result.get("resource_feedback",[]),payload,updated)
   _animate_cards(result.get("card_feedback",[]),previous_cards)
   card_music.consume(result.get("music_feedback",[]),updated.phase,show_home)

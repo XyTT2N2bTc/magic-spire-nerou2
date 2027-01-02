@@ -164,6 +164,10 @@
       "source": "自身魔力 {own}\n临时魔力 {temporary}\n魔力上限 {maximum}\n存储 {stock}",
       "text": "Own Mana {own}\nTemp Mana {temporary}\nMax Mana {maximum}\nStored {stock}"
     },
+    "ui.battle.pleasure.title": {
+      "source": "快感 {value}/{maximum}",
+      "text": "Arousal {value}/{maximum}"
+    },
     "ui.flask.deposit_uses": {
       "source": "存 {dots}",
       "text": "Deposit {dots}"
