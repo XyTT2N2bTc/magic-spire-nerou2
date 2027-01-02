@@ -33,11 +33,15 @@ func enqueue(events: Array, point: Vector2, instant_fields: Array=[]) -> void:
  update_numbers()
 
 # Sets the liquid on its way: from `from`, or from wherever an unfinished move has brought it, to each of
-# `stops` in turn.
+# `stops` in turn. A level the unfinished move was only to pass (the top, when a limit was passed) is still
+# passed first; its end is dropped for the new one. The same level twice in a row is one stop.
 func pour(from: float, stops: Array) -> void:
  leg_from=level if level>=0.0 else from
  leg=0.0
- way=[] if stops.all(func(stop):return is_equal_approx(stop,leg_from)) else stops.duplicate()
+ var path=[]
+ for stop in way.slice(0,-1)+stops:
+  if path.is_empty() or not is_equal_approx(path.back(),stop): path.append(stop)
+ way=[] if path.all(func(stop):return is_equal_approx(stop,leg_from)) else path
  level=-1.0 if way.is_empty() else leg_from
  update_numbers()
 
