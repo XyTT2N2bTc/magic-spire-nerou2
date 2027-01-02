@@ -628,6 +628,15 @@ static func show_rects(picker) -> Dictionary:
 static func acts_last(ui) -> void:
  ui.game.state.posture="lie";ui.game.state.order="last"
 
+# Card motion off for a show check; `motion_back` puts back the value `motion_off` returns.
+static func motion_off(ui) -> bool:
+ var still=ui.display_settings.reduced_card_motion;ui.display_settings.reduced_card_motion=false
+ return still
+
+# Card motion as `motion_off` found it, at the standard feedback speed the checks leave behind.
+static func motion_back(t, still: bool) -> void:
+ t.ui.display_settings.reduced_card_motion=still;t.ui.feedback_duration=0.04;await t.frames()
+
 # What counts as a change, and for which frames: pairs of real projections, each differing by one thing.
 static func changes_compare(t) -> void:
  var ui=t.ui;Body.empty_body(t);var g=ui.game
@@ -664,7 +673,7 @@ static func changes_compare(t) -> void:
 # tightening with nothing to tighten, a turn whose end gives a piece durability within its tier. Boundary: switched
 # off, the same two pieces are not shown.
 static func changes_open(t) -> void:
- var ui=t.ui;var still=ui.display_settings.reduced_card_motion;ui.display_settings.reduced_card_motion=false
+ var ui=t.ui;var still=motion_off(ui)
  var tighten={"kind":"tighten","text":"加固拘束具","delayed":false}
  Body.empty_body(t);var kept=String(ui.game.add_fixture("thigh",4).id)
  var turn=await held_turn(t,[ropes(t,2),IDLE]);var added=worn_ids(ui).filter(func(id):return id!=kept)
@@ -690,13 +699,13 @@ static func changes_open(t) -> void:
   var seen=play_out(ui)
   t.check(happened==([2,0] if row[3]==2 else [0,row[3]]) and seen.opened==0 and seen.clock<=Motion.ENEMY_STEP*(steps+0.55)+0.05 and ui.game.export_snapshot()==turn.committed,"CHANGES open: %s opens nothing and the turn closes as ever: " % row[0]+str([happened,seen,steps]))
  ui.display_settings.restraint_change_show=true
- ui.display_settings.reduced_card_motion=still;ui.feedback_duration=0.04;await t.frames()
+ await motion_back(t,still)
 
 # The rounds of two enemies in one commit make one show, which says for each piece what was done to it: the stroke of
 # a tightened one runs from its old length to the new one beside a thin line that keeps the old, the lock of a locked
 # one comes down on its frame.
 static func changes_merge(t) -> void:
- var ui=t.ui;var still=ui.display_settings.reduced_card_motion;ui.display_settings.reduced_card_motion=false
+ var ui=t.ui;var still=motion_off(ui)
  ui.restart(42,true,"guard");await t.frames()
  var tight=String(ui.game.add_fixture("thigh",4).id);var shut=String(ui.game.add_fixture("forearm",8).id);var worn=worn_ids(ui)
  ui.game._append_enemies([{"type":"rope","grade":1}])
@@ -716,12 +725,12 @@ static func changes_merge(t) -> void:
   t.check(near(start,[0.4,-1.0,0.0]) and near([stroke.ratio,stroke.trace,lock.modulate.a,lock.position.y-hung],[0.8,0.4,1.0,Motion.CHANGE_LOCK_DROP]),"CHANGES merge: the stroke grows beside the line of its old length and the lock drops shut: "+str([start,stroke.ratio,stroke.trace,lock.modulate.a,lock.position.y-hung]))
  var seen=play_out(ui)
  t.check(seen.opened==1 and ui.game.export_snapshot()==turn.committed,"CHANGES merge: one show for the whole turn")
- ui.display_settings.reduced_card_motion=still;ui.feedback_duration=0.04;await t.frames()
+ await motion_back(t,still)
 
 # A piece that takes the place of another: the old stroke runs empty and its frame goes, only then the new one comes,
 # and no frame moves during the whole show.
 static func changes_replace(t) -> void:
- var ui=t.ui;var still=ui.display_settings.reduced_card_motion;ui.display_settings.reduced_card_motion=false
+ var ui=t.ui;var still=motion_off(ui)
  Body.empty_body(t);ui.game.state.enemies.clear();ui.game._append_enemies([{"type":"mana_smuggler","grade":1}])
  var old=String(ui.game.add_fixture("mouth",4,10,false,0,"mouth_band").id)
  var turn=await held_turn(t,[ui.game.EnemyPlans.application(["mouth_band"],2,2).merged({"slot":"mouth","replace":true},true)])
@@ -741,12 +750,12 @@ static func changes_replace(t) -> void:
   t.check(moved.is_empty() and fixed.size()==2,"CHANGES replace: both frames keep their place from the first picture on: "+str([moved.slice(0,3),fixed]))
  play_out(ui)
  t.check(ui.game.export_snapshot()==turn.committed,"CHANGES replace: no state changed")
- ui.display_settings.reduced_card_motion=still;ui.feedback_duration=0.04;await t.frames()
+ await motion_back(t,still)
 
 # A piece that goes under a cover worn before only raises the cover's "+n", which names it. Nearest counterexample: a
 # piece that goes over the others has its own frame, and what it covers keeps its own as well.
 static func changes_stack(t) -> void:
- var ui=t.ui;var still=ui.display_settings.reduced_card_motion;ui.display_settings.reduced_card_motion=false
+ var ui=t.ui;var still=motion_off(ui)
  for under in [true,false]:
   Body.empty_body(t)
   var inner=String(ui.game.add_fixture("wrist",4,10,false,0).id);var cover=String(ui.game.add_fixture("wrist",6,10,false,1).id)
@@ -766,12 +775,12 @@ static func changes_stack(t) -> void:
   else: t.check(frames.size()==2 and frames.has(added[0]) and frames.has(cover) and show_words(picker)=={added[0]:"新增"},"CHANGES stack: a piece over the others has its own frame and hides none of those that were there: "+str([frames.keys(),show_words(picker)]))
   play_out(ui)
   t.check(ui.game.export_snapshot()==turn.committed,"CHANGES stack: no state changed")
- ui.display_settings.reduced_card_motion=still;ui.feedback_duration=0.04;await t.frames()
+ await motion_back(t,still)
 
 # Over what one page holds only the changed frames and the ones they lie under are drawn, the plate counts the rest,
 # and nothing pages. Boundary: a body that still fits is drawn whole, without that line.
 static func changes_over_a_page(t) -> void:
- var ui=t.ui;var still=ui.display_settings.reduced_card_motion;ui.display_settings.reduced_card_motion=false
+ var ui=t.ui;var still=motion_off(ui)
  var full={"upper_arm":[4,4,4],"forearm":[4,4,4],"thigh":[4,4,4],"calf":[4,4,4],"eyes":[4],"mouth":[4],"wrist":[4,6]}
  var fits={"upper_arm":[4,4,4],"forearm":[4,4,4],"thigh":[4,4,4],"calf":[4,4,4],"mouth":[4]}
  for over in [true,false]:
@@ -790,13 +799,13 @@ static func changes_over_a_page(t) -> void:
   else: t.check(fixed.size()==14 and lines==["拘束变化","新增 1 件"] and changed.is_empty(),"CHANGES page: fourteen frames fit and are all drawn, with nothing left to count: "+str([fixed.size(),lines,changed.slice(0,3)]))
   play_out(ui)
   t.check(ui.game.export_snapshot()==turn.committed,"CHANGES page: no state changed")
- ui.display_settings.reduced_card_motion=still;ui.feedback_duration=0.04;await t.frames()
+ await motion_back(t,still)
 
 # A bind that rose is a change of its own, with nothing worn at all: the capture bar stands out above the dim page and
 # runs to its new value, the plate says by how much. Nearest counterexample: with the bind as it was the same turn
 # leaves the bar alone.
 static func changes_bind(t) -> void:
- var ui=t.ui;var still=ui.display_settings.reduced_card_motion;ui.display_settings.reduced_card_motion=false
+ var ui=t.ui;var still=motion_off(ui)
  for rises in [true,false]:
   await t.start_practice("Practice_guard")
   ui.game.state.equipment.clear();ui.game.state.links.clear();ui.game.state.composites.clear()
@@ -813,7 +822,7 @@ static func changes_bind(t) -> void:
    t.check(bar.value==now and number.text.begins_with(ui.game.number(now)) and not bar.has_meta("pick_idle_z"),"CHANGES bind: the bar goes back among the others at its own value: "+number.text)
   presenter_done(ui)
   t.check(ui.game.export_snapshot()==turn.committed,"CHANGES bind: no state changed")
- ui.display_settings.reduced_card_motion=still;ui.feedback_duration=0.04;await t.frames()
+ await motion_back(t,still)
 
 # The battle page as it stands: every control in sight with its place, its text and its tone. The feed has its own
 # clock and is left out.
@@ -836,7 +845,7 @@ static func press_way(t, way: String, point: Vector2, down: bool) -> void:
 # lead to is the one of a show watched to its end. Nearest counterexamples: the release and the repeats of a press
 # from before the turn pass and end nothing; the same press once the show is over does choose the card under it.
 static func changes_press(t) -> void:
- var ui=t.ui;var still=ui.display_settings.reduced_card_motion;ui.display_settings.reduced_card_motion=false
+ var ui=t.ui;var still=motion_off(ui)
  var watched=[]
  for way in ["watched","card","key","touch","end turn","steps","escape","button","back"]:
   Keys.push(t,KEY_1,false);ui.keyboard_input.settings.defaults();ui.keyboard_input.held_keys.clear();ui.keyboard_input.clear()
@@ -882,7 +891,7 @@ static func changes_press(t) -> void:
 # The enemies' node lies over the picker and is not seen: it draws nothing, hides nothing and takes the pointer, so
 # no frame is hovered, focused or pinned while the changes are on show.
 static func changes_seen_through(t) -> void:
- var ui=t.ui;var still=ui.display_settings.reduced_card_motion;ui.display_settings.reduced_card_motion=false
+ var ui=t.ui;var still=motion_off(ui)
  Body.empty_body(t)
  var turn=await held_turn(t,[ropes(t,1),IDLE]);var presenter=turn.presenter;var opened=to_show(ui)
  t.check(opened,"CHANGES layer: the real turn opens the show")
@@ -896,12 +905,12 @@ static func changes_seen_through(t) -> void:
   t.check(presenter.z_index>picker.z_index and picker.is_visible_in_tree() and picker.modulate.a==1.0 and frame_art(frame).modulate.a==1.0 and not presenter.outline.has_area() and presenter.get_children().all(func(node):return not node.visible),"CHANGES layer: nothing of that node is drawn over the picker")
  presenter_done(ui)
  t.check(ui.game.export_snapshot()==turn.committed,"CHANGES layer: no state changed")
- ui.display_settings.reduced_card_motion=still;ui.feedback_duration=0.04;await t.frames()
+ await motion_back(t,still)
 
 # The cards a commit owes come after the changes; the bubble on the page keeps the time it had left, and the live feed
 # is out of sight with its clock standing until the changes are over.
 static func changes_order(t) -> void:
- var ui=t.ui;var still=ui.display_settings.reduced_card_motion;ui.display_settings.reduced_card_motion=false
+ var ui=t.ui;var still=motion_off(ui)
  ui.restart(42);await t.frames()
  await t.drag_control_to(t.action_button("strike"),ui.view.enemies[0].id)
  var turn=await held_turn(t,[ropes(t,1),IDLE]);var feed=ui.battle_feed
@@ -922,7 +931,7 @@ static func changes_order(t) -> void:
   await t.frames(4)
   t.check(ui.show_card_reveal and ui.find_child("CardReveal",true,false)!=null and feed.clock>clock,"CHANGES order: then the cards come up and the feed goes on: "+str([ui.show_card_reveal,feed.clock-clock]))
  presenter_done(ui);await t.close_reveal();ui.card_notices=[];ui.game._card_notices=[]
- ui.display_settings.reduced_card_motion=still;ui.feedback_duration=0.04;await t.frames()
+ await motion_back(t,still)
 
 # An arrest goes straight to its own page although the same commit put a piece on. Nearest counterexample: a battle that
 # ends with the last enemy leaving after its piece is shown, on the page that follows.
@@ -966,7 +975,7 @@ static func changes_still(t) -> void:
   else: t.check(not moved.is_empty(),"CHANGES still: without the setting the same show moves")
   t.check(ui.game.export_snapshot()==turn.committed,"CHANGES still: no state changed")
  t.check(lengths.size()==2 and is_equal_approx(lengths[0],lengths[-1]),"CHANGES still: it stands as long as the moving one: "+str(lengths))
- ui.display_settings.reduced_card_motion=still;ui.feedback_duration=0.04;await t.frames()
+ await motion_back(t,still)
 
 # Every word of the show is whole in the three languages and both densities, the longest tag included, and no Chinese
 # is left in another language.
