@@ -69,6 +69,11 @@ const TREE_FLOAT_IN=EXPAND
 const TREE_HOT_SCALE=1.13
 const TREE_HOT=SHORT
 
+# Pleasure pillar. Near the limit its gem dims and lights up again once every GEM_PULSE, never below
+# GEM_DIM of its light; pillar_gem gives the share, full at 0, where it stands still with reduced motion.
+const GEM_PULSE=1.8
+const GEM_DIM=0.45
+
 # Motion trail: one afterimage per entry of TRAIL_LAGS, standing where its node was that many seconds
 # before, at the opacity of the same entry of TRAIL_ALPHAS. At the node's peak speed an image is longer
 # by TRAIL_STRETCH along the way, in step with the speed below it, and thinner by as much across.
@@ -127,6 +132,10 @@ static func enemy_way(at: float) -> float:
 # Scale (about 1), turn and rise of a floating icon at a moment, for a node `phase` radians along.
 static func tree_float(at: float, phase: float) -> Vector3:
  return Vector3(1.0+TREE_FLOAT_SCALE*sin(at*TREE_FLOAT_SPEEDS.x+phase),TREE_FLOAT_TURN*sin(at*TREE_FLOAT_SPEEDS.y+phase),TREE_FLOAT_RISE*sin(at*TREE_FLOAT_SPEEDS.z+2.0*phase))
+
+# Light of the pillar's gem `at` seconds after it began to pulse.
+static func pillar_gem(at: float) -> float:
+ return lerpf(GEM_DIM,1.0,0.5+0.5*cos(TAU*at/GEM_PULSE))
 
 # Cubic ease out, 0 -> 1: fast at the start, slowing to a stop. `p` is clamped to 0..1, so a clock
 # before its start reads 0 and one past its end exactly 1.
