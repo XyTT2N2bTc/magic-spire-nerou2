@@ -19,7 +19,7 @@ func _draw() -> void:
 # What a choice spends. `entry` is a reward row or an affix offer: `turns`, or `turns_by_rarity` where the
 # price depends on what is picked next.
 static func spent(ui, entry: Dictionary, font_size: int, muted: bool=false) -> HBoxContainer:
- var words=ui._kept("ui.rest.time_spent_by_rarity","普通花费{common}回合时间 · 稀有花费{rare}回合时间",entry.turns_by_rarity) if entry.has("turns_by_rarity") else ui._kept("ui.rest.time_spent","花费{turns}回合时间",{"turns":entry.turns})
+ var words=ui._kept("ui.rest.time_spent_by_rarity","{common}-{rare}回合",entry.turns_by_rarity) if entry.has("turns_by_rarity") else ui._kept("ui.rest.time_spent","{turns}回合",{"turns":entry.turns})
  return _line(ui,"TimeSpent",words,font_size,muted)
 
 static func time_left(ui, font_size: int) -> HBoxContainer:

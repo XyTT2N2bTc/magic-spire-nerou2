@@ -571,12 +571,12 @@
       "text": "ランIDをコピー"
     },
     "ui.rest.time_spent": {
-      "source": "花费{turns}回合时间",
-      "text": "消費時間：{turns}ターン"
+      "source": "{turns}回合",
+      "text": "{turns}ターン"
     },
     "ui.rest.time_spent_by_rarity": {
-      "source": "普通花费{common}回合时间 · 稀有花费{rare}回合时间",
-      "text": "消費時間：コモン{common}ターン・レア{rare}ターン"
+      "source": "{common}-{rare}回合",
+      "text": "{common}-{rare}ターン"
     },
     "ui.rest.time_left": {
       "source": "剩余时间 {turns}回合",
