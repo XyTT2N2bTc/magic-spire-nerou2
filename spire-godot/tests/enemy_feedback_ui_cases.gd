@@ -11,7 +11,7 @@ static func run(t) -> void:
  await capture_feed(t)
  await player_interactions(t)
  await step_motion(t)
- step_force(t)
+ await step_force(t)
  await repeated_steps(t)
  await covers_nobody(t)
  await skip_restores(t)
@@ -202,8 +202,9 @@ static func step_motion(t) -> void:
 static func presenter_done(ui) -> void:
  if is_instance_valid(ui.enemy_feedback): ui.enemy_feedback.finish()
 
-# Every kind has a band with numbers, a band that hits needs a structured proof, and several pieces in one
-# step hit harder. The sentence of each record says the opposite, so reading it would fail here.
+# Every kind has a band with numbers, a band that hits needs a structured proof, a kind that stays in place goes
+# out once its step changed a restraint, and several pieces in one step hit harder. The sentence of each record
+# says the opposite, so reading it would fail here.
 static func step_force(t) -> void:
  var bands=Motion.ENEMY_BANDS.keys()
  t.check(Feedback.MOVES.values().all(func(band):return band in bands) and bands.all(func(band):return band in Feedback.MOVES.values()),"ENEMY FORCE every kind names a band of the motion table and no band is unused")
@@ -217,7 +218,10 @@ static func step_force(t) -> void:
   ["bind_apply",[],{"guard_bind":{"action":"apply"}},worn,"bind"],["bind_apply",[],{},worn,"miss"],["capture",[],{},worn,"capture"],["debuff",[],{},worn,"apply"],
   ["smuggler_steal",[],{"flask_theft":{"amount":3}},worn,"apply"],["smuggler_steal",[],{},worn,"self"],["six_tease",[],{"temporary_curse":{"count":1}},worn,"apply"],["six_tease",[],{},more,"self"],
   ["assembly",[],{},more,"set"],["assembly",[],{},worn,"miss"],["install",["shoulder"],{},more,"apply"],["install",["ankle"],{},more,"miss"],
-  ["detective_tighten",[],{},tighter,"apply"],["detective_tighten",[],{},worn,"self"],["unseen",[],{},more,"self"],["leave",[],{},worn,"self"]]:
+  ["detective_tighten",[],{},tighter,"apply"],["detective_tighten",[],{},worn,"self"],["unseen",[],{},more,"self"],["leave",[],{},worn,"self"],
+  ["turn_install",[],{},worn,"apply"],["art_seal",[],{},worn,"lock"],["iron_restraints",[],{},more,"apply"],["iron_restraints",[],{},worn,"miss"],["iron_composite",[],{},more,"set"],["iron_composite",[],{},worn,"miss"],
+  ["iron_recharge",[],{"iron_capture_equipment":{"installed":"a"}},worn,"apply"],["iron_recharge",[],{},more,"self"],["art_refill",[],{"installed_name":"绳"},worn,"apply"],["art_refill",[],{},more,"self"],
+  ["charge",[],{"guard_bind":{"action":"gain"}},worn,"self"],["unseen",[],{"guard_bind":{"action":"gain"}},worn,"self"],["unseen",[],{"equipment":"a"},worn,"self"]]:
   var step=made_step(row[0],row[1],[row[2]],worn,row[3])
   if step.band!=row[4]: wrong.append([row[0],row[2],step.band,row[4]])
  t.check(wrong.is_empty(),"ENEMY FORCE a step lands on a structured proof alone and a kind outside the table follows whether restraints changed: "+str(wrong))
@@ -230,22 +234,42 @@ static func step_force(t) -> void:
   loads.append([step.pieces,move.pulses,snappedf(move.swing/Motion.ENEMY_FORCE,0.001)])
  t.check(loads==[[1,1,apply.swing],[2,1,apply.swing+apply.per_piece],[apply.many,apply.many_pulses,apply.swing+apply.per_piece*(apply.many-1)],[12,apply.many_pulses,apply.most]],"ENEMY FORCE each piece after the first adds to the swing up to its cap, several shake twice, and a second record of one piece counts once: "+str(loads))
  # A step that names no piece counts the pieces its turn shows new, but never one that another record of the same
- # turn already names: the view-counted kinds have no record of their own to name it.
- var view_before={"body_groups":[{"slots":["neck"],"targets":{"old":{"tier":1}}}],"logs":[]}
- var view_after={"body_groups":[{"slots":["neck"],"targets":{"old":{"tier":1},"new":{"tier":1}}}]}
+ # turn names, and a record names a composite by its root while the view shows the parts: the view-counted kinds
+ # have no record of their own to name theirs.
+ var view_before={"body_groups":[{"slots":["neck"],"targets":{"old":{"tier":1,"root_id":""}}}],"logs":[]}
+ var view_after={"body_groups":[{"slots":["neck"],"targets":{"old":{"tier":1,"root_id":""},"new":{"tier":1,"root_id":""},"set_body":{"tier":1,"root_id":"set"},"set_belt":{"tier":1,"root_id":"set"}}}]}
  var installing={"text":"施加了","data":{"enemy_action":{"enemy_id":"probe","sequence":1,"kind":"install","actor":"probe","slots":["neck"]}}}
- var named_elsewhere={"text":"另一件","data":{"equipment":"new"}}
- var alone=Feedback.steps(view_before,view_after.merged({"logs":[installing]}))
- var shared=Feedback.steps(view_before,view_after.merged({"logs":[installing,named_elsewhere]}))
- t.check(alone.size()==1 and alone[0].pieces==1 and shared.size()==1 and shared[0].pieces==0,"ENEMY FORCE a piece that another record of the turn names is not counted again by a step that names none: "+str([alone.map(func(s):return s.pieces),shared.map(func(s):return s.pieces)]))
+ var counts=[]
+ for names in [[],["new"],["set"],["new","set"]]:
+  var logs=[installing]+names.map(func(id):return {"text":"另一件","data":{"equipment":id}})
+  counts.append(Feedback.steps(view_before,view_after.merged({"logs":logs})).map(func(step):return step.pieces))
+ t.check(counts==[[3],[2],[1],[0]],"ENEMY FORCE a piece that another record of the turn names, itself or by the root of its composite, is not counted again by a step that names none: "+str(counts))
+ # The same in real turns. A recharge that fits a device is an application. Then one enemy's two pieces are dodged
+ # and it finds nothing to tighten, so the summary it writes is a step of its own, in the turn in which the other
+ # enemy puts on a composite: the parts belong to the second enemy's step alone.
+ var ui=t.ui;var played=func(shown):return shown.presenter.queue.map(func(step):return [step.kind,step.band,step.pieces]) if is_instance_valid(shown.presenter) else []
+ ui.restart(42,true,"guard");await t.frames()
+ var turn=await held_turn(t,[{"kind":"iron_recharge","text":"补充电量","delayed":false}])
+ t.check(played.call(turn)==[["iron_recharge","apply",1]],"ENEMY FORCE a real recharge that fits a device goes out and lands: "+str(played.call(turn)))
+ presenter_done(ui)
+ ui.restart(42,true,"guard");await t.frames()
+ ui.game._append_enemies([{"type":"guard","grade":1}]);ui.game.state.evasion=2
+ var composite=ui.game.Guard.composite_or_reinforce(ui.game,ui.game.state.enemies[1])
+ turn=await held_turn(t,[{"kind":"iron_restraints","count":2,"grade":2,"tier":2,"reinforce":1,"text":"皮革束缚","delayed":false},composite])
+ var parts={}
+ for body in ui.view.body_groups:
+  for id in body.targets:
+   if body.targets[id].root_id!="": parts[id]=true
+ t.check(not parts.is_empty() and played.call(turn)==[["apply","miss",0],["iron_restraints","miss",0],["apply","apply",1]],"ENEMY FORCE in a real turn the parts of one enemy's composite do not land the empty step of another: "+str([parts.keys(),played.call(turn)]))
+ presenter_done(ui);ui.feedback_duration=0.04;await t.frames()
 
 static func made_step(kind: String, slots: Array, records: Array, before: Dictionary, after: Dictionary) -> Dictionary:
  var action={"enemy_id":"probe","sequence":1,"kind":kind,"actor":"probe","slots":slots}
  var logs=records.map(func(data):return {"text":"落空" if not data.is_empty() else "施加了拘束具","data":data.merged({"enemy_action":action})})
  return Feedback.steps(before.merged({"logs":[]}),after.merged({"logs":logs}))[0]
 
-# Steps of one enemy in a row fade, another enemy starts at full force again, and the whole turn is over no
-# later than steps of full length would be.
+# Steps of one enemy in a row fade and take less time, another enemy starts at full force and length again, and
+# the whole turn is over no later than steps of full length would be.
 static func repeated_steps(t) -> void:
  var ui=t.ui;var still=ui.display_settings.reduced_card_motion
  ui.display_settings.reduced_card_motion=false
@@ -256,7 +280,7 @@ static func repeated_steps(t) -> void:
  var presenter=turn.presenter
  t.check(is_instance_valid(presenter) and presenter.queue.map(func(step):return step.band)==["lock","lock","lock","apply"],"ENEMY REPEAT three operations of one enemy and one of the next are four steps")
  if not is_instance_valid(presenter) or presenter.queue.size()!=4: presenter_done(ui);return
- var ways=[0.0,0.0,0.0,0.0];var pulses=[0,0,0,0];var swings=[0.0,0.0,0.0,0.0];var hits=[];var clock=0.0
+ var ways=[0.0,0.0,0.0,0.0];var pulses=[0,0,0,0];var swings=[0.0,0.0,0.0,0.0];var lengths=[0.0,0.0,0.0,0.0];var hits=[];var clock=0.0
  while is_instance_valid(ui.enemy_feedback) and clock<20.0:
   var index=presenter.index;var due=presenter.hit_due
   if index<4:
@@ -265,16 +289,20 @@ static func repeated_steps(t) -> void:
    ways[index]=maxf(ways[index],home.x-art.position.x)
    if due and not presenter.hit_due: hits.append(clock);pulses[index]+=shaking(ui);swings[index]=swing(ui)
   presenter._process(0.01);clock+=0.01
+  if index<4: lengths[index]+=0.01
  var lock=Motion.ENEMY_BANDS.lock;var apply=Motion.ENEMY_BANDS.apply;var share=Motion.ENEMY_REPEAT.map(func(part):return part*Motion.ENEMY_FORCE)
  t.check(near(ways,[lock.forward*share[0],lock.forward*share[1],lock.forward*share[2],apply.forward*share[0]]) and near(swings,[lock.swing*share[0],lock.swing*share[1],lock.swing*share[2],apply.swing*share[0]]),"ENEMY REPEAT way and swing fall to the second and third share and the next enemy is back at full: "+str([ways,swings]))
  t.check(pulses==[1,1,1,1] and Motion.enemy_move("bind",1,0).pulses>1 and Motion.enemy_move("bind",1,1).pulses==1,"ENEMY REPEAT every step shakes once at most when it follows one of the same enemy: "+str(pulses))
+ # A step is shortened by the share that weakens a second step; read from there, a longer ENEMY_REPEAT_STEP fails.
+ var full=Motion.ENEMY_STEP;var short=Motion.ENEMY_STEP*Motion.ENEMY_REPEAT[1]
+ t.check(near(lengths,[full,short,short,full],0.015),"ENEMY REPEAT a step right after one of the same enemy is as much shorter as a second step is weaker, and the next enemy takes a full step: "+str(lengths))
  var gaps=range(1,hits.size()).map(func(i):return hits[i]-hits[i-1])
  t.check(gaps.size()==3 and gaps.min()>=0.7 and clock<=Motion.ENEMY_STEP*4.55,"ENEMY REPEAT two shakes keep 0.7 seconds apart at standard speed and the turn never outlasts full steps: "+str([gaps,clock]))
  t.check(displaced(ui,turn.seen).is_empty() and ui.game.export_snapshot()==turn.committed,"ENEMY REPEAT nothing stays displaced after the last step")
  ui.display_settings.reduced_card_motion=still;ui.feedback_duration=0.04;await t.frames()
 
-static func near(a: Array, b: Array) -> bool:
- return a.size()==b.size() and range(a.size()).all(func(i):return absf(a[i]-b[i])<0.01)
+static func near(a: Array, b: Array, within: float=0.01) -> bool:
+ return a.size()==b.size() and range(a.size()).all(func(i):return absf(a[i]-b[i])<within)
 
 # The last of three enemies goes out behind its neighbours; the first of four stops short of the hero.
 static func covers_nobody(t) -> void:
