@@ -1091,7 +1091,7 @@ const PRESENT_ADJACENCY={
  "_sync_hero_stage_meters":["_stage_control","_sync_pleasure_pillar","_sync_stage_meter","_show_mana","_sync_capture_row","_hero_casting_text","_label","_place"],
  "_sync_pleasure_pillar":["_stage_control","_show_pleasure","_place"],
  "_show_pleasure":[],
- "_sync_capture_row":["_stage_control","_resource_meter","_meter_value_text","_guard_bind_drop_target","_unload_resource_direct","_place"],
+ "_sync_capture_row":["_stage_control","_sync_stage_meter","_guard_bind_drop_target","_unload_resource_direct","_place"],
  "_sync_stage_meter":["_stage_control","_resource_meter","_meter_value_text"],
  "_hero_casting_text":[],
  "_meter_value_text":["_mana_text"],
@@ -1643,20 +1643,18 @@ func _sync_capture_row(row: Rect2) -> void:
  if not is_instance_valid(chain):
   chain=StatusIcon.new();chain.name="HeroGuardBindCaption";chain.status={"icon":"bind","tone":"bad","badge":""};chain.z_index=COLUMN_LAYER
   _place(chain,Rect2(row.position.x,middle-chain_size/2,chain_size,chain_size))
- var bar=_stage_control("HeroGuardBind")
- if not is_instance_valid(bar):
-  var bar_x=row.position.x+chain_size+8.0
-  var bar_h=36.0 if coarse else 24.0
-  _resource_meter("HeroGuardBind",Rect2(bar_x,middle-bar_h/2,row.end.x-8.0-bar_x,bar_h),bind.value,bind.maximum,Palette.color(&"state.danger"))
+ # The bar is built once; every refresh writes it through _sync_stage_meter, as it writes the other meters.
+ # Only the build sets the z-order and the coarse number size: the label keeps them afterwards.
+ var fresh=not is_instance_valid(_stage_control("HeroGuardBind"))
+ var bar_x=row.position.x+chain_size+8.0
+ var bar_h=36.0 if coarse else 24.0
+ _sync_stage_meter("HeroGuardBind",Rect2(bar_x,middle-bar_h/2,row.end.x-8.0-bar_x,bar_h),bind.value,bind.maximum,Palette.color(&"state.danger"))
+ if fresh:
   for node in [_stage_control("HeroGuardBind"),_stage_control("HeroGuardBindValue")]: node.z_index=COLUMN_LAYER
   if coarse:
    var number_label=_stage_control("HeroGuardBindValue")
    number_label.add_theme_font_size_override("font_size",24)
    number_label.size.y=0;number_label.position.y=middle-number_label.size.y/2
- else:
-  bar.max_value=bind.maximum;bar.value=bind.value
-  var value=_stage_control("HeroGuardBindValue")
-  if is_instance_valid(value): value.text=_meter_value_text("HeroGuardBind",bind.value,bind.maximum)
  var target=_stage_control("GuardBindTarget")
  if not is_instance_valid(target):
   target=_guard_bind_drop_target(row,"GuardBindTarget");target.z_index=COLUMN_LAYER
@@ -1664,8 +1662,8 @@ func _sync_capture_row(row: Rect2) -> void:
  actor_targets["guard_bind"]=target
 
 # One stage meter at a fixed rect: build it through _resource_meter when it is absent,
-# otherwise update value, maximum and the numeric label in place. Both callers (the
-# battle scene and the ["resources"] entry) reach the same nodes by name, so a local
+# otherwise update value, maximum and the numeric label in place. Its callers (the battle
+# scene, the ["resources"] entry and the capture row) reach the same nodes by name, so a local
 # refresh keeps the live bar and its label instead of stacking a second pair.
 func _sync_stage_meter(id: String, rect: Rect2, value: float, maximum: float, color: Color) -> void:
  var bar=_stage_control(id)
