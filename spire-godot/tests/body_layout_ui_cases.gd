@@ -144,7 +144,8 @@ static func nipple_region(t) -> void:
 # The look at what is worn as a layer over the stage: the "+", the body key and a touch open it; the
 # "+" and the body key close it at once, pinned detail card or not; Escape, a right click, the Android back
 # key and a blank press take the detail card first and the layer next, and only then does the back key reach the
-# menu. A drawer or a new game closes it, and it cancels a held end turn. Nothing of this changes the game.
+# menu. A drawer or a new game closes it, and it cancels a held end turn. Nothing of this changes the game. Boundary: the
+# opening room has no body layer, so the body key opens nothing there and takes nothing from the next Escape.
 static func look_layer(t) -> void:
  var ui=t.ui
  var keys=preload("res://tests/keyboard_ui_cases.gd")
@@ -219,6 +220,15 @@ static func look_layer(t) -> void:
  if frame!=null: await touch_input.tap(t,frame)
  t.check(touched and ui.find_child("RestraintDetail",true,false)!=null and ui.game.export_snapshot()==before,"LOOK look_layer: in a scaled layout a touch opens the layer and a tap on a frame pins its card, without a command")
  ui.layout.scale=Vector2.ONE;ui.layout.position=Vector2.ZERO
+ ui.game=preload("res://tests/departure_cases.gd").fixture("basics")
+ ui._reset_interface(ui.game.get_view());ui.render();await t.frames()
+ before=ui.game.export_snapshot()
+ await keys.tap(t,KEY_B)
+ var opening=[ui.view.phase=="departure",not ui.show_body,ui.find_child("RestraintPicker",true,false)==null]
+ await keys.tap(t,KEY_ESCAPE)
+ opening.append_array([ui.show_menu,ui.game.export_snapshot()==before])
+ t.check(not false in opening,"LOOK look_layer: in the opening room, which draws no body layer, the body key opens nothing and the next Escape opens the menu at once: "+str(opening))
+ ui._close_drawers();ui._refresh_drawers()
  ui.restart(42);await t.frames()
 
 static func applied_regions(t) -> void:
@@ -2631,7 +2641,9 @@ static func look_frames(t) -> void:
 # A frame of the look-only picker is read, not used: a click pins one detail card with the piece's lock,
 # durability, tightness, layer, parts and description, and a release key that a refused row leaves gray over its reason; a
 # click on another frame changes the card and a second click on the same one takes it away. None of it, nor a
-# press on the gray key, submits anything.
+# press on the gray key, submits anything. A covered piece, a link and a piece a card marked have a line of their own each, and
+# no other piece has it. A double click or tap on the fireball key only opens the fireball's frames, though its second press
+# lands on one of them; a press of its own there then casts.
 static func look_detail(t) -> void:
  var ui=t.ui
  var worn=await look_fixture(t)
@@ -2660,6 +2672,85 @@ static func look_detail(t) -> void:
    break
  t.check(swapped==[true,true,true,true,true,true] and ui.game.export_snapshot()==before,"LOOK look_detail: another frame changes the one card, and a second click on the same frame takes it away, with no command: "+str(swapped))
  if t.looking(): await Pointer.press(t,ui.find_child("RestraintClose",true,false))
+ empty_body(t)
+ var under=ui.game.add_fixture("wrist",5,10,false,0);var worn_over=ui.game.add_fixture("wrist",6,10,false,1)
+ var marked=ui.game.add_fixture("calf",5,10);var plain=ui.game.add_fixture("ankle",4,10)
+ var rope=ui.game._install_link(marked.id,plain.id,8,"fixture")
+ ui.game.Cards.add_vulnerable(ui.game,marked.id,2)
+ ui.render();await t.frames()
+ before=ui.game.export_snapshot()
+ var lines={}
+ for id in [worn_over.id,under.id,marked.id,plain.id,rope.get("id","no link")]:
+  card=await t.inspect_body("",id)
+  lines[id]=[]
+  for row_name in ["Covers","Shared","Status"]:
+   var line=card.find_child("RestraintDetail"+row_name,true,false) if card!=null else null
+   lines[id].append(line.text if line!=null else "")
+ var told={worn_over.id:["","",""],under.id:["外层覆盖："+ui.game._equipment_name(worn_over),"",""],marked.id:["","","脆弱2层"],plain.id:["","",""],rope.get("id","no link"):["","共享耐久",""]}
+ t.check(lines==told and ui.game.export_snapshot()==before,"LOOK look_detail: the cover, the shared durability and the card mark each stand on the card of the one piece they are about: "+str(lines)+" want="+str(told))
+ if t.looking(): await Pointer.press(t,ui.find_child("RestraintClose",true,false))
+ var twice={}
+ for finger in [false,true]:
+  var spot=await look_fire_key(t,finger)
+  if not spot.has("point"):
+   twice[finger]=spot;continue
+  var out=[ui.game.export_snapshot()==spot.before]
+  await second_press(t,spot.point,finger)
+  out.append(ui.game.export_snapshot()==spot.before and arc_alive(t,spot.picker))
+  await look_press(t,spot.point,finger)
+  out.append(ui.game.state.version==int(spot.before.version)+1 and not ui.show_body)
+  twice[finger]=out
+ t.check(twice.values().all(func(r):return r is Array and r==[true,true,true]),"LOOK look_detail: a double click or tap on the fireball key opens the fireball's frames and chooses none of them, and a press of its own there then casts once (by touch: no command on opening, none on the second press, one on its own press): "+str(twice))
+
+# One whole press at `point`, by mouse or finger.
+static func look_press(t, point: Vector2, finger: bool) -> void:
+ if finger:
+  await preload("res://tests/touch_ui_cases.gd").tap_at(t,point)
+ else:
+  await t.move_mouse(point)
+  await t.mouse_button(point,MOUSE_BUTTON_LEFT,true);await t.mouse_button(point,MOUSE_BUTTON_LEFT,false)
+ await t.frames()
+
+# The second press of a double click (or double tap) at `point`, with its release.
+static func second_press(t, point: Vector2, finger: bool) -> void:
+ for down in [true,false]:
+  var event: InputEvent
+  if finger:
+   event=InputEventScreenTouch.new();event.double_tap=down
+  else:
+   event=InputEventMouseButton.new();event.global_position=point;event.button_index=MOUSE_BUTTON_LEFT
+   event.double_click=down;event.button_mask=MOUSE_BUTTON_MASK_LEFT if down else 0
+  event.position=point;event.pressed=down
+  t.root.push_input(event,true)
+  await t.frames()
+
+# Presses the fireball key of pinned detail cards, body after body, until the picker it opens has a selectable frame
+# of a single piece right under the press. Returns {point, before: the snapshot from before the press, picker}, that
+# picker left open; {tried: what was pressed} when no body here leads to one.
+static func look_fire_key(t, finger: bool) -> Dictionary:
+ var ui=t.ui
+ var tried=[]
+ for pieces in [{"eyes":[7],"mouth":[6],"upper_arm":[8],"forearm":[5],"wrist":[8,8],"palm":[5],"thigh":[9,5],"calf":[6,6],"ankle":[6,6],"foot":[7]},DETAIL_BODIES.wide,ARC_FOLDED,{"upper_arm":[8],"forearm":[5],"wrist":[8],"thigh":[9],"calf":[6],"ankle":[6],"foot":[7]}]:
+  await arc_fixture(t,pieces)
+  var picker=await t.look_body()
+  if picker==null: break
+  await motion_rest(t,picker)
+  for id in picker._layout.frames.keys():
+   picker=await t.look_body()
+   var card=await t.inspect_body("",String(picker._frames[id].get_meta("target")))
+   var key=card.find_child("RestraintFireball",true,false) if card!=null else null
+   if key==null or key.disabled: tried.append([id,"no key"]);continue
+   var point: Vector2=key.get_global_rect().get_center()
+   if not picker._frames.keys().any(func(other):return other!=id and picker._frames[other].get_global_rect().has_point(point)): tried.append([id,"clear"]);continue
+   var before=ui.game.export_snapshot()
+   await look_press(t,point,finger)
+   var fire=await arc_settle(t)
+   var source=String(ui._restraint_source().get("action_type",""))
+   if fire!=null and fire!=picker and source=="fireball" and fire._frames.keys().any(func(other):return String(fire._frames[other].get_meta("frame_kind",""))=="open" and not fire._layout.stacks.has(other) and fire._frames[other].get_global_rect().has_point(point)): return {"point":point,"before":before,"picker":fire}
+   tried.append([id,source])
+   await arc_fixture(t,pieces)
+  if t.looking(): await Pointer.press(t,ui.find_child("RestraintClose",true,false))
+ return {"tried":tried}
 
 # A release from the detail card is the release of the orb: on the same seed both leave the same run, one
 # version on, the row's own cost paid and the layer closed; the key says the cost and what the row leaves. Both
@@ -2718,7 +2809,9 @@ static func look_follow(t) -> void:
 
 # Every page with a body entry can look, whether or not it lets a bare hand act: on the map the same body shows
 # its frames and cards with no release key, no reason and no notice. Nearest counterexample: the rest room has the
-# rows, so its cards carry the key, and its plate says what works there.
+# rows, so its cards carry the key, and its plate says what works there. The same holds for the moments an action page lets
+# nothing be released (a climax, an unfinished card chain, a choice of cards to keep, the hogtie recovery): no key and no reason
+# on any card. Nearest counterexample: at an ordinary moment the same piece has its key, and a piece no bare hand takes off says so.
 static func look_view_pages(t) -> void:
  var ui=t.ui
  var faults=[]
@@ -2742,6 +2835,34 @@ static func look_view_pages(t) -> void:
   if t.looking(): await Pointer.press(t,ui.find_child("RestraintClose",true,false))
   if ui.find_child("RestraintPicker",true,false)!=null: faults.append(phase+": not closed")
  t.check(faults.is_empty(),"LOOK look_view_pages: the map shows frames and cards without a release key, the rest room with one: "+str(faults))
+ faults=[]
+ var Cards=preload("res://tests/curse_cases.gd")
+ for moment in ["ordinary","climax","chain","keep","recovery"]:
+  empty_body(t)
+  ui.game.state.wall="normal";ui.game.state.wall_distance=0;ui.game.state.energy=5
+  if moment=="climax": ui.game.state.overloaded=true;ui.game.state.energy=0
+  elif moment=="chain":
+   ui.game.state.pressure=50
+   var spell=Cards.give(ui.game,"forced_climax");ui.render();await t.frames()
+   await preload("res://tests/curse_ui_cases.gd").click_card(t,spell.uid);await arc_settle(t)
+  elif moment=="keep": Cards.give(ui.game,"strain");ui.game.Cards.request_retain(ui.game,1)
+  elif moment=="recovery": ui.game.state.phase="prepare";ui.game.state.prepare_left=0;ui.game.add_fixture("wrist",8,10,false,0,"zip_hogtie")
+  var loose=ui.game.add_fixture("thigh",60,100).id;var fixed=ui.game._install_special("crotch_rope_low","special_3_a").id
+  ui.render();await t.frames()
+  var now={"climax":bool(ui.view.pressure.overloaded),"chain":not ui.view.card_chain.is_empty(),"keep":bool(ui.view.pending_retain),"recovery":bool(ui.view.hogtie_recovery)}
+  if now.keys().filter(func(k):return now[k])!=([] if moment=="ordinary" else [moment]) or Queries.facts(ui.view,"manual").is_empty()!=(moment!="ordinary"): faults.append(moment+": fixture "+str(now))
+  var before=ui.game.export_snapshot()
+  for id in [loose,fixed]:
+   var card=await t.inspect_body("",id)
+   if card==null: faults.append(moment+": no card for "+String(id));continue
+   var key=card.find_child("RestraintRelease",true,false);var route=card.find_child("RestraintDetailRoute",true,false)
+   if (key!=null)!=(moment=="ordinary" and id==loose): faults.append(moment+": release key "+str(key!=null)+" on "+String(id))
+   if (route.text if route!=null else "")!=("这件拘束具需用其他方式解除。" if moment=="ordinary" and id==fixed else ""): faults.append(moment+": reason on "+String(id)+": "+(route.text if route!=null else "none"))
+  if ui.game.export_snapshot()!=before: faults.append(moment+": a command")
+  if t.looking(): await Pointer.press(t,ui.find_child("RestraintClose",true,false))
+  if ui.find_child("RestraintPicker",true,false)!=null: faults.append(moment+": not closed")
+ ui.restart(42);await t.frames()
+ t.check(faults.is_empty(),"LOOK look_view_pages: while nothing can be released a card has neither a release key nor a reason of its own, and at an ordinary moment only the piece no bare hand takes off says so: "+str(faults))
 
 # More pieces than one screen holds: the region lines of the overview plate are the page tabs, and the walk turns
 # the page at its ends, so one lap meets every frame exactly once, stacked ones included, and the walk back meets them in
@@ -2802,7 +2923,8 @@ static func look_pages(t) -> void:
 
 # Nothing on the plate or on a detail card is cut, in the three languages, on both grains, for both characters:
 # every text line fits its own width and height, every key holds its words, and plate and card stand on the canvas
-# clear of each other.
+# clear of each other. On a body that pages on both grains each tab holds its whole caption on one line, and the plate keeps the width
+# the layout gives it.
 static func look_words(t) -> void:
  var ui=t.ui
  var old_size=t.root.size;var saved=ui.selected_character;var faults=[]
@@ -2831,12 +2953,44 @@ static func look_words(t) -> void:
       for child in box.find_children("*","Control",true,false):
        if child.is_visible_in_tree() and not child.get_parent() is ScrollContainer and not box.find_children("*","ScrollContainer",true,false).any(func(s):return s.is_ancestor_of(child)) and not box.get_global_rect().grow(0.5).encloses(child.get_global_rect()): faults.append(at+String(child.name)+" outside")
     if t.looking(): await Pointer.press(t,ui.find_child("RestraintClose",true,false))
- ui.localization.set_locale("zh_CN")
  ui.selected_character=saved
+ var paged=[]
+ for coarse in [false,true]:
+  await arc_viewport(t,coarse)
+  for locale in ["zh_CN","en_US","ja_JP"]:
+   ui.localization.set_locale(locale)
+   var picker=await paged_look(t)
+   var plate=ui.find_child("RestraintPlate",true,false)
+   var at="%s/%s " % ["coarse" if coarse else "desktop",locale]
+   if picker==null or plate==null or picker.pages().size()<2: paged.append(at+"fixture: one page");continue
+   var given: float=preload("res://ui/battle/callout_layout.gd").plate_rect(picker._tokens,picker.pages().size()).size.x
+   if plate.size.x>given+0.5: paged.append(at+"plate %.1f wide, given %.1f" % [plate.size.x,given])
+   for tab in picker.find_children("RestraintRegion_*","Button",true,false):
+    var wide=tab.get_theme_font("font").get_string_size(tab.text,HORIZONTAL_ALIGNMENT_LEFT,-1,tab.get_theme_font_size("font_size")).x
+    var room=tab.size.x-tab.get_theme_stylebox("normal").get_minimum_size().x
+    var box=Vector2(tab.get_global_rect().position.x,tab.get_global_rect().end.x)
+    if tab.text=="" or tab.text.contains("\n") or wide>room+0.5 or box.x<plate.get_global_rect().position.x or box.y>plate.get_global_rect().end.x+0.5: paged.append(at+"tab \"%s\" %.1f wide, room %.1f" % [tab.text,wide,room])
+   if t.looking(): await Pointer.press(t,ui.find_child("RestraintClose",true,false))
+ ui.localization.set_locale("zh_CN")
  ui.density_override=0.0
  t.root.size=old_size;await t.frames(8)
  ui.restart(42);await t.frames()
  t.check(faults.is_empty(),"LOOK look_words: no word of the plate or a detail card is cut in any language, grain or character: "+str(faults.slice(0,6)))
+ t.check(paged.is_empty(),"LOOK look_words: on a paged body the plate keeps the width the layout gives it and every tab holds its whole caption, in any language and grain: "+str(paged))
+
+# Looks at a body past one screen on both grains: the paged fixture with the rest of the parts worn and more ropes
+# between its pieces. Returns the picker.
+static func paged_look(t) -> Control:
+ var ui=t.ui
+ await paged_fixture(t)
+ for slot in ["neck","palm","foot"]: ui.game.add_fixture(slot,5,10)
+ ui.game._install_special("nipple_clamp_low","special_1_a")
+ var worn=ui.game.state.equipment.map(func(e):return e.id)
+ for a in worn:
+  for b in worn:
+   if a<b and ui.game.state.links.size()<9: ui.game._install_link(a,b,8,"fixture")
+ ui.render();await t.frames()
+ return await t.look_body()
 
 # The page on show told apart at a glance: its tab's normal style has a fill of its own and the
 # other tabs share one look. Returns [told apart, fill by page].
