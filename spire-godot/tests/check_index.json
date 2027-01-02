@@ -16,7 +16,7 @@
     },
     "spire-godot/tests/action_log_cases.gd": {
       "owner": "rule:action_copy",
-      "signals": 5
+      "signals": 10
     },
     "spire-godot/tests/adaptability_cases.gd": {
       "owner": "rule:card_power",
@@ -999,7 +999,7 @@
       "signals": 2
     }
   },
-  "digest": "1cb6e461e149e4efc16f322388750971d89dd8a2612f768a390ef92059ac48cc",
+  "digest": "b83ca3cc997283776cbae116bb8ebf18c2e89acea6d7c5ade0b5bfc4c6b8bcde",
   "domain_words": {
     "ACTION": [
       "ui:basic_attacks",
@@ -2151,7 +2151,7 @@
       ]
     }
   },
-  "generated_from": "d803a31d72e21be215645dbf14fcac0ee8047bd8b392bd7df66488d307e242b8",
+  "generated_from": "efa25ca6a011b9af5474d422dea910f57aa6e734223675948125a864f164da07",
   "registries": {
     "rule": [
       "drone_operator",
@@ -2283,7 +2283,7 @@
     "rule_suites": 61,
     "source_files": 170,
     "sources_with_edges": 167,
-    "suite_edges": 689,
+    "suite_edges": 694,
     "suites_with_edges": 110,
     "ui_suites": 52,
     "widen": 1
@@ -2293,11 +2293,26 @@
       "spire-godot/core/action_copy.gd": [
         "preload"
       ],
+      "spire-godot/core/card_enchantments.gd": [
+        "preload"
+      ],
+      "spire-godot/core/consumables.gd": [
+        "preload"
+      ],
       "spire-godot/core/equipment_replacement.gd": [
         "preload"
       ],
       "spire-godot/core/game.gd": [
         "symbol"
+      ],
+      "spire-godot/core/item_cards.gd": [
+        "preload"
+      ],
+      "spire-godot/core/mana_flask.gd": [
+        "preload"
+      ],
+      "spire-godot/core/tape_mass.gd": [
+        "preload"
       ],
       "spire-godot/data/log_words.gd": [
         "preload"
