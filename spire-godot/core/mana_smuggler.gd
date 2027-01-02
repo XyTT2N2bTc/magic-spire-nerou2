@@ -37,7 +37,7 @@ static func execute(g, e: Dictionary, move: String) -> void:
    var stolen=-g.ManaFlask.change(g,-TAKE)
    e.stolen_mana+=stolen
    if stolen>0.0:
-    g._emit("event","%s从魔瓶偷走了%s魔力。" % [e.name,g.number(stolen)],{"flask_theft":{"enemy":e.id,"amount":stolen,"carried":e.stolen_mana}})
+    g._emit_words([["{who}从魔瓶偷走了{num}魔力。",e.name,g.number(stolen)]],{"flask_theft":{"enemy":e.id,"amount":stolen,"carried":e.stolen_mana}})
    else: g._emit_words([["{who}偷取落空：魔瓶是空的，改为多<施加>一件拘束具。",e.name]])
    g._enemy_operation(e,restraints(g,1 if stolen>0.0 else 2))
   "smuggler_prepare": g._enemy_preparation(e,"找好退路，下一次行动将带走携带的魔力。")
@@ -48,10 +48,10 @@ static func recover(g, e: Dictionary) -> void:
  e.stolen_mana=0.0
  if amount<=0.0: return
  g.ManaFlask.change(g,amount)
- g._emit("event","从%s身上追回%s魔力，已归还魔瓶。" % [e.name,g.number(amount)],{"flask_recovery":{"enemy":e.id,"amount":amount}})
+ g._emit_words([["从{who}身上追回{num}魔力，已归还魔瓶。",e.name,g.number(amount)]],{"flask_recovery":{"enemy":e.id,"amount":amount}})
 
 static func depart(g, e: Dictionary) -> void:
- g._emit("event","%s带着%s魔力离场。" % [e.name,g.number(e.stolen_mana)],{"flask_escape":{"enemy":e.id,"amount":e.stolen_mana}})
+ g._emit_words([["{who}带着{num}魔力<离场>。",e.name,g.number(e.stolen_mana)]],{"flask_escape":{"enemy":e.id,"amount":e.stolen_mana}})
 
 static func issue(g, e: Dictionary) -> String:
  var move=e.intent.get("kind","")

@@ -138,7 +138,7 @@ static func summon(g, boss: Dictionary) -> void:
  helper.rope_helper.owner=boss.id
  helper.acted_round=g.state.round
  helper.intent=plan(g,helper)
- g._emit("event",boss.name+"召唤了绳艺助手。")
+ g._emit_words([["{who}召唤了{who2}。",boss.name,"绳艺助手"]])
 
 static func spec(grade: int, tier: int) -> Dictionary:
  return {"pool":"ordinary","templates":["rope","cord"],"grade":grade,"tier":tier,"count":1,"replace":true}
@@ -209,7 +209,7 @@ static func execute(g, e: Dictionary, intent: Dictionary) -> void:
    var limit=stock_limit(e)
    e.rope_art.stock=e.rope_art.stock+int(limit/2) if assistant(g).is_empty() else maxi(limit,e.rope_art.stock)
    e.rope_art.refill=false
-   g._emit("event","绳索补充至%d/%d。" % [e.rope_art.stock,limit])
+   g._emit_words([["绳索补充至{num}/{num2}。","%d" % e.rope_art.stock,"%d" % limit]])
    if e.rope_art.hogtie_pending>0: hogtie(g,e,e.rope_art.hogtie_pending)
   "art_weave":
    for i in range(2+int(e.rope_art.get("admired",0))):
@@ -221,18 +221,18 @@ static func execute(g, e: Dictionary, intent: Dictionary) -> void:
    if not fresh.is_empty(): choices=fresh
    var selected=choices[g._random_index("enemy",choices.size())]
    e.rope_art[selected]+=1
-   g._emit("event",{"active":"活性绳索","drain":"吸魔绳索","desire":"情欲绳索"}[selected]+"＋1。")
+   g._emit_words([["{power}＋{num}。",{"active":"活性绳索","drain":"吸魔绳索","desire":"情欲绳索"}[selected],"1"]])
   "art_admire":
    e.rope_art.admired=int(e.rope_art.get("admired",0))+1
-   g._emit("event","绳索上限＋4，现为%d；编织绳网施加数量＋1，现为%d件。" % [stock_limit(e),2+e.rope_art.admired])
+   g._emit_words([["绳索上限＋{num}，现为{num2}；编织绳网施加数量＋{num3}，现为{num4}件。","4","%d" % stock_limit(e),"1","%d" % (2+e.rope_art.admired)]])
    pressure(g,3.0,g.SpecialEquipment.slots().filter(func(slot):return slot!="special_2_d"),e.name)
   "art_seal":
    e.rope_art.seal=true
-   g._emit("event","本场战斗中，全部绳索拘束具无法解除，紧度最低为1档。")
+   g._emit_words([["本场战斗中，全部绳索拘束具无法解除，紧度最低为{num}档。","1"]])
   "art_grief":
    e.rope_art.grief=false;e.rope_art.revive=e.rope_art.deaths==1
-   g._emit("event",e.name+"本回合不行动。")
-  "art_prepare": g._emit("event","绳艺助手准备加入状态牌。")
+   g._emit_words([["{who}本回合不行动。",e.name]])
+  "art_prepare": g._emit_words([["{who}准备加入状态牌。","绳艺助手"]])
   "art_status":
    var card=g._gain_temporary_card(STATUS)
    g.state.discard.erase(card);g.state.draw.append(card)
@@ -240,7 +240,7 @@ static func execute(g, e: Dictionary, intent: Dictionary) -> void:
    install(g,e,{"pool":"ordinary","templates":["mouth_band"],"grade":3,"tier":2,"count":1,"replace":true})
   "art_respect": e.rope_helper.respect=true
   "art_play": pressure(g,6.0,["special_1_a","special_1_b"],e.name)
-  "art_rest","art_help": g._emit("event",e.name+"本回合不行动。")
+  "art_rest","art_help": g._emit_words([["{who}本回合不行动。",e.name]])
  observe(g)
 
 # Aggregate before adding pressure: flat modifiers and climax settle once.
@@ -268,7 +268,7 @@ static func drawn(g, card: Dictionary) -> void:
  var boss=master(g)
  if card.type==STATUS and not boss.is_empty() and not assistant(g).is_empty():
   boss.rope_art.submission+=1
-  g._emit("event","不可反抗＋1。")
+  g._emit_words([["{power}＋{num}。","不可反抗","1"]])
 
 static func card_damage(g, item: Dictionary, amount: float) -> float:
  if amount<=0 or g.state.play.is_empty(): return amount
@@ -286,7 +286,7 @@ static func turn_end(g) -> void:
  var amount=minf(g.state.mana,5.0*active_value(g,"drain"))
  if amount>0:
   g.set_own_mana(g.state.mana-amount)
-  g._emit("event","吸魔绳索消耗%s自身魔力。" % g.number(amount))
+  g._emit_words([["{power}消耗{num}自身魔力。","吸魔绳索",g.number(amount)]])
 
 static func climax(g) -> void:
  var helper=assistant(g)

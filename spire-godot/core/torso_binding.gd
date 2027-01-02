@@ -26,7 +26,7 @@ static func refresh(g, e: Dictionary) -> void:
  if old.is_empty() and kind=="linked":
   g._prepare_worn_piece(e.binding)
   g._equipment_feedback(e.binding,e.binding.durability,true)
- if reinforced: g._emit("event",e.name+"形成了"+NAMES[kind]+"，将手臂固定在身后。",{"torso_binding":{"target":e.id,"kind":kind,"refreshed":not old.is_empty()}})
+ if reinforced: g._emit_words([["{gear}形成了{gear2}，将手臂固定在身后。",e.name,NAMES[kind]]],{"torso_binding":{"target":e.id,"kind":kind,"refreshed":not old.is_empty()}})
 
 static func active(g, e: Dictionary) -> bool:
  return present(e) and g._outer(e)
@@ -51,7 +51,7 @@ static func filter_points(g, original: Array) -> Array:
 static func cancel_for_assembly(g, pieces: Array) -> void:
  for e in g.state.equipment:
   if not e.has("binding") or not pieces.any(func(p):return g.Equipment.overlaps(e,p)): continue
-  if present(e): g._emit("event","为穿戴复合拘束具，先解开了"+e.name+"上的躯干固缚。",{"torso_binding":{"target":e.id,"cancelled":true}})
+  if present(e): g._emit_words([["为穿戴复合拘束具，先解开了{gear}上的躯干固缚。",e.name]],{"torso_binding":{"target":e.id,"cancelled":true}})
   e.erase("binding")
 
 static func can_tighten(e: Dictionary) -> bool:

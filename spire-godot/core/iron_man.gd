@@ -113,7 +113,7 @@ static func installation_intents(g, e: Dictionary) -> Array:
 static func execute(g, e: Dictionary, intent: Dictionary) -> void:
  match intent.kind:
   "iron_stunned":
-   g._emit("event",e.name+"的捕缚系统失灵，本回合停在原地。")
+   g._emit_words([["{who}的捕缚系统失灵，本回合停在原地。",e.name]])
   "iron_bind_gain":
    if g.CaptureBind.has_bind(g,"iron_man"): g.CaptureBind.gain_bind(g,CAPTURE_GAIN,e.name+"的捕缚")
    else: g.CaptureBind.apply_bind(g,e)
@@ -168,12 +168,12 @@ static func recharge(g, e: Dictionary) -> void:
   var duration=int(g.SpecialEquipment.TYPES[item.type].duration)
   if duration<=0 or item.remaining>=duration: continue
   item.remaining=duration;count+=1
- g._emit("event",e.name+"补满了%d件特殊装备的电量。" % count)
+ g._emit_words([["{who}补满了{num}件特殊装备的电量。",e.name,"%d" % count]])
 
 static func upgrade(g, e: Dictionary) -> void:
  e.iron_enhancements+=1
  var index=(e.iron_enhancements-1)%4+1
- g._emit("event",e.name+"强化升至%d层：此后捕缚值＋5，并获得第%d组强化。" % [e.iron_enhancements,index],{"iron_upgrade":{"enemy":e.id,"total":e.iron_enhancements,"kind":index}})
+ g._emit_words([["{who}强化升至{num}层：此后捕缚值＋{num2}，并<获得>第{num3}组强化。",e.name,"%d" % e.iron_enhancements,"5","%d" % index]],{"iron_upgrade":{"enemy":e.id,"total":e.iron_enhancements,"kind":index}})
 
 static func capture_removed(g) -> void:
  for e in g.state.enemies:
@@ -182,7 +182,7 @@ static func capture_removed(g) -> void:
   e.iron_stun_turns=maxi(e.iron_stun_turns,1)
   e.iron_armor_break_turns=maxi(e.iron_armor_break_turns,2)
   e.intent=plan(g,e)
-  g._emit("event",e.name+"的捕缚系统被破坏：强化降至%d层，机械减伤失效2回合，并将在下一次行动时发呆。" % e.iron_enhancements)
+  g._emit_words([["{who}的捕缚系统被破坏：强化降至{num}层，机械减伤失效{num2}回合，并将在下一次行动时发呆。",e.name,"%d" % e.iron_enhancements,"2"]])
 
 static func begin_enemy_turn(e: Dictionary) -> void:
  if e.type=="iron_man" and e.iron_armor_break_turns>0: e.iron_armor_break_turns-=1
@@ -204,7 +204,7 @@ static func defeat_supports(g, e: Dictionary) -> void:
   var support=g._enemy(id)
   if support.is_empty() or support.gone: continue
   support.gone=true;support.defeated=true;support.hp=0;support.intent={}
-  g._emit("event",support.name+"随铁男停机。")
+  g._emit_words([["{who}随{who2}停机。",support.name,"铁男"]])
 
 static func validate(g, e: Dictionary, enemies: Array=[], snapshot: Dictionary={}) -> String:
  if e.type!="iron_man":

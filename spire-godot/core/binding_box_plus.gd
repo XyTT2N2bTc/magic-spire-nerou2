@@ -45,7 +45,7 @@ static func execute(g, e: Dictionary, move: String) -> void:
  match move:
   "plus_curse":
    g.Cards.grant_buff(g,CURSE)
-   g._emit("event","%s施加了「法术诅咒」。" % e.name,{"spell_curse":e.id})
+   g._emit_words([["{who}对你<施加>了「{power}」。",e.name,"法术诅咒"]],{"spell_curse":e.id})
   "plus_boost":
    e.plus_boost_until=g.state.round+3
    g._enemy_preparation(e,"兴致升温：接下来三个回合强化施加的拘束具。")
@@ -67,8 +67,8 @@ static func execute(g, e: Dictionary, move: String) -> void:
 static func depart(g, e: Dictionary) -> void:
  var previous=g.state.security
  g.Prison.raise_security(g)
- var text="%s吹哨告状，警戒度升至%d级。" % [e.name,g.state.security] if g.state.security>previous else "%s吹哨告状，警戒度已达上限。" % e.name
- g._emit("event",text,{"security_departure":{"enemy":e.id,"from":previous,"to":g.state.security}})
+ var words=[["{who}吹哨告状，警戒度升至{num}级。",e.name,"%d" % g.state.security] if g.state.security>previous else ["{who}吹哨告状，警戒度已达上限。",e.name]]
+ g._emit_words(words,{"security_departure":{"enemy":e.id,"from":previous,"to":g.state.security}})
 
 static func valid_intent(p: Dictionary) -> bool:
  return Actions.has(p.kind) and p.text==Actions[p.kind] and p.size()==3

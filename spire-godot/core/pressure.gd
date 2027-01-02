@@ -29,7 +29,7 @@ static func relax(g) -> void:
  if loss<=0: return
  var before=g.state.pressure
  lose(g,loss)
- g._emit("event","身体完全自由，快感降低%s点。" % g.number(loss),{"free_pressure_relief":true,"pressure_before":before,"pressure_after":g.state.pressure,"loss":loss})
+ g._emit_words([["身体完全自由，快感降低{num}点。",g.number(loss)]],{"free_pressure_relief":true,"pressure_before":before,"pressure_after":g.state.pressure,"loss":loss})
 
 static func maximum(g) -> float:
  var result=75.0 if g.Character.active(g) else B.PRESSURE_MAX
@@ -172,9 +172,9 @@ static func balance_mana(g) -> void:
  var limit=maximum(g)
  var count=overloads_at(g,total)
  g.state.pressure=maxf(0.0,total-count*limit)
- g._emit("event","均分后：快感%s，魔力%s。" % [g.number(total),g.number(g.state.mana)],{"resource_balance":{"before":before,"average":average,"mana":g.state.mana,"pressure":total}})
+ g._emit_words([["均分后：快感{num}，魔力{num2}。",g.number(total),g.number(g.state.mana)]],{"resource_balance":{"before":before,"average":average,"mana":g.state.mana,"pressure":total}})
  if g.state.mana<average:
-  g._emit("event","魔力已达上限，保留%s魔力。" % g.number(g.state.mana))
+  g._emit_words([["魔力已达上限，保留{num}魔力。",g.number(g.state.mana)]])
  _apply_overloads(g,count)
 
 static func scripted_climax(g, source: String) -> Dictionary:

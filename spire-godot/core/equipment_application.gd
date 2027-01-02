@@ -462,7 +462,7 @@ static func _intercepted(g, requests: Array, source: String, capture_onset: bool
 static func evade(g, source: String) -> bool:
  if g.state.evasion<=0: return false
  g.state.evasion-=1
- g._emit("event","闪避抵消了这次拘束具施加，剩余%d层。" % g.state.evasion,{"evasion":{"source":source,"remaining":g.state.evasion}})
+ g._emit_words([["{power}抵消了这次拘束具施加，剩余{num}层。","闪避","%d" % g.state.evasion]],{"evasion":{"source":source,"remaining":g.state.evasion}})
  return true
 
 static func _evaded(count: int) -> Dictionary:

@@ -88,7 +88,7 @@ static func resolve(g, p: Dictionary) -> void:
    assert(applied.ok and applied.count==1,"Self-binding installation changed inside its transaction")
    var item=applied.installed[0]
    changes.append({"id":item.id,"grade":item.grade,"tier":g.equipment_tier(item)})
-   g._emit("event","自缚：在%s佩戴%s（%s，紧度%d档）。" % [g.B.SLOT_NAMES[item.slot],item.name,g.Equipment.GRADES[item.grade],g.equipment_tier(item)],{"self_binding_install":changes.back()})
+   g._emit_words([["自缚：在{part}佩戴{gear}（{grade}，紧度{num}档）。",g.B.SLOT_NAMES[item.slot],item.name,g.Equipment.GRADES[item.grade],"%d" % g.equipment_tier(item)]],{"self_binding_install":changes.back()})
  else:
   for step in range(rule.tighten_per_x*x):
    var targets=tighten_targets(g)
@@ -97,7 +97,7 @@ static func resolve(g, p: Dictionary) -> void:
    var before=g.equipment_tier(item)
    g._reinforce_equipment(item)
    changes.append({"id":item.id,"before":before,"after":g.equipment_tier(item)})
-   g._emit("event","自缚：%s紧度%d → %d档。" % [item.name,before,g.equipment_tier(item)],{"self_binding_tighten":changes.back()})
+   g._emit_words([["自缚：{gear}紧度{num} → {num2}档。",item.name,"%d" % before,"%d" % g.equipment_tier(item)]],{"self_binding_tighten":changes.back()})
  var mana_before=g.state.mana
  g.set_own_mana(minf(g.state.mana_max,g.state.mana+rule.mana_per_x*x))
- g._emit("event","自缚：X＝%d，恢复%s自身魔力。" % [x,g.number(g.state.mana-mana_before)],{"card":p.type,"free":p.free,"x":x,"mana_gain":g.state.mana-mana_before,"self_binding":changes})
+ g._emit_words([["自缚：X＝{num}，恢复{num2}自身魔力。","%d" % x,g.number(g.state.mana-mana_before)]],{"card":p.type,"free":p.free,"x":x,"mana_gain":g.state.mana-mana_before,"self_binding":changes})

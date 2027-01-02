@@ -72,7 +72,7 @@ static func execute(g, enemy: Dictionary, move: String) -> void:
     if item.durability<=0 or g.equipment_tier(item)>=3 or g.Equipment.is_shackle(item) or g.Equipment.lock_only(item) or g.cursed_eyes(item) or g.cursed_plate(item) or g.SpecialEquipment.is_reinforcement(item): continue
     g._reinforce_equipment(item)
    for i in n: g._gain_temporary_card(STATUS,true)
-   g._emit("event","全身拘束具收紧一档，%d张「挑弄」混入抽牌堆。" % n)
+   g._emit_words([["全身拘束具收紧一档，{num}张「{power}」混入抽牌堆。","%d" % n,"挑弄"]])
 
 # Remember physical cuffs even if the shared capture bar is broken by a card.
 static func fitted_cuff(g, item: Dictionary) -> bool:
@@ -103,7 +103,7 @@ static func chained(g, uid: String) -> bool:
 static func provoke(g) -> void:
  g.Pressure.gain(g,10.0,"挑弄")
  g._apply_traction(0,false,0.0)
- g._emit("event","挑弄触发一次牵扯。",{"provoke_traction":true})
+ g._emit_words([["{power}触发一次牵扯。","挑弄"]],{"provoke_traction":true})
 
 static func issue(g, s: Dictionary, enemy: Dictionary) -> String:
  var move=enemy.intent.get("kind","")

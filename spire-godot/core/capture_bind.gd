@@ -138,7 +138,7 @@ static func damage_bind(g, amount: float, source: String) -> void:
  var before=float(g.state.guard_bind.progress)
  var dealt=minf(before,amount)
  g.state.guard_bind.progress=maxf(0.0,before-amount)
- g._emit("mechanical",source+"削减%s点捕缚进度：%s → %s。" % [g.number(dealt),g.number(before),g.number(g.state.guard_bind.progress)],{"guard_bind":{"action":"damage","before":before,"damage":dealt,"value":g.state.guard_bind.progress}})
+ g._emit_words([["{from}削减{num}点捕缚进度：{num2} → {num3}。",source,g.number(dealt),g.number(before),g.number(g.state.guard_bind.progress)]],{"guard_bind":{"action":"damage","before":before,"damage":dealt,"value":g.state.guard_bind.progress}},"mechanical")
  if g.state.guard_bind.progress<=0:
   var iron_removed=has_bind(g,"iron_man")
   clear_bind(g)
@@ -217,7 +217,7 @@ static func observe(g) -> void:
    var enemy=g._enemy(source.enemy)
    if not enemy.is_empty() and enemy.gone:
     g.state.guard_bind.sources.erase(source_kind)
-    g._emit("event",enemy.name+"离场，它的捕缚效果随之解除。")
+    g._emit_words([["{who}<离场>，它的捕缚效果随之解除。",enemy.name]])
   if g.state.guard_bind.sources.is_empty(): clear_bind(g)
  var fixed=fixed_posture(g)
  if fixed!="": g.state.posture=fixed

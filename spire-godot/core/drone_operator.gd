@@ -73,7 +73,7 @@ static func summon(g, owner: Dictionary, repairing: bool) -> void:
  owner.drone_progress=0.0
  if progress>0: g.CaptureBind.apply_bind(g,drone,progress)
  drone.intent=g._plan(drone)
- g._emit("event",Names[REPAIR if repairing else SUMMON]+" · "+drone.name,{"summoned":{"enemy":drone.id,"owner":owner.id}})
+ g._emit_words([["维修精进 · {who}" if repairing else "召唤无人机 · {who}",drone.name]],{"summoned":{"enemy":drone.id,"owner":owner.id}})
 
 static func execute(g, e: Dictionary, move: String) -> void:
  if move in [SUMMON,REPAIR]:
