@@ -802,7 +802,7 @@
 - **口径**：返回的是这张牌自己结算完的结果，捕缚进度随取下束具的扣减算在内。付能量引起的牵扯与捕缚触发、行动结束后的遗物与快感结算不算在内；它们若改变束具，见第 15 节假设。
 - **逐件一致的证明**：夹具逐张打出，没有并列时每件实际耐久等于预览；有并列时换多个种子，实际值必落在 `[low, high]` 内且两端都出现过；调用前后 `export_snapshot()` 与随机计数相同；把 `settle` 换成另一份数值即红。
 
-**顺带改准**：`release_preview.after` 现在没有扣掉附魔的「坚韧」耐久，也没有计入绳艺大师的封绳与减伤（`core/game.gd::_apply_equipment_damage` 里有，`core/release_view.gd::preview` 里没有），会把解不掉的件画成半透明。片二十一把「伤害落到耐久上」抽成一个不改状态的拟增函数，结算与预览共用，并补 `also`：随这一击一起消失的其它 id，含破开的套体的附属部件、失去主体的固定带与端点消失的链接绳（判据与 `core/game.gd::_cleanup` 共用 `core/game.gd::_strap_held`、`core/game.gd::_link_held`）。
+**顺带改准**：`release_preview.after` 现在没有扣掉附魔的「坚韧」耐久，也没有计入绳艺大师的封绳与减伤（`core/game.gd::_apply_equipment_damage` 里有，`core/release_view.gd::preview` 里没有），会把解不掉的件画成半透明。片二十一把「伤害落到耐久上」抽成一个不改状态的拟增函数，结算与预览共用，并补 `also`：随这一击一起消失的其它 id，含破开的套体的附属部件、打掉件带着的肩带与连接式躯干固缚、口部固定带打掉时依附的头部马具、失去主体的固定带与端点消失的链接绳（判据与结算、派生共用 `core/shoulder_links.gd::falls`、`core/torso_binding.gd::connection`、`core/game.gd::_harness_orphaned`、`core/game.gd::_strap_held`、`core/game.gd::_link_held`）。
 
 ### 7.3 布局（拟增 `ui/battle/radial_layout.gd`，纯函数）
 
