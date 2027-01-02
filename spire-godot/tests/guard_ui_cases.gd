@@ -127,8 +127,9 @@ static func reinforcements(t) -> void:
 
 
 # Left column (the portrait, the "+", dropping on the capture row): the large portrait beside the stage
-# hero, no capture row without a capture, the "+" opening the look at what is worn over the stage, and the
-# capture row submitting only capture cards, once each, stating what they leave of the capture and going with it.
+# hero, no capture row without a capture, the "+" opening the look at what is worn over the stage and taking
+# the place of the density the page changes to, and the capture row submitting only capture cards, once each,
+# stating what they leave of the capture and going with it.
 static func portrait_column_rows(t) -> void:
  var ui=t.ui
  ui.restart(42,true,"guard")
@@ -146,6 +147,15 @@ static func portrait_column_rows(t) -> void:
  t.check(t.looking() and ui.game.export_snapshot()==frozen,"COLUMN + opens the look at what is worn without changing state")
  await Pointer.press(t,plus)
  t.check(ui.find_child("RestraintPicker",true,false)==null and ui.game.export_snapshot()==frozen,"COLUMN second + press closes it")
+ # A page that changes its density keeps the panel's rect; the "+" goes to the other place, and back. Its
+ # caption may need more height than the place has.
+ var stands=[]
+ for dpi in [92,405,92]:
+  await set_density(t,dpi)
+  var place: Rect2=ui._left_column().body_plus
+  stands.append([ui.layout.body==column and plus.get_global_rect()==Rect2(place.position,place.size.max(plus.get_combined_minimum_size())),plus.get_global_rect(),place])
+ await set_density(t,0)
+ t.check(stands.all(func(at):return at[0]) and stands[0][1]!=stands[1][1] and stands[2][1]==stands[0][1],"COLUMN the + stands in the place of each density a run changes to: "+str(stands))
  # Capture row: the whole row receives drops and overlaps none of the left-column bottom controls.
  # Strain, slip and ease remove 12+12+16 progress, so the bind starts high enough to survive all three.
  preload("res://tests/guard_cases.gd").bind(ui.game,ui.game.state.enemies[0],60.0)
@@ -314,7 +324,8 @@ static func pillar_states(t) -> void:
 
 # A commit that raises pleasure: the numbers state the committed amount at once, the liquid runs there from
 # where it stood on the clock of the other numbers, over the top when the limit was passed, and the scale
-# never moves. The posture a real click changes carries the gain; this check moves the presenter by hand.
+# never moves. A commit that comes while the liquid is on its way takes it on from there, past a top still
+# ahead of it. The posture a real click changes carries the gain; this check moves the presenter by hand.
 static func pillar_liquid(t) -> void:
  var ui=t.ui;var still=ui.display_settings.reduced_card_motion
  var pillar=func():return ui.find_child("HeroOverload",true,false)
@@ -322,11 +333,7 @@ static func pillar_liquid(t) -> void:
  var number=func() -> String:return pillar.call().get_node("HeroOverloadValue").text+pillar.call().get_node("HeroOverloadMaximum").text
  # [start, gain, relics, reduced motion, committed amount, levels after none, half, one and two lengths]
  for run in [[50.0,23.0,[],false,73.0,[0.5,0.615,0.73,0.73]],[50.0,23.0,[],true,73.0,[0.73,0.73,0.73,0.73]],[95.0,10.0,[],false,5.0,[0.95,0.975,1.0,1.0]],[95.0,10.0,["lewd_silk_bodysuit"],false,50.0,[0.95,0.975,1.0,0.5]]]:
-  ui.restart(42);ui.display_settings.reduced_card_motion=run[3]
-  ui.game.state.relics=run[2].duplicate();ui.game.state.energy=9
-  ui.game.state.pressure=run[0];ui.game.state.pressure_sources=[Pressure.source("pillar","posture",run[1]/ui.game.get_view().pressure.gain_multiplier)]
-  ui.render();await t.frames()
-  var presenter=preload("res://ui/resource_feedback.gd").new();presenter.host=ui;ui.add_child(presenter);presenter.set_process(false);ui.resource_feedback=presenter
+  var presenter=await pillar_page(t,run[0],run[1],run[2],run[3])
   var scale=[PleasurePillar.marks(pillar.call().size),pillar.call().parts(pillar.call().size)]
   var moved=await t.click("posture",{"dest":"sit","wall":false},false)
   var words=number.call();var levels=[level.call()]
@@ -341,8 +348,33 @@ static func pillar_liquid(t) -> void:
   var ended=await t.click("end")
   for part in 2: presenter._process(presenter.duration)
   t.check(full==[1.0,"state.danger"] and ended and not ui.view.pressure.overloaded and is_equal_approx(pillar.call().level,ui.view.pressure.value/ui.view.pressure.maximum) and pillar.call().level<0.5 and pillar.call().edge()==&"accent.primary","PILLAR pillar_liquid: the tube stays full until the turn is over, then falls to the remainder: "+str([full,ended,ui.view.pressure.value,level.call()]))
+ # Two commits, the second after so many half lengths: [start, gain of each, relics, half lengths, amounts
+ # committed, levels right before and after the second and then after every half length]. The top is still
+ # ahead in the second and the third, where the second commit passes the limit again and the top stays one
+ # stop; nearest counterexample, in the last it is behind.
+ for run in [[50.0,10.0,[],1,[60.0,70.0],[0.55,0.55,0.625,0.7,0.7,0.7]],[95.0,10.0,["lewd_silk_bodysuit"],1,[50.0,60.0],[0.975,0.975,0.9875,1.0,0.8,0.6]],[95.0,60.0,["lewd_silk_bodysuit"],1,[50.0,50.0],[0.975,0.975,0.9875,1.0,0.75,0.5]],[95.0,10.0,["lewd_silk_bodysuit"],3,[50.0,60.0],[0.75,0.75,0.675,0.6,0.6,0.6]]]:
+  var presenter=await pillar_page(t,run[0],run[1],run[2],false)
+  var moved=[await t.click("posture",{"dest":"sit","wall":false},false)];var amounts=[ui.view.pressure.value]
+  for i in run[3]: presenter._process(presenter.duration*0.5)
+  var levels=[pillar.call().level]
+  moved.append(await t.click("posture",{"dest":"lie","wall":false},false));amounts.append(ui.view.pressure.value)
+  var words=number.call();levels.append(pillar.call().level)
+  for i in 4:
+   presenter._process(presenter.duration*0.5);levels.append(pillar.call().level)
+  t.check(moved==[true,true] and range(2).all(func(i):return is_equal_approx(amounts[i],run[4][i])) and words==ui.game.number(run[4][1])+"/"+ui.game.number(ui.view.pressure.maximum) and range(6).all(func(i):return is_equal_approx(levels[i],run[5][i])),"PILLAR pillar_liquid: a second commit states its amount at once and takes the liquid on from the height it has, past a top still ahead, once: "+str([run,moved,amounts,words,levels]))
  ui.display_settings.reduced_card_motion=still
  ui.restart(42);await t.frames()
+
+# A page with the pillar at `start`, a source that gives `gain` at every change of posture, and the presenter
+# of its numbers, which only the check moves.
+static func pillar_page(t, start: float, gain: float, relics: Array, reduced: bool) -> Control:
+ var ui=t.ui
+ ui.restart(42);ui.display_settings.reduced_card_motion=reduced
+ ui.game.state.relics=relics.duplicate();ui.game.state.energy=9
+ ui.game.state.pressure=start;ui.game.state.pressure_sources=[Pressure.source("pillar","posture",gain/ui.game.get_view().pressure.gain_multiplier)]
+ ui.render();await t.frames()
+ var presenter=preload("res://ui/resource_feedback.gd").new();presenter.host=ui;ui.add_child(presenter);presenter.set_process(false);ui.resource_feedback=presenter
+ return presenter
 
 # Read from the rendered page: the tube's frame takes the character's colour, the liquid keeps the one colour
 # of the rules.
