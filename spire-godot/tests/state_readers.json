@@ -116,11 +116,11 @@
     }
   },
   "generated_from": {
-    "cells": 1448,
+    "cells": 1462,
     "fields": 123,
-    "files": 173,
-    "inputs_sha256": "6e0a23007f0e7992632eb49c548fb7856f61616a8acd5bc080d66fbdffcc3510",
-    "sites": 2388,
+    "files": 174,
+    "inputs_sha256": "74bec1df1b6350b5105b0a743947b2cc5bca5988884123fe68db11517cb8edb4",
+    "sites": 2401,
     "ui_reads": 0,
     "whole_state": 67
   },
@@ -422,13 +422,8 @@
       "temporary_mana": 1
     },
     "core/card_effects.gd::play": {
-      "card_buffs": 2,
-      "card_chain": 12,
-      "exhaust": 1,
-      "hand": 3,
-      "phase": 2,
-      "play": 1,
-      "powers": 1
+      "card_buffs": 1,
+      "phase": 1
     },
     "core/card_effects.gd::progress_text": {
       "card_buff_uses": 7,
@@ -493,6 +488,15 @@
     "core/card_effects.gd::select_exhaust": {
       "card_chain": 5,
       "exhaust": 1
+    },
+    "core/card_effects.gd::settle": {
+      "card_buffs": 1,
+      "card_chain": 12,
+      "exhaust": 1,
+      "hand": 3,
+      "phase": 1,
+      "play": 1,
+      "powers": 1
     },
     "core/card_effects.gd::settle_played_card": {
       "play": 3
@@ -754,6 +758,9 @@
       "relics": 1,
       "special_equipment": 2
     },
+    "core/equipment_enchantments.gd::attach": {
+      "enemies": 1
+    },
     "core/equipment_enchantments.gd::eligible": {
       "relics": 1
     },
@@ -861,9 +868,6 @@
       "room": 1,
       "room_encounters": 1
     },
-    "core/game.gd::_apply_equipment_damage": {
-      "special_equipment": 2
-    },
     "core/game.gd::_arrive_room": {
       "completed_rooms": 1,
       "room": 2
@@ -937,6 +941,9 @@
     },
     "core/game.gd::_defeat_enemy": {
       "combat": 1
+    },
+    "core/game.gd::_delivered_damage": {
+      "special_equipment": 2
     },
     "core/game.gd::_depart": {
       "phase": 3,
@@ -2073,6 +2080,26 @@
     "core/reinforced_rope.gd::fallback": {
       "equipment": 1
     },
+    "core/release_view.gd::_bind_possible": {
+      "enemies": 1,
+      "guard_bind": 1,
+      "phase": 1
+    },
+    "core/release_view.gd::_reading": {
+      "guard_bind": 1
+    },
+    "core/release_view.gd::_run": {
+      "energy": 1
+    },
+    "core/release_view.gd::_taken_along": {
+      "composites": 1,
+      "equipment": 1,
+      "links": 1,
+      "special_equipment": 1
+    },
+    "core/release_view.gd::outcome": {
+      "guard_bind": 1
+    },
     "core/relic_bundle.gd::copy_cards": {
       "deck": 1
     },
@@ -2521,6 +2548,9 @@
     "core/rope_master.gd::assistant": {
       "enemies": 1
     },
+    "core/rope_master.gd::card_block": {
+      "play": 2
+    },
     "core/rope_master.gd::card_damage": {
       "play": 2
     },
@@ -2963,16 +2993,16 @@
       "kind": "pass"
     },
     {
-      "count": 1,
-      "file": "core/equipment_replacement.gd",
-      "function": "_trial_copy",
-      "kind": "iterate"
-    },
-    {
       "count": 2,
       "file": "core/equipment_replacement.gd",
       "function": "_trial",
       "kind": "pass"
+    },
+    {
+      "count": 1,
+      "file": "core/equipment_replacement.gd",
+      "function": "trial_copy",
+      "kind": "iterate"
     },
     {
       "count": 2,

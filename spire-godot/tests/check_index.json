@@ -16,7 +16,7 @@
     },
     "spire-godot/tests/action_log_cases.gd": {
       "owner": "rule:action_copy",
-      "signals": 2
+      "signals": 10
     },
     "spire-godot/tests/adaptability_cases.gd": {
       "owner": "rule:card_power",
@@ -276,7 +276,7 @@
     },
     "spire-godot/tests/enchantment_cases.gd": {
       "owner": "rule:enchantments",
-      "signals": 3
+      "signals": 4
     },
     "spire-godot/tests/enchantment_ui_cases.gd": {
       "owner": "ui:enchantments",
@@ -416,7 +416,7 @@
     },
     "spire-godot/tests/follow_through_cases.gd": {
       "owner": "rule:card_expansion",
-      "signals": 1
+      "signals": 2
     },
     "spire-godot/tests/formation_cases.gd": {
       "owner": "rule:card_power",
@@ -768,7 +768,7 @@
     },
     "spire-godot/tests/rope_master_cases.gd": {
       "owner": "rule:rope_master",
-      "signals": 1
+      "signals": 2
     },
     "spire-godot/tests/route_ui_cases.gd": {
       "owner": "ui:route",
@@ -999,7 +999,7 @@
       "signals": 2
     }
   },
-  "digest": "18cc99dacdfc25c4d09844d68e3eb3d9564c52a477a2e40e06831031ea56d3fe",
+  "digest": "f48a2fd66648525e57c1db28e7a9bac68d7a3649fe434d58d17349cc130879ec",
   "domain_words": {
     "ACTION": [
       "ui:basic_attacks",
@@ -2192,7 +2192,7 @@
       ]
     }
   },
-  "generated_from": "8c0a9e8ba03aa0b1349b497cc21082323833e9a0eb26dba106a07e00773f5e5f",
+  "generated_from": "b1764cf51f2fd017779bcfdb5a91724b04d26e507e8df54155e0f4ef762227d0",
   "registries": {
     "rule": [
       "drone_operator",
@@ -2320,11 +2320,11 @@
     "domains": 80,
     "domains_declared": 80,
     "excluded": 15,
-    "inputs": 426,
+    "inputs": 427,
     "rule_suites": 61,
-    "source_files": 173,
-    "sources_with_edges": 170,
-    "suite_edges": 697,
+    "source_files": 174,
+    "sources_with_edges": 171,
+    "suite_edges": 708,
     "suites_with_edges": 110,
     "ui_suites": 52,
     "widen": 1
@@ -2334,8 +2334,32 @@
       "spire-godot/core/action_copy.gd": [
         "preload"
       ],
+      "spire-godot/core/card_enchantments.gd": [
+        "preload"
+      ],
+      "spire-godot/core/consumables.gd": [
+        "preload"
+      ],
+      "spire-godot/core/equipment_replacement.gd": [
+        "preload"
+      ],
       "spire-godot/core/game.gd": [
         "symbol"
+      ],
+      "spire-godot/core/item_cards.gd": [
+        "preload"
+      ],
+      "spire-godot/core/mana_flask.gd": [
+        "preload"
+      ],
+      "spire-godot/core/tape_mass.gd": [
+        "preload"
+      ],
+      "spire-godot/data/log_words.gd": [
+        "preload"
+      ],
+      "spire-godot/ui/localization.gd": [
+        "preload"
       ]
     },
     "rule:anti_mage_drone": {
@@ -2454,6 +2478,9 @@
       ],
       "spire-godot/core/hannya.gd": [
         "domain"
+      ],
+      "spire-godot/core/release_view.gd": [
+        "preload"
       ],
       "spire-godot/core/relic_rewards.gd": [
         "domain"
@@ -2614,6 +2641,9 @@
       "spire-godot/core/game.gd": [
         "preload",
         "symbol"
+      ],
+      "spire-godot/core/release_view.gd": [
+        "preload"
       ],
       "spire-godot/data/card_enchantments.gd": [
         "domain"
@@ -3074,6 +3104,9 @@
       "spire-godot/core/game.gd": [
         "preload",
         "symbol"
+      ],
+      "spire-godot/core/release_view.gd": [
+        "preload"
       ],
       "spire-godot/core/rope_master.gd": [
         "domain"
