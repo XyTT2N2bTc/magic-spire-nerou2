@@ -128,7 +128,7 @@
     },
     "spire-godot/tests/card_reveal_ui_cases.gd": {
       "owner": "ui:card_reveal",
-      "signals": 16
+      "signals": 17
     },
     "spire-godot/tests/card_splash_cases.gd": {
       "owner": "rule:card_splash",
@@ -452,7 +452,7 @@
     },
     "spire-godot/tests/guard_ui_cases.gd": {
       "owner": "ui:guard",
-      "signals": 3
+      "signals": 7
     },
     "spire-godot/tests/hand_assist_cases.gd": {
       "owner": "rule:hand_assist",
@@ -999,7 +999,7 @@
       "signals": 2
     }
   },
-  "digest": "21af3f0c42de78fcc7546bcc5496af78c00567548f290f3b2006ff594389bb49",
+  "digest": "c59870bddc97aef39a7b0261268a6a02e780c4a2ccd6298f165581955af1aabd",
   "domain_words": {
     "ACTION": [
       "ui:basic_attacks",
@@ -1223,6 +1223,9 @@
     "OPENING": [
       "rule:tower",
       "ui:home"
+    ],
+    "PILLAR": [
+      "ui:guard"
     ],
     "POOL": [
       "rule:enemies",
@@ -1827,6 +1830,14 @@
         "ui:display"
       ]
     },
+    "spire-godot/ui/battle/pleasure_pillar.gd": {
+      "domains": [
+        "PILLAR"
+      ],
+      "suites": [
+        "ui:guard"
+      ]
+    },
     "spire-godot/ui/battle/restraint_picker.gd": {
       "domains": [
         "RESTRAINT"
@@ -2159,7 +2170,7 @@
       ]
     }
   },
-  "generated_from": "78399e9657f545d3fa3a5bd73382efdc7d6fb9d4cf134da32217f59cc5eaaf12",
+  "generated_from": "12cde750b5e0f5eb517e1720c17a4864e878ffaf077a41451987a31ea9fd0adf",
   "registries": {
     "rule": [
       "drone_operator",
@@ -2284,14 +2295,14 @@
     "blind": 4,
     "blind_by_design": 4,
     "case_files": 248,
-    "domains": 77,
-    "domains_declared": 77,
+    "domains": 78,
+    "domains_declared": 78,
     "excluded": 15,
-    "inputs": 424,
+    "inputs": 425,
     "rule_suites": 61,
-    "source_files": 171,
-    "sources_with_edges": 168,
-    "suite_edges": 694,
+    "source_files": 172,
+    "sources_with_edges": 169,
+    "suite_edges": 699,
     "suites_with_edges": 110,
     "ui_suites": 52,
     "widen": 1
@@ -3445,6 +3456,9 @@
       "spire-godot/ui/battle/mana_bottle.gd": [
         "symbol_ui"
       ],
+      "spire-godot/ui/battle/pleasure_pillar.gd": [
+        "symbol_ui"
+      ],
       "spire-godot/ui/battle/restraint_picker.gd": [
         "symbol_ui"
       ],
@@ -3929,10 +3943,23 @@
       "spire-godot/core/prison.gd": [
         "domain"
       ],
+      "spire-godot/ui/battle/battle_metrics.gd": [
+        "preload"
+      ],
+      "spire-godot/ui/battle/pleasure_pillar.gd": [
+        "domain",
+        "preload"
+      ],
       "spire-godot/ui/main.gd": [
         "symbol_ui"
       ],
+      "spire-godot/ui/resource_feedback.gd": [
+        "preload"
+      ],
       "spire-godot/ui/target_queries.gd": [
+        "preload"
+      ],
+      "spire-godot/ui/visual_theme.gd": [
         "preload"
       ]
     },
