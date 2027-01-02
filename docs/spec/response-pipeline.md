@@ -65,7 +65,7 @@
 | `resource_feedback.enqueue(events, point, instant_fields)` | core 的 `resource_feedback` 事件＋锚点 | `_submit` ok 分支 | 只消费已提交差值；`show_home` 时自毁 |
 | `combat_feedback.play(ui, before, payload)` | 提交前 View＋已提交 payload | `_submit` ok 分支 | 敌人伤害与连续解除逐击读已提交日志的 `damage`／`follow_through_hit`，装备汇总仍读耐久差分；不预测、不改伤害／意图／资源／时机 |
 | `impact_feedback.play(events, payload, snapshot)` | `dispatch` 返回的 `resource_feedback` 事件（可为空数组）；本次已提交候选的载荷；提交后 View | `_submit` ok 分支；敌方步骤命中时的 `ui/enemy_feedback.gd::_play`（事件为空数组，载荷为 `{kind:"enemy_action",pulses,amplitude}`）。两处都经 `ui/main.gd::_impact_feedback` 按 `will_play` 预判后才创建节点 | 只消费已提交数据：不读 `state`／`state.logs`，不预测、不改数值／候选／存档／随机；无效果可播时空操作；层内节点 `MOUSE_FILTER_IGNORE`、无 `_process`，一次性 Tween 后 `hide()` 并 `set_process(false)`；效果族由已提交事实唯一决定（`pressure` 净涨出滤镜、`charge`／`next_energy` 净涨出黄边框、`mana`／`temporary_mana`／`witch_focus` 任一净变化出蓝边框、载荷 `kind=="calm"` 出白边框，多族命中按白＞黄＞蓝取一；攻击／挣扎／滑脱与敌方步骤出震动，敌方步骤的振幅与次数由载荷给出，不套用按伤害换算的下限）；`settle()` 在本次调用内停掉进行中的震动并精确还原；蓝边框 gain／loss 只由净增量符号决定，强度按字段参考尺度归一化，无最小增量门槛 |
-| `enemy_feedback.finish()` | 还原行动者立绘的位置、缩放与各敌人组的层次，经 `impact_feedback.settle()` 还原画面偏移，清 `ui.enemy_feedback` 并释放 | `_return_home`、`_reset_interface`、播报结束 | 节点存在即「播报期」：提交入口守卫与 `blocked()` 都据此吃输入（产品决策）；全屏 `MOUSE_FILTER_STOP` 不得被 `render` 提前回收 |
+| `enemy_feedback.finish()` | 还原行动者立绘的位置、缩放与各敌人组的层次，经 `impact_feedback.settle()` 还原画面偏移，正在演出拘束变化时经 `ui/main.gd::_set_restraint_show` 收起，清 `ui.enemy_feedback` 并释放；用来跳过的那一下还没松开时，节点隐去、留到松开才释放，只吃掉这一下的后续事件 | `_return_home`、`_reset_interface`、播报结束 | 节点存在即「播报期」：提交入口守卫与 `blocked()` 都据此吃输入（产品决策）；全屏 `MOUSE_FILTER_STOP` 不得被 `render` 提前回收 |
 
 ### 卡牌表现的职责与时序
 
@@ -81,7 +81,8 @@ flowchart LR
 ```
 
 - 动画不承担支付、抽牌、伤害或回合推进。`main._submit` 成功提交后，只有 `spell_failed` 产生简短失败提示；正常出牌不另弹居中的成功播报。卡牌是否留手／消耗／归堆消费原有反馈，不由动画猜测。
-- 右侧即时记录由 `CombatFeedback.play` 读取提交前后 `View.logs` 的新增区间，交 `ui/battle_feed.gd` 排队；只保留有界显示节点和待播文字，不保留 View 或装备快照。`render`／`present` 通过 `CombatFeedback.sync_feed` 维护阶段可见性，既不补播历史，也不增加事实查询。普通重绘复用队列；换场、读档回退和界面重置使队列失效。敌方标题与记录的开放时机、显示上限及日志入口见 `docs/spec/release-interface.md`「行动日志」。
+- 右侧即时记录由 `CombatFeedback.play` 读取提交前后 `View.logs` 的新增区间，交 `ui/battle_feed.gd` 排队；只保留有界显示节点和待播文字，不保留 View 或装备快照。`render`／`present` 通过 `CombatFeedback.sync_feed` 维护阶段可见性，既不补播历史，也不增加事实查询。普通重绘复用队列；换场、读档回退和界面重置使队列失效。敌方标题与记录的开放时机、显示上限及日志入口见 `docs/spec/release-interface.md`「行动日志」。演出拘束变化期间记录条隐藏并停表，由 `ui/main.gd::_set_restraint_show` 经 `ui/battle_feed.gd::hold` 开合。
+- 一次提交改了哪些束具只由 `CombatFeedback.play` 调 `ui/battle/restraint_changes.gd::between` 比较一次，结果交给 `enemy_feedback`；演出期间不提交、不重绘页面，只同步脱缚选择界面。规则见 `docs/spec/release-interface.md`「拘束变化演出」。
 - 能量、本体魔力、临时魔力与魔瓶的文字值显示提交后的真实余额；资源条与魔瓶液面可继续插值（减弱动效时当帧到位）、浮字可依次播放，但不回放旧数字余额。
 - 回合信息保留在原状态栏，不另加回合横幅；沿用现有抽牌依次到手的演出，不增加输入锁。手牌顺序保持规则给定顺序，不因查看／拖动而排序；拖动期间只隐藏原卡的显示，原控件及正式落点判定保持，取消或拒绝统一恢复。
 - `DragTargets.begin` 对已有合法、无需再选具体目标的自身卡创建透明战场接收区；仍由 `DragTargets.receiver` 校验载荷／版本并向原指令路由提交一次。无效牌、具体装备／敌人／手牌目标不启用该区；人物立绘与资源显示保留，不加人物目标高亮框或额外按钮。

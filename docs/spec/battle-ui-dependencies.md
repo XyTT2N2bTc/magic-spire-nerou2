@@ -11,7 +11,7 @@
 | 文件 | 职责 |
 | --- | --- |
 | `ui/battle/battle_metrics.gd` | 纯静态：`ui/battle/battle_metrics.gd::dp_per_logical`（屏幕物理高与 dpi → 每逻辑像素的 dp；dpi ≤ 0 或屏高缺失按基准 160 换算）、`ui/battle/battle_metrics.gd::tokens`（`hit`／`font_min`／`font_body`／`font_title`／`gap_s`／`gap_m`／`gap_l`／`bar_h`／`coarse`）、`ui/battle/battle_metrics.gd::regions`（画布 → 战斗区划；宽 1600 时等于收口前的战斗几何，更宽只伸展敌方舞台）、`ui/battle/battle_metrics.gd::hero_rect` 与 `ui/battle/battle_metrics.gd::hero_status_rect`（区划、距墙格数、是否有墙 → 人像与状态行矩形） |
-| `ui/battle/battle_motion.gd` | 纯数值表：战斗界面动效的时长、延迟、过冲系数，两个缓动函数 `ui/battle/battle_motion.gd::ease_out`、`ui/battle/battle_motion.gd::back_out`，轮盘图标浮动的 `ui/battle/battle_motion.gd::tree_float`，以及敌方行动各档的距离、振幅与次数（`ui/battle/battle_motion.gd::enemy_move`、`ui/battle/battle_motion.gd::enemy_way`）；呈现者与检查按常量名引用，自己不引用任何文件 |
+| `ui/battle/battle_motion.gd` | 纯数值表：战斗界面动效的时长、延迟、过冲系数，两个缓动函数 `ui/battle/battle_motion.gd::ease_out`、`ui/battle/battle_motion.gd::back_out`，轮盘图标浮动的 `ui/battle/battle_motion.gd::tree_float`，以及敌方行动各档的距离、振幅与次数（`ui/battle/battle_motion.gd::enemy_move`、`ui/battle/battle_motion.gd::enemy_way`），以及拘束变化演出的时间表（`ui/battle/battle_motion.gd::change_seconds`、`ui/battle/battle_motion.gd::change_page`）；呈现者与检查按常量名引用，自己不引用任何文件 |
 | `ui/battle/radial_layout.gd` | 纯静态：`ui/battle/radial_layout.gd::layout`（中心、按类排列的叶键、展开的类、是否全开、节点直径 `hit`（取区划 `tree_hit`）、`coarse`、`tree_radii` 与圆钮直径 `orb`、边界 → 里圈与外圈各点、连线、是否用了拉长外圈）。中心不移动。类的方向固定（`ui/battle/radial_layout.gd::ANGLES`），缺类不移位；`release` 没有外圈叶与外圈连线；按弦长排叶，命中区不缩、叶不丢，放不下先加大半径，再横向拉长外圈。圆面占比 `ui/battle/radial_layout.gd::VISUAL`、圆面半径 `ui/battle/radial_layout.gd::drawn_radius` 与名字条的位置、大小（`ui/battle/radial_layout.gd::name_rect`）也在这里，排叶按命中圆与名字条都不相压计算（`ui/battle/radial_layout.gd::meet`）。唯一界面调用方是 `ui/battle/action_tree.gd` |
 | `ui/battle/hand_fan.gd` | 纯静态：`ui/battle/hand_fan.gd::slots`（张数、手牌带、卡面尺寸 → 每张的位置与倾角；放不下时步距收窄为叠放，不越出手牌带） |
 | `ui/battle/action_tree.gd` | 行动轮盘呈现者：圆钮、类圈、叶圈与连线的放置和绘制，圆形命中区，名字条与角标，圈内键盘焦点，点轮盘以外收起，拖叶期间让出画面。开合与换类的动效（`ui/battle/action_tree.gd::play`；只改控件的绘制偏移与不透明度，不改矩形与命中区；唯一的 Tween 与时钟在这里，任何新按下经 `ui/battle/action_tree.gd::_finish` 先落地；收起后还在渐隐的画面要提前撤掉时，`ui/main.gd::_set_action_menu` 调 `ui/battle/action_tree.gd::end_fade`，同样由 `_finish` 结束）。落地后的浮动与放大只在 `ui/battle/action_tree.gd::_stir` 逐帧推进，是否逐帧只由 `ui/battle/action_tree.gd::_wake` 决定。压暗的进度由 `ui/battle/action_tree.gd::shade` 给出，变化时调 `shaded`，压暗层本身归 `ui/main.gd`。几何、文案、叶（含每片叶的行）与回调 `on_leaf`、`on_category`、`on_orb`、`dismiss`、`label`、`shaded` 及只读查询 `blocked`（有没有窗口在页面前面，取 `ui/keyboard_input.gd::window_in_front`，不含过载）、`reduced`、`picked`（触屏当前选中的控件，取 `ui/touch_input.gd::armed_control`，并入放大与亮边的同一处判断；只由 `ui/battle/action_tree.gd::_mark` 询问，逐帧时每一步一次，静止时随 `ui/battle/action_tree.gd::_wake` 归位一次）都由 `ui/main.gd` 交入；叶按所属节分组（`ui/battle/action_tree.gd::configure` 收 `actions` 组，`ui/battle/action_tree.gd::set_group` 收其它组），一节只换自己的组；控件只在它显示的内容变化时重建，详情与拖放载荷每次从最新的叶读。不解释叶里的行 |
@@ -24,11 +24,13 @@
 | `ui/battle/restraint_detail.gd` | 只查看时固定在框旁的详情卡：一件的装备条目与它在这一页的键（「解下」「火球术」）；条目不变不重建。文字、费用、结果与原因都取交入的条目与行，按下只调 `release`／`cast`；唯一持有者是 `ui/battle/restraint_picker.gd` |
 | `ui/battle/restraint_summary.gd` | 只查看时左上角的总览牌：标题、教程与关闭键、四区行（分页时换成选择界面交入的页签）、自由部位与页面说明；文字与回调全部交入，建好后不再改，由 `ui/main.gd::_body_overlay_sync` 在选择界面的 `card_fn` 里建 |
 | `ui/battle/callout_layout.gd` | 纯静态：`ui/battle/callout_layout.gd::layout`（摆开与折叠、按侧容量（扣掉交入的避让矩形所占区段）、先放连接件的分边与取平、每侧固定的弧形模板（有避让时行只排在空档里）、两段折线引线与确定修正、各框的前框、后框与外缘矩形（引线接点、连接线端点与动效轴心取外缘）、覆盖层几何、放不下时按区分页；不用随机数）；`ui/battle/callout_layout.gd::plate_rect`（总览牌的矩形，分页时按页签数加高）；`ui/battle/callout_layout.gd::detail_place`（脱缚选择界面悬停详情与固定详情卡的选位；候选与逐级取舍见 [界面契约](release-interface.md) 脱缚选择模式） |
-| `ui/battle/durability_stroke.gd` | 只绘制：框底与边（可选框 `restraint_pick.frame`、`restraint_pick.edge`，灰框 `restraint_pick.blocked_frame`、`restraint_pick.blocked_edge`）与沿圆角框边的耐久描线（`ui/battle/durability_stroke.gd::reveal` 只截短画出的部分，不改比例与颜色）；`ui/battle/durability_stroke.gd::path` 纯函数；框底、边与后框底的取色只经 `ui/battle/durability_stroke.gd::frame_colours`（选择界面的后框、灰框引线与灰靶环也经它取色） |
+| `ui/battle/durability_stroke.gd` | 只绘制：框底与边（可选框 `restraint_pick.frame`、`restraint_pick.edge`，灰框 `restraint_pick.blocked_frame`、`restraint_pick.blocked_edge`）与沿圆角框边的耐久描线（`ui/battle/durability_stroke.gd::reveal` 只截短画出的部分，不改比例与颜色）；`ui/battle/durability_stroke.gd::trace` 是同一圈上用来对照的第二个长度，画成一道细线加一个刻度，要在改比例后留住旧长度的一方写它，默认不画；`ui/battle/durability_stroke.gd::path` 纯函数；框底、边与后框底的取色只经 `ui/battle/durability_stroke.gd::frame_colours`（选择界面的后框、灰框引线与灰靶环也经它取色） |
+| `ui/battle/restraint_changes.gd` | 纯静态：`ui/battle/restraint_changes.gd::between`（提交前后两份 View → 逐框的变化与捕缚的升高，没有就是空）与 `ui/battle/restraint_changes.gd::on_show`（框与一页的上限 → 画哪些框、分几页、按种类的件数与没画出的件数）；规则见 [界面契约](release-interface.md)「拘束变化演出」 |
 | `ui/battle/battle_filter.gd` | 压暗层，一层两用：脱缚选择界面取 `filter.dim`，打开的行动轮盘取 `filter.wheel`；开合只经 `ui/main.gd::_battle_filter_sync`，轮盘移动时的压暗进度经 `ui/main.gd::_battle_filter_shade` 写入，两者不同时出现，互换在同一帧内完成（先撤轮盘的，整页重建后再装选择界面的）。脱缚选择时在它上面点一下，松开时调交入的 `dismiss`；轮盘打开时没有 `dismiss`，收起由 `ui/battle/action_tree.gd::_input` 判定，淡入淡出由 `ui/main.gd::_battle_filter_shade` 按轮盘的 `shade` 写。其它控件相对压暗层的 `z_index` 只由三个助手写，抬高与还原只由 `ui/main.gd::_battle_filter_sync` 调用：`ui/main.gd::_battle_filter_place` 在压暗层开着时把控件放到它下一层（脱缚选择打开期间压暗层与抬起手牌之间的其它控件；轮盘打开期间的行动日志入口，此时数值比平时大），压暗层不在时写平时的值（行动轮盘的容器 `AttackActions` 建节点时由 `ui/main.gd::_build_action_rail` 经它取 `z_index`）；`ui/main.gd::_battle_filter_raise` 抬到压暗层上一层（脱缚选择的混合目标；打开或正在淡出的轮盘的 `AttackActions`）；`ui/main.gd::_battle_filter_restore` 还原（压暗层关闭，或控件不再是混合目标）。鼠标行为 `mouse_behavior_recursive` 由 `_battle_filter_place` 关掉、`_battle_filter_restore` 还原；另有一处直接写：同一次打开中先放到压暗层下、后来成为混合目标的控件，由 `_battle_filter_sync` 抬高后直接恢复它的鼠标行为并删掉元数据 `pick_idle_mouse` |
 
 边：`ui/main.gd` → `ui/battle/restraint_picker.gd`、`ui/battle/battle_filter.gd`（经 `_body_overlay_sync`／`_battle_filter_sync` 配置）；`ui/main.gd::_restraint_offers` → `ui/target_queries.gd::release_offers`（`ui/main.gd` 读「来源可指向的束具」的唯一调用处，读路径登记在 `tests/architecture_cases.gd::SECTION_BODIES` 的 `body_details`）；`ui/main.gd` → `game.target_refusals`（只在 `ui/battle/restraint_picker.gd` 布局键变化时经交入的读取调用）；`ui/main.gd::_restraint_frames` 是框数据（每件束具一条、连接件每端一条，及其行、分级、紧度档与叠放宿主 `host`）的唯一来源，部位内次序经 `ui/quick_release_bar.gd::_ordered_equipment`、`release_standing`（不读事实）；`host` 由它读 `view.body_groups` 条目的 `cover_ids` 求出（`cover_ids` 的唯一读者），`ui/battle/callout_layout.gd::layout` 只消费 `host`，折叠与摆开的叠放同出一个 `stacks`；`ui/main.gd::_restraint_mixed_targets` → `ui/target_queries.gd::select`（混合目标捕缚，读该牌的 `card` 组，读路径登记在 `body_details`）与 `ui/main.gd::_restraint_door` → `ui/main.gd::_door_candidate`（混合目标牢门，读 `prison` 组，与牢门接收器同一入口），由 `ui/main.gd::_battle_filter_sync` 与 `ui/main.gd::_prison_location_details` 的牢门按钮单击回调调用；`ui/main.gd::_battle_filter_sync` 返回被抬起的控件，`ui/main.gd::_body_overlay_sync` 经 `ui/main.gd::_restraint_avoid_rects` 取它们的画布矩形，作为 `avoid` 交给 `ui/battle/restraint_picker.gd`（进其布局键），再交给 `ui/battle/callout_layout.gd::layout`；`ui/main.gd::_battle_filter_sync` 还经 `ui/main.gd::battle_feed` 把 `ui/battle_feed.gd` 节点（行动日志入口）放到压暗层下一层并关掉它的鼠标行为，关闭即还原。挂钩选部位读 `hook` 组的唯一路径是 `ui/main.gd::_pick_usable_parts`（经 `ui/drag_targets.gd::offers`），登记在 `tests/architecture_cases.gd::SECTION_BODIES` 的 `body_details` 与 `QUERY_WRAPPER_GROUPS`；`ui/main.gd::PRESENT_DEMAND` 的 `body_details` 行声明 `hook`。
 只查看的来源（`ui/main.gd::_restraint_source` 派生的 `{kind:"inspect"}`）经同一个 `ui/main.gd::_restraint_frames` 取框，另读炫火自解行（`attack` 组，同经 `ui/main.gd::_restraint_offers`）与各件覆盖的部位；总览牌的数据只由 `ui/main.gd::_restraint_plate` 从 `view.body_regions` 与 `view.body_groups` 取；新拘束提示的清除只经 `ui/main.gd::_see_body_regions`。
+演出拘束变化的来源（`{kind:"changes"}`）也经同一个 `ui/main.gd::_restraint_frames` 取框，不读任何事实行，另补被取下的件的框；时刻由 `ui/enemy_feedback.gd` 经 `ui/main.gd::_play_restraint_show` 交给 `ui/battle/restraint_picker.gd::play`，选择界面自己的时钟停着。
 展示字段 `ui/main.gd::restraint_focus`：唯一写入函数 `ui/main.gd::_set_restraint_focus`（调用方 `ui/main.gd::_open_restraint_pick`、`ui/main.gd::_close_body_overlay` 与呈现者的 `focus_changed`）；失效条件：界面关闭即清空，打开期间随焦点移动更新，全量重建后据它恢复焦点。
 
 ## 令牌
@@ -117,7 +119,10 @@
 | `ui/battle/body_overlay.gd` | `ui/battle/detail_hint.gd` | 部位按钮经 `ui/battle/detail_hint.gd::attach` 以 `target` 类挂详情 |
 | `ui/battle/restraint_picker.gd` | `ui/battle/body_overlay.gd` | 区页签外观经 `ui/battle/body_overlay.gd::style_region_tab`，与身体详情层同一做法 |
 | `ui/battle/restraint_picker.gd` | `ui/battle/battle_motion.gd` | 入场、滑出、收回与离场的数值和缓动 |
-| `ui/enemy_feedback.gd` | `ui/battle/battle_motion.gd` | 敌方行动的距离、振幅、次数、时长与描边宽度；档位随步骤由 `ui/combat_feedback.gd::steps` 交入，是否减弱动效只读 host 的显示设置 |
+| `ui/enemy_feedback.gd` | `ui/battle/battle_motion.gd` | 敌方行动的距离、振幅、次数、时长与描边宽度，并以标准步长给拘束变化演出计时；档位随步骤由 `ui/combat_feedback.gd::steps` 交入，是否减弱动效只读 host 的显示设置 |
+| `ui/combat_feedback.gd` | `ui/battle/restraint_changes.gd` | `ui/combat_feedback.gd::play` 每次提交比较一次，结果交给 `ui/enemy_feedback.gd` |
+| `ui/main.gd` | `ui/battle/restraint_changes.gd` | 取一页画哪些框（`ui/battle/restraint_changes.gd::on_show`）与框的变化种类（`ui/battle/restraint_changes.gd::told`），不再比较 |
+| `ui/battle/restraint_changes.gd` | `ui/target_queries.gd` | 装备条目与连接件的框 id；只读交入的 View |
 | `ui/battle/restraint_picker.gd` | `ui/battle/restraint_detail.gd` | 只查看时固定的详情卡 |
 | `ui/main.gd` | `ui/battle/restraint_summary.gd` | `ui/main.gd::_body_overlay_sync` 为只查看的来源建总览牌 |
 | `ui/battle/restraint_detail.gd`、`ui/battle/restraint_summary.gd` | `ui/visual_theme.gd` | 配色与键文字缩字；其余部件（文字、按钮、锁形标、详情挂接）经交入的 host 取 |
@@ -146,6 +151,7 @@
 - `ui/battle/radial_layout.gd` → 任何文件、控件或 View（纯函数；几何与叶键全部由参数交入）。
 - `ui/battle/radial_layout.gd`、`ui/battle/battle_motion.gd`、`ui/battle/motion_trail.gd`、`ui/battle/detail_hint.gd`、`ui/battle/action_icons.gd`、`ui/drop_target.gd` → `ui/battle/action_tree.gd`。
 - `ui/battle/mana_bottle.gd` → `ui/visual_theme.gd` 以外的任何文件；它不读 View 与事实行，不提交。
+- `ui/battle/restraint_changes.gd` → `ui/target_queries.gd` 以外的任何文件；它不读日志、句子与事实行，也不认识节点。
 - `ui/battle/motion_trail.gd` → `ui/battle/battle_motion.gd` 以外的任何文件；它也没有控件、计时器与 Tween。
 - `ui/battle/action_tree.gd` → `ui/main.gd`、`ui/target_queries.gd`、`ui/key_bindings.gd`、`ui/keyboard_input.gd`、`ui/touch_input.gd`，也不读 `candidate_buttons`（行、键、查询与回调都由 `ui/main.gd` 交入）。
 - `ui/enemy_feedback.gd` → `ui/impact_feedback.gd` 的 preload 或自建的振动：振动只经 `ui/main.gd::_impact_feedback`，还原只经 `ui/impact_feedback.gd::settle`；也不移动敌人的意图、生命与状态。
@@ -156,6 +162,7 @@
 - `ui/battle/detail_hint.gd`、`ui/battle/action_tree.gd` 与 `tests/architecture_cases.gd::DETAIL_HINT_FUNCTIONS` 列出的 `ui/main.gd` 函数不赋值 `tooltip_text`；其余控件仍用 `tooltip_text`，迁到 `attach` 时同批加入该表。
 
 判据：`tests/architecture_cases.gd::slice_dependency_directions`（`ui/battle/` 不引用 core、data、路由与 `game.state`；`ui/battle/battle_metrics.gd`、`ui/battle/battle_motion.gd` 与 `ui/battle/radial_layout.gd` 无控件、View、场景树、显示服务器与 preload；`ui/battle/action_tree.gd` 与 `ui/battle/mana_bottle.gd` 的上述禁止边；`ui/battle/detail_hint.gd` 不引用 `ui/target_queries.gd`、`ui/key_bindings.gd`；敌方行动只经一处振动、只按字段判命中；`tooltip_text` 赋值经 `tests/architecture_cases.gd::tooltip_assignments` 扫描）；`tests/architecture_cases.gd::motion_trail_has_no_clock`（`ui/battle/motion_trail.gd` 的上述禁止边，以及没有控件、计时器与 Tween）。
+`tests/architecture_cases.gd::restraint_changes_compared_once`：`ui/battle/restraint_changes.gd` 的上述禁止边，以及每次提交只比较一次。
 `ui/battle/detail_hint.gd` 不 preload `ui/main.gd` 一条没有机械判据，靠人审。
 
 ## 写入面
@@ -167,6 +174,7 @@
 - 徒手来源：字段 `ui/main.gd::manual_pick_version`（打开时的视图版本，-1 为无），只经 `ui/main.gd::_set_manual_pick_version` 写入：`ui/main.gd::_open_restraint_pick` 写，`ui/main.gd::_close_body_overlay`、落地的提交、`ui/main.gd::_expire_manual_pick` 与复位清。判据：`tests/architecture_cases.gd::manual_pick_single_writer`。
 - 界面自写的显示原因只有两处，都不产出可用性判定：`ui/main.gd::_action_tree_spec` 说明身上没有束具时「解下」为何灰着，`ui/main.gd::_manual_refusals` 给徒手与主动查看时没有行的件套用规则层现成的 `no_route` 句子。判据：`tests/architecture_cases.gd::single_eligibility_implementation`。
 - 主动查看时固定的详情卡：字段 `ui/main.gd::restraint_pinned`（框 id，空为无），只经 `ui/main.gd::_set_restraint_pinned` 写入：选择界面的 `pin_changed`、`ui/main.gd::_open_body_overlay` 打开时清空，以及 `ui/main.gd::_body_overlay_sync` 在来源不再是只查看时清空。判据：`tests/architecture_cases.gd::pinned_card_single_writer`。
+- 正在演出的拘束变化：字段 `ui/main.gd::restraint_show`（空为没有），只经 `ui/main.gd::_set_restraint_show` 写入，调用方只有 `ui/enemy_feedback.gd`；同一次调用里停住或放开即时记录与台词的时间，并同步脱缚选择界面。判据：`tests/architecture_cases.gd::restraint_show_single_writer`。
 - 攻击形态：字段 `ui/main.gd::attack_forms`（攻击类型 → 当前显示并提交的形态，显示态），只经 `ui/main.gd::_set_attack_form` 写入：`ui/main.gd::_press_action_leaf` 按下的叶、`ui/main.gd::_build_action_rail` 的姿势回落、`ui/main.gd::_submit` 的魔女释放成功复位、`ui/first_turn_presenter.gd::_step`；唯一例外是重开局复位 `ui/main.gd::_reset_interface` 清空整表（判据：`tests/architecture_cases.gd::attack_forms_single_writer`）。
 - 拖牌落点：身体目标牌由战斗区空白处接收器 `BodyCardPlayArea`（`ui/drag_targets.gd::play_area`）接住，松手经 `ui/main.gd::_activate_card`；己方人像接收器 `HeroDropTarget`（`ui/main.gd::_battle_scene`）对牌不另设判定；自身目标与无目标牌由 `CardCastZone` 接住并提交该行。
   人像与敌人接收器对自己没有目标行的拖动（人像：`ui/main.gd::_hero_owns_drag` 为假，即姿势与火球以外的拖动——牌与挂钩；敌人：该敌人上无目标行）不另行分派，只经 `ui/drag_targets.gd::stage_receiver`／`ui/drag_targets.gd::release_on_stage` 交给本次拖动由 `ui/drag_targets.gd::begin` 放置的战斗区接收器，回调与松在空白处同一个；人像接收器矩形（也是高亮框）为 `HERO_STAGE_RECT.grow_individual(-38,24,-38,12)`。
@@ -183,6 +191,7 @@
 - 触屏详情放行：`ui/main.gd::_show_term` 的触屏放行只经 `ui/touch_input.gd::allows_detail`。
 - 过渡：尚未调用 `attach` 的战斗动作按节点名兜底分类（`ui/touch_input.gd::ACTION_NODES`、`ui/touch_input.gd::CONFIRM_NODES`）；这些控件重建时删除兜底表。
 - 「默认展开行动」：`ui/main.gd::_options_drawer` 读写 `ui/display_settings.gd::action_tree_both_rings`，写后经 `ui/display_settings.gd::save` 落盘。
+- 「拘束变化演出」：`ui/main.gd::_options_drawer` 读写 `ui/display_settings.gd::restraint_change_show`，同样经 `ui/display_settings.gd::save` 落盘；读者只有 `ui/combat_feedback.gd::play`。
 
 ## 键位表公开接口
 

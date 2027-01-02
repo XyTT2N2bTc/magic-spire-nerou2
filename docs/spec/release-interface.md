@@ -82,7 +82,8 @@ flowchart LR
   - 振动经 `ui/main.gd::_impact_feedback` 进入 `ui/impact_feedback.gd::play`，不另有第二处。
   - 「跳过展示」位于区划 `skip_show`；该处与顶部标题相交时（触屏列）移到标题左侧。跳过在同一次调用内还原立绘的位置、缩放、层次与画面偏移（`ui/enemy_feedback.gd::finish`、`ui/impact_feedback.gd::settle`）。
   - 减弱动效：不移、不放大、不振动；行动的敌人整步带一圈静止描边（`enemy_fx.action_ink`，宽 `ENEMY_OUTLINE`），步骤时长不变。
-- 即时层独立于场景重建，最多保留6个显示节点；普通重绘不重播，按日志索引去重。换场、重新开始、读档回退或返回主页清理队列；战后整备保留本场未播完的结果。收押或试炼结束时，最后一次提交的记录播完并淡出后隐藏，进入监狱等下一页面清理。文本层不拦截战场输入，只有日志图标接收点击；完整抽屉覆盖即时层。
+  - 最后一步之后，这次提交改了束具就接着演出变化（见「拘束变化演出」）；没有变化时标题停留片刻后结束。
+- 即时层独立于场景重建，最多保留6个显示节点；普通重绘不重播，按日志索引去重。换场、重新开始、读档回退或返回主页清理队列；战后整备保留本场未播完的结果。收押或试炼结束时，最后一次提交的记录播完并淡出后隐藏，进入监狱等下一页面清理。文本层不拦截战场输入，只有日志图标接收点击；完整抽屉覆盖即时层。演出拘束变化期间即时层隐藏且停表（`ui/battle_feed.gd::hold`）。
 - `show_log → _log_drawer` 只读展示 `view.action_log` 的角色、回合与行动结果；原 `view.logs` 最近记录收在“详细记录”折叠区。
 - 复用单一抽屉及遮罩，支持返回菜单、关闭与 Esc；遮罩点击只关闭窗口，不触发背后的行动。查看日志不改状态、随机、手牌或场景实例。
 
@@ -93,6 +94,7 @@ flowchart LR
   Feedback --> Enemy[enemy_feedback: 顶部行动名 / 立绘动作]
   Enemy -->|命中| Shake[impact_feedback: 画面振动]
   Enemy -->|当前动作开放记录| Feed
+  Enemy -->|最后一步之后，束具有变化| Changes[restraint_picker: 拘束变化演出]
   Feed -->|图标点击| Log[既有 show_log 抽屉]
 ```
 
@@ -158,6 +160,7 @@ flowchart LR
 ### 界面状态（纯 UI，不进 GameState／存档）
 
 - 身体入口打开的层（部位层或脱缚选择界面）的模式由既有显示态派生，不另存字段（`ui/main.gd::_body_overlay_mode`）：
+  演出拘束变化时（`ui/main.gd::restraint_show` 非空）恒为脱缚选择模式，先于下列各项（见「拘束变化演出」）；
   非卡牌来源（挂钩）选部位为选部位模式（`player_pick`），
   选中以身体／装备为目标的牌为选牌模式（`show_body` 且 `selected_card`）；没有选中的牌时 `show_body` 一律为脱缚选择模式，不以束具为目标就是只查看（见「主动查看」）；都不成立即收起。
   选中的牌或停放的火球（`ui/keyboard_input.gd::fireball_source`，由 `ui/keyboard_input.gd::selection` 派生、不另存字段，先于只查看判定，版本已换时收起而不是转为查看）以束具为目标（`ui/main.gd::_restraint_offers` 对 `ui/main.gd::_restraint_source` 非空）时为脱缚选择模式 `restraint`，取代选牌模式（火球停放时点「+」因此直接进入）：
@@ -322,7 +325,7 @@ flowchart LR
 - 触发：休息的随机稀有牌；遗物拾取时加入的牌（`core/relic_effects.gd::gain` 的全部加牌处，含由它再得到的遗物）；事件效果 `card`、`transform_card`、`remove_card`（`core/room_events.gd::apply_effects`）。
 - 不触发：玩家当场选的牌（休息选牌、战斗奖励、事件三选一）、商店买牌与删牌、扫描全能王的复制、附魔、战斗中的临时牌与进化，以及整个开局页（结果由 `ui/departure_screen.gd::result_cards` 画出）。
 - 显示：遮罩铺满画布；牌面只经 `ui/main.gd::_display_card`，变化为旧牌、箭头、新牌。一行牌的排法 `ui/card_reveal.gd::row` 与开局结果页共用，放不下时只收紧间距，不缩小牌面。
-- 时机：登记了得牌的提交收起已打开的抽屉，由 `ui/main.gd::_process` 调 `ui/card_reveal.gd::open` 弹出；接管、敌方行动演出、商店付款演出或其它抽屉在前时等它们结束。
+- 时机：登记了得牌的提交收起已打开的抽屉，由 `ui/main.gd::_process` 调 `ui/card_reveal.gd::open` 弹出；接管、敌方行动演出（含拘束变化演出）、商店付款演出或其它抽屉在前时等它们结束。
 - 关闭：左键单击（含牌面）、触屏轻点、键盘任意键（仅非安卓平台）与安卓返回键都只关闭，不传给下层；安卓上外接键盘只有 Esc 同样关闭，其它键不处理；悬停看词条、右键翻面不关闭。触发提交的那次点击或按键的松开不算。
 - 动效：淡入 `ui/battle/battle_motion.gd::EXPAND`，先快后慢；减弱动效时直接显示；关闭无动效，淡入途中也可关闭。
 - 待展示的牌 `ui/main.gd::card_notices` 是显示态，不进存档：关闭、回到主页、重新开始与读档都会清空，读档后不重弹。
@@ -355,6 +358,28 @@ flowchart LR
 - 收起分两步：Esc、安卓返回键、右键与点压暗层先收起详情卡，没有卡时才关闭界面。「关闭」、B 与战斗场景的「+」一次关掉两者（「+」在压暗层下仍可按）；打开任一抽屉（含教程）也一次关掉。
 - 固定的卡存在显示态 `ui/main.gd::restraint_pinned`（框 id，空为无；唯一写入函数 `ui/main.gd::_set_restraint_pinned`），不进游戏状态与存档；整页重建后据它恢复，来源不再是只查看或界面关闭即清空。
 - 判据（都在 `tests/body_layout_ui_cases.gd`）：`look_frames`（框、总览牌与打开关闭）、`look_detail`（单击只看）、`look_release`（解下与轮盘一致）、`look_follow`（跟随与消失）、`look_view_pages`（不能徒手解的页面）、`look_pages`（分页与键盘）、`look_words`（三种语言放得下）。
+
+### 拘束变化演出
+
+敌人行动完以后，这一次提交若改了束具，就用拘束界面自己演出变化，再回到战斗。没有变化时完全不出现，敌方行动照原样收尾。
+
+- 触发：只有一处比较 `ui/battle/restraint_changes.gd::between`，由 `ui/combat_feedback.gd::play` 每次提交调一次，输入是提交前后的两份 View。它逐框（框 id 与脱缚选择界面相同，连接件每端一框）比较装备条目，只读条目与 `guard_bind`，不读日志、句子与规则。
+  - 算变化：多一件、少一件（复合件按组件计）；上锁状态变了；紧度变了；捕缚进度升高。
+  - 不算变化：只有耐久变了。同一次提交里另有变化时，这一件的描线照样走到新长度，但不写短标。
+  - 同一次提交里多名敌人、多轮行动合成一次净变化。
+- 相位：提交后处于战斗、战后整备或奖励（`ui/combat_feedback.gd::CHANGE_PHASES`）时演出；收押与试炼结束不演。
+- 画面：脱缚选择界面的第四种来源 `{kind:"changes", version}`（`ui/main.gd::_restraint_source`），框与只查看同为 `view`，没有详情卡、键与页签，不能选，也不接指针与焦点。
+  - 版面只排一次，用变化后的件加上被取下的件；整段演出里框的位置不变。先照改变前的样子出现，没变的框随后压暗，再逐件变化：新框长出；取下的描线退空后淡出，同部位的新件等它退完才长出；紧度变化时描线走到新长度，旧长度留一道细线与一个刻度（`ui/battle/durability_stroke.gd::trace`）；锁形标落下或离开。
+  - 压在原有外层下面的新件不另起框，外层框的「+n」变大，短标写出新件的名字；压住别人的新件自成一框，被它压住的也保留原框。
+  - 每个变化的框上沿有一张短标：新增、叠加、上锁、开锁、加固、松开、移除；同时有两种时取排在前面的一种。左上角小牌按种类写件数；捕缚升高时捕缚条抬到压暗层之上走到新值，小牌写升高的量。
+  - 框数超过 `ui/battle/callout_layout.gd::SPREAD_MAX` 时只画变化的框与压住它们的外层框，小牌末行写其余几件未变；变化的框仍然超过时才按区分页，自动翻。取舍只在 `ui/battle/restraint_changes.gd::on_show`。
+- 时间：时间表与缓动都在 `ui/battle/battle_motion.gd`（`CHANGE_*`、`ui/battle/battle_motion.gd::change_seconds`），以标准步长计，随「敌方行动展示速度」同比缩放；标准速度下一页 2.2–2.9 秒，分页时不超过 `CHANGE_LIMIT`。时钟只有 `ui/enemy_feedback.gd` 一个，画面由 `ui/battle/restraint_picker.gd::play` 按给定时刻整幅画出，所以跳过、重建或跳帧都不会留下半截画面。
+- 先后：在最后一名敌人的步骤之后、得牌展示之前。期间台词气泡不计时，演完仍有原来剩下的时间；即时记录隐藏并停表，演完接着走。
+- 跳过：这次提交有变化要演时，点击任意处或按任意键结束眼前这一段（敌方行动 → 变化 → 战斗）；「跳过展示」、Esc 与安卓返回键一次结束两段。只认演出开始后才按下的键、鼠标与触点；被用来跳过的那一下，连同它的拖动与松开，都不再传给手牌与结束回合。看完或跳过，战斗页面相同。
+- 减弱动效：从头到尾一张静图，新旧长度同时在图上，被取下的件半透明，时长不变。
+- 开关：显示设置「拘束变化演出」（`ui/display_settings.gd::restraint_change_show`，默认开，缺键按开读），关闭后不比较也不演出。
+- 显示态 `ui/main.gd::restraint_show` 只在演出期间非空，唯一写入函数 `ui/main.gd::_set_restraint_show`；不进游戏状态与存档，演出不发指令。
+- 判据（都在 `tests/enemy_feedback_ui_cases.gd`）：`changes_compare`（哪些算变化）、`changes_open`（出现、时长与不出现的情形）、`changes_merge`（多名敌人合一次）、`changes_replace`（替换与框位不变）、`changes_stack`（叠放）、`changes_over_a_page`（超过一页）、`changes_bind`（捕缚）、`changes_press`（跳过与误触）、`changes_seen_through`（遮挡与指针）、`changes_order`（得牌、台词与记录）、`changes_capture`（收押）、`changes_still`（减弱动效）、`changes_languages`（三种语言放得下）。分页的自动翻页没有界面判据，靠人审。
 
 ### 束具次序
 
