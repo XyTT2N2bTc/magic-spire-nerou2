@@ -283,6 +283,14 @@ static func log_words_battle(t) -> void:
   if rows.is_empty(): continue
   var words=rows[0].data.get("words",[])
   t.check(Words.plain(words)==rows[0].data.action_result and Words.split(words).filter(func(run):return run.kind!="").map(func(run):return run.kind)==["gear"],"WORDS a damage summary spells the shown result: "+key)
+ # The status card both sentences name is a card, not a power.
+ g=Game.new(42);g.Cards.grant_buff(g,g.BindingBoxPlus.CURSE)
+ var cursed=preload("res://tests/curse_cases.gd").give(g,"ease")
+ var bound=g.add_fixture("wrist",8.0)
+ var hex=t.find_action(g,"card",{"uid":cursed.uid,"target":bound.id},true)
+ m=g.state.logs.size();t.check(g.dispatch(g.command(hex.payload,g.state.version),g.state.version).ok,"WORDS a cursed cast commits")
+ logged(t,g,m,"法术诅咒：一张「扰乱」混入抽牌堆。",["power"])
+ m=g.state.logs.size();g.Cards.drawn_status(g,g.BindingBoxPlus.DISRUPT);logged(t,g,m,"抽到「扰乱」：本回合力量－1、灵巧－1。",["num","num"])
  g=Game.new(42);prepare_failure(g)
  var spell=preload("res://tests/curse_cases.gd").give(g,"ease")
  var aimed=g.add_fixture("wrist",8.0)

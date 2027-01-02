@@ -4,6 +4,11 @@ const Give=preload("res://tests/curse_cases.gd")
 const Save=preload("res://tests/persistence_cases.gd")
 const TYPE="boar_emperor_blaze"
 
+# Builds the separate head harness older saves hold, which no new installation produces.
+class LegacyHarness extends "res://tests/game_fixture.gd":
+ func _assembly_reason(layout: Dictionary, attached_to: String="") -> String:
+  return "" if layout.kind=="head" else super._assembly_reason(layout,attached_to)
+
 static func fresh(seed_value: int=42, five_hits: bool=false):
  var g=Game.new(seed_value)
  if five_hits:
@@ -28,7 +33,7 @@ static func run(t) -> void:
  outcome_branch_cap(t)
  outcome_unlisted_roll(t)
  outcome_refused(t)
- preview_whole_release(t)
+ preview_also(t)
  fireball_scaling(t)
  full_escape(t)
  revised_multihit(t)
@@ -455,46 +460,71 @@ static func outcome_refused(t) -> void:
  g.state.energy=10
  t.check(g.release_outcome(escape_row.payload).valid,"OUTCOME nearest accepted payload is the playable escape")
 
-static func preview_whole_release(t) -> void:
- preview_attachments(t)
- var g=fresh(9)
- var glove=g._install_assembly("glove","short","fixture",3,2,{},"straight")
- var body=g._composite_body(glove)
- var palm=piece(g,"palm","palm",6,10)
- var link=g._install_link(body.id,palm.id,6.0,"fixture",1,[],["wrist","palm"],["wrist","palm_left"])
- glove.components.filter(func(part):return part.part=="left")[0].durability=0
- g._cleanup()
- g.state.energy=10
- var card=Give.give(g,"brace")
- var row=t.find_action(g,"card",{"uid":card.uid,"target":body.id,"free":false})
- var shown=preload("res://core/release_view.gd").preview(g,row)
- var others=glove.components.filter(func(part):return part.id!=body.id and not part.get("independent",false)).map(func(part):return part.id)
- t.check(row.valid and not link.is_empty() and shown.after==0.0 and not others.is_empty() and shown.get("also",[])==others+[link.get("id","")],"PREVIEW whole release removes the chosen piece and lists the parts and the link that go with it: "+str(shown))
- t.check(submit(t,g,row) and (others+[body.id,link.get("id","")]).all(func(id):return g._equipment(id).is_empty()) and not g._equipment(palm.id).is_empty(),"PREVIEW whole release matches the real play")
-
-# A single piece takes its link or reinforcement strap with it; one that stays on takes nothing.
-static func preview_attachments(t) -> void:
- var View=preload("res://core/release_view.gd")
- for durability in [0.1,100.0]:
-  var g=fresh(9)
-  var ankle=piece(g,"ankle","ankle",durability,100)
-  var foot=piece(g,"foot","foot",6,10)
-  var link=g._install_link(ankle.id,foot.id,6.0,"fixture")
-  var card=Give.give(g,"strain")
-  var row=t.find_action(g,"card",{"uid":card.uid,"target":ankle.id,"free":false})
-  var shown=View.preview(g,row)
-  var gone: bool=durability<1.0
-  t.check(row.valid and not link.is_empty() and (shown.after==0.0)==gone and shown.get("also",[])==([link.get("id","")] if gone else []) and shown.has("also")==gone,"PREVIEW a link goes only with a removed end: "+str([durability,shown]))
-  t.check(submit(t,g,row) and g._equipment(link.get("id","")).is_empty()==gone and not g._equipment(foot.id).is_empty(),"PREVIEW link removal matches the real play: "+str(durability))
- var g=fresh(9)
- var cup=g._install_special("full_cup_medium","special_2_a",3)
- var straps=g.state.special_equipment.filter(func(item):return g.SpecialEquipment.reinforcement_matches(item,cup))
- cup.durability=0.1
- # The strap must be looser than the cup, or the strain has to start on the strap.
- for strap in straps: strap.durability=0.001
- var card=Give.give(g,"strain")
- var row=t.find_action(g,"card",{"uid":card.uid,"target":cup.id,"free":false})
- var shown=View.preview(g,row)
- var ids=straps.map(func(item):return item.id)
- t.check(row.valid and ids.size()==1 and shown.after==0.0 and shown.get("also",[])==ids,"PREVIEW a removed cup lists its reinforcement strap: "+str(shown))
- t.check(submit(t,g,row) and (ids+[cup.id]).all(func(id):return g._equipment(id).is_empty()),"PREVIEW strap removal matches the real play")
+static func preview_also(t) -> void:
+ for case in ["whole_release","body_broken","fixed_strap","link","shoulders","connection","harness","shackle","stays"]:
+  var g=fresh(9);var target: Dictionary={};var expected: Array=[];var type:="strain"
+  if case=="whole_release":
+   var glove=g._install_assembly("glove","short","fixture",3,2,{},"straight")
+   target=g._composite_body(glove)
+   var palm=piece(g,"palm","palm",6,10)
+   var link=g._install_link(target.id,palm.id,6.0,"fixture",1,[],["wrist","palm"],["wrist","palm_left"])
+   glove.components.filter(func(part):return part.part=="left")[0].durability=0
+   g._cleanup()
+   expected=glove.components.filter(func(part):return part.id!=target.id and not part.get("independent",false)).map(func(part):return part.id)+[link.get("id","")]
+   type="brace"
+  elif case=="body_broken":
+   var jacket=g._install_assembly("jacket","standard","fixture",3,2)
+   target=g._composite_body(jacket)
+   expected=jacket.components.filter(func(part):return part.id!=target.id).map(func(part):return part.id)
+   # The other parts must be looser than the body, or the strain has to start on one of them.
+   for part in jacket.components: part.durability=0.1 if part.id==target.id else 0.001
+  elif case=="fixed_strap":
+   target=g._install_special("full_cup_medium","special_2_a",3)
+   var straps=g.state.special_equipment.filter(func(item):return g.SpecialEquipment.reinforcement_matches(item,target))
+   target.durability=0.1
+   for strap in straps: strap.durability=0.001
+   expected=straps.map(func(item):return item.id)
+  elif case=="link":
+   target=piece(g,"ankle","ankle",0.1,100)
+   expected=[g._install_link(target.id,piece(g,"foot","foot",6,10).id,6.0,"fixture").get("id","")]
+  elif case in ["shoulders","stays"]:
+   target=piece(g,"upper_arm","above_elbow",0.1 if case=="shoulders" else 60.0,100)
+   g.Shoulders.install(g,target,"rope",2,"fixture")
+   if case=="shoulders": expected=g.Shoulders.attached(g,target).map(func(strap):return strap.id)
+  elif case=="connection":
+   # Reinforcement picks the connection's form at random: take the first seed that attaches a separate one.
+   for seed_value in range(1,21):
+    g=fresh(seed_value);target=piece(g,"forearm","below_elbow",100,100)
+    if not g.Binding.connection(target).is_empty(): break
+   expected=[g.Binding.connection(target).get("id","")]
+   target.durability=0.1
+  elif case=="harness":
+   # A new harness is part of the gag; the separate structure only arrives through a save that holds it.
+   var maker=LegacyHarness.new(9);maker.state.wall="normal";maker._discard_end()
+   var band=maker._install_template("mouth_band","mouth",0.1,10,false,"fixture")
+   var harness=maker._install_assembly("head","harness","fixture",3,2,{},"straight",band.get("id",""))
+   for part in harness.get("components",[]): part.durability=0.001
+   g=Game.new(9)
+   var loaded=g.restore_snapshot(maker.export_snapshot())
+   t.check(loaded.ok and g.state.composites.size()==1,"PREVIEW a save with a separate head harness loads: "+str(loaded))
+   if not loaded.ok or g.state.composites.size()!=1: continue
+   target=g._equipment(band.id)
+   expected=g.state.composites[0].components.map(func(part):return part.id)
+  elif case=="shackle":
+   target=g._install_template("handcuffs","wrist",999,999,true,"fixture")
+   var held=piece(g,"palm","palm",6,10)
+   expected=[g._install_link(target.id,held.id,6.0,"fixture",1,[],["wrist","palm"],["wrist","palm_left"]).get("id","")]
+   type="unlock";g.state.sure_cast=true
+  g.state.energy=10;g.state.mana=100
+  var card=Give.give(g,type)
+  var row=t.find_action(g,"card",{"uid":card.uid,"target":target.id,"free":false})
+  var shown=preload("res://core/release_view.gd").preview(g,row)
+  var before=g.action_targets().map(func(item):return item.id)
+  var played: bool=row.valid and submit(t,g,row)
+  var left_ids=g.action_targets().map(func(item):return item.id)
+  var lost=before.filter(func(id):return id!=target.id and id not in left_ids)
+  var also=shown.get("also",[]).duplicate()
+  lost.sort();also.sort()
+  var removed: bool=case!="stays"
+  t.check(played and (target.id not in left_ids)==removed and (shown.get("after",-1.0)==0.0)==removed and expected.all(func(id):return id in lost) and expected.is_empty()!=removed,"PREVIEW also fixture removes what the case is about: "+str([case,row.get("reason",""),shown,expected,lost]))
+  t.check(also==lost and shown.has("also")==removed,"PREVIEW also names exactly what the real play takes besides the target: "+str([case,also,lost]))
