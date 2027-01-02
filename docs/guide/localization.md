@@ -64,6 +64,9 @@
 - 模板除参数外没有汉字时（如 `{power}＋{num}。`）不会登记成匹配模式，它拼出的每一句另登记整句词条。
 - 日志记录可带换行追加的内容（如支付行）；`ui/localization.gd::log_display` 按行翻译后接回。
 - 由两个句元拼成的句子另登记一条整句词条。只用作参数的短词登记整词条目，并列入 `ui/localization.gd::WHOLE_ONLY`，使它不在更长的文字里做片段替换。
+- 卡牌、遗物、道具与来源名没有类别，占位写 `{card}`、`{relic}`、`{item}`、`{from}`；运行时拼好的整段尾句用 `{rest}` 原样带上，单独成一个句元，不拆、不猜其中的词。
+- 显示句另存于 `data.action_result` 的伤害摘要，`words` 拼的是那一句（`core/card_effects.gd::result_words`）。
+- 除参数外不足两个汉字的模板不加整句词条；`{power}结束。`、`在{part}使用{item}。` 登记成模式会匹配到别的句子，同样不加。这些句子按改前的目录显示。
 - `tools/localization_inventory.py` 在盘点结果里给日志模板标出 `catalog_source`。
 
 ## 日文固定用词
