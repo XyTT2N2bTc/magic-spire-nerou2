@@ -228,6 +228,15 @@ static func look_layer(t) -> void:
  var opening=[ui.view.phase=="departure",not ui.show_body,ui.find_child("RestraintPicker",true,false)==null]
  await keys.tap(t,KEY_ESCAPE)
  opening.append_array([ui.show_menu,ui.game.export_snapshot()==before])
+ # The opening room stands in front of its page and keeps every page key to itself; with the map over it the body key
+ # does arrive, and the Escape after it closes the map.
+ ui._close_drawers();ui._refresh_drawers();await t.frames()
+ await Pointer.press(t,ui.find_child("OpenMap",true,false))
+ opening.append(ui.show_route and ui.view.phase=="departure")
+ await keys.tap(t,KEY_B)
+ opening.append_array([not ui.show_body,ui.find_child("RestraintPicker",true,false)==null])
+ await keys.tap(t,KEY_ESCAPE)
+ opening.append_array([not ui.show_route,ui.game.export_snapshot()==before])
  t.check(not false in opening,"LOOK look_layer: in the opening room, which draws no body layer, the body key opens nothing and the next Escape opens the menu at once: "+str(opening))
  ui._close_drawers();ui._refresh_drawers()
  # The mana bottle with its stock and keys and the word beside the orb lie under the dim layer on every page that has
