@@ -4236,6 +4236,10 @@ func _strap_held(strap: Dictionary, owners: Array) -> bool:
 func _link_held(link: Dictionary, anchors: Array) -> bool:
  return link.ends.all(func(id):return anchors.any(func(item):return item.id==id))
 
+# A head harness stays only while the mouth strap it hangs on does. `lost` names pieces about to leave.
+func _harness_orphaned(root: Dictionary, lost: Array=[]) -> bool:
+ return root.kind=="head" and (root.attached_to in lost or _equipment(root.attached_to).is_empty())
+
 func _cleanup(released: bool=true) -> void:
  var roots=Cards.restraint_roots(self) if released and not state.powers.is_empty() else []
  Shoulders.cleanup(self)
@@ -4266,7 +4270,7 @@ func _cleanup(released: bool=true) -> void:
    state.equipment.remove_at(i)
  for root in state.composites.duplicate():
   var body=_composite_body(root)
-  if root.kind=="head" and _equipment(root.attached_to).is_empty():
+  if _harness_orphaned(root):
    if not body.is_empty(): CaptureBind.removed(self,body.id,released)
    state.composites.erase(root)
    _emit_words([["{gear}已解除，依附其上的{gear2}一并移除。","口部固定带","头部马具"]])

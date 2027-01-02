@@ -248,14 +248,24 @@ static func _broken_parts(g, root: Dictionary) -> Array:
  var body=g._composite_body(root)
  return root.components.filter(func(part):return part.id==body.id or g._dependent_part(part)).map(func(part):return part.id)
 
-# The other ids cleanup removes with this hit: parts of a broken composite, then the straps and links
-# that lose what they are fastened to. The target itself is never listed.
+# The other ids that leave with this hit: parts of a broken composite, what hangs on the removed piece
+# (shoulder straps, its torso connection, a head harness), then the straps and links that lose what they
+# are fastened to. Links come last, as any of the others may be one of their ends. The target itself is
+# never listed.
 static func _taken_along(g, target: Dictionary, released: Dictionary, after: float) -> Array:
  var root=released
  if root.is_empty() and after<=0.000001 and target.has("root_id") and target.get("part","")=="body": root=g._composite(target.root_id)
  var gone: Array=[] if root.is_empty() else _broken_parts(g,root)
  if after<=0.000001 and target.id not in gone: gone.append(target.id)
  if gone.is_empty(): return []
+ for host in g.state.equipment:
+  if host.id not in gone: continue
+  for strap in host.get("shoulders",{}).get("pieces",[]):
+   if g.Shoulders.falls(strap,after): gone.append(strap.id)
+  var fed=g.Binding.connection(host)
+  if not fed.is_empty(): gone.append(fed.id)
+ for harness in g.state.composites:
+  if g._harness_orphaned(harness,gone): gone.append_array(harness.components.map(func(part):return part.id).filter(func(id):return id not in gone))
  var owners=g.state.special_equipment.filter(func(item):return item.id not in gone)
  for strap in owners:
   if g.SpecialEquipment.is_reinforcement(strap) and not g._strap_held(strap,owners): gone.append(strap.id)

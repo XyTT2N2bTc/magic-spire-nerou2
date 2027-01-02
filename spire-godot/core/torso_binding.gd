@@ -31,10 +31,15 @@ static func refresh(g, e: Dictionary) -> void:
 static func active(g, e: Dictionary) -> bool:
  return present(e) and g._outer(e)
 
+# The separate target a piece feeds while its connection holds; it leaves with the piece.
+static func connection(e: Dictionary) -> Dictionary:
+ return e.binding if present(e) and e.binding.kind=="linked" else {}
+
 static func connections(g) -> Array:
  var result=[]
  for e in g.state.equipment:
-  if present(e) and e.binding.kind=="linked": result.append(e.binding)
+  var fed=connection(e)
+  if not fed.is_empty(): result.append(fed)
  return result
 
 static func filter_points(g, original: Array) -> Array:

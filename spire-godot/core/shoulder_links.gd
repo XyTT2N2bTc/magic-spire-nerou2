@@ -70,12 +70,16 @@ static func update_cross(g, e: Dictionary) -> void:
  elif tier==1: e.crossed=false
  if old!=e.crossed: g._emit_words([["{gear}已收成交叉型。" if e.crossed else "{gear}已松到一档，交叉固定解除。",e.name]],{"shoulder":{"target":e.id,"crossed":e.crossed}})
 
+# A strap is dropped once it, or the piece it hangs on, is spent.
+static func falls(strap: Dictionary, host_durability: float) -> bool:
+ return strap.durability<=0.000001 or host_durability<=0.000001
+
 static func cleanup(g) -> void:
  for e in g.physical_pieces(): update_cross(g,e)
  for host in g.state.equipment:
   if not host.has("shoulders"): continue
   for e in host.shoulders.pieces.duplicate():
-   if e.durability<=0.000001 or host.durability<=0.000001:
+   if falls(e,host.durability):
     host.shoulders.pieces.erase(e)
     g._emit_words([["{gear}随原拘束具一起解除。" if host.durability<=0.000001 else "{gear}已解除，另一侧独立保留。",e.name]],{"shoulder":{"host":host.id,"side":e.side,"removed":true}})
 
