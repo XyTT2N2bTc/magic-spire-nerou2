@@ -222,9 +222,14 @@ static func log_words_restraints(t) -> void:
  m=g.state.logs.size();g.EquipmentEnchantments.attach(g,item,g.EquipmentEnchantments.TOUGH,"测试来源")
  logged(t,g,m,"测试来源为%s附加了「%s」。" % [item.name,g.EquipmentEnchantments.Effects[g.EquipmentEnchantments.TOUGH].name],["gear","power"])
  g=Game.new(42)
- var lower=g._install_special("crotch_rope_low","special_3_a")
- var link=g._install_link(lower.id,g.add_fixture("wrist",8.0).id,4.8,"fixture")
- m=g.state.logs.size();Replacement.force_special(g,"vaginal_egg_low",2,"fixture")
+ var plans=preload("res://tests/replacement_cases.gd")
+ var forearm=plans.install(g,plans.request("forearm",1,1,"mid_forearm"))
+ var first=plans.install(g,plans.request("wrist",1,1))
+ for i in range(2):
+  plans.install(g,plans.request("forearm",2,2,"mid_forearm"));plans.install(g,plans.request("wrist",2,2))
+ var link=g._install_link(forearm.id,first.id,4.8,"fixture",1,[],["forearm","wrist"],["mid_forearm","wrist"])
+ var replacing=Replacement.plan(g,[plans.glove()],"fixture")
+ m=g.state.logs.size();t.check(Replacement.execute(g,replacing).ok,"WORDS replacement that cannot keep a link commits")
  logged(t,g,m,link.name+"无法接到新装备，随替换解除。",["gear"])
  g=Game.new(42);e=g.state.enemies[0]
  m=g.state.logs.size();g._defeat_enemy(e);logged(t,g,m,e.name+"被击倒。",["who"])
