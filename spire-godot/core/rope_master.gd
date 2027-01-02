@@ -202,8 +202,12 @@ static func execute(g, e: Dictionary, intent: Dictionary) -> void:
    observe(g)
   "art_sweep","art_patch": sweep(g,e,2 if e.type==MASTER else 1)
   "art_tighten","art_tightest":
+   var reinforced=[]
    for item in g.action_targets():
-    if is_rope(item) and g.equipment_tier(item)<3: g._reinforce_equipment(item);track(g,item)
+    if is_rope(item) and g.equipment_tier(item)<3: g._reinforce_equipment(item);track(g,item);reinforced.append(item.id)
+   # One sentence per move, ahead of whatever observe() sets off; `equipment` marks a hit for the enemy's show.
+   if reinforced.is_empty(): g._emit_words([["{who}<加固>落空：没有可加固的绳索拘束具。",e.name]])
+   else: g._emit_words([["{who}<加固>了{num}件绳索拘束具。",e.name,"%d" % reinforced.size()]],{"equipment":reinforced[0]})
    observe(g)
   "art_refill":
    var limit=stock_limit(e)
@@ -238,7 +242,9 @@ static func execute(g, e: Dictionary, intent: Dictionary) -> void:
    g.state.discard.erase(card);g.state.draw.append(card)
    g._shuffle(g.state.draw)
    install(g,e,{"pool":"ordinary","templates":["mouth_band"],"grade":3,"tier":2,"count":1,"replace":true})
-  "art_respect": e.rope_helper.respect=true
+  "art_respect":
+   e.rope_helper.respect=true
+   g._emit_words([["{who}<获得>了「{power}」。",e.name,ACTIONS.art_respect]])
   "art_play": pressure(g,6.0,["special_1_a","special_1_b"],e.name)
   "art_rest","art_help": g._emit_words([["{who}本回合不行动。",e.name]])
  observe(g)
