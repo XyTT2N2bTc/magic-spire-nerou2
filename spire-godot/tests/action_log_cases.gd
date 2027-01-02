@@ -138,7 +138,8 @@ static func log_words_producers(t) -> void:
  m=g.state.logs.size();g.EnemyPlans.execute_tighten_budget(g,e,{"budget":2});logged(t,g,m,who+"共加固0档，其余2档落空：没有可用目标。",["who","act","num","num"])
  m=operate(g,e,{"kind":"tighten","target":"gone"});logged(t,g,m,who+"加固落空：原定目标已解除。",["who","act"])
  e.application_bonus=0
- m=operate(g,e,g.EnemyPlans.application(["rope"],1,1,1))
+ # Installing writes its slots into the enemy action context, so this one goes through the entry that opens it.
+ m=g.state.logs.size();g._enemy_operation(e,g.EnemyPlans.application(["rope"],1,1,1))
  var applied=g.state.logs.slice(m).filter(func(row):return row.data.has("installed_name"))
  t.check(applied.size()==1,"WORDS ordinary application installs one piece")
  if applied.size()==1: logged(t,g,m,who+"施加了"+applied[0].data.installed_name+"。",["who","act","gear"])
@@ -262,7 +263,7 @@ static func log_words_battle(t) -> void:
  m=g.state.logs.size();preload("res://core/card_enchantments.gd").execute(g,{"op":"apply","enchantment":enchantment,"uid":grown.uid})
  logged(t,g,m,"附魔完成：%s。" % preload("res://core/card_enchantments.gd").Data.TYPES[enchantment].name,["power"])
  m=g.state.logs.size();g.Cards.Hannya.resolve(g,{"type":"hannya","replay":true});logged(t,g,m,"般若汤每级升级奖励仅领取1次。",["num"])
- m=g.state.logs.size();g.Character.Expansion.evolve(g,{"uid":"practice","type":"","practice_plays":0});logged(t,g,m,"脱缚练习：本局累计打出1次。",["num"])
+ m=g.state.logs.size();g.Character.Expansion.evolve(g,{"uid":"practice","type":g.Character.Expansion.TRAINING[0],"practice_plays":0});logged(t,g,m,"脱缚练习：本局累计打出1次。",["num"])
  var tape={"id":"tape","name":"胶带团","type":preload("res://core/tape_mass.gd").TYPE,"flex_next":2,"mech_armor":0.0}
  m=g.state.logs.size();preload("res://core/tape_mass.gd").after_hit(g,tape,"physical",{"attack":true});logged(t,g,m,"柔韧使胶带团获得2点格挡。",["who","act","num"])
  m=g.state.logs.size();g._absorb_enemy_hit(tape,1.0,"physical");logged(t,g,m,"胶带团的格挡吸收1点伤害，剩余1。",["who","num","num"])
