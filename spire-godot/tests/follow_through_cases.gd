@@ -305,6 +305,7 @@ static func left(g, id: String) -> float:
 
 # Every piece and the capture bar of the answer hold what the real play left; `exact` also requires a certain answer.
 static func lands(g, out: Dictionary, exact: bool) -> bool:
+ if not out.valid: return false # a refused answer carries no numbers to hold anything
  var rows=out.pieces.keys().map(func(id):return [out.pieces[id],left(g,id)])
  rows.append([out.bind,float(g.state.guard_bind.get("progress",0.0))])
  for pair in rows:
