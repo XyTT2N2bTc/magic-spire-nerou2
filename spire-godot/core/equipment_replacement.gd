@@ -396,7 +396,7 @@ static func _units(g, deficit: Dictionary) -> Array:
   var counts=_counts(g,[piece])
   if counts.keys().any(func(p):return p in deficit): result.append({"id":piece.id,"pieces":[piece.duplicate(true)],"counts":counts,"composite":false})
  for root in g.state.composites:
-  var dependent=root.components.filter(func(e):return not e.get("independent",false))
+  var dependent=root.components.filter(func(e):return g._dependent_part(e))
   var body=g._composite_body(root)
   if not body.is_empty() and dependent.all(func(e):return g._outer(e)):
    var counts=_counts(g,dependent)

@@ -1434,6 +1434,10 @@ func _composite_body(root: Dictionary) -> Dictionary:
   if part.part=="body": return part
  return {}
 
+# Components that cannot stand alone: they collapse once the composite body breaks.
+func _dependent_part(part: Dictionary) -> bool:
+ return not part.get("independent",false)
+
 func _sealed_reason(slot: String) -> String:
  for root in state.composites:
   if Composites.active(root) and slot in Composites.definition(root).closed: return root.name+"封住了"+B.SLOT_NAMES[slot]+"，请先解除覆盖再追加装备或链接。"
@@ -4231,7 +4235,7 @@ func _cleanup(released: bool=true) -> void:
    continue
   if not body.is_empty() and body.durability<=0.000001:
    CaptureBind.removed(self,body.id,released)
-   root.components=root.components.filter(func(e):return e.get("independent",false) and e.durability>0.000001)
+   root.components=root.components.filter(func(e):return not _dependent_part(e) and e.durability>0.000001)
    if root.components.is_empty(): state.composites.erase(root)
    _emit("event",root.name+"的套体已解除。"+("附带部件一并解除。" if root.components.is_empty() else ""))
   else:

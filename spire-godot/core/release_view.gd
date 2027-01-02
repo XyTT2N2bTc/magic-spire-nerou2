@@ -9,8 +9,6 @@ const OUTCOME_FACES={"full_escape":[false,true],"henshin":[false],"hannya_henshi
 # One trial per tie branch, each a whole card resolution: a fully dressed run costs about 40 ms a branch, so
 # this is what keeps one query under a quarter second. Past it the untried pieces are undetermined.
 const OUTCOME_BRANCHES=4
-# Every Game member a card resolution may write besides `state`; each one is set aside for the trial.
-const TRIAL_MEMBERS=["_resource_feedback","_card_feedback","_card_notices","_equipment_read","_equipment_index_issues","copy_router_failures","debug_check_failures","_rope_observing","_rope_trial","_capture_onset_equipment","_copy_context","_recovery_target","_transition_log","_transition_written","_energy_pressure_pending","_card_energy_pressure_pending","_capture_energy_pending","_magic_failed","_scene_start"]
 
 # {valid, reason, chance, complete, pieces:{id:{before,low,high}}, bind:{before,low,high}}. A fresh
 # container that never depends on the seed and leaves no trace: ties are tried branch by branch, not
@@ -69,22 +67,41 @@ static func _durabilities(g) -> Dictionary:
  for item in g.action_targets(): result[item.id]=float(item.durability)
  return result
 
+# Every Game member a card resolution may write besides `state`, with the value a trial starts it at:
+# scratch cleared, running records copied from live, and `_scene_start` kept since only the command
+# path rewrites it. A fresh map per branch, because the branch mutates these containers.
+static func _trial_start(g) -> Dictionary:
+ return {
+  "_resource_feedback":null,
+  "_card_feedback":[],
+  "_card_notices":[],
+  "_equipment_read":{},
+  "_equipment_index_issues":g._equipment_index_issues.duplicate(),
+  "copy_router_failures":g.copy_router_failures.duplicate(),
+  "debug_check_failures":g.debug_check_failures.duplicate(),
+  "_rope_observing":false,
+  "_rope_trial":true,
+  "_capture_onset_equipment":false,
+  "_copy_context":{},
+  "_recovery_target":"",
+  "_transition_log":g._transition_log.duplicate(),
+  "_transition_written":g._transition_written.duplicate(true),
+  "_energy_pressure_pending":false,
+  "_card_energy_pressure_pending":0.0,
+  "_capture_energy_pending":{},
+  "_magic_failed":false,
+  "_scene_start":g._scene_start,
+ }
+
 # One branch on a copy of the run: pay, settle the card, clean up, read. Nothing here returns early, and
 # the caller of _run continues even if the card code fails, so the members are always put back.
 static func _trial(g, chosen: Dictionary, trial: Dictionary) -> Dictionary:
  var original=g.state
+ var start=_trial_start(g)
  var saved={}
- for name in TRIAL_MEMBERS: saved[name]=g.get(name)
+ for name in start: saved[name]=g.get(name)
  g.state=Replacement.trial_copy(original)
- g._resource_feedback=null
- g._card_feedback=[];g._card_notices=[];g._equipment_read={};g._copy_context={};g._capture_energy_pending={}
- g._equipment_index_issues=g._equipment_index_issues.duplicate()
- g.copy_router_failures=g.copy_router_failures.duplicate()
- g.debug_check_failures=g.debug_check_failures.duplicate()
- g._transition_log=g._transition_log.duplicate()
- g._transition_written=g._transition_written.duplicate(true)
- g._recovery_target="";g._magic_failed=false;g._energy_pressure_pending=false;g._card_energy_pressure_pending=0.0
- g._rope_observing=false;g._rope_trial=true;g._capture_onset_equipment=false
+ for name in start: g.set(name,start[name])
  g._outcome_trial=trial
  _run(g,chosen.duplicate(true))
  var end={"pieces":_durabilities(g),"bind":float(g.state.guard_bind.get("progress",0.0))}
@@ -94,7 +111,7 @@ static func _trial(g, chosen: Dictionary, trial: Dictionary) -> Dictionary:
    if not end.pieces.has(id): end.pieces[id]=0.0
  g._outcome_trial={}
  g.state=original
- for name in TRIAL_MEMBERS: g.set(name,saved[name])
+ for name in saved: g.set(name,saved[name])
  return end
 
 static func _run(g, c: Dictionary) -> void:
@@ -203,7 +220,7 @@ static func preview(g, c: Dictionary) -> Dictionary:
   if not released.is_empty():
    # The broken body takes every part that cannot stand alone, whatever the hit itself removed.
    var body=g._composite_body(released)
-   var also=released.components.filter(func(part):return part.id==body.id or not part.get("independent",false)).map(func(part):return part.id)
+   var also=released.components.filter(func(part):return part.id==body.id or g._dependent_part(part)).map(func(part):return part.id)
    if target.id in also: result.after=0.0
    also.erase(target.id)
    if not also.is_empty(): result.also=also
