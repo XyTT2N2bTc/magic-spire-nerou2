@@ -146,6 +146,7 @@ static func nipple_region(t) -> void:
 # key and a blank press take the detail card first and the layer next, and only then does the back key reach the
 # menu. A drawer or a new game closes it, and it cancels a held end turn. Nothing of this changes the game. Boundary: the
 # opening room has no body layer, so the body key opens nothing there and takes nothing from the next Escape.
+# The layer covers what stands at the foot of every page, so a press on the deposit key's place is a blank press.
 static func look_layer(t) -> void:
  var ui=t.ui
  var keys=preload("res://tests/keyboard_ui_cases.gd")
@@ -229,6 +230,42 @@ static func look_layer(t) -> void:
  opening.append_array([ui.show_menu,ui.game.export_snapshot()==before])
  t.check(not false in opening,"LOOK look_layer: in the opening room, which draws no body layer, the body key opens nothing and the next Escape opens the menu at once: "+str(opening))
  ui._close_drawers();ui._refresh_drawers()
+ # The mana bottle with its stock and keys and the word beside the orb lie under the dim layer on every page that has
+ # them, and the pointer over each meets the layer. Two presses where the deposit key stands: the first only closes the
+ # look, the second, nearest counterexample, meets the key itself and stores once.
+ var feet=[]
+ for page in ["battle","prepare","rest","prison","shop"]:
+  ui.restart(42,page=="prison","prison_test" if page=="prison" else "equipment");await t.frames()
+  if page in ["prepare","rest"]: ui.game.state.phase=page;ui.game.state[page+"_left"]=3
+  elif page=="shop": preload("res://tests/mana_flask_cases.gd").shop(ui.game)
+  elif page=="prison": preload("res://tests/prison_cases.gd").clear_fixture(ui.game)
+  for worn in ["equipment","links","composites"]: ui.game.state[worn].clear()
+  ui.game.add_fixture("thigh",60,100);ui.game.state.mana=50.0;ui.game.state.flask_mana=40.0
+  ui.render();await t.frames()
+  before=ui.game.export_snapshot()
+  await keys.tap(t,KEY_B)
+  var dim=ui.layout.get_node_or_null("BattleFilter")
+  var deposit=ui.layout.find_child("FlaskDeposit",true,false)
+  if ui.view.phase!=page or not t.looking() or dim==null or deposit==null:
+   feet.append([page,"fixture",ui.view.phase,t.looking(),dim!=null,deposit!=null]);continue
+  var stood=[];var reached=[]
+  for id in ["ManaFlask","FlaskManaValue","FlaskDeposit","FlaskWithdraw","ActionCaption"]:
+   var node=ui.layout.find_child(id,true,false)
+   if node==null or not node.is_visible_in_tree(): continue
+   stood.append(id)
+   var top=node
+   while top.get_parent()!=ui.layout: top=top.get_parent()
+   await t.move_mouse(node.get_global_rect().get_center())
+   if top.z_index>=dim.z_index or t.root.gui_get_hovered_control()!=dim: reached.append(id)
+  if stood!=(["ManaFlask","FlaskDeposit","FlaskWithdraw"] if page=="shop" else ["ManaFlask","FlaskManaValue","FlaskDeposit","FlaskWithdraw","ActionCaption"]) or not reached.is_empty(): feet.append([page,"stood",stood,"reached",reached])
+  var spot=deposit.get_global_rect().get_center()
+  var presses=[]
+  for i in 2:
+   await t.move_mouse(spot);await t.mouse_button(spot,MOUSE_BUTTON_LEFT,true);await t.mouse_button(spot,MOUSE_BUTTON_LEFT,false);await t.frames()
+   presses.append([ui.show_body,ui.find_child("RestraintPicker",true,false)!=null,ui.game.state.version-before.version,ui.view.mana,ui.view.mana_flask.mana])
+   if i==0 and ui.game.export_snapshot()!=before: feet.append([page,"a command from the press on the layer"])
+  if presses!=[[false,false,0,50.0,40.0],[false,false,1,40.0,50.0]]: feet.append([page,"presses",presses])
+ t.check(feet.is_empty(),"LOOK look_layer: on the battle, preparation, rest, cell and shop pages the bottle, its stock, its keys and the word of the orb lie under the dim layer, and a press where the deposit key stands closes the look without storing, while the next one there stores once: "+str(feet))
  ui.restart(42);await t.frames()
 
 static func applied_regions(t) -> void:
