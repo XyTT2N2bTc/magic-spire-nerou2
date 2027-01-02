@@ -116,11 +116,11 @@
     }
   },
   "generated_from": {
-    "cells": 1448,
+    "cells": 1449,
     "fields": 123,
     "files": 170,
-    "inputs_sha256": "e7aad8798a34f48abf5890e5dc3198c3cea1c6849725bbcef87bb6583e750849",
-    "sites": 2389,
+    "inputs_sha256": "9ea71d5e8aad3cc0bb68fb0de63dbc1cd5b975d748e29b683a564a1b414be96b",
+    "sites": 2390,
     "ui_reads": 0,
     "whole_state": 67
   },
@@ -753,6 +753,9 @@
     "core/equipment_application.gd::execute_concrete": {
       "relics": 1,
       "special_equipment": 2
+    },
+    "core/equipment_enchantments.gd::attach": {
+      "enemies": 1
     },
     "core/equipment_enchantments.gd::eligible": {
       "relics": 1

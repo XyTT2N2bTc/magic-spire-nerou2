@@ -16,7 +16,7 @@
     },
     "spire-godot/tests/action_log_cases.gd": {
       "owner": "rule:action_copy",
-      "signals": 4
+      "signals": 5
     },
     "spire-godot/tests/adaptability_cases.gd": {
       "owner": "rule:card_power",
@@ -999,7 +999,7 @@
       "signals": 2
     }
   },
-  "digest": "7a657f5c8d2ac58e3d4d4c0f090f758f816f3a32be2c7573cd206e6eefd493a4",
+  "digest": "1cb6e461e149e4efc16f322388750971d89dd8a2612f768a390ef92059ac48cc",
   "domain_words": {
     "ACTION": [
       "ui:basic_attacks",
@@ -2151,7 +2151,7 @@
       ]
     }
   },
-  "generated_from": "b8c52d9e592661f188f4467981f0fea58975ea7107b4c2b64d4748106a4a27b1",
+  "generated_from": "d803a31d72e21be215645dbf14fcac0ee8047bd8b392bd7df66488d307e242b8",
   "registries": {
     "rule": [
       "drone_operator",
@@ -2283,7 +2283,7 @@
     "rule_suites": 61,
     "source_files": 170,
     "sources_with_edges": 167,
-    "suite_edges": 688,
+    "suite_edges": 689,
     "suites_with_edges": 110,
     "ui_suites": 52,
     "widen": 1
@@ -2291,6 +2291,9 @@
   "suite_files": {
     "rule:action_copy": {
       "spire-godot/core/action_copy.gd": [
+        "preload"
+      ],
+      "spire-godot/core/equipment_replacement.gd": [
         "preload"
       ],
       "spire-godot/core/game.gd": [
