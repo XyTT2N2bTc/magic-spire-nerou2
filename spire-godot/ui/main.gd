@@ -3038,7 +3038,10 @@ func _mana_parts(own: float, temporary: float) -> Array:
 func _mana_text(own: float, temporary: float, maximum: float) -> String:
  return "".join(_mana_parts(own,temporary))+"/"+game.number(maximum)
 
-# The one writer of every mana display on the page: the bars and the bottle (ui/mana_flask.gd::show_mana).
+# The bottle (ui/mana_flask.gd::show_mana) and the mana bars: their animation and the last write of every
+# refresh. A bar is built and synced before it (_resource_meter, _sync_stage_meter); the stock off the battle
+# scene and the shop's balances are written where they are built (ui/mana_flask.gd::build, ui/shop_screen.gd).
+# All of them format an amount with game.number.
 # `shown` is where the number animation stands (ui/resource_feedback.gd) and moves fills and liquid; the
 # words and the temporary part state the committed amounts.
 func _show_mana(shown: float) -> void:
@@ -3941,13 +3944,18 @@ func _body_card_column() -> void:
  var cancel=_button("取消",func():_close_body_overlay();render(view),Palette.color(&"text.muted"))
  cancel.name="BodyCardCancel";row.add_child(cancel)
 
+# In the coarse column the bar stands on the top edge of the powers key and grows upwards with its content, so
+# it never covers that key. Skipping takes rows of its own there: inside the row of cards its words wrap to one
+# character a line and would push the cards off the page.
 func _retain_bar() -> void:
  if not view.pending_retain: return
- var panel=_panel(Rect2(384,420,1195,126));panel.name="RetainSelectionBar";panel.z_index=180
+ var coarse=bool(battle_regions.coarse)
+ var panel=_panel(Rect2(384,battle_regions.powers_transit.position.y-126 if coarse else 420.0,1195,126));panel.name="RetainSelectionBar";panel.z_index=180
+ if coarse: panel.grow_vertical=Control.GROW_DIRECTION_BEGIN
  var v=VBoxContainer.new();v.add_theme_constant_override("separation",6);panel.add_child(v)
  v.add_child(_label("还可保留%d张，保留至下回合结束" % view.retain_left,16,Palette.color(&"accent.focus")))
  var row=HBoxContainer.new();row.add_theme_constant_override("separation",8);v.add_child(row)
- for c in TargetQueries.facts(view,"retain"): _action_row(row,c)
+ for c in TargetQueries.facts(view,"retain"): _action_row(v if coarse and c.payload.kind=="retain_skip" else row,c)
 
 func _equipment_grid(parent: Node) -> GridContainer:
  var grid=GridContainer.new();grid.columns=1

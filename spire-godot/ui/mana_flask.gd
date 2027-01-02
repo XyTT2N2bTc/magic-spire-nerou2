@@ -138,7 +138,8 @@ static func _key_entry(ui, op: String) -> Dictionary:
  var detail=""
  if not row.is_empty():
   detail=_words(ui,row)
-  if not row.valid and ui.view.mana_flask[key.limited]: detail+="\n"+key.left % int(ui.view.mana_flask[key.remaining])
+  # Two sentences, each translated as a whole: joined as sources they would match no entry of a language.
+  if not row.valid and ui.view.mana_flask[key.limited]: detail=ui.localization.piece(detail)+"\n"+ui.localization.piece(key.left % int(ui.view.mana_flask[key.remaining]))
  return {"label":key.title,"detail":detail}
 
 static func _bottle_entry(ui) -> Dictionary:

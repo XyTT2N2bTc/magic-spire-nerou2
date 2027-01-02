@@ -64,8 +64,9 @@ static func regions(canvas: Vector2, tokens: Dictionary) -> Dictionary:
  # one desktop and one coarse column; extra width only widens enemy_stage.
  # overlay names the superseded body detail rect: the v2 hand band is card_band and the v2 body
  # detail layer is detail_overlay.
- # mana_stock, mana_deposit and mana_withdraw stand in one column right of mana_bottle, each key a whole
- # hit square, so card_band starts right of them.
+ # mana_stock, mana_deposit and mana_withdraw stand in one column right of mana_bottle, so card_band starts
+ # right of them. The keys at the foot have the fixed sizes of their column, drawn for hit 56 and hit 102: a
+ # larger hit within a column does not enlarge them, only the folded orb follows it.
  # Transitional keys: hand_transit holds the fan at its present card size between the two piles until the
  # cards take their own size in card_band; powers_transit keeps the powers key above the energy until the
  # powers stand round the hero.
