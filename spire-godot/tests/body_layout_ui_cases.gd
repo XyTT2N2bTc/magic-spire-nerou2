@@ -2674,8 +2674,8 @@ static func look_detail(t) -> void:
  if t.looking(): await Pointer.press(t,ui.find_child("RestraintClose",true,false))
  empty_body(t)
  var under=ui.game.add_fixture("wrist",5,10,false,0);var worn_over=ui.game.add_fixture("wrist",6,10,false,1)
- var marked=ui.game.add_fixture("calf",5,10);var plain=ui.game.add_fixture("ankle",4,10)
- var rope=ui.game._install_link(marked.id,plain.id,8,"fixture")
+ var marked=ui.game.add_fixture("calf",5,10);var plain=ui.game.add_fixture("thigh",4,10)
+ var rope=ui.game._install_link(ui.game._install_special("crotch_rope_low","special_3_a").id,plain.id,8,"fixture")
  ui.game.Cards.add_vulnerable(ui.game,marked.id,2)
  ui.render();await t.frames()
  before=ui.game.export_snapshot()
@@ -2842,7 +2842,7 @@ static func look_view_pages(t) -> void:
   ui.game.state.wall="normal";ui.game.state.wall_distance=0;ui.game.state.energy=5
   if moment=="climax": ui.game.state.overloaded=true;ui.game.state.energy=0
   elif moment=="chain":
-   ui.game.state.pressure=50
+   ui.game.state.pressure=50;ui.game.state.sure_cast=true
    var spell=Cards.give(ui.game,"forced_climax");ui.render();await t.frames()
    await preload("res://tests/curse_ui_cases.gd").click_card(t,spell.uid);await arc_settle(t)
   elif moment=="keep": Cards.give(ui.game,"strain");ui.game.Cards.request_retain(ui.game,1)
